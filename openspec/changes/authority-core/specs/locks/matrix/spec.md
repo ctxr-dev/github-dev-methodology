@@ -55,7 +55,7 @@ A repo that is not set up SHALL get only the merge, auto-merge, push-to-default-
 - **THEN** no card-specific code runs
 
 ### Requirement: ask has one native form on each client
-`ask` SHALL be Claude `permissionDecision: "ask"` (a Yes or No question) and OMP `ctx.ui.confirm` when `ctx.hasUI`, else deny. Codex cannot ask. Merge-class actions SHALL be elevated only by the native confirmation, and `ask` under a mode that auto-approves is measured by a wave-0 spike.
+`ask` SHALL be Claude `permissionDecision: "ask"` and OMP `ctx.ui.confirm` when `ctx.hasUI`, else deny; Codex cannot ask. Where a payload carries the permission mode, a Claude `ask` under `bypassPermissions` or `acceptEdits` SHALL become a deny with the terminal instruction, though Claude would still ask. Codex (mode always `bypassPermissions` under `exec`) and OMP (no mode field) SHALL NOT read a mode. Merge-class actions SHALL be elevated only by the native confirmation.
 
 **Decisions**: D084, D136, D137
 
@@ -63,6 +63,11 @@ A repo that is not set up SHALL get only the merge, auto-merge, push-to-default-
 - **GIVEN** an OMP session with no UI and an action whose authority is `ask`
 - **WHEN** the hook decides
 - **THEN** it denies, and with a UI it calls `ctx.ui.confirm`
+
+#### Scenario: A Claude ask under an auto-approving mode is a deny
+- **GIVEN** a Claude payload with the permission mode `bypassPermissions` and another with `acceptEdits`, and an action whose authority is `ask` (wave-0 fixtures tests/fixtures/live/clients/claude-ask-ui.json, codex-ask-ui.json and omp-ask-ui.json)
+- **WHEN** the hook decides
+- **THEN** each is a deny with the terminal instruction, while the same action under the mode `default` asks, and Codex and OMP read no mode
 
 ### Requirement: On Codex an ask becomes a deny with a fixed reason
 On Codex `ask` SHALL become deny with the reason "Calmer: <action> needs your yes. Codex cannot show a question here. Run the same command yourself in a terminal", where `<action>` is a name from a closed list. The reason echoes no command; only a Calmer command with an id, such as `calmer pr round <n> --apply <id>`, is named in full. With the built-in defaults a Codex agent cannot commit, push or take a pull request step on its own, and the copy says so.

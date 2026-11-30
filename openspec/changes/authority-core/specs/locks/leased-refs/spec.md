@@ -5,7 +5,7 @@ The leased ref-write row stops a git command from losing the only copy of a leas
 ## ADDED Requirements
 
 ### Requirement: One fixed row matches every command that deletes, moves or overwrites a branch ref
-The leased ref-write row SHALL match: `git branch` with a force delete (`-D`, `-d -f`, `-df`, `-fd`, `--delete --force`, `--delete --forc`, `--delete -f`, `-d --force`), `git branch -f`, `-m` and `-M`, `git update-ref` (with or without `-d`) on `refs/heads/<branch>`, `git push . :<branch>`, `git push . <src>:<branch>` and `git fetch <remote> +<src>:<branch>`. An option prefix that git rejects as ambiguous (`--del`, `--for`) SHALL be matched on purpose.
+The leased ref-write row SHALL match: `git branch` with a force delete (`-D`, `-d -f`, `-df`, `-fd`, `--delete --force`, `--delete --forc`, `--delete -f`, `-d --force`), `-f`, `-m`, `-M`, `-C`, `--copy --force` and `--delete-merged`; `git update-ref` (also with `-d`) and `git symbolic-ref` on `refs/heads/<branch>`; `git push . :<branch>`, `git push . <src>:<branch>` and `git fetch <remote> +<src>:<branch>`. An option prefix that git rejects as ambiguous (`--del`, `--for`) SHALL match on purpose.
 
 **Decisions**: D271, D285
 
@@ -15,9 +15,19 @@ The leased ref-write row SHALL match: `git branch` with a force delete (`-D`, `-
 - **THEN** each matches the row
 
 #### Scenario: The ref-write forms match too
-- **GIVEN** `git branch -f b <commit>`, `git branch -M a b`, `git update-ref -d refs/heads/b`, `git update-ref refs/heads/b <commit>`, `git push . :b`, `git push . <commit>:b`, `git fetch origin +x:b` and the ambiguous `--del --force`
+- **GIVEN** `git branch -f b <commit>`, `git branch -M a b`, `git branch -C a b`, `git branch --copy --force a b`, `git branch --delete-merged`, `git update-ref -d refs/heads/b`, `git update-ref refs/heads/b <commit>`, `git symbolic-ref refs/heads/b refs/heads/a`, `git push . :b`, `git push . <commit>:b`, `git fetch origin +x:b` and the ambiguous `--del --force` (wave-0 fixture tests/fixtures/live/git/git-leased-ref-writes.json)
 - **WHEN** each runs against a leased branch
 - **THEN** each matches the row
+
+### Requirement: git update-ref --stdin asks
+`git update-ref --stdin` SHALL ask (Codex: deny with the terminal instruction), because the refs it writes are in its input text, which the row cannot read before the command runs.
+
+**Decisions**: D271, D285
+
+#### Scenario: A batch of ref writes is not read
+- **GIVEN** `git update-ref --stdin` with the input `delete refs/heads/b`
+- **WHEN** the call is judged against a leased branch
+- **THEN** it asks, and a plain `git update-ref refs/heads/b <commit>` still follows the row
 
 ### Requirement: A branch is leased while its lease is live or its work is unpushed
 For this row a branch SHALL be leased when its lease is not `released`, or when it holds a commit that no remote-tracking ref contains, so that a released lease with unpushed commits is still leased.
@@ -65,13 +75,13 @@ Deleting or moving an existing ref under `refs/calmer/pruned/**` SHALL be denied
 - **THEN** the first is denied and the second passes
 
 ### Requirement: What the row lets through is stated
-A branch that is not leased, `git branch -d` (git itself refuses unmerged work), a rename onto an unused name (`git branch -m b c`), `--delete-merged` and a `-f` of a branch with no active lease and every commit on a remote SHALL pass. A leased branch with a pin of its tip passes.
+A branch that is not leased, `git branch -d` (git itself refuses unmerged work), a rename onto an unused name (`git branch -m b c`) and a `-f` of a branch with no active lease and every commit on a remote SHALL pass. A leased branch with a pin of its tip passes.
 
 **Decisions**: D285, D579
 
 #### Scenario: The allowed forms are tested next to the denied ones
 - **GIVEN** fixture repositories with an unleased branch, a pinned leased branch and a branch whose every commit is on a remote
-- **WHEN** `git branch -d b`, `git branch -m b c`, `git branch --delete-merged` and a pinned `git branch -D b` run
+- **WHEN** `git branch -d b`, `git branch -m b c` and a pinned `git branch -D b` run
 - **THEN** each passes
 
 ### Requirement: The reason names calmer cleanup
@@ -85,7 +95,7 @@ The reason of the row SHALL say that the branch has no saved copy of its latest 
 - **THEN** it names `calmer cleanup` and echoes nothing of the command
 
 ### Requirement: The option prefixes of the row come from a probe of the pinned git
-A probe of 2026-11-26 on git 2.56.1 found that `--forc` is accepted, that `--del`, `--dele` and `--delet` (ambiguous with `--delete-merged`) and `--for` (ambiguous with `--forked` and `--format`) are rejected, and that `git update-ref -d refs/heads/<branch>` deletes silently. Wave 0 SHALL repeat the probe on the pinned git and add the `push .` and `fetch` forms.
+The probe on git 2.56.1 (wave-0 fixture tests/fixtures/live/git/git-leased-ref-writes.json) found that `--forc` is accepted, that `--del`, `--dele` and `--delet` (ambiguous with `--delete-merged`) and `--for` (ambiguous with `--forked` and `--format`) are rejected, and that `git update-ref -d refs/heads/<branch>` deletes silently. Older git resolves more prefixes (2.54.0: `--del` is `--delete`), so the generator SHALL record the git version of the table.
 
 **Decisions**: D240, D577
 
@@ -95,12 +105,12 @@ A probe of 2026-11-26 on git 2.56.1 found that `--forc` is accepted, that `--del
 - **THEN** both are denied, although git rejects the second
 
 ### Requirement: What no row matches is a stated limit
-`git checkout -B`, `switch -C` and `reset --hard` on a leased branch (the old tip stays in the reflog) and `reflog expire` with `gc --prune=now` SHALL NOT be matched (open point 4). `rm -rf node_modules` and `rm -rf` of a folder below a worktree root SHALL match no row; `git reset --hard` and `git clean -f` follow the commit answer, and another lease's tree and the main checkout stay fenced by the write fence.
+`git checkout -B`, `switch -C`, `reset --hard` and `git rebase <upstream> <branch>` on a leased branch (the old tip stays in the reflog) and `reflog expire` with `gc --prune=now` SHALL NOT be matched (open point 4). `rm -rf node_modules` and `rm -rf` of a folder below a worktree root SHALL match no row; `git reset --hard` and `git clean -f` follow the commit answer, and another lease's tree and the main checkout stay fenced by the write fence.
 
 **Decisions**: D216, D285
 
 #### Scenario: Near misses of the destructive forms pass
-- **GIVEN** `rm -rf node_modules`, `git pull --ff-only`, `git merge --abort` and `git merge --no-commit`
+- **GIVEN** `rm -rf node_modules`, `git pull --ff-only`, `git merge --abort`, `git merge --no-commit` and `git rebase main b`
 - **WHEN** the calls are judged
 - **THEN** none matches the row
 
