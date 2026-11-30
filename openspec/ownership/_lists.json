@@ -41,6 +41,72 @@
       "from": "process-tooling",
       "to": "amend-gate-outside",
       "after": "process-tooling"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/assets/guard/.gitkeep",
+      "from": "rename-skeleton",
+      "to": "authority-core",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/assets/profiles/.gitkeep",
+      "from": "rename-skeleton",
+      "to": "config-registry",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/assets/contribute/.gitkeep",
+      "from": "rename-skeleton",
+      "to": "contribute-fix-back",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/assets/codex/.gitkeep",
+      "from": "rename-skeleton",
+      "to": "init-harness",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/clients/claude/.gitkeep",
+      "from": "rename-skeleton",
+      "to": "launcher-clients-fence",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/clients/codex/.gitkeep",
+      "from": "rename-skeleton",
+      "to": "launcher-clients-fence",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/clients/omp/.gitkeep",
+      "from": "rename-skeleton",
+      "to": "launcher-clients-fence",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/assets/outcome-copy/.gitkeep",
+      "from": "rename-skeleton",
+      "to": "outcomes-attention",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/assets/posted/.gitkeep",
+      "from": "rename-skeleton",
+      "to": "outcomes-attention",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/assets/contracts/.gitkeep",
+      "from": "rename-skeleton",
+      "to": "selfheal-drift",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "package.json",
+      "from": "process-tooling",
+      "to": "rename-skeleton",
+      "after": "process-tooling"
     }
   ],
   "ownerMerge": [
