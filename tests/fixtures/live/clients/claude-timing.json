@@ -1,0 +1,265 @@
+{
+  "fixture": "claude-timing",
+  "date": "2026-11-30",
+  "versions": {
+    "claude": "2.1.145",
+    "node": "v26.13.1",
+    "os": "darwin arm64 (macOS 27.2.0, 16 cores)"
+  },
+  "item": "15",
+  "client": "claude",
+  "status": "measured",
+  "method": "A scripted local stub model (Anthropic Messages protocol) replaces the model: ANTHROPIC_BASE_URL=<stub> ANTHROPIC_API_KEY=<fake>, so a real claude 2.1.145 runs real tool calls and real hooks and the stub request log shows what the client sent back to the model. Every run used a throwaway HOME made with mkdtemp under /tmp/w0c/homes and an explicit environment (env inherited from nothing); the owner's ~/.claude was never read or written. Client-side per-call latency: one session of 60 scripted Bash 'true' calls with no hook, with a catch-all PreToolUse hook, with a catch-all PostToolUse hook and with both (hook = node, real process start, lean recorder that reads stdin, parses it and exits); the stub timestamps each model request, so the gap between two consecutive requests is tool + hooks + client overhead. Overhead p95 = p95 of the gap with the hook minus the median gap without any hook. Payload sizes: PreToolUse through an MCP echo tool with the text of N MB, PostToolUse through an MCP tool that returns N MB. The machine was heavily loaded by other processes (see loadAverage), so every number is an upper bound.",
+  "commands": [
+    "claude -p go --dangerously-skip-permissions --max-turns 65 (60 Bash true calls) with settings hooks per case: none | PreToolUse timeout 10 | PostToolUse timeout 5 | both; env W0C_LEAN=1",
+    "claude -p go --dangerously-skip-permissions --mcp-config <w0cmcp> --strict-mcp-config with an MCP echo (input N MB) and an MCP big (output N MB), N = 1, 10, 24, 60, 120; hooks PreToolUse timeout 10 / PostToolUse timeout 5 (lean recorder)",
+    "wrapper chain: /bin/sh -c 'p=$(cat); printf %s \"$p\" | launcher-standin.sh' where launcher-standin.sh execs node to JSON.parse stdin, under /usr/bin/time -l; shells /bin/sh (bash 3.2.57), /bin/dash, /bin/bash; payloads 1, 10, 24, 60 MB; see all-payload-cost.json"
+  ],
+  "results": {
+    "gapMsPerCase": [
+      {
+        "case": "none",
+        "calls": 60,
+        "hookRuns": 0,
+        "gapMs": {
+          "n": 59,
+          "min": 11,
+          "p50": 15,
+          "p95": 21,
+          "p99": 23,
+          "max": 23
+        }
+      },
+      {
+        "case": "pre",
+        "calls": 60,
+        "hookRuns": 60,
+        "gapMs": {
+          "n": 59,
+          "min": 151,
+          "p50": 155,
+          "p95": 160,
+          "p99": 165,
+          "max": 165
+        }
+      },
+      {
+        "case": "post",
+        "calls": 60,
+        "hookRuns": 60,
+        "gapMs": {
+          "n": 59,
+          "min": 149,
+          "p50": 154,
+          "p95": 158,
+          "p99": 160,
+          "max": 160
+        }
+      },
+      {
+        "case": "both",
+        "calls": 60,
+        "hookRuns": 120,
+        "gapMs": {
+          "n": 59,
+          "min": 288,
+          "p50": 295,
+          "p95": 300,
+          "p99": 304,
+          "max": 304
+        }
+      },
+      {
+        "case": "none-again",
+        "calls": 60,
+        "hookRuns": 0,
+        "gapMs": {
+          "n": 59,
+          "min": 11,
+          "p50": 13,
+          "p95": 17,
+          "p99": 22,
+          "max": 22
+        }
+      }
+    ],
+    "baselineMedianGapMs": 15,
+    "overheadP95Ms": {
+      "pre": 145,
+      "post": 143,
+      "sum": 285
+    },
+    "loadavgStart": [
+      26.27392578125,
+      43.1259765625,
+      57.66357421875
+    ],
+    "loadavgEnd": [
+      27.2099609375,
+      41.25927734375,
+      56.23974609375
+    ],
+    "payloads": [
+      {
+        "side": "pre",
+        "mb": 1,
+        "hookRuns": 1,
+        "hook": {
+          "bytes": 1049027,
+          "readMs": 0,
+          "parseMs": 1,
+          "parseOk": true,
+          "totalMs": 1
+        },
+        "wallMsOfSession": 611
+      },
+      {
+        "side": "pre",
+        "mb": 10,
+        "hookRuns": 1,
+        "hook": {
+          "bytes": 10486211,
+          "readMs": 3,
+          "parseMs": 5,
+          "parseOk": true,
+          "totalMs": 9
+        },
+        "wallMsOfSession": 876
+      },
+      {
+        "side": "post",
+        "mb": 1,
+        "hookRuns": 1,
+        "hook": {
+          "bytes": 1049092,
+          "readMs": 0,
+          "parseMs": 1,
+          "parseOk": true,
+          "totalMs": 1
+        },
+        "wallMsOfSession": 584
+      },
+      {
+        "side": "post",
+        "mb": 10,
+        "hookRuns": 1,
+        "hook": {
+          "bytes": 10486278,
+          "readMs": 4,
+          "parseMs": 5,
+          "parseOk": true,
+          "totalMs": 9
+        },
+        "wallMsOfSession": 677
+      },
+      {
+        "side": "pre",
+        "mb": 24,
+        "hookRuns": 1,
+        "hook": {
+          "bytes": 25166275,
+          "readMs": 8,
+          "parseMs": 12,
+          "parseOk": true,
+          "totalMs": 22
+        },
+        "wallMsOfSession": 1449
+      },
+      {
+        "side": "pre",
+        "mb": 60,
+        "hookRuns": 1,
+        "hook": {
+          "bytes": 62915011,
+          "readMs": 29,
+          "parseMs": 33,
+          "parseOk": true,
+          "totalMs": 66
+        },
+        "wallMsOfSession": 4544
+      },
+      {
+        "side": "pre",
+        "mb": 120,
+        "hookRuns": 1,
+        "hook": {
+          "bytes": 125829571,
+          "readMs": 56,
+          "parseMs": 69,
+          "parseOk": true,
+          "totalMs": 131
+        },
+        "wallMsOfSession": 14405
+      },
+      {
+        "side": "post",
+        "mb": 24,
+        "hookRuns": 0,
+        "hook": null,
+        "wallMsOfSession": 473
+      },
+      {
+        "side": "post",
+        "mb": 60,
+        "hookRuns": 0,
+        "hook": null,
+        "wallMsOfSession": 545
+      },
+      {
+        "side": "post",
+        "mb": 120,
+        "hookRuns": 0,
+        "hook": null,
+        "wallMsOfSession": 674
+      }
+    ],
+    "resultSideNote": "PostToolUse ran for MCP results of 1 and 10 MB (hook parsed 10,486,278 bytes in 9 ms total); for 24, 60 and 120 MB the hook did not run at all (no hook log, session still exit 0): the client dropped the call before the result hook.",
+    "preSideNote": "PreToolUse delivered every payload to the hook, 1 MB to 120 MB (125829571 bytes in 131 ms inside the hook); the client-side session wall time for the 120 MB call was 14405 ms."
+  },
+  "summary": {
+    "p95Ms": {
+      "pre": 145,
+      "post": 143,
+      "sum": 285
+    },
+    "budgetMs": {
+      "pre": 150,
+      "post": 150,
+      "sum": 300
+    },
+    "withinBudget": true,
+    "inputSizeLimitBytes": {
+      "preToolUse": ">=125829571 (none found)",
+      "resultHook": "10486278..25166275 (not bisected)",
+      "note": "a 10 MB MCP result reached PostToolUse; 24, 60 and 120 MB did not; PreToolUse received a 120 MB input"
+    },
+    "loadAverage": 26.27
+  },
+  "unavailable": [
+    {
+      "what": "why MCP results of 24 MB and above never reach PostToolUse",
+      "reason": "the request bodies were not kept for these runs (keepBodies false); the model-visible error text was not captured"
+    },
+    {
+      "what": "node cost per result with the real masking scan",
+      "reason": "the real scan does not exist in wave 0; a stand-in with 16 token regexes was used (see all-payload-cost.json)"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 251,
+      "plan": "The input-size limit is about 24 MB for the result entries as for PreToolUse",
+      "observed": "Result hook: Claude delivered up to 10 MB (MCP) and nothing above; Bash is cut to 30000 characters first. PreToolUse: delivered up to at least 120 MB. The two entries do not share one limit."
+    },
+    {
+      "planLine": 255,
+      "plan": "Budget p95 150 ms per hook and 300 ms per call",
+      "observed": "measured overhead p95 pre 145 ms, post 143 ms, both 285 ms against a baseline median gap of 15 ms on a machine with load average 26 on 16 cores; the run must be repeated on an idle machine before the numbers are signed."
+    },
+    {
+      "planLine": 237,
+      "plan": "The 60 MB case is a PreToolUse MCP body that must come out as ask or deny inside the timeout",
+      "observed": "The inline wrapper's 'p=$(cat); printf %s \"$p\" | launcher' costs 2.1 s p50 under dash and 5.4 s p50 under bash 3.2.57 (the macOS /bin/sh) for 60 MB (peak RSS 224 and 362 MB) under load; at 24 MB 0.9 s and 1.5 s. Inside the 10 s timeout but above the 5 s watchdog of the node stage if it started after the copy."
+    }
+  ]
+}

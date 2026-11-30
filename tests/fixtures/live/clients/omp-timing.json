@@ -1,0 +1,259 @@
+{
+  "fixture": "omp-timing",
+  "date": "2026-11-30",
+  "item": "15",
+  "client": "omp",
+  "versions": {
+    "omp": "omp 19.3.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "measured",
+  "method": "Scripted OpenAI chat-completions stub (a copy of /tmp/w0c/lib/stub.mjs) plays a fixed list of model turns; OMP 19.3.0 reads it through a stub provider in <HOME>/.omp/agent/models.yml (api openai-completions, auth none, model stub-model). Every run uses a fresh throwaway HOME under /tmp/w0comp2/homes with HOME and PI_CODING_AGENT_DIR inside it and an explicit child environment (equivalent to env -i), cwd <HOME>/proj. A logging extension loaded with -e records tool_call and tool_result events and returns the decision under test; the model-visible result is the role=tool message of the stub's request that follows the call; marker files prove whether a tool ran. Nothing touched the owner's ~/.omp. Three runs of 60 sequential bash calls ('echo ok'): (none) no extension, (inproc) an extension with empty tool_call and tool_result handlers, (spawn) handlers that spawnSync an explicit node binary on /tmp/w0c/hook.mjs w0c-timing record (payload on stdin, env PATH only) per hook as the stand-in for a guard process. Handler time is performance.now() around the handler; per-call wall clock is taken from the stub's request timestamps. The machine was NOT quiet: other agents were running.",
+  "commands": [
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_TIMING_MODE=none /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session   (variant none: 60 scripted bash calls)",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_TIMING_MODE=inproc W0_TIMING_LOG=<HOME>/timing.log /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e /tmp/w0comp2/timing-ext.mjs",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_TIMING_MODE=spawn W0_TIMING_LOG=<HOME>/timing.log W0_NODE_BIN=/opt/homebrew/Cellar/node/26.13.1_1/bin/node /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e /tmp/w0comp2/timing-ext.mjs   (each hook: spawnSync(W0_NODE_BIN, ['/tmp/w0c/hook.mjs','w0c-timing','record'], {input: JSON.stringify(payload)}))",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_TIMING_LOG=<HOME>/size.log /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e /tmp/w0comp2/size2-ext.mjs   (bash: echo first-<seed>; yes 'line-0123456789-abcdefghijklmnopqrstuvwxyz' | head -c N; echo; echo end-<seed>, N = 1000000, 10000000, 24000000, 60000000)"
+  ],
+  "results": {
+    "loadAverageAtStart": [
+      13.44677734375,
+      23.0830078125,
+      31.37841796875
+    ],
+    "ompProcessesAtStart": 21,
+    "callsPerVariant": 60,
+    "variants": {
+      "none": {
+        "exit": 0,
+        "runMs": 2060,
+        "requests": 61,
+        "pre": null,
+        "post": null,
+        "wallPerCall": {
+          "n": 60,
+          "p50": 4,
+          "p95": 32,
+          "max": 85,
+          "mean": 7.98
+        },
+        "wallPerCallExcludingFirst": {
+          "n": 59,
+          "p50": 4,
+          "p95": 32,
+          "max": 47,
+          "mean": 6.68
+        },
+        "spawnStatuses": [],
+        "execPath": null
+      },
+      "inproc": {
+        "exit": 0,
+        "runMs": 2067,
+        "requests": 61,
+        "pre": {
+          "n": 60,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "post": {
+          "n": 60,
+          "p50": 0,
+          "p95": 0,
+          "max": 0,
+          "mean": 0
+        },
+        "wallPerCall": {
+          "n": 60,
+          "p50": 5,
+          "p95": 24,
+          "max": 91,
+          "mean": 8.45
+        },
+        "wallPerCallExcludingFirst": {
+          "n": 59,
+          "p50": 5,
+          "p95": 24,
+          "max": 47,
+          "mean": 7.05
+        },
+        "spawnStatuses": [],
+        "execPath": "/Users/developer/.local/libexec/omp/omp"
+      },
+      "spawn": {
+        "exit": 0,
+        "runMs": 18720,
+        "requests": 61,
+        "pre": {
+          "n": 60,
+          "p50": 134.84,
+          "p95": 142.82,
+          "max": 179.73,
+          "mean": 136.47
+        },
+        "post": {
+          "n": 60,
+          "p50": 135.08,
+          "p95": 146.18,
+          "max": 172.2,
+          "mean": 136.59
+        },
+        "wallPerCall": {
+          "n": 60,
+          "p50": 278,
+          "p95": 326,
+          "max": 362,
+          "mean": 285.48
+        },
+        "wallPerCallExcludingFirst": {
+          "n": 59,
+          "p50": 278,
+          "p95": 326,
+          "max": 338,
+          "mean": 284.19
+        },
+        "spawnStatuses": [
+          0
+        ],
+        "execPath": "/Users/developer/.local/libexec/omp/omp"
+      }
+    },
+    "handlerMsP95": {
+      "inProcessEmpty": {
+        "pre": 0,
+        "post": 0
+      },
+      "spawn": {
+        "pre": 142.82,
+        "post": 146.18
+      }
+    },
+    "wallPerCallMs": {
+      "none": {
+        "n": 60,
+        "p50": 4,
+        "p95": 32,
+        "max": 85,
+        "mean": 7.98
+      },
+      "inproc": {
+        "n": 60,
+        "p50": 5,
+        "p95": 24,
+        "max": 91,
+        "mean": 8.45
+      },
+      "spawn": {
+        "n": 60,
+        "p50": 278,
+        "p95": 326,
+        "max": 362,
+        "mean": 285.48
+      }
+    },
+    "spawnAddsPerCallMs": "about 274 ms at p50 (278 ms vs 4 ms without an extension): two node process starts of about 135 ms each",
+    "execPathInExtension": "/Users/developer/.local/libexec/omp/omp",
+    "execPathNote": "process.execPath inside an OMP extension is the omp binary, not node: spawnSync(process.execPath, [script]) would start omp; the stand-in used an explicit node path",
+    "matcherExcludeReadGrepGlob": "no matcher exists: the tool_call and tool_result handlers receive every tool call and filter on event.toolName in JavaScript; the in-process empty handler cost 0 ms at p95 (measured over bash calls)",
+    "resultSizeProbe": {
+      "multiLineOutputs": [
+        {
+          "commandBytes": 1000000,
+          "handlerChars": 51310,
+          "handlerBytes": 51314,
+          "seedFirstAndEndVisible": true,
+          "parseAndMaskMs": 0.039
+        },
+        {
+          "commandBytes": 10000000,
+          "handlerChars": 51327,
+          "handlerBytes": 51331,
+          "seedFirstAndEndVisible": true,
+          "parseAndMaskMs": 0.049
+        },
+        {
+          "commandBytes": 24000000,
+          "handlerChars": 51360,
+          "handlerBytes": 51364,
+          "seedFirstAndEndVisible": true,
+          "parseAndMaskMs": 0.019
+        },
+        {
+          "commandBytes": 60000000,
+          "handlerChars": 51394,
+          "handlerBytes": 51398,
+          "seedFirstAndEndVisible": true,
+          "parseAndMaskMs": 0.035
+        }
+      ],
+      "singleLineOutputsHandlerChars": [
+        1758,
+        1758,
+        1755,
+        1756
+      ],
+      "bashWallMsFor60MbCommand": 371.57,
+      "clientCaps": "OMP elides the middle of bash output above about 51 KB before the hook (head 476 lines plus a 714-line tail); every line is cut to 768 bytes; read keeps 300 lines; the 3 s hook deadline is never the limit (0.02 to 0.05 ms to parse and mask 51 KB)"
+    },
+    "notMeasured": [
+      "node process run on 100 KB and 1 MB hook payloads (OMP never hands a hook more than about 51 KB at default settings)",
+      "memory of 1, 10, 24 and 60 MB payloads"
+    ]
+  },
+  "summary": {
+    "p95Ms": {
+      "pre": 142.82,
+      "post": 146.18,
+      "sum": 289
+    },
+    "budgetMs": {
+      "pre": 150,
+      "post": 150,
+      "sum": 300
+    },
+    "withinBudget": true,
+    "withinBudgetNote": "true with a margin of 7.18 ms (pre), 3.82 ms (post) and 11 ms (sum) at p95, measured with a node process start per hook while the load average was 13.4 and 21 omp processes were running; the in-process (inproc) handlers cost 0 ms at p95",
+    "inputSizeLimitBytes": 51398,
+    "inputSizeLimitNote": "the client's own cap, not the hook's: the largest text a tool_result handler was handed is about 51 KB (bash middle elision) whatever the command output size; commands of 1, 10, 24 and 60 MB arrived as 51,314 to 51,398 bytes and were parsed and masked in 0.02 to 0.05 ms; the cap follows tools.artifactSpillThreshold (50 KB default) and its siblings",
+    "loadAverage": [
+      13.44677734375,
+      23.0830078125,
+      31.37841796875
+    ],
+    "inProcessP95Ms": {
+      "pre": 0,
+      "post": 0
+    }
+  },
+  "unavailable": [
+    {
+      "what": "a run alone on a quiet machine",
+      "reason": "other agents kept the load average at 13 to 31 and 21 omp processes alive; the timings are pessimistic for a quiet machine"
+    },
+    {
+      "what": "timing of a long-lived guard process (socket or pipe) instead of a spawn per hook",
+      "reason": "not part of the stand-in; the in-process variant bounds it"
+    },
+    {
+      "what": "node run on 100 KB and 1 MB payloads",
+      "reason": "OMP truncates before the hook, the hook never receives more than about 51 KB at default settings"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 237,
+      "plan": "a guard process per hook within 150 ms pre, 150 ms post and 300 ms sum",
+      "observed": "a node process start per hook costs about 135 ms at p50 (p95 142.82 pre, 146.18 post, sum 289): inside the budget but with only 4 to 11 ms of margin; in-process hooks cost 0 ms; process.execPath is the omp binary so the spawn needs an explicit node path",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 237,
+      "plan": "the result hook parses large results inside a 3 s deadline (about 24 MB limit)",
+      "observed": "never reached on OMP: the hook is handed at most about 51 KB; the 24 MB limit of the timing table does not apply to this client",
+      "weakensGate1": false
+    }
+  ]
+}

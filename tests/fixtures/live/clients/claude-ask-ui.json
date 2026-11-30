@@ -1,0 +1,138 @@
+{
+  "fixture": "claude-ask-ui",
+  "date": "2026-11-30",
+  "versions": {
+    "claude": "2.1.145",
+    "node": "v26.13.1",
+    "os": "darwin arm64 (macOS 27.2.0, 16 cores)"
+  },
+  "item": "9",
+  "client": "claude",
+  "status": "measured",
+  "method": "A scripted local stub model (Anthropic Messages protocol) replaces the model: ANTHROPIC_BASE_URL=<stub> ANTHROPIC_API_KEY=<fake>, so a real claude 2.1.145 runs real tool calls and real hooks and the stub request log shows what the client sent back to the model. Every run used a throwaway HOME made with mkdtemp under /tmp/w0c/homes and an explicit environment (env inherited from nothing); the owner's ~/.claude was never read or written. claude interactive in a detached tmux session of 80x24 (tmux 3.8), stub Bash call, PreToolUse hook returning ask with a reason read from a file: lines of 60 characters L01..Lnn with START-OF-ASK on the first and END-OF-ASK on the last, and single lines of N characters; the viewport is captured without scrollback and checked for both markers. A first sweep (1..30 lines; 100..8000 characters) showed END-OF-ASK in the viewport for every size because the dialog scrolls and the top of a long text leaves the viewport; the refined sweep below checks both ends.",
+  "commands": [
+    "tmux -L <socket> new-session -d -x 80 -y 24 -s p 'env -i HOME=<HOME> ... claude --permission-mode default'",
+    "tmux send-keys 'run the probe' Enter; tmux capture-pane -p (no -S, viewport only)",
+    "hook: node hook.mjs pre ask-json 'short reason text' with W0C_ASK_TEXT_FILE=<file>"
+  ],
+  "results": {
+    "dialogLayout": "Bash command + command line + description, then 'Hook PreToolUse:Bash requires confirmation for this command:', the reason, '[settings]', 'settings.json to update hooks', 'Do you want to proceed?', '1. Yes', '2. No', 'Esc to cancel'; with a one-line command the chrome uses about 10 of the 24 rows.",
+    "savedSweepRows": [
+      {
+        "id": "lines-10",
+        "textChars": 633,
+        "startVisible": true,
+        "endVisible": true
+      },
+      {
+        "id": "lines-11",
+        "textChars": 694,
+        "startVisible": true,
+        "endVisible": true
+      },
+      {
+        "id": "lines-12",
+        "textChars": 755,
+        "startVisible": true,
+        "endVisible": true
+      },
+      {
+        "id": "lines-13",
+        "textChars": 816,
+        "startVisible": true,
+        "endVisible": true
+      },
+      {
+        "id": "lines-14",
+        "textChars": 877,
+        "startVisible": true,
+        "endVisible": true
+      },
+      {
+        "id": "lines-15",
+        "textChars": 938,
+        "startVisible": false,
+        "endVisible": true
+      },
+      {
+        "id": "chars-600",
+        "textChars": 599,
+        "startVisible": true,
+        "endVisible": true
+      },
+      {
+        "id": "chars-800",
+        "textChars": 799,
+        "startVisible": true,
+        "endVisible": true
+      },
+      {
+        "id": "chars-900",
+        "textChars": 899,
+        "startVisible": true,
+        "endVisible": true
+      },
+      {
+        "id": "chars-1000",
+        "textChars": 999,
+        "startVisible": true,
+        "endVisible": true
+      },
+      {
+        "id": "chars-1100",
+        "textChars": 1099,
+        "startVisible": true,
+        "endVisible": true
+      },
+      {
+        "id": "chars-1200",
+        "textChars": 1199,
+        "startVisible": false,
+        "endVisible": true
+      },
+      {
+        "id": "chars-1300",
+        "textChars": 1299,
+        "startVisible": false,
+        "endVisible": true
+      },
+      {
+        "id": "chars-1500",
+        "textChars": 1499,
+        "startVisible": false,
+        "endVisible": true
+      }
+    ],
+    "renderedWithoutCut": "A text of 8000 characters and one of 30 lines were rendered whole (END-OF-ASK reached the screen); the beginning scrolled above the viewport, so the owner sees only the tail without scrolling.",
+    "toolResult8000": {
+      "command": "a Bash loop printing 100 lines of 79 characters (about 8000 characters)",
+      "shownByDefault": "the first line wrapped over two screen rows, the start of the second line and '… +106 lines (ctrl+o to expand)'",
+      "ctrlO": "C-o sent through tmux produced no expanded lines in the capture (0 lines): inconclusive, not measured",
+      "earlierRun": "an earlier run with an awk-based command showed only 'Read 1 file (ctrl+o to expand)' because the client classified the command as a read"
+    }
+  },
+  "summary": {
+    "askTextMax": 1099,
+    "askLinesMax": 14,
+    "askTextMaxNote": "largest single-line text (wrapped at 79 columns) measured with both markers in the 80x24 viewport without scrolling: 1099 characters fitted, 1199 did not; the boundary between them was not bisected. Lines of 60 characters: 14 fitted, 15 did not. Measured with a one-line command; a longer command shrinks it.",
+    "toolResult8000ShownInFull": false
+  },
+  "unavailable": [
+    {
+      "what": "ask dialog for MCP, Write and Edit calls",
+      "reason": "only the Bash dialog was measured"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 334,
+      "plan": "The hook builds the question no longer than askTextMax characters and askLinesMax lines, the lines the client shows at 80x24 without scrolling",
+      "observed": "Claude renders any length but only about 14 text lines (about 1100 characters) fit in the viewport next to the dialog chrome; longer text scrolls its beginning out of view. The cap is therefore 14 lines / 1099 characters, and a reply list longer than that cannot be read without scrolling."
+    },
+    {
+      "planLine": 608,
+      "plan": "Whether the client shows a tool result of about 8,000 characters in full",
+      "observed": "No: Claude collapses it to about two lines plus '… +106 lines (ctrl+o to expand)'. A masking notice must reach the model; the owner will not see it in the default view."
+    }
+  ]
+}

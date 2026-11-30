@@ -1,0 +1,60 @@
+{
+  "fixture": "codex-ask-ui",
+  "date": "2026-11-30",
+  "item": "9",
+  "client": "codex",
+  "versions": {
+    "codex": "codex-cli 0.134.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "unavailable",
+  "method": "Not measurable: codex cannot ask. A hook permissionDecision 'ask' passes the call (codex-hooks.json) and codex exec forces approval never. The only measurable part, whether a tool result of about 8,000 chars reaches the model whole, was read from the stub requests.",
+  "commands": [
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec --skip-git-repo-check --json -C <HOME>/proj -m gpt-5.5 -c approval_policy=never -c sandbox_mode=danger-full-access go  (tool call: head -c 8000 /dev/zero | tr '\\\\0' a)"
+  ],
+  "results": {
+    "toolResult8000ToModel": {
+      "hookStdinBytes": 8539,
+      "modelVisibleChars": 8105,
+      "reading": "an 8,000-char Bash result reaches the hook (payload 8,539 bytes with about 540 bytes of envelope) and the model (8,105 chars = 105-char header + 8,000) whole; Bash truncation starts near 40,000 chars; TUI rendering of the result was not measured",
+      "evidence": {
+        "posts": [
+          {
+            "stdinBytes": 8539,
+            "toolRespLen": 7979
+          }
+        ],
+        "model": [
+          {
+            "length": 8105,
+            "head": "Chunk ID: 4c8805\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 2000\\nOutput:\\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "tail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      }
+    }
+  },
+  "summary": {
+    "status": "unavailable",
+    "reason": "codex cannot ask"
+  },
+  "unavailable": [
+    {
+      "what": "askTextMax and askLinesMax",
+      "reason": "codex cannot ask"
+    },
+    {
+      "what": "toolResult8000ShownInFull in the Codex TUI",
+      "reason": "TUI rendering not scripted under the pty harness"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 173,
+      "plan": "always ask (Codex: deny)",
+      "observed": "Confirmed for the UI side: codex exec cannot ask. A hook ask passes instead of denying on 0.134.0 (codex-hooks.json), so the deny column is required."
+    }
+  ],
+  "scratchNote": "<scratch> = /tmp/w0ccodex (deleted after the run). lib/stub.mjs = copy of /tmp/w0c/lib/stub.mjs extended with custom (apply_patch) and namespaced MCP calls and output capture; hook2.mjs = recording hook (logs stdin, env, ppid, tty, answers by env W0C_OUT / W0C_ERR / W0C_EXIT / W0C_NOREAD / W0C_SLEEP_MS / W0C_OUT_FILE); mcp.mjs = MCP stdio stub with echo, big, fail, structured tools; every run in a throwaway HOME with a dead HTTP(S)_PROXY so Codex's startup plugin clone and update checks stay offline."
+}

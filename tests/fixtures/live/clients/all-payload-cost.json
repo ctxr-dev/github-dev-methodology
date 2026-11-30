@@ -1,0 +1,187 @@
+{
+  "fixture": "all-payload-cost",
+  "date": "2026-11-30",
+  "versions": {
+    "claude": "2.1.145",
+    "node": "v26.13.1",
+    "os": "darwin arm64 (macOS 27.2.0, 16 cores)"
+  },
+  "item": "15",
+  "client": "all",
+  "status": "measured",
+  "method": "Client-independent cost of the inline wrapper chain and of a node scan, with stand-ins (the real wrapper, launcher and scan do not exist in wave 0). Wrapper chain: /bin/sh -c 'p=$(cat); printf %s \"$p\" | launcher-standin.sh', the launcher execs node, which reads stdin and JSON.parse it, under /usr/bin/time -l; 5 runs per size and shell. Scan stand-in: node reading the payload, JSON.parse, and 16 token regexes over the text. The machine had a load average of about 45 on 16 cores during the run, so node's own start took 130 ms here (about 40 ms idle): all values are upper bounds.",
+  "commands": [
+    "/usr/bin/time -l <sh|dash|bash> -c 'p=$(cat); printf \"%s\" \"$p\" | /tmp/w0c/payloads/launcher-standin.sh' < payload-<N>mb.json   (N = 1, 10, 24, 60)",
+    "/usr/bin/time -l node parse-standin.mjs < payload-<N>mb.json ; node scan-standin.mjs < result-<size>.json (1 KB, 100 KB, 1 MB, 10 MB, 24 MB)"
+  ],
+  "results": {
+    "loadavgStart": [
+      48.5234375,
+      56.62451171875,
+      65.595703125
+    ],
+    "loadavgEnd": [
+      43.40234375,
+      52.83349609375,
+      62.947265625
+    ],
+    "runs": 5,
+    "wrapperChainMs": {
+      "/bin/sh": {
+        "1MB": {
+          "p50": 420,
+          "p95": 630,
+          "peakRssMB": 45
+        },
+        "10MB": {
+          "p50": 830,
+          "p95": 970,
+          "peakRssMB": 75
+        },
+        "24MB": {
+          "p50": 1510,
+          "p95": 1740,
+          "peakRssMB": 146
+        },
+        "60MB": {
+          "p50": 5410,
+          "p95": 5580,
+          "peakRssMB": 362
+        }
+      },
+      "/bin/dash": {
+        "1MB": {
+          "p50": 450,
+          "p95": 550,
+          "peakRssMB": 46
+        },
+        "10MB": {
+          "p50": 570,
+          "p95": 640,
+          "peakRssMB": 75
+        },
+        "24MB": {
+          "p50": 940,
+          "p95": 1280,
+          "peakRssMB": 117
+        },
+        "60MB": {
+          "p50": 2150,
+          "p95": 2620,
+          "peakRssMB": 224
+        }
+      },
+      "/bin/bash": {
+        "1MB": {
+          "p50": 330,
+          "p95": 360,
+          "peakRssMB": 45
+        },
+        "10MB": {
+          "p50": 570,
+          "p95": 630,
+          "peakRssMB": 75
+        },
+        "24MB": {
+          "p50": 1500,
+          "p95": 1740,
+          "peakRssMB": 146
+        },
+        "60MB": {
+          "p50": 4920,
+          "p95": 5920,
+          "peakRssMB": 362
+        }
+      }
+    },
+    "directNodeNoWrapperMs": {
+      "1MB": {
+        "p50": 300,
+        "p95": 320,
+        "peakRssMB": 46
+      },
+      "10MB": {
+        "p50": 350,
+        "p95": 370,
+        "peakRssMB": 75
+      },
+      "24MB": {
+        "p50": 450,
+        "p95": 600,
+        "peakRssMB": 116
+      },
+      "60MB": {
+        "p50": 200,
+        "p95": 520,
+        "peakRssMB": 224
+      }
+    },
+    "nodeScanMs": {
+      "1KB": {
+        "p50": 140,
+        "p95": 150,
+        "peakRssMB": 43
+      },
+      "100KB": {
+        "p50": 140,
+        "p95": 140,
+        "peakRssMB": 44
+      },
+      "1MB": {
+        "p50": 150,
+        "p95": 160,
+        "peakRssMB": 49
+      },
+      "10MB": {
+        "p50": 300,
+        "p95": 310,
+        "peakRssMB": 95
+      },
+      "24MB": {
+        "p50": 540,
+        "p95": 550,
+        "peakRssMB": 166
+      }
+    },
+    "nodeStartOnlyMs": {
+      "n": 20,
+      "min": 130,
+      "p50": 130,
+      "p95": 140,
+      "p99": 140,
+      "max": 140
+    }
+  },
+  "summary": {
+    "wrapperCopyCost24MB": {
+      "ms": 1510,
+      "peakRssMB": 146,
+      "shell": "/bin/sh (bash 3.2.57)",
+      "dashMs": 940,
+      "dashPeakRssMB": 117
+    },
+    "wrapperCopyCost60MB": {
+      "ms": 5410,
+      "peakRssMB": 362,
+      "dashMs": 2150
+    },
+    "nodeScanMs": {
+      "1KB": 140,
+      "100KB": 140,
+      "1MB": 150
+    }
+  },
+  "unavailable": [
+    {
+      "what": "the real wrapper and launcher.sh",
+      "reason": "not written in wave 0; stand-ins only"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 237,
+      "plan": "The wrapper reads the payload once into a shell variable and runs the launcher with it on stdin",
+      "observed": "On bash 3.2.57 (macOS /bin/sh) a 60 MB payload costs 5.4 s p50 (362 MB peak) and 24 MB 1.5 s through that copy, against 0.2 to 0.5 s for node reading stdin directly; dash does 60 MB in 2.2 s (224 MB). The copy, not node, is the cost."
+    }
+  ]
+}

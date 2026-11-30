@@ -1,0 +1,263 @@
+{
+  "fixture": "item-07-codex",
+  "date": "2026-11-30",
+  "item": "7",
+  "client": "codex",
+  "versions": {
+    "codex": "codex-cli 0.134.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "partial",
+  "method": "Local scratch marketplace (<HOME>/mkt/.agents/plugins/marketplace.json + plugins/calmer with .codex-plugin/plugin.json, skills dirs a and b, hooks file with catch-all PreToolUse and SessionStart hooks) added and installed with codex plugin marketplace add / plugin add in a throwaway CODEX_HOME; hooks trusted through the app-server; sessions run through the scripted stub with prompts 'go', '$a go', '$calmer:a go', '$b go'; stub request bodies searched for the skill descriptions and bodies.",
+  "commands": [
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex plugin marketplace add <HOME>/mkt",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex plugin add calmer@mkt",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex plugin marketplace add --help ; /Users/developer/.local/bin/codex plugin add --help",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex app-server  (stdio JSON-RPC: initialize -> hooks/list {cwds:[<HOME>/proj]} -> config/batchWrite {edits:[{keyPath:'hooks.state.\"<key>\"', value:{trusted_hash:'<currentHash>'}, mergeStrategy:'upsert'}], reloadUserConfig:true})",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec --skip-git-repo-check --json -C <HOME>/proj -m gpt-5.5 -c approval_policy=never -c sandbox_mode=danger-full-access '<prompt>'",
+    "manifest variants: skills \"./skills/\" | skills [\"./skills/\",\"./skills2/\"] | hooks \"./hooks/h2.json\" | version omitted"
+  ],
+  "results": {
+    "install": {
+      "marketplaceAdd": {
+        "code": 0,
+        "out": "Added marketplace `mkt` from <HOME>/mkt.\nInstalled marketplace root: <HOME>/mkt"
+      },
+      "pluginAdd": {
+        "code": 0,
+        "out": "Added plugin `calmer` from marketplace `mkt`.\nInstalled plugin root: <HOME>/.codex/plugins/cache/mkt/calmer/0.0.1"
+      },
+      "filesAdded": [
+        "plugins/",
+        "plugins/cache/",
+        "plugins/cache/mkt/",
+        "plugins/cache/mkt/calmer/",
+        "plugins/cache/mkt/calmer/0.0.1/",
+        "plugins/cache/mkt/calmer/0.0.1/.codex-plugin/",
+        "plugins/cache/mkt/calmer/0.0.1/.codex-plugin/plugin.json",
+        "plugins/cache/mkt/calmer/0.0.1/hooks/",
+        "plugins/cache/mkt/calmer/0.0.1/hooks/hooks.json",
+        "plugins/cache/mkt/calmer/0.0.1/marker.txt",
+        "plugins/cache/mkt/calmer/0.0.1/skills/",
+        "plugins/cache/mkt/calmer/0.0.1/skills/a/",
+        "plugins/cache/mkt/calmer/0.0.1/skills/a/SKILL.md",
+        "plugins/cache/mkt/calmer/0.0.1/skills2/",
+        "plugins/cache/mkt/calmer/0.0.1/skills2/b/",
+        "plugins/cache/mkt/calmer/0.0.1/skills2/b/SKILL.md"
+      ],
+      "configToml": [
+        "[marketplaces.mkt]",
+        "source = \"<HOME>/mkt\"",
+        "[plugins.\"calmer@mkt\"]"
+      ]
+    },
+    "manifestVariants": {
+      "skills string './skills/' + default hooks/hooks.json": {
+        "pluginAdd": "Added plugin `calmer` from marketplace `mkt`.\nInstalled plugin root: <HOME>/.codex/plugins/cache/mkt/calmer/0.0.1",
+        "hookRunsInSession": [
+          "pstart",
+          "cproot",
+          "proot"
+        ]
+      },
+      "skills string + manifest hooks './hooks/h2.json'": {
+        "pluginAdd": "Added plugin `calmer` from marketplace `mkt`.\nInstalled plugin root: <HOME>/.codex/plugins/cache/mkt/calmer/0.0.1",
+        "hookRunsInSession": [
+          "pstart",
+          "proot",
+          "cproot"
+        ]
+      },
+      "skills ARRAY ['./skills/','./skills2/'] + default hooks": {
+        "pluginAdd": "Error: missing or invalid plugin.json\n\nCaused by:\n    missing or invalid plugin.json"
+      },
+      "skills ARRAY + manifest hooks": {
+        "pluginAdd": "Error: missing or invalid plugin.json\n\nCaused by:\n    missing or invalid plugin.json"
+      },
+      "version omitted": {
+        "pluginAdd": "Added plugin `calmer` from marketplace `mkt`.\nInstalled plugin root: <HOME>/.codex/plugins/cache/mkt/calmer/local",
+        "installRootFolder": "plugins/cache/<marketplace>/<plugin>/local"
+      }
+    },
+    "skills": {
+      "severalPaths": "NOT supported on 0.134.0: a 'skills' ARRAY makes plugin add fail with 'missing or invalid plugin.json'; 'skills' takes one string path, so all plugin skills must sit under one directory (skills2/ was never advertised).",
+      "otherLocations": "outside plugins the model also gets skills from $CODEX_HOME/skills, ~/.agents/skills, <proj>/.agents/skills and <proj>/.codex/skills (see codex-nested.json); no [skills] config table was tried.",
+      "advertised": " repo (including private repos). (file: <HOME>/.codex/skills/.system/skill-installer/SKILL.md) | - calmer:a: a-desc-marker (file: <HOME>/.codex/plugins/cache/mkt/calmer/0.0.1/skills/a/SKILL.md) | ##",
+      "sessions": {
+        "go": {
+          "skillA": true,
+          "skillB": false,
+          "skillBodyInjected": false,
+          "hookRuns": [
+            "pstart",
+            "cproot",
+            "proot"
+          ]
+        },
+        "$a go": {
+          "skillA": true,
+          "skillB": false,
+          "skillBodyInjected": false,
+          "hookRuns": [
+            "pstart",
+            "proot",
+            "cproot"
+          ]
+        },
+        "$calmer:a go": {
+          "skillA": true,
+          "skillB": false,
+          "skillBodyInjected": true,
+          "hookRuns": [
+            "pstart",
+            "cproot",
+            "proot"
+          ]
+        },
+        "$b go": {
+          "skillA": true,
+          "skillB": false,
+          "skillBodyInjected": false,
+          "hookRuns": [
+            "pstart",
+            "cproot",
+            "proot"
+          ]
+        }
+      },
+      "invocation": "advertised to the model as a name + description entry (plugin skills are namespaced <plugin>:<skill>); '$calmer:a' in the user prompt injects the skill body into the request (BODY-A-MARKER present); bare '$a' and '$b' do not."
+    },
+    "hooks": {
+      "listed": [
+        {
+          "event": "preToolUse",
+          "source": "plugin",
+          "pluginId": "calmer@mkt",
+          "matcher": "",
+          "trustBefore": "untrusted",
+          "command": "test -f \"<HOME>/.codex/plugins/cache/mkt/calmer/0.0.1/mark"
+        },
+        {
+          "event": "preToolUse",
+          "source": "plugin",
+          "pluginId": "calmer@mkt",
+          "matcher": "",
+          "trustBefore": "untrusted",
+          "command": "test -f \"<HOME>/.codex/plugins/cache/mkt/calmer/0.0.1/mark"
+        },
+        {
+          "event": "sessionStart",
+          "source": "plugin",
+          "pluginId": "calmer@mkt",
+          "matcher": null,
+          "trustBefore": "untrusted",
+          "command": "W0C_LOG=<HOME>/hook.log /opt/homebrew/Cellar/node/26.13.1_"
+        }
+      ],
+      "trustBefore": "untrusted until config/batchWrite trusted_hash (docs: a plugin update that changes a bundled script needs re-review)",
+      "catchAllMatcher": "matcher \"\" in the plugin hooks file fired for Bash (both PreToolUse hooks ran)",
+      "expansion": {
+        "pluginRootEnv": {
+          "PLUGIN_ROOT": "<HOME>/.codex/plugins/cache/mkt/calmer/0.0.1",
+          "CLAUDE_PLUGIN_ROOT": "<HOME>/.codex/plugins/cache/mkt/calmer/0.0.1",
+          "PLUGIN_DATA": "<HOME>/.codex/plugins/data/calmer-mkt",
+          "CLAUDE_PLUGIN_DATA": "<HOME>/.codex/plugins/data/calmer-mkt"
+        },
+        "reading": "${PLUGIN_ROOT} and ${CLAUDE_PLUGIN_ROOT} are environment variables of the hook process, expanded by /bin/zsh -c: both hooks that tested 'test -f \"${..._ROOT}/marker.txt\"' ran, so both resolve to the installed plugin root"
+      }
+    },
+    "cacheLayout": {
+      "root": "<CODEX_HOME>/plugins/cache/<marketplace>/<plugin>/<version>/ (version 'local' when the manifest has no version)",
+      "data": "<CODEX_HOME>/plugins/data/<plugin>-<marketplace>",
+      "config": "config.toml gains [marketplaces.<name>] source=\"<dir>\" and [plugins.\"<plugin>@<marketplace>\"]",
+      "versionFolder": "always present; no version-less install path",
+      "sourceOfMarketplace": "marketplace add keeps source=<dir> in config.toml; the plugin copy is in the cache"
+    },
+    "marketplaceFlags": {
+      "marketplaceAddHasRef": true,
+      "marketplaceAddHasSparse": true,
+      "marketplaceAddUsage": [
+        "Usage: codex plugin marketplace add [OPTIONS] <SOURCE>",
+        "  <SOURCE>",
+        "  -c, --config <key=value>",
+        "      --ref <REF>",
+        "      --enable <FEATURE>",
+        "      --sparse <PATH>",
+        "      --disable <FEATURE>",
+        "  -h, --help",
+        "  codex plugin marketplace add owner/repo --ref main",
+        "  codex plugin marketplace add https://github.com/owner/repo --sparse plugins/foo"
+      ],
+      "pluginAddUsage": [
+        "Pass either `PLUGIN@MARKETPLACE` or pass `PLUGIN` with `--marketplace MARKETPLACE`.",
+        "Usage: codex plugin add [OPTIONS] <PLUGIN[@MARKETPLACE]>",
+        "          Plugin selector to install: either PLUGIN@MARKETPLACE or PLUGIN with --marketplace",
+        "  -c, --config <key=value>",
+        "  -m, --marketplace <MARKETPLACE>",
+        "      --enable <FEATURE>",
+        "      --disable <FEATURE>",
+        "  -h, --help",
+        "  codex plugin add sample --marketplace debug"
+      ]
+    }
+  },
+  "summary": {
+    "skillsSeveralPaths": false,
+    "skillsManifestField": "single string path",
+    "skillInvocation": "$<plugin>:<skill> (e.g. $calmer:a)",
+    "catchAllHookMatcher": "\"\" (also absent, \"*\", \".*\") in a plugin hooks file",
+    "pluginRootExpansion": {
+      "PLUGIN_ROOT": true,
+      "CLAUDE_PLUGIN_ROOT": true,
+      "mechanism": "environment variable expanded by the hook shell"
+    },
+    "cacheLayout": "plugins/cache/<marketplace>/<plugin>/<version|local>/",
+    "versionFolderFree": false,
+    "marketplaceAddRef": true,
+    "marketplaceAddSparse": true,
+    "pluginHooksLoaded": true,
+    "pluginHooksNeedTrust": true
+  },
+  "unavailable": [
+    {
+      "what": "skill invocation through a slash command",
+      "reason": "TUI-only; the pty harness did not drive /skills or a skill popup"
+    },
+    {
+      "what": "[skills] config table with several paths",
+      "reason": "not tried; manifest array form is rejected"
+    },
+    {
+      "what": "plugin upgrade re-review of a changed hook script",
+      "reason": "docs only; not run"
+    },
+    {
+      "what": "OMP/Claude parts of item 7 (claude plugin validate, OMP extension commands)",
+      "reason": "other workers"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 606,
+      "plan": "Codex skills with several paths",
+      "observed": "A manifest skills ARRAY makes codex plugin add fail ('missing or invalid plugin.json'); only one string path works, so the plugin's skills must sit under one directory (a second directory was copied into the cache but never advertised)."
+    },
+    {
+      "planLine": 606,
+      "plan": "the skill invocation syntax",
+      "observed": "Plugin skills are advertised as <plugin>:<skill> (calmer:a); '$calmer:a' in the prompt injects the skill body into the request, bare '$a' and '$b' do not."
+    },
+    {
+      "planLine": 606,
+      "plan": "a catch-all hook matcher; expansion of ${CLAUDE_PLUGIN_ROOT} and ${PLUGIN_ROOT}",
+      "observed": "Plugin hooks (default hooks/hooks.json or a manifest 'hooks' path) load on 0.134.0 with source plugin; the catch-all matcher '' fires for Bash; PLUGIN_ROOT and CLAUDE_PLUGIN_ROOT (plus PLUGIN_DATA and CLAUDE_PLUGIN_DATA) are environment variables of the hook shell and resolve to the installed plugin root. The hooks need a trust record like any other hook."
+    },
+    {
+      "planLine": 616,
+      "plan": "(c) whether Codex offers a plugin path without a version folder (also lines 213, 266)",
+      "observed": "No: the cache root is plugins/cache/<marketplace>/<plugin>/<version>/ ('local' when the manifest has no version), so a rules path written without the version folder has no Codex equivalent."
+    }
+  ],
+  "scratchNote": "<scratch> = /tmp/w0ccodex (deleted after the run). lib/stub.mjs = copy of /tmp/w0c/lib/stub.mjs extended with custom (apply_patch) and namespaced MCP calls and output capture; hook2.mjs = recording hook (logs stdin, env, ppid, tty, answers by env W0C_OUT / W0C_ERR / W0C_EXIT / W0C_NOREAD / W0C_SLEEP_MS / W0C_OUT_FILE); mcp.mjs = MCP stdio stub with echo, big, fail, structured tools; every run in a throwaway HOME with a dead HTTP(S)_PROXY so Codex's startup plugin clone and update checks stay offline."
+}

@@ -1,0 +1,205 @@
+{
+  "fixture": "omp-ask-ui",
+  "date": "2026-11-30",
+  "item": "9",
+  "client": "omp",
+  "versions": {
+    "omp": "omp 19.3.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "partial",
+  "method": "Real interactive omp 19.3.0 in a detached tmux session sized 80x24 (tmux new-session -d -x 80 -y 24), throwaway HOME, the scripted stub as model, the logging extension answering each bash tool call with ctx.ui.confirm(title, message) (and once ctx.ui.select(message, ['Allow','Deny'])) over messages of 200, 500, 1000, 2000, 4000 and 8000 characters in two shapes (ml: lines of 59 characters 'Lnnn abcdefghij...' with BEGIN- on the first and -END on the last; sl: one paragraph of 'wordnnn' tokens wrapped by the dialog). The pane was read with tmux capture-pane -p (visible area) and -S - -E - (scrollback); Enter answered each dialog. A bash command printing 116 lines of 'Rnnn 0000...' (about 8,000 characters) tested the tool-result view, then Ctrl-O. HARNESS NOTE: after the first dialog the capture sequence ran exactly one dialog ahead of its label (the capture labelled c500ml shows ASK-1000-ml, and so on; the ASK-500-ml dialog was never captured); the rows below are therefore keyed by the dialog actually on screen, identified by its title and tokens.",
+  "commands": [
+    "tmux new-session -d -x 80 -y 24 -s <session> -c <HOME>/proj \"env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=xterm-256color LANG=en_US.UTF-8 OMP_SKIP_SETUP=1 W0_PROJ=<HOME>/proj W0_CFG_FILE=<HOME>/cfg.json W0_EXT_NAME=tui /Users/developer/.local/libexec/omp/omp --model stub/stub-model --no-session -e /tmp/w0comp2/hooks-ext.mjs\"   (stub provider in <HOME>/.omp/agent/models.yml; <HOME>/cfg.json maps each tool call id to 'ask-size:confirm:<n>:<ml|sl>' or 'ask-size:select:2000:ml')",
+    "tmux send-keys -t <session> go Enter ; tmux capture-pane -p -t <session> ; tmux capture-pane -p -S - -E - -t <session> ; tmux send-keys -t <session> Enter (per dialog) ; tmux send-keys -t <session> C-o (tool output expansion)"
+  ],
+  "results": {
+    "pane": {
+      "columns": 80,
+      "rows": 24
+    },
+    "dialogLayout": "a confirm dialog is a bordered box 80 columns wide: top border carrying the title, a blank row, the message rows (text width 76), a blank row, '❯ Yes' and 'No', a blank row, the hint '↑/↓ navigate  ⏎ select  ⎋ cancel', a blank row, the bottom border: 9 rows of chrome around the message rows",
+    "dialogsMeasured": [
+      {
+        "actualDialog": "ASK-200-ml",
+        "messageChars": 200,
+        "messageLines": 4,
+        "rowsShown": 4,
+        "titleVisible": true,
+        "firstLineVisible": true,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": true
+      },
+      {
+        "actualDialog": "ASK-500-ml",
+        "note": "never captured: the capture sequence ran one dialog ahead after the first (see harnessNote)"
+      },
+      {
+        "actualDialog": "ASK-1000-ml",
+        "messageChars": 1000,
+        "messageLines": 17,
+        "rowsShown": 16,
+        "firstVisibleLine": "L002",
+        "titleVisible": false,
+        "firstLineVisible": false,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": false
+      },
+      {
+        "actualDialog": "ASK-2000-ml",
+        "messageLines": 34,
+        "rowsShown": 16,
+        "firstVisibleLine": "L019",
+        "firstLineVisible": false,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": false
+      },
+      {
+        "actualDialog": "ASK-4000-ml",
+        "messageLines": 67,
+        "rowsShown": 16,
+        "firstVisibleLine": "L052",
+        "firstLineVisible": false,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": false
+      },
+      {
+        "actualDialog": "ASK-8000-ml",
+        "messageLines": 134,
+        "rowsShown": 16,
+        "firstVisibleLine": "L119",
+        "firstLineVisible": false,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": false
+      },
+      {
+        "actualDialog": "ASK-200-sl (one paragraph)",
+        "messageChars": 200,
+        "rowsShown": 3,
+        "visibleWords": 23,
+        "firstLineVisible": true,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": true
+      },
+      {
+        "actualDialog": "ASK-500-sl",
+        "messageChars": 500,
+        "rowsShown": 7,
+        "visibleWords": 61,
+        "firstLineVisible": true,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": true
+      },
+      {
+        "actualDialog": "ASK-1000-sl",
+        "messageChars": 1000,
+        "rowsShown": 14,
+        "visibleWords": 123,
+        "titleVisible": true,
+        "firstLineVisible": true,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": true
+      },
+      {
+        "actualDialog": "ASK-2000-sl",
+        "messageChars": 2000,
+        "rowsShown": 16,
+        "visibleWords": 141,
+        "firstVisibleWord": "word108",
+        "firstLineVisible": false,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": false
+      },
+      {
+        "actualDialog": "ASK-4000-sl",
+        "messageChars": 4000,
+        "rowsShown": 16,
+        "visibleWords": 139,
+        "firstVisibleWord": "word360",
+        "firstLineVisible": false,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": false
+      },
+      {
+        "actualDialog": "ASK-8000-sl",
+        "messageChars": 8000,
+        "rowsShown": 15,
+        "visibleWords": 135,
+        "firstVisibleWord": "word864",
+        "firstLineVisible": false,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": false
+      },
+      {
+        "actualDialog": "ctx.ui.select(message of 2000 characters in 34 lines, ['Allow','Deny'])",
+        "rowsShown": 16,
+        "firstVisibleLine": "L019",
+        "firstLineVisible": false,
+        "lastLineVisible": true,
+        "choicesVisible": true,
+        "shownInFull": false
+      }
+    ],
+    "overflowBehaviour": "when the dialog needs more than 24 rows the TOP is clipped: the title row and the first message lines disappear, the last message lines and the Yes/No choices stay on screen; the clipped lines are not in the tmux scrollback either (BEGIN- token absent from the -S - capture); the longest clipped text still showed 15 to 16 message rows; nothing indicates the clipping",
+    "toolResult8000": {
+      "command": "for i in $(seq 1 116); do printf 'R%03d %064d\\n' $i 0; done (about 8,000 characters, 116 lines)",
+      "defaultView": "the TUI shows the last 10 lines under '… (106 earlier lines, showing 10 of 116) ⟦⌃O: Expand⟧' (R107 to R116 visible, R001 not)",
+      "afterCtrlO": "'Tool output expansion: enabled': all 116 lines (R001 to R116) are in the scrollback capture, the visible viewport holds 14 R lines",
+      "shownInFull": false,
+      "modelSeesFullText": "yes: the model-visible result is the whole text; only the TUI view is collapsed"
+    },
+    "withoutUi": "no dialog exists in -p, --mode json or --mode rpc --no-ui: ctx.ui.confirm resolves false at once (omp-hooks.json)",
+    "keysWithoutUi": "ctx.ui.formDialog, askDialog and approve are absent when ctx.hasUI is false (omp-item-07 fixture: item-07-omp.json)"
+  },
+  "summary": {
+    "askTextMax": 1000,
+    "askTextMaxNote": "largest text measured shown in full: a 1000-character single paragraph (14 wrapped rows at 80 columns) with title, first line, last line and Yes/No all visible; 2000 characters (about 28 rows) was clipped; the limit between 1000 and 2000 characters was not bisected and it is a row limit, not a character limit",
+    "askLinesMax": 14,
+    "askLinesMaxNote": "14 message rows were shown in full at 80x24; by row arithmetic (24 minus 9 rows of chrome) 15 should fit [INFERENCE, not measured]; a 17-line message lost its title row and first line",
+    "toolResult8000ShownInFull": false
+  },
+  "unavailable": [
+    {
+      "what": "the ASK-500-ml dialog",
+      "reason": "never captured because the capture sequence ran one dialog ahead; the 15-row boundary is therefore inferred, not measured"
+    },
+    {
+      "what": "ctx.ui.input with a long message",
+      "reason": "only confirm and select were measured"
+    },
+    {
+      "what": "a bisection between 1000 and 2000 characters",
+      "reason": "only the power-of-two sizes were run"
+    },
+    {
+      "what": "the ask text in --mode rpc and rpc-ui clients",
+      "reason": "rpc sends the full title and message in an extension_ui_request frame; what a client renders is the client's business"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 239,
+      "plan": "an ask's question text must be fully shown to the operator",
+      "observed": "OMP's TUI dialog clips the TOP of a long question without a marker (title and first lines vanish, the end and the choices stay); a decisive sentence placed first in a question of more than 14 lines is not shown",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 237,
+      "plan": "a tool result of about 8,000 characters shown to the operator",
+      "observed": "the TUI collapses a 116-line result to its last 10 lines until Ctrl-O is pressed",
+      "weakensGate1": false
+    }
+  ]
+}

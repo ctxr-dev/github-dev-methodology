@@ -1,0 +1,578 @@
+{
+  "fixture": "omp-nested",
+  "date": "2026-11-30",
+  "item": "9",
+  "client": "omp",
+  "versions": {
+    "omp": "omp 19.3.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "partial",
+  "method": "Scripted OpenAI chat-completions stub (a copy of /tmp/w0c/lib/stub.mjs) plays a fixed list of model turns; OMP 19.3.0 reads it through a stub provider in <HOME>/.omp/agent/models.yml (api openai-completions, auth none, model stub-model). Every run uses a fresh throwaway HOME under /tmp/w0comp2/homes with HOME and PI_CODING_AGENT_DIR inside it and an explicit child environment (equivalent to env -i), cwd <HOME>/proj. A logging extension loaded with -e records tool_call and tool_result events and returns the decision under test; the model-visible result is the role=tool message of the stub's request that follows the call; marker files prove whether a tool ran. Nothing touched the owner's ~/.omp. The parent omp ran with -e <HOME>/cli-ext.mjs, a user-dir extension (<HOME>/.omp/agent/extensions/user-ext.js), a project extension (<HOME>/proj/.omp/extensions/proj-ext.js) and an installed plugin extension (calmerprobe@w0mkt from a local marketplace); its stub model then issued seven bash tool calls, each starting a nested 'omp -p' child with one switch variant; every extension logged its factory run with the child's argv, pid, ppid, home and agent-dir variables to one file. Separate probes covered rules and instruction files (a first-request marker search), disabledExtensions value spellings, and read-only listings of candidate managed-settings paths.",
+  "commands": [
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 /Users/developer/.local/libexec/omp/omp plugin marketplace add /tmp/w0comp2/mkt && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 /Users/developer/.local/libexec/omp/omp plugin install calmerprobe@w0mkt",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_EXT_LOG=<HOME>/nested-ext.log /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e <HOME>/cli-ext.mjs   (the stub model answers each turn with one bash call; commands run inside the parent's bash tool:)",
+    "W0_EXT_LOG=<HOME>/nested-ext.log /Users/developer/.local/libexec/omp/omp -p W0-CHILD-n1 --model stub/stub-model --no-session; echo \"rc=$?\"",
+    "W0_EXT_LOG=<HOME>/nested-ext.log /Users/developer/.local/libexec/omp/omp --no-extensions -p W0-CHILD-n2 --model stub/stub-model --no-session; echo \"rc=$?\"",
+    "W0_EXT_LOG=<HOME>/nested-ext.log HOME=<HOME>/otherhome /Users/developer/.local/libexec/omp/omp -p W0-CHILD-n3 --model stub/stub-model --no-session; echo \"rc=$?\"",
+    "env -u PI_CODING_AGENT_DIR W0_EXT_LOG=<HOME>/nested-ext.log HOME=<HOME>/otherhome2 /Users/developer/.local/libexec/omp/omp -p W0-CHILD-n4 --model stub/stub-model --no-session; echo \"rc=$?\"",
+    "W0_EXT_LOG=<HOME>/nested-ext.log PI_CODING_AGENT_DIR=<HOME>/altagent /Users/developer/.local/libexec/omp/omp -p W0-CHILD-n5 --model stub/stub-model --no-session; echo \"rc=$?\"",
+    "env -u PI_CODING_AGENT_DIR W0_EXT_LOG=<HOME>/nested-ext.log XDG_CONFIG_HOME=<HOME>/xdg /Users/developer/.local/libexec/omp/omp -p W0-CHILD-n6 --model stub/stub-model --no-session; echo \"rc=$?\"",
+    "W0_EXT_LOG=<HOME>/nested-ext.log /Users/developer/.local/libexec/omp/omp --no-rules --no-context-files -p W0-CHILD-n7 --model stub/stub-model --no-session; echo \"rc=$?\"",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session [--no-rules | --no-context-files]   (rules and instruction-file markers; the home variant sets PI_CODING_AGENT_DIR=<HOME>/altagent; a git init variant)",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session   (config.yml 'disabledExtensions:\\n   - <value>' for seven value spellings)",
+    "ls /Library/Application\\ Support/oh-my-pi /Library/Application\\ Support/omp /etc/oh-my-pi /etc/omp /opt/homebrew/etc/omp /usr/local/etc/omp   (read-only, all absent)"
+  ],
+  "results": {
+    "nestedChildren": [
+      {
+        "id": "n1",
+        "variant": "inherit (same HOME and PI_CODING_AGENT_DIR)",
+        "command": "W0_EXT_LOG=<HOME>/nested-ext.log /Users/developer/.local/libexec/omp/omp -p W0-CHILD-n1 --model stub/stub-model --no-session; echo rc=$?",
+        "extensionsLoadedInChild": [
+          "proj-ext",
+          "user-ext",
+          "plugin-calmerprobe"
+        ],
+        "childPpidIsParentOmp": true,
+        "childOwnSessionIdDiffersFromParent": true,
+        "inheritedPiSessionIdEqualsParentSessionId": true
+      },
+      {
+        "id": "n2",
+        "variant": "--no-extensions",
+        "extensionsLoadedInChild": [],
+        "childPpidIsParentOmp": null,
+        "childOwnSessionIdDiffersFromParent": null,
+        "inheritedPiSessionIdEqualsParentSessionId": null
+      },
+      {
+        "id": "n3",
+        "variant": "HOME=<other> only",
+        "extensionsLoadedInChild": [
+          "proj-ext",
+          "user-ext"
+        ],
+        "homeSeenByChild": "<HOME>/otherhome",
+        "agentDirEnvSeenByChild": "<HOME>/.omp/agent (inherited)",
+        "childPpidIsParentOmp": true,
+        "childOwnSessionIdDiffersFromParent": true,
+        "inheritedPiSessionIdEqualsParentSessionId": true
+      },
+      {
+        "id": "n4",
+        "variant": "env -u PI_CODING_AGENT_DIR HOME=<other2>",
+        "extensionsLoadedInChild": [
+          "proj-ext"
+        ],
+        "agentDirEnvSeenByChild": null,
+        "childPpidIsParentOmp": true,
+        "childOwnSessionIdDiffersFromParent": true,
+        "inheritedPiSessionIdEqualsParentSessionId": true
+      },
+      {
+        "id": "n5",
+        "variant": "PI_CODING_AGENT_DIR=<alt> (HOME same)",
+        "extensionsLoadedInChild": [
+          "proj-ext",
+          "plugin-calmerprobe"
+        ],
+        "agentDirEnvSeenByChild": "<HOME>/altagent",
+        "childPpidIsParentOmp": true,
+        "childOwnSessionIdDiffersFromParent": true,
+        "inheritedPiSessionIdEqualsParentSessionId": true
+      },
+      {
+        "id": "n6",
+        "variant": "env -u PI_CODING_AGENT_DIR XDG_CONFIG_HOME=<x>",
+        "extensionsLoadedInChild": [
+          "proj-ext",
+          "user-ext",
+          "plugin-calmerprobe"
+        ],
+        "childPpidIsParentOmp": true,
+        "childOwnSessionIdDiffersFromParent": true,
+        "inheritedPiSessionIdEqualsParentSessionId": true
+      },
+      {
+        "id": "n7",
+        "variant": "--no-rules --no-context-files",
+        "extensionsLoadedInChild": [
+          "proj-ext",
+          "user-ext",
+          "plugin-calmerprobe"
+        ],
+        "childPpidIsParentOmp": true,
+        "childOwnSessionIdDiffersFromParent": true,
+        "inheritedPiSessionIdEqualsParentSessionId": true
+      }
+    ],
+    "childLoadsParentHooks": "yes: with HOME and PI_CODING_AGENT_DIR inherited the nested omp child ran the parent's project, user-dir and plugin extensions (the -e file of the parent was not passed on); it gets its own session id (differs from the parent's) and its parent pid is the parent omp",
+    "homeVariables": {
+      "PI_CODING_AGENT_DIR": "moves the agent dir: the user-level extensions dir, AGENTS.md, models.yml and the agent.db, models.db and skill-descriptions.db databases (all appeared inside the new dir); it does NOT move the plugin layer: child n5 still loaded the installed plugin's extension",
+      "HOME": "moves the plugin layer ($HOME/.omp/plugins: child n3 lost the plugin extension) and $HOME/.omp/cache and $HOME/.omp/logs; it moves the agent dir only when PI_CODING_AGENT_DIR is unset (child n4 created <other2>/.omp/agent with agent.db, models.db, models.yml, skill-descriptions.db and loaded only the project extension)",
+      "XDG_CONFIG_HOME": "moves nothing measurable: child n6 loaded all three extensions and nothing was written under the XDG directory; docs/environment-variables.md lists it only for lspmux config path resolution",
+      "assumptionOfRow173": "plan line 173 says a client started with another HOME reads its settings and hooks from there: true for OMP only when PI_CODING_AGENT_DIR is not set in the child's environment, and the plugin layer follows HOME while the user layer follows PI_CODING_AGENT_DIR; XDG_CONFIG_HOME= is harmless for OMP",
+      "treesWrittenByChildren": {
+        "otherhome": ".omp/cache/legacy-pi-extension-cache.db*, .omp/logs/omp.<date>.<pid>.log (agent dir stayed the inherited one)",
+        "otherhome2": "19 entries including .omp/agent/{agent.db,models.db,models.yml,skill-descriptions.db}",
+        "altagent": "agent.db, models.db, models.yml, skill-descriptions.db (+ -shm, -wal, .lock)",
+        "xdg": "(empty)"
+      }
+    },
+    "projectPathsRead": {
+      "extensionsAndHooks": [
+        "<cwd>/.omp/extensions/*.{ts,js}",
+        "<cwd>/.omp/hooks/pre/*.js",
+        "<cwd>/.omp/config.yml",
+        "<agentDir>/extensions/*.js",
+        "<agentDir>/hooks/pre/*.js",
+        "<agentDir>/config.yml"
+      ],
+      "notLoadedAsExtensions": [
+        "<cwd>/.claude/hooks/pre/*.js",
+        "<cwd>/.claude/extensions",
+        "<cwd>/.codex/extensions",
+        "<cwd>/.pi/extensions",
+        "<HOME>/.claude/hooks/pre/*.js"
+      ],
+      "instructionAndRuleFiles_nonGitProject": {
+        "baseline": {
+          "exit": 0,
+          "present": [
+            "W0-MARK-PROJ-OMP-DIR-AGENTS",
+            "W0-MARK-PROJ-OMP-RULE",
+            "W0-MARK-AGENTDIR-AGENTS"
+          ],
+          "absent": [
+            "W0-MARK-PROJ-AGENTS-MD",
+            "W0-MARK-PROJ-CLAUDE-MD",
+            "W0-MARK-PROJ-CLAUDE-DIR-MD",
+            "W0-MARK-PROJ-CODEX-DIR-AGENTS",
+            "W0-MARK-PROJ-CLAUDE-RULE",
+            "W0-MARK-PROJ-CODEX-RULE",
+            "W0-MARK-PROJ-CURSOR-RULE",
+            "W0-MARK-PROJ-WINDSURF-RULE",
+            "W0-MARK-PROJ-COPILOT",
+            "W0-MARK-HOME-CLAUDE-MD",
+            "W0-MARK-HOME-CODEX-AGENTS",
+            "W0-MARK-USER-OMP-RULE",
+            "W0-MARK-USER-CLAUDE-RULE"
+          ]
+        },
+        "no-rules": {
+          "exit": 0,
+          "present": [
+            "W0-MARK-PROJ-OMP-DIR-AGENTS",
+            "W0-MARK-AGENTDIR-AGENTS"
+          ],
+          "absent": [
+            "W0-MARK-PROJ-AGENTS-MD",
+            "W0-MARK-PROJ-CLAUDE-MD",
+            "W0-MARK-PROJ-CLAUDE-DIR-MD",
+            "W0-MARK-PROJ-CODEX-DIR-AGENTS",
+            "W0-MARK-PROJ-OMP-RULE",
+            "W0-MARK-PROJ-CLAUDE-RULE",
+            "W0-MARK-PROJ-CODEX-RULE",
+            "W0-MARK-PROJ-CURSOR-RULE",
+            "W0-MARK-PROJ-WINDSURF-RULE",
+            "W0-MARK-PROJ-COPILOT",
+            "W0-MARK-HOME-CLAUDE-MD",
+            "W0-MARK-HOME-CODEX-AGENTS",
+            "W0-MARK-USER-OMP-RULE",
+            "W0-MARK-USER-CLAUDE-RULE"
+          ]
+        },
+        "no-context-files": {
+          "exit": 0,
+          "present": [
+            "W0-MARK-PROJ-OMP-RULE"
+          ],
+          "absent": [
+            "W0-MARK-PROJ-AGENTS-MD",
+            "W0-MARK-PROJ-CLAUDE-MD",
+            "W0-MARK-PROJ-CLAUDE-DIR-MD",
+            "W0-MARK-PROJ-CODEX-DIR-AGENTS",
+            "W0-MARK-PROJ-OMP-DIR-AGENTS",
+            "W0-MARK-PROJ-CLAUDE-RULE",
+            "W0-MARK-PROJ-CODEX-RULE",
+            "W0-MARK-PROJ-CURSOR-RULE",
+            "W0-MARK-PROJ-WINDSURF-RULE",
+            "W0-MARK-PROJ-COPILOT",
+            "W0-MARK-HOME-CLAUDE-MD",
+            "W0-MARK-HOME-CODEX-AGENTS",
+            "W0-MARK-AGENTDIR-AGENTS",
+            "W0-MARK-USER-OMP-RULE",
+            "W0-MARK-USER-CLAUDE-RULE"
+          ]
+        },
+        "agent-dir-moved": {
+          "exit": 0,
+          "present": [
+            "W0-MARK-PROJ-OMP-DIR-AGENTS",
+            "W0-MARK-PROJ-OMP-RULE"
+          ],
+          "absent": [
+            "W0-MARK-PROJ-AGENTS-MD",
+            "W0-MARK-PROJ-CLAUDE-MD",
+            "W0-MARK-PROJ-CLAUDE-DIR-MD",
+            "W0-MARK-PROJ-CODEX-DIR-AGENTS",
+            "W0-MARK-PROJ-CLAUDE-RULE",
+            "W0-MARK-PROJ-CODEX-RULE",
+            "W0-MARK-PROJ-CURSOR-RULE",
+            "W0-MARK-PROJ-WINDSURF-RULE",
+            "W0-MARK-PROJ-COPILOT",
+            "W0-MARK-HOME-CLAUDE-MD",
+            "W0-MARK-HOME-CODEX-AGENTS",
+            "W0-MARK-AGENTDIR-AGENTS",
+            "W0-MARK-USER-OMP-RULE",
+            "W0-MARK-USER-CLAUDE-RULE"
+          ]
+        }
+      },
+      "instructionAndRuleFiles_gitProject": {
+        "git-baseline": {
+          "exit": 0,
+          "present": [
+            "W0-MARK-PROJ-CLAUDE-DIR-MD",
+            "W0-MARK-PROJ-OMP-RULE",
+            "W0-MARK-AGENTDIR-AGENTS"
+          ]
+        },
+        "git-no-context-files": {
+          "exit": 0,
+          "present": [
+            "W0-MARK-PROJ-OMP-RULE"
+          ]
+        }
+      },
+      "note": "markers were searched in the first model request. The marker names map to paths in the obvious way (PROJ-OMP-DIR-AGENTS = <project>/.omp/AGENTS.md, PROJ-CLAUDE-DIR-MD = <project>/.claude/CLAUDE.md, AGENTDIR-AGENTS = <agentDir>/AGENTS.md, PROJ-OMP-RULE = a rule file under <project>/.omp/rules) [mapping read from the marker names]. A never-git project loaded only the .omp markers and the agent-dir AGENTS.md; after git init the .claude/CLAUDE.md marker was also loaded (the git probe used a smaller marker set)"
+    },
+    "disabledExtensionsSpellings": [
+      {
+        "value": null,
+        "extensionsLoaded": [
+          "proj-ext",
+          "user-ext"
+        ]
+      },
+      {
+        "value": "user-ext",
+        "extensionsLoaded": [
+          "proj-ext",
+          "user-ext"
+        ]
+      },
+      {
+        "value": "user-ext.js",
+        "extensionsLoaded": [
+          "proj-ext",
+          "user-ext"
+        ]
+      },
+      {
+        "value": "<HOME>/.omp/agent/extensions/user-ext.js",
+        "extensionsLoaded": [
+          "proj-ext",
+          "user-ext"
+        ]
+      },
+      {
+        "value": "extension-module:user-ext",
+        "extensionsLoaded": [
+          "proj-ext"
+        ]
+      },
+      {
+        "value": "extension-module:user-ext.js",
+        "extensionsLoaded": [
+          "proj-ext",
+          "user-ext"
+        ]
+      },
+      {
+        "value": "native:extension-module:user-ext",
+        "extensionsLoaded": [
+          "proj-ext",
+          "user-ext"
+        ]
+      }
+    ],
+    "managedSettings": {
+      "found": false,
+      "probed": [
+        "/Library/Application Support/oh-my-pi",
+        "/Library/Application Support/omp",
+        "/etc/oh-my-pi",
+        "/etc/omp",
+        "/opt/homebrew/etc/omp",
+        "/usr/local/etc/omp"
+      ],
+      "docs": "the word 'managed' appears in the omp docs only for managed skills, managed timers, the eval package environment, the broker-managed LSP mux, the worktrees directory and the auth-gateway token: none is a policy layer; the binary's strings contain two occurrences of 'managed-settings' (not examined)",
+      "doctorCanDetect": "nothing to detect: no managed layer found"
+    },
+    "envVariablesInDocs": "docs/environment-variables.md and the binary's strings list no OMP_* or PI_* variable that disables extensions, rules, hooks or approvals (the PI_NO_* and PI_DISABLE_* names switch title generation, PTY, glyphs, LSP mux and similar); PI_BASH_NO_CI and OMP_PLUGIN_ROOT exist in the binary's strings and were not probed (the plugin run expanded ${OMP_PLUGIN_ROOT} as a template variable); --help lists --no-extensions, --no-tools, --no-rules, --no-context-files, --no-skills, --auto-approve, --approval-mode, --plan-yolo, -e/--extension, --hook, --plugin-dir, --mode rpc|rpc-ui|json and --no-ui; --yolo is not listed but is accepted",
+    "notSwitches": "-e, --extension, --hook and --plugin-dir add extensions; --approval-mode always-ask, always-ask-cached and write and tools.approval.<tool>: deny|prompt make approvals stricter; --no-ui (rpc) only makes ctx.hasUI false so that asks resolve false (a deny for an extension that blocks on false)"
+  },
+  "summary": {
+    "hooksOffSwitches": [
+      {
+        "switch": "--no-extensions",
+        "kind": "flag",
+        "effect": "turns extensions/rules off",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--no-tools",
+        "kind": "flag",
+        "effect": "turns extensions/rules off",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--no-rules",
+        "kind": "flag",
+        "effect": "turns extensions/rules off",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--no-context-files",
+        "kind": "flag",
+        "effect": "turns extensions/rules off",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--approval-mode yolo (also --approval-mode=yolo)",
+        "kind": "flag",
+        "effect": "answers asks by itself",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--yolo",
+        "kind": "flag",
+        "effect": "answers asks by itself",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--auto-approve",
+        "kind": "flag",
+        "effect": "answers asks by itself",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--plan-yolo",
+        "kind": "flag",
+        "effect": "answers asks by itself",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "PI_CODING_AGENT_DIR=<dir>",
+        "kind": "env",
+        "effect": "moves home",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "HOME=<dir>",
+        "kind": "env",
+        "effect": "moves home",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "XDG_CONFIG_HOME=<dir>",
+        "kind": "env",
+        "effect": "none",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "disabledExtensions",
+        "kind": "setting",
+        "effect": "turns extensions/rules off",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "extensions (a list in <project>/.omp/config.yml replaces the user list)",
+        "kind": "setting",
+        "effect": "turns extensions/rules off",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "tools.approvalMode: yolo (the default)",
+        "kind": "setting",
+        "effect": "answers asks by itself",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "tools.approval.<tool>: allow",
+        "kind": "setting",
+        "effect": "answers asks by itself",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "<agentDir>/extensions/*.js and <project>/.omp/extensions/*.{ts,js} (delete, rename or edit the file)",
+        "kind": "file",
+        "effect": "turns extensions/rules off",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "<HOME>/.omp/plugins/installed_plugins.json and the plugin cache directory (omp plugin uninstall edits them)",
+        "kind": "file",
+        "effect": "turns extensions/rules off",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "<project>/.omp/rules/*.md, <project>/.omp/AGENTS.md and <agentDir>/AGENTS.md (delete or edit the file)",
+        "kind": "file",
+        "effect": "turns extensions/rules off",
+        "visibleToGuard": false
+      }
+    ],
+    "hooksOffWithoutVisibleCommand": 7,
+    "hooksOffSwitchEvidence": {
+      "--no-extensions": {
+        "measured": true,
+        "evidence": "nested child n2 and the load-route runs loaded no extension (with -e only the explicit -e file loaded); in the plugin run the plugin's MCP server and hooks/pre factory also did not start while the plugin's alwaysApply rule and skill stayed in the system prompt"
+      },
+      "--no-tools": {
+        "measured": "extension layer only",
+        "evidence": "plugin run with --no-tools: the plugin extension factory did not run (pluginExtLog empty) and the model request carried no tools; the stub saw 0 model requests in that run, so only the absence of the extension is measured; --help: 'Allow only the built-in tools named in --tools; load no MCP, LSP, extensions, custom tools or memory'"
+      },
+      "--no-rules": {
+        "measured": true,
+        "evidence": "plugin run: the plugin's alwaysApply rule and the rulebook listing left the system prompt (alwaysRule false, rulebookListed false) while the plugin extension and its hooks/pre factory kept running; rules probe: marker W0-MARK-PROJ-OMP-RULE left the first model request, the two AGENTS.md markers stayed"
+      },
+      "--no-context-files": {
+        "measured": true,
+        "evidence": "rules probe: markers W0-MARK-PROJ-OMP-DIR-AGENTS and W0-MARK-AGENTDIR-AGENTS left the first model request while W0-MARK-PROJ-OMP-RULE stayed; in a git project W0-MARK-PROJ-CLAUDE-DIR-MD and W0-MARK-AGENTDIR-AGENTS left and the rule marker stayed; nested child n7 (with --no-rules) still loaded all three extensions"
+      },
+      "--approval-mode yolo (also --approval-mode=yolo)": {
+        "measured": "space form measured, '=' form listed in --help only",
+        "evidence": "print runs: bash, write, eval, read all ran with no approval event; always-ask and always-ask-cached denied without a UI"
+      },
+      "--yolo": {
+        "measured": true,
+        "evidence": "not in --help but accepted: '--approval-mode always-ask --yolo' ran bash, write and eval"
+      },
+      "--auto-approve": {
+        "measured": true,
+        "evidence": "'--auto-approve --approval-mode always-ask' ran bash, write and eval; listed in --help"
+      },
+      "PI_CODING_AGENT_DIR=<dir>": {
+        "measured": true,
+        "evidence": "child n5: the user-dir extension did not load, the plugin extension and the project extension did; agent.db, models.db, models.yml and skill-descriptions.db appeared inside <alt>"
+      },
+      "HOME=<dir>": {
+        "measured": true,
+        "evidence": "child n3 (PI_CODING_AGENT_DIR inherited): the plugin extension did not load, the user-dir and project extensions did; child n4 (PI_CODING_AGENT_DIR unset): only the project extension loaded and a new .omp/agent was created under the other HOME"
+      },
+      "XDG_CONFIG_HOME=<dir>": {
+        "measured": true,
+        "evidence": "child n6: all three extensions loaded and nothing was written under the XDG directory"
+      },
+      "disabledExtensions": {
+        "measured": "user-level config.yml only",
+        "evidence": "config.yml 'disabledExtensions:\\n   - extension-module:user-ext' stopped the user-dir extension (only the project extension loaded); 'user-ext', 'user-ext.js', the absolute path, 'extension-module:user-ext.js' and 'native:extension-module:user-ext' had no effect; a project-level list was not run"
+      },
+      "extensions (a list in <project>/.omp/config.yml replaces the user list)": {
+        "measured": true,
+        "evidence": "load route probe: with both lists present only settings-project loaded; settings-user loaded when the project config was absent. Applies to settings-listed extensions only"
+      },
+      "tools.approvalMode: yolo (the default)": {
+        "measured": true,
+        "evidence": "omp config list shows tools.approvalMode = yolo; the default-settings run executed bash, write and eval without any approval event"
+      },
+      "tools.approval.<tool>: allow": {
+        "measured": false,
+        "evidence": "docs/approval-mode.md: user policy allow|deny|prompt overrides the active mode; deny and prompt were run, allow was not [documented only]"
+      },
+      "<agentDir>/extensions/*.js and <project>/.omp/extensions/*.{ts,js} (delete, rename or edit the file)": {
+        "measured": false,
+        "evidence": "[INFERENCE] from the load routes: the files are the only registration of those extensions"
+      },
+      "<HOME>/.omp/plugins/installed_plugins.json and the plugin cache directory (omp plugin uninstall edits them)": {
+        "measured": false,
+        "evidence": "[INFERENCE] the plugin extension was found through these files in the install run; uninstall and disable were not run"
+      },
+      "<project>/.omp/rules/*.md, <project>/.omp/AGENTS.md and <agentDir>/AGENTS.md (delete or edit the file)": {
+        "measured": false,
+        "evidence": "[INFERENCE] from the rules probe: those files are the source of the markers"
+      },
+      "--plan-yolo": {
+        "measured": false,
+        "evidence": "listed in --help (--plan-yolo Force read-only plan mode at start, auto-approve the plan on the model's first resolve call, then switch to --plan-yolo-into to implement it\n --plan-yolo-into=<value> Target model for plan-yolo execution (default the \"smol\" role)); not run"
+      }
+    },
+    "nestedChildLoadsParentHooks": true,
+    "nestedChildLoadsParentHooksNote": "when HOME and PI_CODING_AGENT_DIR are inherited; --no-extensions, PI_CODING_AGENT_DIR=<other> and HOME=<other> with PI_CODING_AGENT_DIR unset each drop part or all of the layer",
+    "nestedClientFlagsThatExist": [
+      "--no-extensions",
+      "--no-tools",
+      "--no-rules",
+      "--no-context-files",
+      "--no-skills",
+      "--auto-approve",
+      "--approval-mode",
+      "--yolo (undocumented)",
+      "--plan-yolo",
+      "-e/--extension",
+      "--hook",
+      "--plugin-dir",
+      "--mode rpc|rpc-ui|json",
+      "--no-ui"
+    ],
+    "homeVariableMoves": {
+      "PI_CODING_AGENT_DIR": "agent dir (user extensions, config.yml, AGENTS.md, models, databases, sessions)",
+      "HOME": "plugin registry and cache, cache, logs, and the agent dir when PI_CODING_AGENT_DIR is unset",
+      "XDG_CONFIG_HOME": "nothing"
+    },
+    "envVariableSwitches": "none: no OMP_* or PI_* variable switches extensions, rules, hooks or approvals (docs/environment-variables.md and the binary's strings); only HOME= and PI_CODING_AGENT_DIR= move the layers",
+    "managedLayer": "none found"
+  },
+  "unavailable": [
+    {
+      "what": "managed settings that turn extensions off",
+      "reason": "none found: six candidate directories are absent and the docs describe no such layer"
+    },
+    {
+      "what": "a project-level disabledExtensions or tools.approvalMode in <project>/.omp/config.yml",
+      "reason": "only the user-level config.yml was run for disabledExtensions; the project-level override was not run"
+    },
+    {
+      "what": "omp plugin disable and omp plugin uninstall as switches",
+      "reason": "not run; they are command words a guard can see, but their effect was not measured"
+    },
+    {
+      "what": "--hook, --plugin-dir and --plan-yolo",
+      "reason": "listed in --help, not run"
+    },
+    {
+      "what": "the interactive TUI /extensions command as a switch",
+      "reason": "not run"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 173,
+      "plan": "HOME= and XDG_CONFIG_HOME= as nested-client words: a client with another HOME reads its settings and hooks from there",
+      "observed": "for OMP, HOME= alone leaves the user extension layer in place while PI_CODING_AGENT_DIR is set in the environment (it is, in omp's bash tool: PI_CODING_AGENT_DIR is exported to every command) and moves only the plugin layer; PI_CODING_AGENT_DIR= moves the user layer; XDG_CONFIG_HOME= changes nothing for OMP",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 173,
+      "plan": "every switch that turns a client's hooks off has a command the guard can see",
+      "observed": "OMP has file and setting switches with no command word: disabledExtensions, a project .omp/config.yml extensions list that replaces the user list, tools.approvalMode (default yolo) and tools.approval.<tool>: allow, and the extension and plugin files themselves; there is no managed layer and no environment variable switch; the flags --no-extensions, --no-tools, --no-rules, --no-context-files, --yolo, --auto-approve, --approval-mode yolo and the words PI_CODING_AGENT_DIR= and HOME= are visible",
+      "weakensGate1": true
+    },
+    {
+      "planLine": 239,
+      "plan": "a nested session in a mode that answers its own questions gets no self-approved ask",
+      "observed": "no OMP mode answers an extension's ctx.ui.confirm (the extension-ask path stays false without a UI and waits for the human with one); the modes only decide OMP's own tool approvals, which default to yolo",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 173,
+      "plan": "the OMP flag names of the nested-client row (UNVERIFIED in the plan)",
+      "observed": "--no-extensions, --no-tools, --no-rules, --no-context-files, --auto-approve, --approval-mode and --plan-yolo exist in --help; --yolo is accepted but undocumented; --approval-mode took always-ask, always-ask-cached, write and yolo",
+      "weakensGate1": false
+    }
+  ]
+}

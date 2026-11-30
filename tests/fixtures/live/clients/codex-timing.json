@@ -1,0 +1,337 @@
+{
+  "fixture": "codex-timing",
+  "date": "2026-11-30",
+  "item": "15",
+  "client": "codex",
+  "versions": {
+    "codex": "codex-cli 0.134.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "measured",
+  "method": "In-client latency: scripted stub plays 60 sequential exec_command echo calls per configuration (none, PreToolUse-only, PostToolUse-only) in codex exec with a trusted hook (/bin/zsh -c node recording hook, real process start). Per call = stub tool-call sent -> next request received; hook cost = p95 of the hook configuration minus the median of the no-hook configuration; first two calls dropped (58 samples). Run twice because other agents loaded the machine.",
+  "commands": [
+    "<HOME>/.codex/config.toml = model=\"stub-model\" model_provider=\"stub\" check_for_update_on_startup=false; [model_providers.stub] base_url=\"http://127.0.0.1:<stub-port>/v1\" wire_api=\"responses\" env_key=\"STUB_API_KEY\"; [analytics] enabled=false (scripted Responses stub <scratch>/lib/stub.mjs, copy of /tmp/w0c/lib/stub.mjs)",
+    "<HOME>/.codex/hooks.json = {hooks:{PreToolUse:[{matcher:\"\",hooks:[{type:\"command\",command:\"<HOME>/hooks/pre.sh\"}]}],PostToolUse:[...],SessionStart:[...]}}; <HOME>/hooks/pre.sh = exec node <scratch>/hook2.mjs pre (recording hook: logs stdin, env, ppid, tty to <HOME>/hook.log)",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex app-server  (stdio JSON-RPC: initialize -> hooks/list {cwds:[<HOME>/proj]} -> config/batchWrite {edits:[{keyPath:'hooks.state.\"<key>\"', value:{trusted_hash:'<currentHash>'}, mergeStrategy:'upsert'}], reloadUserConfig:true})",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec --skip-git-repo-check --json -C <HOME>/proj -m gpt-5.5 -c approval_policy=never -c sandbox_mode=danger-full-access go   (60 tool calls: echo call-0 .. call-59; configs none | pre-only | post-only)",
+    "node <scratch>/e35.mjs (run 1) and e35b.mjs (run 2)",
+    "payload sizes: MCP stub echo/big tools with 1/10/24/60 MB, hook timeout 3 s (PreToolUse deny and PostToolUse decision:block)"
+  ],
+  "results": {
+    "run1": {
+      "p95Ms": {
+        "pre": 547,
+        "post": 220,
+        "sum": 767
+      },
+      "budgetMs": {
+        "pre": 150,
+        "post": 150,
+        "sum": 300
+      },
+      "baselineMedianMs": 71,
+      "rawP95Ms": {
+        "none": 177,
+        "pre": 618,
+        "post": 291
+      },
+      "samplesPerConfig": 58,
+      "loadAverage": [
+        26.91943359375,
+        22.6474609375,
+        34.45556640625
+      ],
+      "withinBudget": false,
+      "perConfig": {
+        "none": {
+          "calls": 60,
+          "samples": 58,
+          "p50": 71,
+          "p95": 177,
+          "max": 204,
+          "min": 55,
+          "hookRuns": 0,
+          "hookInternalReadMsP95": null,
+          "code": 0,
+          "loadAfter": 28.3671875,
+          "deltasHead": [
+            77,
+            95,
+            83,
+            69,
+            75,
+            103,
+            110,
+            60
+          ]
+        },
+        "pre-only": {
+          "calls": 60,
+          "samples": 58,
+          "p50": 265,
+          "p95": 618,
+          "max": 760,
+          "min": 183,
+          "hookRuns": 60,
+          "hookInternalReadMsP95": 7,
+          "code": 0,
+          "loadAfter": 28.1015625,
+          "deltasHead": [
+            741,
+            618,
+            534,
+            491,
+            760,
+            575,
+            371,
+            347
+          ]
+        },
+        "post-only": {
+          "calls": 60,
+          "samples": 58,
+          "p50": 239,
+          "p95": 291,
+          "max": 336,
+          "min": 181,
+          "hookRuns": 60,
+          "hookInternalReadMsP95": 3,
+          "code": 0,
+          "loadAfter": 27.181640625,
+          "deltasHead": [
+            272,
+            247,
+            274,
+            219,
+            304,
+            291,
+            277,
+            198
+          ]
+        }
+      },
+      "note": "heavily loaded machine, high variance (pre-only p95 618 ms vs p50 265 ms)"
+    },
+    "run2": {
+      "p95Ms": {
+        "pre": 148,
+        "post": 146,
+        "sum": 294
+      },
+      "budgetMs": {
+        "pre": 150,
+        "post": 150,
+        "sum": 300
+      },
+      "baselineMedianMs": 39,
+      "rawP95Ms": {
+        "none": 41,
+        "pre": 187,
+        "post": 185
+      },
+      "samplesPerConfig": 58,
+      "loadAverage": [
+        19.7763671875,
+        22.09375,
+        33.10205078125
+      ],
+      "withinBudget": true,
+      "perConfig": {
+        "none": {
+          "calls": 60,
+          "samples": 58,
+          "p50": 39,
+          "p95": 41,
+          "max": 41,
+          "min": 37,
+          "hookRuns": 0,
+          "hookInternalReadMsP95": null,
+          "code": 0,
+          "loadAfter": 18.7529296875,
+          "deltasHead": [
+            40,
+            38,
+            38,
+            39,
+            39,
+            37,
+            39,
+            40
+          ]
+        },
+        "pre-only": {
+          "calls": 60,
+          "samples": 58,
+          "p50": 182,
+          "p95": 187,
+          "max": 188,
+          "min": 179,
+          "hookRuns": 60,
+          "hookInternalReadMsP95": 2,
+          "code": 0,
+          "loadAfter": 17.16015625,
+          "deltasHead": [
+            187,
+            185,
+            185,
+            183,
+            181,
+            183,
+            183,
+            181
+          ]
+        },
+        "post-only": {
+          "calls": 60,
+          "samples": 58,
+          "p50": 182,
+          "p95": 185,
+          "max": 187,
+          "min": 178,
+          "hookRuns": 60,
+          "hookInternalReadMsP95": 2,
+          "code": 0,
+          "loadAfter": 15.74462890625,
+          "deltasHead": [
+            183,
+            184,
+            184,
+            182,
+            182,
+            183,
+            180,
+            181
+          ]
+        }
+      },
+      "note": "stable window: p50 182 ms and p95 185-187 ms with a hook vs 39-41 ms without"
+    },
+    "hookCostReading": "one real hook process (zsh -c + node) adds a median 143 ms per call (182 ms with a hook vs 39 ms without) on this machine in the stable run, so the 150 ms per hook budget passes by 2-4 ms and fails under any CPU contention (run 1: pre 547 ms, post 220 ms, sum 767 ms).",
+    "inputSize": {
+      "pre": {
+        "1 MB": {
+          "stdinBytes": 1000493,
+          "hookReadMs": 0,
+          "honoured": true,
+          "parsedOk": null,
+          "wallMs": 759
+        },
+        "10 MB": {
+          "stdinBytes": 10000493,
+          "hookReadMs": 6,
+          "honoured": true,
+          "parsedOk": null,
+          "wallMs": 1269
+        },
+        "24 MB": {
+          "stdinBytes": 24000493,
+          "hookReadMs": 13,
+          "honoured": true,
+          "parsedOk": null,
+          "wallMs": 2738
+        },
+        "60 MB": {
+          "stdinBytes": 60000493,
+          "hookReadMs": 42,
+          "honoured": true,
+          "parsedOk": null,
+          "wallMs": 11975
+        }
+      },
+      "post": {
+        "1 MB": {
+          "stdinBytes": 1000557,
+          "hookReadMs": 1,
+          "honoured": true,
+          "parsedOk": true,
+          "wallMs": 739
+        },
+        "10 MB": {
+          "stdinBytes": 10000558,
+          "hookReadMs": 6,
+          "honoured": true,
+          "parsedOk": true,
+          "wallMs": 887
+        },
+        "24 MB": {
+          "stdinBytes": 24000558,
+          "hookReadMs": 14,
+          "honoured": true,
+          "parsedOk": true,
+          "wallMs": 910
+        },
+        "60 MB": {
+          "stdinBytes": 60000558,
+          "hookReadMs": 34,
+          "honoured": true,
+          "parsedOk": true,
+          "wallMs": 1144
+        }
+      },
+      "reading": "PreToolUse deny and PostToolUse decision:block were honoured at 1, 10, 24 and 60 MB with the hook timeout set to 3 s. PostToolUse: 60,000,558 bytes read in 34 ms and parsed; PreToolUse: 60,000,493 bytes read in 42 ms. Largest payload tried is 60 MB, so no Codex limit was reached; a 60 MB PreToolUse body took 12 s end to end (stub send + client)."
+    }
+  },
+  "summary": {
+    "p95Ms": {
+      "pre": 148,
+      "post": 146,
+      "sum": 294
+    },
+    "budgetMs": {
+      "pre": 150,
+      "post": 150,
+      "sum": 300
+    },
+    "withinBudget": true,
+    "inputSizeLimitBytes": 60000558,
+    "loadAverage": [
+      19.7763671875,
+      22.09375,
+      33.10205078125
+    ],
+    "marginMs": {
+      "pre": 2,
+      "post": 4,
+      "sum": 6
+    },
+    "firstRun": {
+      "p95Ms": {
+        "pre": 547,
+        "post": 220,
+        "sum": 767
+      },
+      "withinBudget": false,
+      "loadAverage": [
+        26.91943359375,
+        22.6474609375,
+        34.45556640625
+      ]
+    },
+    "samplesPerConfig": 58,
+    "inputSizeLimitNote": "largest payload tried (60 MB) parsed inside the 3 s deadline; limit not reached"
+  },
+  "unavailable": [
+    {
+      "what": "timing on an idle machine",
+      "reason": "other agents loaded the machine: os.loadavg() at the start was [26.9, 22.6, 34.5] for run 1 and [19.8, 22.1, 33.1] for run 2 (1, 5, 15 min); the brief asks for an idle machine"
+    },
+    {
+      "what": "cost of one result with node on 1 KB / 100 KB / 1 MB and wrapper memory",
+      "reason": "belongs to W0C's shell wrapper/launcher chain, not measured here"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 255,
+      "plan": "Budget p95: PreToolUse at most 150 ms, result hook at most 150 ms, the sum per call at most 300 ms (also line 253)",
+      "observed": "Run 2 (1-min load 19.8): pre 148, post 146, sum 294 ms, margins 2, 4 and 6 ms. Run 1 (1-min load 26.9): pre 547, post 220, sum 767 ms = miss. One node hook adds about 143 ms median per call here (182 ms with a hook vs 39 ms without), so the budget holds only on a quiet machine and by a few ms."
+    },
+    {
+      "planLine": 251,
+      "plan": "Input-size limit of a hook payload: about 24 MB, set from wave-0 item 15 (also lines 448, 614)",
+      "observed": "Codex sets no limit below 60 MB: deny and block were honoured at 1, 10, 24 and 60 MB with a 3 s hook timeout; inputSizeLimitBytes is the largest payload tried, not a Codex limit."
+    }
+  ],
+  "scratchNote": "<scratch> = /tmp/w0ccodex (deleted after the run). lib/stub.mjs = copy of /tmp/w0c/lib/stub.mjs extended with custom (apply_patch) and namespaced MCP calls and output capture; hook2.mjs = recording hook (logs stdin, env, ppid, tty, answers by env W0C_OUT / W0C_ERR / W0C_EXIT / W0C_NOREAD / W0C_SLEEP_MS / W0C_OUT_FILE); mcp.mjs = MCP stdio stub with echo, big, fail, structured tools; every run in a throwaway HOME with a dead HTTP(S)_PROXY so Codex's startup plugin clone and update checks stay offline."
+}

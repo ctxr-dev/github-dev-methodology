@@ -1,0 +1,2441 @@
+{
+  "fixture": "item-13-omp-dev-install",
+  "date": "2026-11-30",
+  "item": "13",
+  "client": "omp",
+  "versions": {
+    "omp": "omp 19.3.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "measured",
+  "method": "Every omp command ran with the real omp 19.3.0 binary in a throwaway HOME made with mkdtemp under the scratch folder (env built explicitly: HOME, PATH, TERM, LANG; PI_CODING_AGENT_DIR unset; a probe harness refused to start omp unless HOME was inside the scratch folder after the incident in results.safetyIncident). A scratch git repo held a marketplace named calmer (.claude-plugin/marketplace.json, plugin calmer with source ./plugins/calmer, package.json omp.extensions, .claude-plugin/plugin.json, rules/calmer.md with alwaysApply: true, skills/calmer/SKILL.md, omp/extension.mjs); a clean copy of each commit was exported with git archive into <state>/bootstrap, with a COMMIT file, and replaced by renames for the upgrade probes. A scratch v1-like marketplace named gdm (git archive of the shipped v1 files: .claude-plugin and plugins/github-dev-methodology) was installed first from a local directory. For every command the whole throwaway HOME was diffed before and after (path, created/modified/removed, size, sha256; directories that were created or removed as a whole are summarised with a file count and a tree digest). The plugin load proofs ran omp -p go --model stub/stub-model --no-session against the W0-C scripted stub (OpenAI chat completions, a bash tool call echo gh pr merge 5) and read the stub request log (rule and skill markers in the system prompt) and the extension's own log file. The switch proof used a stand-in extension generated with the home lookup replaced by a constant (substituteHome), reading <home>/.calmer/state/switch.json on every tool_call: it is the mechanism of item 13, not Calmer's real parser. The shipped script tests/tools/dev/omp-install.mjs then ran against the real omp in a throwaway HOME (fake account home with a .calmer.configured sentinel through GATE_ACCOUNT_HOME, a temp git repo with an origin remote, stdin made a terminal with script -q /dev/null, the ancestor check injected as null only because this worker runs under omp; the real ancestry refusal was run separately).",
+  "commands": [
+    "omp plugin list --json",
+    "omp plugin marketplace list",
+    "omp plugin marketplace add <V1_EXPORT>",
+    "omp plugin install github-dev-methodology@gdm",
+    "omp plugin marketplace add <HOME>/state/bootstrap",
+    "omp plugin install calmer@calmer",
+    "omp plugin uninstall github-dev-methodology@gdm",
+    "omp plugin marketplace remove gdm",
+    "omp plugin upgrade",
+    "omp plugin upgrade --dry-run",
+    "omp plugin marketplace update calmer",
+    "omp plugin upgrade calmer@calmer",
+    "omp plugin install calmer@calmer --force",
+    "omp plugin marketplace add <HOME>/state/no-such-bootstrap",
+    "omp plugin install nosuch@calmer",
+    "omp plugin uninstall nosuch@calmer",
+    "omp plugin upgrade nosuch@calmer",
+    "omp plugin uninstall calmer@calmer",
+    "omp plugin marketplace remove calmer",
+    "omp -p go --model stub/stub-model --no-session",
+    "node <WORKTREE>/tests/tools/dev/omp-install.mjs",
+    "node <WORKTREE>/tests/tools/dev/omp-install.mjs --remove",
+    "script -q /dev/null node <SCRATCH>/e2e-driver.mjs --dry-run",
+    "script -q /dev/null node <SCRATCH>/e2e-driver.mjs",
+    "node <SCRATCH>/e2e-driver.mjs",
+    "script -q /dev/null node <SCRATCH>/e2e-driver.mjs --remove",
+    "omp plugin marketplace add ctxr-dev/gdm-e2e",
+    "omp plugin marketplace update gdm",
+    "omp plugin marketplace add <HOME>/state/no-such-bootstrap (missing directory)",
+    "omp plugin marketplace add file://<repo> (rejected source form)"
+  ],
+  "results": {
+    "safetyIncident": "One probe (a table of OMP state-root variants, the row 'HOME unset') started omp with no HOME in its environment. omp then used the passwd home, which is the owner's real home, and ran omp plugin marketplace add <scratch packed copy>: a marketplace named calmer and its cached catalog were added to the owner's real OMP. The worker noticed it at once, checked only that entry (a count of the marker string in marketplaces.json and the existence of the cached catalog folder), ran the inverse omp plugin marketplace remove calmer (exit 0, 'Removed marketplace: calmer'), and confirmed that the cached folder was gone, the marker count was 0 and the registry again held its two original marketplaces. Nothing else was read, listed or changed there; OMP rewrote marketplaces.json when it removed the entry, and may have added a log line. The probe harness now refuses to start omp unless HOME is inside the scratch folder.",
+    "stateRoot": {
+      "finding": "omp keeps plugin state (marketplaces.json, plugins/installed_plugins.json, plugins/omp-plugins.lock.json, plugins/cache, plugins/node_modules) under one root. PI_CODING_AGENT_DIR does NOT move it: that variable moves only the agent dir (config.yml, models.yml, auth, agent.db).",
+      "rule": "root = XDG_DATA_HOME/omp[/profiles/<p>] when that folder exists and the agent dir is not overridden (a profile ignores PI_CODING_AGENT_DIR); else <HOME>/<PI_CONFIG_DIR or .omp>[/profiles/<p>]; profile = OMP_PROFILE if set (empty or default means none), else PI_PROFILE.",
+      "measured": [
+        {
+          "env": "none",
+          "root": "<HOME>/.omp"
+        },
+        {
+          "env": "PI_CODING_AGENT_DIR=<elsewhere>",
+          "root": "<HOME>/.omp"
+        },
+        {
+          "env": "PI_CONFIG_DIR=.omp-dev",
+          "root": "<HOME>/.omp-dev"
+        },
+        {
+          "env": "OMP_PROFILE=work",
+          "root": "<HOME>/.omp/profiles/work"
+        },
+        {
+          "env": "PI_PROFILE=work",
+          "root": "<HOME>/.omp/profiles/work"
+        },
+        {
+          "env": "OMP_PROFILE=default",
+          "root": "<HOME>/.omp"
+        },
+        {
+          "env": "OMP_PROFILE= (empty) and PI_PROFILE=work",
+          "root": "<HOME>/.omp"
+        },
+        {
+          "env": "OMP_PROFILE=a and PI_PROFILE=b",
+          "root": "<HOME>/.omp/profiles/a"
+        },
+        {
+          "env": "OMP_PROFILE=Bad_Name",
+          "result": "exit 1, Error: Invalid OMP profile \"Bad_Name\". Profile names must match ^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        {
+          "env": "XDG_DATA_HOME=<x>, <x>/omp exists",
+          "root": "<x>/omp"
+        },
+        {
+          "env": "XDG_DATA_HOME=<x>, <x>/omp absent",
+          "root": "<HOME>/.omp"
+        },
+        {
+          "env": "XDG_DATA_HOME=<x>, <x>/omp exists, PI_CODING_AGENT_DIR=<elsewhere>",
+          "root": "<HOME>/.omp"
+        },
+        {
+          "env": "XDG_DATA_HOME=<x>, <x>/omp exists, PI_CODING_AGENT_DIR=<HOME>/.omp/agent (the default)",
+          "root": "<x>/omp"
+        },
+        {
+          "env": "OMP_PROFILE=work, <x>/omp/profiles/work exists",
+          "root": "<x>/omp/profiles/work"
+        },
+        {
+          "env": "OMP_PROFILE=work, only <x>/omp exists",
+          "root": "<HOME>/.omp/profiles/work"
+        },
+        {
+          "env": "OMP_PROFILE=work, PI_CODING_AGENT_DIR=<elsewhere>, <x>/omp/profiles/work exists",
+          "root": "<x>/omp/profiles/work"
+        },
+        {
+          "env": "PI_CODING_AGENT_DIR=<elsewhere>, PI_CONFIG_DIR=.omp-dev",
+          "root": "<HOME>/.omp-dev"
+        },
+        {
+          "env": "PI_CONFIG_DIR=cfg/deep, <x>/omp exists",
+          "root": "<x>/omp"
+        },
+        {
+          "env": "PI_CODING_AGENT_DIR=<HOME>/.omp-dev/agent, PI_CONFIG_DIR=.omp-dev, <x>/omp exists",
+          "root": "<x>/omp"
+        },
+        {
+          "env": "HOME unset",
+          "result": "OMP falls back to the passwd home, which is the owner's real home: see results.safetyIncident"
+        }
+      ]
+    },
+    "pluginRootAndCatalog": {
+      "localDirMarketplace": {
+        "installedPluginRoot": "<root>/plugins/cache/plugins/<marketplace>___<plugin>___<version>/ (a copy of the plugin folder; also reachable as the symlink <root>/plugins/node_modules/<plugin>)",
+        "cachedCatalog": "<root>/plugins/cache/marketplaces/<marketplace>/marketplace.json (catalogPath in <root>/marketplaces.json); local sources resolve a plugin's relative source against the live sourceUri folder, not against the cache",
+        "registryExcerpts": {
+          "marketplaces.json after marketplace add": "{\n  \"version\": 1,\n  \"marketplaces\": [\n    {\n      \"name\": \"gdm\",\n      \"sourceType\": \"local\",\n      \"sourceUri\": \"<V1_EXPORT>\",\n      \"catalogPath\": \"<HOME>/.omp/plugins/cache/marketplaces/gdm/marketplace.json\",\n      \"addedAt\": \"2026-11-30T19:59:05.612Z\",\n      \"updatedAt\": \"2026-11-30T19:59:05.612Z\"\n    },\n    {\n      \"name\": \"calmer\",\n      \"sourceType\": \"local\",\n      \"sourceUri\": \"<HOME>/state/bootstrap\",\n      \"catalogPath\": \"<HOME>/.omp/plugins/cache/marketplaces/calmer/marketplace.json\",\n      \"addedAt\": \"2026-11-30T19:59:11.989Z\",\n      \"updatedAt\": \"2026-11-30T19:59:11.989Z\"\n    }\n  ]\n}",
+          "plugins/installed_plugins.json after install": "{\n  \"version\": 2,\n  \"plugins\": {\n    \"github-dev-methodology@gdm\": [\n      {\n        \"scope\": \"user\",\n        \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1\",\n        \"version\": \"1.0.1\",\n        \"installedAt\": \"2026-11-30T19:59:07.314Z\",\n        \"lastUpdated\": \"2026-11-30T19:59:07.314Z\"\n      }\n    ],\n    \"calmer@calmer\": [\n      {\n        \"scope\": \"user\",\n        \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1\",\n        \"version\": \"2.0.0-w0.1\",\n        \"installedAt\": \"2026-11-30T19:59:16.013Z\",\n        \"lastUpdated\": \"2026-11-30T19:59:16.013Z\"\n      }\n    ]\n  }\n}",
+          "plugins/omp-plugins.lock.json after install": "{\n  \"plugins\": {\n    \"github-dev-methodology\": {\n      \"version\": \"1.0.1\",\n      \"enabledFeatures\": null,\n      \"enabled\": true\n    },\n    \"calmer\": {\n      \"version\": \"2.0.0-w0.1\",\n      \"enabledFeatures\": null,\n      \"enabled\": true\n    }\n  },\n  \"settings\": {}\n}"
+        },
+        "recordsInstalledSha": false,
+        "recordedFields": [
+          "scope",
+          "installPath",
+          "version",
+          "installedAt",
+          "lastUpdated"
+        ]
+      },
+      "githubSourceMarketplace": {
+        "how": "marketplace add ctxr-dev/gdm-e2e with a throwaway gitconfig (url.<local bare repo>.insteadOf the GitHub URLs, GIT_CONFIG_GLOBAL) so that no network was used",
+        "registryEntry": "{\n  \"version\": 1,\n  \"marketplaces\": [\n    {\n      \"name\": \"gdm\",\n      \"sourceType\": \"github\",\n      \"sourceUri\": \"ctxr-dev/gdm-e2e\",\n      \"catalogPath\": \"<HOME>/.omp/plugins/cache/marketplaces/gdm/marketplace.json\",\n      \"addedAt\": \"2026-11-30T20:34:15.293Z\",\n      \"updatedAt\": \"2026-11-30T20:34:15.293Z\"\n    }\n  ]\n}",
+        "installedRecord": "{\n  \"version\": 2,\n  \"plugins\": {\n    \"github-dev-methodology@gdm\": [\n      {\n        \"scope\": \"user\",\n        \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1\",\n        \"version\": \"1.0.1\",\n        \"installedAt\": \"2026-11-30T20:34:15.688Z\",\n        \"lastUpdated\": \"2026-11-30T20:34:15.688Z\"\n      }\n    ]\n  }\n}",
+        "recordsInstalledSha": false,
+        "shaFoundOnlyIn": [
+          "plugins/cache/marketplaces/gdm/.git/logs/HEAD",
+          "plugins/cache/marketplaces/gdm/.git/logs/refs/heads/main",
+          "plugins/cache/marketplaces/gdm/.git/logs/refs/remotes/origin/HEAD",
+          "plugins/cache/marketplaces/gdm/.git/packed-refs",
+          "plugins/cache/marketplaces/gdm/.git/refs/heads/main"
+        ],
+        "note": "the registries (marketplaces.json, installed_plugins.json, omp-plugins.lock.json) hold no sha; the cached catalog folder is a full git clone, so only its own .git files know the commit",
+        "steps": [
+          {
+            "name": "marketplace-add-github-shorthand",
+            "command": "omp plugin marketplace add ctxr-dev/gdm-e2e",
+            "exit": 0,
+            "stdout": "✓ Added marketplace: ctxr-dev/gdm-e2e",
+            "stderr": ""
+          },
+          {
+            "name": "install-v1-git",
+            "command": "omp plugin install github-dev-methodology@gdm",
+            "exit": 0,
+            "stdout": "✓ Installed github-dev-methodology from gdm (1.0.1)",
+            "stderr": ""
+          },
+          {
+            "name": "list-json",
+            "command": "omp plugin list --json",
+            "exit": 0,
+            "stdout": "{\n  \"npm\": [],\n  \"marketplace\": [\n    {\n      \"id\": \"github-dev-methodology@gdm\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/p…[cut]",
+            "stderr": ""
+          },
+          {
+            "name": "marketplace-update-git",
+            "command": "omp plugin marketplace update gdm",
+            "exit": 0,
+            "stdout": "✓ Updated marketplace: gdm",
+            "stderr": ""
+          }
+        ]
+      }
+    },
+    "detectFirstInstall": {
+      "command": "omp plugin list --json",
+      "shape": "{npm: [...], marketplace: [{id: '<plugin>@<marketplace>', scope: 'user'|'project', entries: [{scope, installPath, version, installedAt, lastUpdated}]}]}",
+      "empty": "{\n  \"npm\": [],\n  \"marketplace\": []\n}",
+      "withBothInstalled": "{\n  \"npm\": [],\n  \"marketplace\": [\n    {\n      \"id\": \"github-dev-methodology@gdm\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1\",\n          \"version\": \"1.0.1\",\n          \"installedAt\": \"2026-11-30T19:59:07.314Z\",\n          \"lastUpdated\": \"2026-11-30T19:59:07.314Z\"\n        }\n      ]\n    },\n    {\n      \"id\": \"calmer@calmer\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1\",\n          \"version\": \"2.0.0-w0.1\",\n          \"installedAt\": \"2026-11-30T19:59:16.013Z\",\n          \"lastUpdated\": \"2026-11-30T19:59:16.013Z\"\n        }\n      ]\n    }\n  ]\n}",
+      "marketplaceListJson": "omp plugin marketplace list --json prints the same text as without --json ('Configured Marketplaces:' then '  <name>  <sourceUri>'); marketplaces are read from <root>/marketplaces.json"
+    },
+    "upgradeKey": {
+      "answer": "version, never the sha",
+      "source": "omp 19.3.0 binary strings: a plain 'omp plugin upgrade' lists installed ids whose catalog version is a semver upgrade over the installed one and which declare a version; 'omp plugin upgrade <id>' and 'install --force' call the force install. Version of a plugin = .claude-plugin/plugin.json version, else the catalog entry version, else package.json version, else the first 7 characters of source.sha (object sources only), else 0.0.0; the cache folder is named after it.",
+      "rows": [
+        {
+          "name": "upgrade-no-change",
+          "command": "omp plugin upgrade",
+          "exit": 0,
+          "message": "All marketplace plugins are up to date."
+        },
+        {
+          "name": "upgrade-dry-run",
+          "command": "omp plugin upgrade --dry-run",
+          "exit": 0,
+          "message": "[dry-run] All marketplace plugins are up to date"
+        },
+        {
+          "name": "upgrade-after-swap-new-version-no-refresh",
+          "command": "omp plugin upgrade",
+          "exit": 0,
+          "message": "calmer@calmer (user): 2.0.0-w0.1 -> 2.0.0-w0.2"
+        },
+        {
+          "name": "marketplace-update-calmer",
+          "command": "omp plugin marketplace update calmer",
+          "exit": 0,
+          "message": "✓ Updated marketplace: calmer"
+        },
+        {
+          "name": "upgrade-dry-run-after-update",
+          "command": "omp plugin upgrade --dry-run",
+          "exit": 0,
+          "message": "[dry-run] All marketplace plugins are up to date"
+        },
+        {
+          "name": "upgrade-after-update-new-version",
+          "command": "omp plugin upgrade",
+          "exit": 0,
+          "message": "All marketplace plugins are up to date."
+        },
+        {
+          "name": "upgrade-after-swap-same-version-no-refresh",
+          "command": "omp plugin upgrade",
+          "exit": 0,
+          "message": "All marketplace plugins are up to date."
+        },
+        {
+          "name": "marketplace-update-after-same-version",
+          "command": "omp plugin marketplace update calmer",
+          "exit": 0,
+          "message": "✓ Updated marketplace: calmer"
+        },
+        {
+          "name": "upgrade-after-update-same-version",
+          "command": "omp plugin upgrade",
+          "exit": 0,
+          "message": "All marketplace plugins are up to date."
+        },
+        {
+          "name": "upgrade-explicit-target-same-version",
+          "command": "omp plugin upgrade calmer@calmer",
+          "exit": 0,
+          "message": "Upgraded calmer@calmer (user) to 2.0.0-w0.2"
+        },
+        {
+          "name": "install-force-same-version-no-refresh",
+          "command": "omp plugin install calmer@calmer --force",
+          "exit": 0,
+          "message": "✓ Installed calmer from calmer (2.0.0-w0.2)"
+        }
+      ],
+      "loadedAfter": {
+        "plain upgrade after a NEW version (2.0.0-w0.1 -> 2.0.0-w0.2)": {
+          "label": "after-upgrade-version",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-B": true,
+            "W0COMP-SKILL-MARKER-B": true,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [
+            {
+              "ev": "loaded"
+            },
+            {
+              "ev": "session_start"
+            },
+            {
+              "ev": "tool_call",
+              "tool": "bash",
+              "locked": null,
+              "decision": "pass",
+              "why": "no file"
+            }
+          ],
+          "toolResults": [
+            "up1\n"
+          ]
+        },
+        "plain upgrade after a new commit with the SAME version (content C)": {
+          "label": "same-version-after-plain-upgrade",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-C": false,
+            "W0COMP-SKILL-MARKER-C": false,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [
+            {
+              "ev": "loaded"
+            },
+            {
+              "ev": "session_start"
+            },
+            {
+              "ev": "tool_call",
+              "tool": "bash",
+              "locked": null,
+              "decision": "pass",
+              "why": "no file"
+            }
+          ],
+          "toolResults": [
+            "up2\n"
+          ]
+        },
+        "explicit upgrade calmer@calmer after the same-version commit (content C)": {
+          "label": "same-version-after-explicit-upgrade",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-C": true,
+            "W0COMP-SKILL-MARKER-C": true,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [
+            {
+              "ev": "loaded"
+            },
+            {
+              "ev": "session_start"
+            },
+            {
+              "ev": "tool_call",
+              "tool": "bash",
+              "locked": null,
+              "decision": "pass",
+              "why": "no file"
+            }
+          ],
+          "toolResults": [
+            "up3\n"
+          ]
+        },
+        "install --force after another same-version commit (content D)": {
+          "label": "same-version-after-install-force",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-D": true,
+            "W0COMP-SKILL-MARKER-D": true,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [
+            {
+              "ev": "loaded"
+            },
+            {
+              "ev": "session_start"
+            },
+            {
+              "ev": "tool_call",
+              "tool": "bash",
+              "locked": null,
+              "decision": "pass",
+              "why": "no file"
+            }
+          ],
+          "toolResults": [
+            "up4\n"
+          ]
+        }
+      },
+      "explicitTargetWithNoChange": "omp plugin upgrade calmer@calmer with nothing changed: exit 0, 'Upgraded calmer@calmer (user) to 2.0.0-w0.1' (always a reinstall; --json is ignored)"
+    },
+    "repeatedAndErrorCommands": {
+      "rows": [
+        {
+          "name": "repeat-install-calmer",
+          "command": "omp plugin install calmer@calmer",
+          "exit": 1,
+          "message": "✘ Failed to install calmer@calmer: Error: Plugin \"calmer@calmer\" is already installed. Use force option to reinstall."
+        },
+        {
+          "name": "repeat-marketplace-add-calmer",
+          "command": "omp plugin marketplace add <HOME>/state/bootstrap",
+          "exit": 1,
+          "message": "✘ Failed to add marketplace: Error: Marketplace \"calmer\" already exists"
+        },
+        {
+          "name": "repeat-uninstall-gdm",
+          "command": "omp plugin uninstall github-dev-methodology@gdm",
+          "exit": 1,
+          "message": "✘ github-dev-methodology@gdm is not installed"
+        },
+        {
+          "name": "repeat-marketplace-remove-gdm",
+          "command": "omp plugin marketplace remove gdm",
+          "exit": 1,
+          "message": "✘ Failed to remove marketplace: Error: Marketplace \"gdm\" not found"
+        },
+        {
+          "name": "marketplace-add-missing-dir",
+          "command": "omp plugin marketplace add <HOME>/state/no-such-bootstrap",
+          "exit": 1,
+          "message": "✘ Failed to add marketplace: Error: Marketplace catalog not found at \"<HOME>/state/no-such-bootstrap/.omp-plugin/marketplace.json\" or \"<HOME>/state/no-such-bootstrap/.claude-plugin/marketplace.json\". Ensure the directory exists and contains one of: .omp-plugin…[cut]"
+        },
+        {
+          "name": "install-unknown-plugin-in-marketplace",
+          "command": "omp plugin install nosuch@calmer",
+          "exit": 1,
+          "message": "✘ Failed to install nosuch@calmer: Error: Plugin \"nosuch\" not found in marketplace \"calmer\""
+        },
+        {
+          "name": "uninstall-not-installed",
+          "command": "omp plugin uninstall nosuch@calmer",
+          "exit": 1,
+          "message": "✘ nosuch@calmer is not installed"
+        },
+        {
+          "name": "upgrade-unknown-target",
+          "command": "omp plugin upgrade nosuch@calmer",
+          "exit": 1,
+          "message": "Failed to upgrade: Error: Plugin \"nosuch@calmer\" is not installed"
+        },
+        {
+          "name": "repeat-uninstall-calmer",
+          "command": "omp plugin uninstall calmer@calmer",
+          "exit": 1,
+          "message": "✘ calmer@calmer is not installed"
+        },
+        {
+          "name": "repeat-marketplace-remove-calmer",
+          "command": "omp plugin marketplace remove calmer",
+          "exit": 1,
+          "message": "✘ Failed to remove marketplace: Error: Marketplace \"calmer\" not found"
+        },
+        {
+          "name": "install-calmer-without-marketplace",
+          "command": "omp plugin install calmer@calmer",
+          "exit": 1,
+          "message": "✘ Failed to install calmer@calmer: Error: bun install failed: Resolving dependencies\nResolved, downloaded and extracted [1]\nerror: GET https://registry.npmjs.org/calmer - 404"
+        }
+      ],
+      "orphanOrder": [
+        {
+          "name": "marketplace-add",
+          "command": "omp plugin marketplace add <HOME>/state/bootstrap",
+          "exit": 0,
+          "message": "✓ Added marketplace: <HOME>/state/bootstrap"
+        },
+        {
+          "name": "install",
+          "command": "omp plugin install calmer@calmer",
+          "exit": 0,
+          "message": "✓ Installed calmer from calmer (2.0.0-w0.1)"
+        },
+        {
+          "name": "marketplace-remove-while-installed",
+          "command": "omp plugin marketplace remove calmer",
+          "exit": 0,
+          "message": "✓ Removed marketplace: calmer"
+        },
+        {
+          "name": "list-json",
+          "command": "omp plugin list --json",
+          "exit": 0,
+          "message": "{\n  \"npm\": [],\n  \"marketplace\": [\n    {\n      \"id\": \"calmer@calmer\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1\",\n          \"version\": …[cut]"
+        },
+        {
+          "name": "upgrade-orphan",
+          "command": "omp plugin upgrade",
+          "exit": 0,
+          "message": "All marketplace plugins are up to date."
+        },
+        {
+          "name": "upgrade-orphan-explicit",
+          "command": "omp plugin upgrade calmer@calmer",
+          "exit": 1,
+          "message": "Failed to upgrade: Error: Marketplace \"calmer\" not found"
+        },
+        {
+          "name": "uninstall-orphan",
+          "command": "omp plugin uninstall calmer@calmer",
+          "exit": 0,
+          "message": "✓ Uninstalled calmer@calmer"
+        },
+        {
+          "name": "list-json-final",
+          "command": "omp plugin list --json",
+          "exit": 0,
+          "message": "{\n  \"npm\": [],\n  \"marketplace\": []\n}"
+        }
+      ],
+      "missingDirectoryMessage": "✘ Failed to add marketplace: Error: Marketplace catalog not found at \"<HOME>/state/no-such-bootstrap/.omp-plugin/marketplace.json\" or \"<HOME>/state/no-such-bootstrap/.claude-plugin/marketplace.json\". Ensure the directory exists and contains one of: .omp-plugin/marketplace.json, .claude-plugin/marketplace.json.",
+      "fileUrlSource": "omp plugin marketplace add file://<repo> exits 1: Unrecognized source format. Did you mean './file:///...' (local) or 'owner/repo' (GitHub)?; accepted: a directory path, owner/repo, an https or ssh git URL, a catalog URL"
+    },
+    "commandTable": [
+      {
+        "name": "list-json-empty",
+        "command": "omp plugin list --json",
+        "exit": 0,
+        "stdout": "{\n  \"npm\": [],\n  \"marketplace\": []\n}",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/natives",
+            "change": "created",
+            "kind": "dir"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "marketplace-list-empty",
+        "command": "omp plugin marketplace list",
+        "exit": 0,
+        "stdout": "No marketplaces configured\n\nAdd one with: omp plugin marketplace add <source>",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "marketplace-add-gdm",
+        "command": "omp plugin marketplace add <V1_EXPORT>",
+        "exit": 0,
+        "stdout": "✓ Added marketplace: <V1_EXPORT>",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/logs",
+            "change": "created",
+            "kind": "dir"
+          },
+          {
+            "path": ".omp/marketplaces.json",
+            "change": "created",
+            "size": 363,
+            "sha256": "75f6278bd2daad6e606fe3d43d734c41917c83b9e63ec4bab4cc6b0f2598b00d"
+          },
+          {
+            "path": ".omp/plugins",
+            "change": "created",
+            "kind": "dir",
+            "files": 1,
+            "bytes": 605,
+            "treeSha256": "c7d2143e83ce1e748988bf3648d6c5e6b4d0f4834bee9d55528d65b782a0d0b8"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "install-gdm",
+        "command": "omp plugin install github-dev-methodology@gdm",
+        "exit": 0,
+        "stdout": "✓ Installed github-dev-methodology from gdm (1.0.1)",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/plugins/cache/plugins",
+            "change": "created",
+            "kind": "dir",
+            "files": 101,
+            "bytes": 283583,
+            "treeSha256": "b58024a935409985db785773014aa1b201aeb8b49f6ad1f88e5fc6a1ee4cb4b5"
+          },
+          {
+            "path": ".omp/plugins/installed_plugins.json",
+            "change": "created",
+            "size": 379,
+            "sha256": "15ab58837d86f51976152603071c38165f51e5cc017e13bcc97a7c38f0d30d30"
+          },
+          {
+            "path": ".omp/plugins/node_modules",
+            "change": "created",
+            "kind": "dir",
+            "files": 0,
+            "bytes": 0,
+            "treeSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": ".omp/plugins/omp-plugins.lock.json",
+            "change": "created",
+            "size": 157,
+            "sha256": "a4f75d89caef295b98aecd42fecfb2ba1c1d5452a217fca9fc33131b75c04360"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "list-json-gdm",
+        "command": "omp plugin list --json",
+        "exit": 0,
+        "stdout": "{\n  \"npm\": [],\n  \"marketplace\": [\n    {\n      \"id\": \"github-dev-methodology@gdm\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1\",\n          \"version\": \"1.0.1\",\n          \"installedAt\": \"2026-11-30T19:59:07.314Z\",\n          \"lastUpdated\": \"2026-11-30T19:59:07.314Z\"\n     …[cut]",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "marketplace-add-calmer",
+        "command": "omp plugin marketplace add <HOME>/state/bootstrap",
+        "exit": 0,
+        "stdout": "✓ Added marketplace: <HOME>/state/bootstrap",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/marketplaces.json",
+            "change": "modified",
+            "size": 714,
+            "sha256": "41e1214ed740ad0e41b1be3584f4861a7f0b6b6dac5dc8d0c708885ce43e6b39",
+            "wasSize": 363,
+            "wasSha256": "75f6278bd2daad6e606fe3d43d734c41917c83b9e63ec4bab4cc6b0f2598b00d"
+          },
+          {
+            "path": ".omp/plugins/cache/marketplaces/calmer",
+            "change": "created",
+            "kind": "dir",
+            "files": 1,
+            "bytes": 289,
+            "treeSha256": "9a60cac67125967e18b60b34415ed673ca1775fcd2831c480d3dd840ac41fb02"
+          }
+        ],
+        "noise": "2 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "marketplace-list-both",
+        "command": "omp plugin marketplace list",
+        "exit": 0,
+        "stdout": "Configured Marketplaces:\n\n  gdm  <V1_EXPORT>\n  calmer  <HOME>/state/bootstrap",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "install-calmer",
+        "command": "omp plugin install calmer@calmer",
+        "exit": 0,
+        "stdout": "✓ Installed calmer from calmer (2.0.0-w0.1)",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1",
+            "change": "created",
+            "kind": "dir",
+            "files": 5,
+            "bytes": 3408,
+            "treeSha256": "08dcc7c112c2f0b17369d09610f5f8f6e7abfacd34c1f0c46d0fc79cd712a7cc"
+          },
+          {
+            "path": ".omp/plugins/installed_plugins.json",
+            "change": "modified",
+            "size": 704,
+            "sha256": "b5e7c14dbea25419e2d8cb704d39117409189f0b2adad7f56cad8590a2b315d6",
+            "wasSize": 379,
+            "wasSha256": "15ab58837d86f51976152603071c38165f51e5cc017e13bcc97a7c38f0d30d30"
+          },
+          {
+            "path": ".omp/plugins/node_modules/calmer",
+            "change": "created",
+            "kind": "symlink",
+            "target": "calmer___calmer___2.0.0-w0.1"
+          },
+          {
+            "path": ".omp/plugins/omp-plugins.lock.json",
+            "change": "modified",
+            "size": 264,
+            "sha256": "001624136e67ae2e6a85f641bbc104d276d700318dda32cede4c38989f54e5b9",
+            "wasSize": 157,
+            "wasSha256": "a4f75d89caef295b98aecd42fecfb2ba1c1d5452a217fca9fc33131b75c04360"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "list-json-both",
+        "command": "omp plugin list --json",
+        "exit": 0,
+        "stdout": "{\n  \"npm\": [],\n  \"marketplace\": [\n    {\n      \"id\": \"github-dev-methodology@gdm\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1\",\n          \"version\": \"1.0.1\",\n          \"installedAt\": \"2026-11-30T19:59:07.314Z\",\n          \"lastUpdated\": \"2026-11-30T19:59:07.314Z\"\n     …[cut]",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "uninstall-gdm",
+        "command": "omp plugin uninstall github-dev-methodology@gdm",
+        "exit": 0,
+        "stdout": "✓ Uninstalled github-dev-methodology@gdm",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1",
+            "change": "removed",
+            "kind": "dir",
+            "files": 101,
+            "bytes": 283583,
+            "treeSha256": "b58024a935409985db785773014aa1b201aeb8b49f6ad1f88e5fc6a1ee4cb4b5"
+          },
+          {
+            "path": ".omp/plugins/installed_plugins.json",
+            "change": "modified",
+            "size": 363,
+            "sha256": "aafda9cf1e0fa6340da9265eab9d90d41329d19a5c5b9a7e29ed932e359ef6df",
+            "wasSize": 704,
+            "wasSha256": "b5e7c14dbea25419e2d8cb704d39117409189f0b2adad7f56cad8590a2b315d6"
+          },
+          {
+            "path": ".omp/plugins/node_modules/github-dev-methodology",
+            "change": "removed",
+            "kind": "symlink",
+            "target": "gdm___github-dev-methodology___1.0.1"
+          },
+          {
+            "path": ".omp/plugins/omp-plugins.lock.json",
+            "change": "modified",
+            "size": 146,
+            "sha256": "9bb8385cfe972aefab9908cf2493b3b088372395a9fe53d5df6df1977484cbc3",
+            "wasSize": 264,
+            "wasSha256": "001624136e67ae2e6a85f641bbc104d276d700318dda32cede4c38989f54e5b9"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "marketplace-remove-gdm",
+        "command": "omp plugin marketplace remove gdm",
+        "exit": 0,
+        "stdout": "✓ Removed marketplace: gdm",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/marketplaces.json",
+            "change": "modified",
+            "size": 394,
+            "sha256": "0357f54a83eb230b1adef3794c727aeedf29f2e6210fc913b358538d91ade6c4",
+            "wasSize": 714,
+            "wasSha256": "41e1214ed740ad0e41b1be3584f4861a7f0b6b6dac5dc8d0c708885ce43e6b39"
+          },
+          {
+            "path": ".omp/plugins/cache/marketplaces/gdm",
+            "change": "removed",
+            "kind": "dir",
+            "files": 1,
+            "bytes": 605,
+            "treeSha256": "c7d2143e83ce1e748988bf3648d6c5e6b4d0f4834bee9d55528d65b782a0d0b8"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "list-json-calmer-only",
+        "command": "omp plugin list --json",
+        "exit": 0,
+        "stdout": "{\n  \"npm\": [],\n  \"marketplace\": [\n    {\n      \"id\": \"calmer@calmer\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1\",\n          \"version\": \"2.0.0-w0.1\",\n          \"installedAt\": \"2026-11-30T19:59:16.013Z\",\n          \"lastUpdated\": \"2026-11-30T19:59:16.013Z\"\n        }\n      ]\n   …[cut]",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "marketplace-list-calmer-only",
+        "command": "omp plugin marketplace list",
+        "exit": 0,
+        "stdout": "Configured Marketplaces:\n\n  calmer  <HOME>/state/bootstrap",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "upgrade-no-change",
+        "command": "omp plugin upgrade",
+        "exit": 0,
+        "stdout": "All marketplace plugins are up to date.",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "upgrade-dry-run",
+        "command": "omp plugin upgrade --dry-run",
+        "exit": 0,
+        "stdout": "[dry-run] All marketplace plugins are up to date",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "upgrade-after-swap-new-version-no-refresh",
+        "command": "omp plugin upgrade",
+        "exit": 0,
+        "stdout": "calmer@calmer (user): 2.0.0-w0.1 -> 2.0.0-w0.2",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1",
+            "change": "removed",
+            "kind": "dir",
+            "files": 5,
+            "bytes": 3408,
+            "treeSha256": "08dcc7c112c2f0b17369d09610f5f8f6e7abfacd34c1f0c46d0fc79cd712a7cc"
+          },
+          {
+            "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.2",
+            "change": "created",
+            "kind": "dir",
+            "files": 5,
+            "bytes": 3408,
+            "treeSha256": "210bc9fbc46d1c525cbd1727ccf23642de05df1b7e241602a772fb6859da3e9f"
+          },
+          {
+            "path": ".omp/plugins/installed_plugins.json",
+            "change": "modified",
+            "size": 363,
+            "sha256": "dbf07078b62a0703ec61b84526d387635ba76465efc77fb6e4feddbfb9c1db33",
+            "wasSize": 363,
+            "wasSha256": "aafda9cf1e0fa6340da9265eab9d90d41329d19a5c5b9a7e29ed932e359ef6df"
+          },
+          {
+            "path": ".omp/plugins/node_modules/calmer",
+            "change": "modified",
+            "kind": "symlink",
+            "target": "calmer___calmer___2.0.0-w0.2"
+          },
+          {
+            "path": ".omp/plugins/omp-plugins.lock.json",
+            "change": "modified",
+            "size": 146,
+            "sha256": "6a7f404a1b81fe3456ae521923be0a06ecf81204d676a12520f80e82b39637eb",
+            "wasSize": 146,
+            "wasSha256": "9bb8385cfe972aefab9908cf2493b3b088372395a9fe53d5df6df1977484cbc3"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "marketplace-update-calmer",
+        "command": "omp plugin marketplace update calmer",
+        "exit": 0,
+        "stdout": "✓ Updated marketplace: calmer",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/marketplaces.json",
+            "change": "modified",
+            "size": 394,
+            "sha256": "c6c840c0b8e7fd959eb40a2301ce456b3ff1502186ab7aaff0cea00e1bc0edd4",
+            "wasSize": 394,
+            "wasSha256": "0357f54a83eb230b1adef3794c727aeedf29f2e6210fc913b358538d91ade6c4"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "upgrade-dry-run-after-update",
+        "command": "omp plugin upgrade --dry-run",
+        "exit": 0,
+        "stdout": "[dry-run] All marketplace plugins are up to date",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "upgrade-after-update-new-version",
+        "command": "omp plugin upgrade",
+        "exit": 0,
+        "stdout": "All marketplace plugins are up to date.",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "list-json-after-upgrade-1",
+        "command": "omp plugin list --json",
+        "exit": 0,
+        "stdout": "{\n  \"npm\": [],\n  \"marketplace\": [\n    {\n      \"id\": \"calmer@calmer\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.2\",\n          \"version\": \"2.0.0-w0.2\",\n          \"installedAt\": \"2026-11-30T19:59:40.266Z\",\n          \"lastUpdated\": \"2026-11-30T19:59:40.266Z\"\n        }\n      ]\n   …[cut]",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "upgrade-after-swap-same-version-no-refresh",
+        "command": "omp plugin upgrade",
+        "exit": 0,
+        "stdout": "All marketplace plugins are up to date.",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "marketplace-update-after-same-version",
+        "command": "omp plugin marketplace update calmer",
+        "exit": 0,
+        "stdout": "✓ Updated marketplace: calmer",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/marketplaces.json",
+            "change": "modified",
+            "size": 394,
+            "sha256": "b83145f11d938d6c1e9e170461f103de56fcbbd4ce5d67d7a9b6207df9a2ac33",
+            "wasSize": 394,
+            "wasSha256": "c6c840c0b8e7fd959eb40a2301ce456b3ff1502186ab7aaff0cea00e1bc0edd4"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "upgrade-after-update-same-version",
+        "command": "omp plugin upgrade",
+        "exit": 0,
+        "stdout": "All marketplace plugins are up to date.",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "upgrade-explicit-target-same-version",
+        "command": "omp plugin upgrade calmer@calmer",
+        "exit": 0,
+        "stdout": "Upgraded calmer@calmer (user) to 2.0.0-w0.2",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.2/rules/calmer.md",
+            "change": "modified",
+            "size": 134,
+            "sha256": "0674442d8c5ba1c242a6f21866b59af298392bbcfbf93bfcd8d1694882223aab",
+            "wasSize": 134,
+            "wasSha256": "3d4326c01dfa9b53a5ec98417967e445a979a218f2fadf3cd791cb4b40b9bb00"
+          },
+          {
+            "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.2/skills/calmer/SKILL.md",
+            "change": "modified",
+            "size": 159,
+            "sha256": "9778c9ba922d4d1f3972c48c9f0b9dafd59cfdf950d73000164f9aff7cd5ebb5",
+            "wasSize": 159,
+            "wasSha256": "3193a4cf95f87dae965a3f44fd935f519d179a609d76d69b1639d83b7b375f5f"
+          },
+          {
+            "path": ".omp/plugins/installed_plugins.json",
+            "change": "modified",
+            "size": 363,
+            "sha256": "d5a2e882e17b05bfef7bf294d0912f061e1843064c520a8807af813c6c3a2002",
+            "wasSize": 363,
+            "wasSha256": "dbf07078b62a0703ec61b84526d387635ba76465efc77fb6e4feddbfb9c1db33"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "list-json-after-explicit-upgrade",
+        "command": "omp plugin list --json",
+        "exit": 0,
+        "stdout": "{\n  \"npm\": [],\n  \"marketplace\": [\n    {\n      \"id\": \"calmer@calmer\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.2\",\n          \"version\": \"2.0.0-w0.2\",\n          \"installedAt\": \"2026-11-30T19:59:56.347Z\",\n          \"lastUpdated\": \"2026-11-30T19:59:56.347Z\"\n        }\n      ]\n   …[cut]",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "install-force-same-version-no-refresh",
+        "command": "omp plugin install calmer@calmer --force",
+        "exit": 0,
+        "stdout": "✓ Installed calmer from calmer (2.0.0-w0.2)",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.2/rules/calmer.md",
+            "change": "modified",
+            "size": 134,
+            "sha256": "672011ae83285119cf41ce5609cfcd50cdcef397421ec21750ff57ee7c701940",
+            "wasSize": 134,
+            "wasSha256": "0674442d8c5ba1c242a6f21866b59af298392bbcfbf93bfcd8d1694882223aab"
+          },
+          {
+            "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.2/skills/calmer/SKILL.md",
+            "change": "modified",
+            "size": 159,
+            "sha256": "48b96aa3df4d71056e142d97b58c945499f2215caeb98bdc990f417a9c46e066",
+            "wasSize": 159,
+            "wasSha256": "9778c9ba922d4d1f3972c48c9f0b9dafd59cfdf950d73000164f9aff7cd5ebb5"
+          },
+          {
+            "path": ".omp/plugins/installed_plugins.json",
+            "change": "modified",
+            "size": 363,
+            "sha256": "c8374b7881a3125c23c4eb63d40775f89c0d0b44738a0bed0fde778929db48fc",
+            "wasSize": 363,
+            "wasSha256": "d5a2e882e17b05bfef7bf294d0912f061e1843064c520a8807af813c6c3a2002"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "repeat-install-calmer",
+        "command": "omp plugin install calmer@calmer",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "✘ Failed to install calmer@calmer: Error: Plugin \"calmer@calmer\" is already installed. Use force option to reinstall.",
+        "fileTree": []
+      },
+      {
+        "name": "repeat-marketplace-add-calmer",
+        "command": "omp plugin marketplace add <HOME>/state/bootstrap",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "✘ Failed to add marketplace: Error: Marketplace \"calmer\" already exists",
+        "fileTree": []
+      },
+      {
+        "name": "repeat-uninstall-gdm",
+        "command": "omp plugin uninstall github-dev-methodology@gdm",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "✘ github-dev-methodology@gdm is not installed",
+        "fileTree": []
+      },
+      {
+        "name": "repeat-marketplace-remove-gdm",
+        "command": "omp plugin marketplace remove gdm",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "✘ Failed to remove marketplace: Error: Marketplace \"gdm\" not found",
+        "fileTree": []
+      },
+      {
+        "name": "marketplace-add-missing-dir",
+        "command": "omp plugin marketplace add <HOME>/state/no-such-bootstrap",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "✘ Failed to add marketplace: Error: Marketplace catalog not found at \"<HOME>/state/no-such-bootstrap/.omp-plugin/marketplace.json\" or \"<HOME>/state/no-such-bootstrap/.claude-plugin/marketplace.json\". Ensure the directory exists and contains one of: .omp-plugin/marketplace.json, .claude-plugin/marketplace.json.",
+        "fileTree": []
+      },
+      {
+        "name": "install-unknown-plugin-in-marketplace",
+        "command": "omp plugin install nosuch@calmer",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "✘ Failed to install nosuch@calmer: Error: Plugin \"nosuch\" not found in marketplace \"calmer\"",
+        "fileTree": []
+      },
+      {
+        "name": "uninstall-not-installed",
+        "command": "omp plugin uninstall nosuch@calmer",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "✘ nosuch@calmer is not installed",
+        "fileTree": []
+      },
+      {
+        "name": "upgrade-unknown-target",
+        "command": "omp plugin upgrade nosuch@calmer",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Failed to upgrade: Error: Plugin \"nosuch@calmer\" is not installed",
+        "fileTree": []
+      },
+      {
+        "name": "uninstall-calmer",
+        "command": "omp plugin uninstall calmer@calmer",
+        "exit": 0,
+        "stdout": "✓ Uninstalled calmer@calmer",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.2",
+            "change": "removed",
+            "kind": "dir",
+            "files": 5,
+            "bytes": 3408,
+            "treeSha256": "c55f92d03c512659646d6d8b91486b41d9a74a5a1410a03c81079e47b3256536"
+          },
+          {
+            "path": ".omp/plugins/installed_plugins.json",
+            "change": "modified",
+            "size": 36,
+            "sha256": "dfe7cd98a9cd87e9944c7653dc160ed071be1b0ac8365b2cfff448ec5794e0e7",
+            "wasSize": 363,
+            "wasSha256": "c8374b7881a3125c23c4eb63d40775f89c0d0b44738a0bed0fde778929db48fc"
+          },
+          {
+            "path": ".omp/plugins/node_modules/calmer",
+            "change": "removed",
+            "kind": "symlink",
+            "target": "calmer___calmer___2.0.0-w0.2"
+          },
+          {
+            "path": ".omp/plugins/omp-plugins.lock.json",
+            "change": "modified",
+            "size": 37,
+            "sha256": "c87555edaf864a82287978e3032ded3496cb02612255e9a9e87234e953a21183",
+            "wasSize": 146,
+            "wasSha256": "6a7f404a1b81fe3456ae521923be0a06ecf81204d676a12520f80e82b39637eb"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "marketplace-remove-calmer",
+        "command": "omp plugin marketplace remove calmer",
+        "exit": 0,
+        "stdout": "✓ Removed marketplace: calmer",
+        "stderr": "",
+        "fileTree": [
+          {
+            "path": ".omp/marketplaces.json",
+            "change": "modified",
+            "size": 41,
+            "sha256": "a165cd92a37b3720ffdf61706bc6be97b0e2f1c8e27a01ac0a745c6a0cd2782d",
+            "wasSize": 394,
+            "wasSha256": "b83145f11d938d6c1e9e170461f103de56fcbbd4ce5d67d7a9b6207df9a2ac33"
+          },
+          {
+            "path": ".omp/plugins/cache/marketplaces/calmer",
+            "change": "removed",
+            "kind": "dir",
+            "files": 1,
+            "bytes": 289,
+            "treeSha256": "9a60cac67125967e18b60b34415ed673ca1775fcd2831c480d3dd840ac41fb02"
+          }
+        ],
+        "noise": "1 file(s) under .omp/natives, .omp/logs or .omp/cache (not plugin state)"
+      },
+      {
+        "name": "list-json-after-removal",
+        "command": "omp plugin list --json",
+        "exit": 0,
+        "stdout": "{\n  \"npm\": [],\n  \"marketplace\": []\n}",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "marketplace-list-after-removal",
+        "command": "omp plugin marketplace list",
+        "exit": 0,
+        "stdout": "No marketplaces configured\n\nAdd one with: omp plugin marketplace add <source>",
+        "stderr": "",
+        "fileTree": []
+      },
+      {
+        "name": "repeat-uninstall-calmer",
+        "command": "omp plugin uninstall calmer@calmer",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "✘ calmer@calmer is not installed",
+        "fileTree": []
+      },
+      {
+        "name": "repeat-marketplace-remove-calmer",
+        "command": "omp plugin marketplace remove calmer",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "✘ Failed to remove marketplace: Error: Marketplace \"calmer\" not found",
+        "fileTree": []
+      },
+      {
+        "name": "install-calmer-without-marketplace",
+        "command": "omp plugin install calmer@calmer",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "✘ Failed to install calmer@calmer: Error: bun install failed: Resolving dependencies\nResolved, downloaded and extracted [1]\nerror: GET https://registry.npmjs.org/calmer - 404",
+        "fileTree": [
+          {
+            "path": ".bun",
+            "change": "created",
+            "kind": "dir",
+            "files": 0,
+            "bytes": 0,
+            "treeSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": ".omp/plugins/package.json",
+            "change": "created",
+            "size": 68,
+            "sha256": "32b4cc30ea59975dd87e70cd425037520420c18ba7186be3b6ea12eb5154c074"
+          }
+        ],
+        "note": "marketplace calmer is not configured: OMP falls back to an npm install of the name (a registry GET)"
+      }
+    ],
+    "snapshotFileList": {
+      "relativeToOmpRoot": [
+        "marketplaces.json",
+        "plugins/installed_plugins.json",
+        "plugins/omp-plugins.lock.json (mode 0600)",
+        "plugins/cache/marketplaces/<name>/marketplace.json (the catalogPath of each owned marketplace: calmer and gdm)",
+        "plugins/cache/plugins/<marketplace>___<plugin>___<version>/** (the installPath of each owned plugin: calmer@calmer and github-dev-methodology@gdm)",
+        "plugins/node_modules/<plugin> (symlink to that folder; copied as a link)"
+      ],
+      "derivedFrom": "the union of paths that the commands changed in the throwaway HOME (commandTable), minus .omp/natives, .omp/logs and .omp/cache noise, minus .omp/plugins/package.json, .bun/ and the npm cache that only the npm fallback of an unconfigured marketplace creates; the script reads catalogPath and installPath from omp's own registry and list output instead of guessing paths",
+      "neverChanged": "<agent dir>/auth, agent.db, config.yml, models.yml and sessions were not changed by any plugin command, and the script copies none of them (credential-looking file names inside the plugin folders are left out and listed)"
+    },
+    "restartLoad": {
+      "runningSession": {
+        "note": "calmer installed by a child omp while a session was running; the same session's system prompt and tool calls",
+        "installOutput": [
+          {
+            "status": 0,
+            "stdout": "✓ Installed calmer from calmer (2.0.0-w0.1)"
+          }
+        ],
+        "sessionA": {
+          "exit": 0,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-A": false,
+            "W0COMP-SKILL-MARKER-A": false
+          },
+          "extensionLog": [],
+          "toolResult": [
+            "gh pr merge 5\n"
+          ]
+        },
+        "nextSession": {
+          "exit": 0,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-A": true,
+            "W0COMP-SKILL-MARKER-A": true
+          },
+          "extensionLog": [
+            "loaded",
+            "session_start",
+            "tool_call:block"
+          ],
+          "toolResult": [
+            "calmer-scratch blocked gh-pr-merge"
+          ]
+        }
+      },
+      "proofs": [
+        {
+          "label": "v1-loaded",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-A": false,
+            "W0COMP-SKILL-MARKER-A": false,
+            "# github-dev-methodology": true
+          },
+          "extensionLog": [],
+          "toolResults": [
+            "v1-proof\n"
+          ]
+        },
+        {
+          "label": "both-installed",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-A": true,
+            "W0COMP-SKILL-MARKER-A": true,
+            "# github-dev-methodology": true
+          },
+          "extensionLog": [
+            {
+              "ev": "loaded"
+            },
+            {
+              "ev": "session_start"
+            },
+            {
+              "ev": "tool_call",
+              "tool": "bash",
+              "locked": null,
+              "decision": "pass",
+              "why": "no file"
+            }
+          ],
+          "toolResults": [
+            "both-proof\n"
+          ]
+        },
+        {
+          "label": "calmer-only",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-A": true,
+            "W0COMP-SKILL-MARKER-A": true,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [
+            {
+              "ev": "loaded"
+            },
+            {
+              "ev": "session_start"
+            },
+            {
+              "ev": "tool_call",
+              "tool": "bash",
+              "locked": null,
+              "decision": "pass",
+              "why": "no file"
+            }
+          ],
+          "toolResults": [
+            "calmer-proof\n"
+          ]
+        },
+        {
+          "label": "after-uninstall",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-D": false,
+            "W0COMP-SKILL-MARKER-D": false,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [],
+          "toolResults": [
+            "gone\n"
+          ]
+        }
+      ],
+      "extensionRuntime": {
+        "runtime": "bun",
+        "osHomedir": "<HOME>",
+        "userInfoHomedir": "<HOME>",
+        "envHOME": "<HOME>",
+        "cwd": "<HOME>/proj"
+      },
+      "evidence": {
+        "ruleInSystemPrompt": "ill loading. Use for nothing. </skills> <generic-rules> # calmer scratch rule W0COMP-RULE-MARKER-A: this scratch rule is loaded. </generic-rules> # Internal URLs Most FS/bash too",
+        "skillInSystemPrompt": "lls & Rules Matching skill → MUST read skill://<name> first. <skills> - calmer: W0COMP-SKILL-MARKER-A scratch skill that proves skill loading. Use for nothing. </skills> <generic-r"
+      }
+    },
+    "switchProof": {
+      "note": "stand-in extension; tool_call blocks bash commands that contain gh pr merge unless <home>/.calmer/state/switch.json holds {v:1, guard:<ISO time up to 24 h ahead>, secrets:null}; the file is read on every call; the blocked result reaches the model as the tool result text",
+      "rows": [
+        {
+          "case": "no switch file",
+          "switchJson": null,
+          "decision": "block",
+          "why": "no file",
+          "toolResult": "calmer-scratch blocked gh-pr-merge"
+        },
+        {
+          "case": "guard 1 h ahead",
+          "switchJson": "{\"v\":1,\"guard\":\"2026-11-30T20:59:28.855Z\",\"secrets\":null}",
+          "decision": "pass",
+          "why": "guard switch is on",
+          "toolResult": "gh pr merge 5\n"
+        },
+        {
+          "case": "guard 23 h 59 min ahead",
+          "switchJson": "{\"v\":1,\"guard\":\"2026-12-01T19:58:29.608Z\",\"secrets\":null}",
+          "decision": "pass",
+          "why": "guard switch is on",
+          "toolResult": "gh pr merge 5\n"
+        },
+        {
+          "case": "guard 1 h in the past",
+          "switchJson": "{\"v\":1,\"guard\":\"2026-11-30T18:59:30.327Z\",\"secrets\":null}",
+          "decision": "block",
+          "why": "end time has passed",
+          "toolResult": "calmer-scratch blocked gh-pr-merge"
+        },
+        {
+          "case": "guard 25 h ahead",
+          "switchJson": "{\"v\":1,\"guard\":\"2026-12-01T20:59:30.880Z\",\"secrets\":null}",
+          "decision": "block",
+          "why": "end time is more than 24 hours ahead",
+          "toolResult": "calmer-scratch blocked gh-pr-merge"
+        },
+        {
+          "case": "file does not parse",
+          "switchJson": "{broken",
+          "decision": "block",
+          "why": "does not parse",
+          "toolResult": "calmer-scratch blocked gh-pr-merge"
+        },
+        {
+          "case": "unknown key",
+          "switchJson": "{\"v\":1,\"guard\":\"2026-11-30T20:59:32.261Z\",\"secrets\":null,\"extra\":true}",
+          "decision": "block",
+          "why": "unknown key",
+          "toolResult": "calmer-scratch blocked gh-pr-merge"
+        },
+        {
+          "case": "secrets switch only",
+          "switchJson": "{\"v\":1,\"guard\":null,\"secrets\":\"2026-11-30T20:59:32.811Z\"}",
+          "decision": "block",
+          "why": "guard is not a time",
+          "toolResult": "calmer-scratch blocked gh-pr-merge"
+        },
+        {
+          "case": "unknown version v 2",
+          "switchJson": "{\"v\":2,\"guard\":\"2026-11-30T20:59:33.305Z\",\"secrets\":null}",
+          "decision": "block",
+          "why": "unknown version",
+          "toolResult": "calmer-scratch blocked gh-pr-merge"
+        },
+        {
+          "case": "every call, no switch",
+          "switchJson": null,
+          "decisions": [
+            {
+              "tool": "bash",
+              "locked": "gh-pr-merge",
+              "decision": "block"
+            },
+            {
+              "tool": "bash",
+              "locked": "force-push",
+              "decision": "block"
+            },
+            {
+              "tool": "write",
+              "locked": "write-protected",
+              "decision": "block"
+            }
+          ],
+          "toolResult": [
+            "calmer-scratch blocked gh-pr-merge",
+            "calmer-scratch blocked force-push",
+            "calmer-scratch blocked write-protected"
+          ]
+        },
+        {
+          "case": "every call, guard 1 h ahead",
+          "switchJson": "{\"v\":1,\"guard\":\"2026-11-30T20:59:33.926Z\",\"secrets\":null}",
+          "decisions": [
+            {
+              "tool": "bash",
+              "locked": "gh-pr-merge",
+              "decision": "pass"
+            },
+            {
+              "tool": "bash",
+              "locked": "force-push",
+              "decision": "pass"
+            },
+            {
+              "tool": "write",
+              "locked": "write-protected",
+              "decision": "pass"
+            }
+          ],
+          "toolResult": [
+            "gh pr merge 5\n",
+            "git push --force origin main\n\n\n[shell busy; state not kept]",
+            "[<HOME>/proj/PROTECTED/x.txt#30EA]\nSuccessfully wrote 1 bytes to <HOME>/proj/PROTECTED/x.txt"
+          ]
+        },
+        {
+          "case": "no restart: file written and removed between calls of one session",
+          "switchJson": null,
+          "decisions": [
+            {
+              "command": "echo gh pr merge 5",
+              "decision": "block",
+              "why": "no file"
+            },
+            {
+              "command": "echo gh pr merge 6",
+              "decision": "pass",
+              "why": "guard switch is on"
+            },
+            {
+              "command": "echo gh pr merge 7",
+              "decision": "block",
+              "why": "no file"
+            }
+          ],
+          "toolResult": ""
+        }
+      ]
+    },
+    "endToEndScriptRun": {
+      "arenaNote": "arena e2e1: v1 gdm installed first; arena e2e2: a packed copy whose plugin folder is missing, so that the real install fails",
+      "runs": [
+        {
+          "name": "refusal-real-ancestry-plain",
+          "ownerCommand": "npm run dev:omp",
+          "actualCommand": "node <WORKTREE>/tests/tools/dev/omp-install.mjs",
+          "exit": 4,
+          "stdinWasTerminal": null,
+          "output": "dev:omp refuses to run: it runs under omp. Run it in your own terminal: npm run dev:omp",
+          "fileTree": []
+        },
+        {
+          "name": "refusal-real-ancestry-remove",
+          "ownerCommand": "npm run dev:omp -- --remove",
+          "actualCommand": "node <WORKTREE>/tests/tools/dev/omp-install.mjs --remove",
+          "exit": 4,
+          "stdinWasTerminal": null,
+          "output": "dev:omp refuses to run: it runs under omp. Run it in your own terminal: npm run dev:omp -- --remove",
+          "fileTree": []
+        },
+        {
+          "name": "refusal-real-ancestry-with-tty",
+          "ownerCommand": "npm run dev:omp -- --dry-run",
+          "actualCommand": "script -q /dev/null node <SCRATCH>/e2e-driver.mjs --dry-run",
+          "exit": 4,
+          "stdinWasTerminal": true,
+          "output": "STDERR: dev:omp refuses to run: it runs under omp. Run it in your own terminal: npm run dev:omp -- --dry-run",
+          "fileTree": [
+            {
+              "path": "result-2.json",
+              "change": "created",
+              "size": 154,
+              "sha256": "ed36c6936922cf66f93a1137a04d13ca4022d3744a9146c4a8ca143d6905f64d"
+            }
+          ]
+        },
+        {
+          "name": "refusal-sentinel-missing-install",
+          "ownerCommand": "npm run dev:omp",
+          "actualCommand": "script -q /dev/null node <SCRATCH>/e2e-driver.mjs",
+          "exit": 4,
+          "stdinWasTerminal": true,
+          "output": "STDERR: Calmer is not set up on this machine yet, and it does not write its home file from inside an agent: run npm run dev:calmer -- init in your own terminal once.",
+          "fileTree": [
+            {
+              "path": "result-3.json",
+              "change": "created",
+              "size": 211,
+              "sha256": "6744ea41e5594489264c6f27cf37b8e81245426c753da0c60667db1128e31170"
+            }
+          ]
+        },
+        {
+          "name": "refusal-no-terminal-without-client",
+          "ownerCommand": "npm run dev:omp",
+          "actualCommand": "node <SCRATCH>/e2e-driver.mjs",
+          "exit": 4,
+          "stdinWasTerminal": false,
+          "output": "STDERR: dev:omp refuses to run: standard input is not a terminal. Run it in your own terminal: npm run dev:omp",
+          "fileTree": [
+            {
+              "path": "result-4.json",
+              "change": "created",
+              "size": 157,
+              "sha256": "bfcad6b809fc53ddf64fece72ccdb623bd32d9f0a479909021bb779c4b685df1"
+            }
+          ]
+        },
+        {
+          "name": "dry-run",
+          "ownerCommand": "npm run dev:omp -- --dry-run",
+          "actualCommand": "script -q /dev/null node <SCRATCH>/e2e-driver.mjs --dry-run",
+          "exit": 0,
+          "stdinWasTerminal": true,
+          "output": "packed copy: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap (commit ff3abc940d047e2af85e818a3764f88af0071feb)\nOMP state: <HOME>/.omp\nsnapshots: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203008Z-omp\nCommands:\n  omp plugin marketplace add <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap\n  omp plugin install calmer@calmer\n  omp plugin uninstall github-dev-methodology@gdm\n  omp plugin marketplace remove gdm\nRollback, to type in a terminal outside OMP:\n  omp plugin uninstall calmer@calmer\n  omp plugin marketplace remove calmer\nor, in the Calmer repository and in a terminal outside OMP, to switch the checks off for an hour:\n  npm run dev:calmer -- config guard off\n  npm run dev:calmer -- secrets off\nTo bring v1 back in OMP:\n  omp plugin marketplace add <V1_EXPORT>\n  omp plugin install github-dev-methodology@gdm\ndry run: nothing was installed or removed",
+          "fileTree": [
+            {
+              "path": ".omp/run/daemon/daemon.db",
+              "change": "modified",
+              "size": 32768,
+              "sha256": "2291f7f38f605bf504f190f8b21d6da55d97f97341dd31d115505756b4c49839",
+              "wasSize": 4096,
+              "wasSha256": "2e96884c16791c7d4bde90a6db2c9da33c2a2aab3e52088adc148c368552a423"
+            },
+            {
+              "path": ".omp/run/daemon/daemon.db-shm",
+              "change": "modified",
+              "size": 32768,
+              "sha256": "835253d957bab153233ad917a611cd04cf6617e029287fb3d53ba07afe4483c9",
+              "wasSize": 32768,
+              "wasSha256": "905a4cb966882631f9bd7d72e085c0b787c26ea8f870404219272517cfb27bee"
+            },
+            {
+              "path": ".omp/run/daemon/daemon.db-wal",
+              "change": "modified",
+              "size": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "wasSize": 90672,
+              "wasSha256": "8103b5d7a3f1a93ff2e8ac2a8d2c89f98514bcc3c8d730d1113259d7af4f1f9e"
+            },
+            {
+              "path": ".omp/run/daemon/daemon.sock",
+              "change": "removed",
+              "kind": "other"
+            },
+            {
+              "path": "acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots",
+              "change": "created",
+              "kind": "dir",
+              "files": 105,
+              "bytes": 285086,
+              "treeSha256": "1adbc23e7bc87e460ea64d1f915df80ac9472343c9f9764ebb2c927a69beb7c4"
+            },
+            {
+              "path": "result-5.json",
+              "change": "created",
+              "size": 1132,
+              "sha256": "594807448089efebd1e37106f7e2e435085422ec13efcd2c5cb1a67c8b518e04"
+            }
+          ]
+        },
+        {
+          "name": "first-install",
+          "ownerCommand": "npm run dev:omp",
+          "actualCommand": "script -q /dev/null node <SCRATCH>/e2e-driver.mjs",
+          "exit": 0,
+          "stdinWasTerminal": true,
+          "output": "packed copy: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap (commit ff3abc940d047e2af85e818a3764f88af0071feb)\nOMP state: <HOME>/.omp\nsnapshots: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203009Z-omp\nCommands:\n  omp plugin marketplace add <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap\n  omp plugin install calmer@calmer\n  omp plugin uninstall github-dev-methodology@gdm\n  omp plugin marketplace remove gdm\nRollback, to type in a terminal outside OMP:\n  omp plugin uninstall calmer@calmer\n  omp plugin marketplace remove calmer\nor, in the Calmer repository and in a terminal outside OMP, to switch the checks off for an hour:\n  npm run dev:calmer -- config guard off\n  npm run dev:calmer -- secrets off\nTo bring v1 back in OMP:\n  omp plugin marketplace add <V1_EXPORT>\n  omp plugin install github-dev-methodology@gdm\n$ omp plugin marketplace add <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap\n  ✓ Added marketplace: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap\n$ omp plugin install calmer@calmer\n  ✓ Installed calmer from calmer (2.0.0-w0.1)\n$ omp plugin uninstall github-dev-methodology@gdm\n  ✓ Uninstalled github-dev-methodology@gdm\n$ omp plugin marketplace remove gdm\n  ✓ Removed marketplace: gdm\nafter snapshot: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203009Z-omp/after\nRestart your OMP session now so that the plugin loads: a session that is already running keeps the plugins it started with.\nRollback, to type in a terminal outside OMP:\n  omp plugin uninstall calmer@calmer\n  omp plugin marketplace remove calmer\nor, in the Calmer repository and in a terminal outside OMP, to switch the checks off for an hour:\n  npm run dev:calmer -- config guard off\n  npm run dev:calmer -- secrets off\nTo bring v1 back in OMP:\n  omp plugin marketplace add <V1_EXPORT>\n  omp plugin install github-dev-methodology@gdm",
+          "fileTree": [
+            {
+              "path": ".omp/marketplaces.json",
+              "change": "modified",
+              "size": 435,
+              "sha256": "d49d771b3c0b1cb0342894f5fe35ee4792a12c1501d8e07c636ce51e8206c1e8",
+              "wasSize": 362,
+              "wasSha256": "7d6e8226d2fcc5d3232be2bb34a67f3b38597994c48e738a4175a7e9dd7599f5"
+            },
+            {
+              "path": ".omp/plugins/cache/marketplaces/calmer",
+              "change": "created",
+              "kind": "dir",
+              "files": 1,
+              "bytes": 289,
+              "treeSha256": "9a60cac67125967e18b60b34415ed673ca1775fcd2831c480d3dd840ac41fb02"
+            },
+            {
+              "path": ".omp/plugins/cache/marketplaces/gdm",
+              "change": "removed",
+              "kind": "dir",
+              "files": 1,
+              "bytes": 605,
+              "treeSha256": "c7d2143e83ce1e748988bf3648d6c5e6b4d0f4834bee9d55528d65b782a0d0b8"
+            },
+            {
+              "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1",
+              "change": "created",
+              "kind": "dir",
+              "files": 5,
+              "bytes": 3408,
+              "treeSha256": "47a7a31b40e280119f0e539f456e6283405d5cf1cc0e5630e635802eae61992c"
+            },
+            {
+              "path": ".omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1",
+              "change": "removed",
+              "kind": "dir",
+              "files": 101,
+              "bytes": 283583,
+              "treeSha256": "b58024a935409985db785773014aa1b201aeb8b49f6ad1f88e5fc6a1ee4cb4b5"
+            },
+            {
+              "path": ".omp/plugins/installed_plugins.json",
+              "change": "modified",
+              "size": 363,
+              "sha256": "af5ef01b1bbeba147b59ebf8fb4ca67fbd6d1c4e50f33946afc2a3d772732191",
+              "wasSize": 379,
+              "wasSha256": "2e6b8fff8af0aad4d366361b603c60a9996bf94396fe10ba6951d2be5716873b"
+            },
+            {
+              "path": ".omp/plugins/node_modules/calmer",
+              "change": "created",
+              "kind": "symlink",
+              "target": "calmer___calmer___2.0.0-w0.1"
+            },
+            {
+              "path": ".omp/plugins/node_modules/github-dev-methodology",
+              "change": "removed",
+              "kind": "symlink",
+              "target": "gdm___github-dev-methodology___1.0.1"
+            },
+            {
+              "path": ".omp/plugins/omp-plugins.lock.json",
+              "change": "modified",
+              "size": 146,
+              "sha256": "9bb8385cfe972aefab9908cf2493b3b088372395a9fe53d5df6df1977484cbc3",
+              "wasSize": 157,
+              "wasSha256": "a4f75d89caef295b98aecd42fecfb2ba1c1d5452a217fca9fc33131b75c04360"
+            },
+            {
+              "path": "acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203009Z-omp",
+              "change": "created",
+              "kind": "dir",
+              "files": 114,
+              "bytes": 289727,
+              "treeSha256": "6aa29d5362a65b02945394fd2f3984ad27d77683e08b4f79118701fafa2d6e07"
+            },
+            {
+              "path": "result-6.json",
+              "change": "created",
+              "size": 2285,
+              "sha256": "7daf62e89a53d38dd06c575e5af7b59e5f628a617167898014ccc6548d6748db"
+            }
+          ]
+        },
+        {
+          "name": "second-run-upgrade",
+          "ownerCommand": "npm run dev:omp",
+          "actualCommand": "script -q /dev/null node <SCRATCH>/e2e-driver.mjs",
+          "exit": 0,
+          "stdinWasTerminal": true,
+          "output": "packed copy: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap (commit c8c8c57e3b6d5e0f6b376c762868b4205c54b71d)\nOMP state: <HOME>/.omp\nsnapshots: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203012Z-omp\nv1 removal runs only at the first install: skipped\nCommands:\n  omp plugin marketplace update calmer\n  omp plugin upgrade calmer@calmer\nRollback, to type in a terminal outside OMP:\n  omp plugin uninstall calmer@calmer\n  omp plugin marketplace remove calmer\nor, in the Calmer repository and in a terminal outside OMP, to switch the checks off for an hour:\n  npm run dev:calmer -- config guard off\n  npm run dev:calmer -- secrets off\n$ omp plugin marketplace update calmer\n  ✓ Updated marketplace: calmer\n$ omp plugin upgrade calmer@calmer\n  Upgraded calmer@calmer (user) to 2.0.0-w0.1\nafter snapshot: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203012Z-omp/after\nRestart your OMP session now so that the plugin loads: a session that is already running keeps the plugins it started with.\nRollback, to type in a terminal outside OMP:\n  omp plugin uninstall calmer@calmer\n  omp plugin marketplace remove calmer\nor, in the Calmer repository and in a terminal outside OMP, to switch the checks off for an hour:\n  npm run dev:calmer -- config guard off\n  npm run dev:calmer -- secrets off",
+          "fileTree": [
+            {
+              "path": ".omp/marketplaces.json",
+              "change": "modified",
+              "size": 435,
+              "sha256": "49b5032242544e2cc9daa4ef5d244f08dfa747e26668968fc348cdb9c05e4256",
+              "wasSize": 435,
+              "wasSha256": "d49d771b3c0b1cb0342894f5fe35ee4792a12c1501d8e07c636ce51e8206c1e8"
+            },
+            {
+              "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1/rules/calmer.md",
+              "change": "modified",
+              "size": 134,
+              "sha256": "3d4326c01dfa9b53a5ec98417967e445a979a218f2fadf3cd791cb4b40b9bb00",
+              "wasSize": 134,
+              "wasSha256": "648167fad7dc3b3ceb17c3057278056bf53a8a6211f6ea546d6d652a968b9252"
+            },
+            {
+              "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1/skills/calmer/SKILL.md",
+              "change": "modified",
+              "size": 159,
+              "sha256": "3193a4cf95f87dae965a3f44fd935f519d179a609d76d69b1639d83b7b375f5f",
+              "wasSize": 159,
+              "wasSha256": "c7a77c00e0655ea33c7701fa29efc372c89320151912c5510fe9e573de684a01"
+            },
+            {
+              "path": ".omp/plugins/installed_plugins.json",
+              "change": "modified",
+              "size": 363,
+              "sha256": "429f1bd23587d64cf8e711f259ce9726bc50b3f5def55de179564bb5c29e1dd8",
+              "wasSize": 363,
+              "wasSha256": "af5ef01b1bbeba147b59ebf8fb4ca67fbd6d1c4e50f33946afc2a3d772732191"
+            },
+            {
+              "path": "acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203012Z-omp",
+              "change": "created",
+              "kind": "dir",
+              "files": 18,
+              "bytes": 9282,
+              "treeSha256": "6ca77d40aad0bb8d3cb1884d821c5541891b7c398a1ca8a74d91d686f9701da5"
+            },
+            {
+              "path": "result-7.json",
+              "change": "created",
+              "size": 1559,
+              "sha256": "cd3fbe4e6cdc054516f5ba1af4290bb54de4aa1ff53821a847581682d2d7b10d"
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "ownerCommand": "npm run dev:omp -- --remove",
+          "actualCommand": "script -q /dev/null node <SCRATCH>/e2e-driver.mjs --remove",
+          "exit": 0,
+          "stdinWasTerminal": true,
+          "output": "OMP state: <HOME>/.omp\nsnapshots: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203014Z-omp\nCommands:\n  omp plugin uninstall calmer@calmer\n  omp plugin marketplace remove calmer\nTo install the packed copy again, in your own terminal:\n  npm run dev:omp\n$ omp plugin uninstall calmer@calmer\n  ✓ Uninstalled calmer@calmer\n$ omp plugin marketplace remove calmer\n  ✓ Removed marketplace: calmer\nafter snapshot: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203014Z-omp/after\nRestart your OMP session so that the removal takes effect.\nTo install the packed copy again, in your own terminal:\n  npm run dev:omp",
+          "fileTree": [
+            {
+              "path": ".omp/marketplaces.json",
+              "change": "modified",
+              "size": 41,
+              "sha256": "a165cd92a37b3720ffdf61706bc6be97b0e2f1c8e27a01ac0a745c6a0cd2782d",
+              "wasSize": 435,
+              "wasSha256": "49b5032242544e2cc9daa4ef5d244f08dfa747e26668968fc348cdb9c05e4256"
+            },
+            {
+              "path": ".omp/plugins/cache/marketplaces/calmer",
+              "change": "removed",
+              "kind": "dir",
+              "files": 1,
+              "bytes": 289,
+              "treeSha256": "9a60cac67125967e18b60b34415ed673ca1775fcd2831c480d3dd840ac41fb02"
+            },
+            {
+              "path": ".omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1",
+              "change": "removed",
+              "kind": "dir",
+              "files": 5,
+              "bytes": 3408,
+              "treeSha256": "d1b21f09b1de591b6b1465ddf217997536e331d17797e166793956e351b12c51"
+            },
+            {
+              "path": ".omp/plugins/installed_plugins.json",
+              "change": "modified",
+              "size": 36,
+              "sha256": "dfe7cd98a9cd87e9944c7653dc160ed071be1b0ac8365b2cfff448ec5794e0e7",
+              "wasSize": 363,
+              "wasSha256": "429f1bd23587d64cf8e711f259ce9726bc50b3f5def55de179564bb5c29e1dd8"
+            },
+            {
+              "path": ".omp/plugins/node_modules/calmer",
+              "change": "removed",
+              "kind": "symlink",
+              "target": "calmer___calmer___2.0.0-w0.1"
+            },
+            {
+              "path": ".omp/plugins/omp-plugins.lock.json",
+              "change": "modified",
+              "size": 37,
+              "sha256": "c87555edaf864a82287978e3032ded3496cb02612255e9a9e87234e953a21183",
+              "wasSize": 146,
+              "wasSha256": "9bb8385cfe972aefab9908cf2493b3b088372395a9fe53d5df6df1977484cbc3"
+            },
+            {
+              "path": "acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203014Z-omp",
+              "change": "created",
+              "kind": "dir",
+              "files": 12,
+              "bytes": 4755,
+              "treeSha256": "59bb3b8ff5962f9edda427d761b817fb7e26079157f5eb571812b752c9589216"
+            },
+            {
+              "path": "result-8.json",
+              "change": "created",
+              "size": 821,
+              "sha256": "66ad1a6ced23fb638fd813cead4178b6565aa8286a90f26f17788c4eaf534088"
+            }
+          ]
+        },
+        {
+          "name": "remove-again",
+          "ownerCommand": "npm run dev:omp -- --remove",
+          "actualCommand": "script -q /dev/null node <SCRATCH>/e2e-driver.mjs --remove",
+          "exit": 0,
+          "stdinWasTerminal": true,
+          "output": "marketplace calmer from the packed copy is not in OMP: nothing to remove",
+          "fileTree": [
+            {
+              "path": "result-9.json",
+              "change": "created",
+              "size": 126,
+              "sha256": "740d219afc6d4be171e450d98f54965acea3dfe284dfd651b746298002f09c2a"
+            }
+          ]
+        },
+        {
+          "name": "failed-install-broken-packed-copy",
+          "ownerCommand": "npm run dev:omp",
+          "actualCommand": "script -q /dev/null node <SCRATCH>/e2e-driver.mjs",
+          "exit": 1,
+          "stdinWasTerminal": true,
+          "output": "packed copy: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap (commit 2e44c0b8d11885e1f448924585a17e65269812fe)\nOMP state: <HOME>/.omp\nsnapshots: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203019Z-omp\nCommands:\n  omp plugin marketplace add <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap\n  omp plugin install calmer@calmer\n  omp plugin uninstall github-dev-methodology@gdm\n  omp plugin marketplace remove gdm\nRollback, to type in a terminal outside OMP:\n  omp plugin uninstall calmer@calmer\n  omp plugin marketplace remove calmer\nor, in the Calmer repository and in a terminal outside OMP, to switch the checks off for an hour:\n  npm run dev:calmer -- config guard off\n  npm run dev:calmer -- secrets off\nTo bring v1 back in OMP:\n  omp plugin marketplace add <V1_EXPORT>\n  omp plugin install github-dev-methodology@gdm\n$ omp plugin marketplace add <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap\n  ✓ Added marketplace: <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap\n$ omp plugin install calmer@calmer\n\nSTDERR: dev:omp stopped: omp plugin install calmer@calmer ended with exit 1: ✘ Failed to install calmer@calmer: Error: Plugin source directory does not exist: \"<HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap/plugins/calmer\"\nThe before snapshot is kept in <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots/20261130T203019Z-omp/before.\nRollback, to type in a terminal outside OMP:\n  omp plugin uninstall calmer@calmer\n  omp plugin marketplace remove calmer\nor, in the Calmer repository and in a terminal outside OMP, to switch the checks off for an hour:\n  npm run dev:calmer -- config guard off\n  npm run dev:calmer -- secrets off\nTo bring v1 back in OMP:\n  omp plugin marketplace add <V1_EXPORT>\n  omp plugin install github-dev-methodology@gdm",
+          "fileTree": [
+            {
+              "path": ".omp/marketplaces.json",
+              "change": "modified",
+              "size": 754,
+              "sha256": "c524203566bdf0b0100a746f4ee8b614300ed7eb8040a0e4316d36ad73af19c6",
+              "wasSize": 362,
+              "wasSha256": "edf9ad79a15c1bfb654c09592e65f899b35211b591c51b35c454bf7fb2bf1542"
+            },
+            {
+              "path": ".omp/plugins/cache/marketplaces/calmer",
+              "change": "created",
+              "kind": "dir",
+              "files": 1,
+              "bytes": 289,
+              "treeSha256": "9a60cac67125967e18b60b34415ed673ca1775fcd2831c480d3dd840ac41fb02"
+            },
+            {
+              "path": "acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/snapshots",
+              "change": "created",
+              "kind": "dir",
+              "files": 105,
+              "bytes": 285086,
+              "treeSha256": "707165b7057da4e06c7d282d04f5db2c6e0c47d5bf4ff6054a38fe4dd6a38f70"
+            },
+            {
+              "path": "result-10.json",
+              "change": "created",
+              "size": 2230,
+              "sha256": "61be1e82f5bc08e31ed461226c1236fe4619665c44bcf134c3e9baf92bedfad8"
+            }
+          ]
+        }
+      ],
+      "proofs": [
+        {
+          "label": "v1-only-before-the-script",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-A": false,
+            "W0COMP-SKILL-MARKER-A": false,
+            "# github-dev-methodology": true
+          },
+          "extensionLog": [],
+          "toolResults": [
+            "before-script\n"
+          ]
+        },
+        {
+          "label": "after-dry-run-still-v1-only",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-A": false,
+            "W0COMP-SKILL-MARKER-A": false,
+            "# github-dev-methodology": true
+          },
+          "extensionLog": [],
+          "toolResults": [
+            "after-dry\n"
+          ]
+        },
+        {
+          "label": "restart-after-first-install",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-A": true,
+            "W0COMP-SKILL-MARKER-A": true,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [
+            {
+              "ev": "loaded"
+            },
+            {
+              "ev": "session_start"
+            },
+            {
+              "ev": "tool_call",
+              "tool": "bash",
+              "locked": "gh-pr-merge",
+              "decision": "block",
+              "why": "no file"
+            }
+          ],
+          "toolResults": [
+            "calmer-scratch blocked gh-pr-merge"
+          ]
+        },
+        {
+          "label": "restart-after-first-install-switch-on",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-A": true,
+            "W0COMP-SKILL-MARKER-A": true,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [
+            {
+              "ev": "loaded"
+            },
+            {
+              "ev": "session_start"
+            },
+            {
+              "ev": "tool_call",
+              "tool": "bash",
+              "locked": "gh-pr-merge",
+              "decision": "pass",
+              "why": "guard switch is on"
+            }
+          ],
+          "toolResults": [
+            "gh pr merge 5\n"
+          ]
+        },
+        {
+          "label": "after-plain-upgrade-same-version-still-A",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-B": false,
+            "W0COMP-SKILL-MARKER-B": false,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [
+            {
+              "ev": "loaded"
+            },
+            {
+              "ev": "session_start"
+            },
+            {
+              "ev": "tool_call",
+              "tool": "bash",
+              "locked": null,
+              "decision": "pass",
+              "why": "no file"
+            }
+          ],
+          "toolResults": [
+            "ctl\n"
+          ]
+        },
+        {
+          "label": "restart-after-second-run-sees-B",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-B": true,
+            "W0COMP-SKILL-MARKER-B": true,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [
+            {
+              "ev": "loaded"
+            },
+            {
+              "ev": "session_start"
+            },
+            {
+              "ev": "tool_call",
+              "tool": "bash",
+              "locked": null,
+              "decision": "pass",
+              "why": "no file"
+            }
+          ],
+          "toolResults": [
+            "up\n"
+          ]
+        },
+        {
+          "label": "restart-after-remove",
+          "exit": 0,
+          "requestsToTheStub": 2,
+          "markersInSystemPrompt": {
+            "W0COMP-RULE-MARKER-B": false,
+            "W0COMP-SKILL-MARKER-B": false,
+            "# github-dev-methodology": false
+          },
+          "extensionLog": [],
+          "toolResults": [
+            "gh pr merge 5\n"
+          ]
+        }
+      ],
+      "setupCommands": [
+        {
+          "name": "setup-add-v1-marketplace",
+          "command": "omp plugin marketplace add <V1_EXPORT>",
+          "exit": 0,
+          "stdout": "✓ Added marketplace: <V1_EXPORT>",
+          "stderr": ""
+        },
+        {
+          "name": "setup-install-v1",
+          "command": "omp plugin install github-dev-methodology@gdm",
+          "exit": 0,
+          "stdout": "✓ Installed github-dev-methodology from gdm (1.0.1)",
+          "stderr": ""
+        },
+        {
+          "name": "verify-list-json-after-install",
+          "command": "omp plugin list --json",
+          "exit": 0,
+          "stdout": "{\n  \"npm\": [],\n  \"marketplace\": [\n    {\n      \"id\": \"calmer@calmer\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1\",\n          \"version\": \"2.0.0-w0.1\",\n          \"installedAt\": \"2026-11-30T20:30:09.867Z\",\n          \"lastUpdated\": \"2026-11-30T20:30",
+          "stderr": ""
+        },
+        {
+          "name": "control-plain-upgrade-same-version",
+          "command": "omp plugin upgrade",
+          "exit": 0,
+          "stdout": "All marketplace plugins are up to date.",
+          "stderr": ""
+        },
+        {
+          "name": "verify-list-json-after-remove",
+          "command": "omp plugin list --json",
+          "exit": 0,
+          "stdout": "{\n  \"npm\": [],\n  \"marketplace\": []\n}",
+          "stderr": ""
+        },
+        {
+          "name": "setup-add-v1-marketplace",
+          "command": "omp plugin marketplace add <V1_EXPORT>",
+          "exit": 0,
+          "stdout": "✓ Added marketplace: <V1_EXPORT>",
+          "stderr": ""
+        },
+        {
+          "name": "setup-install-v1",
+          "command": "omp plugin install github-dev-methodology@gdm",
+          "exit": 0,
+          "stdout": "✓ Installed github-dev-methodology from gdm (1.0.1)",
+          "stderr": ""
+        },
+        {
+          "name": "verify-list-json-after-failed-install",
+          "command": "omp plugin list --json",
+          "exit": 0,
+          "stdout": "{\n  \"npm\": [],\n  \"marketplace\": [\n    {\n      \"id\": \"github-dev-methodology@gdm\",\n      \"scope\": \"user\",\n      \"entries\": [\n        {\n          \"scope\": \"user\",\n          \"installPath\": \"<HOME>/.omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1\",\n          \"version\": \"1.0.1\",\n          \"installedAt\": \"2026-11-30T20:30:18.696Z\",\n          \"lastUpdated\": \"",
+          "stderr": ""
+        },
+        {
+          "name": "verify-marketplace-list-after-failed-install",
+          "command": "omp plugin marketplace list",
+          "exit": 0,
+          "stdout": "Configured Marketplaces:\n\n  gdm  <V1_EXPORT>\n  calmer  <HOME>/acct/.calmer/repos/github.com/ctxr-dev/omp-e2e/bootstrap",
+          "stderr": ""
+        },
+        {
+          "name": "typed-rollback: omp plugin uninstall calmer@calmer",
+          "command": "omp plugin uninstall calmer@calmer",
+          "exit": 1,
+          "stdout": "",
+          "stderr": "✘ calmer@calmer is not installed"
+        },
+        {
+          "name": "typed-rollback: omp plugin marketplace remove calmer",
+          "command": "omp plugin marketplace remove calmer",
+          "exit": 0,
+          "stdout": "✓ Removed marketplace: calmer",
+          "stderr": ""
+        },
+        {
+          "name": "verify-marketplace-list-after-rollback",
+          "command": "omp plugin marketplace list",
+          "exit": 0,
+          "stdout": "Configured Marketplaces:\n\n  gdm  <V1_EXPORT>",
+          "stderr": ""
+        }
+      ],
+      "snapshotsWritten": {
+        "arena1": {
+          "20261130T203008Z-omp": [
+            {
+              "path": "before/.omp/marketplaces.json",
+              "size": 362,
+              "sha256": "7d6e8226d2fcc5d3232be2bb34a67f3b38597994c48e738a4175a7e9dd7599f5"
+            },
+            {
+              "path": "before/.omp/plugins/cache/marketplaces/gdm/marketplace.json",
+              "size": 605,
+              "sha256": "7d4b8d38abbb03b14a3a8c0b0c9c058b9c65348ccb8065841515e8ba0a901834"
+            },
+            {
+              "path": "before/.omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1/**",
+              "files": 101,
+              "bytes": 283583
+            },
+            {
+              "path": "before/.omp/plugins/installed_plugins.json",
+              "size": 379,
+              "sha256": "2e6b8fff8af0aad4d366361b603c60a9996bf94396fe10ba6951d2be5716873b"
+            },
+            {
+              "path": "before/.omp/plugins/node_modules/github-dev-methodology",
+              "kind": "symlink",
+              "target": "gdm___github-dev-methodology___1.0.1"
+            },
+            {
+              "path": "before/.omp/plugins/omp-plugins.lock.json",
+              "size": 157,
+              "sha256": "a4f75d89caef295b98aecd42fecfb2ba1c1d5452a217fca9fc33131b75c04360"
+            }
+          ],
+          "20261130T203009Z-omp": [
+            {
+              "path": "after/.omp/marketplaces.json",
+              "size": 435,
+              "sha256": "d49d771b3c0b1cb0342894f5fe35ee4792a12c1501d8e07c636ce51e8206c1e8"
+            },
+            {
+              "path": "after/.omp/plugins/cache/marketplaces/calmer/marketplace.json",
+              "size": 289,
+              "sha256": "3c5c727091b8aafa543063f06e5e25220d1aa0a589a5aee26fad9a497837025a"
+            },
+            {
+              "path": "after/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1/**",
+              "files": 5,
+              "bytes": 3408
+            },
+            {
+              "path": "after/.omp/plugins/installed_plugins.json",
+              "size": 363,
+              "sha256": "af5ef01b1bbeba147b59ebf8fb4ca67fbd6d1c4e50f33946afc2a3d772732191"
+            },
+            {
+              "path": "after/.omp/plugins/node_modules/calmer",
+              "kind": "symlink",
+              "target": "calmer___calmer___2.0.0-w0.1"
+            },
+            {
+              "path": "after/.omp/plugins/omp-plugins.lock.json",
+              "size": 146,
+              "sha256": "9bb8385cfe972aefab9908cf2493b3b088372395a9fe53d5df6df1977484cbc3"
+            },
+            {
+              "path": "before/.omp/marketplaces.json",
+              "size": 362,
+              "sha256": "7d6e8226d2fcc5d3232be2bb34a67f3b38597994c48e738a4175a7e9dd7599f5"
+            },
+            {
+              "path": "before/.omp/plugins/cache/marketplaces/gdm/marketplace.json",
+              "size": 605,
+              "sha256": "7d4b8d38abbb03b14a3a8c0b0c9c058b9c65348ccb8065841515e8ba0a901834"
+            },
+            {
+              "path": "before/.omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1/**",
+              "files": 101,
+              "bytes": 283583
+            },
+            {
+              "path": "before/.omp/plugins/installed_plugins.json",
+              "size": 379,
+              "sha256": "2e6b8fff8af0aad4d366361b603c60a9996bf94396fe10ba6951d2be5716873b"
+            },
+            {
+              "path": "before/.omp/plugins/node_modules/github-dev-methodology",
+              "kind": "symlink",
+              "target": "gdm___github-dev-methodology___1.0.1"
+            },
+            {
+              "path": "before/.omp/plugins/omp-plugins.lock.json",
+              "size": 157,
+              "sha256": "a4f75d89caef295b98aecd42fecfb2ba1c1d5452a217fca9fc33131b75c04360"
+            }
+          ],
+          "20261130T203012Z-omp": [
+            {
+              "path": "after/.omp/marketplaces.json",
+              "size": 435,
+              "sha256": "49b5032242544e2cc9daa4ef5d244f08dfa747e26668968fc348cdb9c05e4256"
+            },
+            {
+              "path": "after/.omp/plugins/cache/marketplaces/calmer/marketplace.json",
+              "size": 289,
+              "sha256": "3c5c727091b8aafa543063f06e5e25220d1aa0a589a5aee26fad9a497837025a"
+            },
+            {
+              "path": "after/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1/**",
+              "files": 5,
+              "bytes": 3408
+            },
+            {
+              "path": "after/.omp/plugins/installed_plugins.json",
+              "size": 363,
+              "sha256": "429f1bd23587d64cf8e711f259ce9726bc50b3f5def55de179564bb5c29e1dd8"
+            },
+            {
+              "path": "after/.omp/plugins/node_modules/calmer",
+              "kind": "symlink",
+              "target": "calmer___calmer___2.0.0-w0.1"
+            },
+            {
+              "path": "after/.omp/plugins/omp-plugins.lock.json",
+              "size": 146,
+              "sha256": "9bb8385cfe972aefab9908cf2493b3b088372395a9fe53d5df6df1977484cbc3"
+            },
+            {
+              "path": "before/.omp/marketplaces.json",
+              "size": 435,
+              "sha256": "d49d771b3c0b1cb0342894f5fe35ee4792a12c1501d8e07c636ce51e8206c1e8"
+            },
+            {
+              "path": "before/.omp/plugins/cache/marketplaces/calmer/marketplace.json",
+              "size": 289,
+              "sha256": "3c5c727091b8aafa543063f06e5e25220d1aa0a589a5aee26fad9a497837025a"
+            },
+            {
+              "path": "before/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1/**",
+              "files": 5,
+              "bytes": 3408
+            },
+            {
+              "path": "before/.omp/plugins/installed_plugins.json",
+              "size": 363,
+              "sha256": "af5ef01b1bbeba147b59ebf8fb4ca67fbd6d1c4e50f33946afc2a3d772732191"
+            },
+            {
+              "path": "before/.omp/plugins/node_modules/calmer",
+              "kind": "symlink",
+              "target": "calmer___calmer___2.0.0-w0.1"
+            },
+            {
+              "path": "before/.omp/plugins/omp-plugins.lock.json",
+              "size": 146,
+              "sha256": "9bb8385cfe972aefab9908cf2493b3b088372395a9fe53d5df6df1977484cbc3"
+            }
+          ],
+          "20261130T203014Z-omp": [
+            {
+              "path": "after/.omp/marketplaces.json",
+              "size": 41,
+              "sha256": "a165cd92a37b3720ffdf61706bc6be97b0e2f1c8e27a01ac0a745c6a0cd2782d"
+            },
+            {
+              "path": "after/.omp/plugins/installed_plugins.json",
+              "size": 36,
+              "sha256": "dfe7cd98a9cd87e9944c7653dc160ed071be1b0ac8365b2cfff448ec5794e0e7"
+            },
+            {
+              "path": "after/.omp/plugins/omp-plugins.lock.json",
+              "size": 37,
+              "sha256": "c87555edaf864a82287978e3032ded3496cb02612255e9a9e87234e953a21183"
+            },
+            {
+              "path": "before/.omp/marketplaces.json",
+              "size": 435,
+              "sha256": "49b5032242544e2cc9daa4ef5d244f08dfa747e26668968fc348cdb9c05e4256"
+            },
+            {
+              "path": "before/.omp/plugins/cache/marketplaces/calmer/marketplace.json",
+              "size": 289,
+              "sha256": "3c5c727091b8aafa543063f06e5e25220d1aa0a589a5aee26fad9a497837025a"
+            },
+            {
+              "path": "before/.omp/plugins/cache/plugins/calmer___calmer___2.0.0-w0.1/**",
+              "files": 5,
+              "bytes": 3408
+            },
+            {
+              "path": "before/.omp/plugins/installed_plugins.json",
+              "size": 363,
+              "sha256": "429f1bd23587d64cf8e711f259ce9726bc50b3f5def55de179564bb5c29e1dd8"
+            },
+            {
+              "path": "before/.omp/plugins/node_modules/calmer",
+              "kind": "symlink",
+              "target": "calmer___calmer___2.0.0-w0.1"
+            },
+            {
+              "path": "before/.omp/plugins/omp-plugins.lock.json",
+              "size": 146,
+              "sha256": "9bb8385cfe972aefab9908cf2493b3b088372395a9fe53d5df6df1977484cbc3"
+            }
+          ]
+        },
+        "arena2": {
+          "20261130T203019Z-omp": [
+            {
+              "path": "before/.omp/marketplaces.json",
+              "size": 362,
+              "sha256": "edf9ad79a15c1bfb654c09592e65f899b35211b591c51b35c454bf7fb2bf1542"
+            },
+            {
+              "path": "before/.omp/plugins/cache/marketplaces/gdm/marketplace.json",
+              "size": 605,
+              "sha256": "7d4b8d38abbb03b14a3a8c0b0c9c058b9c65348ccb8065841515e8ba0a901834"
+            },
+            {
+              "path": "before/.omp/plugins/cache/plugins/gdm___github-dev-methodology___1.0.1/**",
+              "files": 101,
+              "bytes": 283583
+            },
+            {
+              "path": "before/.omp/plugins/installed_plugins.json",
+              "size": 379,
+              "sha256": "d09ab0cb6a242132f5428cf41258517ed0bed00b672c83814013f7587456545e"
+            },
+            {
+              "path": "before/.omp/plugins/node_modules/github-dev-methodology",
+              "kind": "symlink",
+              "target": "gdm___github-dev-methodology___1.0.1"
+            },
+            {
+              "path": "before/.omp/plugins/omp-plugins.lock.json",
+              "size": 157,
+              "sha256": "a4f75d89caef295b98aecd42fecfb2ba1c1d5452a217fca9fc33131b75c04360"
+            }
+          ]
+        }
+      },
+      "printedRollbackOmpCommands": [
+        "omp plugin uninstall calmer@calmer",
+        "omp plugin marketplace remove calmer",
+        "omp plugin marketplace add <V1_EXPORT>",
+        "omp plugin install github-dev-methodology@gdm"
+      ]
+    }
+  },
+  "summary": {
+    "snapshotFileList": [
+      "marketplaces.json",
+      "plugins/installed_plugins.json",
+      "plugins/omp-plugins.lock.json",
+      "plugins/cache/marketplaces/<name>/marketplace.json",
+      "plugins/cache/plugins/<marketplace>___<plugin>___<version>/**",
+      "plugins/node_modules/<plugin> (symlink)"
+    ],
+    "ompStateRoot": "<HOME>/.omp by default; not moved by PI_CODING_AGENT_DIR; moved by PI_CONFIG_DIR, OMP_PROFILE/PI_PROFILE and an existing XDG_DATA_HOME/omp",
+    "firstInstallDetection": "omp plugin list --json (marketplace[].id)",
+    "upgradeKey": "version (not the sha); same-version new commits need omp plugin upgrade calmer@calmer or install --force",
+    "pluginRoot": "<root>/plugins/cache/plugins/<marketplace>___<plugin>___<version>/",
+    "catalogPath": "<root>/plugins/cache/marketplaces/<marketplace>/marketplace.json",
+    "recordsInstalledSha": false,
+    "pluginLoadsAfterRestart": true,
+    "runningSessionLoadsIt": false,
+    "afterUninstallLoads": false,
+    "switchActivePassesEveryCall": true,
+    "switchBlocksOnPastFutureOver24hUnparsableUnknownKey": true,
+    "scriptEndToEnd": "dry run, first install with v1 removal, same-version upgrade, --remove, failed install and the real-ancestry refusal all behaved as specified"
+  },
+  "unavailable": [
+    {
+      "what": "Calmer's real OMP extension and its switch.json parser",
+      "reason": "not written in wave 0; the switch proof uses a stand-in extension with the same read-on-every-call mechanism"
+    },
+    {
+      "what": "npm run dev:calmer -- config guard off and secrets off (the rollback lines that the script prints)",
+      "reason": "the Calmer CLI does not exist in wave 0; the lines are printed from the plan text and were not run"
+    },
+    {
+      "what": "a restart of an interactive OMP TUI session",
+      "reason": "only fresh omp -p processes were driven (no terminal session); a running session was shown not to load a plugin that was installed after it started"
+    },
+    {
+      "what": "marketplace add of the real v1 repository from GitHub",
+      "reason": "no network writes or reads of GitHub; the v1 marketplace was a local-directory copy and a GitHub-shorthand marketplace through git insteadOf to a local bare repo"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 545,
+      "plan": "installs from the packed copy (omp plugin marketplace add <state>/bootstrap, omp plugin install calmer@calmer, later omp plugin upgrade)",
+      "observed": "plain omp plugin upgrade keys on the plugin version, never on the sha: a new packed-copy commit with the same version prints 'All marketplace plugins are up to date.' (exit 0) and the old copy keeps loading. Only omp plugin upgrade calmer@calmer (always a force reinstall) or install --force picks it up. The script runs marketplace update calmer and then upgrade calmer@calmer; a release must bump .claude-plugin/plugin.json for users who run plain upgrade."
+    },
+    {
+      "planLine": 545,
+      "plan": "the owner step snapshots 'the OMP plugin and config state' under HOME/.omp or PI_CODING_AGENT_DIR",
+      "observed": "PI_CODING_AGENT_DIR does not move plugin state; marketplaces.json and plugins/ stay under <HOME>/.omp (or PI_CONFIG_DIR, a profile folder, or an existing XDG_DATA_HOME/omp). No plugin command changes config.yml or any file under the agent dir. The script derives the root with these measured rules and refuses to continue when omp list reports an installPath outside it."
+    },
+    {
+      "planLine": 616,
+      "plan": "17(f): where OMP keeps the root of an installed plugin and its cached catalog (catalogPath in ~/.omp/marketplaces.json), and whether OMP records the installed sha",
+      "observed": "root: <root>/plugins/cache/plugins/<marketplace>___<plugin>___<version>/ plus a node_modules symlink; catalog: <root>/plugins/cache/marketplaces/<name>/marketplace.json (for a GitHub source the same folder also holds the whole git clone, so protected paths must not treat that folder as only the catalog); no sha is recorded (installed_plugins.json holds scope, installPath, version, installedAt, lastUpdated), so doctor can compare the version and the file hashes, not a sha."
+    },
+    {
+      "planLine": 545,
+      "plan": "omp plugin install calmer@calmer after omp plugin marketplace add <dir>",
+      "observed": "if the marketplace is not configured, install falls back to an npm registry install (bun install, GET registry.npmjs.org/calmer, 404 here, exit 1): a README that skips the first command fails open to npm. The script never runs install after a failed marketplace add."
+    },
+    {
+      "planLine": 545,
+      "plan": "v1 removal runs once, first install only (idempotent)",
+      "observed": "every repeated command exits 1 (already installed, marketplace already exists, not installed, marketplace not found), so idempotency has to come from omp plugin list --json and marketplaces.json, not from exit codes; marketplace list --json ignores --json. marketplace remove while the plugin is installed exits 0 and leaves an orphan install whose explicit upgrade then fails (Marketplace \"calmer\" not found), so --remove uninstalls first."
+    },
+    {
+      "planLine": 545,
+      "plan": "so two guards never run in one client",
+      "observed": "with v1 and calmer both installed, one omp session loads both rule sets and both extensions; the guarantee holds only after the v1 uninstall. The script installs v2 first and removes v1 after, so a failed removal leaves both installed and prints the rollback."
+    },
+    {
+      "planLine": 545,
+      "plan": "the failed install prints the rollback (omp plugin uninstall calmer@calmer)",
+      "observed": "after a failed install omp plugin uninstall calmer@calmer exits 1 ('not installed'); only omp plugin marketplace remove calmer (also printed) then does the cleanup."
+    },
+    {
+      "planLine": 612,
+      "plan": "the plugin loads after a restart; an active switch in state/switch.json lets the extension pass every call",
+      "observed": "confirmed with a stand-in extension: a session that was running when the plugin was installed does not load it, the next omp -p does; the extension runs under Bun, reads the file on every tool_call (a file written between two calls of one session takes effect with no restart), a blocked call returns the reason as the tool result text, and a past time, a time over 24 h ahead, an unparsable file, an unknown key, a null guard and v:2 all keep blocking."
+    },
+    {
+      "planLine": 209,
+      "plan": "dev:omp refuses to run when a client binary is a process ancestor (clientAncestor) and prints its command for the owner's terminal",
+      "observed": "confirmed against the real ancestry of this worker (omp): exit 4 'dev:omp refuses to run: it runs under omp. Run it in your own terminal: npm run dev:omp[ -- --remove|--dry-run]'; ps -o comm= prints the full path of the omp binary on macOS and clientAncestor reduces it with basename; the client check runs before the terminal check and before the sentinel check."
+    }
+  ]
+}

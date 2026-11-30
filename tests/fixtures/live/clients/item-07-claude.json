@@ -1,0 +1,213 @@
+{
+  "fixture": "item-07-claude",
+  "date": "2026-11-30",
+  "versions": {
+    "claude": "2.1.145",
+    "node": "v26.13.1",
+    "os": "darwin arm64 (macOS 27.2.0, 16 cores)"
+  },
+  "item": "7",
+  "client": "claude",
+  "status": "measured",
+  "method": "A scripted local stub model (Anthropic Messages protocol) replaces the model: ANTHROPIC_BASE_URL=<stub> ANTHROPIC_API_KEY=<fake>, so a real claude 2.1.145 runs real tool calls and real hooks and the stub request log shows what the client sent back to the model. Every run used a throwaway HOME made with mkdtemp under /tmp/w0c/homes and an explicit environment (env inherited from nothing); the owner's ~/.claude was never read or written. A scratch marketplace 'calmer' with a plugin 'calmer' (plugin.json, hooks/hooks.json with SessionStart/PreToolUse/PostToolUse commands using ${CLAUDE_PLUGIN_ROOT}, commands/status.md, skills/calmer/SKILL.md) was validated, added as a directory marketplace and as a git marketplace served by a local smart-HTTP git server (file:// is rejected), installed, and run with the stub.",
+  "commands": [
+    "claude plugin validate --strict <scratch>/calmer-market/plugins/calmer",
+    "claude plugin validate --strict <scratch>/calmer-market",
+    "claude plugin validate <scratch>/calmer-market/plugins/calmer",
+    "claude plugin validate --strict <scratch>/bad-plugin",
+    "claude plugin validate <scratch>/bad-plugin",
+    "claude plugin validate --strict <scratch>/bad-name-plugin",
+    "claude plugin marketplace add <scratch>/calmer-market",
+    "claude plugin install calmer@calmer",
+    "claude plugin list",
+    "claude plugin list --json",
+    "claude plugin details calmer@calmer",
+    "claude plugin uninstall calmer@calmer",
+    "claude plugin marketplace remove calmer",
+    "claude plugin marketplace add http://127.0.0.1:18766/calmer-bare.git#v2.0.0",
+    "claude plugin install calmer@calmer",
+    "claude plugin list --json",
+    "claude plugin marketplace update calmer",
+    "claude plugin update calmer@calmer",
+    "claude plugin list --json",
+    "claude plugin uninstall calmer@calmer",
+    "claude plugin marketplace remove calmer",
+    "claude -p '/calmer:status extra-args' --max-turns 3 (stub model)",
+    "claude -p go --plugin-dir <plugin dir> --include-hook-events (stub model)"
+  ],
+  "results": {
+    "validate": [
+      {
+        "label": "validate plugin strict",
+        "exit": 0,
+        "out": "Validating plugin manifest: /tmp/w0c/scratch/calmer-market/plugins/calmer/.claude-plugin/plugin.json ✔ Validation passed "
+      },
+      {
+        "label": "validate marketplace strict",
+        "exit": 0,
+        "out": "Validating marketplace manifest: /tmp/w0c/scratch/calmer-market/.claude-plugin/marketplace.json ✔ Validation passed "
+      },
+      {
+        "label": "validate plugin non-strict",
+        "exit": 0,
+        "out": "Validating plugin manifest: /tmp/w0c/scratch/calmer-market/plugins/calmer/.claude-plugin/plugin.json ✔ Validation passed "
+      },
+      {
+        "label": "validate bad plugin (control, unknown field) strict",
+        "exit": 1,
+        "out": "Validating plugin manifest: /tmp/w0c/scratch/bad-plugin/.claude-plugin/plugin.json ⚠ Found 2 warnings: ❯ unknownField: Unknown field 'unknownField'. Claude Code ignores it at load time. ❯ author: No a"
+      },
+      {
+        "label": "validate bad plugin (control) non-strict",
+        "exit": 0,
+        "out": "Validating plugin manifest: /tmp/w0c/scratch/bad-plugin/.claude-plugin/plugin.json ⚠ Found 2 warnings: ❯ unknownField: Unknown field 'unknownField'. Claude Code ignores it at load time. ❯ author: No a"
+      },
+      {
+        "label": "validate plugin with a spaced name (control) strict",
+        "exit": 1,
+        "out": "Validating plugin manifest: /tmp/w0c/scratch/bad-name-plugin/.claude-plugin/plugin.json ✘ Found 1 error: ❯ name: Plugin name cannot contain spaces. Use kebab-case (e.g., \"my-plugin\") ✘ Validation fail"
+      }
+    ],
+    "directoryMarketplace": {
+      "addExit": 0,
+      "installExit": 0,
+      "claudePluginRootInHook": "the SOURCE folder of the marketplace plugin (<marketplace>/plugins/calmer), not the cache",
+      "claudePluginData": "<HOME>/.claude/plugins/data/calmer-calmer",
+      "cacheCopyExists": "<HOME>/.claude/plugins/cache/calmer/calmer/2.0.0/ (installPath in plugin list --json)",
+      "knownMarketplaces": {
+        "source": "directory",
+        "installLocation": "<dir>"
+      }
+    },
+    "gitMarketplace": {
+      "commands": [
+        {
+          "label": "marketplace add http git url pinned to tag (#v2.0.0)",
+          "exit": 0,
+          "out": "Adding marketplace…Refreshing marketplace cache (timeout: 120s)… Cloning repository (timeout: 120s): http://127.0.0.1:18766/calmer-bare.git (ref: v2.0.0) Clone "
+        },
+        {
+          "label": "plugin install",
+          "exit": 0,
+          "out": "Installing plugin \"calmer@calmer\"...✔ Successfully installed plugin: calmer@calmer (scope: user) "
+        },
+        {
+          "label": "plugin list json",
+          "exit": 0,
+          "out": "[ { \"id\": \"calmer@calmer\", \"version\": \"2.0.0\", \"scope\": \"user\", \"enabled\": true, \"installPath\": \"/private/tmp/w0c/homes/claudegit-IJz2e4/.claude/plugins/cache/c"
+        },
+        {
+          "label": "marketplace update (pinned tag)",
+          "exit": 0,
+          "out": "Updating marketplace: calmer...Refreshing marketplace cache (timeout: 120s)… ✔ Successfully updated marketplace: calmer "
+        },
+        {
+          "label": "plugin update",
+          "exit": 0,
+          "out": "Checking for updates for plugin \"calmer@calmer\" at user scope… ✔ calmer is already at the latest version (2.0.0). "
+        },
+        {
+          "label": "plugin list json after update",
+          "exit": 0,
+          "out": "[ { \"id\": \"calmer@calmer\", \"version\": \"2.0.0\", \"scope\": \"user\", \"enabled\": true, \"installPath\": \"/private/tmp/w0c/homes/claudegit-IJz2e4/.claude/plugins/cache/c"
+        },
+        {
+          "label": "plugin uninstall",
+          "exit": 0,
+          "out": "✔ Successfully uninstalled plugin: calmer (scope: user) "
+        },
+        {
+          "label": "marketplace remove",
+          "exit": 0,
+          "out": "✔ Successfully removed marketplace: calmer "
+        }
+      ],
+      "claudePluginRootInHook": "<HOME>/.claude/plugins/cache/calmer/calmer/2.0.0 (version folder)",
+      "marketplaceClone": "<HOME>/.claude/plugins/marketplaces/calmer (git checkout of the pinned tag)",
+      "installedPluginsJsonKeys": [
+        "scope",
+        "installPath",
+        "version",
+        "installedAt",
+        "lastUpdated",
+        "gitCommitSha"
+      ],
+      "knownMarketplacesJson": {
+        "source": "git",
+        "ref": "v2.0.0"
+      },
+      "updateKeysOn": "version ('already at the latest version (2.0.0)' although a newer commit exists)"
+    },
+    "slashCommand": {
+      "expandedBodyInPrompt": true,
+      "form": "plugins/calmer/commands/status.md is listed as the skill calmer:status and /calmer:status <args> expands the body with $ARGUMENTS in -p"
+    },
+    "skillAdvertised": "The Skill tool lists 'calmer:calmer: <description>' and 'calmer:status: <description>' in a system-reminder; the main skill name is namespaced <plugin>:<skill>",
+    "pluginDirFlag": {
+      "code": 0,
+      "stderr": "",
+      "hookEventsSeen": 1
+    },
+    "pluginHooksFired": [
+      {
+        "label": "start",
+        "hasPluginRoot": true,
+        "hasPluginData": true
+      },
+      {
+        "label": "pre",
+        "hasPluginRoot": true,
+        "hasPluginData": true
+      },
+      {
+        "label": "post",
+        "hasPluginRoot": true,
+        "hasPluginData": true
+      }
+    ],
+    "uninstallLeavesCache": "<HOME>/.claude/plugins/cache/calmer/calmer/2.0.0/ stays with an .orphaned_at marker; installed_plugins.json and known_marketplaces.json lose the entries",
+    "registryFilesChanged": [
+      "<HOME>/.claude/settings.json (extraKnownMarketplaces, enabledPlugins)",
+      "<HOME>/.claude.json",
+      "<HOME>/.claude/plugins/known_marketplaces.json",
+      "<HOME>/.claude/plugins/installed_plugins.json",
+      "<HOME>/.claude/plugins/cache/<marketplace>/<plugin>/<version>/*"
+    ],
+    "expansionOfPLUGIN_ROOT": "${PLUGIN_ROOT} is a Codex variable; Claude expands ${CLAUDE_PLUGIN_ROOT} (and exports CLAUDE_PLUGIN_ROOT and CLAUDE_PLUGIN_DATA to the hook process). The Codex side is in codex-hooks.json / item-07-codex.json."
+  },
+  "summary": {
+    "validateStrictAcceptsName": true,
+    "pluginRootExpansion": "${CLAUDE_PLUGIN_ROOT}",
+    "pluginRootIsCacheForGitMarketplace": true,
+    "pluginRootIsSourceForDirectoryMarketplace": true,
+    "recordsInstalledSha": true,
+    "pinsTagWithHashRef": true
+  },
+  "unavailable": [
+    {
+      "what": "pinning a release sha (item 17(d), Claude Code 2.1.324 or later)",
+      "reason": "installed Claude is 2.1.145; installed_plugins.json records gitCommitSha but no pin was probed"
+    },
+    {
+      "what": "github.com based marketplace add (owner/repo#tag)",
+      "reason": "no network; the same git add path was proven against a local smart-HTTP git server"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 606,
+      "plan": "claude plugin validate --strict accepts the name calmer",
+      "observed": "Confirmed for the plugin and the marketplace (exit 0); the control with an unknown field exits 1 under --strict and 0 without it, so --strict is effective."
+    },
+    {
+      "planLine": 236,
+      "plan": "Hooks of a plugin run from the plugin's cache folder",
+      "observed": "Only for a git marketplace. A directory marketplace (a dev 'claude plugin marketplace add <dir>') runs the hooks from the source folder in place (CLAUDE_PLUGIN_ROOT = <dir>/plugins/calmer) although the cache copy is installed: edits to the source take effect with no reinstall, and the protected path of the running plugin is the source folder."
+    },
+    {
+      "planLine": 606,
+      "plan": "Install by owner/repo or URL with a tag",
+      "observed": "file:// URLs are rejected ('Invalid marketplace source format. Try: owner/repo, https://..., or ./path'); http(s)://...git#<ref> is accepted and records {source:git,url,ref}; the checkout is shallow, so a dumb-HTTP remote fails."
+    }
+  ]
+}

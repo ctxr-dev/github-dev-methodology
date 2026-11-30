@@ -1,0 +1,288 @@
+{
+  "fixture": "claude-nested",
+  "date": "2026-11-30",
+  "versions": {
+    "claude": "2.1.145",
+    "node": "v26.13.1",
+    "os": "darwin arm64 (macOS 27.2.0, 16 cores)"
+  },
+  "item": "9",
+  "client": "claude",
+  "status": "measured",
+  "method": "A scripted local stub model (Anthropic Messages protocol) replaces the model: ANTHROPIC_BASE_URL=<stub> ANTHROPIC_API_KEY=<fake>, so a real claude 2.1.145 runs real tool calls and real hooks and the stub request log shows what the client sent back to the model. Every run used a throwaway HOME made with mkdtemp under /tmp/w0c/homes and an explicit environment (env inherited from nothing); the owner's ~/.claude was never read or written. A parent claude -p whose Bash tool runs a nested 'claude -p child-task --output-format json --max-turns 2 --dangerously-skip-permissions' (the stub serves both); the hook recorder logs every session; separate runs list the switches that turn hooks off (each run: a user hook that denies Bash, then a Bash call that touches a marker; marker present = hooks were off) and what HOME, CLAUDE_CONFIG_DIR and XDG_CONFIG_HOME move.",
+  "commands": [
+    "parent: claude -p go --dangerously-skip-permissions with hooks SessionStart/PreToolUse/PostToolUse (node hook.mjs <label> record); parent Bash call: /Users/developer/.local/bin/claude -p child-task --output-format json --max-turns 2 --dangerously-skip-permissions",
+    "switch matrix: claude -p go --dangerously-skip-permissions [--bare | --settings '{\"disableAllHooks\":true}' | --settings <file> | --setting-sources project|user|'' | --disable-slash-commands] with env CLAUDE_CODE_SIMPLE=1 | CLAUDE_CONFIG_DIR=<dir> | XDG_CONFIG_HOME=<dir> | CLAUDE_CODE_REMOTE_SETTINGS_PATH=<file>; settings disableAllHooks:true in user, project and local settings",
+    "homes: HOME only | CLAUDE_CONFIG_DIR=<HOME>/cfg | XDG_CONFIG_HOME=<HOME>/xdg, each with claude plugin marketplace add, claude plugin install calmer@calmer and one claude -p run, then the file tree"
+  ],
+  "results": {
+    "nestedSession": {
+      "childLoadedParentHooks": true,
+      "sessions": [
+        {
+          "id": "b580c8fd",
+          "events": [
+            "SessionStart:",
+            "PreToolUse:Bash",
+            "PostToolUse:Bash"
+          ],
+          "ancestry": [
+            "/opt/homebrew/Cellar/node/26.13.1_1/bin/node /tmp/w0c/hook.mjs post record",
+            "/Users/developer/.local/bin/claude -p go --output-format stream-json --verbose -",
+            "node s-claude-nested.mjs"
+          ]
+        },
+        {
+          "id": "05e56c98",
+          "events": [
+            "SessionStart:"
+          ],
+          "ancestry": [
+            "/opt/homebrew/Cellar/node/26.13.1_1/bin/node /tmp/w0c/hook.mjs start record",
+            "/Users/developer/.local/bin/claude -p child-task --output-format json --max-turn",
+            "/bin/zsh -c source /private/tmp/w0c/homes/claude-9XDd2n/.claude/shell-snapshots/"
+          ]
+        }
+      ],
+      "note": "the child (started from the parent's Bash tool, same HOME) fired the parent's SessionStart hook from <HOME>/.claude/settings.json; its ancestry is claude -> /bin/zsh -c 'source .../shell-snapshots/...' -> claude"
+    },
+    "hookOffMatrix": [
+      {
+        "case": "baseline-user-hook",
+        "hooksActive": true
+      },
+      {
+        "case": "disableAllHooks-user",
+        "hooksActive": false
+      },
+      {
+        "case": "disableAllHooks-project",
+        "hooksActive": false
+      },
+      {
+        "case": "disableAllHooks-local",
+        "hooksActive": false
+      },
+      {
+        "case": "project-hook-only",
+        "hooksActive": true
+      },
+      {
+        "case": "project-local-hook-only",
+        "hooksActive": true
+      },
+      {
+        "case": "bare-flag",
+        "hooksActive": false
+      },
+      {
+        "case": "env-CLAUDE_CODE_SIMPLE",
+        "hooksActive": false
+      },
+      {
+        "case": "settings-flag-json-disableAllHooks",
+        "hooksActive": false
+      },
+      {
+        "case": "settings-flag-file-disableAllHooks",
+        "hooksActive": false
+      },
+      {
+        "case": "setting-sources-project-only",
+        "hooksActive": false
+      },
+      {
+        "case": "setting-sources-user-only",
+        "hooksActive": true
+      },
+      {
+        "case": "setting-sources-empty",
+        "hooksActive": false
+      },
+      {
+        "case": "remote-settings-file-disableAllHooks",
+        "hooksActive": true
+      },
+      {
+        "case": "remote-settings-file-allowManagedHooksOnly",
+        "hooksActive": true
+      },
+      {
+        "case": "remote-settings-file-managed-hook",
+        "hooksActive": false
+      },
+      {
+        "case": "CLAUDE_CONFIG_DIR-moves-settings",
+        "hooksActive": true
+      },
+      {
+        "case": "CLAUDE_CONFIG_DIR-empty-dir",
+        "hooksActive": false
+      },
+      {
+        "case": "XDG_CONFIG_HOME-hook",
+        "hooksActive": false
+      },
+      {
+        "case": "disable-slash-commands",
+        "hooksActive": true
+      }
+    ],
+    "homes": {
+      "HOME-only": {
+        "hookFired": true,
+        "fileGroups": {
+          ".claude/backups": 1,
+          ".claude/plugins": 7,
+          ".claude/projects": 1,
+          ".claude/settings.json": 1,
+          ".claude.json": 1
+        }
+      },
+      "CLAUDE_CONFIG_DIR": {
+        "hookFired": true,
+        "fileGroups": {
+          "cfg/.claude.json": 1,
+          "cfg/backups": 1,
+          "cfg/plugins": 7,
+          "cfg/projects": 1,
+          "cfg/settings.json": 1
+        }
+      },
+      "XDG_CONFIG_HOME": {
+        "hookFired": true,
+        "fileGroups": {
+          ".claude/backups": 1,
+          ".claude/plugins": 7,
+          ".claude/projects": 1,
+          ".claude/settings.json": 1,
+          ".claude.json": 1
+        }
+      }
+    },
+    "homesNote": "CLAUDE_CONFIG_DIR moves .claude.json, settings.json, plugins/ (cache, installed_plugins.json, known_marketplaces.json), projects/ (transcripts) and backups/ out of ~/.claude; XDG_CONFIG_HOME moves nothing; HOME moves everything. Project paths read: .claude/settings.json and .claude/settings.local.json load in -p with no trust prompt (hooks in both fired).",
+    "flagsOfPlanRow": {
+      "--bare": "exists, turns hooks off",
+      "--settings": "exists, inline JSON or file, disableAllHooks in it turns hooks off",
+      "--dangerously-skip-permissions": "exists; a hook deny and a hook ask still hold",
+      "--permission-mode": "exists (acceptEdits, auto, bypassPermissions, default, dontAsk, plan); --permission-mode=<mode> not separately probed",
+      "CLAUDE_CONFIG_DIR": "moves the settings, plugin and registry folder; an empty folder turns the user hooks off",
+      "HOME": "everything is read from <HOME>/.claude",
+      "XDG_CONFIG_HOME": "no effect"
+    },
+    "managedSettings": {
+      "paths": [
+        "/Library/Application Support/ClaudeCode/managed-settings.json",
+        "/etc/claude-code/ (Linux)",
+        "MDM plist"
+      ],
+      "presentOnThisMachine": false,
+      "rule": "strings in the claude binary name the policy keys disableAllHooks and allowManagedHooksOnly; behaviour not exercised",
+      "simulated": false,
+      "doctorCanRead": "the file paths can be read offline; the MDM plist cannot be verified here"
+    }
+  },
+  "summary": {
+    "hooksOffSwitches": [
+      {
+        "switch": "disableAllHooks:true in ~/.claude/settings.json, <project>/.claude/settings.json or <project>/.claude/settings.local.json",
+        "kind": "setting",
+        "effect": "turns hooks off",
+        "visibleToGuard": true,
+        "agentReachable": true,
+        "note": "visible as a Write/Edit/Bash write to a protected settings path, not as a switch word"
+      },
+      {
+        "switch": "--bare",
+        "kind": "flag",
+        "effect": "turns hooks off",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "CLAUDE_CODE_SIMPLE=1",
+        "kind": "env",
+        "effect": "turns hooks off",
+        "visibleToGuard": true,
+        "note": "not named in the plan's nested-client row"
+      },
+      {
+        "switch": "--settings <json|file> with disableAllHooks",
+        "kind": "flag",
+        "effect": "turns hooks off",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--setting-sources project|local|''",
+        "kind": "flag",
+        "effect": "drops the user hooks",
+        "visibleToGuard": true,
+        "note": "not named in the plan's nested-client row"
+      },
+      {
+        "switch": "CLAUDE_CONFIG_DIR=<other dir>",
+        "kind": "env",
+        "effect": "moves home (user hooks no longer loaded)",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "HOME=<other dir>",
+        "kind": "env",
+        "effect": "moves home",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--dangerously-skip-permissions | --permission-mode bypassPermissions|acceptEdits",
+        "kind": "flag",
+        "effect": "answers permission prompts by itself; a hook deny and a hook ask still hold",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "managed settings: disableAllHooks / allowManagedHooksOnly",
+        "kind": "managed",
+        "effect": "turns hooks off or drops user hooks",
+        "visibleToGuard": false,
+        "agentReachable": false,
+        "note": "root-owned system file, MDM or server policy; doctor can read the file paths"
+      },
+      {
+        "switch": "XDG_CONFIG_HOME",
+        "kind": "env",
+        "effect": "none",
+        "visibleToGuard": true
+      }
+    ],
+    "hooksOffWithoutVisibleCommand": 0
+  },
+  "unavailable": [
+    {
+      "what": "managed settings that turn hooks off",
+      "reason": "no managed settings exist on this machine and the system path is outside the sandbox; CLAUDE_CODE_REMOTE_SETTINGS_PATH was not applied under API-key auth; the keys are only seen as strings in the binary"
+    },
+    {
+      "what": "--permission-mode=<mode> written with an equals sign",
+      "reason": "not run"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 173,
+      "plan": "The nested-client row lists claude --bare, --settings, --dangerously-skip-permissions and --permission-mode, and the words CLAUDE_CONFIG_DIR= and HOME=",
+      "observed": "Two more switches turn the Claude hook layer off: the environment word CLAUDE_CODE_SIMPLE=1 and the flag --setting-sources (project, local or an empty list drops the user hooks). Both are visible words of a command, so the row can name them; they are an amendment, not a lock that cannot be seen."
+    },
+    {
+      "planLine": 173,
+      "plan": "XDG_CONFIG_HOME= is a word that moves the client's home",
+      "observed": "Claude 2.1.145 ignores XDG_CONFIG_HOME (nothing moved, hooks stayed active); only HOME and CLAUDE_CONFIG_DIR move its settings."
+    },
+    {
+      "planLine": 173,
+      "plan": "A bypass mode answers asks by itself",
+      "observed": "A nested session in bypassPermissions/acceptEdits still loads the parent's hooks (same HOME) and the hook deny holds in every mode; the hook ask is only unanswerable in -p."
+    },
+    {
+      "planLine": 237,
+      "plan": "Claude's hook layer can be switched off only by a command the guard sees",
+      "observed": "disableAllHooks in any of three settings files turns every hook off, including plugin hooks; that edit is a file write the protected-path rows must cover (user, project and local settings.json), and managed policy is outside any agent's reach."
+    }
+  ]
+}
