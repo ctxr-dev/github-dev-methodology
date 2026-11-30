@@ -6,7 +6,7 @@
 
 ## 2. Create the skeleton
 
-- [ ] 2.1 Create the scripts folders for core, providers, clients and commands, and the assets subfolders of the layout.
+- [ ] 2.1 Create the scripts folders for core, providers, clients and commands, and the assets subfolders of the layout; make no `codex/skills/` folder, because the Codex thin skills go into the one `plugins/calmer/skills/` folder.
 - [ ] 2.2 Check the plugin name with `claude plugin validate --strict`.
 
 ## 3. Check

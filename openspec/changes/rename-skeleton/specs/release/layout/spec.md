@@ -204,7 +204,7 @@ The GitHub provider folder SHALL hold adapter, transport, work-items, change-hos
 
 ### Requirement: The plugin folder holds the manifests, hooks and client files
 
-`plugins/calmer/` SHALL hold `.claude-plugin`, `.codex-plugin`, `package.json`, integrity.json (written at release), hooks, `omp/{extension.js,stage1.generated.mjs}`, the Claude commands `commands/*.md` and the Codex skills `codex/skills/calmer-<cmd>/`.
+`plugins/calmer/` SHALL hold `.claude-plugin`, `.codex-plugin`, `package.json`, integrity.json (written at release), hooks, `omp/{extension.js,stage1.generated.mjs}`, the Claude commands `commands/*.md` and one `skills/` folder with the main skill `calmer` and the Codex thin skills `calmer-<cmd>`, because the Codex manifest takes one skills path. Codex invokes them as `$calmer:calmer-<cmd>`. No `codex/skills/` folder SHALL exist.
 
 **Decisions**: D104, D078
 
@@ -212,6 +212,11 @@ The GitHub provider folder SHALL hold adapter, transport, work-items, change-hos
 - **GIVEN** the repository after the rename
 - **WHEN** `plugins/calmer/` is listed
 - **THEN** it holds both manifest folders and `package.json`, each with the name `calmer`
+
+#### Scenario: One skills folder serves Codex
+- **GIVEN** the repository after the rename and wave-0 fixture tests/fixtures/live/clients/item-07-codex.json, where a Codex manifest with several skills paths failed to install
+- **WHEN** `plugins/calmer/` is listed
+- **THEN** the `.codex-plugin` manifest names the one `skills/` folder, the thin skills live beside the main skill in it, and no `codex/skills/` folder exists
 
 ### Requirement: The repository root holds the product, docs, tests and workflows
 
