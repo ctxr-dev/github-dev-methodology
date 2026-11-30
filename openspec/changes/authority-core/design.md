@@ -32,8 +32,8 @@ Slice K of the plan (section 6, rev 45) owns the authority core: the code that t
 - A `cd` out of the session folder asks, and the hook follows no step.
 - The agent cannot set `CALMER_GUARD`, `CALMER_SECRETS` or `CALMER_HOME` in front of a command.
 - A false deny has no yes-path, so interpreter text with a locked token asks and never denies.
-- Stated limits: a path computed inside a program, read from a file or received on standard input; a program named like a reader earlier on PATH; a program's own working-folder option; `CDPATH` set in an earlier call; a force or a skipped check that comes from a git configuration file; a route that no remote-ref form lists; the files that a publish verb or `scp` uploads; `checkout -B`, `switch -C` and `reset --hard` on a leased branch.
+- Stated limits: a path computed inside a program, read from a file or received on standard input; a program named like a reader earlier on PATH; a program's own working-folder option; the `workdir` argument of a Codex shell call; `CDPATH` set in an earlier call; a force or a skipped check that comes from a git configuration file; a route that no remote-ref form lists; the files that a publish verb or `scp` uploads; `checkout -B`, `switch -C`, `reset --hard` and `git rebase <upstream> <branch>` on a leased branch; client switches that live in files or managed policy.
 
 ## Open Questions
 
-- Wave 0 verifies the option prefixes on the pinned git (item 12), the names of the auto-approve modes and nested-client switches of each client (item 9), the input-size limit (item 15) and the process names that `ps` prints for each client (item 17).
+- Wave 0 measured the option prefixes on git 2.56.1 and Apple git 2.54.0 (item 12), the nested-client switches of each client (item 9) and the Claude ask under an auto-approving mode; the input-size limit (item 15) and the process names that `ps` prints for each client (item 17) stay with the slices that read them.

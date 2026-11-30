@@ -80,7 +80,7 @@ A short-option cluster SHALL be read as git and gh read it: the first letter tha
 - **THEN** the first two are denied for `--no-verify` and `--admin` stays a flag of its own
 
 ### Requirement: Option prefixes match unambiguous and ambiguous forms
-The tokenizer SHALL match a word `--<p>` (with or without `=value`) against a forbidden long option when `<p>` is a prefix of its name with at least 3 characters and is not the full name of another option of the same verb, using git-options.json, which a generator derives from the pinned git. Ambiguous prefixes SHALL be denied too, so that the table does not depend on the user's git version.
+The tokenizer SHALL match a word `--<p>` (with or without `=value`) against a forbidden long option when `<p>` is a prefix of its name, of any length, and is not the full name of another option of the same verb, using git-options.json, which a generator derives from the pinned git and which records its version. Ambiguous prefixes SHALL be denied too, so that the table does not depend on the user's git version.
 
 **Decisions**: D240, D577
 
@@ -88,6 +88,11 @@ The tokenizer SHALL match a word `--<p>` (with or without `=value`) against a fo
 - **GIVEN** `git push --force-w origin main` and `git commit --no-veri -m x`
 - **WHEN** the tokenizer matches the prefixes
 - **THEN** each is denied as the always-deny form that the prefix names
+
+#### Scenario: A prefix of one or two characters is a match
+- **GIVEN** `git push --de`, `git push --e`, `git push --ex`, `git merge --ab` and `git branch --mo`, which git accepts (wave-0 fixture tests/fixtures/live/git/git-options-2.56.1.json)
+- **WHEN** the tokenizer matches the prefixes
+- **THEN** each is matched against the forbidden option that it abbreviates and judged by the row of that option, with no minimum length
 
 #### Scenario: The full name of another option is not a prefix
 - **GIVEN** `git commit --all -m x`

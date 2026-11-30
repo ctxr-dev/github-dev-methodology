@@ -85,7 +85,7 @@ The authority-change gate SHALL be the role of a key and not a list of two keys:
 - **THEN** it starts no client, prints the line of copy item 71 and its own command, and exits 3
 
 ### Requirement: Nested clients that bypass the hook layer always ask
-A command that starts a client with its hooks off, moved or auto-answering SHALL always ask (Codex: deny): `claude --bare`, `--settings`, `--dangerously-skip-permissions`, `--permission-mode bypassPermissions|acceptEdits`; `codex … --dangerously-bypass-hook-trust`, `--yolo`, `--dangerously-bypass-approvals-and-sandbox`, `-a never`; and a leading or `env` word `CLAUDE_CONFIG_DIR=`, `CODEX_HOME=`, `PI_CODING_AGENT_DIR=`, `HOME=`, `XDG_CONFIG_HOME=`.
+A command that starts a client with its hooks off, moved or auto-answering SHALL always ask (Codex: deny): among others `claude --dangerously-skip-permissions`, `--permission-mode bypassPermissions|acceptEdits`, `codex --yolo`, `--dangerously-bypass-hook-trust` (a no-op on Codex 0.134.0, kept as harmless), `--dangerously-bypass-approvals-and-sandbox`, `-a never`, and a leading or `env` word `XDG_CONFIG_HOME=` (kept because git reads it). The full word list is data (next requirement).
 
 **Decisions**: D214, D521, D548, D545
 
@@ -93,6 +93,21 @@ A command that starts a client with its hooks off, moved or auto-answering SHALL
 - **GIVEN** `HOME=/tmp/h claude -p x` and `env XDG_CONFIG_HOME=/tmp/c codex exec x`
 - **WHEN** the calls are judged
 - **THEN** each asks (Codex: denies), because a client with another `HOME` reads its settings and hooks from there
+
+### Requirement: The nested-client row names its words as data
+The nested-client row SHALL name, as data in hook-switches.json: Claude `CLAUDE_CODE_SIMPLE=`, `--setting-sources`, `--bare`, `--settings`; Codex `--disable`, `-c`, `--config`, `--ignore-user-config`, `--profile`, `CODEX_HOME=`; OMP `--no-extensions`, `--yolo`, `--auto-approve`, `--approval-mode`, `PI_CODING_AGENT_DIR=`, `PI_CONFIG_DIR=`, `OMP_PROFILE=`; and `HOME=` and `CLAUDE_CONFIG_DIR=`. Switches in files or managed policy SHALL be a stated limit in the README and `doctor`.
+
+**Decisions**: D521, D545, D548
+
+#### Scenario: A switch that a client reads from its command line asks
+- **GIVEN** `CLAUDE_CODE_SIMPLE=1 claude -p x`, `codex --ignore-user-config exec x`, `omp --no-extensions -p x` and `CLAUDE_CONFIG_DIR=/tmp/c claude -p x` (wave-0 fixtures tests/fixtures/live/clients/claude-nested.json, codex-nested.json and omp-nested.json)
+- **WHEN** the calls are judged
+- **THEN** each asks (Codex: denies), because each client reads its settings and hooks from the place that the word names or turns them off
+
+#### Scenario: A switch in a file is a stated limit
+- **GIVEN** a Codex repo config that turns hooks off and an OMP `disabledExtensions` setting
+- **WHEN** a nested client starts with it
+- **THEN** the guard does not see it, and the README and `doctor` name the limit
 
 ### Requirement: The three Calmer variables are denied and read by no check
 The nested-clients row SHALL also match `CALMER_GUARD=`, `CALMER_SECRETS=` and `CALMER_HOME=` in front of a client, and the word rule of the global options SHALL deny them in front of any verb, so the strictest row denies. No hook, launcher or CLI check SHALL read these variables, so they are no way round a lock, and no child reads one: the parent stops the attempt.
@@ -104,8 +119,8 @@ The nested-clients row SHALL also match `CALMER_GUARD=`, `CALMER_SECRETS=` and `
 - **WHEN** the calls are judged
 - **THEN** each is denied, a deny for a Calmer variable and an ask for `HOME=` or `XDG_CONFIG_HOME=`
 
-### Requirement: The client flag and mode names are unverified until wave 0
-The flag and variable names of the nested-clients row SHALL be UNVERIFIED for current client versions, except that Claude Code 2.1.145 takes its config folder from `CLAUDE_CONFIG_DIR`, else `~/.claude`. Wave 0 SHALL record what each client does with a nested session and list every switch that turns hooks off or answers an ask itself, each becoming a pattern, a `doctor` finding or a stated limit. A detached client is not seen as nested: a stated limit.
+### Requirement: The recorded client switches are patterns and the invisible ones are limits
+Every switch that wave 0 recorded as turning a client's hooks off or answering an ask itself (wave-0 fixtures tests/fixtures/live/clients/claude-nested.json, codex-nested.json, omp-nested.json) SHALL be a pattern of the row, a `doctor` finding or a stated limit. Stated limits: a Codex repo config or managed policy that turns hooks off, OMP `disabledExtensions`, a project `extensions` list and `tools.approvalMode`, and a detached client; the output of such an `omp` is not visible to the guard.
 
 **Decisions**: D521, D545, D534
 
@@ -113,6 +128,11 @@ The flag and variable names of the nested-clients row SHALL be UNVERIFIED for cu
 - **GIVEN** a switch that wave 0 records as turning a client's hooks off
 - **WHEN** the row data is updated
 - **THEN** the switch is a pattern of the row, a `doctor` finding or a stated limit
+
+#### Scenario: An extension list that the guard cannot see is named as a limit
+- **GIVEN** an `omp` run whose project `extensions` list or `disabledExtensions` leaves Calmer's extension out
+- **WHEN** the guard judges the call
+- **THEN** it sees nothing of that setting, and the README and `doctor` say that the output of such an `omp` is not visible to the guard
 
 ### Requirement: The launch environment row asks wherever Calmer is configured
 `launchctl setenv`, `unsetenv` and `config` SHALL always ask (Codex: deny with the terminal instruction), because they set or remove a variable for every program that starts later (`HUSKY=0` among them). The verb SHALL be matched by its basename and `launchctl asuser <uid> launchctl …` unwrapped. The row reads no setting, so it runs in a repo that is not set up as well.

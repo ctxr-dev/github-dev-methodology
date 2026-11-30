@@ -80,19 +80,19 @@ A force-push SHALL be always-deny: `git push` with `--force`, `--force-with-leas
 - **THEN** each is denied, while `git push --dry-run` passes
 
 ### Requirement: Skipping git's own checks is always denied
-Skipping git's own checks SHALL be always-deny: `--no-verify` or an accepted abbreviation on `git commit`, `push`, `merge`, `rebase`, `pull` and `am`; `git commit -n`, also inside a cluster; `git config` writes to `core.hooksPath`, `extensions.worktreeConfig`, `include.path` and `includeIf.*` (also by a `rename-section` or `remove-section` of `core`, `include`, `includeIf.*` or `extensions`); and the words `HUSKY=0` and `SKIP=<anything>` in front of a git command.
+Skipping git's own checks SHALL be always-deny: `--no-verify` or an accepted abbreviation on `git commit`, `push`, `merge`, `rebase`, `pull` and `am`; `git commit -n` and `git am -n`, also inside a cluster; `git config` writes to `core.hooksPath`, `extensions.worktreeConfig`, `include.path` and `includeIf.*` (also by a `rename-section` or `remove-section` of them); and the words `HUSKY=0` and `SKIP=<anything>` in front of a git command.
 
 **Decisions**: D236, D240, D451
 
 #### Scenario: Each way to skip a hook is denied
-- **GIVEN** `git commit --no-veri -m x`, `git commit -an`, `git config core.hooksPath /tmp`, `HUSKY=0 git commit -m x` and `SKIP=lint git commit -m x`
+- **GIVEN** `git commit --no-veri -m x`, `git commit -an`, `git am -n p.mbox`, `git am --no-v p.mbox`, `git merge --no-verify x`, `git config core.hooksPath /tmp`, `HUSKY=0 git commit -m x` and `SKIP=lint git commit -m x`
 - **WHEN** the calls are judged
-- **THEN** each is denied
+- **THEN** each is denied, because `-n` is `--no-verify` on `commit` and `am` (wave-0 fixture tests/fixtures/live/git/git-hook-bypass.json), and `am` accepts `--no-v`
 
 #### Scenario: Near misses pass
-- **GIVEN** `git push -n`, `git commit -m "skip --no-verify"` and `git commit -mnote`
+- **GIVEN** `git push -n`, `git merge -n`, `git rebase -n`, `git pull -n`, `git commit -m "skip --no-verify"` and `git commit -mnote`
 - **WHEN** the calls are judged
-- **THEN** they pass, because `git push -n` is a dry run and the others hold data
+- **THEN** they pass, because `-n` is a dry run on `push` and `--no-stat` on the others, and the commit messages hold data
 
 ### Requirement: An empty commit is always denied
 `git commit --allow-empty` SHALL be always-deny, and `--allow-empty-message` SHALL NOT be matched.

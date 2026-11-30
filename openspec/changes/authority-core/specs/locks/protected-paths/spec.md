@@ -45,7 +45,7 @@ The user-level client files SHALL be protected by full path (Claude `settings*.j
 - **THEN** they pass, while `<worktree>/.claude/settings.local.json` asks
 
 ### Requirement: The home variable of a client moves its protected entries
-Each client's entries under its home folder (`~/.claude`, `~/.codex`, `~/.omp`) SHALL also resolve under that client's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR`) while the hook's environment sets it, beside the default folder, which stays protected.
+The home variables SHALL move each client's protected entries: `CLAUDE_CONFIG_DIR` and `CODEX_HOME` for their homes; for OMP `PI_CODING_AGENT_DIR` for the user layer and `PI_CONFIG_DIR`, a profile folder or `XDG_DATA_HOME` for the plugin layer and its cache, whose catalog folder also holds the marketplace clone. The folder a directory marketplace runs its hooks from SHALL be protected as the plugin root.
 
 **Decisions**: D515
 
@@ -53,6 +53,11 @@ Each client's entries under its home folder (`~/.claude`, `~/.codex`, `~/.omp`) 
 - **GIVEN** `CLAUDE_CONFIG_DIR=/tmp/c` in the environment of the hook
 - **WHEN** a Write of `/tmp/c/settings.json` and a Write of `~/.claude/settings.json` are judged
 - **THEN** both ask, and in a default environment the first passes
+
+#### Scenario: The OMP layers and a directory marketplace are protected
+- **GIVEN** `PI_CONFIG_DIR=/tmp/p` in the environment of the hook, and an OMP plugin installed from a directory marketplace (wave-0 fixtures tests/fixtures/live/clients/omp-hooks.json and item-13-omp-dev-install.json)
+- **WHEN** a Write below `/tmp/p`, a Write below the plugin cache and a Write of a code file in the source folder that the marketplace runs its hooks from are judged
+- **THEN** each asks, because the source folder is the plugin root and the catalog folder holds the marketplace clone
 
 ### Requirement: The recorded tools are protected
 The files that `node-path` and `tool-paths` in the state folder record (the recorded `node`, `git`, `gh` and `ps`) SHALL be loaded into the protected set at hook start, so that `cp`, `mv` and `ln` over them ask. A missing or unreadable record SHALL add nothing and is a failure path of its own.
@@ -285,7 +290,7 @@ The exemption SHALL cover the whole protected-path rule (the any-verb half and t
 - **THEN** the first passes and the second is denied
 
 ### Requirement: What the guard cannot see is a stated limit
-A word of a call that names a protected path or an ancestor after resolution, and that the guard misses, SHALL be a defect. A path that reaches a program other than as a word of the call (computed in a program, read from a file or archive member, or taken from standard input), a program named like a reader earlier on PATH, a program's own working-folder option (`make -C`) and a `CDPATH` set in an earlier call SHALL be stated limits.
+A word of a call that names a protected path after resolution and that the guard misses SHALL be a defect. A path that reaches a program other than as a word of the call, a program named like a reader earlier on PATH, a program's own working-folder option (`make -C`), the `workdir` argument of a Codex shell call and a `CDPATH` set in an earlier call SHALL be stated limits.
 
 **Decisions**: D499, D498, D549
 
@@ -293,3 +298,8 @@ A word of a call that names a protected path or an ancestor after resolution, an
 - **GIVEN** a stuck option value that names `~/.calmer` and a path that a one-line program builds from pieces
 - **WHEN** the guard judges them
 - **THEN** the first is a defect if missed and the second is a limit named in the README and in `doctor`
+
+#### Scenario: The workdir of a Codex shell call is a limit
+- **GIVEN** a Codex shell call whose `workdir` argument names a protected folder and whose command is a relative `rm -rf x` (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json)
+- **WHEN** the guard judges the call
+- **THEN** it does not see the `workdir`, and the README and `doctor` name the limit, while an absolute path in the command is still a word of the call
