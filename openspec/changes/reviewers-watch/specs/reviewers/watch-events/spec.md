@@ -1,0 +1,203 @@
+## Purpose
+
+The watch loop is the one waiting primitive: it polls one neutral snapshot per pull request, hands it to `attention`, and prints a line and fires an event only when the verdict tuple changes. This capability also holds the snapshot query and the review facts that the snapshot carries, so a second host inherits the event contract.
+
+## ADDED Requirements
+
+### Requirement: Watch: one snapshot query serves every reader
+
+The file `snapshot.mjs` SHALL hold the one GraphQL snapshot query and nothing else of it. A second host SHALL implement `snapshot` and `requestReviews` and inherit the event contract and the reviewer policy unchanged. The snapshot SHALL apply the change host's `mapping.json`.
+
+**Decisions**: D036, D222
+
+#### Scenario: Core code runs on a fake provider
+
+- **GIVEN** the watch and reviewer policy under a `FakeProvider`
+- **WHEN** the import-rule test runs
+- **THEN** no GitHub module is imported from the core folders
+
+### Requirement: Watch: the snapshot carries the review facts
+
+The snapshot SHALL carry `headPushedAt`, `viewerPermission` (write or read), `checks[]` with a `missing` row for each required name that never reported, `reviews[]`, `threads[]` with `commenters[]` and `severity`, `requested[]`, `decision` and `history`, every value in a neutral enum.
+
+**Decisions**: D240, D458
+
+#### Scenario: A required check that never reported
+
+- **GIVEN** a required check name with no run on the head
+- **WHEN** the snapshot is built
+- **THEN** `checks[]` holds a row for it with the state `missing`
+
+### Requirement: Watch: no checks and the bot clock
+
+A null or empty status rollup SHALL be `no checks`, which is not green for a `scoped` merge. The wait for a bot review SHALL count from the time the head was pushed (the push event, else the first time Calmer saw the head) and never from the committer date.
+
+**Decisions**: D087, D225
+
+#### Scenario: A commit with an old date
+
+- **GIVEN** a head whose commit date is two days old and whose push was a minute ago
+- **WHEN** the bot wait is counted
+- **THEN** the wait starts at the push
+
+### Requirement: Watch: write access comes from a permission read
+
+A person SHALL carry `association` from `authorAssociation`, `id` and `writeAccess`. For `MEMBER` and `COLLABORATOR` the snapshot SHALL read the collaborator permission once per login and snapshot, with no cache file, and count only write, maintain and admin; an `OWNER` has write access. A read that fails SHALL make the thread `unavailable` and the verdict `you`, never outsider text.
+
+**Decisions**: D458, D467
+
+#### Scenario: A member with read access
+
+- **GIVEN** a `MEMBER` whose permission is read
+- **WHEN** the snapshot is built
+- **THEN** that person's comment is outsider text
+
+#### Scenario: A failed permission read
+
+- **GIVEN** a permission read that fails for one login
+- **WHEN** the snapshot is built
+- **THEN** the thread that person wrote is `unavailable` and is not listed as outsider text
+
+### Requirement: Watch: thread severity is read from the bot's first comment
+
+The snapshot SHALL read the `severity` (top or lower) of a bot thread from the bot's first comment through the severity map. An unknown label SHALL count as top, and a comment that another actor edited SHALL count as top. Where `editor` and `lastEditedAt` cannot be read, every bot thread SHALL be top.
+
+**Decisions**: D467
+
+#### Scenario: A lower label
+
+- **GIVEN** a bot thread whose first comment carries a label that the map counts as lower
+- **WHEN** the snapshot is built
+- **THEN** the thread has severity lower
+
+#### Scenario: An edit by another actor
+
+- **GIVEN** the same thread edited by a person
+- **WHEN** the snapshot is built
+- **THEN** the thread has severity top
+
+### Requirement: Watch: it polls the snapshot and hands it to attention
+
+The watch loop SHALL poll `changeHost.snapshot` and hand each snapshot to `attention` together with the `pollState` it owns, `{unknownReads}`. It SHALL take `attention` as an argument, so the watch and the outcomes build in parallel.
+
+**Decisions**: D222, D240
+
+#### Scenario: A stub attention drives the loop
+
+- **GIVEN** a stub `attention` and a fake snapshot source
+- **WHEN** the loop polls
+- **THEN** each snapshot reaches the stub with the current `pollState`
+
+### Requirement: Watch: a line prints only when the verdict tuple changes
+
+The watch SHALL print a line and fire an event only when `{verdict, event, reason, needs_you, exit}` differs from the previous poll. A line SHALL be `{proto, ts, repo, pr, sha, event, needs_you, reason}` and the events SHALL be `ci`, `review`, `ready`, `queue`, `merged`, `closed` and `handoff`.
+
+**Decisions**: D075, D114
+
+#### Scenario: A repeated tuple is silent
+
+- **GIVEN** two polls that give the same tuple
+- **WHEN** the loop runs both
+- **THEN** it prints one line
+
+#### Scenario: A changed reason prints
+
+- **GIVEN** a second poll with another reason
+- **WHEN** the loop runs it
+- **THEN** it prints a second line
+
+### Requirement: Watch: the loop derives no event of its own
+
+`attention` SHALL be the only producer of `event` and `needs_you`, and the sources of `core/watch` SHALL not derive either. The watch SHALL own the polling, `--bounded`, the exit mapping from `attention.exit` and the one-line output.
+
+**Decisions**: D222, D240
+
+#### Scenario: A source test
+
+- **GIVEN** the sources of `core/watch`
+- **WHEN** the test searches them for the computation of `event` or `needs_you`
+- **THEN** it finds none
+
+### Requirement: Watch: the exit code comes from attention
+
+`pr watch` SHALL exit 0 on merged, closed and on a ready pull request that a scoped merge may take, 4 on every needs-you stop, 3 on `--bounded`, and 1 on errors and on a queue entry that leaves without a merge.
+
+**Decisions**: D075, D240
+
+#### Scenario: A needs-you stop
+
+- **GIVEN** an `attention` result with exit 4
+- **WHEN** `pr watch` ends
+- **THEN** it exits 4
+
+### Requirement: Watch: bounded mode ends with exit 3
+
+`--bounded <sec>` SHALL end after that many seconds with exit 3 and the last state, meaning "not done, call again". A harness with a short shell timeout SHALL call it in a loop, and exit 1 means stop and report, never retry in a loop.
+
+**Decisions**: D075
+
+#### Scenario: Nothing is done in time
+
+- **GIVEN** `--bounded 540` and a pull request that is still waiting
+- **WHEN** 540 seconds pass
+- **THEN** the command prints the last state and exits 3
+
+### Requirement: Watch: one poll per pull request every 60 seconds
+
+The watch SHALL poll once per pull request every 60 s ±15% from one snapshot, never once per check, and run one `pr watch` per open pull request.
+
+**Decisions**: D075, D079
+
+#### Scenario: The interval stays in range
+
+- **GIVEN** a watch run on a fake clock
+- **WHEN** it polls 20 times
+- **THEN** every interval is between 51 and 69 seconds
+
+### Requirement: Watch: an unknown merge state is counted by the loop
+
+The watch SHALL keep `pollState.unknownReads`, the number of consecutive polls whose merge state was unknown, so that `attention` stays pure and the same snapshot gives the same output.
+
+**Decisions**: D240
+
+#### Scenario: Three unknown polls
+
+- **GIVEN** three consecutive snapshots with an unknown merge state
+- **WHEN** the loop passes each to `attention`
+- **THEN** `unknownReads` is 1, 2 and 3
+
+### Requirement: Watch: waits are shown in plain words
+
+`pr watch` SHALL print "waiting 1.4 days on dana" and highlight a wait over one business day. The rule SHALL not be configurable, SHALL use server time and SHALL derive from `since` and not from a reason.
+
+**Decisions**: D132, D225
+
+#### Scenario: A wait over a weekend
+
+- **GIVEN** a review requested on a Friday evening and a poll on Monday morning
+- **WHEN** the line is printed
+- **THEN** it shows the wait and highlights it by the business-day rule
+
+### Requirement: Watch: a profile without a change host reads nothing
+
+On `branches-only` the watch SHALL read no pull request and make 0 `gh` calls, and `review.*` SHALL resolve inert with "this profile does not use reviews".
+
+**Decisions**: D036
+
+#### Scenario: Branches-only makes no call
+
+- **GIVEN** the profile `branches-only` and a fake `gh`
+- **WHEN** `calmer pr watch` runs
+- **THEN** the fake `gh` records 0 calls
+
+### Requirement: Watch: wake wrappers are documented and not built
+
+The per-client wake wrappers SHALL be documented and not built: a Claude background run plus `ScheduleWakeup`, OMP `bash` with `async` and `notify`, and Codex bounded polling.
+
+**Decisions**: D075
+
+#### Scenario: No wrapper ships
+
+- **GIVEN** the command list of the CLI
+- **WHEN** it is read
+- **THEN** it holds no wake-wrapper command

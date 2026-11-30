@@ -1,0 +1,94 @@
+{
+  "mappings": [
+    {
+      "unit": "s02.001",
+      "requirements": [
+        "The README names the product and the supported host"
+      ]
+    },
+    {
+      "unit": "s02.006",
+      "requirements": [
+        "Install and update use the tag and each client's own commands"
+      ]
+    },
+    {
+      "unit": "s02.038",
+      "requirements": [
+        "The README holds a generated table of what Calmer writes"
+      ]
+    },
+    {
+      "unit": "s02.039",
+      "requirements": [
+        "The local rows of the table name the exact writes"
+      ]
+    },
+    {
+      "unit": "s02.040",
+      "requirements": [
+        "The local rows of the table name the exact writes"
+      ]
+    },
+    {
+      "unit": "s02.041",
+      "requirements": [
+        "The local rows of the table name the exact writes"
+      ]
+    },
+    {
+      "unit": "s02.042",
+      "requirements": [
+        "The local rows of the table name the exact writes"
+      ]
+    },
+    {
+      "unit": "s02.043",
+      "requirements": [
+        "The local rows of the table name the exact writes",
+        "The Codex rules file is written by init after a yes"
+      ]
+    },
+    {
+      "unit": "s02.044",
+      "requirements": [
+        "The GitHub rows of the table name the exact writes"
+      ]
+    },
+    {
+      "unit": "s02.045",
+      "requirements": [
+        "The GitHub rows of the table name the exact writes"
+      ]
+    },
+    {
+      "unit": "s11.021",
+      "requirements": [
+        "The README is self-contained and links one page per client",
+        "Each client page holds the commands, the init walk-through and the home",
+        "Install and update use the tag and each client's own commands",
+        "The README gives a verify step and a residue list for uninstall",
+        "The README explains the two switches and their stated limit",
+        "The README recommends a separate agent token and calls integrity.json a tripwire",
+        "The honest limit opens with what the locks are",
+        "The README states the limits of the locks",
+        "The README states the limits of secret masking",
+        "The README holds a generated table of what Calmer writes",
+        "The README tells what contribute does from the frozen copy",
+        "Docs use plain language and every cited path and command exists",
+        "The developer docs cover the architecture and the module rule",
+        "The developer docs hold a short ports tip",
+        "The developer docs explain how to add a provider",
+        "The developer docs explain how to add a config key or an init question",
+        "The developer docs describe the sandbox repository",
+        "The developer docs hold the release runbook and the ADRs"
+      ]
+    },
+    {
+      "unit": "s11.022",
+      "requirements": [
+        "Install and update use the tag and each client's own commands"
+      ]
+    }
+  ]
+}

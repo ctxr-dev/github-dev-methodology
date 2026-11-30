@@ -1,0 +1,102 @@
+{
+ "mappings": [
+  {
+   "unit": "s06.042",
+   "requirements": [
+    "Doctor: a changed tool list and a dropped PATH entry"
+   ]
+  },
+  {
+   "unit": "s06.043",
+   "requirements": [
+    "Doctor: a changed tool list and a dropped PATH entry"
+   ]
+  },
+  {
+   "unit": "s06.044",
+   "requirements": [
+    "Doctor: the deny proof"
+   ]
+  },
+  {
+   "unit": "s06.045",
+   "requirements": [
+    "Doctor Codex lines: the rules path and the best-effort label"
+   ]
+  },
+  {
+   "unit": "s06.065",
+   "requirements": [
+    "Doctor: the recorded node, git and gh match the PATH",
+    "Doctor: the recorded ps and the account entry"
+   ]
+  },
+  {
+   "unit": "s06.067",
+   "requirements": [
+    "Doctor canary: the PreToolUse stamp is fresh inside a client",
+    "Doctor canary: the result hook is checked by one comparison",
+    "Doctor: the last hook failure and the limit of a hung node",
+    "Doctor: rows that a broken hook does not cover"
+   ]
+  },
+  {
+   "unit": "s06.068",
+   "requirements": [
+    "Doctor: the active switch, the effective authority and the home",
+    "Doctor: variables that switch git's hooks off"
+   ]
+  },
+  {
+   "unit": "s06.069",
+   "requirements": [
+    "Doctor clients line: floors and untested versions"
+   ]
+  },
+  {
+   "unit": "s06.070",
+   "requirements": [
+    "Doctor Codex lines: the rules apply everywhere",
+    "Doctor Codex lines: the rules path and the best-effort label"
+   ]
+  },
+  {
+   "unit": "s12a.013",
+   "requirements": [
+    "Doctor: a client whose failed-call output is not masked"
+   ]
+  },
+  {
+   "unit": "s11.010",
+   "requirements": [
+    "Doctor output: one line per healthy area"
+   ]
+  },
+  {
+   "unit": "s11.017",
+   "requirements": [
+    "Doctor output: one line per healthy area",
+    "Doctor hooks line: the launcher and the node stage",
+    "Doctor: a client whose failed-call output is not masked",
+    "Doctor: the active switch, the effective authority and the home",
+    "Doctor: the sentinel and the vanished state",
+    "Doctor: the Secrets line",
+    "Doctor: the Token line",
+    "Doctor: the Plugin files line",
+    "Doctor: writes outside the working folder print the exact setting"
+   ]
+  },
+  {
+   "unit": "s11.022",
+   "requirements": [
+    "Doctor: the Plugin files line"
+   ]
+  },
+  {
+   "unit": "s12a.005",
+   "requirements": [
+    "Doctor: the Secrets line"
+   ]
+  }
+ ]
+}

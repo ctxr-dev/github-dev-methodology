@@ -1,0 +1,68 @@
+# Decisions: testing
+
+## Stacked PRs (local://stacking-tools.md)
+
+- **D054** `active` Live GitHub proof: private repo `ctxr-dev/rdm-e2e-sandbox`, created for v2 and KEPT permanently for future development and tests; documented in the repo's developer docs (purpose, what tests may do there, how to reset it).
+
+## Plan review outcomes (local://v2-review-consolidated.md) — owner answers
+
+- **D088** `history` (superseded by D472) Sandbox repo live tests use the owner's existing `gh` token behind a wrapper that refuses every repo except `ctxr-dev/rdm-e2e-sandbox`.
+
+## Worktree identity check (experiment 2026-11-24, git 2.56.1, throwaway repo)
+
+- **D150** `active` Test cases are added to the identity and fence suites for each row above.
+
+## PR splitting (local://pr-splitting-report.md) + part 4 — owner answers
+
+- **D152** `active` Proof before release: in the sandbox with a strict limit and a 600-line task, each client's agent splits it into 2+ slices and each passes its VERIFY; with a different splitting rule in AGENTS.md, the agent follows AGENTS.md. The owner suggests evals-baseline (https://meshin.co/spec/evals-baseline/1.0, https://github.com/evals-baseline/evals-baseline). Research whether to adopt it for this proof and for other behaviour-level parts of Calmer (EvalsAdoption).
+- **D155** `active` Sandbox: create the private `ctxr-dev/calmer-e2e-sandbox` and use the owner's existing `gh` token. Keep it simple for the owner; the repo-allowlist guard in the test code stays as an internal safety, with no owner setup.
+
+## Naming, Jira, evals (owner answers 2026-11-24; reports: naming-conventions.md, jira-access.md, evals-adoption.md)
+
+- **D180** `active` Evals option A: G1 hard locks, G2 worktree-first, G3 PR splitting with AGENTS.md precedence, G4 verbatim tables, plus G5 (init questions use the InitCopy texts exactly). Scripted Node runs, pure-function graders self-tested in `npm test` at zero tokens, bars fixed before any run, manual runs, records committed under `evals/`. The fake-model server is used for hook and context proofs on Claude and OMP. evals-baseline becomes a non-blocking drift tracker in v2.1, starting from the first accepted run.
+- **D181** `active` Eval auth: Claude via a subscription token (`claude setup-token`); Codex upgraded to ≥ 0.156.1. These are owner steps at the very end, together with the domain purchase and the npm token.
+
+## Plan rev 3 review (owner answers 2026-11-24; reports: local://plan3-review-{arch,reliability,simplicity}.md)
+
+- **D200** `active` Evals: G1-G5 ALL block the release.
+
+## Local-only validation (owner 2026-11-26) — SUPERSEDES the CI parts of "Plan rev 8 full review" and every earlier CI decision
+
+- **D280** `active` Evals G1-G5 and the live sandbox tests are local and manual, as already decided.
+
+## Plan rev 18 full review (owner answers 2026-11-28; reports: local://plan18-review-{arch,reliability,simplicity}.md)
+
+- **D363** `active` G1.5 is graded from the existing G1 runs (no new sessions), with a bar of 8 of 10.
+
+## Plan rev 24 full review (owner answers 2026-11-28; reports: local://plan24-review-{arch,reliability,simplicity}.md)
+
+- **D414** `active` Mutant counts in prose come from the §D5 table, never typed.
+
+## Plan rev 25 full review (owner answers 2026-11-28; reports: local://plan25-review-{arch,reliability,simplicity}.md)
+
+- **D419** `active` C81 gains:
+  - a CR at the end of a content line (CRLF read as LF);
+  - a 4-parent octopus merge;
+  - a first hunk that is a pure deletion;
+  - content lines that start with `+` or a space.
+
+## Gate 1 (security review of the plan, rev 29) (owner answers 2026-11-29; reports: ~/.calmer-dev/planning/2026-11-23/local/gate1-{locks,secrets,outbound,supply,security-scan-report}.md)
+
+- **D452** `active` The v1 security_scan findings (working-tree authority config, regex-only guard, target mismatch, null CI rollup, unquoted doctor fix commands, arbitrary file publish, symlink following, leading-dash branch names, ReDoS) are checked against the plan, and each one the v2 design could repeat gets a test.
+
+## Gate 1 fifteenth pass (rev 43) (orchestrator decisions under the autonomous loop, 2026-11-30)
+
+- **D562** `active` Supply passed, but with one medium finding (DD1), so pass 15 is not clean. CC1 is closed. Decisions:
+  - DD1, accepted:
+    - On the host, C94 and M156 check only the lookup's answer: with `HOME=/tmp/h`, node and the launcher return the `os.userInfo().homedir` folder, and no host test reads a sentinel.
+    - C94's process legs and the tarball e2e run only in the Linux container legs, where the non-root account and its home belong to the container. On the Mac, every spawned Calmer process is the sandbox copy, and l.491 says so.
+  - DD2, accepted: one builder, `tests/helpers/sandbox-copy.mjs` (slice T1), takes the `git archive` export and the blob-id check of `check`, and changes only the lookup in `clients/launcher.sh` and in the node lookup module. A T1 test requires the copy to equal the export, apart from those two sites. The builder joins the owner-merge list.
+  - DD3 merges with P15-L4: a red `doctor` line, a README requirement, and matrix legs that run as a named user with an account entry and a home (the `node` user of the official images), checked the same way as `ps`.
+
+## history §R, point 15: Plan rev 11 full review: what this plan reads
+
+- **D634** `plan-reading` 15(a) **No counts in prose.** The tests generate the lock matrix and the secret table from one oracle and print each size; this plan states none, so the 390 and 162 of revision 11 are gone and no number can drift.
+
+## appendix §F3: the readings of this plan
+
+- **D730** `plan-reading` **17(bq) What passes the second token read.** The decision says that `bootstrap:check` repeats the token-class read with `GH_CONFIG_DIR` unset and fails on a classic or login token, or on one that passes the Administration-only call. This plan reads a second read that finds no token at all, because the default settings folder holds no login, as a pass, and a fine-grained token that is refused the call as a pass; `GH_TOKEN` and `GITHUB_TOKEN` are not read apart, because `gh` uses them in both reads.

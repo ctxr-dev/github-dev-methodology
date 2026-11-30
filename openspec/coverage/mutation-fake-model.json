@@ -1,0 +1,41 @@
+{
+ "mappings": [
+  {
+   "unit": "s13.012",
+   "requirements": [
+    "The mutation runner injects defects and each needs a failing test",
+    "The mutant table covers the guard defect families",
+    "Mutant counts in prose come from the table",
+    "No test may be vacuous"
+   ]
+  },
+  {
+   "unit": "s13.015",
+   "requirements": [
+    "The fake-model server answers two APIs",
+    "The Claude proof uses a fixed command line",
+    "The OMP proof uses a models.yml provider",
+    "The proof covers the deny, the context and the canary per client",
+    "The proof records what ask does where it cannot prompt",
+    "The Codex proof runs on a client that fires the hook",
+    "Request bodies are recorded and a seeded token never reaches the model",
+    "Client proofs run the real clients against the fake model"
+   ]
+  },
+  {
+   "unit": "s13.024",
+   "requirements": [
+    "Check runs the steps on an export and records counts from reports",
+    "A surviving mutant fails the mutate step"
+   ]
+  },
+  {
+   "unit": "s14.015",
+   "requirements": [
+    "The mutation runner injects defects and each needs a failing test",
+    "A surviving mutant fails the mutate step",
+    "The fake-model server answers two APIs"
+   ]
+  }
+ ]
+}

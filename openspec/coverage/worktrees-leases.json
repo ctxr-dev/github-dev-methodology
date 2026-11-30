@@ -1,0 +1,203 @@
+{
+ "mappings": [
+  {
+   "unit": "s07.001",
+   "requirements": [
+    "Origin is read from the common config",
+    "A repository without origin gets a local identity",
+    "Main checkout means git-dir equals common-dir",
+    "Hooks resolve the repository from the payload",
+    "A worktree maps to its lease by path and common dir",
+    "A working directory outside a work tree is no repo"
+   ]
+  },
+  {
+   "unit": "s07.002",
+   "requirements": [
+    "Origin is read from the common config"
+   ]
+  },
+  {
+   "unit": "s07.003",
+   "requirements": [
+    "A repository without origin gets a local identity"
+   ]
+  },
+  {
+   "unit": "s07.004",
+   "requirements": [
+    "Main checkout means git-dir equals common-dir"
+   ]
+  },
+  {
+   "unit": "s07.005",
+   "requirements": [
+    "Hooks resolve the repository from the payload"
+   ]
+  },
+  {
+   "unit": "s07.006",
+   "requirements": [
+    "A worktree maps to its lease by path and common dir"
+   ]
+  },
+  {
+   "unit": "s07.007",
+   "requirements": [
+    "A working directory outside a work tree is no repo"
+   ]
+  },
+  {
+   "unit": "s07.008",
+   "requirements": [
+    "A lease chain holds one record file per epoch"
+   ]
+  },
+  {
+   "unit": "s07.009",
+   "requirements": [
+    "A lease chain holds one record file per epoch",
+    "The lease stores the immutable key and the observed branch",
+    "A lease carries no liveness evidence, marker or pseudonym"
+   ]
+  },
+  {
+   "unit": "s07.010",
+   "requirements": [
+    "The holder is the root session id",
+    "Mutating commands compare and swap on the head epoch"
+   ]
+  },
+  {
+   "unit": "s07.011",
+   "requirements": [
+    "Work claims before git and adds one locked worktree",
+    "There is one branch per key",
+    "Release writes its epoch first and unlocks only Calmer locks"
+   ]
+  },
+  {
+   "unit": "s07.012",
+   "requirements": [
+    "Adopt is silent only for the same session or a released lease",
+    "Adopt asks once in every other case",
+    "Adopt refuses another login's PR and asks about another assignee",
+    "Adopt prints the measured state and a warning",
+    "Release is the handoff"
+   ]
+  },
+  {
+   "unit": "s07.013",
+   "requirements": [
+    "Repair runs first on a stuck key and writes by compare-and-swap"
+   ]
+  },
+  {
+   "unit": "s07.014",
+   "requirements": [
+    "Repair undoes a prune that never got past the pin"
+   ]
+  },
+  {
+   "unit": "s07.015",
+   "requirements": [
+    "Repair finishes a prune whose pin matches the branch tip"
+   ]
+  },
+  {
+   "unit": "s07.016",
+   "requirements": [
+    "Repair reports a worktree that vanished without a pin"
+   ]
+  },
+  {
+   "unit": "s07.017",
+   "requirements": [
+    "Repair quarantines a creating record whose creator is gone"
+   ]
+  },
+  {
+   "unit": "s07.018",
+   "requirements": [
+    "Worktrees add creates a worktree in the Calmer layout",
+    "List is derived from the chains",
+    "The foreign-worktree table lists what Calmer holds no lease for",
+    "Client-native worktrees are never leased or cleaned",
+    "Evidence and claims are optional capabilities with a git-only default"
+   ]
+  },
+  {
+   "unit": "s07.019",
+   "requirements": [
+    "Alerts name a vanished worktree and a finished PR or issue"
+   ]
+  },
+  {
+   "unit": "s07.020",
+   "requirements": [
+    "Cleanup previews every candidate before it removes anything"
+   ]
+  },
+  {
+   "unit": "s07.021",
+   "requirements": [
+    "Cleanup previews every candidate before it removes anything",
+    "Apply needs two confirmations",
+    "Apply recomputes and skips what changed"
+   ]
+  },
+  {
+   "unit": "s07.022",
+   "requirements": [
+    "Only worktrees with the Calmer lock reason are candidates",
+    "Merged means the tip equals the merged head or the content is in the default branch",
+    "Ignored files are summarised in the confirmation"
+   ]
+  },
+  {
+   "unit": "s07.023",
+   "requirements": [
+    "A prune takes the pruning epoch first and relocks on failure",
+    "Cleanup never forces and has no all-merged flag",
+    "A pin is a unique ref created before the branch is deleted",
+    "The raw forms of removal stay locked"
+   ]
+  },
+  {
+   "unit": "s07.024",
+   "requirements": [
+    "Calmer's own git calls run without hooks and fsmonitor",
+    "Cleanup of state removes a chain only after thirty days"
+   ]
+  },
+  {
+   "unit": "s07.025",
+   "requirements": [
+    "The copy list copies and never links"
+   ]
+  },
+  {
+   "unit": "s07.026",
+   "requirements": [
+    "Doctor warns when a client root points at the Calmer root",
+    "Doctor prints exact per-repo client snippets and never edits client config"
+   ]
+  },
+  {
+   "unit": "s07.027",
+   "requirements": [
+    "Mutating commands compare and swap on the head epoch",
+    "Repair runs first on a stuck key and writes by compare-and-swap",
+    "Repair undoes a prune that never got past the pin",
+    "Repair finishes a prune whose pin matches the branch tip",
+    "Repair quarantines a creating record whose creator is gone",
+    "A Calmer-locked worktree survives every sweep",
+    "Apply recomputes and skips what changed",
+    "Only worktrees with the Calmer lock reason are candidates",
+    "A prune takes the pruning epoch first and relocks on failure",
+    "A pin is a unique ref created before the branch is deleted",
+    "Adopt takes over a worktree that Calmer did not make"
+   ]
+  }
+ ]
+}

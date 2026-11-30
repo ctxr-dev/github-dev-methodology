@@ -1,0 +1,203 @@
+## Purpose
+
+The README is the owner's install manual and the user's first honest account of what Calmer does, writes and cannot stop; this capability defines its structure, the per-client install pages and the stated limits, so that every claim in them can be checked against the repository.
+
+## ADDED Requirements
+
+### Requirement: The README names the product and the supported host
+
+The README SHALL be titled "Calmer — makes parallel AI agent work calmer" and SHALL say that GitHub is supported now and other hosts come later.
+
+**Decisions**: D101
+
+#### Scenario: The first lines
+
+- **GIVEN** `README.md`
+- **WHEN** its title and first section are read
+- **THEN** the title is "Calmer — makes parallel AI agent work calmer" and GitHub is named as the supported host
+
+### Requirement: The README is self-contained and links one page per client
+
+`README.md` SHALL be self-contained and stay under 300 lines by linking one page per client, `docs/install/<client>.md`, each under 300 lines.
+
+**Decisions**: D007, D135
+
+#### Scenario: A page over the cap
+
+- **GIVEN** an install page of 301 lines
+- **WHEN** the docs guard runs
+- **THEN** it fails and names the page
+
+### Requirement: Each client page holds the commands, the init walk-through and the home
+
+Each client page SHALL hold the exact commands of that client, the init walk-through with the three places (your defaults, organization and project), the home tree with the line that the Calmer home must not live on NFS or a cloud-synced folder, and the line that Calmer needs the `ps` program and an account with an entry in the account database and a home folder.
+
+**Decisions**: D391, D536
+
+#### Scenario: A client page
+
+- **GIVEN** the install page of any of the three clients
+- **WHEN** it is checked
+- **THEN** it holds the walk-through, the home tree, the NFS line and the `ps` line
+
+### Requirement: Install and update use the tag and each client's own commands
+
+The README SHALL list each client's own install and uninstall commands, installing the plugin from the GitHub tag `v<package version>` so that npm and GitHub-source installs run identical code (Codex with `auto_update=false` and a pinned `ref`, OMP with the object-form pin naming the tag and not `main`), the npm path for the command line (`npm i -g @ctxr/calmer` or `npx @ctxr/calmer`) beside each client's command, and updating with a pinned ref.
+
+**Decisions**: D007
+
+#### Scenario: The OMP command
+
+- **GIVEN** the OMP install command in the README
+- **WHEN** it is read
+- **THEN** it names the tag ref and not `main`
+
+#### Scenario: Codex
+
+- **GIVEN** the Codex install command
+- **WHEN** it is read
+- **THEN** it sets `auto_update=false` and a pinned `ref`
+
+### Requirement: The README gives a verify step and a residue list for uninstall
+
+The README SHALL give the verify step, "ask your agent to run `calmer doctor` and show the output verbatim", and for each client its own uninstall command with the residue list for both install paths: the Codex rules file that `init` wrote (delete it by hand), `~/.calmer` and its sentinel `~/.calmer.configured` (delete both to reset on purpose), and locked worktrees, leases and pins under `refs/calmer/pruned`, with a line that tells the user to run `calmer cleanup` first to have them removed.
+
+**Decisions**: D007, D214
+
+#### Scenario: A user who wants no trace
+
+- **GIVEN** the README's uninstall section
+- **WHEN** it is followed
+- **THEN** it says to run `calmer cleanup` first and lists the three residues
+
+### Requirement: The README explains the two switches and their stated limit
+
+The README SHALL show the two switch commands, `calmer config guard off` and `calmer secrets off`, as terminal commands that last one hour by default and 24 hours at most, with their stated limit: a program that detaches itself can run them or `calmer init` on a machine that is not yet set up.
+
+**Decisions**: D547
+
+#### Scenario: The switch section
+
+- **GIVEN** the README
+- **WHEN** the switch section is read
+- **THEN** both commands, the default and maximum time and the stated limit are present
+
+### Requirement: The README recommends a separate agent token and calls integrity.json a tripwire
+
+The README SHALL hold a section that recommends a separate fine-grained agent token with no merge right and no default-branch write (naming the extra right of the `scoped` merge card and the ruleset that requires a pull request and the checks) and SHALL say that `integrity.json` is a tripwire and not a proof; `doctor` shows the token class.
+
+**Decisions**: D433, D463
+
+#### Scenario: The token section
+
+- **GIVEN** the README
+- **WHEN** the token section is read
+- **THEN** it recommends a separate token, names the merge right of `scoped` and says the recommendation is not a requirement
+
+### Requirement: The honest limit opens with what the locks are
+
+The README's honest-limit section SHALL open by saying that the locks are a guard rail and not a security boundary, and SHALL name the agent token and the rulesets as the barrier against an agent that gets past the hooks.
+
+**Decisions**: D433, D463
+
+#### Scenario: The first lines of the limit section
+
+- **GIVEN** the honest-limit section
+- **WHEN** its opening is read
+- **THEN** it says guard rail first and names the token and the rulesets
+
+### Requirement: The README states the limits of the locks
+
+The README SHALL state that on Codex a write above the input-size limit has no yes-path and that the user writes the file in a terminal; that on every client a hung node lets file edits through; that a file or ref can change between the check and the command; that a program can run a command in ways the text of a call does not show; that another plugin's parallel result hook is outside Calmer; and that Codex shell output stays unmasked.
+
+**Decisions**: D347, D486, D491, D512, D549
+
+#### Scenario: A listed limit is missing
+
+- **GIVEN** a README with no line about the hung node
+- **WHEN** the docs guard compares it with the limit list
+- **THEN** it fails and names the missing limit
+
+### Requirement: The README states the limits of secret masking
+
+The README SHALL state that the text filter does not catch lookalike letters of another script, the invisible Hangul fillers or the blank Braille cell; that the push scan trusts the local remote-tracking refs and the cleared records, which anything that runs as the user can change once it is past the protected-path ask, and does not check a value that exists only in the environment; and that GitHub push protection and `calmer secrets scan` are the cover.
+
+**Decisions**: D347
+
+#### Scenario: The push scan limit
+
+- **GIVEN** the README
+- **WHEN** the secret-masking limits are read
+- **THEN** the push scan trust, the environment-only value and the two covers are stated
+
+### Requirement: The README holds a generated table of what Calmer writes
+
+The README SHALL hold the table "What Calmer writes", generated from the footprint test whose allowlist lists every state file of the home tree, with a row each for the home, the sentinel, the user repository's `.git`, the user repository's files, client config, GitHub, and the Calmer upstream on GitHub, and the line that uninstalling leaves plain git and home files.
+
+**Decisions**: D118
+
+#### Scenario: A state file not in the tree
+
+- **GIVEN** a command that writes a state file the home tree does not list
+- **WHEN** the footprint test runs
+- **THEN** it fails
+
+#### Scenario: A table that drifted
+
+- **GIVEN** a README table that differs from the generated one
+- **WHEN** the docs guard runs
+- **THEN** it fails
+
+### Requirement: The local rows of the table name the exact writes
+
+The table SHALL state, for the home folder, the sentinel `~/.calmer.configured`, the user repository's `.git`, the user repository's files and client config, exactly what Calmer writes there, by which command and under which condition.
+
+**Decisions**: D118, D547
+
+#### Scenario: The rows
+
+- **GIVEN** the table
+- **WHEN** its local rows are read
+- **THEN** the home folder holds the tree and every state file (the managed clone and the bundles of a contribution only after an explicit yes at `contribute start`) from the first `init` or `config set`; the sentinel is one line with the home path and no secret, written by `calmer init` in a terminal, once; the repository `.git` holds worktree metadata, the lock reason and local-only `refs/calmer/pruned/*`, written by `work` and `cleanup`; the repository files hold nothing except `.github/ISSUE_TEMPLATE/*` after an explicit yes at Q2.3; client config holds `~/.codex/rules/calmer.rules` after a preview and a yes
+
+#### Scenario: A default install
+
+- **GIVEN** a user who answered no at Q2.3
+- **WHEN** they read the table
+- **THEN** it says that no file is written in their repositories
+
+### Requirement: The GitHub rows of the table name the exact writes
+
+The table SHALL state that on GitHub Calmer does only what a command of the active profile does, through the request layer, on explicit commands, and that in the Calmer upstream it writes a fork under the user's login, one push to it and one pull request or issue in `ctxr-dev/calmer`, only through `contribute send --apply` after the preview and a yes, and nothing in the user's own repositories.
+
+**Decisions**: D118
+
+#### Scenario: The upstream row
+
+- **GIVEN** the table
+- **WHEN** the upstream row is read
+- **THEN** it names the fork, the single push, the single pull request or issue and the command that makes them
+
+### Requirement: The README tells what contribute does from the frozen copy
+
+The README's contribute paragraph SHALL be written from the six contribute texts that `tests/fixtures/copy/approved.md` freezes, so that it does not wait for the contribute change.
+
+**Decisions**: D299
+
+#### Scenario: A paragraph that drifted from the copy
+
+- **GIVEN** a README paragraph that differs from the approved texts
+- **WHEN** the docs guard runs
+- **THEN** it fails
+
+### Requirement: Docs use plain language and every cited path and command exists
+
+All docs SHALL be written in English in plain language for readers who know none of Calmer's terms, and the prose-claims gate SHALL check that every cited path and command exists.
+
+**Decisions**: D135, D168
+
+#### Scenario: A doc cites a missing command
+
+- **GIVEN** a doc that names a command that the CLI does not have
+- **WHEN** the prose-claims gate runs
+- **THEN** it fails and names the doc and the command

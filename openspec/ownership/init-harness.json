@@ -1,0 +1,28 @@
+{
+  "capabilities": [
+    "init/menu",
+    "init/harness-scan",
+    "posture/cards",
+    "init/session-context",
+    "locks/codex-rules"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/core/init",
+    "plugins/calmer/skills/calmer/assets/codex",
+    "plugins/calmer/skills/calmer/scripts/core/harness-scan",
+    "plugins/calmer/skills/calmer/assets/registry/copy",
+    "plugins/calmer/skills/calmer/assets/data/overlap-topics.json",
+    "plugins/calmer/skills/calmer/scripts/core/context/session.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/init.mjs",
+    "plugins/calmer/skills/calmer/assets/sinks/init-harness.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/init-harness.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/init-harness.mjs"
+  ],
+  "wave": 2,
+  "needs": [
+    "rename-skeleton",
+    "core-seams",
+    "secrets-core",
+    "config-registry"
+  ]
+}

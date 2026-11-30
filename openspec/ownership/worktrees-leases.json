@@ -1,0 +1,28 @@
+{
+  "capabilities": [
+    "worktrees/lifecycle",
+    "worktrees/cleanup",
+    "leases/identity",
+    "leases/handoff"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/core/leases",
+    "plugins/calmer/skills/calmer/scripts/core/worktrees",
+    "plugins/calmer/skills/calmer/assets/foreign-roots.json",
+    "plugins/calmer/skills/calmer/scripts/commands/work.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/release.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/adopt.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/cleanup.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/worktrees.mjs",
+    "plugins/calmer/skills/calmer/assets/registry/worktrees.json",
+    "plugins/calmer/skills/calmer/assets/sinks/worktrees-leases.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/worktrees-leases.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/worktrees-leases.mjs"
+  ],
+  "wave": 2,
+  "needs": [
+    "rename-skeleton",
+    "core-seams",
+    "secrets-core"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "capabilities": [
+    "requests/scheduler",
+    "requests/transport"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/core/request",
+    "plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs",
+    "plugins/calmer/skills/calmer/assets/sinks/request-layer.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/request-layer.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/request-layer.mjs"
+  ],
+  "wave": 2,
+  "needs": [
+    "rename-skeleton",
+    "core-seams",
+    "secrets-core"
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "mappings": [
+    {
+      "unit": "s08.001",
+      "requirements": [
+        "Scheme A: reviewers are configuration and the process is fixed",
+        "Scheme A: one planRerequests serves both commands"
+      ]
+    },
+    {
+      "unit": "s08.002",
+      "requirements": [
+        "Scheme A: reviewers are configuration and the process is fixed",
+        "Scheme A: any layer may name people to always request"
+      ]
+    },
+    {
+      "unit": "s08.003",
+      "requirements": [
+        "Scheme A: nobody is requested while the pull request is a draft"
+      ]
+    },
+    {
+      "unit": "s08.004",
+      "requirements": [
+        "Scheme A: on ready, observe once and add only the gap",
+        "Scheme A: requests only add",
+        "Scheme A: people go before teams"
+      ]
+    },
+    {
+      "unit": "s08.005",
+      "requirements": [
+        "Scheme A: when rules select reviewers"
+      ]
+    },
+    {
+      "unit": "s08.006",
+      "requirements": [
+        "Scheme A: a re-request is stale-only and once per head",
+        "Scheme A: one planRerequests serves both commands"
+      ]
+    },
+    {
+      "unit": "s08.007",
+      "requirements": [
+        "Scheme A: a 403 is unavailable and a missing permission asks for nothing",
+        "Scheme A: a wanted name that is missing is reported"
+      ]
+    },
+    {
+      "unit": "s08.008",
+      "requirements": [
+        "Scheme A: on ready, observe once and add only the gap",
+        "Scheme A: requests only add",
+        "Scheme A: nobody is requested while the pull request is a draft",
+        "Scheme A: a 403 is unavailable and a missing permission asks for nothing"
+      ]
+    },
+    {
+      "unit": "s08.009",
+      "requirements": [
+        "Watch: one snapshot query serves every reader",
+        "Watch: it polls the snapshot and hands it to attention",
+        "Watch: a line prints only when the verdict tuple changes",
+        "Watch: the loop derives no event of its own"
+      ]
+    },
+    {
+      "unit": "s08.016",
+      "requirements": [
+        "Watch: bounded mode ends with exit 3",
+        "Watch: one poll per pull request every 60 seconds"
+      ]
+    },
+    {
+      "unit": "s08.017",
+      "requirements": [
+        "Watch: a profile without a change host reads nothing"
+      ]
+    },
+    {
+      "unit": "s08.018",
+      "requirements": [
+        "Watch: the snapshot carries the review facts"
+      ]
+    },
+    {
+      "unit": "s08.021",
+      "requirements": [
+        "Watch: write access comes from a permission read",
+        "Watch: thread severity is read from the bot's first comment",
+        "Scheme A: reviewers are matched on node id and kind"
+      ]
+    },
+    {
+      "unit": "s08.023",
+      "requirements": [
+        "Watch: waits are shown in plain words",
+        "Scheme A: the review limits are warnings"
+      ]
+    },
+    {
+      "unit": "s08.024",
+      "requirements": [
+        "Scheme A: AI review has three modes"
+      ]
+    },
+    {
+      "unit": "s08.025",
+      "requirements": [
+        "Watch: a line prints only when the verdict tuple changes",
+        "Watch: the loop derives no event of its own",
+        "Scheme A: one planRerequests serves both commands",
+        "Watch: an unknown merge state is counted by the loop"
+      ]
+    },
+    {
+      "unit": "s09.007",
+      "requirements": [
+        "Watch: a line prints only when the verdict tuple changes",
+        "Watch: bounded mode ends with exit 3",
+        "Watch: one poll per pull request every 60 seconds",
+        "Watch: wake wrappers are documented and not built",
+        "Watch: the exit code comes from attention"
+      ]
+    },
+    {
+      "unit": "s11.005",
+      "requirements": [
+        "Watch: it polls the snapshot and hands it to attention",
+        "Scheme A: a wanted name that is missing is reported"
+      ]
+    },
+    {
+      "unit": "s12.005",
+      "requirements": [
+        "Watch: the snapshot carries the review facts"
+      ]
+    },
+    {
+      "unit": "s14.019",
+      "requirements": [
+        "Watch: one snapshot query serves every reader",
+        "Watch: the snapshot carries the review facts",
+        "Watch: no checks and the bot clock",
+        "Watch: write access comes from a permission read",
+        "Watch: thread severity is read from the bot's first comment",
+        "Watch: it polls the snapshot and hands it to attention",
+        "Watch: a line prints only when the verdict tuple changes",
+        "Watch: the loop derives no event of its own",
+        "Watch: the exit code comes from attention",
+        "Watch: bounded mode ends with exit 3",
+        "Scheme A: one planRerequests serves both commands",
+        "Scheme A: reviewers are matched on node id and kind",
+        "Scheme A: on ready, observe once and add only the gap",
+        "Scheme A: requests only add",
+        "Scheme A: a 403 is unavailable and a missing permission asks for nothing",
+        "Watch: a profile without a change host reads nothing"
+      ]
+    }
+  ]
+}

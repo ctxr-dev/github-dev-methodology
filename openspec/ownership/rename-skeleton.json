@@ -1,0 +1,13 @@
+{
+  "capabilities": [
+    "release/layout"
+  ],
+  "prefixes": [
+    "plugins/github-dev-methodology",
+    "plugins/calmer/.claude-plugin",
+    "plugins/calmer/.codex-plugin",
+    "plugins/calmer/package.json"
+  ],
+  "wave": 1,
+  "needs": []
+}

@@ -1,0 +1,38 @@
+{
+  "capabilities": [
+    "contribute/flow",
+    "contribute/evidence",
+    "contribute/upstream"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/SKILL.md",
+    "plugins/calmer/skills/calmer/references/contributing.md",
+    "plugins/calmer/skills/calmer/scripts/commands/contribute.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/contribute",
+    "plugins/calmer/skills/calmer/scripts/providers/github/upstream.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/contracts/contribute.json",
+    "plugins/calmer/skills/calmer/assets/contribute",
+    "tests/helpers/fake-gh/handlers/forks.mjs",
+    "tests/helpers/fake-gh/handlers/pulls-cross.mjs",
+    "tests/helpers/fake-gh/handlers/search.mjs",
+    "tests/helpers/fake-gh/handlers/repo-policy.mjs",
+    "tests/contribute",
+    "e2e/contribute",
+    "docs/contribute.md",
+    "docs/dev/outside-pull-requests.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/ISSUE_TEMPLATE",
+    "plugins/calmer/skills/calmer/assets/sinks/contribute-fix-back.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/contribute-fix-back.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/contribute-fix-back.mjs"
+  ],
+  "wave": 4,
+  "needs": [
+    "status-context-split",
+    "selfheal-drift",
+    "doctor",
+    "skill-surfaces"
+  ]
+}

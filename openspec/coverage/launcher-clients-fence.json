@@ -1,0 +1,201 @@
+{
+ "mappings": [
+  {
+   "unit": "s06.002",
+   "requirements": [
+    "Hook decisions: a locked action is enforced by the client's hook"
+   ]
+  },
+  {
+   "unit": "s06.039",
+   "requirements": [
+    "OMP: one extension judges every tool"
+   ]
+  },
+  {
+   "unit": "s06.044",
+   "requirements": [
+    "Probe: calmer probe is always denied and proves the deny"
+   ]
+  },
+  {
+   "unit": "s06.046",
+   "requirements": [
+    "OMP: stage 1 guards before the data loads"
+   ]
+  },
+  {
+   "unit": "s06.056",
+   "requirements": [
+    "Hook decisions: a locked action is enforced by the client's hook"
+   ]
+  },
+  {
+   "unit": "s06.063",
+   "requirements": [
+    "Write fence: the hook resolves the repository from the payload"
+   ]
+  },
+  {
+   "unit": "s06.064",
+   "requirements": [
+    "Launcher: one shell file serves every client",
+    "Launcher: an unconfigured machine exits before node",
+    "Hook: node runs on every call of a configured machine",
+    "Launcher protocol: node answers with one JSON line and END",
+    "Launcher protocol: the deny form is the client's own",
+    "Hook reasons: a rule id and fixed wording only",
+    "Hook: a node-stage failure takes the broken-launcher path",
+    "Launcher: the watchdog of the node stage",
+    "Hook: deadline and size of a PreToolUse input",
+    "Launcher contract: one table for the exit codes and tokens",
+    "Wrapper: the first line of every Claude and Codex hook command",
+    "Fallback: a call on the list is denied while the hook is broken",
+    "Fallback: a broken hook never locks ordinary work",
+    "Stamps: one number per file, written after END",
+    "Secret hooks: the block record comes before the answer"
+   ]
+  },
+  {
+   "unit": "s06.065",
+   "requirements": [
+    "Launcher hardening: the recorded node runs",
+    "Launcher hardening: launch variables are cleared",
+    "Home: the hooks read the home from the sentinel only"
+   ]
+  },
+  {
+   "unit": "s06.067",
+   "requirements": [
+    "Stamps: one number per file, written after END",
+    "Stamps: the OMP extension writes the same files"
+   ]
+  },
+  {
+   "unit": "s06.068",
+   "requirements": [
+    "Switch: the hook honours the switch file only inside its end time",
+    "Secret hooks: their own switch"
+   ]
+  },
+  {
+   "unit": "s06.069",
+   "requirements": [
+    "Adapters: version floors degrade authority and never raise it"
+   ]
+  },
+  {
+   "unit": "s06.070",
+   "requirements": [
+    "Codex: hooks fail open and the rules file is the second lock"
+   ]
+  },
+  {
+   "unit": "s06.071",
+   "requirements": [
+    "Wiring: a catch-all matcher with explicit timeouts",
+    "Wiring: every generated file is in the staleness test",
+    "Wiring test: the hook runs from the expanded plugin root",
+    "Secret hooks: the failed-call event uses the same handler"
+   ]
+  },
+  {
+   "unit": "s06.072",
+   "requirements": [
+    "Timing: the p95 budgets of the hooks"
+   ]
+  },
+  {
+   "unit": "s06.073",
+   "requirements": [
+    "Hook: deadline and size of a PreToolUse input",
+    "Secret hooks: a result above the size limit is not shown unmasked"
+   ]
+  },
+  {
+   "unit": "s06.074",
+   "requirements": [
+    "Hook: deadline and size of a PreToolUse input",
+    "Secret hooks: a result above the size limit is not shown unmasked"
+   ]
+  },
+  {
+   "unit": "s06.075",
+   "requirements": [
+    "Secret hooks: a push that cannot be checked is denied"
+   ]
+  },
+  {
+   "unit": "s06.076",
+   "requirements": [
+    "Launcher: the watchdog of the node stage"
+   ]
+  },
+  {
+   "unit": "s06.077",
+   "requirements": [
+    "Wiring: a catch-all matcher with explicit timeouts",
+    "Secret hooks: the result entries have no fallback"
+   ]
+  },
+  {
+   "unit": "s06.078",
+   "requirements": [
+    "Timing: the p95 budgets of the hooks"
+   ]
+  },
+  {
+   "unit": "s06.080",
+   "requirements": [
+    "Write fence: where it applies",
+    "Write fence: what it denies",
+    "Write fence: the main checkout is git-dir equal to common-dir",
+    "Write fence: the hook resolves the repository from the payload",
+    "Write fence: the session's own worktree is allowed"
+   ]
+  },
+  {
+   "unit": "s12a.006",
+   "requirements": [
+    "Secret hooks: the outbound guard runs on send-class calls",
+    "Secret hooks: the write guard protects the credential on disk",
+    "Secret hooks: the push scan is wired into the hook",
+    "Secret hooks: the result hook masks every tool result",
+    "Secret hooks: the failed-call event uses the same handler",
+    "Secret hooks: the result entries have no fallback",
+    "Secret hooks: their own switch"
+   ]
+  },
+  {
+   "unit": "s12a.010",
+   "requirements": [
+    "Secret hooks: the outbound guard runs on send-class calls",
+    "Secret hooks: the write guard protects the credential on disk",
+    "Secret hooks: the push scan is wired into the hook",
+    "Secret hooks: a push that cannot be checked is denied",
+    "Secret hooks: the block record comes before the answer",
+    "Secret hooks: the result hook masks every tool result",
+    "Secret hooks: a result above the size limit is not shown unmasked",
+    "Secret hooks: the failed-call event uses the same handler",
+    "Secret hooks: the result entries have no fallback",
+    "Secret hooks: reasons carry a label, a count and a position only",
+    "Secret hooks: their own switch",
+    "Secret hooks: Codex masking is best effort"
+   ]
+  },
+  {
+   "unit": "s12a.013",
+   "requirements": [
+    "Secret hooks: the failed-call event uses the same handler",
+    "Secret hooks: Codex masking is best effort"
+   ]
+  },
+  {
+   "unit": "s12a.014",
+   "requirements": [
+    "Secret hooks: the result hook masks every tool result",
+    "Secret hooks: a result above the size limit is not shown unmasked"
+   ]
+  }
+ ]
+}

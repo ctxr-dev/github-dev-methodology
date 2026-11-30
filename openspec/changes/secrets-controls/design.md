@@ -1,0 +1,20 @@
+## Context
+
+Wave 1 ships the masker core and a hand-written dataset v0. This change replaces v0 with about 2,000 generated rules and adds the controls that depend on the key, the records and the hooks. The design follows the research report and appendix D of the plan.
+
+## Design
+
+- **Dataset and refresh.** The shipped set is 2,025 rules and 532 KB raw (cap 600 KB): tier 1 anchored 1,557 rules (398 KB) and tier 2 contextual 468 rules (134 KB). Sources: Betterleaks (486), gitleaks (222), Kingfisher (503), Titus (544), Nosey Parker (189), Veles (122 selected), Trivy (65), secretlint (21), Microsoft (88), CredSweeper (159, anchored only) and Calmer's own. Left out: leaktk/patterns and detect-secrets (noisy). 4,259 of 4,262 converted regexes compile on Node 22.22.3; 430 of 430 Nosey Parker and 1,238 of 1,240 Titus examples still match. RE2 rules are not safe on V8 (`ebay-client-id` hangs over 3 s), so the data is gated and V8's experimental engine flag is not used. The refresh tool is four files under `tests/tools/secrets` (about 450 lines): `refresh`, `convert`, `licence`, `sweep`. Upstream moves fast (Veles 104 commits and Betterleaks 58 in 30 days, GitHub 5 or 6 types a month), hence the monthly run.
+- **Contract.** `secrets.pattern-data` is the first row of the fifth contract kind `data`, an in-process check of one manifest. `status.mjs` is the one implementation, used by the contract and by `doctor`.
+- **Decision table.** The scan result feeds the same `decide` as the authority table: anchored hit deny; contextual-only hit and unresolved carrier ask (Claude Code), confirm or deny (OMP), deny with the terminal instruction (Codex); error, timeout or missing data deny, except that the two local classes fall back to the core rules. The reason text holds the label, a count, a length and a line number only.
+- **Carriers.** `$NAME` and `${NAME}` are expanded against the hook's environment; `@file`, `--body-file`, `-F f=@file`, `-T` operands are read up to 1 MB. A send is one simple command, so no earlier step of the same call can have written a file that is read.
+- **Allowlist.** Entries hold a salted HMAC; a check costs about 1.5 microseconds, and a slow hash would add nothing once the key is secret. Block records carry the salt so that `allow` copies salt and mac and never sees the value. The key is made lazily with a temporary file and `link()`.
+- **Push scan.** Range against the target remote only; superset when the target is unknown; one fixed diff command with `-c`; one reader for ordinary and combined parts; a hook that scans within its deadline and caps one file's part at 10 MB, while `calmer secrets scan <id>` has neither. A cleared record, bound to the repository, tips, remote, remote tips and the scan epoch, is the only thing that lets a large push pass. On git 2.56.1 a combined diff ignores `--text`, which is why a binary combined part is denied in the hook and re-read with `-m` by the command.
+- **Result masking.** Node masks every result; chunks of 256 KB overlap by 16 KB (about 6% more scanning); one deadline of about 3 s anchored at process start stays under the 5 s `timeout` of the entries; above about 24 MB a payload is not parsed. The replacement is the event's own result with its strings replaced, so it has the shape the client expects.
+- **Rejected.** One rule per known tool (a new tool would stay unmasked until code changes); no record of unknown shapes (the owner could not see a new shape); a per-commit scan cache and per-blob saving (replaced by the single cleared record); a push line in `doctor`; the environment switches `CALMER_GUARD` and `CALMER_SECRETS` (replaced by the switch file).
+
+## Risks
+
+- An agent that runs as the user can read the 0600 key, so only the protected-path ask stops a forged entry; the README says so.
+- The push scan trusts the local remote-tracking refs; GitHub push protection and `calmer secrets scan` are the backstop. A push typed by the user is not scanned.
+- Codex hooks fail open and cannot ask: Codex is best effort. A background job or a second session can change a file between the scan and the command until the v2.1 rewrite.

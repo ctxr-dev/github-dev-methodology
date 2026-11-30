@@ -1,0 +1,239 @@
+{
+  "mappings": [
+    {
+      "unit": "s03.001",
+      "requirements": [
+        "Change host: the GitHub provider implements the neutral port",
+        "Change host: a mapping file turns GitHub words into neutral values",
+        "Change host: refUrl builds the four link forms",
+        "Change host: scope facts are one bounded read"
+      ]
+    },
+    {
+      "unit": "s03.004",
+      "requirements": [
+        "Change host: the host of the repository picks the provider"
+      ]
+    },
+    {
+      "unit": "s11.005",
+      "requirements": [
+        "Change host: pull-request checks read only the neutral snapshot"
+      ]
+    },
+    {
+      "unit": "s11.006",
+      "requirements": [
+        "Merge rules: calmer merge merges one pull request and prints its evidence"
+      ]
+    },
+    {
+      "unit": "s12.005",
+      "requirements": [
+        "Change host: a mapping file turns GitHub words into neutral values",
+        "Change host: the failure class comes from the conclusion"
+      ]
+    },
+    {
+      "unit": "s08.015",
+      "requirements": [
+        "Merge rules: calmer merge merges one pull request and prints its evidence",
+        "Merge rules: a merge is bound to the judged head sha",
+        "Merge rules: the merge queue is read and never written",
+        "Merge rules: the scoped dependency merge needs four facts"
+      ]
+    },
+    {
+      "unit": "s08.018",
+      "requirements": [
+        "Change host: a mapping file turns GitHub words into neutral values",
+        "Change host: the failure class comes from the conclusion"
+      ]
+    },
+    {
+      "unit": "s08.022",
+      "requirements": [
+        "Change host: refUrl builds the four link forms"
+      ]
+    },
+    {
+      "unit": "s08.026",
+      "requirements": [
+        "Change host: pull-request checks read only the neutral snapshot"
+      ]
+    },
+    {
+      "unit": "s08.027",
+      "requirements": [
+        "Size check: it runs on the working diff and on the pull request",
+        "Size check: advisory warns and says more when louder",
+        "Size check: strict exits 3 and refuses the merge",
+        "Size check: none is silent"
+      ]
+    },
+    {
+      "unit": "s08.028",
+      "requirements": [
+        "Merge rules: the title lint follows the merge style",
+        "Merge rules: the disclosure follows the answer"
+      ]
+    },
+    {
+      "unit": "s08.029",
+      "requirements": [
+        "Merge rules: an automatic path needs one successful required check",
+        "Merge rules: doctor errors on automatic authority with no required check",
+        "Merge rules: a merge is bound to the judged head sha"
+      ]
+    },
+    {
+      "unit": "s08.030",
+      "requirements": [
+        "Merge rules: the merge queue is read and never written",
+        "Merge rules: enqueued is not merged",
+        "Merge rules: doctor reports merge-queue availability"
+      ]
+    },
+    {
+      "unit": "s08.031",
+      "requirements": [
+        "Merge rules: stacks are read-only in v2.0.0"
+      ]
+    },
+    {
+      "unit": "s08.032",
+      "requirements": [
+        "Merge rules: doctor prints the governance table read-only",
+        "Merge rules: an unreadable governance source is an error"
+      ]
+    },
+    {
+      "unit": "s08.033",
+      "requirements": [
+        "Splitting guide: the precedence comes first and the wording is a default"
+      ]
+    },
+    {
+      "unit": "s08.034",
+      "requirements": [
+        "Splitting guide: the precedence comes first and the wording is a default",
+        "Splitting guide: one init question turns it off",
+        "Splitting guide: doctor lists the user's own size rules"
+      ]
+    },
+    {
+      "unit": "s06.003",
+      "requirements": [
+        "Operation classes: merge, commit and push forms have their own classes"
+      ]
+    },
+    {
+      "unit": "s06.004",
+      "requirements": [
+        "Operation classes: merge, commit and push forms have their own classes"
+      ]
+    },
+    {
+      "unit": "s06.005",
+      "requirements": [
+        "Operation classes: merge, commit and push forms have their own classes",
+        "Merge rules: a merge is bound to the judged head sha"
+      ]
+    },
+    {
+      "unit": "s06.006",
+      "requirements": [
+        "Operation classes: merge, commit and push forms have their own classes",
+        "Merge rules: a merge is bound to the judged head sha",
+        "Merge rules: the scoped dependency merge needs four facts"
+      ]
+    },
+    {
+      "unit": "s06.007",
+      "requirements": [
+        "Operation classes: every pull-request write is a pr step"
+      ]
+    },
+    {
+      "unit": "s06.016",
+      "requirements": [
+        "Operation classes: a direct thread resolve is a fixed ask"
+      ]
+    },
+    {
+      "unit": "s06.017",
+      "requirements": [
+        "Operation classes: approving a review, dismissing it and editing a comment are always-deny"
+      ]
+    },
+    {
+      "unit": "s06.018",
+      "requirements": [
+        "Operation classes: approving a review, dismissing it and editing a comment are always-deny"
+      ]
+    },
+    {
+      "unit": "s06.025",
+      "requirements": [
+        "Operation classes: the forms that remove the server barrier are always-deny"
+      ]
+    },
+    {
+      "unit": "s06.051",
+      "requirements": [
+        "Operation classes: the admin class asks under every authority value",
+        "Operation classes: the forms that remove the server barrier are always-deny",
+        "Operation classes: the generator refuses other for administration names"
+      ]
+    },
+    {
+      "unit": "s06.052",
+      "requirements": [
+        "Merge rules: an automatic path needs one successful required check",
+        "Merge rules: a merge is bound to the judged head sha"
+      ]
+    },
+    {
+      "unit": "s06.054",
+      "requirements": [
+        "Operation classes: every write operation has one class",
+        "Operation classes: the generator refuses an unclassified near-miss",
+        "Operation classes: text-carrying operations carry send",
+        "Operation classes: an operation that no row names asks",
+        "Operation classes: guardPatterns is static and host-independent"
+      ]
+    },
+    {
+      "unit": "s06.057",
+      "requirements": [
+        "Change host: scope facts are one bounded read",
+        "Merge rules: the scoped dependency merge needs four facts",
+        "Merge rules: a merge is bound to the judged head sha"
+      ]
+    },
+    {
+      "unit": "s14.018",
+      "requirements": [
+        "Change host: the GitHub provider implements the neutral port",
+        "Change host: scope facts are one bounded read",
+        "Change host: a mapping file turns GitHub words into neutral values",
+        "Change host: refUrl builds the four link forms",
+        "Change host: the review writes pass the adapter contract",
+        "Operation classes: every write operation has one class",
+        "Operation classes: the generator refuses an unclassified near-miss",
+        "Operation classes: the admin class asks under every authority value",
+        "Operation classes: the forms that remove the server barrier are always-deny",
+        "Operation classes: the generator refuses other for administration names",
+        "Operation classes: the guard data is regenerated with no diff",
+        "Merge rules: a merge is bound to the judged head sha",
+        "Merge rules: an automatic path needs one successful required check",
+        "Merge rules: the merge queue is read and never written",
+        "Size check: it runs on the working diff and on the pull request",
+        "Merge rules: stacks are read-only in v2.0.0",
+        "Merge rules: doctor prints the governance table read-only",
+        "Merge rules: the owner merges the merge and guard files",
+        "Change host: its registry topics, sinks and checks are found by file name"
+      ]
+    }
+  ]
+}

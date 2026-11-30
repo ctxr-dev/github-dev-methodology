@@ -1,0 +1,167 @@
+## Purpose
+
+Calmer config is layered and inherited live: built-in defaults, then a global, an organization and a repository layer, each storing only its own overrides. This capability fixes the layer files, activation per repository, the locks that reach repositories that are not set up, and the writes that change a layer.
+
+## ADDED Requirements
+
+### Requirement: Config lives in the user's home in four layers
+
+Config SHALL live only in the user's Calmer home and SHALL resolve through built-in defaults, then the global layer `config.json`, the organization layer `orgs/<host>/<owner>/config.json` and the repository layer `repos/<host>/<owner>/<repo>/config.json`. No config file SHALL live in a repository.
+
+**Decisions**: D001, D123
+
+#### Scenario: A repository holds no config
+
+- **GIVEN** a configured repository
+- **WHEN** its working tree is searched for Calmer config files
+- **THEN** none is found, and its layer is under the Calmer home
+
+### Requirement: A layer file has a fixed shape and a stamped scope
+
+Each layer file SHALL be `{v, scope, set:{key:value}}`, and the repository file SHALL add `active`. The scope stamp SHALL match the file's path, and a mismatch SHALL be a hard error. Each registry key lists the layers it may live on, and a key on a wrong layer SHALL be an error.
+
+**Decisions**: D128, D432
+
+#### Scenario: A stamp that does not match its path
+
+- **GIVEN** an organization file whose scope names another owner
+- **WHEN** it is read
+- **THEN** the read fails with a hard error that names the path and the stamp
+
+#### Scenario: A key on a wrong layer
+
+- **GIVEN** a registry key that may live only on the global layer
+- **WHEN** `config set --scope repo` writes it
+- **THEN** the write is refused
+
+### Requirement: Each layer stores only its own overrides
+
+A layer SHALL store only its own overrides. The effective value SHALL be resolved on every run, nothing SHALL be copied down, and no per-key `source` SHALL be stored. `config explain <key>` SHALL compute the effective value and its source.
+
+**Decisions**: D128, D123
+
+#### Scenario: A change above is seen below
+
+- **GIVEN** a repository layer with no override of a key
+- **WHEN** the global value of the key changes
+- **THEN** the next run resolves the new value for that repository
+
+#### Scenario: Explain names the source
+
+- **GIVEN** a key set in the organization layer
+- **WHEN** `config explain <key>` runs in a repository of that organization
+- **THEN** it prints the effective value and the source `org`
+
+### Requirement: Explain shows the profile-derived flags
+
+`config explain` SHALL show the v2 feature-flag set among the effective values: the rows with `profile_derived: true`. Feature flags SHALL be computed from the profile and the answers whenever config is resolved, and SHALL never be stored.
+
+**Decisions**: D037, D046
+
+#### Scenario: Flags are computed, not stored
+
+- **GIVEN** a repository layer on the `flow` profile
+- **WHEN** its file is read and `config explain` runs
+- **THEN** the file holds no flag and the explain output lists them
+
+### Requirement: A repository is activated by init at its own layer
+
+A repository SHALL be activated by `calmer init` at the repository layer, and an empty selection SHALL be enough. Global and organization layers SHALL hold settings only. Until activation Calmer SHALL be silent in the repository: no context and no side effects, and `doctor` says "not set up here".
+
+**Decisions**: D129, D001
+
+#### Scenario: A silent repository
+
+- **GIVEN** a repository with no repository layer
+- **WHEN** a session starts there
+- **THEN** Calmer injects no context and `doctor` says "not set up here"
+
+### Requirement: Locks the user wrote reach repositories that are not set up
+
+The merge, auto-merge, push-to-default-branch and pull-request locks that the user wrote in the global layer (`permissions.merge`, `permissions.auto_merge`, `permissions.push`, `permissions.pr`) SHALL be enforced by the hooks in a repository that is not set up. A key with no entry in the global file SHALL not count, and a `scoped` entry SHALL count as `ask`. Built-in defaults and the organization layer SHALL never reach such a repository.
+
+**Decisions**: D208, D233, D229
+
+#### Scenario: No global entry means silence
+
+- **GIVEN** no global file and a repository that is not set up
+- **WHEN** `gh pr merge` runs there
+- **THEN** it is allowed silently
+
+#### Scenario: A scoped entry asks
+
+- **GIVEN** a global `permissions.merge` of `scoped` and a repository that is not set up
+- **WHEN** `gh pr merge` runs there
+- **THEN** the hook asks
+
+### Requirement: Declining or deactivating a repository is an authority change
+
+`init --decline` SHALL write `active: false` and keep the same rule. In an activated repository it lowers every repository lock, so the CLI SHALL write a preview whose `touches[]` holds `{type: config, ref: active}` and no settings file, and `--apply <id>` SHALL ask with the native confirmation. `config set --scope repo active false` and any other write that moves a repository from activated to not set up SHALL follow the same path; activating SHALL need no preview.
+
+**Decisions**: D249, D129
+
+#### Scenario: Declining an activated repository
+
+- **GIVEN** an activated repository
+- **WHEN** `init --decline` runs
+- **THEN** it writes a preview with a `config` entry `active`, changes no file and exits 4
+
+### Requirement: A config write changes one key atomically
+
+`calmer config set --scope global|org|repo <key> <value>` SHALL change one key atomically. A global or organization write SHALL print a preview of the affected repositories, listing those that override the key as unaffected, and SHALL apply only with `--apply <preview-id>` after the agent asks the user.
+
+**Decisions**: D004, D085, D128
+
+#### Scenario: A global write lists the repositories
+
+- **GIVEN** a global key that one repository overrides
+- **WHEN** `config set --scope global` runs
+- **THEN** the preview lists the changed repositories and the overriding one as unaffected, and nothing is written until `--apply`
+
+### Requirement: A permissions write never applies directly
+
+A write that touches a `permissions.*` key, through `config set` or `init --answers` (a card included), SHALL never apply directly. It SHALL print a preview and exit 4, and `--apply <preview-id>` SHALL be the authority change behind the native confirmation.
+
+**Decisions**: D249, D231
+
+#### Scenario: A lock is set by preview
+
+- **GIVEN** a request to set `permissions.merge`
+- **WHEN** `config set` runs
+- **THEN** it prints a preview, exits 4 and changes nothing until `--apply` is confirmed
+
+### Requirement: A session-context key writes through the preview
+
+A registry key that reaches the SessionStart banner or the context pack (`tracker.hint` first) SHALL be marked `sessionContext`. A write to it SHALL go through the preview and the native question like a `permissions.*` key, be rendered through the text filter and cut at 200 characters, and the question SHALL show that filtered value.
+
+**Decisions**: D222
+
+#### Scenario: A long hint is filtered
+
+- **GIVEN** a `tracker.hint` of 5,000 characters with markup and an instruction
+- **WHEN** it is written
+- **THEN** the question shows at most 200 filtered characters
+
+### Requirement: config move follows a repository rename
+
+`calmer config move <old> <new>` SHALL move the repository layer, the leases and the worktree paths after a repository rename. `doctor` SHALL find the rename through the GitHub node id in `fingerprint.json`.
+
+**Decisions**: D222
+
+#### Scenario: A renamed repository keeps its settings
+
+- **GIVEN** a repository layer under the old name and a renamed repository
+- **WHEN** `config move` runs
+- **THEN** the layer, leases and worktree paths are under the new name
+
+### Requirement: The identity feed gives one identity per clone
+
+The repository identity SHALL be host, owner and repo from the common git config. A repository with no origin SHALL get `local/<hash>`, and a host without a provider SHALL get no GitHub features.
+
+**Decisions**: D002, D140
+
+#### Scenario: A linked worktree shares its clone's layer
+
+- **GIVEN** a main checkout and a linked worktree of one clone
+- **WHEN** each resolves the repository layer
+- **THEN** both resolve the same layer

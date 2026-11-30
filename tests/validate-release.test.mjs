@@ -12,7 +12,7 @@ const SKILL = "plugins/github-dev-methodology/skills/github-dev-methodology";
 
 function copyOfRepo() {
   const root = mkdtempSync(join(tmpdir(), "gdm-release-"));
-  for (const entry of [".claude-plugin", ".agents", "plugins", "package.json", "README.md", "AGENTS.md", "CHANGELOG.md", "LICENSE"]) {
+  for (const entry of [".claude-plugin", ".agents", "plugins", "docs", "package.json", "README.md", "AGENTS.md", "CHANGELOG.md", "LICENSE"]) {
     if (existsSync(join(realRoot, entry))) cpSync(join(realRoot, entry), join(root, entry), { recursive: true });
   }
   return root;

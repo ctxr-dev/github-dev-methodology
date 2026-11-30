@@ -1,0 +1,75 @@
+{
+  "handoff": [
+    {
+      "path": "plugins/calmer/skills/calmer/SKILL.md",
+      "from": "skill-surfaces",
+      "to": "contribute-fix-back",
+      "after": "skill-surfaces"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/references/contributing.md",
+      "from": "skill-surfaces",
+      "to": "contribute-fix-back",
+      "after": "skill-surfaces"
+    },
+    {
+      "path": "tests/fixtures/copy/approved.md",
+      "from": "core-seams",
+      "to": "docs-readme",
+      "after": "core-seams"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/assets/data/secrets/shards/v0.jsonl",
+      "from": "secrets-core",
+      "to": "secrets-controls",
+      "after": "secrets-core"
+    }
+  ],
+  "ownerMerge": [
+    "tests/tools/gate/**",
+    "tests/tools/dev/bootstrap.mjs",
+    ".githooks/**",
+    "tests/tools/{openspec,skills}/**",
+    "openspec/ownership/**",
+    "package.json",
+    "plugins/calmer/skills/calmer/scripts/core/authority/**",
+    "plugins/calmer/skills/calmer/assets/guard/**",
+    "plugins/calmer/skills/calmer/assets/contracts/clients.json",
+    "plugins/calmer/skills/calmer/scripts/core/launcher-contract.mjs",
+    "tests/fixtures/live/exit-table.md",
+    "tests/repo-rules/exit-table.test.mjs",
+    "plugins/calmer/skills/calmer/scripts/clients/launcher.sh",
+    "plugins/calmer/hooks/**",
+    "plugins/calmer/omp/**",
+    "tests/tools/gen/{hook-wiring,git-options}.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/secrets/**",
+    "plugins/calmer/skills/calmer/scripts/commands/secrets.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/output.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/exec.mjs",
+    "tests/repo-rules/sinks.test.mjs",
+    ".claude-plugin/marketplace.json",
+    ".agents/plugins/marketplace.json",
+    "plugins/calmer/.claude-plugin/plugin.json",
+    "plugins/calmer/.codex-plugin/plugin.json",
+    "plugins/calmer/package.json",
+    ".github/workflows/**",
+    "plugins/calmer/skills/calmer/scripts/providers/github/guard/**",
+    "plugins/calmer/skills/calmer/scripts/providers/github/merge*",
+    "plugins/calmer/skills/calmer/scripts/commands/merge.mjs",
+    "tests/tools/classify-operations.mjs",
+    "tests/helpers/sandbox-copy.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/init/codex-rules.mjs",
+    "plugins/calmer/skills/calmer/assets/codex/**",
+    "plugins/calmer/skills/calmer/scripts/core/{config,registry}/**",
+    "plugins/calmer/skills/calmer/assets/profiles/**",
+    "plugins/calmer/skills/calmer/scripts/core/posted-text.mjs",
+    "plugins/calmer/skills/calmer/assets/posted/**",
+    "plugins/calmer/skills/calmer/scripts/core/text-classes.mjs",
+    "plugins/calmer/skills/calmer/assets/data/unicode-classes.json",
+    "plugins/calmer/skills/calmer/scripts/core/preview.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/contribute/**",
+    "plugins/calmer/skills/calmer/assets/contribute/**",
+    "plugins/calmer/skills/calmer/assets/registry/copy/**"
+  ]
+}

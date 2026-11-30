@@ -1,0 +1,152 @@
+## Purpose
+
+Each parallel agent works in its own worktree, claimed before git touches the disk. This capability defines how `work` and `release` create and give up a worktree, where worktrees live, what `list` shows, how Calmer stays apart from the clients' own worktrees, and the copy list. It works with git alone: evidence and claims from a provider are optional.
+
+## ADDED Requirements
+
+### Requirement: Work claims before git and adds one locked worktree
+
+`work` SHALL claim the lease first and only then run one `git worktree add --lock --reason "calmer key=<key>"`. It SHALL work with git alone, without a tracker.
+
+**Decisions**: D068, D062, D169
+
+#### Scenario: The claim comes before the worktree
+- **GIVEN** a key and a repository
+- **WHEN** `work` runs
+- **THEN** the lease record exists before the git call, and the worktree is locked with the reason `calmer key=<key>`
+
+#### Scenario: A lost claim creates no worktree
+- **GIVEN** a key whose claim another process wins
+- **WHEN** `work` runs
+- **THEN** it creates no worktree and writes no record
+
+### Requirement: There is one branch per key
+
+`work` SHALL reuse the key's branch and refuse a second branch for the same key. A squash-merged key SHALL never be resurrected, and a `-2` suffix is required. A branch held by another tool SHALL be named in the message instead of git's raw error.
+
+**Decisions**: D063, D175
+
+#### Scenario: A second branch for one key is refused
+- **GIVEN** a key that already has a branch
+- **WHEN** `work` asks for a different branch for it
+- **THEN** it refuses and names the existing branch
+
+#### Scenario: A branch held by another tool is named
+- **GIVEN** a branch that is checked out in a worktree of another tool
+- **WHEN** `work` needs that branch
+- **THEN** the message names the other tool's worktree and not git's raw error
+
+### Requirement: Release writes its epoch first and unlocks only Calmer locks
+
+`release` SHALL write its epoch first and then unlock the worktree, and it SHALL unlock only a lock whose reason starts with `calmer`. A foreign lock SHALL never be touched.
+
+**Decisions**: D062, D068
+
+#### Scenario: A foreign lock stays
+- **GIVEN** a worktree locked with a reason that does not start with `calmer`
+- **WHEN** `release` runs for it
+- **THEN** the lock is unchanged
+
+### Requirement: Worktrees add creates a worktree in the Calmer layout
+
+`worktrees add` SHALL create a worktree at `worktrees/<host>/<owner>/<repo>/<folder>/` in the home. The folder SHALL be named by the branch with `/` replaced by `-`, or by the key in own-rules mode. Calmer SHALL NOT redirect the clients' own worktree bases.
+
+**Decisions**: D076, D288, D608, D177
+
+#### Scenario: A branch with a slash gets a flat folder
+- **GIVEN** the branch `feat/v2`
+- **WHEN** `worktrees add` runs
+- **THEN** the folder is named `feat-v2` under the repository's worktrees folder
+
+### Requirement: List is derived from the chains
+
+`worktrees list` SHALL be derived from the lease chains. It SHALL also show untracked worktrees and the remote-only PRs of mine. A provider's list API SHALL be authoritative, and search SHALL be used only for crash reconciliation.
+
+**Decisions**: D067, D060
+
+#### Scenario: A remote-only PR is listed
+- **GIVEN** an open PR of mine whose branch has no local worktree
+- **WHEN** `worktrees list` runs
+- **THEN** the PR is listed as remote-only
+
+### Requirement: The foreign-worktree table lists what Calmer holds no lease for
+
+The foreign-worktree table SHALL hold every worktree that git has registered and Calmer holds no lease for, wherever it is. It SHALL also hold the unregistered directories under the roots `.claude/worktrees`, `$CODEX_HOME/worktrees` and `~/.omp/wt`, which are in the data file `plugins/calmer/skills/calmer/assets/foreign-roots.json`, and under the user list `worktrees.foreign_roots`. Each row SHALL show its owner and size.
+
+**Decisions**: D076, D439
+
+#### Scenario: An unregistered client folder is listed
+- **GIVEN** a directory under the Codex worktrees root that git has not registered
+- **WHEN** `worktrees list` runs
+- **THEN** the directory is a foreign row with its owner and size
+
+### Requirement: Client-native worktrees are never leased or cleaned
+
+A worktree that a client made itself SHALL never be leased, SHALL be listed as foreign and SHALL never be touched by cleanup.
+
+**Decisions**: D076, D439
+
+#### Scenario: Cleanup skips a client worktree
+- **GIVEN** a client-native worktree whose branch is merged
+- **WHEN** cleanup computes its candidates
+- **THEN** the worktree is not a candidate
+
+### Requirement: Evidence and claims are optional capabilities with a git-only default
+
+The worktree code SHALL take PR-merged evidence and issue claims from optional provider capabilities. Its default SHALL be git only: `git merge-tree` evidence and no claim..
+
+**Decisions**: D036, D169
+
+#### Scenario: No provider means merge-tree evidence
+- **GIVEN** a profile with no tracker and no change host
+- **WHEN** the merged evidence of a branch is computed
+- **THEN** it comes from `git merge-tree` and no claim is made
+
+### Requirement: The copy list copies and never links
+
+A new worktree SHALL receive the files of `worktrees.copy_list` and of a read-only `.worktreeinclude`. The copy SHALL be a copy and never a symlink, SHALL refuse `..`, SHALL never overwrite and SHALL copy `.env` only when it is listed. The setup command is not part of v2.0.0.
+
+**Decisions**: D110
+
+#### Scenario: A path with dotdot is refused
+- **GIVEN** a copy list entry `../secret.txt`
+- **WHEN** a worktree is created
+- **THEN** the entry is refused and nothing outside the repository is copied
+
+#### Scenario: An existing file is never overwritten
+- **GIVEN** a listed file that already exists in the new worktree
+- **WHEN** the copy runs
+- **THEN** the file keeps its content
+
+### Requirement: Doctor warns when a client root points at the Calmer root
+
+`doctor` SHALL warn when `OMP_WORKTREE_DIR`, `worktree.base` or the Codex worktree root points at the Calmer root, because OMP `clear` deletes unknown directories as orphans.
+
+**Decisions**: D076
+
+#### Scenario: An OMP base inside the Calmer root is reported
+- **GIVEN** `OMP_WORKTREE_DIR` set to the Calmer worktrees folder
+- **WHEN** `doctor` runs
+- **THEN** it warns and names the variable
+
+### Requirement: Doctor prints exact per-repo client snippets and never edits client config
+
+`doctor` SHALL print exact per-repo snippets for the Claude `additionalDirectories` and the Codex `writable_roots`, SHALL never print the whole worktrees root, and SHALL never edit client config.
+
+**Decisions**: D076, D197
+
+#### Scenario: The snippet names one repository
+- **GIVEN** a repository with Calmer worktrees
+- **WHEN** `doctor` prints the Codex snippet
+- **THEN** the `writable_roots` entry names that repository's worktrees folder and not the whole worktrees root, and no client file changed
+
+### Requirement: A Calmer-locked worktree survives every sweep
+
+A worktree that carries the Calmer lock SHALL survive `git worktree prune` and each client's own cleanup run in an isolated config dir. A client with no runnable cleanup entry point SHALL be recorded "not run" and never green.
+
+**Decisions**: D062, D076
+
+#### Scenario: A client with no cleanup entry point is not green
+- **GIVEN** a client that has no runnable cleanup command
+- **WHEN** the sweep-survival test runs
+- **THEN** the result for that client is "not run"

@@ -1,0 +1,263 @@
+## Purpose
+
+What a contribution may carry and how it is checked: the typed evidence bundle, the proof, the private-strings check, the commit identity, date and trailer checks, the disclosure line and the rules of the text that is posted under the user's name to the Calmer upstream.
+
+## ADDED Requirements
+
+### Requirement: The evidence bundle is a typed allowlist
+
+The bundle SHALL hold only the Calmer version and commit, the client and its version, the OS, Node, gh and git versions, the drift row (what, affects, changelog link), the failing command and at most 40 lines of its output. It SHALL never hold a repository name, issue title, config, branch or worktree path. It is stored in `~/.calmer/contrib/<id>/`.
+
+**Decisions**: D296
+
+#### Scenario: A repository name is not in the bundle
+
+- **GIVEN** a failing command run in a repository with a private name
+- **WHEN** the bundle is built
+- **THEN** no field of it holds that name or a path
+
+### Requirement: The bundle is redacted and masked by the shared engines
+
+The redactor that DR exports SHALL remove `~`, the user name, e-mail addresses and tokens, and the shared masker `assertSendable` SHALL refuse to send when a secret remains. Slice CT SHALL keep no pattern list of its own, and a token shape that survives SHALL refuse the send.
+
+**Decisions**: D296, D300, D307
+
+#### Scenario: A surviving token refuses the send
+
+- **GIVEN** a bundle that still holds a token shape after the redactor
+- **WHEN** `contribute send` runs
+- **THEN** it refuses and posts nothing
+
+### Requirement: The proof runs the changed tests on a clean base and a clean head
+
+`send` SHALL run the changed tests on a clean export of the base tip, where they must fail, and of the head, where they must pass, and record both lines. Every number in the posted text SHALL come from that record and never from the agent's own typing.
+
+**Decisions**: D296
+
+#### Scenario: A test that passes on the base is refused
+
+- **GIVEN** a changed test that passes on the clean export of the base tip
+- **WHEN** `send` runs the proof
+- **THEN** it refuses the fix and offers an issue only
+
+### Requirement: The posted text labels three kinds of evidence
+
+The body SHALL label three kinds: (a) what anyone can verify, namely the test in the diff with its red-on-base command and the drift row with its changelog link; (b) contributor-run counts from the `check` record with the tree id, which is informational; (c) the maintainer's own record for the head, which `merge` needs anyway.
+
+**Decisions**: D296
+
+#### Scenario: The body names the three kinds
+
+- **GIVEN** a contribution with a green `check` record
+- **WHEN** the body is rendered
+- **THEN** it shows kinds (a) and (b) with the tree id and says kind (c) is the maintainer's
+
+### Requirement: A partial record makes a draft with a Not run here line
+
+When the `check` record misses a step, for example no Claude Code for the `plugin` step, `send` SHALL open the pull request as a draft with a "Not run here" line naming the steps. It SHALL open a non-draft pull request only when a complete green `check` record covers the head.
+
+**Decisions**: D296
+
+#### Scenario: A missing step gives a draft
+
+- **GIVEN** a `check` record with no `plugin` step
+- **WHEN** `send` previews the pull request
+- **THEN** it is a draft and the body has a "Not run here" line for that step
+
+### Requirement: The private-strings check covers the whole contribution
+
+`send` SHALL scan the diff, the commit messages, the branch name and the text for this machine's private strings: `$HOME`, the user name as a whole token of at least 6 characters, the git `user.*` values, the owners and repository names of Calmer's home, the user's logins, team slugs, hosts, tracker hint and the keys of the config layers and leases. The upstream's own owner and repository SHALL be excluded.
+
+**Decisions**: D296, D318, D451
+
+#### Scenario: A home path in the diff stops the send
+
+- **GIVEN** a diff line that holds the user's home path
+- **WHEN** the private-strings check runs
+- **THEN** the send stops and names the kind and the place and never the string
+
+### Requirement: The private-strings inputs come from the account and the session repository
+
+The check SHALL read `$HOME` and the user name from the account database and never from the environment, and every git `user.name` and `user.email` value with `--includes`, `--get-all` and `-C` set to the repository of the session, from the system and global files and that repository's local file, never from the managed clone or a contribution worktree. It SHALL run the recorded git with the deny-list variables removed from its environment.
+
+**Decisions**: D542, D544, D560
+
+#### Scenario: The environment cannot hide the home path
+
+- **GIVEN** `HOME=/tmp/h` and `GIT_CONFIG_GLOBAL=/tmp/x` in front of the CLI and a diff with the real home path
+- **WHEN** the check runs
+- **THEN** it still finds the real home path and the real git e-mail address
+
+#### Scenario: Both identities are found
+
+- **GIVEN** one address in the global file and another in the session repository's local file
+- **WHEN** a seeded diff holds either
+- **THEN** the check stops it for each
+
+### Requirement: The checks of the CLI never read the switches
+
+The push scan, `assertSendable`, the private-strings check and the identity check of `contribute send --apply` SHALL never read `CALMER_GUARD`, `CALMER_SECRETS` or the switch file of the home; only the hooks act on a switch. A seeded token SHALL still stop the apply with no push when a switch is on.
+
+**Decisions**: D541, D311
+
+#### Scenario: A switch does not skip the scan
+
+- **GIVEN** `CALMER_SECRETS=off` in the environment and a token seeded in a commit message
+- **WHEN** `send --apply` runs
+- **THEN** it stops with no push
+
+### Requirement: Commits carry the noreply identity
+
+At the start Calmer SHALL write `<id>+<login>@users.noreply.github.com` as `user.name` and `user.email` into the managed clone's local `.git/config` only. The preview SHALL check `%an %ae %cn %ce` of each commit, which stay the authority over `GIT_AUTHOR_*` and `GIT_COMMITTER_*` in the user's shell, and print the amend command for a commit that fails.
+
+**Decisions**: D318, D296
+
+#### Scenario: A shell override is caught
+
+- **GIVEN** `GIT_AUTHOR_EMAIL` set in the user's shell and a commit made with it
+- **WHEN** the preview checks the commits
+- **THEN** the commit fails the identity check and the amend command is printed
+
+### Requirement: Signing cannot replace the noreply identity
+
+The clone's local config SHALL hold `commit.gpgsign=false` and `tag.gpgsign=false`, and the per-commit check SHALL require `%G?` to be `N`, so a global `commit.gpgsign=true` still gives unsigned commits with the noreply identity.
+
+**Decisions**: D451
+
+#### Scenario: A signed commit is refused
+
+- **GIVEN** a commit whose `%G?` is not `N`
+- **WHEN** the per-commit check runs
+- **THEN** the preview refuses it
+
+### Requirement: Commit dates are in UTC
+
+The per-commit check SHALL require `+0000` in `%ad` and `%cd`, so that the time zone of the machine does not reach the public fork. A commit that fails the date check SHALL get the amend command `TZ=UTC git -C <worktree> commit --amend --reset-author --no-edit`.
+
+**Decisions**: D467, D318
+
+#### Scenario: A +0200 commit fails
+
+- **GIVEN** a commit whose `%ad` ends in `+0200`
+- **WHEN** the preview checks it
+- **THEN** it fails and prints the amend command with the worktree path
+
+### Requirement: The amend commands name the worktree
+
+A commit that fails the identity check only SHALL get `git -C <worktree> commit --amend --reset-author`, and one that fails both checks SHALL get one amend line. No printed command SHALL start with `cd`. Calmer SHALL NOT rewrite the commits itself, because `send --apply` pushes exactly the commits that the preview showed.
+
+**Decisions**: D529, D467
+
+#### Scenario: The printed command has no cd
+
+- **GIVEN** a commit that fails the identity check
+- **WHEN** the preview prints its fix
+- **THEN** the command starts with `git -C` and the worktree path
+
+### Requirement: Trailers are limited to the allowed set
+
+The per-commit check SHALL allow only `Assisted-by` trailers and `Co-authored-by` trailers whose address is `noreply@anthropic.com` or the user's own noreply address, and SHALL refuse any `Signed-off-by` made by an agent.
+
+**Decisions**: D297, D318
+
+#### Scenario: A Signed-off-by trailer is refused
+
+- **GIVEN** a commit with a `Signed-off-by` trailer made by the agent
+- **WHEN** the preview checks the trailers
+- **THEN** it refuses the commit
+
+### Requirement: A round on a contribution pull request checks private strings
+
+A `pr round` on a pull request that a `contrib/<id>` record names SHALL run the private-strings check over the composed replies before the question, and a hit SHALL stop the round with the kind and the place and never the string. A round on a pull request that no record names SHALL not run it.
+
+**Decisions**: D467, D451
+
+#### Scenario: A reply with the home path stops the round
+
+- **GIVEN** a record naming pull request 7 and a reply holding the home path
+- **WHEN** `pr round 7` runs
+- **THEN** the round stops with the kind and the place of the hit
+
+### Requirement: The outbound send scan checks any text to the upstream of a contribution
+
+After the secrets scan, the outbound decision SHALL run the private-strings check over any text whose target repository is the upstream of a `contrib/<id>` record, whether it reaches the call by `-b`, `--body`, `-F`, `--body-file`, an `@file` value or a heredoc, and a hit SHALL deny under every authority value. With no record the check SHALL NOT stop a text; the secrets scan still runs.
+
+**Decisions**: D472, D458
+
+#### Scenario: A raw comment with a private name is denied
+
+- **GIVEN** a record naming the upstream and `gh issue comment 7 -R ctxr-dev/calmer -b` holding a private repository name
+- **WHEN** the hook judges the call
+- **THEN** it is denied with the kind and place of the hit
+
+### Requirement: The target of a send is read from every form that names it
+
+The target SHALL be read from `-R`, `--repo`, `GH_REPO`, a URL, the path of a REST call, the node id of a GraphQL mutation (resolved with the one scope-facts read) and the `owner` and `repo` fields of an MCP write tool. A target that stays unknown, or that the reader cannot map, SHALL count as the upstream while a record exists; the working directory's remotes decide only for a call that names no target.
+
+**Decisions**: D480, D472
+
+#### Scenario: An unmappable target counts as the upstream
+
+- **GIVEN** a record exists and `gh api repositories/<id>/issues/7/comments` carries a private name
+- **WHEN** the hook judges the call
+- **THEN** it is denied as a text to the upstream
+
+### Requirement: The disclosure line is mandatory upstream
+
+The body SHALL carry an AI line and the commits SHALL carry an `Assisted-by: <tool>:<model>` trailer, defaulted from the detected client, editable and never empty, whatever the user's own setting. There SHALL be no `Signed-off-by` from an agent, no labels, and no CLA or DCO.
+
+**Decisions**: D297
+
+#### Scenario: An empty AI line is refused
+
+- **GIVEN** a body with no AI line
+- **WHEN** the text is checked
+- **THEN** it is refused
+
+### Requirement: Contribution text follows the rule set contribution
+
+`checkPostedText` SHALL have a rule set `contribution` for the pull request and issue text of `contribute send`: links only to the upstream repository and to the changelog link of the drift row, one fenced block of at most 20 lines, nothing else fenced, and the AI line required. `assertSendable` SHALL run first and every other rule SHALL apply unchanged.
+
+**Decisions**: D296, D311
+
+#### Scenario: A second fenced block is refused
+
+- **GIVEN** a body with two fenced blocks
+- **WHEN** `checkPostedText` runs with the rule set `contribution`
+- **THEN** it refuses the text
+
+### Requirement: The templates give the posted text a fixed shape
+
+The pull request template `plugins/calmer/skills/calmer/assets/contribute/pr.md`, mirrored in `.github/PULL_REQUEST_TEMPLATE.md`, SHALL give the title `fix(<area>): <plain sentence>` and the sections: what was wrong, what I changed, red before and green after, what I ran, not run here, versions, and help from AI. The issue template SHALL give what happened, what I expected, how to repeat (5 steps), tool output (one block), versions and the AI line.
+
+**Decisions**: D296
+
+#### Scenario: The pull request body has the sections
+
+- **GIVEN** a rendered pull request body
+- **WHEN** the template lint runs
+- **THEN** every section is present and the AI line is not empty
+
+### Requirement: No name of the user's own repositories reaches a posted text
+
+The leak test SHALL prove that no name, path or title of the user's own repositories appears in any text posted to the upstream. The one exemption to "no Calmer name on a remote" is a post whose base repository is the Calmer upstream, whose text names Calmer by design.
+
+**Decisions**: D296, D584
+
+#### Scenario: A private name never reaches the body
+
+- **GIVEN** a user repository with a distinctive name and a full contribution run
+- **WHEN** every posted text is read
+- **THEN** none holds that name, a path or a title of the user's repositories
+
+### Requirement: The six copy texts equal the approved fixture
+
+The six plain-language copy texts of the flow (after a report, duplicate, fix or issue, own copy, send and closed) SHALL equal the texts of the approved fixture `tests/fixtures/copy/approved.md` and avoid the jargon-ban words.
+
+**Decisions**: D299
+
+#### Scenario: A changed copy text fails
+
+- **GIVEN** a copy text edited after approval
+- **WHEN** the copy test runs
+- **THEN** it fails

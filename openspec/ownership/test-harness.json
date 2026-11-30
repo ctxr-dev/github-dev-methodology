@@ -1,0 +1,19 @@
+{
+  "capabilities": [
+    "testing/harness"
+  ],
+  "prefixes": [
+    "tests/helpers/fake-gh/index.mjs",
+    "tests/helpers/sandbox-env.mjs",
+    "tests/helpers/sandbox-copy.mjs",
+    "tests/helpers/footprint.mjs",
+    "tests/helpers/live-guard.mjs",
+    "plugins/calmer/skills/calmer/assets/sinks/test-harness.json"
+  ],
+  "wave": 2,
+  "needs": [
+    "rename-skeleton",
+    "core-seams",
+    "secrets-core"
+  ]
+}

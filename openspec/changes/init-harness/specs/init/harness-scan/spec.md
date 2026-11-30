@@ -1,0 +1,89 @@
+## Purpose
+
+The harness scan lets Calmer respect the rules a user already has: at init and in doctor it reads the user's own agent files read-only, finds topics that overlap with Calmer's, and asks who decides, so that Calmer never overrides a rule silently.
+
+## ADDED Requirements
+
+### Requirement: The harness scan reads an allowlist of paths, read-only
+
+The harness scan SHALL read, read-only and only from a path allowlist, `~/.agents/{rules,skills,agents,commands}`, `~/.claude/{CLAUDE.md,rules,skills,commands}`, `~/.omp/agent/{rules,skills,managed-skills,commands}`, `~/.codex/AGENTS.md`, the `SKILL.md` of installed plugins, and the repository's AGENTS.md, CLAUDE.md, CONTRIBUTING.md, pull request template, `.agents`, `.claude`, `.omp` and commit-lint files; it SHALL never recurse through a client home and never read credentials.
+
+**Decisions**: D171
+
+#### Scenario: A credential file beside a rule file
+
+- **GIVEN** a client home that holds a rules file and a credentials file
+- **WHEN** the scan runs
+- **THEN** the rules file is read and the credentials file is not opened
+
+#### Scenario: A client home is not walked
+
+- **GIVEN** a folder in a client home that is not on the allowlist
+- **WHEN** the scan runs
+- **THEN** it is not read
+
+### Requirement: Overlap topics come from one data file and five of them yield
+
+The scan SHALL look for the topics branch names, pull request titles and descriptions, commit format, pull request splitting, review, worktrees and merging, using the twelve line patterns of `plugins/calmer/skills/calmer/assets/data/overlap-topics.json`; five topics SHALL yield a registry value when the user's rule decides, and the data file SHALL name the category and the yield of each topic.
+
+**Decisions**: D171, D210
+
+#### Scenario: The five yielding topics
+
+- **GIVEN** the overlap data
+- **WHEN** the yields are read
+- **THEN** branch names, titles and descriptions give `naming.branch.mode`, `naming.title.mode` and `naming.body.mode` (`own`), pull request splitting gives `splitting.guide` (off), and review gives Q4.1 "automatic checks only"
+
+#### Scenario: A branch-naming rule is found
+
+- **GIVEN** a user rule file that sets a branch name format
+- **WHEN** the user answers "your rule" in the Pull requests category
+- **THEN** `naming.branch.mode` is `own` at that layer
+
+#### Scenario: Review yields only the requests
+
+- **GIVEN** the user's rule decides review
+- **WHEN** the answer is written
+- **THEN** Calmer's review requests are off while the AI review handling and the waiting warning keep their own questions
+
+### Requirement: Commit format, worktrees and merging are shown and never asked
+
+Overlaps for commit format, worktrees and merging have no yield value: init SHALL NOT ask about them, Calmer's worktrees, leases and locks SHALL stay as they are, and `doctor` SHALL print the quoted rule read-only.
+
+**Decisions**: D210
+
+#### Scenario: A worktree rule is found
+
+- **GIVEN** a user rule that names worktrees
+- **WHEN** init and `doctor` run
+- **THEN** init asks nothing about it and `doctor` prints the quoted line
+
+### Requirement: The overlap question is asked only inside a selected category
+
+The question "Your rule already covers this: <path:line, one quoted line>. Who decides: your rule (Calmer stays quiet) / Calmer?" SHALL be asked only inside a category the user selected and only for that category's topics; "your rule" SHALL write the row's yield value in the layer and "Calmer" SHALL write the row's own value, with no `decider` key family and no silent override; the default is the user's rule.
+
+**Decisions**: D171, D202
+
+#### Scenario: Calmer decides
+
+- **GIVEN** an overlap in a selected category
+- **WHEN** the user answers "Calmer"
+- **THEN** the row's own value is written at this layer
+
+#### Scenario: An overlap in a category that was not selected
+
+- **GIVEN** an overlap in a category the user did not select
+- **WHEN** init runs
+- **THEN** it asks nothing and `doctor` prints one line for it
+
+### Requirement: The scan names its exclusions and never claims to have found everything
+
+The scan SHALL name every exclusion; when it finds nothing, `doctor` SHALL print "found none in N files; this does not prove you have no rules" and `doctor --all` SHALL print the full table.
+
+**Decisions**: D171, D202
+
+#### Scenario: Nothing found
+
+- **GIVEN** a scan that finds no overlap in 12 files
+- **WHEN** `doctor` runs
+- **THEN** it prints "found none in 12 files; this does not prove you have no rules"

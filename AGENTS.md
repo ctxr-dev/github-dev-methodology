@@ -22,7 +22,11 @@ plugins/github-dev-methodology/
     scripts/lib/                        shared modules
     assets/                             schema, templates, labels, session context
 tests/                                  node:test files and fixtures
-.github/workflows/                      ci.yml and release.yml
+tests/tools/openspec/                   OpenSpec guards, archive script, regen and the dispatcher cli.mjs
+tests/tools/gate/                       the local gate: check, record, merge, pre-push, check:outside
+openspec/                              specs, changes, ownership, receipts and the pinned generated files
+docs/decisions.md, docs/decisions/      the decision ledger
+.github/workflows/                      release.yml only; nothing runs on push or pull request
 ```
 
 The dispatcher maps a group and a command (for example `pr watch`) to `commands/pr-watch.mjs` by file name, and the single-word commands `init` and `doctor` to `commands/init.mjs` and `commands/doctor.mjs`. To add a command, add one file that exports `async function run(args, ctx)` and returns an exit code. There is no registry to edit.
@@ -34,7 +38,7 @@ The dispatcher maps a group and a command (for example `pr watch`) to `commands/
 - No code comments. Use clear names and small functions.
 - No source file over 300 lines. Split into `lib` modules.
 - TDD: write the failing test first. Tests use `node:test` and `node:assert/strict`. No test touches the network or real GitHub; inject the fake runner of `createGh(runner)`. Tests that touch the home layout set `GDM_HOME` to a temp directory.
-- Conventional commits. Work on a branch, open a PR, never commit to `main`. The implementer does not merge methodology PRs; the owner merges.
+- Conventional commits. Work on a branch, open a PR, never commit to `main`. Merging follows the rules of "OpenSpec and the local gate" below.
 
 ## Version invariant
 
@@ -43,6 +47,17 @@ These must carry the same version: root `package.json`, `plugins/github-dev-meth
 ## Adding or changing a feature flag
 
 Change all of these together: the `FLAGS` list in `lib/features.mjs`, `assets/config.schema.json`, `assets/config.template.json`, the flag table in `references/configuration.md`, and the `feature` value in the reference file's frontmatter. `gdm validate release` fails when they disagree.
+
+## OpenSpec and the local gate
+
+- Every change to this repository goes through an OpenSpec change in `openspec/changes/<id>/`. The plan is frozen; the specs are the source of truth. See [docs/dev/openspec.md](docs/dev/openspec.md).
+- A change archives only through `npm run openspec -- archive <id>`. Never run `openspec archive` by hand, never move a change folder, and never use `/opsx:sync`. Only the archive script writes `openspec/receipts/`.
+- Generated OpenSpec files are regenerated only by `npm run openspec:regen`, never by `openspec update`.
+- Decisions live only in `docs/decisions/*.md` (index: [docs/decisions.md](docs/decisions.md)). A requirement cites them on a `**Decisions**:` line. A new decision takes the next free D number.
+- A branch is named `<type>/<change-id>` and edits only the path prefixes of `openspec/ownership/<change-id>.json`.
+- No reviewer is requested on GitHub and no CI run is triggered for this repository's pull requests. Validation is local: `npm run check` writes the evidence record and the pre-push hook refuses a tree that no record covers.
+- The agent merges a pull request only with `npm run merge -- <pr>`, never with a raw `gh pr merge`. A pull request that touches the owner-merge list (`openspec/ownership/_lists.json`) is merged by the owner.
+- Development uses the packed copy (`npm run dev:bootstrap`, run by the owner in a terminal), never the tree under change.
 
 ## Before every PR
 

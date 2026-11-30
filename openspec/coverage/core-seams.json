@@ -1,0 +1,151 @@
+{
+ "mappings": [
+  {
+   "unit": "s03.001",
+   "requirements": [
+    "The provider port is neutral and every capability is optional",
+    "Test doubles stand in for every port",
+    "ChangeSnapshot is the one neutral change fact model",
+    "Snapshot values come from neutral enums",
+    "refUrl returns a web address for every reference",
+    "guardPatterns is static and host-independent",
+    "Upstream is a separate optional port"
+   ]
+  },
+  {
+   "unit": "s03.002",
+   "requirements": [
+    "The client port carries every client fact",
+    "The adapter freezes the measured client facts"
+   ]
+  },
+  {
+   "unit": "s03.003",
+   "requirements": [
+    "The composition root builds the context once",
+    "Registry keys gate on capability names",
+    "The hook path builds no provider",
+    "The adapter contract suite runs per provider",
+    "Upstream is a separate optional port"
+   ]
+  },
+  {
+   "unit": "s03.004",
+   "requirements": [
+    "Only github.com gets the GitHub provider by default"
+   ]
+  },
+  {
+   "unit": "s03.008",
+   "requirements": [
+    "Calmer ships no tracker adapter",
+    "The skill gives the agent the tracker rules",
+    "A GitHub tracker on branches-only is a hint"
+   ]
+  },
+  {
+   "unit": "s03.009",
+   "requirements": [
+    "Work keys are generic",
+    "A work key has one canonical form",
+    "A key parsed from a branch name is a hint"
+   ]
+  },
+  {
+   "unit": "s12.001",
+   "requirements": [
+    "Every JSON file carries the on-disk version",
+    "Writes are atomic and malformed files are kept",
+    "The sentinel is the one file that is not JSON",
+    "A version bump ships a one-way migration"
+   ]
+  },
+  {
+   "unit": "s12.002",
+   "requirements": [
+    "Commands end with one of eight exit codes"
+   ]
+  },
+  {
+   "unit": "s12.003",
+   "requirements": [
+    "Every preview has one frozen shape",
+    "bound.home makes an id differ in every home",
+    "One apply path serves every kind",
+    "A preview binds the session where the client gives one",
+    "touches entries are typed",
+    "An authority change is a permissions or active config ref",
+    "The hook builds the ask sentence from the stored preview",
+    "The pr-round preview kind is frozen",
+    "The contribute-send preview kind is additive"
+   ]
+  },
+  {
+   "unit": "s12.004",
+   "requirements": [
+    "JSON output is one envelope",
+    "Output schemas are frozen with golden fixtures",
+    "The events golden starts as a hand-written seed",
+    "The skill prints fixed tables verbatim"
+   ]
+  },
+  {
+   "unit": "s12.005",
+   "requirements": [
+    "Review contracts are frozen in wave 1",
+    "Upstream is a separate optional port",
+    "The pr-round preview kind is frozen",
+    "The contribute-send preview kind is additive"
+   ]
+  },
+  {
+   "unit": "s12.006",
+   "requirements": [
+    "Two version counters stay apart"
+   ]
+  },
+  {
+   "unit": "s12.007",
+   "requirements": [
+    "The store contract and a filesystem probe are frozen"
+   ]
+  },
+  {
+   "unit": "s12.008",
+   "requirements": [
+    "One folder loader reads every data folder"
+   ]
+  },
+  {
+   "unit": "s12.009",
+   "requirements": [
+    "COMPATIBILITY.md is generated",
+    "The launcher exit table is one contract file"
+   ]
+  },
+  {
+   "unit": "s12a.003",
+   "requirements": [
+    "Only three seams write or send",
+    "The three seams mask through the masker",
+    "A file kind gets its mode from a sink file",
+    "A document is masked at write and again at display",
+    "A machine file refuses an anchored token in a typed field",
+    "A machine file masks a free-text field and never refuses",
+    "Integrity fields are never changed",
+    "The push and block records are machine file kinds",
+    "Rollback snapshots keep exact copies and never print them",
+    "fs-atomic refuses a symlink",
+    "Crash handlers print through the masker",
+    "An exact-value layer is built in memory"
+   ]
+  },
+  {
+   "unit": "s12a.009",
+   "requirements": [
+    "The sink test names the rules for every slice",
+    "Only three seams write or send"
+   ]
+  }
+ ]
+}

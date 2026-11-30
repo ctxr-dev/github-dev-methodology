@@ -1,0 +1,257 @@
+## Purpose
+
+The e2e layer runs the offline scenarios of the whole product against a fake gh and a sandbox, and the live and client proofs by hand, so that the pieces are proven to work together.
+
+## ADDED Requirements
+
+### Requirement: Offline e2e runs the scenarios in check
+
+`e2e/run.mjs` SHALL run the offline scenarios below with the fake `gh` and the sandbox environment, and `npm run e2e` MUST be a step of `npm run check`.
+
+**Decisions**: D089, D277
+
+#### Scenario: A failing scenario fails the step
+
+- **GIVEN** an offline scenario that fails
+- **WHEN** `npm run e2e` runs
+- **THEN** it exits non-zero and the `e2e` step of `check` fails
+
+### Requirement: Offline e2e proves init at three layers
+
+The init scenario SHALL cover init at three layers, live inheritance, the affected-repos preview, "use the place above again" and an empty selection that activates the repo.
+
+**Decisions**: D001, D004, D128, D129
+
+#### Scenario: An empty selection activates
+
+- **GIVEN** global and org layers with settings and a repo with none
+- **WHEN** init runs in the repo with an empty selection
+- **THEN** the repo is active and the effective value follows a later change of the org layer
+
+### Requirement: Offline e2e proves branches-only with zero GitHub calls
+
+The `branches-only` scenario SHALL run end to end with 0 GitHub calls, proven by the fake `gh` log, and with the default config so that the footprint checks apply.
+
+**Decisions**: D169, D221
+
+#### Scenario: No call reaches GitHub
+
+- **GIVEN** a repo on `branches-only` with the default config
+- **WHEN** the scenario runs from init to cleanup
+- **THEN** the fake `gh` log holds 0 invocations
+
+### Requirement: Offline e2e proves plan sync, validate and a refused claim
+
+The work-item scenario SHALL cover plan sync, validate and a claim, and a claim with open blockers MUST be refused.
+
+**Decisions**: D013
+
+#### Scenario: A blocked claim is refused
+
+- **GIVEN** an issue with an open blocker
+- **WHEN** a claim is requested
+- **THEN** the claim is refused
+
+### Requirement: Offline e2e proves the add race, handoff and crash repair
+
+The lease scenario SHALL cover the add race, the handoff, and the crash repair of a killed prune and a killed create.
+
+**Decisions**: D068, D150
+
+#### Scenario: A killed create is repaired
+
+- **GIVEN** a create that was killed after the first write
+- **WHEN** repair runs
+- **THEN** the state is complete and no second worktree exists
+
+### Requirement: Offline e2e proves the lock matrix through the real launcher
+
+The lock scenario SHALL run the lock matrix, generated and printed by the tests, through the real launcher for each client, with the real pattern data and recorded per-client payloads.
+
+**Decisions**: D137, D150
+
+#### Scenario: Every client row is run
+
+- **GIVEN** the generated lock matrix
+- **WHEN** the scenario runs each row through the launcher of each client
+- **THEN** each row's decision equals the expected hand-written decision
+
+### Requirement: Offline e2e proves cleanup preview and apply
+
+The cleanup scenario SHALL cover preview and apply with ignored files, pins, the foreign table and sweep survival.
+
+**Decisions**: D068, D271
+
+#### Scenario: Ignored files block a prune
+
+- **GIVEN** a worktree that holds an ignored file
+- **WHEN** cleanup previews and applies
+- **THEN** the worktree is kept and the preview says why
+
+### Requirement: Offline e2e proves a secondary-limit storm
+
+The rate-limit scenario SHALL run a secondary-limit storm with 4 processes and record 0 violations.
+
+**Decisions**: D079
+
+#### Scenario: Four processes stay within the gate
+
+- **GIVEN** a world that injects a secondary limit
+- **WHEN** 4 processes write at once
+- **THEN** no process breaks the pacing gate
+
+### Requirement: Offline e2e proves format skew
+
+The format scenario SHALL cover format skew: state and config whose `v` differs from the running version.
+
+**Decisions**: D432
+
+#### Scenario: A skewed state is handled
+
+- **GIVEN** a state file with another `v`
+- **WHEN** the product reads it
+- **THEN** it takes the path the format rules give and loses no data
+
+### Requirement: Offline e2e proves config move after a repo rename
+
+The identity scenario SHALL cover a config move after a repo rename.
+
+**Decisions**: D001
+
+#### Scenario: The config follows the rename
+
+- **GIVEN** a repo whose origin url was renamed
+- **WHEN** the config move runs
+- **THEN** the repo resolves to its layers under the new identity
+
+### Requirement: Offline e2e proves naming previews and an own-mode branch change
+
+The naming scenario SHALL cover naming previews and a branch change in own mode.
+
+**Decisions**: D172, D175, D211
+
+#### Scenario: A branch change in own mode
+
+- **GIVEN** a repo in own naming mode
+- **WHEN** the branch name is changed
+- **THEN** the preview and the applied name follow the own template
+
+### Requirement: Offline e2e proves drift handling
+
+The drift scenario SHALL simulate a tool change and cover the notice, the report, and the cap that lowers and lifts.
+
+**Decisions**: D179, D191
+
+#### Scenario: A simulated change is reported
+
+- **GIVEN** a simulated change of an external tool
+- **WHEN** drift probes run
+- **THEN** the notice and the report appear and the cap lowers, then lifts when the contract matches again
+
+### Requirement: Offline e2e proves reviewer scheme A
+
+The reviewer scenario SHALL cover reviewer scheme A.
+
+**Decisions**: D133
+
+#### Scenario: Observe then fill
+
+- **GIVEN** a repo with a reviewer scheme A configuration
+- **WHEN** a pull request is opened
+- **THEN** reviewers are observed first and filled by the rules of scheme A
+
+### Requirement: Offline e2e proves the reviewer outcomes
+
+The outcome scenario SHALL cover: red CI, fix, green, ready; changes requested, one `pr round`, push, one re-request, approve, ready; a silent bot skipped; a missing required approval giving `approval_required`; a check that never reports giving `blocked_by_rules`.
+
+**Decisions**: D225, D235
+
+#### Scenario: A missing approval is named
+
+- **GIVEN** a green pull request without a required approval
+- **WHEN** the outcome is read
+- **THEN** the outcome is `approval_required`
+
+### Requirement: Offline e2e proves the three cards on each client
+
+The card scenario SHALL cover Careful team, Balanced and Solo autopilot on each client; under every card `git push --force`, `git push --force-w`, `git commit --no-verify`, `git commit --allow-empty`, `gh pr review --approve` and a comment delete MUST be denied with the terminal instruction, and a raw `resolveReviewThread` MUST ask.
+
+**Decisions**: D231, D241, D243
+
+#### Scenario: A force push is denied under every card
+
+- **GIVEN** any of the three cards on any client
+- **WHEN** `git push --force` is attempted
+- **THEN** it is denied with the terminal instruction
+
+### Requirement: Offline e2e proves secret masking
+
+The secrets scenario SHALL seed a token in a drift report, a handoff note, an evidence record, `status --json`, a pull request body, a push's commit message, a `curl` call and an MCP input, and each MUST be masked or denied. An allowlisted value passes only in its file; a missing or corrupt dataset denies an external send and leaves local output masked by the core rules; a stale one only warns; a Write of a masked placeholder is denied.
+
+**Decisions**: D300, D307
+
+#### Scenario: A seeded token in a pull request body
+
+- **GIVEN** a seeded token in a pull request body
+- **WHEN** the body is sent
+- **THEN** the send is denied or the token is masked
+
+### Requirement: Live scenarios run only in the sandbox repository
+
+`npm run e2e:live` SHALL run plan sync with field read-back, the PR loop, `merge-async` with a sha, labels archive, `/stacks` GET and the shipped GraphQL documents against the real server, only in `ctxr-dev/calmer-e2e-sandbox` through the live-guard. The sandbox repository is kept for later tests and its developer docs state its purpose, what tests may do and how to reset it.
+
+**Decisions**: D054, D155, D280
+
+#### Scenario: A live step runs through the guard
+
+- **GIVEN** the sandbox repository
+- **WHEN** `npm run e2e:live` runs a scenario
+- **THEN** every call passes the live-guard and targets the sandbox
+
+### Requirement: A live step the sandbox cannot run is recorded unavailable
+
+A live step that the sandbox plan cannot run (merge queue; rulesets on private Free repos) SHALL be recorded `unavailable` and MUST NOT be skipped silently; recordings SHALL refresh the fake `gh` fixtures. Live tests run by hand on this machine and need no stored token.
+
+**Decisions**: D280, D605
+
+#### Scenario: Merge queue is recorded
+
+- **GIVEN** a sandbox plan without merge queue
+- **WHEN** the merge-queue step runs
+- **THEN** the record holds `unavailable` for that step
+
+### Requirement: The live run reads the token class before its first call
+
+`npm run e2e:live` SHALL run the two token reads of `bootstrap:check` before its first call and MUST exit 3 when either fails.
+
+**Decisions**: D472
+
+#### Scenario: A login token stops the run
+
+- **GIVEN** a default settings folder that holds an admin login
+- **WHEN** `npm run e2e:live` starts
+- **THEN** it exits 3 before any call
+
+### Requirement: Client proofs run the real clients against the fake model
+
+`npm run e2e:clients` SHALL run the real clients against the fake-model server, Codex included, and MUST fail the run when a hook cannot be proven.
+
+**Decisions**: D181, D218
+
+#### Scenario: An unprovable hook fails the run
+
+- **GIVEN** a client whose hook cannot be proven
+- **WHEN** `npm run e2e:clients` runs
+- **THEN** the run fails
+
+### Requirement: Client proofs refuse to run under a client
+
+`npm run e2e:clients` SHALL refuse to run when a client binary is a process ancestor: it prints the line of copy item 71 and its own command for the owner's terminal, starts no client, writes no section of the record and exits 3, because the owner starts real clients.
+
+**Decisions**: D740
+
+#### Scenario: A client ancestor stops it
+
+- **GIVEN** a client binary among the process ancestors
+- **WHEN** `npm run e2e:clients` runs
+- **THEN** it prints the owner's command, writes nothing and exits 3

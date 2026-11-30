@@ -1,0 +1,502 @@
+{
+ "mappings": [
+  {
+   "unit": "s15.001",
+   "requirements": [
+    "The cleanup looks for the v1 names"
+   ]
+  },
+  {
+   "unit": "s15.002",
+   "requirements": [
+    "Release candidate passes the full local check set",
+    "Every release check is green with no slip order",
+    "A Codex hook that never fires blocks the release",
+    "Client proofs and evals run only in the owner's terminal",
+    "The agent's token is narrow and its settings folder is its own",
+    "Gate 2 security review precedes the tag",
+    "The release checks the version sync and the package contents",
+    "Every slice change is archived and the record is complete",
+    "The release PR commits the record as evidence/release.json",
+    "The release PR commits the plugin integrity list as a tripwire",
+    "validate release regenerates the exit table"
+   ]
+  },
+  {
+   "unit": "s15.003",
+   "requirements": [
+    "The release PR merges through the guarded merge command",
+    "Gate-tooling pull requests are merged by the owner",
+    "The owner renames the repository and the agent follows"
+   ]
+  },
+  {
+   "unit": "s15.004",
+   "requirements": [
+    "The owner renames the repository and the agent follows",
+    "The tag and the release notes",
+    "release.yml verifies the tag once",
+    "The GitHub release needs both rulesets read first"
+   ]
+  },
+  {
+   "unit": "s15.005",
+   "requirements": [
+    "publish.yml publishes through trusted publishing",
+    "The publish job publishes the checked tarball and treats its input as untrusted",
+    "The owner dispatches and approves the publish",
+    "The published package is verified in a clean container"
+   ]
+  },
+  {
+   "unit": "s15.006",
+   "requirements": [
+    "The owner installs v2 from the README and doctor is green",
+    "Cleanup starts only after v2 is installed and doctor is green"
+   ]
+  },
+  {
+   "unit": "s15.007",
+   "requirements": [
+    "The old plugin is uninstalled in Claude Code and Codex by hand",
+    "Claude Code and Codex hold no trace of the old plugin",
+    "Snapshots hold no credential"
+   ]
+  },
+  {
+   "unit": "s15.008",
+   "requirements": [
+    "The old home is deleted only after a safe worktree check"
+   ]
+  },
+  {
+   "unit": "s15.009",
+   "requirements": [
+    "Consumer cleanup is one PR per repo, merged by the agent under the locks",
+    "Untracked local files are edited in place with the originals kept"
+   ]
+  },
+  {
+   "unit": "s15.010",
+   "requirements": [
+    "Old local branches are proven finished and the owner deletes them",
+    "Remote branches of merged PRs are deleted through the API",
+    "Legacy consumer worktrees are removed only when clean and merged",
+    "Files that belong to the owner are left"
+   ]
+  },
+  {
+   "unit": "s15.011",
+   "requirements": [
+    "Every inventory row ends in one of three outcomes"
+   ]
+  },
+  {
+   "unit": "s15.012",
+   "requirements": [
+    "The sweep output equals the allowlist"
+   ]
+  },
+  {
+   "unit": "s15.013",
+   "requirements": [
+    "Git state holds only main, open-PR branches and the owner's work"
+   ]
+  },
+  {
+   "unit": "s15.014",
+   "requirements": [
+    "A fresh clone of each consumer holds nothing of v1"
+   ]
+  },
+  {
+   "unit": "s15.015",
+   "requirements": [
+    "The repos are aligned with v2"
+   ]
+  },
+  {
+   "unit": "s15.016",
+   "requirements": [
+    "The owner closes the release with a yes on a record"
+   ]
+  },
+  {
+   "unit": "s15.017",
+   "requirements": [
+    "Every inventory row ends in one of three outcomes"
+   ]
+  },
+  {
+   "unit": "s15.018",
+   "requirements": [
+    "The old home is deleted only after a safe worktree check"
+   ]
+  },
+  {
+   "unit": "s15.019",
+   "requirements": [
+    "Claude Code and Codex hold no trace of the old plugin"
+   ]
+  },
+  {
+   "unit": "s15.020",
+   "requirements": [
+    "Claude Code and Codex hold no trace of the old plugin"
+   ]
+  },
+  {
+   "unit": "s15.021",
+   "requirements": [
+    "The old plugin is removed from OMP at the first v2 self-install"
+   ]
+  },
+  {
+   "unit": "s15.022",
+   "requirements": [
+    "Files that belong to the owner are left"
+   ]
+  },
+  {
+   "unit": "s15.023",
+   "requirements": [
+    "Session records are excluded from the sweep"
+   ]
+  },
+  {
+   "unit": "s15.024",
+   "requirements": [
+    "Old local branches are proven finished and the owner deletes them"
+   ]
+  },
+  {
+   "unit": "s15.025",
+   "requirements": [
+    "Remote branches of merged PRs are deleted through the API"
+   ]
+  },
+  {
+   "unit": "s15.026",
+   "requirements": [
+    "TradingTune: folder, block and lane notes"
+   ]
+  },
+  {
+   "unit": "s15.027",
+   "requirements": [
+    "TradingTune: folder, block and lane notes"
+   ]
+  },
+  {
+   "unit": "s15.028",
+   "requirements": [
+    "TradingTune: folder, block and lane notes"
+   ]
+  },
+  {
+   "unit": "s15.029",
+   "requirements": [
+    "TradingTune: rules, readme links and gitignore lines"
+   ]
+  },
+  {
+   "unit": "s15.030",
+   "requirements": [
+    "TradingTune: rules, readme links and gitignore lines"
+   ]
+  },
+  {
+   "unit": "s15.031",
+   "requirements": [
+    "Nested repos and dated plan records are left alone"
+   ]
+  },
+  {
+   "unit": "s15.032",
+   "requirements": [
+    "TradingTune: rules, readme links and gitignore lines"
+   ]
+  },
+  {
+   "unit": "s15.033",
+   "requirements": [
+    "Remote branches of merged PRs are deleted through the API"
+   ]
+  },
+  {
+   "unit": "s15.034",
+   "requirements": [
+    "Legacy consumer worktrees are removed only when clean and merged"
+   ]
+  },
+  {
+   "unit": "s15.035",
+   "requirements": [
+    "Nested repos and dated plan records are left alone"
+   ]
+  },
+  {
+   "unit": "s15.036",
+   "requirements": [
+    "ctxr-dev: folder, block and readme bullet"
+   ]
+  },
+  {
+   "unit": "s15.037",
+   "requirements": [
+    "ctxr-dev: folder, block and readme bullet"
+   ]
+  },
+  {
+   "unit": "s15.038",
+   "requirements": [
+    "ctxr-dev: folder, block and readme bullet"
+   ]
+  },
+  {
+   "unit": "s15.039",
+   "requirements": [
+    "Untracked local files are edited in place with the originals kept"
+   ]
+  },
+  {
+   "unit": "s15.040",
+   "requirements": [
+    "Nested repos and dated plan records are left alone"
+   ]
+  },
+  {
+   "unit": "s15.041",
+   "requirements": [
+    "Not v1 residue is kept"
+   ]
+  },
+  {
+   "unit": "s15.042",
+   "requirements": [
+    "Nested repos and dated plan records are left alone"
+   ]
+  },
+  {
+   "unit": "s15.043",
+   "requirements": [
+    "Not v1 residue is kept"
+   ]
+  },
+  {
+   "unit": "s15.044",
+   "requirements": [
+    "Rename and publish failures have a documented rollback"
+   ]
+  },
+  {
+   "unit": "s15.045",
+   "requirements": [
+    "Rename and publish failures have a documented rollback"
+   ]
+  },
+  {
+   "unit": "s15.046",
+   "requirements": [
+    "Cleanup failures roll back by snapshot or revert"
+   ]
+  },
+  {
+   "unit": "s15.047",
+   "requirements": [
+    "Cleanup failures roll back by snapshot or revert"
+   ]
+  },
+  {
+   "unit": "s15.048",
+   "requirements": [
+    "Cleanup failures roll back by snapshot or revert"
+   ]
+  },
+  {
+   "unit": "s15.049",
+   "requirements": [
+    "The owner closes the release with a yes on a record"
+   ]
+  },
+  {
+   "unit": "s16.001",
+   "requirements": [
+    "Every definition-of-done item gates v2.0.0"
+   ]
+  },
+  {
+   "unit": "s16.002",
+   "requirements": [
+    "The release record holds all five sections and was verified at the tag"
+   ]
+  },
+  {
+   "unit": "s16.003",
+   "requirements": [
+    "The footprint tests pass for every command"
+   ]
+  },
+  {
+   "unit": "s16.004",
+   "requirements": [
+    "The mutation runner kills every injected guard defect"
+   ]
+  },
+  {
+   "unit": "s16.005",
+   "requirements": [
+    "The lock matrix and the three-client deny proof are green"
+   ]
+  },
+  {
+   "unit": "s16.006",
+   "requirements": [
+    "validate release is green on its full check list"
+   ]
+  },
+  {
+   "unit": "s16.007",
+   "requirements": [
+    "File size, comment, import and copy rules hold"
+   ]
+  },
+  {
+   "unit": "s16.008",
+   "requirements": [
+    "The documents are complete"
+   ]
+  },
+  {
+   "unit": "s16.009",
+   "requirements": [
+    "The release PR merges through the guarded merge command",
+    "The owner renames the repository and the agent follows",
+    "The tag and the release notes",
+    "publish.yml publishes through trusted publishing",
+    "The published package is verified in a clean container"
+   ]
+  },
+  {
+   "unit": "s16.010",
+   "requirements": [
+    "The owner installs v2 from the README and doctor is green"
+   ]
+  },
+  {
+   "unit": "s16.011",
+   "requirements": [
+    "The old plugin is uninstalled in Claude Code and Codex by hand",
+    "Claude Code and Codex hold no trace of the old plugin",
+    "The old plugin is removed from OMP at the first v2 self-install",
+    "The old home is deleted only after a safe worktree check",
+    "Old local branches are proven finished and the owner deletes them",
+    "Remote branches of merged PRs are deleted through the API",
+    "Legacy consumer worktrees are removed only when clean and merged"
+   ]
+  },
+  {
+   "unit": "s16.012",
+   "requirements": [
+    "Cleanup starts only after v2 is installed and doctor is green",
+    "Consumer cleanup is one PR per repo, merged by the agent under the locks"
+   ]
+  },
+  {
+   "unit": "s16.013",
+   "requirements": [
+    "G1 to G5 records exist for every client that could run"
+   ]
+  },
+  {
+   "unit": "s16.014",
+   "requirements": [
+    "Gate 2 security review precedes the tag",
+    "The owner confirms the accepted risks before the tag"
+   ]
+  },
+  {
+   "unit": "s16.015",
+   "requirements": [
+    "Every inventory row ends in one of three outcomes",
+    "The sweep output equals the allowlist",
+    "A fresh clone of each consumer holds nothing of v1",
+    "The repos are aligned with v2",
+    "The owner closes the release with a yes on a record"
+   ]
+  },
+  {
+   "unit": "s16.016",
+   "requirements": [
+    "The OpenSpec guards are green at the tag"
+   ]
+  },
+  {
+   "unit": "s16.017",
+   "requirements": [
+    "Slice CT is merged and its proofs are recorded"
+   ]
+  },
+  {
+   "unit": "s16.018",
+   "requirements": [
+    "Secret masking is measured against its thresholds",
+    "Secret masking reaches the model request on each client",
+    "Secret masking hooks are measured and the pattern data is fresh"
+   ]
+  },
+  {
+   "unit": "s16.019",
+   "requirements": [
+    "The hardening cases are merged and measured",
+    "The README names the barriers",
+    "The README names where the guarantees end",
+    "The README names how a program hides a command",
+    "The README names the paths and texts that the hook does not see",
+    "The README names opaque git values and startup files",
+    "The README names the limits of review bots, parallel hooks and Codex output",
+    "doctor shows the lines of the hardening copy items"
+   ]
+  },
+  {
+   "unit": "s17.001",
+   "requirements": [
+    "v2.0.0 never ships the first group of excluded items",
+    "v2.0.0 never ships the second group of excluded items"
+   ]
+  },
+  {
+   "unit": "s17.002",
+   "deferred": [
+    "D035",
+    "D040",
+    "D050",
+    "D051",
+    "D052",
+    "D109",
+    "D238",
+    "D015",
+    "D115"
+   ]
+  },
+  {
+   "unit": "s17.003",
+   "deferred": [
+    "D116",
+    "D041"
+   ]
+  },
+  {
+   "unit": "s17.004",
+   "requirements": [
+    "Declined items stay declined"
+   ]
+  },
+  {
+   "unit": "s17.005",
+   "deferred": [
+    "D117"
+   ]
+  }
+ ]
+}

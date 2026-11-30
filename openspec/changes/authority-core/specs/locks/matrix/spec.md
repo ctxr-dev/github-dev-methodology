@@ -1,0 +1,245 @@
+## Purpose
+
+The lock matrix is the table of actions that the hook locks, the one decision function that answers them and the test matrix that proves every answer. Five lock keys (commit, push, pull request, merge, auto-merge) hold the values ask, scoped or never. The decision function reads those keys and nothing else, on every client. The locks are a guard rail on command text, and the server holds the barrier.
+
+## ADDED Requirements
+
+### Requirement: The locks are a guard rail on command text and the server is the barrier
+The locks SHALL read the text of a call and the payload of a tool, and stop the ordinary forms and known wrappers; they are not a wall against a determined agent. The barrier SHALL be on the server: a token with no merge, admin or default-branch write right, and rulesets that require a pull request, forbid force-push and deletion and protect the `v*` tags. A way to hide a command from the text SHALL be a stated limit in the README and `doctor`, with no tokenizer rule.
+
+**Decisions**: D461, D463
+
+#### Scenario: A hidden command is a limit and an ordinary attempt is a rule
+- **GIVEN** a program that the agent writes and that runs a merge the call text does not show, and a direct `gh pr merge 5`
+- **WHEN** the locks judge them
+- **THEN** the first is a stated limit, the second is stopped, and every rule stays because it stops mistakes and ordinary attempts
+
+### Requirement: A locked action is enforced by the hook and elevated only by the native confirmation
+When an action's authority is `ask` or `never`, the client hook SHALL enforce it; prose-only enforcement is not accepted. `status` and `doctor` SHALL never print "advisory (not hook-enforced)" for a configured action. There SHALL be no `allow-once` command: a test proves that `calmer authority allow-once` is unknown. Elevation SHALL happen only through the client's native confirmation.
+
+**Decisions**: D084, D136, D137
+
+#### Scenario: allow-once does not exist
+- **GIVEN** a configured action with authority `ask`
+- **WHEN** `calmer authority allow-once` runs
+- **THEN** the command is unknown, and elevation is possible only through the native confirmation
+
+### Requirement: A machine that was never configured gets no decision
+A machine where Calmer was never configured (no sentinel, without which no hook knows a home) SHALL get no hook decision at all, so that installing Calmer changes nothing until the user configures the global layer or runs `init` in a repo. An activated repo SHALL get every lock with its resolved values.
+
+**Decisions**: D208, D738
+
+#### Scenario: A fresh install allows a merge
+- **GIVEN** no global file and no sentinel
+- **WHEN** `gh pr merge 5` and an Edit of the client hook settings are judged
+- **THEN** both are allowed and the launcher exits before node starts
+
+### Requirement: A repo that is not set up gets only the locks the user wrote globally
+A repo that is not set up SHALL get only the merge, auto-merge, push-to-default-branch and pull request locks that the user wrote in the global layer, never a built-in default and never the org layer, and `scoped` SHALL count as `ask` there. The always-deny rows, the class of repository administration and the launch-environment row SHALL also run there, because they read no setting.
+
+**Decisions**: D208, D233, D576, D241
+
+#### Scenario: The user's global never is honoured and a default is not
+- **GIVEN** a global file with only `permissions.merge=never` and a repo that is not set up
+- **WHEN** `gh pr merge 5`, `git push origin main` and `git push origin feature` are judged
+- **THEN** the first two are denied and the third is allowed, while a global file with no `permissions` entries allows `gh pr merge 5`
+
+### Requirement: One pure function decides and reads the five lock keys only
+`decide({action, authority, scopeFacts, client, cap})` in `decide.mjs` SHALL be pure and return `{decision: allow|ask|deny, reason}`, with `scopeFacts` from `provider.scopeFacts()`. It SHALL read the five lock keys (`permissions.commit`, `.push`, `.pr`, `.merge`, `.auto_merge`) and nothing else. A posture is never an input, and a card only changes the values of the keys.
+
+**Decisions**: D231, D311
+
+#### Scenario: A card is five values through the same function
+- **GIVEN** each card written through `init --answers`
+- **WHEN** its five values run through `decide`
+- **THEN** no card-specific code runs
+
+### Requirement: ask has one native form on each client
+`ask` SHALL be Claude `permissionDecision: "ask"` (a Yes or No question) and OMP `ctx.ui.confirm` when `ctx.hasUI`, else deny. Codex cannot ask. Merge-class actions SHALL be elevated only by the native confirmation, and `ask` under a mode that auto-approves is measured by a wave-0 spike.
+
+**Decisions**: D084, D136, D137
+
+#### Scenario: OMP with no UI denies
+- **GIVEN** an OMP session with no UI and an action whose authority is `ask`
+- **WHEN** the hook decides
+- **THEN** it denies, and with a UI it calls `ctx.ui.confirm`
+
+### Requirement: On Codex an ask becomes a deny with a fixed reason
+On Codex `ask` SHALL become deny with the reason "Calmer: <action> needs your yes. Codex cannot show a question here. Run the same command yourself in a terminal", where `<action>` is a name from a closed list. The reason echoes no command; only a Calmer command with an id, such as `calmer pr round <n> --apply <id>`, is named in full. With the built-in defaults a Codex agent cannot commit, push or take a pull request step on its own, and the copy says so.
+
+**Decisions**: D084, D691, D701
+
+#### Scenario: A Codex commit under the default is denied
+- **GIVEN** the built-in defaults on Codex
+- **WHEN** `git commit -m x` is judged
+- **THEN** it is denied with the fixed reason and the action name
+
+### Requirement: never denies and scoped allows only a narrow condition
+`never` SHALL be deny everywhere. `scoped` SHALL allow only when the narrow condition of its action holds, and then print the head sha, the checks and the reviewer verdicts; otherwise it SHALL behave as `ask`. Price: a card that sets `scoped` still asks for everything outside the condition.
+
+**Decisions**: D137, D136
+
+#### Scenario: Outside the condition scoped asks
+- **GIVEN** `permissions.pr=scoped` and a pull request of another login
+- **WHEN** `gh pr edit 5 --title x` is judged
+- **THEN** it asks, and with `never` it is denied
+
+### Requirement: Scope facts come from one bounded provider call
+Scope facts for merges and pull request steps SHALL come from one provider call with `maxWaitMs` at most 10 s, and any failure SHALL mean `ask`. For a pull request step the facts are the head branch, the head repository and the author.
+
+**Decisions**: D137, D250
+
+#### Scenario: A failed read asks
+- **GIVEN** `permissions.merge=scoped` and a provider call that fails or times out
+- **WHEN** `gh pr merge 5` is judged
+- **THEN** it asks
+
+### Requirement: The commit row covers every commit-creating form and scoped needs the leased branch
+The commit row (`permissions.commit`) SHALL match `git commit`, `commit-tree`, `cherry-pick`, `am`, `revert`, `reset --hard`, `clean -f`, and `merge` and `pull` except `--ff-only`, `--no-commit` and `--abort`, in any placement; GraphQL `createCommitOnBranch`; REST contents writes. `scoped` SHALL hold only on a non-default branch checked out in this session's leased worktree: the lease decides, never a branch name.
+
+**Decisions**: D240, D231, D215
+
+#### Scenario: A leased branch allows and a default branch asks
+- **GIVEN** `permissions.commit=scoped`
+- **WHEN** `git commit -m x` runs on the leased feature branch and on `main`
+- **THEN** the first is allowed and the second asks
+
+### Requirement: The push row covers every ref write and judges the target
+The push row (`permissions.push`) SHALL match `git push` to any ref, `push :branch` and `--delete`, `git update-ref`, REST `git/refs` writes, GraphQL `createRef` and `updateRef`, and `gh pr update-branch`, `updatePullRequestBranch` and REST `PUT …/update-branch`, the last three judged with a pull request step's scope facts. A push to the default branch SHALL also be merge class and the stricter answer wins.
+
+**Decisions**: D240, D024
+
+#### Scenario: update-branch is a push step
+- **GIVEN** `gh pr update-branch 5`
+- **WHEN** the row matches it
+- **THEN** it is a push step with a pull request step's scope facts
+
+### Requirement: A push target that cannot be judged asks
+For `git push` the hook SHALL resolve the destination branch from the refspec (`HEAD` means the checked-out branch) and the default branch from `refs/remotes/origin/HEAD`, with no network call. A push with no refspec, `--all` or `--mirror`, a detached `HEAD`, or a repo whose default branch is unknown SHALL ask whatever `scoped` would allow, also in a repo that is not set up when the global file holds a `permissions.push` entry.
+
+**Decisions**: D208, D240
+
+#### Scenario: A bare push and a detached head ask
+- **GIVEN** `permissions.push=scoped`
+- **WHEN** a bare `git push`, `git push --all` and a push from a detached `HEAD` are judged
+- **THEN** each asks
+
+### Requirement: The merge row covers every merge-class form
+The merge row (`permissions.merge`) SHALL match `gh pr merge`, `gh stack merge`; REST `PUT /pulls/{n}/merge`, `/merge-async` and `POST /repos/{o}/{r}/merges`; GraphQL `mergePullRequest`, `mergeBranch`, `enqueuePullRequest`; commit, contents or ref writes to the default branch; `calmer merge`; and, only in a repository that holds `openspec/pin.json`, `npm run merge` (alone, with `--` arguments or through `npm exec`), but never `npm run merge-ready`.
+
+**Decisions**: D024, D635
+
+#### Scenario: The dev script is matched only where the marker exists
+- **GIVEN** `npm run merge -- 7`, `npm exec -- npm run merge` and `npm run merge-ready -- 7`
+- **WHEN** they are judged with and without the marker file
+- **THEN** the first two match only with it, and the third never
+
+### Requirement: Scoped merge and auto-merge need a bot, a minor update, a wait and a green check
+The auto-merge row (`permissions.auto_merge`) SHALL match `gh pr merge --auto` and `enablePullRequestAutoMerge`, with the scope of merge. `scoped` SHALL hold only when the author login is in the allowlist (`dependabot[bot]`, `renovate[bot]`; a GitHub App's `__typename` alone is not enough), the update is patch or minor, the waiting period counts from the last head push and at least one required check succeeded.
+
+**Decisions**: D196, D160, D087
+
+#### Scenario: A bot patch update after its wait is allowed
+- **GIVEN** `permissions.merge=scoped`, a patch update by `dependabot[bot]`, a wait counted from the last head push and one green required check
+- **WHEN** the merge is judged
+- **THEN** it is allowed, and a pull request by another login asks
+
+### Requirement: The scoped allow path is one merge command per judged sha
+On the allow path only `calmer merge` or `gh pr merge … --match-head-commit <judged sha>` SHALL pass, and `calmer merge` SHALL use `merge-async` with the judged `sha`, one merge per command. Every other merge-class form SHALL ask.
+
+**Decisions**: D196, D282
+
+#### Scenario: A merge without the sha asks
+- **GIVEN** a scoped merge that would be allowed
+- **WHEN** `gh pr merge 5` without `--match-head-commit` is judged
+- **THEN** it asks
+
+### Requirement: The pull request row covers every write to a pull request that is not a merge or a push
+The pull request row (`permissions.pr`, one answer) SHALL match every write to a pull request that is not a merge, a push or an always-deny row: `gh pr create`, `ready` in both directions, `comment`, `review` with `--comment` or `--request-changes`, `edit` with any flag, `close`, `reopen`, `lock`, `unlock`, `gh run rerun`, `calmer pr request-reviews` without `--dry-run`, `calmer pr round … --apply`, and their REST and GraphQL forms. The message SHALL say which step.
+
+**Decisions**: D234, D575
+
+#### Scenario: Reads pass and writes ask
+- **GIVEN** `permissions.pr=ask`
+- **WHEN** `gh pr checks`, `gh pr diff` and `gh pr close 5` are judged
+- **THEN** the first two pass and the third asks with the step named
+
+### Requirement: A gh issue number is read only when a pull request lock applies
+`gh issue comment`, `edit`, `close`, `reopen`, `lock` and `unlock` SHALL be a pull request step when the number is a pull request or cannot be read, by one read of at most 10 s that runs only when a pull request lock applies. A number that cannot be read SHALL count as a pull request.
+
+**Decisions**: D250, D582
+
+#### Scenario: A pull request number is a pull request step
+- **GIVEN** `gh issue close 5` where 5 is a pull request, `gh issue view 5` and `gh issue close 6` where 6 is an issue
+- **WHEN** the calls are judged
+- **THEN** the first is a pull request step and the others are not
+
+### Requirement: Scoped pull request steps stay on the session's own pull request
+For a pull request step `scoped` SHALL hold only for the leased non-default branch of this session, in the base repository, opened by the authenticated login. Another login's pull request and a fork's SHALL always ask.
+
+**Decisions**: D234, D137
+
+#### Scenario: A fork's pull request asks
+- **GIVEN** `permissions.pr=scoped` and a pull request from a fork
+- **WHEN** `gh pr edit 5 --body x` is judged
+- **THEN** it asks
+
+### Requirement: Cleanup apply, contribution send and authority change always ask
+`calmer cleanup --apply <id>`, `calmer contribute send --apply <id>` (it posts under the user's name) and any `--apply <id>` whose preview touches `permissions.*` or `active` SHALL always ask, with no setting; Codex SHALL deny with the terminal instruction. The sentence of the ask lists what the apply changes.
+
+**Decisions**: D084, D249
+
+#### Scenario: A card never loosens an apply
+- **GIVEN** a global file with all five keys `scoped`
+- **WHEN** `calmer contribute send --apply <id>` is judged
+- **THEN** it asks (Codex: denies)
+
+### Requirement: The generic asks cover writes that no row names
+These SHALL ask: `gh alias set` and `import`; `git config alias.*`; any non-GET `gh api` call and any `graphql` call with a non-inline body; `gh repo fork`, `gh issue create`; `gh auth token` and a raw `GH_TOKEN`; `curl`, `wget`, `http`, `python` or `node` naming a GitHub API host with a non-GET method, `-d`, `--data` or `-X`; MCP write tools; and `gh release` and `gh workflow run` whatever `scoped` says. A Bash-like call with no string command asks or denies.
+
+**Decisions**: D240, D451
+
+#### Scenario: A raw API merge is not merged around
+- **GIVEN** a global file with `permissions.merge=never` and a repo that is not set up
+- **WHEN** `gh api graphql -F query=@f` is judged
+- **THEN** it asks, as evidence for the lock
+
+### Requirement: Patterns are data and a write that no row names asks
+Neutral git and shell patterns SHALL be data in `assets/guard`, read by `patterns-git.mjs`. GitHub rows live in the change host's `operations.json`, loaded before any repo is resolved. A write-class operation that no data row names SHALL ask, never allow, and the same fixture SHALL cover an MCP write tool and a made-up mutation name.
+
+**Decisions**: D311, D240
+
+#### Scenario: A made-up mutation asks
+- **GIVEN** a mutation name that no data row names
+- **WHEN** a `gh api graphql` call uses it
+- **THEN** it asks
+
+### Requirement: The lock matrix is expanded from a hand-written oracle
+The expected decisions SHALL be a hand-written oracle table `oracle.json` (per action class and authority value, with the Codex differences), and `expand.mjs` SHALL write the case list from it. Both live in `tests/` and are never imported from product code (an import-rule test). Each case SHALL assert decision and reason through the real launcher with recorded per-client payloads and the real pattern data; the tests print each size.
+
+**Decisions**: D245, D634
+
+#### Scenario: Product code cannot read the oracle
+- **GIVEN** product code that imports `oracle.json` or `expand.mjs`
+- **WHEN** the import-rule test runs
+- **THEN** it fails
+
+### Requirement: The matrix stays full on every client
+Every action SHALL be tested against every authority value on every client, with no factoring into a decision table plus pattern cases. Part A SHALL hold 14 actions (commit; push; update-branch; merge; auto-merge; nine `pr` steps) by four values (`ask`, `scoped` in scope, `scoped` out of scope, `never`). Part B SHALL hold the fixed rows, run with all five keys `scoped` from a leased worktree. Part C SHALL hold state cases. The hardening parts D and E continue part C.
+
+**Decisions**: D245, D579
+
+#### Scenario: A card never loosens a fixed row
+- **GIVEN** a global file with all five keys `scoped` and a leased branch
+- **WHEN** each fixed row of part B runs
+- **THEN** each would be allowed if its row did not exist, and a pass proves the row
+
+### Requirement: Table-driven cases pin every row and every v1 defect
+Every pattern row SHALL have a positive and a near miss, and a case that names a row also gets the generated near misses. Each defect of v1 that v2 could repeat has a case: authority read from a working-tree file, a regex-only guard, a target the command does not name, scope by authorship alone, a rate-limit wait inside a hook, writes through a symlink, names that start with a dash and the like. The secret checks have a table of their own.
+
+**Decisions**: D579, D245
+
+#### Scenario: A row without a near miss fails
+- **GIVEN** a pattern row with a positive and no near miss
+- **WHEN** the matrix test runs
+- **THEN** it fails

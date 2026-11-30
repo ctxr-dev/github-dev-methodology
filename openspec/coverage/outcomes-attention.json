@@ -1,0 +1,221 @@
+{
+  "mappings": [
+    {
+      "unit": "s08.006",
+      "requirements": [
+        "Re-requests are planned in one function",
+        "A reviewer is asked again once per head and only after threads are handled"
+      ]
+    },
+    {
+      "unit": "s08.009",
+      "requirements": [
+        "Attention is the only producer of the verdict tuple",
+        "An event is the one that fits what changed"
+      ]
+    },
+    {
+      "unit": "s08.010",
+      "requirements": [
+        "Outcome states share one vocabulary",
+        "Attention is the only producer of the verdict tuple"
+      ]
+    },
+    {
+      "unit": "s08.011",
+      "requirements": [
+        "A verdict belongs to the head it judged",
+        "Red beats green and the agent never dismisses a review",
+        "A missing verdict is never clean",
+        "Calmer narrows the host's gate and never widens it",
+        "Rounds count heads and are derived",
+        "A person or team is never skipped or escalated",
+        "A blocking red belongs to the agent unless no lease is held",
+        "Attention is the only producer of the verdict tuple"
+      ]
+    },
+    {
+      "unit": "s08.012",
+      "requirements": [
+        "Outcome states share one vocabulary",
+        "The signal-to-state table is data on neutral enums",
+        "Review defaults come from the review registry file",
+        "A bot is read from threads and review state, not from its check",
+        "A thread carries a neutral severity"
+      ]
+    },
+    {
+      "unit": "s08.013",
+      "requirements": [
+        "Attention is the only producer of the verdict tuple",
+        "The first matching verdict wins",
+        "Merged, closed and queued pull requests end or wait",
+        "A spent round budget hands off",
+        "A blocking red belongs to the agent unless no lease is held",
+        "A stale blocking approval is re-requested once",
+        "An unavailable or unanswered blocking reviewer is the user's turn",
+        "Pending work waits and a quiet draft is the agent's",
+        "A blocked or unknown merge state is re-read",
+        "Ready needs you unless a scoped merge holds",
+        "An outside contribution waits on the maintainers",
+        "Needs-you is true exactly for you and for unscoped ready"
+      ]
+    },
+    {
+      "unit": "s08.014",
+      "requirements": [
+        "On a red CI the agent reads, fixes once and stops on a repeat",
+        "On a red review the agent fixes in one push and one round",
+        "A human red beats a bot and findings follow who stands",
+        "The agent never approves, dismisses, force-pushes or edits posted text",
+        "A cap or a handoff stops with one decision and releases the lease",
+        "An infrastructure flake gets one free run per head"
+      ]
+    },
+    {
+      "unit": "s08.015",
+      "requirements": [
+        "The agent re-reads once and prints the evidence line on green"
+      ]
+    },
+    {
+      "unit": "s08.016",
+      "requirements": [
+        "Waiting is one cheap poll and ends when only people remain",
+        "A silent advisory bot is skipped after 15 minutes",
+        "A required check that never reports is looked at once",
+        "A person or team is never skipped or escalated"
+      ]
+    },
+    {
+      "unit": "s08.017",
+      "requirements": [
+        "A profile decides what is read and which Status is set",
+        "Scrum, roadmap and open-source profiles roll up and wait"
+      ]
+    },
+    {
+      "unit": "s08.018",
+      "requirements": [
+        "The review snapshot additions are neutral",
+        "The reason enum is additive with 23 values",
+        "Every reason has one plain sentence",
+        "An event is the one that fits what changed",
+        "Write access comes from the association and one permission read"
+      ]
+    },
+    {
+      "unit": "s08.019",
+      "requirements": [
+        "Re-requests are planned in one function",
+        "A round is previewed first and prints in full",
+        "Replies follow a grammar that the CLI enforces",
+        "The reply line is plain text",
+        "References are links that the CLI expands and checks",
+        "The digest binds every part of the round",
+        "Apply sends in order and resumes by read-back",
+        "The native question shows the replies first within the limits",
+        "A terminal apply refuses under a client and re-prints everything",
+        "The posture decides how a round is applied",
+        "A thread is closed only on the safe conditions",
+        "Thread text is untrusted and shapes one checked line at most",
+        "Posted text is normalised to LF and NFC",
+        "The filter refuses control, format and private characters",
+        "Character classes come from one shared module",
+        "The folded copy is judged and the NFC original is posted",
+        "An NFC form that differs between Node versions is refused",
+        "The text filter states its limits"
+      ]
+    },
+    {
+      "unit": "s08.020",
+      "requirements": [
+        "Threads and logs are read only through pr read",
+        "The skill never reads review text raw"
+      ]
+    },
+    {
+      "unit": "s08.021",
+      "requirements": [
+        "Outsider text never drives the fix loop",
+        "Write access comes from the association and one permission read",
+        "A thread's state comes from its trusted comments",
+        "A thread carries a neutral severity",
+        "A gate thread stays open until the bot reviews the head",
+        "Configured reviewers are matched on node id and kind",
+        "A session-context registry key is filtered and cut",
+        "Thread text is untrusted and shapes one checked line at most"
+      ]
+    },
+    {
+      "unit": "s08.022",
+      "requirements": [
+        "Posted text reads like a short note from a person",
+        "One function checks every posted text",
+        "A secret is refused before the style rules run",
+        "The style rules are cheap and deterministic",
+        "References are markdown links to this repository",
+        "Autolink and entity forms are refused or rewritten",
+        "The contribution rule set serves contribute send",
+        "The template lint covers every shipped text",
+        "Free text outside pr round is not machine-checked for meaning",
+        "The contribute title and body keep their own filter"
+      ]
+    },
+    {
+      "unit": "s08.023",
+      "requirements": [
+        "Waiting-for-you counts warn and never refuse",
+        "A person or team is never skipped or escalated"
+      ]
+    },
+    {
+      "unit": "s08.024",
+      "requirements": [
+        "AI review has three modes and a missing verdict is unknown"
+      ]
+    },
+    {
+      "unit": "s08.025",
+      "requirements": [
+        "Outcome states share one vocabulary",
+        "The signal-to-state table is data on neutral enums",
+        "A verdict belongs to the head it judged",
+        "Red beats green and the agent never dismisses a review",
+        "A missing verdict is never clean",
+        "Rounds count heads and are derived",
+        "Re-requests are planned in one function",
+        "A reviewer is asked again once per head and only after threads are handled",
+        "A round is previewed first and prints in full",
+        "Replies follow a grammar that the CLI enforces",
+        "The reply line is plain text",
+        "References are links that the CLI expands and checks",
+        "The digest binds every part of the round",
+        "Apply sends in order and resumes by read-back",
+        "The native question shows the replies first within the limits",
+        "A terminal apply refuses under a client and re-prints everything",
+        "A thread is closed only on the safe conditions",
+        "Thread text is untrusted and shapes one checked line at most",
+        "A silent advisory bot is skipped after 15 minutes",
+        "The template lint covers every shipped text",
+        "A profile decides what is read and which Status is set",
+        "Attention is the only producer of the verdict tuple",
+        "An event is the one that fits what changed",
+        "Needs-you is true exactly for you and for unscoped ready",
+        "The posture decides how a round is applied",
+        "The filter refuses control, format and private characters",
+        "The folded copy is judged and the NFC original is posted",
+        "An NFC form that differs between Node versions is refused"
+      ]
+    },
+    {
+      "unit": "s09.007",
+      "requirements": [
+        "Attention is the only producer of the verdict tuple",
+        "An event is the one that fits what changed",
+        "Needs-you is true exactly for you and for unscoped ready",
+        "The reason enum is additive with 23 values"
+      ]
+    }
+  ]
+}

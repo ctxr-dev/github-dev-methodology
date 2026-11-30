@@ -1,0 +1,27 @@
+{
+  "capabilities": [
+    "selfheal/drift",
+    "selfheal/contracts"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/core/drift",
+    "plugins/calmer/skills/calmer/assets/contracts",
+    "plugins/calmer/skills/calmer/assets/drift-copy",
+    "plugins/calmer/skills/calmer/scripts/commands/drift.mjs",
+    "plugins/calmer/skills/calmer/assets/registry/drift.json",
+    "plugins/calmer/skills/calmer/assets/sinks/selfheal-drift.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/selfheal-drift.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/selfheal-drift.mjs"
+  ],
+  "wave": "3b",
+  "needs": [
+    "config-registry",
+    "request-layer",
+    "authority-core",
+    "launcher-clients-fence",
+    "work-items",
+    "change-host",
+    "reviewers-watch",
+    "secrets-controls"
+  ]
+}

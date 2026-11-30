@@ -1,0 +1,14 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/fixtures/live/clients",
+    "tests/fixtures/live/exit-table.md",
+    "tests/tools/dev/omp-install.mjs",
+    "tests/tools/wave0/exit-table.mjs",
+    "tests/dev/omp-install.test.mjs"
+  ],
+  "wave": 0,
+  "needs": [
+    "process-tooling"
+  ]
+}

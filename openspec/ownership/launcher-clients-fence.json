@@ -1,0 +1,28 @@
+{
+  "capabilities": [
+    "locks/hooks",
+    "locks/write-fence",
+    "clients/adapters",
+    "clients/secret-hooks"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/clients",
+    "plugins/calmer/hooks",
+    "plugins/calmer/omp",
+    "tests/tools/gen/hook-wiring.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/fence",
+    "plugins/calmer/skills/calmer/assets/sinks/launcher-clients-fence.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/launcher-clients-fence.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/launcher-clients-fence.mjs"
+  ],
+  "wave": "3a",
+  "needs": [
+    "config-registry",
+    "authority-core",
+    "worktrees-leases",
+    "change-host",
+    "test-harness",
+    "mutation-fake-model",
+    "secrets-controls"
+  ]
+}

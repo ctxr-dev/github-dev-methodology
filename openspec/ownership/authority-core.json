@@ -1,0 +1,29 @@
+{
+  "capabilities": [
+    "locks/tokenizer",
+    "locks/always-deny",
+    "locks/protected-paths",
+    "locks/matrix",
+    "locks/preview-gate",
+    "locks/leased-refs",
+    "locks/vanished-state",
+    "locks/self-protection",
+    "locks/send-class"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/core/authority",
+    "plugins/calmer/skills/calmer/assets/guard",
+    "tests/authority",
+    "tests/tools/gen/git-options.mjs",
+    "plugins/calmer/skills/calmer/assets/registry/permissions.json",
+    "plugins/calmer/skills/calmer/assets/sinks/authority-core.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/authority-core.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/authority-core.mjs"
+  ],
+  "wave": 2,
+  "needs": [
+    "rename-skeleton",
+    "core-seams",
+    "secrets-core"
+  ]
+}

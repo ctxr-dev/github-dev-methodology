@@ -1,0 +1,67 @@
+# Decisions: clients
+
+## Client capabilities (local://client-capabilities-2026.md) — design implications to adopt
+
+- **D071** `active` `rdm doctor` capability detection with version floors (Claude >= 2.1.145, recommended >= 2.1.300; Codex recommended >= 0.148, degrade on 0.134; OMP >= 18.14.1).
+- **D073** `active` Writes outside cwd: `rdm doctor` prints exact snippets (Claude additionalDirectories, Codex writable_roots); never edits client config silently.
+
+## Client surface (key-point review part 1; names read as `calmer` per revision 2)
+
+- **D095** `active` 10 user commands, the same set in every client: init, status, work <issue|task>, plan <file|text>, pr <n>, merge <n>, release, config, cleanup, doctor.
+- **D096** `active` Namespaced names: Claude `/calm:<cmd>` (plugin `commands/*.md`), OMP `/calm-<cmd>` (extension or `omp.commands`; init uses the native form dialog), Codex thin skills `calm-<cmd>` (exact invocation syntax verified during implementation).
+- **D097** `active` One main skill `calm` (rules, when to ask, CLI quick reference, links to references) plus thin command skills only where a client has no slash commands. SessionStart context ≤ 8,000 chars.
+- **D098** `active` v1 helper subagents (explorer, plan-reviewer, implementation-auditor) are dropped from v2.0.0.
+- **D099** `active` The CLI is tiered: the skill quick reference lists only the ~15 everyday commands. Maintenance commands (repair, gc-state, config move, --reset-ratelimit) appear in `calmer help --all` and in the error messages that point to them.
+
+## D re-examined (local://reject-{state,surfaces,coordination}.md) — owner accepted the full verdict table
+
+- **D117** `deferred` Later: `notify.command`, elicitation on the read-only server, a note file, an OpenSpec importer, tracker export.
+  - **v2.1 (§17):** [later] `notify.command`; [later] elicitation on a read-only server; [later] a note file; [later] an OpenSpec importer; [later] tracker export
+
+## Key-point review part 3 (authority + safety) — owner answers
+
+- **D138** `active` Old clients: `doctor` warns loudly, and until the client is upgraded every automatic authority in that client degrades to "ask every time" (e.g. Claude < 2.1.295, where a hook error lets the command through).
+
+## Plan rev 3 review (owner answers 2026-11-24; reports: local://plan3-review-{arch,reliability,simplicity}.md)
+
+- **D201** `active` Codex: the release waits for a confirmed Codex hook proof. The owner's Codex upgrade to ≥ 0.156.1 therefore moves earlier: before the wave that runs client proofs, not at the very end.
+
+## Plan rev 4 re-review (owner answers 2026-11-24; reports: local://plan4-review-{arch,simplicity,reliability}.md)
+
+- **D217** `history` (superseded by D242) Codex rules: merge and push rules are written only when the user set them in global; otherwise only for the user's `never` answers.
+- **D218** `active` If the Codex hook never fires, even on ≥ 0.156.1: the release stays blocked. The agent investigates and comes to the owner with options; never a silent release.
+
+## Plan rev 6 re-review (owner answers 2026-11-25; reports: local://plan6-review-{arch,reliability,simplicity}.md)
+
+- **D242** `active` Codex rules: push and pr rules only from global `never`; merge keeps `forbidden` when any global merge entry exists; `calmer … merge` keeps `prompt`. Balanced/Solo work on Codex via the hook, labelled best-effort until the canary is green.
+
+## Plan rev 12 full review (owner answers 2026-11-27; reports: local://plan12-review-{arch,reliability,simplicity}.md)
+
+- **D327** `active` A client that honours neither deny form has its locks "not enforced": `doctor` is red and the release waits, as for Codex.
+
+## Plan rev 14 full review (owner answers 2026-11-27; reports: local://plan14-review-{arch,reliability,simplicity}.md)
+
+- **D342** `active` Wave 0 ends with a one-page per-client exit table (`denyForm`, result masking available, `ask` without a UI, the measured budgets). The owner signs it before wave 1 freezes the adapter fields.
+
+## Plan rev 26 full review under the owner priorities (owner answers 2026-11-28; reports: local://plan26-review-{arch,reliability,simplicity}.md)
+
+- **D428** `active` One failure file per client holds only the last failure. `doctor` prints "last failure <time>" within 48 hours. The daily files, the deletion and the count are removed.
+- **D433** `active` Security:
+  - Each release ships `integrity.json` with hashes of the plugin files, and `doctor` compares them.
+  - A README section recommends a separate fine-grained agent token with no merge right and no default-branch write, and `doctor` shows the token type.
+  - `doctor` is red when a client version is newer than the one the wave-0 fixtures cover, and `release` regenerates the exit table and fails on a diff against the adapters.
+
+## Plan rev 27 full review under the owner priorities (owner answers 2026-11-28; reports: local://plan27-review-{arch,reliability,simplicity}.md)
+
+- **D437** `active` A client newer than `testedUpTo` shows a yellow "locks untested on <client> <version>" in `doctor` and one session banner line. Red only for a failed canary or a version below the minimum.
+- **D440** `active` Not taken: `doctor --online`.
+
+## Gate 1 tenth pass (rev 38) (orchestrator decisions under the autonomous loop, 2026-11-30)
+
+- **D520** `active` Supply sent one low note in its completion message, P10-S1, which is accepted: one clause at l.414 or l.523 says that `doctor`'s Plugin files check reads the plugin folder that the running `calmer.mjs` is in, which is the root that launched the hook.
+
+## Gate 1 thirteenth pass (rev 41a) (orchestrator decisions under the autonomous loop, 2026-11-30)
+
+- **D550** `active` P13-L5:
+  - For `ps`, a PATH `ps` that differs from a recorded `/bin/ps` or `/usr/bin/ps` gets copy item (73)'s yellow line, not red.
+  - With no `ps` at all, `init` and `doctor` print an install line instead of copy item (60). This merges with BB2.

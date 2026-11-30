@@ -1,0 +1,29 @@
+{
+  "capabilities": [
+    "outcomes/rules",
+    "outcomes/attention",
+    "outcomes/round",
+    "outcomes/posted-text"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/core/outcomes",
+    "plugins/calmer/skills/calmer/scripts/core/attention.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/round.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/posted-text.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/pr-round.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/pr-read.mjs",
+    "plugins/calmer/skills/calmer/assets/registry/review.json",
+    "plugins/calmer/skills/calmer/assets/outcome-copy",
+    "plugins/calmer/skills/calmer/assets/posted",
+    "tests/tools/lint-posted-text.mjs",
+    "plugins/calmer/skills/calmer/assets/sinks/outcomes-attention.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/outcomes-attention.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/outcomes-attention.mjs"
+  ],
+  "wave": "3a",
+  "needs": [
+    "config-registry",
+    "test-harness",
+    "core-seams"
+  ]
+}

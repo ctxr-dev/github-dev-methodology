@@ -1,0 +1,1003 @@
+{
+  "mappings": [
+    {
+      "unit": "s14.002",
+      "requirements": [
+        "The owner confirms the accepted risks before the tag"
+      ],
+      "decisions": [
+        "D570"
+      ]
+    },
+    {
+      "unit": "s14.003",
+      "requirements": [
+        "The work runs in waves after the frozen plan",
+        "Every change goes through an OpenSpec change"
+      ],
+      "decisions": [
+        "D258",
+        "D254"
+      ]
+    },
+    {
+      "unit": "s14.004",
+      "decisions": [
+        "D337",
+        "D655",
+        "D664",
+        "D402"
+      ],
+      "requirements": [
+        "The work runs in waves after the frozen plan",
+        "The live-guard allows only exact call shapes pinned to the sandbox"
+      ]
+    },
+    {
+      "unit": "s14.005",
+      "requirements": [
+        "The rename leaves the skeleton and the old names only in an allowlist",
+        "Core code never imports providers or clients"
+      ]
+    },
+    {
+      "unit": "s14.008",
+      "requirements": [
+        "Resolution is one pure function",
+        "Phase 1 resolves the structural keys without a gate",
+        "Phase 2 resolves every other key with facts",
+        "Objects merge by entry and null is a tombstone",
+        "A repository that is not set up resolves in global-only mode",
+        "The key catalog is generated from the registry",
+        "Explain shows the profile-derived flags",
+        "config move follows a repository rename"
+      ]
+    },
+    {
+      "unit": "s14.009",
+      "requirements": [
+        "The harness scan reads an allowlist of paths, read-only",
+        "The menu lists only categories that have a live question",
+        "The first option of every question inherits",
+        "Init runs at any layer and an empty selection is valid",
+        "The overlap question is asked only inside a selected category",
+        "The Codex rules file is written by init after a yes",
+        "The session start context is bounded and lists what is in force",
+        "Each answer set is rendered by a separate test",
+        "Init copy is plain language and frozen as a deliverable"
+      ]
+    },
+    {
+      "unit": "s14.010",
+      "requirements": [
+        "One engine renders the three texts with one syntax",
+        "No built-in text carries a Calmer name"
+      ]
+    },
+    {
+      "unit": "s14.011",
+      "requirements": [
+        "Worktrees add creates a worktree in the Calmer layout",
+        "Adopt takes over a worktree that Calmer did not make",
+        "Repair runs first on a stuck key and writes by compare-and-swap",
+        "Evidence and claims are optional capabilities with a git-only default",
+        "The foreign-worktree table lists what Calmer holds no lease for"
+      ]
+    },
+    {
+      "unit": "s14.012",
+      "requirements": [
+        "Scheduler: one rate-limit store per host and login",
+        "Scheduler: sleeps are short and a hook never waits long",
+        "Transport: every GitHub call is gh api -i and stdout is parsed whatever the exit code",
+        "Transport: every body and text that leaves passes assertSendable first"
+      ]
+    },
+    {
+      "unit": "s14.013",
+      "requirements": [
+        "The lock matrix is expanded from a hand-written oracle",
+        "The remote-ref forms are one data file with generated near misses",
+        "Always-deny rows deny on every client and never ask",
+        "The segment test reads the text of the call",
+        "Words end where the shell ends them",
+        "The option prefixes of the row come from a probe of the pinned git",
+        "A locked action is enforced by the hook and elevated only by the native confirmation"
+      ]
+    },
+    {
+      "unit": "s14.017",
+      "requirements": [
+        "Plan sync: the ledger is primary and plan keys stay stable",
+        "Plan sync: issues are created by GraphQL createIssue",
+        "Validate: issues, tree and labels are three commands",
+        "Claims: an issue with open blockers cannot be claimed",
+        "Acceptance: the validator never runs issue text"
+      ]
+    },
+    {
+      "unit": "s14.020",
+      "requirements": [
+        "Attention is the only producer of the verdict tuple",
+        "Re-requests are planned in one function",
+        "A round is previewed first and prints in full",
+        "Apply sends in order and resumes by read-back",
+        "One function checks every posted text",
+        "Review defaults come from the review registry file"
+      ]
+    },
+    {
+      "unit": "s14.021",
+      "requirements": [
+        "Adapters: the deny form is frozen from the signed exit table",
+        "OMP: one extension judges every tool",
+        "Launcher: one shell file serves every client",
+        "Wiring: a catch-all matcher with explicit timeouts",
+        "Wiring: every generated file is in the staleness test",
+        "Fallback: a call on the list is denied while the hook is broken",
+        "Secret hooks: the outbound guard runs on send-class calls",
+        "Secret hooks: the result hook masks every tool result",
+        "Write fence: where it applies"
+      ]
+    },
+    {
+      "unit": "s14.022",
+      "requirements": [
+        "Timing: the p95 budgets of the hooks",
+        "Wiring test: the hook runs from the expanded plugin root",
+        "The lock matrix and the three-client deny proof are green"
+      ],
+      "decisions": [
+        "D288",
+        "D290"
+      ]
+    },
+    {
+      "unit": "s14.023",
+      "requirements": [
+        "Status groups work by who must act next",
+        "A status row has the frozen fields",
+        "The context pack is small and built at read time",
+        "Work reaches the pack through an optional capability",
+        "Foreign text is untrusted",
+        "A VERIFY line from a ticket is flagged",
+        "The JSON form is a stable envelope"
+      ]
+    },
+    {
+      "unit": "s14.025",
+      "requirements": [
+        "Doctor output: one line per healthy area",
+        "Doctor hooks line: the launcher and the node stage",
+        "Doctor: the sentinel and the vanished state",
+        "Doctor Codex lines: the rules apply everywhere",
+        "Doctor: the Secrets line",
+        "Doctor: the deny proof"
+      ]
+    },
+    {
+      "unit": "s14.026",
+      "requirements": [
+        "One main skill holds the rules and links to references",
+        "The skill reads and writes only through the safe forms",
+        "The skill never names harness-only tools",
+        "The same ten user commands exist in every client",
+        "One generator makes every surface from the command's meta",
+        "Threads and logs are read only through pr read"
+      ]
+    },
+    {
+      "unit": "s14.027",
+      "requirements": [
+        "Eval auth is the owner's per client"
+      ],
+      "decisions": [
+        "D181"
+      ]
+    },
+    {
+      "unit": "s14.033",
+      "requirements": [
+        "Development of this repository uses the product layout",
+        "The work runs in waves after the frozen plan"
+      ],
+      "decisions": [
+        "D288",
+        "D607"
+      ]
+    },
+    {
+      "unit": "s14.034",
+      "requirements": [
+        "Development of this repository uses the product layout"
+      ],
+      "decisions": [
+        "D607",
+        "D608"
+      ]
+    },
+    {
+      "unit": "s14.035",
+      "requirements": [
+        "Dev bootstrap refuses to run under a client",
+        "Bootstrap check names each missing piece and prints the install command",
+        "The agent merges only through the merge script"
+      ],
+      "decisions": [
+        "D495",
+        "D609"
+      ]
+    },
+    {
+      "unit": "s14.036",
+      "requirements": [
+        "The old plugin is removed from OMP at the first v2 self-install"
+      ],
+      "decisions": [
+        "D289",
+        "D290",
+        "D633"
+      ]
+    },
+    {
+      "unit": "s14.037",
+      "requirements": [
+        "The old plugin is removed from OMP at the first v2 self-install"
+      ],
+      "decisions": [
+        "D290",
+        "D294"
+      ]
+    },
+    {
+      "unit": "s14.038",
+      "decisions": [
+        "D290",
+        "D633"
+      ],
+      "requirements": [
+        "The dev and gate scripts refuse under a client"
+      ]
+    },
+    {
+      "unit": "s14.040",
+      "requirements": [
+        "Dev bootstrap refuses to run under a client",
+        "The dev and gate scripts refuse under a client"
+      ],
+      "decisions": [
+        "D290",
+        "D320"
+      ]
+    },
+    {
+      "unit": "s14.041",
+      "requirements": [
+        "The work runs in waves after the frozen plan",
+        "Every change goes through an OpenSpec change"
+      ],
+      "decisions": [
+        "D258",
+        "D254"
+      ]
+    },
+    {
+      "unit": "s14.042",
+      "requirements": [
+        "Regeneration runs against a throwaway profile",
+        "The generated file set is committed",
+        "Regeneration also patches sync and onboard and removes stale files"
+      ],
+      "decisions": [
+        "D260",
+        "D264",
+        "D597"
+      ]
+    },
+    {
+      "unit": "s14.043",
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "One loader reads the ownership folder"
+      ],
+      "decisions": [
+        "D259",
+        "D590"
+      ]
+    },
+    {
+      "unit": "s14.044",
+      "requirements": [
+        "The guards run from one dispatcher",
+        "Every text guard reports findings and never skips",
+        "The coverage check lives in the conversion only",
+        "Every plan unit is mapped"
+      ],
+      "decisions": [
+        "D261"
+      ]
+    },
+    {
+      "unit": "s14.045",
+      "requirements": [
+        "A delta has no text that archive drops",
+        "A delta that creates a capability has a real Purpose",
+        "Every requirement cites decisions and every scenario has Given, When and Then"
+      ]
+    },
+    {
+      "unit": "s14.046",
+      "requirements": [
+        "The fingerprint guard fails on a stale base",
+        "The base command records base.json"
+      ]
+    },
+    {
+      "unit": "s14.047",
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "A requirement name occurs once",
+        "Prefixes of two changes do not overlap",
+        "A generator output is not a prefix"
+      ]
+    },
+    {
+      "unit": "s14.049",
+      "requirements": [
+        "A main spec names paths and fixture ids that exist"
+      ]
+    },
+    {
+      "unit": "s14.050",
+      "requirements": [
+        "A cited decision is in the ledger and is not deferred",
+        "The rows of the ledger are consistent"
+      ]
+    },
+    {
+      "unit": "s14.051",
+      "requirements": [
+        "The guarded script is the only archive path",
+        "The script refuses a change it cannot archive",
+        "The checks run together before OpenSpec archives",
+        "A change archives after the changes it needs",
+        "The main specs are re-read after the archive",
+        "Each archive writes a receipt"
+      ]
+    },
+    {
+      "unit": "s14.052",
+      "requirements": [
+        "A receipt holds the digests of the files it covers",
+        "The receipts guard fails on a missing or altered receipt",
+        "The receipts guard fails on a broken chain"
+      ]
+    },
+    {
+      "unit": "s14.053",
+      "requirements": [
+        "The validate guard runs OpenSpec's own validation"
+      ]
+    },
+    {
+      "unit": "s14.054",
+      "requirements": [
+        "pin.json records the versions and the digests",
+        "The pin guard fails on any drift of the generated files",
+        "The pin guard also compares the file lists",
+        "Every generated skill is internal"
+      ]
+    },
+    {
+      "unit": "s14.055",
+      "requirements": [
+        "The skills-exclusion guard proves that no OpenSpec skill is offered",
+        "The skills-exclusion guard checks the skills version"
+      ]
+    },
+    {
+      "unit": "s14.056",
+      "requirements": [
+        "Every change goes through an OpenSpec change",
+        "The archive paths call the guarded script and sync refuses",
+        "Nothing runs on GitHub for a push or a pull request",
+        "The agent merges only through the merge script",
+        "Merge is the only agent merge and refuses the owner-merge list"
+      ]
+    },
+    {
+      "unit": "s14.057",
+      "requirements": [
+        "The coverage check lives in the conversion only"
+      ],
+      "decisions": [
+        "D258",
+        "D338",
+        "D640",
+        "D646"
+      ]
+    },
+    {
+      "unit": "s14.058",
+      "requirements": [
+        "One loader reads the ownership folder",
+        "The rows of the ledger are consistent"
+      ],
+      "decisions": [
+        "D587",
+        "D599",
+        "D649",
+        "D654"
+      ]
+    },
+    {
+      "unit": "s14.059",
+      "requirements": [
+        "Prefixes of two changes do not overlap",
+        "A branch stays inside the prefixes of its change",
+        "A branch only narrows its own ownership file",
+        "A branch that names no change is not checked",
+        "A generator output is not a prefix",
+        "Every plan unit is mapped"
+      ],
+      "decisions": [
+        "D656"
+      ]
+    },
+    {
+      "unit": "s14.060",
+      "requirements": [
+        "The base command records base.json",
+        "The receipts guard fails on a broken chain",
+        "The guarded script is the only archive path"
+      ],
+      "decisions": [
+        "D431"
+      ]
+    },
+    {
+      "unit": "s14.061",
+      "requirements": [
+        "Regeneration runs against a throwaway profile",
+        "pin.json records the versions and the digests",
+        "The skills-exclusion guard proves that no OpenSpec skill is offered",
+        "The gitignore tracks the generated paths and nothing else under `.claude/`"
+      ],
+      "decisions": [
+        "D588",
+        "D589"
+      ]
+    },
+    {
+      "unit": "s14.062",
+      "requirements": [
+        "Check outside runs the tests in an offline container fed from stdin",
+        "The pre-push hook refuses a tree that no record covers",
+        "Dev bootstrap refuses to run under a client",
+        "Dev tools are pinned by lock folders",
+        "Merge is the only agent merge and refuses the owner-merge list"
+      ],
+      "decisions": [
+        "D611"
+      ]
+    },
+    {
+      "unit": "s14.063",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.064",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.065",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.066",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.067",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.068",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.069",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.070",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.071",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.072",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.074",
+      "decisions": [
+        "D259",
+        "D590",
+        "D267"
+      ],
+      "requirements": [
+        "A change adds only to capabilities it owns",
+        "Prefixes of two changes do not overlap"
+      ]
+    },
+    {
+      "unit": "s14.075",
+      "requirements": [
+        "The guards run from one dispatcher",
+        "Each archive writes a receipt",
+        "Every change goes through an OpenSpec change"
+      ],
+      "decisions": [
+        "D258"
+      ]
+    },
+    {
+      "unit": "s14.076",
+      "requirements": [
+        "The rows of the ledger are consistent"
+      ],
+      "decisions": [
+        "D258",
+        "D261",
+        "D599"
+      ]
+    },
+    {
+      "unit": "s14.077",
+      "requirements": [
+        "Every plan unit is mapped"
+      ],
+      "decisions": [
+        "D262",
+        "D275",
+        "D591"
+      ]
+    },
+    {
+      "unit": "s14.078",
+      "decisions": [
+        "D337",
+        "D655",
+        "D664"
+      ],
+      "requirements": [
+        "The live-guard allows only exact call shapes pinned to the sandbox"
+      ]
+    },
+    {
+      "unit": "s14.079",
+      "decisions": [
+        "D337",
+        "D655"
+      ],
+      "requirements": [
+        "The live-guard allows only exact call shapes pinned to the sandbox"
+      ]
+    },
+    {
+      "unit": "s14.080",
+      "requirements": [
+        "Repository, sandbox and npm names are fixed",
+        "The live-guard allows only exact call shapes pinned to the sandbox"
+      ],
+      "decisions": [
+        "D155"
+      ]
+    },
+    {
+      "unit": "s14.081",
+      "requirements": [
+        "Plan sync: issues are created by GraphQL createIssue",
+        "Plan sync: every write is read back and a mismatch exits 1"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.082",
+      "requirements": [
+        "Labels: replaced labels are archived and old issues are not rewritten"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.083",
+      "requirements": [
+        "Merge rules: a merge is bound to the judged head sha",
+        "Merge rules: the merge queue is read and never written"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.084",
+      "requirements": [
+        "Transport: every GitHub call is gh api -i and stdout is parsed whatever the exit code",
+        "Transport: the REST version header comes from one constant"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.085",
+      "requirements": [
+        "Transport: the GitHub changelogs are re-read before the layer is built",
+        "Operation classes: every write operation has one class"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.086",
+      "requirements": [
+        "Wiring test: the hook runs from the expanded plugin root",
+        "Adapters: the deny form is frozen from the signed exit table"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.087",
+      "requirements": [
+        "Adapters: version floors degrade authority and never raise it"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.088",
+      "requirements": [
+        "Hook decisions: ask never answers itself",
+        "Adapters: a client with no deny form is not enforced"
+      ],
+      "decisions": [
+        "D337",
+        "D469"
+      ]
+    },
+    {
+      "unit": "s14.089",
+      "requirements": [
+        "The live-guard allows only exact call shapes pinned to the sandbox"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.090",
+      "requirements": [
+        "Watch: the snapshot carries the review facts",
+        "The review snapshot additions are neutral"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.091",
+      "requirements": [
+        "The option prefixes of the row come from a probe of the pinned git"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.092",
+      "requirements": [
+        "The old plugin is removed from OMP at the first v2 self-install"
+      ],
+      "decisions": [
+        "D337",
+        "D290"
+      ]
+    },
+    {
+      "unit": "s14.094",
+      "requirements": [
+        "Secret hooks: the result hook masks every tool result",
+        "Secret hooks: the failed-call event uses the same handler"
+      ],
+      "decisions": [
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.095",
+      "decisions": [
+        "D337",
+        "D628"
+      ],
+      "requirements": [
+        "The guards run from one dispatcher"
+      ]
+    },
+    {
+      "unit": "s14.096",
+      "requirements": [
+        "Doctor: the recorded ps and the account entry",
+        "Secret hooks: the result hook masks every tool result"
+      ],
+      "decisions": [
+        "D337",
+        "D655"
+      ]
+    },
+    {
+      "unit": "s14.097",
+      "requirements": [
+        "Check outside runs the tests in an offline container fed from stdin"
+      ],
+      "decisions": [
+        "D279",
+        "D337"
+      ]
+    },
+    {
+      "unit": "s14.098",
+      "requirements": [
+        "Adapters: a client with no deny form is not enforced"
+      ],
+      "decisions": [
+        "D469",
+        "D570"
+      ]
+    },
+    {
+      "unit": "s14.099",
+      "decisions": [
+        "D574"
+      ],
+      "history": [
+        "D106"
+      ]
+    },
+    {
+      "unit": "s14.100",
+      "requirements": [
+        "Only worktrees with the Calmer lock reason are candidates",
+        "Cleanup previews every candidate before it removes anything",
+        "Apply recomputes and skips what changed",
+        "Cleanup never forces and has no all-merged flag"
+      ]
+    },
+    {
+      "unit": "s14.101",
+      "requirements": [
+        "Status groups work by who must act next",
+        "A status row has the frozen fields"
+      ]
+    },
+    {
+      "unit": "s14.102",
+      "requirements": [
+        "Waiting-for-you counts warn and never refuse"
+      ]
+    },
+    {
+      "unit": "s14.103",
+      "requirements": [
+        "A spent round budget hands off",
+        "Rounds count heads and are derived",
+        "A reviewer is asked again once per head and only after threads are handled",
+        "A cap or a handoff stops with one decision and releases the lease"
+      ]
+    },
+    {
+      "unit": "s14.104",
+      "requirements": [
+        "AI review has three modes and a missing verdict is unknown",
+        "A missing verdict is never clean"
+      ]
+    },
+    {
+      "unit": "s14.105",
+      "requirements": [
+        "Config lives in the user's home in four layers",
+        "Scheme A: when rules select reviewers"
+      ]
+    },
+    {
+      "unit": "s14.106",
+      "requirements": [
+        "Mutating commands compare and swap on the head epoch"
+      ]
+    },
+    {
+      "unit": "s14.107",
+      "requirements": [
+        "A Calmer-locked worktree survives every sweep",
+        "Alerts name a vanished worktree and a finished PR or issue"
+      ]
+    },
+    {
+      "unit": "s14.108",
+      "requirements": [
+        "The foreign-worktree table lists what Calmer holds no lease for",
+        "There is one branch per key"
+      ]
+    },
+    {
+      "unit": "s14.109",
+      "requirements": [
+        "Alerts name a vanished worktree and a finished PR or issue"
+      ]
+    },
+    {
+      "unit": "s14.110",
+      "requirements": [
+        "Adopt prints the measured state and a warning"
+      ]
+    },
+    {
+      "unit": "s14.111",
+      "requirements": [
+        "The context pack is small and built at read time"
+      ]
+    },
+    {
+      "unit": "s14.112",
+      "requirements": [
+        "Plan sync: the plan flow asks at most five questions first"
+      ]
+    },
+    {
+      "unit": "s14.113",
+      "requirements": [
+        "Readiness: a ten-point rubric applies per mode",
+        "Plan sync: the ledger is primary and plan keys stay stable"
+      ]
+    },
+    {
+      "unit": "s14.114",
+      "requirements": [
+        "Cleanup previews every candidate before it removes anything",
+        "Apply recomputes and skips what changed"
+      ]
+    },
+    {
+      "unit": "s14.115",
+      "requirements": [
+        "Calmer's own git calls run without hooks and fsmonitor"
+      ]
+    },
+    {
+      "unit": "s14.117",
+      "requirements": [
+        "Write fence: where it applies",
+        "Write fence: what it denies",
+        "Write fence: the session's own worktree is allowed"
+      ]
+    },
+    {
+      "unit": "s14.118",
+      "requirements": [
+        "The copy list copies and never links"
+      ]
+    },
+    {
+      "unit": "s14.119",
+      "requirements": [
+        "The JSON form is a stable envelope",
+        "Output schemas are frozen with golden fixtures",
+        "The events golden starts as a hand-written seed"
+      ]
+    },
+    {
+      "unit": "s14.120",
+      "requirements": [
+        "Merge rules: the merge queue is read and never written",
+        "Merge rules: enqueued is not merged",
+        "Merge rules: doctor reports merge-queue availability"
+      ]
+    },
+    {
+      "unit": "s14.122",
+      "requirements": [
+        "The developer docs hold a short ports tip"
+      ]
+    }
+  ]
+}

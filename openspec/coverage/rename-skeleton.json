@@ -1,0 +1,277 @@
+{
+ "mappings": [
+  {
+   "unit": "s02.001",
+   "requirements": [
+    "Brand, README title and domain are Calmer's"
+   ]
+  },
+  {
+   "unit": "s02.002",
+   "requirements": [
+    "The CLI, the plugin and the marketplace are named calmer"
+   ]
+  },
+  {
+   "unit": "s02.003",
+   "requirements": [
+    "The home is chosen once and read from the sentinel",
+    "The two lock switches are terminal commands with an end time",
+    "Development of this repository uses the product layout"
+   ]
+  },
+  {
+   "unit": "s02.004",
+   "requirements": [
+    "The CLI, the plugin and the marketplace are named calmer"
+   ]
+  },
+  {
+   "unit": "s02.005",
+   "requirements": [
+    "Repository, sandbox and npm names are fixed"
+   ]
+  },
+  {
+   "unit": "s02.006",
+   "requirements": [
+    "Repository, sandbox and npm names are fixed"
+   ]
+  },
+  {
+   "unit": "s02.007",
+   "requirements": [
+    "Strings that git and a remote can see use the Calmer names"
+   ]
+  },
+  {
+   "unit": "s02.008",
+   "requirements": [
+    "Brand, README title and domain are Calmer's"
+   ]
+  },
+  {
+   "unit": "s02.009",
+   "requirements": [
+    "The home tree is private and holds the config layers"
+   ]
+  },
+  {
+   "unit": "s02.010",
+   "requirements": [
+    "The home tree is private and holds the config layers"
+   ]
+  },
+  {
+   "unit": "s02.011",
+   "requirements": [
+    "The home tree is private and holds the config layers"
+   ]
+  },
+  {
+   "unit": "s02.012",
+   "requirements": [
+    "Development of this repository uses the product layout"
+   ]
+  },
+  {
+   "unit": "s02.013",
+   "requirements": [
+    "The home tree is private and holds the config layers"
+   ]
+  },
+  {
+   "unit": "s02.014",
+   "requirements": [
+    "The home tree is private and holds the config layers"
+   ]
+  },
+  {
+   "unit": "s02.015",
+   "requirements": [
+    "Clones, leases and worktrees have their own home folders"
+   ]
+  },
+  {
+   "unit": "s02.016",
+   "requirements": [
+    "Clones, leases and worktrees have their own home folders"
+   ]
+  },
+  {
+   "unit": "s02.017",
+   "requirements": [
+    "Clones, leases and worktrees have their own home folders"
+   ]
+  },
+  {
+   "unit": "s02.018",
+   "requirements": [
+    "The home tree lists every state file"
+   ]
+  },
+  {
+   "unit": "s02.019",
+   "requirements": [
+    "The home tree lists every state file"
+   ]
+  },
+  {
+   "unit": "s02.020",
+   "requirements": [
+    "The secret-masking files in the home have a fixed retention"
+   ]
+  },
+  {
+   "unit": "s02.021",
+   "requirements": [
+    "The sentinel is one fixed file outside the home"
+   ]
+  },
+  {
+   "unit": "s02.022",
+   "requirements": [
+    "Core code never imports providers or clients"
+   ]
+  },
+  {
+   "unit": "s02.023",
+   "requirements": [
+    "The skill folder holds references and assets by kind",
+    "The guard and data assets have fixed files"
+   ]
+  },
+  {
+   "unit": "s02.024",
+   "requirements": [
+    "The dispatcher and the command files are found by file name"
+   ]
+  },
+  {
+   "unit": "s02.025",
+   "requirements": [
+    "The dispatcher and the command files are found by file name"
+   ]
+  },
+  {
+   "unit": "s02.026",
+   "requirements": [
+    "Core modules are the ports and the feature modules"
+   ]
+  },
+  {
+   "unit": "s02.027",
+   "requirements": [
+    "Core modules are the ports and the feature modules"
+   ]
+  },
+  {
+   "unit": "s02.028",
+   "requirements": [
+    "Core modules are the ports and the feature modules"
+   ]
+  },
+  {
+   "unit": "s02.029",
+   "requirements": [
+    "Provider and client modules live in their own folders"
+   ]
+  },
+  {
+   "unit": "s02.030",
+   "requirements": [
+    "Provider and client modules live in their own folders"
+   ]
+  },
+  {
+   "unit": "s02.031",
+   "requirements": [
+    "Provider and client modules live in their own folders"
+   ]
+  },
+  {
+   "unit": "s02.032",
+   "requirements": [
+    "The dispatcher and the command files are found by file name"
+   ]
+  },
+  {
+   "unit": "s02.033",
+   "requirements": [
+    "The plugin folder holds the manifests, hooks and client files"
+   ]
+  },
+  {
+   "unit": "s02.034",
+   "requirements": [
+    "The repository root holds the product, docs, tests and workflows"
+   ]
+  },
+  {
+   "unit": "s02.035",
+   "requirements": [
+    "The repository root holds the product, docs, tests and workflows"
+   ]
+  },
+  {
+   "unit": "s02.036",
+   "requirements": [
+    "OpenSpec, the ledger and the generated client folders have fixed places"
+   ]
+  },
+  {
+   "unit": "s02.037",
+   "requirements": [
+    "OpenSpec, the ledger and the generated client folders have fixed places"
+   ]
+  },
+  {
+   "unit": "s02.038",
+   "requirements": [
+    "Calmer writes only listed files on the machine"
+   ]
+  },
+  {
+   "unit": "s02.039",
+   "requirements": [
+    "Calmer writes only listed files on the machine"
+   ]
+  },
+  {
+   "unit": "s02.040",
+   "requirements": [
+    "Calmer writes only listed files on the machine"
+   ]
+  },
+  {
+   "unit": "s02.041",
+   "requirements": [
+    "Calmer writes only listed files on the machine"
+   ]
+  },
+  {
+   "unit": "s02.042",
+   "requirements": [
+    "Calmer writes to repositories, client config and GitHub only on explicit steps"
+   ]
+  },
+  {
+   "unit": "s02.043",
+   "requirements": [
+    "Calmer writes to repositories, client config and GitHub only on explicit steps"
+   ]
+  },
+  {
+   "unit": "s02.044",
+   "requirements": [
+    "Calmer writes to repositories, client config and GitHub only on explicit steps"
+   ]
+  },
+  {
+   "unit": "s02.045",
+   "requirements": [
+    "Calmer writes to repositories, client config and GitHub only on explicit steps"
+   ]
+  }
+ ]
+}

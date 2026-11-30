@@ -1,0 +1,40 @@
+## Context
+
+Wave 1, Main. Rule of the plan: ownership is by file prefix, one prefix one owner, and Main's seams and cross-slice contracts come first so that no slice edits another slice's files. The neutral core holds no provider or client name; everything host-specific is data or an adapter.
+
+## Decisions
+
+### Ports
+
+- `Provider{id, capabilities, changeHost{snapshot, merge, requestReviews, reply, resolveThread, rerunChecks, checks, queue, refUrl}, workItems{get, list, create, claim}, governance, probes(), contracts(), guardPatterns(), scopeFacts()}`; every capability is optional, and the work-item store and the change host are chosen apart (E25).
+- `Upstream` is a separate optional port for `core/contribute` only. `bootstrap` builds `ctx.upstream` for `github.com/ctxr-dev/calmer` whatever the repository's host, so `contribute` works with no origin, on another host and on `branches-only`; that fixture runs before the ports freeze.
+- `ChangeSnapshot` is the one PR fact model for `status`, `pr watch`, reviewer outcomes, merge scope, cleanup evidence and `adopt`. Its values come from neutral enums frozen in the fixtures; a provider maps its words with data it owns (GitHub: its mapping file, owned by the change-host slice).
+- `ClientAdapter` carries the floors, `denyForm`, question limits, SessionStart shape, result and failed-call events, `askTextMax`, `askLinesMax` and `testedUpTo`, frozen from the signed wave-0 exit table.
+- `bootstrap` builds `ctx` once, after phase 1 of `resolve`. The hook path never builds a provider. Registry keys gate on `requires` in capability names; a failed requirement is inert with a reason, and with no capability in use there is no probe.
+
+### Output and preview
+
+- Envelope `{proto, ok, data, warnings, errors}`; schemas and goldens in the contracts fixture folder. The events golden starts as a hand-written seed.
+- One preview file for every kind; one apply path in `preview.mjs`; the hook reads previews from its own home only and builds the ask sentence from the stored `touches[]`. `bound.home` is part of the digest. `pr-round` and `contribute-send` are the two kinds fixed here.
+
+### Contracts
+
+- On-disk `"v": 2` on every JSON file except the sentinel, which is one plain line. A `v` bump ships a one-way migration (`calmer migrate`, backup, preview, `--apply`), and the complete-v2-home fixture is a forever fixture.
+- Exit codes 0 to 7. The launcher codes and protocol tokens are one file, `launcher-contract.mjs`, on the owner-merge list; node, the wrapper generator, the launcher test and COMPATIBILITY.md all read it.
+- `loadFolder` in `data.mjs` is the one folder loader and returns `{entries, digest}`.
+- `exec.mjs` runs only recorded `git`, `gh` and `ps`, drops relative PATH entries, always pipes; `execStream` hands chunks to the caller and resolves with `{status, stopped}`; `clientAncestor()` uses the recorded `ps` and counts a failed `ps` as a client above.
+- Generators export `outputs[]` and are found by file name by one runner; one test diffs every output.
+
+### Sinks
+
+- Three seams write or send: the output seam, `fs-atomic.mjs`, the request layer with its transports; `exec.mjs` is the only other spawner. Sink files `assets/sinks/<slice>.json` map a file kind to `document` or `machine`. `document` is masked at write and display; `machine` refuses an anchored token in a typed field, masks free text, and never touches an `integrity: true` field.
+- The dispatcher installs the crash handlers; the exact-value layer is in memory only.
+
+## Risks
+
+- Freezing before wave 0 ends would freeze a guess: the adapter fields wait for the signed exit table, and a wave-0 surprise goes in as a change on this change.
+- A requirement that restates data (an enum, a table) drifts from it: requirements name the schema or fixture and the data holds the values.
+
+## Migration
+
+None. This is new code on the renamed skeleton.

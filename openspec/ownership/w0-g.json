@@ -1,0 +1,10 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/fixtures/live/git"
+  ],
+  "wave": 0,
+  "needs": [
+    "process-tooling"
+  ]
+}
