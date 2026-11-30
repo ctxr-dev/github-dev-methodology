@@ -50,14 +50,19 @@ The mutation runner SHALL kill every injected guard defect.
 
 ### Requirement: The lock matrix and the three-client deny proof are green
 
-The lock matrix (a plan reading of "full", its size printed by the tests) SHALL be green through the real launcher, the real pattern data and recorded per-client payloads, and the three-client deny proof SHALL be recorded, Codex included: a hook fires on Codex 0.156.1 or later and the canary is green. Until then the release waits and the README labels Codex locks best-effort; a client that honours neither deny form reads not enforced and `doctor` is red for it.
+The lock matrix (a plan reading of "full", its size printed by the tests) SHALL be green through the real launcher, the real pattern data and recorded per-client payloads, and the three-client deny proof SHALL be recorded, Codex included: a hook fires on Codex with its plugin hooks trusted in `/hooks` and the canary is green. Until then the release waits and the README labels Codex locks best-effort; a client that honours neither deny form reads not enforced and `doctor` is red for it.
 
 **Decisions**: D201, D218, D245, D327
 
-#### Scenario: Codex fires no hook
-- **GIVEN** the Codex canary that is not green
+#### Scenario: Codex hooks are not trusted or fire no hook
+- **GIVEN** a Codex whose plugin hooks are not trusted in `/hooks`, or whose canary is not green (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json)
 - **WHEN** the release is judged
 - **THEN** the release waits and `doctor` is red for Codex
+
+#### Scenario: Codex hooks are trusted and fire
+- **GIVEN** a Codex whose plugin hooks the owner trusted in `/hooks`, a hook that fires and a green canary
+- **WHEN** the release is judged
+- **THEN** the Codex part of the deny proof counts as recorded
 
 ### Requirement: validate release is green on its full check list
 
@@ -147,9 +152,9 @@ No seeded token SHALL reach the fake-model request on Claude Code and OMP, in a 
 - **WHEN** the fake-model request is read
 - **THEN** the suite fails
 
-### Requirement: Secret masking hooks are measured and the pattern data is fresh
+### Requirement: The pattern data is fresh and Codex is stated best effort
 
-The result and PreToolUse hooks SHALL be measured with a real process start against the timing table on Claude Code and recorded. `secrets.pattern-data` SHALL pass, the data SHALL be at most 60 days old at the tag with its notices and manifest in the package, and Codex's result of wave-0 item 15 SHALL be stated in the README as best effort and never as green.
+`secrets.pattern-data` SHALL pass, the data SHALL be at most 60 days old at the tag with its notices and manifest in the package, and Codex's result of wave-0 item 15 SHALL be stated in the README as best effort and never as green: Codex masks no result.
 
 **Decisions**: D306, D335
 
@@ -157,6 +162,17 @@ The result and PreToolUse hooks SHALL be measured with a real process start agai
 - **GIVEN** pattern data 61 days old
 - **WHEN** the release checks run
 - **THEN** they fail
+
+### Requirement: The hook timings are measured on an idle machine
+
+The result and PreToolUse hooks SHALL be measured with a real process start against the timing table on each of the three clients, on an idle machine with no other build, test run or agent session, with the load average recorded beside the figures. A figure taken on a loaded machine SHALL NOT count and the budgets SHALL NOT be widened; the owner runs this measurement.
+
+**Decisions**: D335, D306
+
+#### Scenario: A figure taken under load
+- **GIVEN** a timing figure recorded with a load average that shows other work running (wave-0 fixture test-w0-c: Codex missed once under load 26.9)
+- **WHEN** the release checks read the record
+- **THEN** the figure does not count and the measurement is repeated on an idle machine
 
 ### Requirement: The README names the barriers
 
@@ -215,12 +231,12 @@ The limits SHALL name the commands that git runs because of a leading word or an
 
 ### Requirement: The README names the limits of review bots, parallel hooks and Codex output
 
-The README's stated limits SHALL name the parallel result hook, the race with a background job or a second session, a review bot that acts on comments or reviews only the new commits, free text outside a review round and the unmasked Codex shell output.
+The README's stated limits SHALL name the parallel result hook, the race with a background job or a second session, a review bot that acts on comments or reviews only the new commits, free text outside a review round and the unmasked Codex output (shell, patch and MCP).
 
 **Decisions**: D347, D463
 
 #### Scenario: A limit is missing
-- **GIVEN** a README that omits the unmasked Codex shell output
+- **GIVEN** a README that omits the unmasked Codex output
 - **WHEN** the docs guard runs
 - **THEN** it fails
 

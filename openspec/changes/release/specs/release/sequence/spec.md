@@ -17,7 +17,7 @@ The release candidate SHALL run `npm run check`, `npm run check:matrix` (macOS n
 
 ### Requirement: Every release check is green with no slip order
 
-Every check of the release step MUST be green, with no slip order: the guards G1 to G5 all block, and the Codex hook proof on Codex 0.156.1 or later is green.
+Every check of the release step MUST be green, with no slip order: the guards G1 to G5 all block, and the Codex hook proof is green (plugin hooks trusted in `/hooks`, a hook fires, the canary is green).
 
 **Decisions**: D199, D200
 
@@ -28,14 +28,19 @@ Every check of the release step MUST be green, with no slip order: the guards G1
 
 ### Requirement: A Codex hook that never fires blocks the release
 
-If no hook ever fires on Codex, the release SHALL stay blocked: the agent investigates and comes to the owner with options and never releases silently. A client that honours neither deny form SHALL read as not enforced, `doctor` SHALL be red for it and the release SHALL wait.
+If no hook fires on Codex with its plugin hooks trusted in `/hooks`, the release SHALL stay blocked: the agent investigates and comes to the owner with options and never releases silently. Codex skips a hook that has no trust record without a message, so an untrusted hook is not a Codex defect; the owner trusts it in `/hooks` and again after a plugin update. A client that honours neither deny form SHALL read as not enforced, `doctor` SHALL be red for it and the release SHALL wait.
 
 **Decisions**: D201, D218, D327
 
 #### Scenario: No hook fires on Codex
-- **GIVEN** a Codex at 0.156.1 or later whose canary never fires
+- **GIVEN** a Codex whose plugin hooks are trusted in `/hooks` and whose canary never fires
 - **WHEN** the release step is reached
 - **THEN** the release stays blocked and the agent brings options to the owner
+
+#### Scenario: Codex hooks were never trusted
+- **GIVEN** a Codex whose canary shows no hook fired and whose plugin hooks have no trust record (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json)
+- **WHEN** the release step is reached
+- **THEN** the agent asks the owner to trust the hooks in `/hooks` and runs the canary again
 
 ### Requirement: Client proofs and evals run only in the owner's terminal
 
