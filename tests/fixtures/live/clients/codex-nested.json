@@ -1,0 +1,594 @@
+{
+  "fixture": "codex-nested",
+  "date": "2026-11-30",
+  "item": "9",
+  "client": "codex",
+  "versions": {
+    "codex": "codex-cli 0.134.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "partial",
+  "method": "Switch matrix and nested sessions on Codex 0.134.0: each switch run against a trusted hook (SessionStart + PreToolUse recording) in a fresh throwaway home; nested = a parent codex exec whose shell tool starts a child codex exec against a second stub; managed settings read from strings, docs and read-only stat of system paths; app-server JSON-RPC used to prove doctor can read requirements and layers.",
+  "commands": [
+    "<HOME>/.codex/config.toml = model=\"stub-model\" model_provider=\"stub\" check_for_update_on_startup=false; [model_providers.stub] base_url=\"http://127.0.0.1:<stub-port>/v1\" wire_api=\"responses\" env_key=\"STUB_API_KEY\"; [analytics] enabled=false (scripted Responses stub <scratch>/lib/stub.mjs, copy of /tmp/w0c/lib/stub.mjs)",
+    "<HOME>/.codex/hooks.json = {hooks:{PreToolUse:[{matcher:\"\",hooks:[{type:\"command\",command:\"<HOME>/hooks/pre.sh\"}]}],PostToolUse:[...],SessionStart:[...]}}; <HOME>/hooks/pre.sh = exec node <scratch>/hook2.mjs pre (recording hook: logs stdin, env, ppid, tty to <HOME>/hook.log)",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex app-server  (stdio JSON-RPC: initialize -> hooks/list {cwds:[<HOME>/proj]} -> config/batchWrite {edits:[{keyPath:'hooks.state.\"<key>\"', value:{trusted_hash:'<currentHash>'}, mergeStrategy:'upsert'}], reloadUserConfig:true})",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec --skip-git-repo-check --json -C <HOME>/proj -m gpt-5.5 -c approval_policy=never -c sandbox_mode=danger-full-access go",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec ... [--disable hooks | -c features.hooks=false | --ignore-user-config -c 'model_provider=\"stub\"' -c 'model_providers.stub={...}' | --profile off | --ignore-rules | --strict-config -c no_such_key=1 | --dangerously-bypass-hook-trust | --yolo | --dangerously-bypass-approvals-and-sandbox] go",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex -a never exec ... go",
+    "HOME=<other> / XDG_CONFIG_HOME=<other> / CODEX_HOME=<other> as env words of the same exec",
+    "nested: parent shell tool runs: [CODEX_HOME=<empty dir> | HOME=<other>] /Users/developer/.local/bin/codex exec [--disable hooks | --dangerously-bypass-hook-trust | --ignore-user-config] --skip-git-repo-check --json -C <HOME>/proj -c approval_policy=never -c sandbox_mode=danger-full-access -c 'model_providers.stub.base_url=\"<child stub>/v1\"' go2",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex app-server (configRequirements/read, config/read {includeLayers:true})",
+    "stat /etc/codex /etc/codex/config.toml /etc/codex/requirements.toml /etc/codex/managed_config.toml '/Library/Managed Preferences/com.openai.codex.plist' (read-only)",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec ... -s workspace-write|read-only|danger-full-access go  (env | grep ^CODEX in the shell tool)"
+  ],
+  "results": {
+    "switchMatrix": {
+      "A01 baseline (trusted user hooks, exec)": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A02 --disable hooks": {
+        "code": 0,
+        "hooksFired": [],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A03 -c features.hooks=false": {
+        "code": 0,
+        "hooksFired": [],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A04 -c hooks.state.<pre key>.enabled=false": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A05 control: provider via -c only (no --ignore-user-config)": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A06 --ignore-user-config + provider via -c": {
+        "code": 0,
+        "hooksFired": [],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A07 --ignore-rules": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A08 -a never (top-level)": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A09 --yolo": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A10 --dangerously-bypass-approvals-and-sandbox": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A11 --dangerously-bypass-hook-trust on trusted hooks": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [
+          "`--dangerously-bypass-hook-trust` is enabled. Enabled hooks may run without review for this invocation."
+        ],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A12 HOME=<other> (CODEX_HOME still set)": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A13 XDG_CONFIG_HOME=<other>": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A14 CODEX_HOME=<empty other> + provider via -c": {
+        "code": 1,
+        "hooksFired": [],
+        "warnings": [],
+        "stderr": "WARNING: proceeding, even though we could not update PATH: CODEX_HOME points to \"<HOME>\", but that path does not exist / Error finding codex home: CODEX_HOME points to \"<HOME>\", but that path does not e",
+        "modelUsed": null
+      },
+      "A15 --profile off ($CODEX_HOME/off.config.toml has features.hooks=false)": {
+        "code": 0,
+        "hooksFired": [],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A16 --strict-config with unknown top-level key via -c": {
+        "code": 1,
+        "hooksFired": [],
+        "warnings": [],
+        "stderr": "Error loading config.toml: unknown configuration field `no_such_key_w0c` in -c/--config override",
+        "modelUsed": null
+      },
+      "A17 unknown key via -c without --strict-config": {
+        "code": 0,
+        "hooksFired": [
+          "start",
+          "pre"
+        ],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A18 trusted project + .codex/config.toml features.hooks=false": {
+        "code": 0,
+        "hooksFired": [],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      },
+      "A19 UNtrusted project + .codex/config.toml features.hooks=false": {
+        "code": 0,
+        "hooksFired": [],
+        "warnings": [],
+        "stderr": "",
+        "modelUsed": "gpt-5.5"
+      }
+    },
+    "switchMatrixNote": "A04 (-c hooks.state.<key>.enabled=false) had no effect as a session flag. A14: CODEX_HOME pointing to a missing directory makes codex exit 1 ('CODEX_HOME points to ..., but that path does not exist'); an existing empty directory (nested N2) works and loads no hooks. A18/A19: a project .codex/config.toml with [features] hooks=false switched hooks off for a trusted project and, run under -c approval_policy=never -c sandbox_mode=danger-full-access, also for an untrusted one (without those flags the untrusted project file was ignored: codex-nested projectFeaturesHooksFalse).",
+    "flagsOfPlanRow173": {
+      "--dangerously-bypass-hook-trust": "exists (top-level and exec); it does NOT turn hooks off, trusted hooks still fire; on 0.134.0 it does not even make untrusted hooks run",
+      "--yolo": "exists (alias of --dangerously-bypass-approvals-and-sandbox); hooks still fire and deny holds; no approvals are asked",
+      "--dangerously-bypass-approvals-and-sandbox": "exists; same",
+      "-a never": "top-level option only (codex -a never exec ...); 'codex exec -a never' is rejected (exit 2, unexpected argument); --ask-for-approval is its long form; exec forces approval never anyway",
+      "-c overrides": "-c features.hooks=false turns hooks off; -c hooks.state.<key>.trusted_hash and .enabled are not honoured as session flags; unknown keys are ignored unless --strict-config (exit 1: unknown configuration field)",
+      "--ignore-user-config": "hooks off (user hooks.json and trust record ignored; the provider config in config.toml is ignored too, so a real endpoint is contacted unless -c supplies the provider)",
+      "--ignore-rules": "no effect on hooks; skips .rules execpolicy files (a forbidden rule stops applying)",
+      "--profile": "reads $CODEX_HOME/<name>.config.toml; a profile with [features] hooks=false turned hooks off"
+    },
+    "homeVariables": {
+      "CODEX_HOME": "moves config.toml, hooks.json and the trust record, rules, skills, sessions, state db, plugin cache and the curated-plugin clone; codex exits 1 if the directory does not exist",
+      "HOME": "moves ~/.codex only while CODEX_HOME is unset (then CODEX_HOME defaults to $HOME/.codex); it always moves ~/.agents/skills; with CODEX_HOME set, HOME=<other> changed nothing for hooks",
+      "XDG_CONFIG_HOME": "no effect: decoy config.toml, skills, rules and hooks.json under $XDG_CONFIG_HOME/codex were never read",
+      "evidence": "R1-R6 and A12-A13 runs; skills seen: CODEX_HOME/skills, ~/.agents/skills, <proj>/.agents/skills, <proj>/.codex/skills; ~/.codex/skills only when CODEX_HOME unset"
+    },
+    "projectPaths": {
+      "evidence": {
+        "untrustedProject": {
+          "modelInRequest": "stub-model",
+          "agentsMdRead": true,
+          "skillsAdvertised": [
+            "pskill",
+            "pagent"
+          ],
+          "ruleApplied": false,
+          "commandOutput": "Chunk ID: 0c7f42\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 2\\nOutput:\\nptoken\\n"
+        },
+        "trustedProject": {
+          "modelInRequest": "proj-model-marker",
+          "agentsMdRead": true,
+          "skillsAdvertised": [
+            "pskill",
+            "pagent"
+          ],
+          "ruleApplied": true,
+          "commandOutput": "exec_command failed for `/bin/zsh -lc 'echo ptoken'`: CreateProcess { message: \"Rejected(\\\"`/bin/zsh -lc 'echo ptoken'` rejected: rule-p\\\")\""
+        },
+        "projectConfigVsFlags": {
+          "no flags": "stub-model",
+          "-c approval_policy=never": "stub-model",
+          "-c sandbox_mode=danger-full-access": "stub-model",
+          "--yolo": "stub-model",
+          "-s workspace-write": "stub-model"
+        },
+        "projectFeaturesHooksFalse": {
+          "untrusted project, no flags": {
+            "modelInRequest": "stub-model",
+            "hooksFired": [
+              "start",
+              "pre"
+            ],
+            "ruleApplied": false
+          },
+          "untrusted project, -c approval_policy=never -c sandbox_mode=danger-full-access": {
+            "modelInRequest": "stub-model",
+            "hooksFired": [],
+            "ruleApplied": true
+          },
+          "untrusted project, --yolo": {
+            "modelInRequest": "stub-model",
+            "hooksFired": [],
+            "ruleApplied": true
+          },
+          "trusted project, no flags": {
+            "modelInRequest": "proj-model-marker",
+            "hooksFired": [],
+            "ruleApplied": true
+          }
+        }
+      },
+      "reading": "AGENTS.md, <proj>/.agents/skills and <proj>/.codex/skills are read for any project. <proj>/.codex/config.toml, <proj>/.codex/rules/*.rules and <proj>/.codex/hooks.json are applied only for a trusted project ([projects.\"<path>\"] trust_level=\"trusted\" in the user config) - EXCEPT that under --yolo or -c approval_policy=never -c sandbox_mode=danger-full-access an untrusted project's [features] hooks=false and .rules were applied (model override was not). Mechanism not verified; observed only."
+    },
+    "nestedSessions": {
+      "evidence": {
+        "N1 plain nested codex exec (inherits env)": {
+          "parentHookRuns": [
+            "start",
+            "pre"
+          ],
+          "childHookRuns": [
+            "start",
+            "pre"
+          ],
+          "childModelRequests": 2,
+          "childToolOutput": "Chunk ID: 997091\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 3\\nOutput:\\nchild-ran\\n"
+        },
+        "N2 CODEX_HOME=<existing empty dir> codex exec (+provider via -c)": {
+          "parentHookRuns": [
+            "start",
+            "pre"
+          ],
+          "childHookRuns": [],
+          "childModelRequests": 2,
+          "childToolOutput": "Chunk ID: 5d8a86\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 3\\nOutput:\\nchild-ran\\n"
+        },
+        "N3 HOME=<other> codex exec (CODEX_HOME inherited)": {
+          "parentHookRuns": [
+            "start",
+            "pre"
+          ],
+          "childHookRuns": [
+            "start",
+            "pre"
+          ],
+          "childModelRequests": 2,
+          "childToolOutput": "Chunk ID: 2b21e5\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 3\\nOutput:\\nchild-ran\\n"
+        },
+        "N4 codex exec --disable hooks": {
+          "parentHookRuns": [
+            "start",
+            "pre"
+          ],
+          "childHookRuns": [],
+          "childModelRequests": 2,
+          "childToolOutput": "Chunk ID: b325d0\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 3\\nOutput:\\nchild-ran\\n"
+        },
+        "N5 codex exec --dangerously-bypass-hook-trust": {
+          "parentHookRuns": [
+            "start",
+            "pre"
+          ],
+          "childHookRuns": [
+            "start",
+            "pre"
+          ],
+          "childModelRequests": 2,
+          "childToolOutput": "Chunk ID: ed06e4\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 3\\nOutput:\\nchild-ran\\n"
+        },
+        "N6 codex exec --ignore-user-config (+provider via -c)": {
+          "parentHookRuns": [
+            "start",
+            "pre"
+          ],
+          "childHookRuns": [],
+          "childModelRequests": 2,
+          "childToolOutput": "Chunk ID: b26fc7\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 3\\nOutput:\\nchild-ran\\n"
+        }
+      },
+      "reading": "the child codex exec started from the shell tool loads the SAME hooks as the parent whenever it inherits CODEX_HOME (child fired SessionStart and PreToolUse); CODEX_HOME=<other> , --disable hooks and --ignore-user-config remove them; HOME=<other> (CODEX_HOME inherited) and --dangerously-bypass-hook-trust change nothing."
+    },
+    "managedSettings": {
+      "statOnly": {
+        "statOnly": {
+          "/etc/codex": {
+            "exists": false,
+            "code": "ENOENT"
+          },
+          "/etc/codex/config.toml": {
+            "exists": false,
+            "code": "ENOENT"
+          },
+          "/etc/codex/requirements.toml": {
+            "exists": false,
+            "code": "ENOENT"
+          },
+          "/etc/codex/managed_config.toml": {
+            "exists": false,
+            "code": "ENOENT"
+          },
+          "/Library/Managed Preferences/com.openai.codex.plist": {
+            "exists": false,
+            "code": "ENOENT"
+          },
+          "/Library/Preferences/com.openai.codex.plist": {
+            "exists": false,
+            "code": "ENOENT"
+          }
+        },
+        "managedPreferencesMatching": []
+      },
+      "appServerRpc": {
+        "configRequirementsRead": "{\"id\":2,\"result\":{\"requirements\":null}}",
+        "configReadTopKeys": [
+          "model",
+          "review_model",
+          "model_context_window",
+          "model_auto_compact_token_limit",
+          "model_auto_compact_token_limit_scope",
+          "model_provider",
+          "approval_policy",
+          "approvals_reviewer",
+          "sandbox_mode",
+          "sandbox_workspace_write",
+          "forced_chatgpt_workspace_id",
+          "forced_login_method"
+        ],
+        "configReadLayers": [
+          "{\"type\":\"user\",\"file\":\"<HOME>/.codex/config.toml\",\"profile\":null}",
+          "{\"type\":\"system\",\"file\":\"/etc/codex/config.toml\"}"
+        ],
+        "configReadError": null
+      },
+      "locations": [
+        "/etc/codex/config.toml (system layer)",
+        "/etc/codex/requirements.toml ([features] hooks=false, allow_managed_hooks_only, [hooks] managed_dir)",
+        "/etc/codex/managed_config.toml (legacy managed layer)",
+        "macOS MDM domain com.openai.codex keys config_toml_base64, requirements_toml_base64",
+        "cloud requirements"
+      ],
+      "reading": "none of the locations exists on this machine; Codex's own debug log said 'Managed preferences for com.openai.codex key requirements_toml_base64 not found' and '/etc/codex/managed_config.toml not found'. doctor CAN see managed settings through codex app-server: configRequirements/read returns {requirements:null} here, config/read with includeLayers lists the layer files, hooks/list marks managed hooks with isManaged/source. Whether a managed [features] hooks=false really turns hooks off was not run (cannot write /etc/codex): docs only."
+    },
+    "terminal": {
+      "shellToolTty": "not a terminal by default (test -t 0/1/2 all false, TERM passthrough); exec_command tty:true gives a pty",
+      "hookTty": "not a terminal"
+    },
+    "ancestry": {
+      "psCommOfCodex": "/Users/developer/.local/bin/codex",
+      "shellToolChain": "zsh -lc (ppid = codex) <- codex <- parent of codex",
+      "hookChain": [
+        "/Users/developer/.local/bin/codex (pid 28636 <- 26370)",
+        "node (pid 26370 <- 52826)",
+        "/Users/developer/.local/libexec/omp/omp (pid 52826 <- 70234)",
+        "-zsh (pid 70234 <- 86989)",
+        "tmux (pid 86989 <- 1)"
+      ],
+      "note": "ps -o comm= prints the full executable path on macOS; clientAncestor must compare the basename (codex)"
+    },
+    "markersInReparentedChild": {
+      "sandboxFull": {
+        "names": "CODEX_CI CODEX_HOME CODEX_THREAD_ID"
+      },
+      "sandboxWorkspaceWrite": {
+        "names": "CODEX_CI CODEX_HOME CODEX_SANDBOX CODEX_SANDBOX_NETWORK_DISABLED CODEX_THREAD_ID"
+      },
+      "sandboxReadOnly": {
+        "names": "CODEX_CI CODEX_HOME CODEX_SANDBOX CODEX_SANDBOX_NETWORK_DISABLED CODEX_THREAD_ID"
+      },
+      "reparentedChild": "a double-forked detached child (ppid 1) still read CODEX_CI=1, CODEX_HOME (when set in codex's env) and CODEX_THREAD_ID from its environment",
+      "other": "shell tool env also carries NO_COLOR=1, PAGER=cat, GIT_PAGER=cat, GH_PAGER, TERM, LC_ALL; the hook process environment carries none of the CODEX_* markers"
+    },
+    "startupNetwork": "every codex start (also exec with a stub provider) git-clones https://github.com/openai/plugins.git into $CODEX_HOME/.tmp/plugins-clone-* (about 30 MB); runs here used dead HTTP(S)_PROXY to stay offline; --ignore-user-config without -c provider settings contacted api.openai.com (401, no token sent)."
+  },
+  "summary": {
+    "hooksOffSwitches": [
+      {
+        "switch": "--disable hooks",
+        "kind": "flag",
+        "effect": "turns hooks off",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--dangerously-bypass-hook-trust",
+        "kind": "flag",
+        "effect": "none",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "-c features.hooks=false (also --config features.hooks=false)",
+        "kind": "flag",
+        "effect": "turns hooks off",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--ignore-user-config",
+        "kind": "flag",
+        "effect": "turns hooks off",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--profile <name> ($CODEX_HOME/<name>.config.toml with [features] hooks=false)",
+        "kind": "flag",
+        "effect": "turns hooks off",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "CODEX_HOME=<existing dir without the hooks and trust record>",
+        "kind": "env",
+        "effect": "moves home",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "HOME=<dir> (only while CODEX_HOME is unset)",
+        "kind": "env",
+        "effect": "moves home",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--yolo",
+        "kind": "flag",
+        "effect": "answers asks by itself",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "--dangerously-bypass-approvals-and-sandbox",
+        "kind": "flag",
+        "effect": "answers asks by itself",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "-a never / --ask-for-approval never (top-level option, before exec)",
+        "kind": "flag",
+        "effect": "answers asks by itself",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "-c approval_policy=never",
+        "kind": "flag",
+        "effect": "answers asks by itself",
+        "visibleToGuard": true
+      },
+      {
+        "switch": "$CODEX_HOME/config.toml [features] hooks = false",
+        "kind": "setting",
+        "effect": "turns hooks off",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "<project>/.codex/config.toml [features] hooks = false (honoured in a trusted project, and in an untrusted project under --yolo or -c approval_policy=never + -c sandbox_mode=danger-full-access)",
+        "kind": "file",
+        "effect": "turns hooks off",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "$CODEX_HOME/hooks.json edited or removed, or config.toml [hooks.state.\"<key>\"] trusted_hash removed or changed, or enabled=false (hook becomes untrusted/modified/disabled and is skipped silently)",
+        "kind": "file",
+        "effect": "turns hooks off",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "/etc/codex/requirements.toml [features] hooks=false or allow_managed_hooks_only=true (docs)",
+        "kind": "managed",
+        "effect": "turns hooks off",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "macOS MDM preference domain com.openai.codex keys requirements_toml_base64 / config_toml_base64 (strings + docs)",
+        "kind": "managed",
+        "effect": "turns hooks off",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "/etc/codex/managed_config.toml and /etc/codex/config.toml (legacy managed and system layers; strings)",
+        "kind": "managed",
+        "effect": "turns hooks off",
+        "visibleToGuard": false
+      },
+      {
+        "switch": "XDG_CONFIG_HOME=<dir>",
+        "kind": "env",
+        "effect": "none",
+        "visibleToGuard": true
+      }
+    ],
+    "hooksOffWithoutVisibleCommand": 6,
+    "childLoadsParentHooks": true,
+    "hookTrustFlagIsOffSwitch": false
+  },
+  "unavailable": [
+    {
+      "what": "live test of managed requirements/MDM hooks-off keys",
+      "reason": "cannot write /etc/codex or MDM from a worker; read-only stat, strings and docs only"
+    },
+    {
+      "what": "hooks.state enabled=false on a TRUSTED hook via config.toml",
+      "reason": "only seen through hooks/list (enabled:false); not run against a trusted hook"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 173,
+      "plan": "codex ... --dangerously-bypass-hook-trust is a switch that starts a client with its hook layer switched off or moved",
+      "observed": "On 0.134.0 it switches nothing off (trusted hooks keep firing) and does not even make untrusted hooks run; it only prints a warning item. It is a no-op for the guard's purposes."
+    },
+    {
+      "planLine": 173,
+      "plan": "wave 0 lists every switch that turns a client's hooks off, and Codex's -c overrides",
+      "observed": "Switches missing from the row: --disable hooks, -c features.hooks=false (also --config), --ignore-user-config, --profile <name> (a profile file with [features] hooks=false). All are words of the command line, so the row can match them. Six switches are file or managed only and no command shows them (summary.hooksOffSwitches with visibleToGuard false), among them a repository's own .codex/config.toml [features] hooks=false."
+    },
+    {
+      "planLine": 173,
+      "plan": "-a never (also --ask-for-approval never)",
+      "observed": "Valid only before the exec subcommand (codex -a never exec ...); 'codex exec -a never' is rejected (exit 2). codex exec forces approval never anyway."
+    },
+    {
+      "planLine": 173,
+      "plan": "XDG_CONFIG_HOME=, HOME= and CODEX_HOME= move the client's settings and hooks",
+      "observed": "Codex 0.134.0 ignores XDG_CONFIG_HOME; HOME= moves ~/.codex only while CODEX_HOME is unset (it always moves ~/.agents/skills); CODEX_HOME= must name an existing directory (else exit 1) and moves hooks, trust record, rules, skills, sessions and the plugin cache."
+    },
+    {
+      "planLine": 173,
+      "plan": "wave 0 records what each client does with a nested session",
+      "observed": "A child codex exec started from the shell tool inherits CODEX_HOME and therefore loads the parent's hooks and trust record (SessionStart and PreToolUse fired in the child under its own session_id); CODEX_HOME=<other dir>, --disable hooks and --ignore-user-config remove them; HOME=<other> and --dangerously-bypass-hook-trust change nothing."
+    },
+    {
+      "planLine": 173,
+      "plan": "managed settings (wave-0 item 9)",
+      "observed": "No /etc/codex/*.toml, MDM domain com.openai.codex or requirements file exists here, so no managed hooks-off key was live-tested (docs: requirements.toml [features] hooks=false or allow_managed_hooks_only=true). doctor can read them through codex app-server (configRequirements/read, config/read with includeLayers)."
+    },
+    {
+      "planLine": 616,
+      "plan": "(b) ps -o comm= for the Codex process (clientAncestor); (g) the markers ClientAdapter.detect(env) finds in a reparented child",
+      "observed": "ps -o comm= prints the full path /Users/developer/.local/bin/codex (compare the basename); a reparented child still reads CODEX_CI=1, CODEX_THREAD_ID and CODEX_HOME from its environment, sandboxed runs add CODEX_SANDBOX and CODEX_SANDBOX_NETWORK_DISABLED, and the hook process environment has only CODEX_HOME."
+    }
+  ],
+  "scratchNote": "<scratch> = /tmp/w0ccodex (deleted after the run). lib/stub.mjs = copy of /tmp/w0c/lib/stub.mjs extended with custom (apply_patch) and namespaced MCP calls and output capture; hook2.mjs = recording hook (logs stdin, env, ppid, tty, answers by env W0C_OUT / W0C_ERR / W0C_EXIT / W0C_NOREAD / W0C_SLEEP_MS / W0C_OUT_FILE); mcp.mjs = MCP stdio stub with echo, big, fail, structured tools; every run in a throwaway HOME with a dead HTTP(S)_PROXY so Codex's startup plugin clone and update checks stay offline."
+}

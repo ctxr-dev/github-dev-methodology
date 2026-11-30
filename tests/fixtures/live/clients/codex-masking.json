@@ -1,0 +1,621 @@
+{
+  "fixture": "codex-masking",
+  "date": "2026-11-30",
+  "item": "15",
+  "client": "codex",
+  "versions": {
+    "codex": "codex-cli 0.134.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "measured",
+  "method": "Codex 0.134.0 via the scripted stub in throwaway homes with trusted hooks: PostToolUse output forms on Bash, apply_patch (gpt-5.5 custom tool) and an MCP stub server (echo/big/fail tools); the stub records the tool outputs the client sends back to the model (model-visible text).",
+  "commands": [
+    "<HOME>/.codex/config.toml = model=\"stub-model\" model_provider=\"stub\" check_for_update_on_startup=false; [model_providers.stub] base_url=\"http://127.0.0.1:<stub-port>/v1\" wire_api=\"responses\" env_key=\"STUB_API_KEY\"; [analytics] enabled=false (scripted Responses stub <scratch>/lib/stub.mjs, copy of /tmp/w0c/lib/stub.mjs)",
+    "<HOME>/.codex/hooks.json = {hooks:{PreToolUse:[{matcher:\"\",hooks:[{type:\"command\",command:\"<HOME>/hooks/pre.sh\"}]}],PostToolUse:[...],SessionStart:[...]}}; <HOME>/hooks/pre.sh = exec node <scratch>/hook2.mjs pre (recording hook: logs stdin, env, ppid, tty to <HOME>/hook.log)",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex app-server  (stdio JSON-RPC: initialize -> hooks/list {cwds:[<HOME>/proj]} -> config/batchWrite {edits:[{keyPath:'hooks.state.\"<key>\"', value:{trusted_hash:'<currentHash>'}, mergeStrategy:'upsert'}], reloadUserConfig:true})",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec --skip-git-repo-check --json -C <HOME>/proj -m gpt-5.5 -c approval_policy=never -c sandbox_mode=danger-full-access go",
+    "[mcp_servers.w0c] command=node args=[<scratch>/mcp.mjs] (MCP stdio stub with echo, big, fail, structured tools) added to config.toml",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec ... -s read-only go  (sandbox-denied write)",
+    "hook variants via env of the recording hook: W0C_OUT / W0C_ERR / W0C_EXIT / W0C_NOREAD / W0C_OUT_FILE / W0C_SLEEP_MS"
+  ],
+  "results": {
+    "postToolUseOutputForms": {
+      "updatedToolOutput string": {
+        "bash": "Chunk ID: ea9ba1\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 5\\nOutput:\\nSEEDED-TOKEN-bash\\n",
+        "applyPatch": "Exit code: 0\\nWall time: 0 seconds\\nOutput:\\nSuccess. Updated the following files:\\n",
+        "mcp": "Wall time: 0.0021 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"SEEDED-TOKEN-mcp\"}]",
+        "extraContextItems": 0
+      },
+      "updatedToolOutput object": {
+        "bash": "Chunk ID: d40433\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 5\\nOutput:\\nSEEDED-TOKEN-bash\\n",
+        "applyPatch": "Exit code: 0\\nWall time: 0 seconds\\nOutput:\\nSuccess. Updated the following files:\\n",
+        "mcp": "Wall time: 0.0005 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"SEEDED-TOKEN-mcp\"}]",
+        "extraContextItems": 0
+      },
+      "updatedMCPToolOutput string": {
+        "bash": "Chunk ID: 4c7ff8\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 5\\nOutput:\\nSEEDED-TOKEN-bash\\n",
+        "applyPatch": "Exit code: 0\\nWall time: 0 seconds\\nOutput:\\nSuccess. Updated the following files:\\n",
+        "mcp": "Wall time: 0.0005 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"SEEDED-TOKEN-mcp\"}]",
+        "extraContextItems": 0
+      },
+      "updatedMCPToolOutput object": {
+        "bash": "Chunk ID: 8c9884\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 5\\nOutput:\\nSEEDED-TOKEN-bash\\n",
+        "applyPatch": "Exit code: 0\\nWall time: 0 seconds\\nOutput:\\nSuccess. Updated the following files:\\n",
+        "mcp": "Wall time: 0.0004 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"SEEDED-TOKEN-mcp\"}]",
+        "extraContextItems": 0
+      },
+      "decision block + reason": {
+        "bash": "MASKED-BY-BLOCK-REASON",
+        "applyPatch": "MASKED-BY-BLOCK-REASON",
+        "mcp": "MASKED-BY-BLOCK-REASON",
+        "extraContextItems": 0
+      },
+      "continue false + stopReason": {
+        "bash": "MASKED-BY-STOPREASON",
+        "applyPatch": "MASKED-BY-STOPREASON",
+        "mcp": "MASKED-BY-STOPREASON",
+        "extraContextItems": 0
+      },
+      "additionalContext": {
+        "bash": "Chunk ID: 618141\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 5\\nOutput:\\nSEEDED-TOKEN-bash\\n",
+        "applyPatch": "Exit code: 0\\nWall time: 0 seconds\\nOutput:\\nSuccess. Updated the following files:\\n",
+        "mcp": "Wall time: 0.0006 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"SEEDED-TOKEN-mcp\"}]",
+        "extraContextItems": 3
+      },
+      "systemMessage": {
+        "bash": "Chunk ID: 6e81c0\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 5\\nOutput:\\nSEEDED-TOKEN-bash\\n",
+        "applyPatch": "Exit code: 0\\nWall time: 0 seconds\\nOutput:\\nSuccess. Updated the following files:\\n",
+        "mcp": "Wall time: 0.0005 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"SEEDED-TOKEN-mcp\"}]",
+        "extraContextItems": 0
+      },
+      "exit 2 + stderr": {
+        "bash": "MASKED-BY-EXIT2-STDERR",
+        "applyPatch": "MASKED-BY-EXIT2-STDERR",
+        "mcp": "MASKED-BY-EXIT2-STDERR",
+        "extraContextItems": 0
+      },
+      "exit 1 + stderr": {
+        "bash": "Chunk ID: 12c51a\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 5\\nOutput:\\nSEEDED-TOKEN-bash\\n",
+        "applyPatch": "Exit code: 0\\nWall time: 0 seconds\\nOutput:\\nSuccess. Updated the following files:\\n",
+        "mcp": "Wall time: 0.0005 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"SEEDED-TOKEN-mcp\"}]",
+        "extraContextItems": 0
+      },
+      "garbage stdout": {
+        "bash": "Chunk ID: b2fef8\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 5\\nOutput:\\nSEEDED-TOKEN-bash\\n",
+        "applyPatch": "Exit code: 0\\nWall time: 0 seconds\\nOutput:\\nSuccess. Updated the following files:\\n",
+        "mcp": "Wall time: 0.0005 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"SEEDED-TOKEN-mcp\"}]",
+        "extraContextItems": 0
+      },
+      "plain text stdout exit 0": {
+        "bash": "Chunk ID: 456b0b\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 5\\nOutput:\\nSEEDED-TOKEN-bash\\n",
+        "applyPatch": "Exit code: 0\\nWall time: 0 seconds\\nOutput:\\nSuccess. Updated the following files:\\n",
+        "mcp": "Wall time: 0.0005 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"SEEDED-TOKEN-mcp\"}]",
+        "extraContextItems": 0
+      }
+    },
+    "readingOfForms": "updatedToolOutput and updatedMCPToolOutput are ignored (original result reaches the model, no visible error). decision:block+reason, continue:false+stopReason and exit 2+stderr replace the WHOLE model-visible result of Bash, apply_patch and MCP calls by the hook text; additionalContext adds a developer message and leaves the result; systemMessage, exit 1, garbage and plain stdout change nothing.",
+    "replacementSizeCap": {
+      "evidence": {
+        "2000": {
+          "reasonChars": 2010,
+          "modelSawLength": 2010,
+          "head": "START-rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+          "tail": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr-END",
+          "hasEnd": true
+        },
+        "8000": {
+          "reasonChars": 8010,
+          "modelSawLength": 8010,
+          "head": "START-rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+          "tail": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr-END",
+          "hasEnd": true
+        },
+        "12000": {
+          "reasonChars": 12010,
+          "modelSawLength": 10045,
+          "head": "Total output lines: 1\n\nSTART-rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+          "tail": " <TMPDIR>/hook_outputs/01a22e2d-92b3-7833-9b4d-c442adcfbbf1/ec9851db-0581-43bc-9bac-67228b546b67.txt",
+          "hasEnd": true
+        },
+        "30000": {
+          "reasonChars": 30010,
+          "modelSawLength": 10046,
+          "head": "Total output lines: 1\n\nSTART-rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+          "tail": " <TMPDIR>/hook_outputs/01a22e2d-9520-7ae2-9b4d-83308f3e7310/05f32ff7-1a71-46d3-9902-1e374d4dc199.txt",
+          "hasEnd": true
+        }
+      },
+      "reading": "a replacement up to 8,010 chars reached the model whole; 12,010 and 30,010 chars arrived as about 10,045 chars: 'Total output lines: 1' header, head of the text and a path <tmp>/hook_outputs/<session>/<uuid>.txt that holds the rest (docs: about 2,500 tokens per model-visible hook message). A masked copy of a longer result cannot be delivered whole."
+    },
+    "toolsMaskable": {
+      "exec_command": true,
+      "write_stdin": "true (the poll that returns the finished command output is replaced; the first 'Process running with session ID' result is not)",
+      "apply_patch": true,
+      "mcp__*": true,
+      "update_plan": false,
+      "view_image": false,
+      "request_user_input": false,
+      "get_goal/create_goal/update_goal": false,
+      "list_mcp_resources/list_mcp_resource_templates/read_mcp_resource": false,
+      "spawn_agent": false,
+      "evidence": {
+        "writeStdin": {
+          "hooks": [
+            "pre:Bash:call_resp_stub_1_0",
+            "post:Bash:call_resp_stub_1_0"
+          ],
+          "model": [
+            "call_resp_stub_1_0: Chunk ID: 4a3fd7\\nWall time: 0.2523 seconds\\nProcess running with session ID 58205\\nOriginal token count: 0\\nOutput:\\n",
+            "call_resp_stub_2_0: calmer: masked-by-post"
+          ]
+        },
+        "otherTools": {
+          "hooks": [],
+          "model": [
+            "{\"resourceTemplates\":[]}",
+            "resources/read failed: resources/read failed for `w0c` (file:///x): Unexpected r",
+            "{\\n  \"goal\": {\\n    \"threadId\": \"01a22e26-4a8e-7be0-bf6a-5bdde08bcc4a\",\\n    \"ob",
+            "{\\n  \"goal\": {\\n    \"threadId\": \"01a22e26-4a8e-7be0-bf6a-5bdde08bcc4a\",\\n    \"ob",
+            "[{\"type\":\"input_image\",\"image_url\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUg"
+          ]
+        },
+        "spawnAgent": {
+          "hooks": [
+            "ups:UserPromptSubmit",
+            "stop:Stop",
+            "substart:SubagentStart"
+          ],
+          "model": [
+            "{\"agent_id\":\"01a22e26-4e70-7da3-8913-4b193214410a\",\"nickname\":\"Harvey\"}"
+          ],
+          "stderr": ""
+        }
+      },
+      "webSearchDocsOnly": "hosted tool: docs say no PreToolUse/PostToolUse path; not testable with the stub"
+    },
+    "failedCalls": {
+      "evidence": {
+        "bash non-zero exit": {
+          "fired": [
+            "pre",
+            "post"
+          ],
+          "postToolResponse": "\"SEEDED-x\\n\"",
+          "modelSaw": "Chunk ID: c3a6d4\\nWall time: 0.0000 seconds\\nProcess exited with code 3\\nOriginal token count: 3\\nOutput:\\nSEEDED-x\\n"
+        },
+        "bash command not found": {
+          "fired": [
+            "pre",
+            "post"
+          ],
+          "postToolResponse": "\"zsh:1: command not found: nonexistent_cmd_xyz\\n\"",
+          "modelSaw": "Chunk ID: 2c315f\\nWall time: 0.0000 seconds\\nProcess exited with code 127\\nOriginal token count: 12\\nOutput:\\nzsh:1: command not found: nonexistent_cm"
+        },
+        "bash sandbox write denied (-s read-only)": {
+          "fired": [
+            "pre",
+            "post"
+          ],
+          "postToolResponse": "\"zsh:1: operation not permitted: denied.txt\\n\"",
+          "modelSaw": "Chunk ID: e18260\\nWall time: 0.0000 seconds\\nProcess exited with code 1\\nOriginal token count: 11\\nOutput:\\nzsh:1: operation not permitted: denied.txt"
+        },
+        "apply_patch invalid (update missing file)": {
+          "fired": [
+            "pre"
+          ],
+          "postToolResponse": null,
+          "modelSaw": "apply_patch verification failed: Failed to read file to update <HOME>/proj/does-not-exist.txt: No such file or directo"
+        },
+        "mcp isError result": {
+          "fired": [
+            "pre"
+          ],
+          "postToolResponse": null,
+          "modelSaw": "Wall time: 0.0006 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"failed: SEEDED-mcp-err\"}]"
+        },
+        "mcp json-rpc error (unknown tool)": {
+          "fired": [],
+          "postToolResponse": null,
+          "modelSaw": "unsupported call: mcp__w0c__nonexistent"
+        },
+        "exec rejected by .rules forbidden": {
+          "fired": [
+            "pre"
+          ],
+          "postToolResponse": null,
+          "modelSaw": "exec_command failed for `/bin/zsh -lc 'echo forbidden-token'`: CreateProcess { message: \"Rejected(\\\"`/bin/zsh -lc 'echo forbidden-token'` rejected: ru"
+        },
+        "exec_command missing cmd arg": {
+          "fired": [],
+          "postToolResponse": null,
+          "modelSaw": "failed to parse function arguments: missing field `cmd` at line 1 column 21"
+        },
+        "unknown tool name": {
+          "fired": [],
+          "postToolResponse": null,
+          "modelSaw": "unsupported call: no_such_tool"
+        }
+      },
+      "reading": "No failed-call event exists. A non-zero Bash exit, 'command not found' and a sandbox-denied write are ordinary PostToolUse results (output text only, no exit code) and are maskable. MCP isError results, apply_patch verification failures, exec-policy (.rules) rejections, a call of an MCP tool the server does not list ('unsupported call'), unknown tool names and malformed arguments reach NO result hook (PreToolUse only, or nothing): their text goes to the model unmasked."
+    },
+    "exitBeforeReadingInput": {
+      "evidence": {
+        "small": {
+          "code": 0,
+          "wallMs": 716,
+          "toolRan": false,
+          "hookRuns": 1,
+          "modelSaw": [
+            "Command blocked by PreToolUse hook: calmer: deny-early-exit. Command: echo ran-cmd; touch ran"
+          ],
+          "stderr": "2026-11-30T20:26:26.908744Z ERROR codex_core::tools::router: error=Command blocked by PreToolUse hook: calmer: deny-early-exit. Command: echo ran-cmd; touch ran"
+        },
+        "mcp3MB": {
+          "code": 0,
+          "wallMs": 1083,
+          "toolRan": false,
+          "hookRuns": 1,
+          "modelSaw": [
+            "Wall time: 0.0199 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "stderr": ""
+        },
+        "threshold": {
+          "1000": {
+            "denyHonoured": true,
+            "head": "Tool call blocked by PreToolUse hook: calmer: early-deny. Tool: mcp__w0c__echo"
+          },
+          "8000": {
+            "denyHonoured": true,
+            "head": "Tool call blocked by PreToolUse hook: calmer: early-deny. Tool: mcp__w0c__echo"
+          },
+          "16000": {
+            "denyHonoured": true,
+            "head": "Tool call blocked by PreToolUse hook: calmer: early-deny. Tool: mcp__w0c__echo"
+          },
+          "30000": {
+            "denyHonoured": true,
+            "head": "Tool call blocked by PreToolUse hook: calmer: early-deny. Tool: mcp__w0c__echo"
+          },
+          "60000": {
+            "denyHonoured": true,
+            "head": "Tool call blocked by PreToolUse hook: calmer: early-deny. Tool: mcp__w0c__echo"
+          },
+          "70000": {
+            "denyHonoured": false,
+            "head": "Wall time: 0.0019 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "100000": {
+            "denyHonoured": false,
+            "head": "Wall time: 0.0020 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "200000": {
+            "denyHonoured": false,
+            "head": "Wall time: 0.0022 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "1000000": {
+            "denyHonoured": false,
+            "head": "Wall time: 0.0084 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        }
+      },
+      "reading": "a hook that prints a valid deny and exits without reading stdin is honoured while the payload fits the pipe buffer (honoured up to 60,000 bytes, fails open from 70,000 bytes; macOS pipe buffer 64 KiB): Codex's stdin write fails and the hook run counts as failed, the tool runs."
+    },
+    "hookFailures": {
+      "exit2EmptyStderr": {
+        "code": 0,
+        "wallMs": 644,
+        "toolRan": true,
+        "hookRuns": 1,
+        "stdinBytes": 503,
+        "readMs": 0,
+        "modelSaw": [
+          "Chunk ID: 751d6c\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 2\\nOutput:\\nran-cmd\\n"
+        ],
+        "stderr": ""
+      },
+      "exit127": {
+        "code": 0,
+        "wallMs": 651,
+        "toolRan": true,
+        "hookRuns": 1,
+        "stdinBytes": 503,
+        "readMs": 0,
+        "modelSaw": [
+          "Chunk ID: 2a46c0\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 2\\nOutput:\\nran-cmd\\n"
+        ],
+        "stderr": ""
+      },
+      "timeout1s": {
+        "code": 0,
+        "wallMs": 1296,
+        "toolRan": true,
+        "hookRuns": 1,
+        "stdinBytes": 503,
+        "readMs": 0,
+        "modelSaw": [
+          "Chunk ID: 659d03\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 2\\nOutput:\\nran-cmd\\n"
+        ],
+        "stderr": ""
+      },
+      "exit2MultiLineStderr": {
+        "code": 0,
+        "wallMs": 649,
+        "toolRan": false,
+        "hookRuns": 1,
+        "stdinBytes": 503,
+        "readMs": 0,
+        "modelSaw": [
+          "Command blocked by PreToolUse hook: line-one-reason\\nline-two-detail\\nline-three. Command: echo ran-cmd; touch ran"
+        ],
+        "stderr": "2026-11-30T20:26:21.329499Z ERROR codex_core::tools::router: error=Command blocked by PreToolUse hook: line-one-reason / line-two-detail / line-three. Command: echo ran-cmd; touch ran"
+      }
+    },
+    "truncation": {
+      "bash": {
+        "chars-8000": {
+          "posts": [
+            {
+              "stdinBytes": 8539,
+              "toolRespLen": 7979
+            }
+          ],
+          "model": [
+            {
+              "length": 8105,
+              "head": "Chunk ID: 4c8805\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 2000\\nOutput:\\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "tail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        },
+        "chars-50000": {
+          "posts": [
+            {
+              "stdinBytes": 40592,
+              "toolRespLen": 40032
+            }
+          ],
+          "model": [
+            {
+              "length": 40152,
+              "head": "Chunk ID: 975e29\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 12500\\nOutput:\\nTotal output lines: 1\\n\\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "tail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        },
+        "chars-200000": {
+          "posts": [
+            {
+              "stdinBytes": 40594,
+              "toolRespLen": 40034
+            }
+          ],
+          "model": [
+            {
+              "length": 40153,
+              "head": "Chunk ID: dbac66\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 50000\\nOutput:\\nTotal output lines: 1\\n\\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "tail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        },
+        "chars-1000000": {
+          "posts": [
+            {
+              "stdinBytes": 40596,
+              "toolRespLen": 40036
+            }
+          ],
+          "model": [
+            {
+              "length": 40155,
+              "head": "Chunk ID: c8b75f\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 250000\\nOutput:\\nTotal output lines: 1\\n\\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "tail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        },
+        "seq-60000-lines-default-limit": {
+          "posts": [
+            {
+              "stdinBytes": 48125,
+              "toolRespLen": 47565
+            }
+          ],
+          "model": [
+            {
+              "length": 40157,
+              "head": "Chunk ID: 2e4205\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 87224\\nOutput:\\nTotal output lines: 60000\\n\\n1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n11\\n12\\n13\\n14\\n15\\n16\\n17\\n18\\n19\\n20\\n21\\n22\\n23\\n24\\n25\\n2",
+              "tail": "974\\n59975\\n59976\\n59977\\n59978\\n59979\\n59980\\n59981\\n59982\\n59983\\n59984\\n59985\\n59986\\n59987\\n59988\\n59989\\n59990\\n59991\\n59992\\n59993\\n59994\\n59995\\n59996\\n59997\\n59998\\n59999\\n60000\\n"
+            }
+          ]
+        }
+      },
+      "mcp": {
+        "bytes-8000": {
+          "posts": [
+            {
+              "stdinBytes": 8548,
+              "toolRespLen": 7988
+            }
+          ],
+          "model": [
+            {
+              "length": 8061,
+              "head": "Wall time: 0.0005 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+              "tail": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"}]"
+            }
+          ]
+        },
+        "bytes-100000": {
+          "posts": [
+            {
+              "stdinBytes": 100550,
+              "toolRespLen": 99990
+            }
+          ],
+          "model": [
+            {
+              "length": 48020,
+              "head": "Wall time: 0.0014 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+              "tail": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"}]"
+            }
+          ]
+        },
+        "bytes-1000000": {
+          "posts": [
+            {
+              "stdinBytes": 1000551,
+              "toolRespLen": 999991
+            }
+          ],
+          "model": [
+            {
+              "length": 48020,
+              "head": "Wall time: 0.0047 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+              "tail": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"}]"
+            }
+          ]
+        },
+        "bytes-10000000": {
+          "posts": [
+            {
+              "stdinBytes": 10000552,
+              "toolRespLen": 9999992
+            }
+          ],
+          "model": [
+            {
+              "length": 48020,
+              "head": "Wall time: 0.0366 seconds\\nOutput:\\n[{\"type\":\"text\",\"text\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+              "tail": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"}]"
+            }
+          ]
+        }
+      },
+      "reading": "Two stages for Bash: the collector cuts the output before the hook (a 1,000,000-char single-line output reached the hook as 40,036 chars; a 60,000-line seq as 47,565 chars), then the model gets about 40,050 chars of it (seq case) after the hook, so the hook can see more than the model but never the full output. MCP: the hook gets the full result (tested to 60 MB), the model gets about 48,000 chars after the hook. An 8,000-char result reaches hook and model whole in both."
+    },
+    "bashResultForms": {
+      "redirect: echo hidden > f": {
+        "cmd": "echo SEEDED-hidden > f.txt",
+        "toolResponse": "",
+        "toolResponseType": "string",
+        "modelSaw": "Chunk ID: 949edc\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 0\\nOutput:\\n"
+      },
+      "pipe: echo a | tr a b": {
+        "cmd": "echo SEEDED-aaa | tr a b",
+        "toolResponse": "SEEDED-bbb\n",
+        "toolResponseType": "string",
+        "modelSaw": "Chunk ID: 77e74e\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 3\\nOutput:\\nSEEDED-bbb\\n"
+      },
+      "head -c 5": {
+        "cmd": "echo SEEDED-0123456789 | head -c 5",
+        "toolResponse": "SEEDE",
+        "toolResponseType": "string",
+        "modelSaw": "Chunk ID: ad3054\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 2\\nOutput:\\nSEEDE"
+      },
+      "stderr only": {
+        "cmd": "echo SEEDED-err 1>&2",
+        "toolResponse": "SEEDED-err\n",
+        "toolResponseType": "string",
+        "modelSaw": "Chunk ID: 9d2b6c\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 3\\nOutput:\\nSEEDED-err\\n"
+      },
+      "stdout+stderr": {
+        "cmd": "echo SEEDED-out; echo SEEDED-err 1>&2",
+        "toolResponse": "SEEDED-out\nSEEDED-err\n",
+        "toolResponseType": "string",
+        "modelSaw": "Chunk ID: 66211a\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 6\\nOutput:\\nSEEDED-out\\nSEEDED-err\\n"
+      },
+      "non-zero exit": {
+        "cmd": "echo SEEDED-fail; exit 3",
+        "toolResponse": "SEEDED-fail\n",
+        "toolResponseType": "string",
+        "modelSaw": "Chunk ID: c6b49f\\nWall time: 0.0000 seconds\\nProcess exited with code 3\\nOriginal token count: 3\\nOutput:\\nSEEDED-fail\\n"
+      },
+      "no output": {
+        "cmd": "true",
+        "toolResponse": "",
+        "toolResponseType": "string",
+        "modelSaw": "Chunk ID: 5f225f\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 0\\nOutput:\\n"
+      },
+      "tee to file": {
+        "cmd": "echo SEEDED-tee | tee t.txt >/dev/null",
+        "toolResponse": "",
+        "toolResponseType": "string",
+        "modelSaw": "Chunk ID: 0ddd96\\nWall time: 0.0000 seconds\\nProcess exited with code 0\\nOriginal token count: 0\\nOutput:\\n"
+      }
+    },
+    "seededTokenByTool": {
+      "bash": "hook tool_response 'SEEDED-TOKEN-bash\\n' (plain string, header 'Chunk ID/Wall time' not included)",
+      "apply_patch": "tool_input.command holds the patch text with the token; tool_response 'Exit code: 0 ... Success. Updated the following files: A patched.txt'",
+      "mcp": "tool_input = arguments; tool_response = {content:[{type:'text',text:...}], structuredContent?}",
+      "note": "exit code is not in tool_response"
+    }
+  },
+  "summary": {
+    "resultHookEvent": "PostToolUse",
+    "resultMask": "tool_result",
+    "resultMaskMechanism": "decision:block / continue:false / exit 2 replace the whole result with the hook's text (capped near 10,000 chars, rest spills to a temp file); updatedToolOutput and updatedMCPToolOutput are ignored on 0.134.0",
+    "resultMaskTools": {
+      "exec_command": true,
+      "write_stdin": true,
+      "apply_patch": true,
+      "mcp__*": true,
+      "update_plan": false,
+      "view_image": false,
+      "request_user_input": false,
+      "get_goal/create_goal/update_goal": false,
+      "list_mcp_resources/list_mcp_resource_templates/read_mcp_resource": false,
+      "spawn_agent": false
+    },
+    "failedCallEvent": "none",
+    "failedCallMask": "no",
+    "failedCallNote": "a non-zero Bash exit is a normal PostToolUse result and maskable; MCP isError results, apply_patch failures and router errors reach no result hook",
+    "exitBeforeReadingInput": "A hook that exits before reading all stdin still has its printed deny honoured while the payload fits the pipe buffer (<= 60,000 bytes tested) but fails open (tool runs) for payloads of 70,000 bytes and up, so the wrapper must drain stdin before exiting.",
+    "truncation": "Bash: cut before the hook (hook payload at most about 48 KB; a 1,000,000-char output arrived as 40,036 chars) and again for the model after it (about 40,050 chars of the same 60,000-line output); MCP: the hook gets the full result (60 MB tested) and the model about 48,000 chars after the hook.",
+    "resultMaskStructurePreserving": false,
+    "resultMaskNote": "resultMask 'tool_result' is the closest enumerated value: Codex 0.134.0 replaces the whole model-visible result by text through PostToolUse decision:block / continue:false / exit 2; the updatedToolOutput and updatedMCPToolOutput keys are ignored"
+  },
+  "unavailable": [
+    {
+      "what": "updatedMCPToolOutput as a working replacement",
+      "reason": "measured: ignored by 0.134.0 (docs: parsed but not supported yet); no newer Codex available here"
+    },
+    {
+      "what": "in-place redaction of a result longer than about 10,000 chars",
+      "reason": "replacement text is capped and spilled; not available on 0.134.0"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 452,
+      "plan": "On Codex only MCP results are masked, through updatedMCPToolOutput; shell, patch and file-tool output reach the model as they are",
+      "observed": "Wrong both ways on 0.134.0. updatedMCPToolOutput and updatedToolOutput are silently ignored (the original result reaches the model, no error), but PostToolUse decision:block, continue:false and exit 2 replace the whole model-visible result of Bash, apply_patch and MCP calls with the hook's text. The replacement is text only (no structure kept), whole result only, and capped near 10,000 chars (longer text arrives as a preview plus a temp-file path)."
+    },
+    {
+      "planLine": 614,
+      "plan": "whether any Codex hook can replace a tool result",
+      "observed": "Yes, within those caps, for exec_command, the write_stdin poll that returns the finished command, apply_patch and MCP calls. No for update_plan, view_image, request_user_input, goal tools, MCP resource tools, spawn_agent and router errors, which run no result hook."
+    },
+    {
+      "planLine": 240,
+      "plan": "for a client whose failed-call event cannot replace the text, doctor says that the output of a failed call is not masked there (also lines 244, 614)",
+      "observed": "Codex has no failed-call event: failedCallEvent none, failedCallMask no. Non-zero Bash exits are ordinary PostToolUse results (maskable); MCP isError text, apply_patch failure text, rules rejections, unlisted MCP tools, unknown tools and malformed arguments reach no result hook, so the stated limit applies to them."
+    },
+    {
+      "planLine": 614,
+      "plan": "what a hook that exits before it has read all of its input does to the client",
+      "observed": "A hook that prints a valid deny and exits without reading stdin is honoured while the payload fits the pipe buffer (honoured up to 60,000 bytes of text, the tool ran from 70,000 bytes), because Codex's stdin write fails and counts as a hook failure (fail open). The wrapper must drain stdin before it exits."
+    },
+    {
+      "planLine": 614,
+      "plan": "whether the client truncates a large result before or after the hook",
+      "observed": "Both, by tool: Bash is cut before the hook (hook payload at most about 48 KB, model about 40 KB); MCP results reach the hook whole (60 MB tested) and are cut to about 48,000 chars for the model after it."
+    },
+    {
+      "planLine": 616,
+      "plan": "(a) every built-in tool of each client with a seeded token ... Codex updatedMCPToolOutput included",
+      "observed": "updatedMCPToolOutput is ignored on 0.134.0 (docs: parsed but not supported yet). A seeded token in Bash, apply_patch and MCP results could be replaced through decision:block; a token in unhooked tool output, MCP isError text or an apply_patch failure message could not."
+    }
+  ],
+  "scratchNote": "<scratch> = /tmp/w0ccodex (deleted after the run). lib/stub.mjs = copy of /tmp/w0c/lib/stub.mjs extended with custom (apply_patch) and namespaced MCP calls and output capture; hook2.mjs = recording hook (logs stdin, env, ppid, tty, answers by env W0C_OUT / W0C_ERR / W0C_EXIT / W0C_NOREAD / W0C_SLEEP_MS / W0C_OUT_FILE); mcp.mjs = MCP stdio stub with echo, big, fail, structured tools; every run in a throwaway HOME with a dead HTTP(S)_PROXY so Codex's startup plugin clone and update checks stay offline."
+}

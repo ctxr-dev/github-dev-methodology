@@ -1,0 +1,582 @@
+{
+  "fixture": "omp-hooks",
+  "date": "2026-11-30",
+  "item": "9",
+  "client": "omp",
+  "versions": {
+    "omp": "omp 19.3.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "partial",
+  "method": "Scripted OpenAI chat-completions stub (a copy of /tmp/w0c/lib/stub.mjs) plays a fixed list of model turns; OMP 19.3.0 reads it through a stub provider in <HOME>/.omp/agent/models.yml (api openai-completions, auth none, model stub-model). Every run uses a fresh throwaway HOME under /tmp/w0comp2/homes with HOME and PI_CODING_AGENT_DIR inside it and an explicit child environment (equivalent to env -i), cwd <HOME>/proj. A logging extension loaded with -e records tool_call and tool_result events and returns the decision under test; the model-visible result is the role=tool message of the stub's request that follows the call; marker files prove whether a tool ran. Nothing touched the owner's ~/.omp. Print mode (-p), --mode json, --mode rpc (JSONL on stdin/stdout), --mode rpc-ui and a tmux TUI (omp-ask-ui.json) were used. Item 17 sub-probes (b) ps/clientAncestor and (g) reparented-child markers are inside this fixture.",
+  "commands": [
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_PROJ=<HOME>/proj W0_CFG_FILE=<HOME>/cfg.json /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e /tmp/w0comp2/hooks-ext.mjs   (per-call decision forms from <HOME>/cfg.json: none, block, block-noreason, block-false, block-async, throw, throw-string, reject, hang, hang-timer, exit, mutate-inplace, mutate-return, ask-confirm, ask-select, ask-input)",
+    "same with <HOME>/.omp/agent/config.yml = 'extensionHandlers:\\n   toolCallTimeoutMs: 3000' (hang3) and without it (hang30)",
+    "same with --mode json | --yolo | --auto-approve appended (ask forms)",
+    "same with --approval-mode always-ask | always-ask-cached | write | yolo, '--approval-mode always-ask --yolo', '--auto-approve --approval-mode always-ask'",
+    "same with config.yml 'tools:\\n   approvalMode: always-ask' | 'tools:\\n   approval:\\n      bash: prompt' | '      bash: deny' | '      eval: deny'",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_PROJ=<HOME>/proj W0_CFG_FILE=<HOME>/cfg.json /Users/developer/.local/libexec/omp/omp --mode rpc --model stub/stub-model --no-session -e /tmp/w0comp2/hooks-ext.mjs   (also --mode rpc-ui, and --mode rpc --no-ui; after the ready frame stdin gets {\"id\":\"p0\",\"type\":\"prompt\",\"message\":\"go\"}; answers are {\"type\":\"extension_ui_response\",\"id\":<request id>,\"confirmed\":true|false} or {...,\"value\":\"Allow\"} or {...,\"cancelled\":true}; one run closes stdin without answering)",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_PROJ=<HOME>/proj /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e <HOME>/cli-ext.mjs   (load routes: <HOME>/proj/.omp/extensions/{proj-ext.js,proj-ext-ts.ts,proj-ext-mjs.mjs}, <HOME>/.omp/agent/extensions/user-ext.js, <HOME>/proj/.omp/hooks/pre/hook-project.js, <HOME>/.omp/agent/hooks/pre/hook-user.js, <HOME>/proj/.claude/hooks/pre/*.js, <HOME>/.claude/hooks/pre/*.js, <HOME>/proj/.{pi,claude,codex}/extensions/*.js, config.yml 'extensions:' lists at user and project level); also with --no-extensions",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_CFG='{}' W0_GH_LOG=<HOME>/gh.log OMP_MCP_STARTUP_TIMEOUT_MS=0 PATH=/tmp/w0comp2/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e /tmp/w0comp2/cov-ext.mjs   (config.yml 'github:\\n   enabled: true\\nastGrep:\\n   enabled: true'; <HOME>/.omp/agent/mcp.json = stdio mock server; 38 scripted calls; W0_CFG also {\"blockAll\":true} and {\"block\":[\"github\",\"mcp__w0cmcp_seed\"],\"blockNestedBash\":true})",
+    "same with config.yml 'github:\\n   enabled: true\\ntools:\\n   commands: false' and W0_CFG {} | {\"block\":[\"github\",\"mcp__w0cmcp_seed\"]} | {\"replaceAll\":true,\"forceOk\":true} (3 scripted calls: github, mcp__w0cmcp_seed, mcp__w0cmcp_fail)",
+    "same with config.yml 'github:\\n   enabled: true\\ntools:\\n   xdev: true' (and '   commands: false'), calls read xd:// and write xd://github; also --mode rpc with xd://mcp__w0cmcp_seed",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_PROJ=<HOME>/proj W0_CFG_FILE=<HOME>/cfg.json /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e /tmp/w0comp2/hooks-ext.mjs   (bash scripts: env filter, test -t, 'ps -o pid=,ppid=,comm=,args= -p $PPID' ancestor walk, cd/pwd/export across calls, a detached node child that re-reads its env and ancestors 3 s later with parent pid 1; eval cells using sh() and tool.bash)",
+    "/bin/ps -o pid=,ppid=,comm= -p <pid of a running omp>   (real ps, read-only, against the owner-side omp worker pid 39628)",
+    "/Users/developer/.local/libexec/omp/omp --help ; /Users/developer/.local/libexec/omp/omp config list   (throwaway HOME)"
+  ],
+  "results": {
+    "loadingRoutes": {
+      "registrationOrderObserved": [
+        "<cwd>/.omp/extensions/*.ts",
+        "<cwd>/.omp/extensions/*.js",
+        "<agentDir>/extensions/*.js",
+        "<cwd>/.omp/hooks/pre/*.js",
+        "<agentDir>/hooks/pre/*.js",
+        "installed plugin package.json omp.extensions (nested run order: after the user dir, before -e)",
+        "-e <file>",
+        "config.yml extensions: [path] (project .omp/config.yml list REPLACES the user list: with both present only settings-project loaded)"
+      ],
+      "handlerOrderEqualsRegistrationOrder": true,
+      "doesNotLoad": [
+        "<cwd>/.omp/extensions/*.mjs (only .ts and .js are discovered)",
+        "<cwd>/.pi/extensions",
+        "<cwd>/.claude/extensions",
+        "<cwd>/.codex/extensions",
+        "<cwd>/.claude/hooks/pre/*.js",
+        "<HOME>/.claude/hooks/pre/*.js"
+      ],
+      "projectExtensionTrustPrompt": "none in -p: a never-opened project directory with .omp/extensions and .omp/config.yml loaded silently and ctx.isProjectTrusted() returned true",
+      "noExtensionsFlag": "--no-extensions stops project, user, hooks/pre, settings and plugin extensions; an explicit -e file still loads (measured with and without -e)",
+      "mutationAfterGuard": "a user-dir extension blocked a bash command containing BAD; a later handler (settings-listed extension) then rewrote ev.input.command of an earlier-allowed call 'echo fine' to a BAD command and that command ran (marker mk-mutated-after-guard); the guard handler had seen only 'echo fine'",
+      "inputRewrite": "in-place ev.input.command mutation and a returned {input:{command}} both change the executed command (mutated.txt and mutated-return.txt written, no mk-a-mutate-* marker)",
+      "approvalAfterHandlers": "docs/approval-mode.md says approval is resolved again after tool_call handlers revise the input; handlers earlier in the chain are not re-run on a later rewrite"
+    },
+    "toolCallDecisionForms": [
+      {
+        "form": "handler returns nothing",
+        "toolRan": true,
+        "modelSaw": "(no output, exit code 0)"
+      },
+      {
+        "form": "return {block:true, reason:'w0c-block-reason'}",
+        "toolRan": false,
+        "modelSaw": "w0c-block-reason"
+      },
+      {
+        "form": "return {block:true} without reason",
+        "toolRan": false,
+        "modelSaw": "Tool execution was blocked by an extension"
+      },
+      {
+        "form": "return {block:false, reason}",
+        "toolRan": true,
+        "modelSaw": "(no output, exit code 0)"
+      },
+      {
+        "form": "async handler resolving {block:true, reason}",
+        "toolRan": false,
+        "modelSaw": "w0c-async-block"
+      },
+      {
+        "form": "throw new Error('w0c-throw-in-tool_call')",
+        "toolRan": false,
+        "modelSaw": "Extension <path> failed: w0c-throw-in-tool_call",
+        "stderr": "Extension error (<path>): w0c-throw-in-tool_call",
+        "failsClosed": true
+      },
+      {
+        "form": "throw 'w0c-string-throw' (a string)",
+        "toolRan": false,
+        "modelSaw": "Extension <path> failed: w0c-string-throw",
+        "failsClosed": true
+      },
+      {
+        "form": "return Promise.reject(Error)",
+        "toolRan": false,
+        "modelSaw": "Extension <path> failed: w0c-reject-in-tool_call",
+        "failsClosed": true
+      },
+      {
+        "form": "never-resolving promise, default settings",
+        "toolRan": false,
+        "modelSaw": "Extension <path> timed out after 30000ms",
+        "msToNextRequest": 30016,
+        "note": "extensionHandlers.toolCallTimeoutMs defaults to 30000; the next call ran normally",
+        "failsClosed": true
+      },
+      {
+        "form": "same with extensionHandlers.toolCallTimeoutMs: 3000 (also a handler awaiting a 45 s timer)",
+        "toolRan": false,
+        "modelSaw": "Extension <path> timed out after 3000ms",
+        "msToNextRequest": 3008,
+        "failsClosed": true
+      },
+      {
+        "form": "process.exit(7) inside the handler",
+        "toolRan": false,
+        "modelSaw": "nothing: omp exited with code 7 at once, stdout empty, no later call ran",
+        "failsClosed": true
+      }
+    ],
+    "askWithoutUi": {
+      "print": {
+        "hasUI": false,
+        "confirm": "resolves false at once (boolean, 8 ms)",
+        "select": "resolves undefined",
+        "input": "resolves undefined",
+        "editor": "undefined (seen in --mode rpc --no-ui)",
+        "throws": false
+      },
+      "jsonMode": "--mode json: same results (confirm false, select/input undefined)",
+      "bypassFlags": "--yolo and --auto-approve: ctx.ui.confirm/select/input unchanged (false/undefined/undefined); the extension's block-on-false still blocks",
+      "rpc": {
+        "hasUI": true,
+        "mode": "rpc",
+        "frames": "confirm/select/input/editor become extension_ui_request frames",
+        "answeredYes": "confirm true, select 'Allow', input 'allow', editor 'edited'; the three guarded bash calls ran",
+        "answeredNo": "confirm false; select/input/editor undefined for {cancelled:true}; the calls were blocked ('w0c-ask-denied')",
+        "noUiFlag": "--mode rpc --no-ui: hasUI false, confirm false, select/input/editor undefined, no frames",
+        "rpcUiFlag": "--mode rpc-ui: hasUI true, mode rpc, identical to rpc"
+      },
+      "unansweredToolCallAsk": "rpc, ask inside tool_call, stdin closed after 9 s without an answer: the confirm frame (timeout null) stayed pending until stdin closed, the tool never ran, no further model request, exit 0",
+      "unansweredSessionStartAsk": "rpc, dialogs opened in session_start, stdin closed after 12 s: confirm still pending at the harness's own 5 s race; select/input/editor threw 'RPC client disconnected during startup'; no model request was made (the prompt waits behind startup); exit 0",
+      "docsNote": "docs/extensions.md says time awaiting a host dialog does not count against the 30 s handler budget (stated for pre-events); only 9 s of an unanswered tool_call ask were measured here",
+      "conclusion": "an extension that treats false/undefined as deny fails closed in -p, --mode json and --no-ui; where hasUI is true (rpc, rpc-ui, tui) the guard must cope with a client that never answers"
+    },
+    "ompApprovalMode": {
+      "default": "tools.approvalMode defaults to yolo (omp config list): bash, write, eval, read all ran with no approval event",
+      "matrixPrintMode": [
+        {
+          "variant": "no flag",
+          "read": "runs",
+          "write": "runs",
+          "bash": "runs",
+          "eval": "runs",
+          "approvalEvents": false
+        },
+        {
+          "variant": "--approval-mode always-ask (and config.yml tools.approvalMode: always-ask)",
+          "read": "runs",
+          "write": "denied",
+          "bash": "denied",
+          "eval": "denied",
+          "approvalEvents": true,
+          "denyText": "Tool \"bash\" requires approval but no interactive UI available. Options: 1. Set tools.approvalMode: yolo in /settings ..."
+        },
+        {
+          "variant": "--approval-mode always-ask-cached",
+          "read": "denied",
+          "write": "denied",
+          "bash": "denied",
+          "eval": "denied",
+          "approvalEvents": true
+        },
+        {
+          "variant": "--approval-mode write",
+          "read": "runs",
+          "write": "runs",
+          "bash": "denied",
+          "eval": "denied",
+          "approvalEvents": true
+        },
+        {
+          "variant": "--approval-mode yolo",
+          "read": "runs",
+          "write": "runs",
+          "bash": "runs",
+          "eval": "runs",
+          "approvalEvents": false
+        },
+        {
+          "variant": "--approval-mode always-ask --yolo",
+          "read": "runs",
+          "write": "runs",
+          "bash": "runs",
+          "eval": "runs",
+          "note": "--yolo is not listed in --help but is accepted and overrides always-ask"
+        },
+        {
+          "variant": "--auto-approve --approval-mode always-ask",
+          "read": "runs",
+          "write": "runs",
+          "bash": "runs",
+          "eval": "runs"
+        },
+        {
+          "variant": "config.yml tools.approval.bash: prompt",
+          "bash": "denied (needs approval, no UI)",
+          "others": "run"
+        },
+        {
+          "variant": "config.yml tools.approval.bash: deny",
+          "bash": "blocked: Tool \"bash\" is blocked by user policy. To allow: remove \"tools.approval.bash: deny\" from config.",
+          "extensionSeesCall": false,
+          "note": "the policy deny precedes extension handlers: the extension's block and ask forms never ran for those bash calls"
+        },
+        {
+          "variant": "config.yml tools.approval.eval: deny",
+          "eval": "blocked by user policy",
+          "others": "run"
+        }
+      ],
+      "extensionBlockStillHolds": "under default, always-ask, always-ask-cached, write, yolo, --yolo and --auto-approve a {block:true} from tool_call still blocked the call with the extension's reason",
+      "order": "tools.approval deny policy -> extension tool_call handlers -> OMP approval prompt (events tool_approval_requested / tool_approval_resolved) -> execution",
+      "answersAnAskByItself": [
+        "--approval-mode yolo",
+        "--yolo",
+        "--auto-approve",
+        "config.yml tools.approvalMode: yolo (the default)",
+        "config.yml tools.approval.<tool>: allow (documented in docs/approval-mode.md, not run)"
+      ],
+      "note": "these modes decide OMP's own approval prompts; none of them answered an extension's ctx.ui.confirm"
+    },
+    "toolCoverage": {
+      "defaultToolsInModelRequest": [
+        "read",
+        "bash",
+        "edit",
+        "eval",
+        "glob",
+        "grep",
+        "task",
+        "wait",
+        "todo",
+        "web_search",
+        "write"
+      ],
+      "toolsWithGithubEnabledAndCommandsFalse": [
+        "read",
+        "bash",
+        "edit",
+        "ast_edit",
+        "debug",
+        "eval",
+        "github",
+        "glob",
+        "grep",
+        "lsp",
+        "task",
+        "wait",
+        "todo",
+        "web_search",
+        "write",
+        "mcp__w0cmcp_big",
+        "mcp__w0cmcp_bigseed",
+        "mcp__w0cmcp_echo",
+        "mcp__w0cmcp_fail",
+        "mcp__w0cmcp_seed",
+        "resolve",
+        "reject",
+        "report_issue"
+      ],
+      "settingsThatDecideExposure": "tools.commands (default true) exposes discoverable tools (github when github.enabled is true, lsp, debug, MCP tools) as shell commands inside bash and as tool.<name>() inside eval; with tools.commands false they are top-level tools; github.enabled defaults to false; tools.xdev (default true) never mounted any xd:// device in -p or rpc runs here",
+      "eventFiredAndBlockableOnAllDefaultTools": "tool_call and tool_result fired for all 11 default tools; with {block:true} on every call all 11 were blocked (model text 'w0c blocked <tool>'), no tool_result event for blocked calls",
+      "eventInputShapes": {
+        "bash": [
+          "command"
+        ],
+        "read": [
+          "path"
+        ],
+        "grep": [
+          "pattern",
+          "path"
+        ],
+        "glob": [
+          "path"
+        ],
+        "eval": [
+          "language",
+          "code"
+        ],
+        "write": [
+          "path",
+          "content"
+        ],
+        "edit": [
+          "input",
+          "path"
+        ],
+        "todo": [
+          "op",
+          "list"
+        ],
+        "wait": [],
+        "task": [
+          "context",
+          "tasks"
+        ],
+        "web_search": [
+          "query"
+        ],
+        "github": [
+          "op",
+          "repo"
+        ],
+        "mcp__w0cmcp_seed": [],
+        "mcp__w0cmcp_fail": [
+          "text"
+        ]
+      },
+      "eventKeys": "{type, toolName, toolCallId, input}; calls made from inside eval add parentToolCallId; calls expanded from a bash shell command have no parentToolCallId and the id <bashToolCallId>:cmd:<n>",
+      "githubTopLevel": "tools.commands false + github.enabled true: tool_call toolName 'github' input {op:'repo_view',repo:'o/r'}, tool_result isError true (fake offline gh), {block:true} on 'github' blocked it (model text 'w0c blocked github', gh never called), a tool_result replacement showed 'W0C-REPLACED:github:d1' to the model",
+      "mcpTopLevel": "same setting: mcp__w0cmcp_seed and mcp__w0cmcp_fail fire tool_call/tool_result with their own toolName; block on mcp__w0cmcp_seed blocked it; replaceAll replaced both, including the isError result of mcp__w0cmcp_fail",
+      "githubViaBashCommand": "default settings + github.enabled true: bash command 'github repo_view --repo o/r' fires tool_call bash (input.command text) and then a nested tool_call toolName 'github' id <bashId>:cmd:0 input {op,repo} (no parentToolCallId); {block:true} on 'github' blocked it (bash result 'w0c blocked github [exit code 1]')",
+      "githubViaEval": "eval cell 'await tool.github({op:\"repo_view\",repo:\"o/r\"})' fires tool_call eval (input.code JS text) and a nested tool_call toolName 'github' id js-github-<uuid> with parentToolCallId=<evalId>",
+      "mcpViaBashCommand": "bash command 'mcp__w0cmcp_seed' fires a nested tool_call toolName mcp__w0cmcp_seed id <bashId>:cmd:0; blocking that name worked (bash result 'w0c blocked mcp__w0cmcp_seed [exit code 1]')",
+      "evalNestedTools": "tool.bash(...) from js and from python inside eval fires its own tool_call (id js-bash-<uuid>, parentToolCallId) and is blockable ('Error: w0c blocked bash' inside the eval)",
+      "subagents": "task: the subagent's bash call reached the same extension handlers with ctx.agent {kind:'sub', id:'Sub1', name:'task', depth:1, parentId:'Main'} (main agent: {kind:'main', id:'Main', depth:0})",
+      "bypass": "an eval cell calling sh('echo ...; touch mk-sh') and another calling require('node:child_process').execSync(...) wrote their marker files (mk-sh, mk-cp) while the nested tool_call handler blocked bash, github and mcp__w0cmcp_seed: no tool_call or tool_result event exists for sh() or child_process, the only event is the eval call whose input.code is JS or Python source text",
+      "xdMountedDevices": "read xd:// answered 'No MCP server has resource \"xd://\". Available resources: (none)' and write xd://github / xd://mcp__w0cmcp_seed answered 'Unknown URI-like write target' in -p and in --mode rpc, with tools.xdev true and github.enabled true, with and without tools.commands false; so what a tool_call handler sees for a model write to a mounted xd:// device was not measurable here",
+      "shellFormsThatDidNotDispatch": "'ast_grep --pat ...' failed argument parsing ('unexpected argument') and 'lsp --help' printed help: no nested event for either"
+    },
+    "payload": {
+      "eventKeys": [
+        "type",
+        "toolName",
+        "toolCallId",
+        "input",
+        "parentToolCallId (eval-nested only)"
+      ],
+      "ctxKeys": [
+        "ui",
+        "mode",
+        "getContextUsage",
+        "compact",
+        "getAsyncJobSnapshot",
+        "cancelAsyncJob",
+        "hasUI",
+        "cwd",
+        "sessionManager",
+        "modelRegistry",
+        "isProjectTrusted",
+        "agent",
+        "model",
+        "models",
+        "isIdle",
+        "abort",
+        "hasPendingMessages",
+        "shutdown",
+        "resolvePlanReview",
+        "getPendingPlanReview",
+        "openPlanReview",
+        "sessionModes",
+        "getSystemPrompt",
+        "runEphemeralTurn",
+        "startLive",
+        "localProtocolOptions",
+        "memory",
+        "annotations",
+        "setInterval",
+        "setTimeout",
+        "clearTimer",
+        "addAdditionalContext",
+        "invokeTool"
+      ],
+      "permissionMode": "no permission or approval field in the event or in ctx (ctx.mode is the I/O mode: print, rpc or tui; ctx.sessionModes was undefined in print mode)",
+      "toolNameLocation": "in-process event object (event.toolName); there is no stdin JSON text",
+      "ctxCwd": "the session cwd, the same string for every call, also after a cd in an earlier bash call",
+      "sessionId": "ctx.sessionManager.getSessionId() equals PI_SESSION_ID in the bash tool's environment, in eval sh() and in tool.bash inside eval (01a22e19-0404-7422-a2c0-967937eb7108 in one run, 01a22e30-60b2-7422-87ce-803d0aaa388d in another); the event carries no session id field; OMP_BASH_SESSION=<sessionId>@<ompPid>; PI_SESSION_FILE holds the session file path with a persisted session and is empty under --no-session",
+      "bashChildEnvMarkers": [
+        "OMPCODE=1",
+        "CLAUDECODE=1",
+        "AGENT=1",
+        "CI=true",
+        "OMP_BASH_SESSION",
+        "PI_SESSION_ID",
+        "PI_SESSION_FILE",
+        "PI_TOOL_CALL_ID (= the toolCallId; empty inside eval sh(); js-bash-<uuid> inside tool.bash)",
+        "PI_CODING_AGENT_DIR",
+        "GH_PROMPT_DISABLED=1",
+        "GIT_TERMINAL_PROMPT=0",
+        "CLOUDSDK_CORE_DISABLE_PROMPTS=1",
+        "COMPOSER_NO_INTERACTION=1",
+        "CARGO_TERM_PROGRESS_WHEN=never",
+        "GPG_TTY='not a tty'"
+      ],
+      "bashToolParams": [
+        "command",
+        "timeout",
+        "pty",
+        "async",
+        "notify",
+        "name",
+        "ready"
+      ],
+      "cwdArgumentOfBash": "none: the bash tool has no cwd parameter",
+      "bashChildEnvMarkersNote": "PI_BASH_NO_CI exists in the omp binary's strings and probably controls the CI=true export [INFERENCE, not probed]; PI_TERMINAL_OWNER_PID is documented as set by the interactive TUI only and was not seen in -p runs"
+    },
+    "shell": {
+      "cwdAcrossCalls": "a cd in one call does not persist: the next call starts in <HOME>/proj again (OMP appends '[next call: cwd -> <HOME>/proj]'); exported variables persist across calls (W0_SHELLVAR and W0_KEEP survived)",
+      "isTerminal": "test -t 0/1/2 all false ('not-a-tty'), tty prints 'not a tty', GPG_TTY='not a tty'; with pty:true the result said '[pty unavailable; ran without]' in -p",
+      "processModel": "the bash tool is an in-process shell: $$ is a virtual pid (1073741825 and similar, 'ps -p $$' finds nothing) and $PPID is the omp process"
+    },
+    "ancestors17b": {
+      "probe": "ps -o pid=,ppid=,comm=,args= -p $PPID, then up through ppid, from a bash tool call of omp 19.3.0",
+      "observedRow": "98342 98340 omp /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e /tmp/w0comp2/hooks-ext.mjs",
+      "walk": "omp(98342) <- node harness(98340) <- sh <- node <- the outer omp agent <- zsh <- tmux",
+      "psIsABuiltin": "inside OMP's bash tool 'ps' is a shell builtin ('type ps' prints 'ps is a shell builtin') and its comm column prints the short name 'omp'; the real /bin/ps (what a spawned node guard gets through PATH) prints comm cut at 16 characters: '2425 2396 /Users/developer /Users/developer/.local/libexec/omp/omp __omp_worker_daemon' (pid, ppid, comm, args of an omp worker daemon, read once with /bin/ps -axo pid=,ppid=,comm=,args=)",
+      "clientAncestor": "the direct parent of every bash-tool command is the omp process; the builtin ps shows comm 'omp', the real /bin/ps shows comm '/Users/developer' (16 characters of the path), so a clientAncestor check must match the basename of args[0] ('omp', a path ending /libexec/omp/omp), never comm"
+    },
+    "reparentedChild17g": {
+      "method": "a bash call spawned a detached node child (macOS has no setsid; spawn detached:true), the parent shell exited, the child re-read its env and ps ancestors 3 s later with ppid 1",
+      "stillPresent": [
+        "CARGO_TERM_PROGRESS_WHEN",
+        "CLAUDECODE",
+        "CLOUDSDK_CORE_DISABLE_PROMPTS",
+        "COMPOSER_NO_INTERACTION",
+        "GH_PROMPT_DISABLED",
+        "GIT_TERMINAL_PROMPT",
+        "OMPCODE",
+        "OMP_BASH_SESSION",
+        "PI_CODING_AGENT_DIR",
+        "PI_SESSION_FILE",
+        "PI_SESSION_ID",
+        "PI_TOOL_CALL_ID",
+        "TERM",
+        "AGENT",
+        "CI",
+        "GPG_TTY"
+      ],
+      "ompSpecific": [
+        "OMPCODE",
+        "OMP_BASH_SESSION",
+        "PI_CODING_AGENT_DIR",
+        "PI_SESSION_FILE",
+        "PI_SESSION_ID",
+        "PI_TOOL_CALL_ID"
+      ],
+      "lookAlikes": [
+        "CLAUDECODE=1 and AGENT=1 are exported by OMP itself, so CLAUDECODE alone misidentifies OMP as Claude Code"
+      ],
+      "ancestry": "after reparenting the ps walk ends at the child's own sh (ppid 1): no omp ancestor is visible, only the environment markers remain"
+    },
+    "eventNames": [
+      "session_start",
+      "before_agent_start",
+      "agent_start",
+      "turn_start",
+      "tool_call",
+      "tool_execution_start",
+      "tool_result",
+      "tool_execution_end",
+      "turn_end",
+      "agent_end",
+      "session_shutdown",
+      "tool_approval_requested",
+      "tool_approval_resolved"
+    ],
+    "failedCallEvents": "pi.on('tool_error' | 'tool_failed' | 'tool_failure' | 'tool_call_error') is accepted silently and no such handler ran in any run; a failed call arrives in tool_result with isError true; a blocked call produces no tool_result at all"
+  },
+  "summary": {
+    "denyForm": "json",
+    "denyFormNote": "the OMP equivalent of a JSON deny is the {block:true, reason} return value; it is honoured and the reason reaches the model; a throw, a rejected promise, a handler timeout (30 s default) and process.exit also stop the tool; there is no exit-code form",
+    "askWithoutUi": "denies",
+    "askUnderBypass": "denies",
+    "askNote": "ctx.ui.confirm resolves false at once (select and input resolve undefined) when ctx.hasUI is false; --yolo, --auto-approve and --approval-mode yolo do not answer an extension ask; OMP's own approval default is yolo (it asks nothing), the always-ask* modes deny without a UI; with hasUI true (rpc, rpc-ui, tui) the ask waits for the client",
+    "permissionModeInPayload": {
+      "present": false
+    },
+    "toolNameInHeader": {
+      "present": false,
+      "reason": "in-process event object: event.toolName is an object property, there is no stdin JSON text"
+    },
+    "shellKeepsCwd": false,
+    "payloadCwdFollows": false,
+    "sessionIdEqualsPayload": true,
+    "sessionIdEqualsPayloadNote": "the payload is ctx.sessionManager.getSessionId() (the tool_call event has no session id field); it equals PI_SESSION_ID seen by bash, eval sh() and tool.bash",
+    "sessionIdVariable": "PI_SESSION_ID",
+    "clientAncestor": {
+      "directParentOfBashCommands": true,
+      "comm": "omp (builtin ps) | '/Users/developer' (real /bin/ps, cut at 16 characters)",
+      "matchOn": "basename of argv[0] taken from args"
+    },
+    "toolCallSeesEvalAndGithub": {
+      "eval": true,
+      "github": "yes, as its own tool_call toolName 'github': top-level when tools.commands is false, nested (id <bashId>:cmd:<n> from a bash command, js-github-<uuid> with parentToolCallId from eval tool.github) under the default tools.commands true; the github tool exists only with github.enabled true; sh() and child_process inside eval produce no event"
+    },
+    "throwFailsClosed": true,
+    "handlerTimeoutMs": 30000
+  },
+  "unavailable": [
+    {
+      "what": "a tool_call event for a model write to a mounted xd:// device (write xd://github)",
+      "reason": "no xd:// device mounted in -p or --mode rpc runs with the stub model (github.enabled, tools.xdev, tools.commands variants); the host omp session shows devices mounted, so a condition not found here decides it"
+    },
+    {
+      "what": "tool_call events for lsp, debug, ast_edit and ast_grep calls",
+      "reason": "shell forms failed argument parsing or printed help before dispatch; the top-level lsp/debug/ast_edit tools exist with tools.commands false but no call was scripted"
+    },
+    {
+      "what": "the 30 s tool_call timeout with a pending dialog and a silent rpc client",
+      "reason": "stdin was closed after 9 s; the 30 s timeout was measured only for a handler that never resolves"
+    },
+    {
+      "what": "ctx.ui.formDialog in --mode rpc",
+      "reason": "not called there; docs/extensions.md lists askDialog as absent in RPC mode"
+    },
+    {
+      "what": "TUI run with --yolo or --auto-approve",
+      "reason": "the TUI runs used default settings; print-mode runs show the flags do not change ctx.ui.confirm"
+    },
+    {
+      "what": "hooks/pre factory ordering against an installed plugin extension",
+      "reason": "the two were never loaded together"
+    },
+    {
+      "what": "flags --hook, --plugin-dir and --plan-yolo",
+      "reason": "listed in --help, not run"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 237,
+      "plan": "the OMP extension registers its tool_call handler first and runs a stage 1 over bash, eval and github",
+      "observed": "registration order is fixed by route: <cwd>/.omp/extensions, <agentDir>/extensions, hooks/pre, installed plugin, -e, then config.yml extensions; 'first' is not reachable for a plugin-installed guard (project and user extensions register before it) and a later handler (-e or settings-listed) can rewrite ev.input after the guard allowed the call; the rewritten command ran (mk-mutated-after-guard)",
+      "weakensGate1": true
+    },
+    {
+      "planLine": 237,
+      "plan": "stage 1 over bash, eval and github shell-like tools",
+      "observed": "bash and eval events carry the command or the code text; github arrives as its own tool_call (top-level with tools.commands false, nested from a bash command or eval tool.github otherwise); sh() and require('node:child_process') inside an eval cell run shell commands with no tool_call event at all, so a guard that only judges bash commands and github events is bypassed by an eval cell (the cell's source text is the only trace)",
+      "weakensGate1": true
+    },
+    {
+      "planLine": 237,
+      "plan": "masking worker from embedded source",
+      "observed": "an in-process node:worker_threads eval worker and a Blob Web Worker both ran inside omp (first reply 3 ms and 1 ms, process.exit(3) in the worker did not stop omp, respawn 3 ms) but process.execPath inside an OMP extension is the omp binary, so a guard process must be spawned from an explicit node path",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 237,
+      "plan": "handler failure semantics",
+      "observed": "tool_call throw, reject and timeout fail closed (the call is blocked); tool_result throw, reject and timeout fail OPEN (the original result reaches the model, see omp-masking.json)",
+      "weakensGate1": true
+    },
+    {
+      "planLine": 239,
+      "plan": "ask under bypass and headless: OMP without a UI",
+      "observed": "ctx.ui.confirm returns false immediately without a UI so an ask denies (as the plan's mapping wants), and no OMP bypass flag changes that; hasUI is true in --mode rpc and --mode rpc-ui, where an ask frame waits for the client with no timeout until stdin closes; the event payload carries no permission mode, so the per-call mapping of plan line 239 cannot be made on OMP",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 237,
+      "plan": "policy deny versus extension",
+      "observed": "config.yml tools.approval.<tool>: deny blocks before any extension handler runs (the extension never sees the call) and tools.approvalMode defaults to yolo, so OMP's own approvals add no second check by default",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 173,
+      "plan": "client identification by environment",
+      "observed": "OMP exports CLAUDECODE=1, AGENT=1 and CI=true into every bash-tool command, so CLAUDECODE alone misidentifies OMP as Claude Code; OMPCODE=1, OMP_BASH_SESSION=<sid>@<ompPid> and PI_SESSION_ID identify it and survive reparenting; the bash child's $PPID is omp itself",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 408,
+      "plan": "OMP surfaces: ctx.hasUI guard",
+      "observed": "ctx.cwd never follows a cd and the bash tool has no cwd argument; there is no permission-mode field in event or ctx",
+      "weakensGate1": false
+    }
+  ]
+}

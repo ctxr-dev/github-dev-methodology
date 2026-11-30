@@ -1,0 +1,362 @@
+{
+  "fixture": "item-07-omp",
+  "date": "2026-11-30",
+  "item": "7",
+  "client": "omp",
+  "versions": {
+    "omp": "omp 19.3.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "partial",
+  "method": "OMP half of checklist item 7 (extension commands; expansion of ${CLAUDE_PLUGIN_ROOT} and ${PLUGIN_ROOT}). A local marketplace (w0mkt, plugin calmerprobe 1.0.0) was installed with omp plugin marketplace add and omp plugin install into a throwaway HOME; the plugin carries a package.json omp.extensions entry (ext/probe.mjs registering the commands calmer-probe and calmer-send and logging its context), a .mcp.json and a Claude-style hooks/hooks.json that use ${CLAUDE_PLUGIN_ROOT}, ${OMP_PLUGIN_ROOT} and ${PLUGIN_ROOT}, a hooks/pre/plughook.js, a rules/ file with alwaysApply, a skill and a commands/w0cmd.md. Runs used the scripted stub model in print mode, --mode rpc and a tmux TUI (80x24); the probe extension wrote its observations to a log file in the throwaway HOME.",
+  "commands": [
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 /Users/developer/.local/libexec/omp/omp plugin marketplace add /tmp/w0comp2/mkt",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 /Users/developer/.local/libexec/omp/omp plugin install calmerprobe@w0mkt",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_EXT_LOG=<HOME>/plugin-ext.log OMP_MCP_STARTUP_TIMEOUT_MS=0 /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session   (also with --no-extensions, --no-rules, --no-tools)",
+    "same with -p '/calmer-probe x y'  and  -p '/calmer-send hello'  and  -p '/w0cmd some-args'",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_EXT_LOG=<HOME>/plugin-ext.log /Users/developer/.local/libexec/omp/omp --mode rpc --model stub/stub-model --no-session   (stdin: a prompt frame with the text '/calmer-send hello'; frames read from stdout)",
+    "tmux new-session -d -x 80 -y 24 ... /Users/developer/.local/libexec/omp/omp --model stub/stub-model --no-session   (interactive TUI in the same installed-plugin HOME; the command /calmer-probe typed at the prompt, dialogs answered with Enter)"
+  ],
+  "results": {
+    "install": [
+      {
+        "cmd": "omp plugin marketplace add /tmp/w0comp2/mkt",
+        "code": 0,
+        "stdout": "✓ Added marketplace: /tmp/w0comp2/mkt\n",
+        "added": [
+          ".omp/logs",
+          ".omp/logs/omp.2026-11-30.59394.log",
+          ".omp/marketplaces.json",
+          ".omp/natives",
+          ".omp/plugins",
+          ".omp/plugins/cache",
+          ".omp/plugins/cache/marketplaces",
+          ".omp/plugins/cache/marketplaces/w0mkt",
+          ".omp/plugins/cache/marketplaces/w0mkt/marketplace.json"
+        ]
+      },
+      {
+        "cmd": "omp plugin marketplace list",
+        "code": 0,
+        "stdout": "Configured Marketplaces:\n\n  w0mkt  /tmp/w0comp2/mkt\n",
+        "added": []
+      },
+      {
+        "cmd": "omp plugin install calmerprobe@w0mkt",
+        "code": 0,
+        "stdout": "✓ Installed calmerprobe from w0mkt (1.0.0)\n",
+        "added": [
+          ".omp/logs/omp.2026-11-30.59425.log",
+          ".omp/plugins/cache/plugins",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/.claude-plugin",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/.claude-plugin/plugin.json",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/.mcp.json",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/commands",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/commands/w0cmd.md",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/ext",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/ext/probe.mjs",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/ext/stage1.generated.mjs",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/hooks",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/hooks/claude-hook.sh",
+          ".omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/hooks/hooks.json"
+        ]
+      },
+      {
+        "cmd": "omp plugin list",
+        "code": 0,
+        "stdout": "Marketplace Plugins:\n\n  calmerprobe@w0mkt (1.0.0) (user)\n",
+        "added": []
+      },
+      {
+        "cmd": "omp plugin doctor",
+        "code": 0,
+        "stdout": "Plugin Health Check\n\n✓ plugins_directory: Found at <HOME>/.omp/plugins\n▲ package_manifest: Not created yet\n✓ node_modules: Found\n\nSummary: 2 ok, 1 warnings, 0 e",
+        "added": []
+      }
+    ],
+    "installedLayout": {
+      "pluginRoot": "<HOME>/.omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0",
+      "symlinksUnderOmpHome": [
+        "<HOME>/.omp/plugins/node_modules/calmerprobe"
+      ],
+      "pluginFiles": [
+        "./.claude-plugin/plugin.json",
+        "./.mcp.json",
+        "./commands/w0cmd.md",
+        "./ext/probe.mjs",
+        "./ext/stage1.generated.mjs",
+        "./hooks/claude-hook.sh",
+        "./hooks/hooks.json",
+        "./hooks/pre/plughook.js",
+        "./mcp.mjs",
+        "./package.json",
+        "./rules/w0plugin-rule.md",
+        "./rules/w0plugin-rulebook.md",
+        "./skills/w0skill/SKILL.md"
+      ],
+      "ompHomeTop": [
+        ".",
+        "./agent",
+        "./agent/agent.db",
+        "./agent/agent.db-shm",
+        "./agent/agent.db-wal",
+        "./agent/cache",
+        "./agent/cache/composer.db",
+        "./agent/cache/composer.db-shm",
+        "./agent/cache/composer.db-wal",
+        "./agent/codex-client-version.json",
+        "./agent/history.db",
+        "./agent/history.db-shm",
+        "./agent/history.db-wal",
+        "./agent/last-changelog-version",
+        "./agent/models.db",
+        "./agent/models.db-shm",
+        "./agent/models.db-wal",
+        "./agent/models.yml",
+        "./agent/skill-descriptions.db",
+        "./agent/skill-descriptions.db-shm",
+        "./agent/skill-descriptions.db-wal",
+        "./agent/skill-descriptions.db.lock",
+        "./cache",
+        "./cache/legacy-pi-extension-cache.db",
+        "./cache/legacy-pi-extension-cache.db-shm",
+        "./cache/legacy-pi-extension-cache.db-wal",
+        "./marketplaces.json",
+        "./plugins",
+        "./plugins/cache",
+        "./plugins/cache/marketplaces"
+      ],
+      "note": "the plugin runs from a copy in the cache directory named <marketplace>___<plugin>___<version>; import.meta.url of the extension is file://<pluginRoot>/ext/probe.mjs?mtime=<n>"
+    },
+    "extensionContext": {
+      "loads": "package.json omp.extensions entry loaded in print, rpc and tui runs; the factory saw import.meta.url, import.meta.dir, import.meta.dirname, import.meta.path, __dirname and __filename (all under the plugin root), process.cwd() = the project, process.execPath = the omp binary, no CLAUDE_PLUGIN_ROOT / OMP_PLUGIN_ROOT / PLUGIN_ROOT / PLUGIN_DATA / CLAUDE_PLUGIN_DATA environment variable (all null)",
+      "rootDiscovery": "an installed extension finds its root from import.meta (dir or url), not from the environment",
+      "globals": "require, Worker and Bun were available inside the extension"
+    },
+    "commands": {
+      "registration": "pi.registerCommand('calmer-probe', ...) and 'calmer-send': the command name is the slash command without the slash",
+      "printMode": "-p '/calmer-probe x y' ran the handler (event command, name 'calmer-probe', args 'x y' as one string, ctx.hasUI false, ctx.mode 'print'), exit 0, stdout empty and the stub saw 0 model requests: an extension command in -p runs instead of a model turn; -p '/calmer-send hello' also ran the handler and also produced 0 model requests (pi.sendUserMessage inside the handler did not start a model turn in print mode)",
+      "rpcMode": "--mode rpc with the prompt '/calmer-send hello': the handler ran and the model's next request carried the user message 'W0C-SENT-USER-MESSAGE hello' sent by the handler (frames: ready extension_ui_request:setWidget available_commands_update response agent_start turn_start message_start message_end message_start message_update message_update message_update message_end turn_end agent_end extension_ui_request:setWidget prompt_result session_settled extension_ui_request:setWidget)",
+      "markdownCommand": "-p '/w0cmd some-args' with the plugin's commands/w0cmd.md: the model received the literal text '/w0cmd some-args' (1 model request): the plugin's markdown command was not expanded in -p",
+      "tui": {
+        "hasUI": true,
+        "mode": "tui",
+        "dialogsAnswered": {
+          "confirm": {
+            "value": true,
+            "ms": 2535
+          },
+          "select": {
+            "value": "A",
+            "ms": 1317
+          },
+          "input": {
+            "value": "",
+            "ms": 1329
+          },
+          "formDialog": {
+            "value": {
+              "data": {}
+            },
+            "ms": 1318
+          },
+          "askDialog": {
+            "value": "present",
+            "ms": 0
+          },
+          "form": {
+            "value": "absent",
+            "ms": 0
+          },
+          "approve": {
+            "value": "present",
+            "ms": 0
+          }
+        },
+        "objectKeysOfCtxUi": [
+          "setWidget"
+        ],
+        "prototypeKeysOfCtxUi": [
+          "setWidget",
+          "timeoutStartsOnPresentation",
+          "supportsEditor",
+          "select",
+          "confirm",
+          "input",
+          "askDialog",
+          "formDialog",
+          "approve",
+          "notify",
+          "onTerminalInput",
+          "rerenderMessage",
+          "refreshTranscript",
+          "getLinkClicksAvailable",
+          "setStatus",
+          "setWorkingMessage",
+          "setOwnedWidget",
+          "setTitle",
+          "custom",
+          "setEditorText",
+          "pasteToEditor",
+          "getEditorText",
+          "editor",
+          "addAutocompleteProvider",
+          "composer",
+          "theme",
+          "getAllThemes",
+          "getTheme",
+          "setTheme",
+          "setFooter",
+          "setHeader",
+          "getToolsExpanded",
+          "setToolsExpanded",
+          "openTerminal"
+        ],
+        "events": "factory session_start command:calmer-probe command-dialogs",
+        "note": "in the TUI Object.keys(ctx.ui) lists only 'setWidget'; select, confirm, input, askDialog, formDialog and approve are prototype members, so capability checks must use typeof ctx.ui.formDialog === 'function', not Object.keys"
+      },
+      "withoutUi": {
+        "hasUI": false,
+        "mode": "print",
+        "dialogs": {
+          "confirm": false,
+          "select": "undefined",
+          "input": "undefined",
+          "formDialog": "absent",
+          "askDialog": "absent",
+          "approve": "absent",
+          "form": "absent"
+        },
+        "uiKeysSeen": [
+          "select",
+          "confirm",
+          "input",
+          "notify",
+          "onTerminalInput",
+          "rerenderMessage",
+          "refreshTranscript",
+          "getLinkClicksAvailable",
+          "setStatus",
+          "setWorkingMessage",
+          "setWidget",
+          "setFooter",
+          "setHeader",
+          "setTitle",
+          "custom",
+          "setEditorText",
+          "pasteToEditor",
+          "getEditorText",
+          "editor",
+          "addAutocompleteProvider",
+          "theme",
+          "getAllThemes",
+          "getTheme",
+          "setTheme",
+          "getToolsExpanded",
+          "setToolsExpanded"
+        ],
+        "note": "notify exists in print mode, so a numbered list can be shown without a UI through ctx.ui.notify or the command's own output"
+      },
+      "formDialogProbeCall": "83:      for (const [name, fn] of [[\"confirm\", () => ctx.ui.confirm(\"calmer-probe confirm\", \"proceed?\")], [\"select\", () => ctx.ui.select(\"calmer-probe select\", [\"A\", \"B\"])], [\"input\", () => ctx.ui.input(\"calmer-probe input\", \"ph\")], [\"formDialog\", () => (typeof ctx.ui.formDialog === \"function\" ? ctx.ui.formDialog({ title: \"t\", fields: [] }) : \"absent\")], [\"askDialog\", () => (typeof ctx.ui.askDialog === \"function\" ? \""
+    },
+    "pluginRootExpansion": {
+      "mcpJson": {
+        "args": [
+          "<HOME>/.omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0/mcp.mjs",
+          "--root=<HOME>/.omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0",
+          "--omp=<HOME>/.omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0",
+          "--plain=${PLUGIN_ROOT}"
+        ],
+        "env": {
+          "W0_MARK": "root=<HOME>/.omp/plugins/cache/plugins/w0mkt___calmerprobe___1.0.0"
+        },
+        "processEnv": {
+          "CLAUDE_PLUGIN_ROOT": null,
+          "OMP_PLUGIN_ROOT": null,
+          "PLUGIN_ROOT": null
+        },
+        "declared": "args [\"${CLAUDE_PLUGIN_ROOT}/mcp.mjs\", \"--root=${CLAUDE_PLUGIN_ROOT}\", \"--omp=${OMP_PLUGIN_ROOT}\", \"--plain=${PLUGIN_ROOT}\"], env {W0_MARK: \"root=${CLAUDE_PLUGIN_ROOT}\"}",
+        "cwdOfServer": "<HOME>/proj"
+      },
+      "expandedForms": {
+        "${CLAUDE_PLUGIN_ROOT}": "yes, in .mcp.json args and env values",
+        "${OMP_PLUGIN_ROOT}": "yes, in .mcp.json args",
+        "${PLUGIN_ROOT}": "no: left literal in the argument"
+      },
+      "environmentVariablesSet": false,
+      "hooksJson": "the plugin's hooks/hooks.json (PreToolUse, matcher Bash, command 'sh ${CLAUDE_PLUGIN_ROOT}/hooks/claude-hook.sh') did not run: claudeHookRan false in every run; the expansion inside hooks.json is therefore unmeasured",
+      "hooksPreDir": "the plugin's hooks/pre/plughook.js factory did load (event plugin-hooks-pre-factory, url under the plugin cache)",
+      "rules": "the plugin's rules file with alwaysApply true reached the system prompt (alwaysRule true) and its skill was listed; --no-rules removed the rule and the rulebook listing, --no-extensions left both and stopped the plugin extension, MCP server and hooks/pre factory"
+    }
+  },
+  "summary": {
+    "extensionCommands": {
+      "registered": true,
+      "slashForm": "/<name> <args> (the extension's own name, e.g. /calmer-probe)",
+      "printMode": "runs the handler, no model turn",
+      "rpcMode": "runs the handler, sendUserMessage reaches the model",
+      "argsShape": "one string",
+      "ctxHasUIPrint": false,
+      "ctxHasUITui": true
+    },
+    "formDialog": {
+      "withoutUi": "absent (ctx.ui.formDialog, askDialog and approve are not members when ctx.hasUI is false)",
+      "withUi": "present in the TUI, resolved {data:{}} when accepted with Enter",
+      "guard": "ctx.hasUI and typeof ctx.ui.formDialog === 'function'"
+    },
+    "pluginRootExpansion": {
+      "${CLAUDE_PLUGIN_ROOT}": true,
+      "${OMP_PLUGIN_ROOT}": true,
+      "${PLUGIN_ROOT}": false,
+      "scope": ".mcp.json args and env only",
+      "environmentVariablesSet": false
+    },
+    "claudeHooksJsonRuns": false,
+    "pluginHooksPreRuns": true,
+    "pluginMarkdownCommandsExpanded": false
+  },
+  "unavailable": [
+    {
+      "what": "expansion of ${CLAUDE_PLUGIN_ROOT} and ${PLUGIN_ROOT} inside hooks/hooks.json, skill bodies, rule bodies or command bodies",
+      "reason": "the Claude-style hooks.json did not run on OMP 19.3.0; skills, rules and markdown commands were not given a root variable to expand"
+    },
+    {
+      "what": "ctx.ui.formDialog with a real form definition and answers",
+      "reason": "the TUI probe accepted the dialog with Enter and got {data:{}}; field types, defaults and a cancelled result were not measured"
+    },
+    {
+      "what": "ctx.ui.formDialog in --mode rpc",
+      "reason": "not called there; docs/extensions.md lists askDialog as absent in RPC mode"
+    },
+    {
+      "what": "the /calmer-<cmd> command through the TUI slash menu with arguments",
+      "reason": "the TUI run typed /calmer-probe without arguments"
+    },
+    {
+      "what": "Claude and Codex halves of item 7",
+      "reason": "other workers"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 408,
+      "plan": "OMP /calmer-<cmd> are extension commands; init uses the native form dialog guarded by ctx.hasUI; a numbered list without a UI",
+      "observed": "extension commands work as /<name> in -p, rpc and the TUI, with the arguments as one string; ctx.ui.formDialog exists only when ctx.hasUI is true and is not an own key of ctx.ui in the TUI (Object.keys shows only setWidget), so the guard is typeof ctx.ui.formDialog === 'function'; ctx.ui.confirm is false and select and input are undefined without a UI; pi.sendUserMessage from a command produced no model turn in -p (0 requests), so a command whose output must reach the model needs rpc or the TUI, or must print its own output",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 408,
+      "plan": "expansion of ${CLAUDE_PLUGIN_ROOT} and ${PLUGIN_ROOT}",
+      "observed": "OMP expands ${CLAUDE_PLUGIN_ROOT} and ${OMP_PLUGIN_ROOT} in .mcp.json args and env, leaves ${PLUGIN_ROOT} literal, exports none of the three as environment variables to the extension or the MCP server, and does not run a Claude-style hooks/hooks.json at all: an OMP plugin cannot rely on hooks.json or on ${PLUGIN_ROOT}; the extension finds its root through import.meta",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 237,
+      "plan": "OMP extension registered from an installed plugin",
+      "observed": "the plugin's extension registers after the project and user extension dirs and before -e; the plugin runs from a copy in <HOME>/.omp/plugins/cache/plugins/<marketplace>___<plugin>___<version>, and HOME= alone (with PI_CODING_AGENT_DIR set) removes the plugin layer from a nested child (omp-nested.json)",
+      "weakensGate1": false
+    }
+  ]
+}

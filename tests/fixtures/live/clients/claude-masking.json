@@ -1,0 +1,490 @@
+{
+  "fixture": "claude-masking",
+  "date": "2026-11-30",
+  "versions": {
+    "claude": "2.1.145",
+    "node": "v26.13.1",
+    "os": "darwin arm64 (macOS 27.2.0, 16 cores)"
+  },
+  "item": "15",
+  "client": "claude",
+  "status": "measured",
+  "method": "A scripted local stub model (Anthropic Messages protocol) replaces the model: ANTHROPIC_BASE_URL=<stub> ANTHROPIC_API_KEY=<fake>, so a real claude 2.1.145 runs real tool calls and real hooks and the stub request log shows what the client sent back to the model. Every run used a throwaway HOME made with mkdtemp under /tmp/w0c/homes and an explicit environment (env inherited from nothing); the owner's ~/.claude was never read or written. A catch-all PostToolUse and PostToolUseFailure hook returned updatedToolOutput in three forms (same shape as tool_response, a string, updatedMCPToolOutput) for Bash, Read, Grep, Glob, Write, Edit and an MCP tool, with the seed SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 planted in each result (probed as a ghp-shaped fake token; this committed copy writes the prefix SEED- so that secret scanners stay quiet); the stub request log shows the text the model received.",
+  "commands": [
+    "claude -p go --dangerously-skip-permissions --mcp-config {mcpServers:{w0cmcp:{command:node,args:[mcp-server.mjs]}}} --strict-mcp-config --include-hook-events --output-format stream-json --verbose",
+    "hooks: PostToolUse matcher '' -> node hook.mjs post <record|mask-same-shape|mask-string|mask-mcp>; PostToolUseFailure matcher '' -> same mode",
+    "persisted-output probe: Bash printing START-<seed>, 100000 x, MID-<seed>, 100000 y, END-<seed> with mask-same-shape",
+    "truncation probe: Bash with 200000 chars, Read of a 294 KB file, MCP big 400000 and 8000 chars, Bash 8000 chars (record only)"
+  ],
+  "results": {
+    "modelSawPerCall": {
+      "calls": [
+        "Bash(echo seed)",
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Edit",
+        "Bash(exit 7, stderr seed) = PostToolUseFailure",
+        "Read(missing file) = PostToolUseFailure",
+        "mcp__w0cmcp__echo",
+        "mcp__w0cmcp__fail (isError) = PostToolUseFailure"
+      ],
+      "sameShape": [
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": true,
+          "text": "[MASKED]"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": true,
+          "text": "1 line one 2 AAA [MASKED] 3 line three 4 "
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": true,
+          "text": "secret.txt:2:AAA [MASKED]"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "secret.txt"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "File created successfully at: /private/tmp/w0c/homes/claude-YDXtH0/proj/new.txt (file stat"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "The file /private/tmp/w0c/homes/claude-YDXtH0/proj/secret.txt has been updated successfull"
+        },
+        {
+          "is_error": true,
+          "seedVisible": true,
+          "masked": false,
+          "text": "Exit code 7 SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 out-SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O"
+        },
+        {
+          "is_error": true,
+          "seedVisible": false,
+          "masked": false,
+          "text": "File does not exist. Note: your current working directory is /private/tmp/w0c/homes/claude"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": true,
+          "text": "mcp says: [MASKED]"
+        },
+        {
+          "is_error": true,
+          "seedVisible": true,
+          "masked": false,
+          "text": "mcp failure SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 <system-reminder> The task tools have"
+        }
+      ],
+      "stringReplacementForEveryTool": [
+        {
+          "is_error": false,
+          "seedVisible": true,
+          "masked": false,
+          "text": "SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+        },
+        {
+          "is_error": false,
+          "seedVisible": true,
+          "masked": false,
+          "text": "1 line one 2 AAA SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 3 line three 4 "
+        },
+        {
+          "is_error": false,
+          "seedVisible": true,
+          "masked": false,
+          "text": "secret.txt:2:AAA SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "secret.txt"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "File created successfully at: /private/tmp/w0c/homes/claude-Hg0vPu/proj/new.txt (file stat"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "The file /private/tmp/w0c/homes/claude-Hg0vPu/proj/secret.txt has been updated successfull"
+        },
+        {
+          "is_error": true,
+          "seedVisible": true,
+          "masked": false,
+          "text": "Exit code 7 SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 out-SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O"
+        },
+        {
+          "is_error": true,
+          "seedVisible": false,
+          "masked": false,
+          "text": "File does not exist. Note: your current working directory is /private/tmp/w0c/homes/claude"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "MASKED-BY-W0C"
+        },
+        {
+          "is_error": true,
+          "seedVisible": true,
+          "masked": false,
+          "text": "mcp failure SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 <system-reminder> The task tools have"
+        }
+      ],
+      "updatedMCPToolOutputForEveryTool": [
+        {
+          "is_error": false,
+          "seedVisible": true,
+          "masked": false,
+          "text": "SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+        },
+        {
+          "is_error": false,
+          "seedVisible": true,
+          "masked": false,
+          "text": "1 line one 2 AAA SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 3 line three 4 "
+        },
+        {
+          "is_error": false,
+          "seedVisible": true,
+          "masked": false,
+          "text": "secret.txt:2:AAA SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "secret.txt"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "File created successfully at: /private/tmp/w0c/homes/claude-9wlNRj/proj/new.txt (file stat"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "The file /private/tmp/w0c/homes/claude-9wlNRj/proj/secret.txt has been updated successfull"
+        },
+        {
+          "is_error": true,
+          "seedVisible": true,
+          "masked": false,
+          "text": "Exit code 7 SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 out-SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O"
+        },
+        {
+          "is_error": true,
+          "seedVisible": false,
+          "masked": false,
+          "text": "File does not exist. Note: your current working directory is /private/tmp/w0c/homes/claude"
+        },
+        {
+          "is_error": false,
+          "seedVisible": false,
+          "masked": false,
+          "text": "MASKED-MCP-BY-W0C"
+        },
+        {
+          "is_error": true,
+          "seedVisible": true,
+          "masked": false,
+          "text": "mcp failure SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8 <system-reminder> The task tools have"
+        }
+      ]
+    },
+    "interpretation": [
+      "updatedToolOutput with the same shape as tool_response replaced the result for Bash ({stdout,stderr,interrupted,isImage,noOutputExpected}), Read ({type:'text',file:{filePath,content,numLines,startLine,totalLines}}), Grep ({mode,numFiles,filenames,content,numLines}) and MCP tools (array of {type:'text',text}).",
+      "Glob, Write and Edit results do not echo the planted seed in the text the model receives (a file list, 'File created successfully at <path>', 'The file <path> has been updated'), so a replacement could not be observed for them.",
+      "A plain string as updatedToolOutput replaced an MCP result but was silently ignored for Bash, Read and Grep: the seed reached the model with no error.",
+      "updatedMCPToolOutput replaced only the MCP result.",
+      "PostToolUseFailure (payload adds error and is_interrupt, no tool_response) accepts only additionalContext in its hookSpecificOutput schema: updatedToolOutput had no effect; the failed Bash stderr/stdout and the MCP isError text reached the model with the seed."
+    ],
+    "failedCallPayload": {
+      "event": "PostToolUseFailure",
+      "keys": [
+        "session_id",
+        "transcript_path",
+        "cwd",
+        "permission_mode",
+        "effort",
+        "hook_event_name",
+        "tool_name",
+        "tool_input",
+        "tool_use_id",
+        "error",
+        "is_interrupt",
+        "duration_ms"
+      ],
+      "coversTools": [
+        "Bash non-zero exit",
+        "Read of a missing or too-large file",
+        "MCP isError"
+      ]
+    },
+    "persistedOutput": {
+      "modelSawChars": 2275,
+      "modelSawContainsSeed": false,
+      "modelSawContainsMasked": true,
+      "hookSawInnerChars": 30000,
+      "persistedFilePattern": "<HOME>/.claude/projects/<encoded-project>/<session-id>/tool-results/<id>.txt",
+      "persistedFile": {
+        "chars": 200139,
+        "seedCount": 3,
+        "maskedCount": 0
+      },
+      "note": "the model-visible preview was masked, the file on disk was not (seed count 3, masked count 0)"
+    },
+    "truncationAndSize": [
+      {
+        "tool": "Bash",
+        "hookEvent": "PostToolUse",
+        "hookPayloadBytes": 30866,
+        "hookInnerChars": 30000,
+        "modelSawChars": 2275,
+        "modelSawHead": "<persisted-output> Output too large (195.3KB). Full output saved to: /"
+      },
+      {
+        "tool": "Bash",
+        "hookEvent": "PostToolUse",
+        "hookPayloadBytes": 689,
+        "hookInnerChars": 15,
+        "modelSawChars": 15,
+        "modelSawHead": "redirected-done"
+      },
+      {
+        "tool": "Bash",
+        "hookEvent": "PostToolUse",
+        "hookPayloadBytes": 692,
+        "hookInnerChars": 21,
+        "modelSawChars": 21,
+        "modelSawHead": "SEED-A1b2C3 piped-done"
+      },
+      {
+        "tool": "Read",
+        "hookEvent": "PostToolUseFailure",
+        "hookPayloadBytes": 745,
+        "hookInnerChars": 197,
+        "modelSawChars": 197,
+        "modelSawHead": "File content (294.8KB) exceeds maximum allowed size (256KB). Use offse"
+      },
+      {
+        "tool": "Read",
+        "hookEvent": "PostToolUse",
+        "hookPayloadBytes": 254587,
+        "hookInnerChars": 251389,
+        "modelSawChars": 262782,
+        "modelSawHead": "1 line 0 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      },
+      {
+        "tool": "mcp__w0cmcp__big",
+        "hookEvent": "PostToolUse",
+        "hookPayloadBytes": 400516,
+        "hookInnerChars": 400000,
+        "modelSawChars": 2285,
+        "modelSawHead": "<persisted-output> Output too large (390.7KB). Full output saved to: /"
+      },
+      {
+        "tool": "mcp__w0cmcp__big",
+        "hookEvent": "PostToolUse",
+        "hookPayloadBytes": 8514,
+        "hookInnerChars": 8000,
+        "modelSawChars": 8000,
+        "modelSawHead": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "tool": "Bash",
+        "hookEvent": "PostToolUse",
+        "hookPayloadBytes": 8657,
+        "hookInnerChars": 8009,
+        "modelSawChars": 8009,
+        "modelSawHead": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+      }
+    ],
+    "exitBeforeReadingInput": [
+      {
+        "mode": "exit-early",
+        "code": 0,
+        "hookRuns": 1,
+        "toolResultSeen": [
+          {
+            "is_error": false,
+            "text": "<persisted-output>\nOutput too large (10MB). Full output saved to: /private/tmp/w0c/homes/claude-4l6V21/.claude/projects/"
+          }
+        ],
+        "stderr": ""
+      },
+      {
+        "mode": "exit-early-2",
+        "code": 0,
+        "hookRuns": 1,
+        "toolResultSeen": [
+          {
+            "is_error": true,
+            "text": "PreToolUse:mcp__w0cmcp__echo hook error: [/opt/homebrew/Cellar/node/26.13.1_1/bin/node /tmp/w0c/hook.mjs pre exit-early-"
+          }
+        ],
+        "stderr": ""
+      },
+      {
+        "mode": "noread-deny-json",
+        "code": 0,
+        "hookRuns": 1,
+        "toolResultSeen": [
+          {
+            "is_error": true,
+            "text": "w0c-noread-reason"
+          }
+        ],
+        "stderr": ""
+      }
+    ],
+    "hookTimeout": [
+      {
+        "event": "PreToolUse",
+        "slowMs": 5000,
+        "timeout": 2,
+        "toolRan": true,
+        "code": 0,
+        "ms": 2370,
+        "seen": [
+          {
+            "is_error": false,
+            "text": "SEED-SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+          }
+        ],
+        "hookResponses": [
+          {
+            "name": "PreToolUse:Bash",
+            "exit_code": 1,
+            "outcome": "cancelled"
+          }
+        ]
+      },
+      {
+        "event": "PostToolUse",
+        "slowMs": 5000,
+        "timeout": 2,
+        "toolRan": true,
+        "code": 0,
+        "ms": 2359,
+        "seen": [
+          {
+            "is_error": false,
+            "text": "SEED-SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+          }
+        ],
+        "hookResponses": [
+          {
+            "name": "PostToolUse:Bash",
+            "exit_code": 1,
+            "outcome": "cancelled"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "resultHookEvent": "PostToolUse",
+    "resultMask": "updatedToolOutput",
+    "resultMaskTools": {
+      "Bash": true,
+      "Read": true,
+      "Grep": true,
+      "mcp__*": true
+    },
+    "resultMaskToolsUnobservable": [
+      "Glob",
+      "Write",
+      "Edit"
+    ],
+    "resultMaskNeedsSameShape": true,
+    "failedCallEvent": "PostToolUseFailure",
+    "failedCallMask": "no",
+    "exitBeforeReadingInput": "tolerated",
+    "exitBeforeReadingInputDetail": [
+      {
+        "hookBehaviour": "exit-early",
+        "hookRuns": 1,
+        "clientExit": 0,
+        "modelSaw": [
+          "<persisted-output>\nOutput too large (10MB). Full output save"
+        ]
+      },
+      {
+        "hookBehaviour": "exit-early-2",
+        "hookRuns": 1,
+        "clientExit": 0,
+        "modelSaw": [
+          "PreToolUse:mcp__w0cmcp__echo hook error: [/opt/homebrew/Cell"
+        ]
+      },
+      {
+        "hookBehaviour": "noread-deny-json",
+        "hookRuns": 1,
+        "clientExit": 0,
+        "modelSaw": [
+          "w0c-noread-reason"
+        ]
+      }
+    ],
+    "hookTimeout": "fail-open (the hook is cancelled at its entry timeout and the call proceeds)",
+    "truncation": "Bash output is cut to 30000 characters BEFORE the PostToolUse hook (a 195 KB output reached the hook as 30000 characters); MCP results reach the hook whole (400000 characters) and are then persisted to a file, with the model getting a 2 KB preview; Read over 256 KB is refused as a PostToolUseFailure; an 8000-character result reaches hook and model whole."
+  },
+  "unavailable": [
+    {
+      "what": "replacement for Glob, Write and Edit results",
+      "reason": "the model-visible text of those results does not contain the planted token, so the effect of a replacement is not observable"
+    },
+    {
+      "what": "the Claude Code version that introduced updatedToolOutput",
+      "reason": "only 2.1.145 is installed"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 244,
+      "plan": "The same masking handler is wired to PostToolUseFailure where wave-0 item 15 shows the event can replace the text",
+      "observed": "It cannot: PostToolUseFailure accepts only additionalContext. A failed call's stderr or error text reaches the model unmasked. This is a finding that weakens Gate 1 (failed-call output cannot be masked on Claude); README and doctor must state the limit."
+    },
+    {
+      "planLine": 251,
+      "plan": "Above about 24 MB a result is not parsed",
+      "observed": "Claude never delivers such a result to the hook: Bash output is cut to 30000 characters before PostToolUse and MCP results above about 10 MB did not reach PostToolUse at all in the probe (see claude-timing.json)."
+    },
+    {
+      "planLine": 244,
+      "plan": "updatedToolOutput masks the text of every tool result",
+      "observed": "For built-in tools the replacement must keep the tool's own output shape; a string is silently ignored and the seed reaches the model. The handler must rebuild the object."
+    },
+    {
+      "planLine": 244,
+      "plan": "The model sees only the masked result",
+      "observed": "When a result is large, Claude persists the full unmasked output under <HOME>/.claude/projects/.../tool-results/<id>.txt and shows a masked preview; the file holds the seed (3 of 3 occurrences). The path is readable by the model's Read tool (that result is masked by the hook), and it is a plaintext copy on disk."
+    }
+  ]
+}

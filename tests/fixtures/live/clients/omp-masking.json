@@ -1,0 +1,138 @@
+{
+  "fixture": "omp-masking",
+  "date": "2026-11-30",
+  "item": "15",
+  "client": "omp",
+  "versions": {
+    "omp": "omp 19.3.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "partial",
+  "method": "Scripted OpenAI chat-completions stub (a copy of /tmp/w0c/lib/stub.mjs) plays a fixed list of model turns; OMP 19.3.0 reads it through a stub provider in <HOME>/.omp/agent/models.yml (api openai-completions, auth none, model stub-model). Every run uses a fresh throwaway HOME under /tmp/w0comp2/homes with HOME and PI_CODING_AGENT_DIR inside it and an explicit child environment (equivalent to env -i), cwd <HOME>/proj. A logging extension loaded with -e records tool_call and tool_result events and returns the decision under test; the model-visible result is the role=tool message of the stub's request that follows the call; marker files prove whether a tool ran. Nothing touched the owner's ~/.omp. A tool_result handler returned {content:[{type:'text',text}]} with the seed <SEED> replaced by [MASKED] (mask mode), or a fixed replacement text for every call (replaceAll, also replacing details and forcing isError:false), or nothing. 38 scripted calls: bash (exit 0, exit 1 with stderr, redirect, pipe, head -c 12, 120 KB single line, 3 MB single line, seq 120000 lines with the seed in the middle), read (small, missing file, 6000 lines), grep, glob, eval (js, python, throw, sh(), tool.bash, execSync, 120 KB console.log), write, edit (accepted and rejected), todo, wait, task (one subagent bash call), github and MCP through bash shell commands, ast_grep and lsp shell forms; a separate 3-call run reached github and MCP tools as top-level tools.",
+  "commands": [
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_CFG='{\"mask\":true}' W0_GH_LOG=<HOME>/gh.log OMP_MCP_STARTUP_TIMEOUT_MS=0 PATH=/tmp/w0comp2/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e /tmp/w0comp2/cov-ext.mjs   (config.yml 'github:\\n   enabled: true\\nastGrep:\\n   enabled: true'; <HOME>/.omp/agent/mcp.json = stdio mock server /tmp/w0comp2/mcp-server.mjs)",
+    "same without --no-session and with W0_CFG {\"mask\":true} | {\"mask\":true,\"maskDetails\":true} | {\"replaceAll\":true,\"replaceDetails\":true,\"forceOk\":true}, then grep -r the seed over <HOME> and read <HOME>/.omp/agent/sessions/<cwd-slug>/<ts>_<sessionId>.jsonl",
+    "same with config.yml 'github:\\n   enabled: true\\ntools:\\n   commands: false' and 3 scripted calls (github, mcp__w0cmcp_seed, mcp__w0cmcp_fail) under W0_CFG {} | {\"replaceAll\":true,\"forceOk\":true}",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_PROJ=<HOME>/proj W0_CFG_FILE=<HOME>/cfg.json /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e /tmp/w0comp2/hooks-ext.mjs   (resultForm per call from <HOME>/cfg.json: none, throw, reject, hang, exit)",
+    "cd <HOME>/proj && env -i HOME=<HOME> PI_CODING_AGENT_DIR=<HOME>/.omp/agent PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 W0_SIZE_LOG=<HOME>/size.log /Users/developer/.local/libexec/omp/omp -p go --model stub/stub-model --no-session -e /tmp/w0comp2/size2-ext.mjs   (bash: echo first-<seed>; yes 'line-...' | head -c N; echo end-<seed>, N = 1000000, 10000000, 24000000, 60000000; and the single-line variant head -c 500000/5000000/12000000/30000000 /dev/zero | tr '\\0' x; echo; echo mid-<seed>; ...; echo end-<seed>)"
+  ],
+  "results": {
+    "replaceProof": "with replaceAll the model-visible text was exactly 'W0C-REPLACED:<tool>:<callId>' for every call of bash (18), read (3), grep (2), glob (1), eval (8), write (1), edit (2), todo (1), wait (1) and task (1), including calls that had failed (bash exit 1, read of a missing file, eval throw, rejected edit); the persisted session toolResult entries kept isError false (the forced isError:false was honoured: 0 of 38 persisted results had isError true) and details {replacedByW0c:true}",
+    "topLevelGithubAndMcp": "with tools.commands false, tool_result replaceAll also replaced the model-visible text of github ('W0C-REPLACED:github:d1'), mcp__w0cmcp_seed and the isError result of mcp__w0cmcp_fail",
+    "nestedEvents": "tool_result also fires for nested calls ('<bashId>:cmd:0' for github and mcp__server_tool shell forms, js-bash-<uuid> and js-github-<uuid> for tool.* inside eval); in mask mode the enclosing bash handler already received the masked MCP text (22 characters), so a nested replacement flows into the outer result",
+    "maskedProof": "mask mode: no model-visible tool message contained the seed for any of the 38 calls; handler text length -> model text length: bash echo 44 -> 12, bash exit 1 105 -> 41, read 95 -> 63, read of a missing file 117 -> 85, grep 272 -> 176, eval 43 -> 11, eval throw 214 -> 182, edit rejected 321 -> 289, edit accepted 70 -> 38, todo 218 -> 154, subagent bash 45 -> 13",
+    "resultTextForRedirectPipeTruncate": "bash 'echo redir-<seed> > file; echo after-redirect': the handler text is only 'after-redirect' (15 chars, the redirected text is not in the result); 'echo pipe-<seed> | cat': the seed is in the text (46 chars); 'echo trunc-<seed> | head -c 12; echo': the handler text is 'trunc-<SEED head>' (13 chars, the seed is cut by head); the handler text equals the text the model gets, there is no extra layer",
+    "handlerInput": "{type, toolName, toolCallId, input, content:[{type:'text',text}], details, isError} (+ parentToolCallId for eval-nested); details are tool specific (bash: wallTimeMs, exitCode, trace {script: the whole command text, ...}, meta; read and grep: displayContent; MCP: rawContent, mcpMeta, serverName)",
+    "failedCalls": "a failed call arrives in the same tool_result event with isError true (bash exit 1, read of a missing file, eval throw, rejected edit, MCP isError, github error) and its content is replaceable; there is no separate failed-call event; a call blocked by a tool_call handler (block, throw, timeout) produces NO tool_result and the model gets the block reason text",
+    "truncation": {
+      "order": "OMP truncates BEFORE tool_result handlers run: the handler sees the already-truncated text",
+      "bashMultiLine": "middle elision: head lines 1-476 and a 714-line tail kept; handler text lengths for 1, 10, 24 and 60 MB outputs: 51,310 / 51,327 / 51,360 / 51,394 characters (51,314 / 51,331 / 51,364 / 51,398 bytes); details.meta.truncation {direction:'middle', totalLines, totalBytes, outputLines, outputBytes, headRange, tailRange, elidedBytes, elidedLines, artifactId[, artifactElidedBytes]}; model-visible notice '[Showing lines 1-476 and 22545-23258 of 23258; 22,068 middle lines (926.7KB) elided. Read local://0.log for full output]'",
+      "singleHugeLines": "a bash output of 1, 10, 24 and 60 MB made of two huge lines reached the handler as 1,758 / 1,758 / 1,755 / 1,756 characters: every line is cut to 768 bytes ('[Some lines truncated to 768 bytes. Use local://N.log:raw:1-1 to read line 1 whole ...]'); a 120 KB single-line bash output reached the handler as 945 characters and a 120 KB eval console.log as 851",
+      "read": "300 lines: details.truncation {truncated:true, truncatedBy:'lines', totalLines:6000, outputLines:300}; handler text 16,057 characters",
+      "mcpThroughBash": "nested MCP text 41,071 characters with details.meta.truncation direction 'middle'; the enclosing bash handler saw 1,778 characters",
+      "seedInElidedMiddle": "b-lines-mid (seq 60000; echo mid-<seed>; seq 60001 120000) and mcp-bigseed (120000-character MCP text with the seed in the middle): the seed was in neither the handler text nor the model text; b-big-mid (60000 x's, a short seed line, 60000 z's): the short seed line survived because only over-long lines are cut",
+      "configurable": "docs/settings.md: tools.artifactSpillThreshold 50 (KB), tools.artifactHeadBytes 20, tools.artifactTailBytes 20, tools.artifactTailLines 500, tools.artifactMaxBytes 16 (MB) decide how much stays inline; a user setting can raise the size a handler receives"
+    },
+    "persistedCopies": {
+      "sessionJsonl": "<agentDir>/sessions/<cwd-slug>/<ts>_<sessionId>.jsonl: with a content-only mask 0 of 38 toolResult contents held the seed, 24 of 38 toolResult details still held it (bash, read, grep, eval, todo, edit: bash details.trace.script carries the command text); with details masked too: 0 of 38; the file still held the seed 63 times in the assistant toolCall arguments the stub scripted (153 occurrences with the content-only mask)",
+      "artifacts": "<agentDir>/sessions/<cwd-slug>/<ts>_<sessionId>/local/<n>.log keep the UNMASKED full output (seed present in the 120 KB, 3 MB, 728 KB bash outputs and in the eval and MCP outputs, in all three runs including the replaceAll run); the model-visible notice names them ('Read local://N.log'), so a read of that file produces a result the handler must mask too",
+      "artifactCap": "outputs above 16 MiB: the artifact kept 16,777,216 bytes (24,000,093 - 7,222,877 for the 24 MB command, 60,000,093 - 43,222,877 for the 60 MB command) and the model notice says 'Read local://N.log for a head/tail sample of the output; 6.9MB from its middle was not saved'",
+      "otherFiles": "<ts>_<sessionId>/changes.jsonl (edit and write change log) and the subagent session Sub1.jsonl contained the seed in the content-only and details runs"
+    },
+    "handlerFailureModes": {
+      "toolResultThrow": {
+        "callRan": true,
+        "modelSaw": "the original result '(no output, exit code 0)', unchanged",
+        "stderr": "Extension error (<path>): w0c-throw-in-tool_result",
+        "failsOpen": true
+      },
+      "toolResultReject": {
+        "callRan": true,
+        "modelSaw": "the original result, unchanged",
+        "stderr": "Extension error (<path>): w0c-reject-in-tool_result",
+        "failsOpen": true
+      },
+      "toolResultNeverResolves": {
+        "callRan": true,
+        "modelSaw": "the original result after a 30,007 ms stall",
+        "stderr": "Extension error (<path>): handler timed out after 30000ms",
+        "failsOpen": true,
+        "note": "the next call ran normally"
+      },
+      "toolResultProcessExit9": "omp exited with code 9 at once: the tool had already run (marker written), its result never reached the model and the next call never ran",
+      "toolCallProcessExit7": "omp exited with code 7 before the tool ran (omp-hooks.json)",
+      "note": "these runs used commands whose output held no seed, so 'original result' means the handler's failure did not alter or stop the delivery of the real result; with a real secret in the output it would reach the model unmasked"
+    },
+    "workerProbe": "a masking worker created from embedded source inside an installed plugin extension: node:worker_threads eval worker replied in 3 ms ('a [MASKED] b'), unref worked, the worker's process.exit(3) left omp running and a respawn replied in 3 ms; a Blob Web Worker replied in 1 ms"
+  },
+  "summary": {
+    "resultHookEvent": "tool_result",
+    "resultMask": "tool_result",
+    "resultMaskTools": {
+      "bash": true,
+      "read": true,
+      "grep": true,
+      "glob": true,
+      "eval": true,
+      "write": true,
+      "edit": true,
+      "todo": true,
+      "wait": true,
+      "task": true,
+      "github": true,
+      "mcp__<server>_<tool>": true
+    },
+    "resultMaskToolsNote": "bash, read, grep, glob, eval, write, edit, todo, wait and task from the replaceAll run over the 11 default tools (18, 3, 2, 1, 8, 1, 2, 1, 1, 1 calls, all replaced); github and MCP tools from the tools.commands false run; web_search ran with an event but no replacement was tried",
+    "failedCallEvent": "tool_result",
+    "failedCallMask": "yes",
+    "exitBeforeReadingInput": "not applicable as a pipe: a tool_result handler is in-process JavaScript with no input stream; process.exit(9) inside it ends the whole omp process at once (the tool had already run and its result never reached the model), while a throw, a rejected promise or a 30 s stall is logged to stderr and the original, unmasked result is delivered (fails open)",
+    "truncation": "before: OMP elides large bash, MCP, read and eval output before tool_result handlers run, so the handler sees only the truncated text (about 51 KB of a bash output of any size) while the full unmasked output is spilled to session artifact files",
+    "handlerFailsOpen": true,
+    "inputSizeSeenByHandlerBytes": 51398
+  },
+  "unavailable": [
+    {
+      "what": "web_search result replacement",
+      "reason": "web_search ran with tool_call and tool_result events in the logging run but no replaceAll or mask run included it"
+    },
+    {
+      "what": "lsp, debug, ast_edit and ast_grep result masking",
+      "reason": "shell forms failed argument parsing or printed help before dispatch; the top-level tools exist with tools.commands false but no call was scripted"
+    },
+    {
+      "what": "tool_result handler failure with a real secret in the output",
+      "reason": "the failure runs used output without a seed; the open-failure conclusion follows from the original result being delivered unchanged"
+    },
+    {
+      "what": "memory cost of 1, 10, 24 and 60 MB payloads",
+      "reason": "OMP never hands a hook more than about 51 KB at default settings; memory was not measured"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 237,
+      "plan": "masking worker / tool_result replacement keeps secrets out of the model context",
+      "observed": "tool_result can replace content, details and isError for every default tool, github and MCP tools, failed calls included, but it fails OPEN: a throwing, rejecting or 30 s-hanging masker delivers the original result, so the masker must catch everything itself and return a placeholder",
+      "weakensGate1": true
+    },
+    {
+      "planLine": 237,
+      "plan": "masking happens on the full tool output",
+      "observed": "OMP truncates first: the handler sees about 51 KB of a larger bash output; the full unmasked text stays in session artifact files local/<n>.log (the model is told to read them, and that read result must be masked); persisted details (bash trace.script, read and grep displayContent) carry the seed unless the handler also replaces details",
+      "weakensGate1": true
+    },
+    {
+      "planLine": 237,
+      "plan": "a hook that exits",
+      "observed": "in-process: process.exit inside a hook kills the whole omp session; after tool_result the tool has already run",
+      "weakensGate1": false
+    },
+    {
+      "planLine": 237,
+      "plan": "a secret split across the truncation point",
+      "observed": "a secret in the elided middle of a long output, or beyond the first 768 bytes of a long line, is invisible to the handler and to the model but remains in the artifact file",
+      "weakensGate1": false
+    }
+  ]
+}

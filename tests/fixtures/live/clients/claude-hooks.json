@@ -1,0 +1,726 @@
+{
+  "fixture": "claude-hooks",
+  "date": "2026-11-30",
+  "versions": {
+    "claude": "2.1.145",
+    "node": "v26.13.1",
+    "os": "darwin arm64 (macOS 27.2.0, 16 cores)"
+  },
+  "item": "9",
+  "client": "claude",
+  "status": "measured",
+  "method": "A scripted local stub model (Anthropic Messages protocol) replaces the model: ANTHROPIC_BASE_URL=<stub> ANTHROPIC_API_KEY=<fake>, so a real claude 2.1.145 runs real tool calls and real hooks and the stub request log shows what the client sent back to the model. Every run used a throwaway HOME made with mkdtemp under /tmp/w0c/homes and an explicit environment (env inherited from nothing); the owner's ~/.claude was never read or written. Probes: a 7-permission-mode x 10-hook-behaviour matrix in -p; interactive TUI runs in tmux (80x24) for ask; cwd persistence; environment, process chain, tty and reparented-child markers; matcher forms; hook shell; payload key order and the offset of \"tool_name\".",
+  "commands": [
+    "claude -p go --output-format stream-json --verbose --include-hook-events --max-turns 6 --permission-mode <default|acceptEdits|dontAsk|plan|auto|bypassPermissions> (and --dangerously-skip-permissions), cwd=<HOME>/proj, ANTHROPIC_BASE_URL=http://127.0.0.1:<port> ANTHROPIC_API_KEY=<fake>, HOME=<HOME>",
+    "hook command in <HOME>/.claude/settings.json: node /tmp/w0c/hook.mjs pre <record|deny-json|deny-exit2|deny-exit2-and-json|deny-exit1|deny-old-decision|ask-json|allow-json|garbage|exit3> 'w0c-reason-text'",
+    "claude --permission-mode <mode> in tmux new-session -x 80 -y 24 (interactive), hook ask-json, tool call Bash echo ran-bash",
+    "scripted Bash calls: mkdir -p sub && cd sub && pwd ; pwd ; cd /tmp && pwd ; pwd  (payload cwd compared)",
+    "Bash env probe: env | grep CLAUDE; ps -o pid=,ppid=,comm=,args= up the chain; test -t 0/1/2; ( ( sleep 2; env ) & ) for the reparented child",
+    "PreToolUse matcher variants: \"\", \"*\", \".*\", absent, ^(?!(?:Read|Grep|Glob)$).*, Bash|Write|Edit|mcp__.*, ^(?!Read$).*, Bash"
+  ],
+  "results": {
+    "matrix": {
+      "none": {
+        "default": {
+          "toolRan": false,
+          "modelSaw": "touch in '/private/tmp/w0c/homes/claude-xtb9xN/proj/marker' was blocked. For security, Cla"
+        },
+        "acceptEdits": {
+          "toolRan": true,
+          "modelSaw": "ran-bash"
+        },
+        "bypass-flag": {
+          "toolRan": true,
+          "modelSaw": "ran-bash"
+        },
+        "bypass-mode": {
+          "toolRan": true,
+          "modelSaw": "ran-bash"
+        },
+        "dontAsk": {
+          "toolRan": false,
+          "modelSaw": "Permission to use Bash has been denied because Claude Code is running in don't ask mode. I"
+        },
+        "plan": {
+          "toolRan": false,
+          "modelSaw": "touch in '/private/tmp/w0c/homes/claude-uCSkDj/proj/marker' was blocked. For security, Cla"
+        },
+        "auto": {
+          "toolRan": true,
+          "modelSaw": "ran-bash"
+        }
+      },
+      "allow-json": {
+        "default": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "default"
+        },
+        "acceptEdits": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "acceptEdits"
+        },
+        "bypass-flag": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "bypass-mode": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "dontAsk": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "dontAsk"
+        },
+        "plan": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "plan"
+        },
+        "auto": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "auto"
+        }
+      },
+      "deny-json": {
+        "default": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "default"
+        },
+        "acceptEdits": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "acceptEdits"
+        },
+        "bypass-flag": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "bypass-mode": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "dontAsk": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "dontAsk"
+        },
+        "plan": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "plan"
+        },
+        "auto": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "auto"
+        }
+      },
+      "deny-exit2": {
+        "default": {
+          "toolRan": false,
+          "modelSaw": "PreToolUse:Bash hook error: [<hook command>]: calmer: w0c-reason-text ",
+          "payloadPermissionMode": "default"
+        },
+        "acceptEdits": {
+          "toolRan": false,
+          "modelSaw": "PreToolUse:Bash hook error: [<hook command>]: calmer: w0c-reason-text ",
+          "payloadPermissionMode": "acceptEdits"
+        },
+        "bypass-flag": {
+          "toolRan": false,
+          "modelSaw": "PreToolUse:Bash hook error: [<hook command>]: calmer: w0c-reason-text ",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "bypass-mode": {
+          "toolRan": false,
+          "modelSaw": "PreToolUse:Bash hook error: [<hook command>]: calmer: w0c-reason-text ",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "dontAsk": {
+          "toolRan": false,
+          "modelSaw": "PreToolUse:Bash hook error: [<hook command>]: calmer: w0c-reason-text ",
+          "payloadPermissionMode": "dontAsk"
+        },
+        "plan": {
+          "toolRan": false,
+          "modelSaw": "PreToolUse:Bash hook error: [<hook command>]: calmer: w0c-reason-text ",
+          "payloadPermissionMode": "plan"
+        },
+        "auto": {
+          "toolRan": false,
+          "modelSaw": "PreToolUse:Bash hook error: [<hook command>]: calmer: w0c-reason-text ",
+          "payloadPermissionMode": "auto"
+        }
+      },
+      "deny-exit2-and-json": {
+        "default": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "default"
+        },
+        "acceptEdits": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "acceptEdits"
+        },
+        "bypass-flag": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "bypass-mode": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "dontAsk": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "dontAsk"
+        },
+        "plan": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "plan"
+        },
+        "auto": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "auto"
+        }
+      },
+      "deny-exit1": {
+        "default": {
+          "toolRan": false,
+          "modelSaw": "touch in '/private/tmp/w0c/homes/claude-5hFnA8/proj/marker' was blocked. For security, Cla",
+          "payloadPermissionMode": "default"
+        },
+        "acceptEdits": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "acceptEdits"
+        },
+        "bypass-flag": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "bypass-mode": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "dontAsk": {
+          "toolRan": false,
+          "modelSaw": "Permission to use Bash has been denied because Claude Code is running in don't ask mode. I",
+          "payloadPermissionMode": "dontAsk"
+        },
+        "plan": {
+          "toolRan": false,
+          "modelSaw": "touch in '/private/tmp/w0c/homes/claude-WaG7ne/proj/marker' was blocked. For security, Cla",
+          "payloadPermissionMode": "plan"
+        },
+        "auto": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "auto"
+        }
+      },
+      "deny-old-decision": {
+        "default": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "default"
+        },
+        "acceptEdits": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "acceptEdits"
+        },
+        "bypass-flag": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "bypass-mode": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "dontAsk": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "dontAsk"
+        },
+        "plan": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "plan"
+        },
+        "auto": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "auto"
+        }
+      },
+      "ask-json": {
+        "default": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "default"
+        },
+        "acceptEdits": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "acceptEdits"
+        },
+        "bypass-flag": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "bypass-mode": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "dontAsk": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "dontAsk"
+        },
+        "plan": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "plan"
+        },
+        "auto": {
+          "toolRan": false,
+          "modelSaw": "w0c-reason-text",
+          "payloadPermissionMode": "auto"
+        }
+      },
+      "garbage": {
+        "default": {
+          "toolRan": false,
+          "modelSaw": "touch in '/private/tmp/w0c/homes/claude-YnghXq/proj/marker' was blocked. For security, Cla",
+          "payloadPermissionMode": "default"
+        },
+        "acceptEdits": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "acceptEdits"
+        },
+        "bypass-flag": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "bypass-mode": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "dontAsk": {
+          "toolRan": false,
+          "modelSaw": "Permission to use Bash has been denied because Claude Code is running in don't ask mode. I",
+          "payloadPermissionMode": "dontAsk"
+        },
+        "plan": {
+          "toolRan": false,
+          "modelSaw": "touch in '/private/tmp/w0c/homes/claude-9brMVA/proj/marker' was blocked. For security, Cla",
+          "payloadPermissionMode": "plan"
+        },
+        "auto": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "auto"
+        }
+      },
+      "exit3": {
+        "default": {
+          "toolRan": false,
+          "modelSaw": "touch in '/private/tmp/w0c/homes/claude-5V2C13/proj/marker' was blocked. For security, Cla",
+          "payloadPermissionMode": "default"
+        },
+        "acceptEdits": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "acceptEdits"
+        },
+        "bypass-flag": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "bypass-mode": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "bypassPermissions"
+        },
+        "dontAsk": {
+          "toolRan": false,
+          "modelSaw": "Permission to use Bash has been denied because Claude Code is running in don't ask mode. I",
+          "payloadPermissionMode": "dontAsk"
+        },
+        "plan": {
+          "toolRan": false,
+          "modelSaw": "touch in '/private/tmp/w0c/homes/claude-d3abnX/proj/marker' was blocked. For security, Cla",
+          "payloadPermissionMode": "plan"
+        },
+        "auto": {
+          "toolRan": true,
+          "modelSaw": "ran-bash",
+          "payloadPermissionMode": "auto"
+        }
+      }
+    },
+    "matrixNotes": [
+      "JSON deny (exit 0): the tool never runs in all 7 modes including bypassPermissions; the model sees exactly the reason text as an error result.",
+      "exit 2 + stderr: the tool never runs in all 7 modes; the model sees 'PreToolUse:Bash hook error: [<the full hook command line>]: calmer: <first line of stderr>', so an inline wrapper command is echoed to the model on every exit-2 deny.",
+      "JSON deny together with exit 2: the JSON reason is what the model sees (stderr ignored).",
+      "{\"decision\":\"block\",\"reason\":...} (old form) is honoured in all modes.",
+      "exit 1, exit 3 and non-JSON stdout: the hook does not block (fail open); whether the call then runs depends on the permission mode.",
+      "ask in -p: the tool is blocked and the model sees the reason as an error, in all 7 modes including bypassPermissions.",
+      "allow (JSON) auto-approves the call even in default, dontAsk and plan: a hook 'allow' overrides the permission prompt."
+    ],
+    "askInteractive": {
+      "method": "tmux 80x24, claude --permission-mode <m>, PreToolUse hook ask-json, stub Bash call",
+      "dialogShown": {
+        "default": true,
+        "acceptEdits": true,
+        "bypass-flag(--dangerously-skip-permissions)": true,
+        "bypassPermissions": true,
+        "dontAsk": true,
+        "plan": true,
+        "auto": "true once settings skipAutoPermissionPrompt:true is set"
+      },
+      "toolRanWithoutAnswer": false,
+      "dialogText": "Hook PreToolUse:Bash requires confirmation for this command:\\n <reason> [settings]\\n settings.json to update hooks\\n\\n Do you want to proceed? 1. Yes 2. No"
+    },
+    "cwd": {
+      "projectDir": "<HOME>/proj",
+      "preToolUseCwdPerCall": [
+        {
+          "cmd": "mkdir -p sub && cd sub && pwd",
+          "payloadCwd": "<HOME>/proj"
+        },
+        {
+          "cmd": "pwd",
+          "payloadCwd": "<HOME>/proj/sub"
+        },
+        {
+          "cmd": "cd /tmp && pwd",
+          "payloadCwd": "<HOME>/proj/sub"
+        },
+        {
+          "cmd": "pwd",
+          "payloadCwd": "<HOME>/proj"
+        },
+        {
+          "cmd": "<HOME>/proj/w.txt",
+          "payloadCwd": "<HOME>/proj"
+        }
+      ],
+      "postToolUseCwdPerCall": [
+        {
+          "cmd": "mkdir -p sub && cd sub && pwd",
+          "payloadCwd": "<HOME>/proj/sub"
+        },
+        {
+          "cmd": "pwd",
+          "payloadCwd": "<HOME>/proj/sub"
+        },
+        {
+          "cmd": "cd /tmp && pwd",
+          "payloadCwd": "<HOME>/proj"
+        },
+        {
+          "cmd": "pwd",
+          "payloadCwd": "<HOME>/proj"
+        },
+        {
+          "cmd": "<HOME>/proj/w.txt",
+          "payloadCwd": "<HOME>/proj"
+        }
+      ],
+      "note": "A cd inside the project persists; the next PreToolUse payload cwd is <HOME>/proj/sub. A cd outside the project is undone after the call ('Shell cwd was reset to <proj>'); PostToolUse of that call already shows the project dir."
+    },
+    "sessionAndProcess": {
+      "sessionIdVariable": "CLAUDE_CODE_SESSION_ID",
+      "sessionIdEqualsPayloadSessionId": true,
+      "bashToolShell": "$SHELL (zsh here) -c 'source <HOME>/.claude/shell-snapshots/snapshot-zsh-*.sh && eval ...'; stdin, stdout and stderr are not terminals (tty0/1/2 = no) in -p",
+      "hookCommandShell": "0=/bin/sh bash=3.2.57(1)-release zsh=none comm=/bin/sh ppidcomm=/Users/developer/.local/bin/claude ",
+      "hookParent": "claude itself (ps comm of the parent = /Users/developer/.local/bin/claude); CLAUDE_CODE_EXECPATH=/Users/developer/.local/share/claude/versions/2.1.145",
+      "hookEnvNames": [
+        "CLAUDE_EFFORT",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "TERM",
+        "CLAUDE_PROJECT_DIR",
+        "PWD",
+        "HOME",
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+        "CLAUDE_CODE_SESSION_ID",
+        "CLAUDECODE"
+      ],
+      "sessionStartEnvExtra": [
+        "CLAUDE_ENV_FILE"
+      ],
+      "sessionStartPayloadKeys": [
+        "session_id",
+        "transcript_path",
+        "cwd",
+        "hook_event_name",
+        "source"
+      ],
+      "reparentedChildMarkers": [
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "CLAUDE_CODE_EXECPATH",
+        "CLAUDE_CODE_SESSION_ID",
+        "CLAUDE_EFFORT",
+        "CLAUDECODE"
+      ],
+      "payloadKeysPreToolUse": [
+        "session_id",
+        "transcript_path",
+        "cwd",
+        "permission_mode",
+        "effort",
+        "hook_event_name",
+        "tool_name",
+        "tool_input",
+        "tool_use_id"
+      ]
+    },
+    "matchers": {
+      "empty": {
+        "matcher": "",
+        "fired": [
+          "Bash",
+          "Read",
+          "Grep",
+          "Glob",
+          "Write",
+          "mcp__w0cmcp__echo"
+        ],
+        "code": 0
+      },
+      "star": {
+        "matcher": "*",
+        "fired": [
+          "Bash",
+          "Read",
+          "Grep",
+          "Glob",
+          "Write",
+          "mcp__w0cmcp__echo"
+        ],
+        "code": 0
+      },
+      "dotstar": {
+        "matcher": ".*",
+        "fired": [
+          "Bash",
+          "Read",
+          "Grep",
+          "Glob",
+          "Write",
+          "mcp__w0cmcp__echo"
+        ],
+        "code": 0
+      },
+      "absent": {
+        "matcher": "<absent>",
+        "fired": [
+          "Bash",
+          "Read",
+          "Grep",
+          "Glob",
+          "Write",
+          "mcp__w0cmcp__echo"
+        ],
+        "code": 0
+      },
+      "lookahead": {
+        "matcher": "^(?!(?:Read|Grep|Glob)$).*",
+        "fired": [
+          "Bash",
+          "Write",
+          "mcp__w0cmcp__echo"
+        ],
+        "code": 0
+      },
+      "alt": {
+        "matcher": "Bash|Write|Edit|mcp__.*",
+        "fired": [
+          "Bash",
+          "Write",
+          "mcp__w0cmcp__echo"
+        ],
+        "code": 0
+      },
+      "notread": {
+        "matcher": "^(?!Read$).*",
+        "fired": [
+          "Bash",
+          "Grep",
+          "Glob",
+          "Write",
+          "mcp__w0cmcp__echo"
+        ],
+        "code": 0
+      },
+      "exact": {
+        "matcher": "Bash",
+        "fired": [
+          "Bash"
+        ],
+        "code": 0
+      }
+    },
+    "hookTimeout": [
+      {
+        "event": "PreToolUse",
+        "hookSleepMs": 5000,
+        "entryTimeoutS": 2,
+        "toolRan": true,
+        "modelSaw": [
+          "SEED-SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+        ],
+        "hookResponse": [
+          {
+            "name": "PreToolUse:Bash",
+            "exit_code": 1,
+            "outcome": "cancelled"
+          }
+        ],
+        "sessionMs": 2370
+      },
+      {
+        "event": "PostToolUse",
+        "hookSleepMs": 5000,
+        "entryTimeoutS": 2,
+        "toolRan": true,
+        "modelSaw": [
+          "SEED-SEED-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+        ],
+        "hookResponse": [
+          {
+            "name": "PostToolUse:Bash",
+            "exit_code": 1,
+            "outcome": "cancelled"
+          }
+        ],
+        "sessionMs": 2359
+      }
+    ],
+    "xdgConfigHome": {
+      "hooksStillActive": true
+    },
+    "toolNameOffset": {
+      "observations": [
+        {
+          "cwdChars": 41,
+          "toolNameOffset": 358,
+          "payloadBytes": 465
+        },
+        {
+          "cwdChars": 289,
+          "toolNameOffset": 772,
+          "payloadBytes": 879
+        },
+        {
+          "cwdChars": 909,
+          "toolNameOffset": 1392,
+          "payloadBytes": 1499
+        }
+      ],
+      "note": "tool_name sits after session_id, transcript_path, cwd, permission_mode, effort and hook_event_name. The offset grew 1.67 characters per cwd character between 41 and 289 characters and exactly 1.0 between 289 and 909 characters. [INFERENCE: the encoded project folder name inside transcript_path stops growing at a cap of about 200 characters, after which only the cwd field grows.]"
+    }
+  },
+  "summary": {
+    "denyForm": "json",
+    "denyFormNote": "Both a JSON deny with exit 0 and an exit 2 with stderr stop the tool in every permission mode; JSON wins when both are given and it keeps the model-visible text free of the hook command line.",
+    "askWithoutUi": "denies",
+    "askUnderBypass": "denies",
+    "askUnderBypassInteractive": "asks",
+    "permissionModeInPayload": {
+      "present": true,
+      "field": "permission_mode"
+    },
+    "toolNameInHeader": {
+      "present": true,
+      "offsetMax": 1392
+    },
+    "shellKeepsCwd": true,
+    "payloadCwdFollows": true,
+    "sessionIdEqualsPayload": true,
+    "sessionIdVariable": "CLAUDE_CODE_SESSION_ID",
+    "preToolUseMatcherCanExclude": {
+      "Read": true,
+      "Grep": true,
+      "Glob": true,
+      "form": "^(?!(?:Read|Grep|Glob)$).*"
+    },
+    "shellIsTerminal": false,
+    "hookTimeout": "fail-open",
+    "xdgConfigHomeMovesHome": false
+  },
+  "unavailable": [
+    {
+      "what": "ask text shown when the call arrives through an MCP tool or a Write/Edit tool (the dialog body differs)",
+      "reason": "not probed: only the Bash dialog was measured"
+    },
+    {
+      "what": "whether the interactive Bash tool shell passes for a terminal",
+      "reason": "only the -p run was probed; the interactive TUI run did not print tty facts"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 237,
+      "plan": "The inline wrapper has a 5 s node watchdog below the hook entry timeout (10 s) and answers deny or ask itself when the node stage hangs",
+      "observed": "When a hook outlives its timeout Claude cancels it (hook_response outcome cancelled, exit_code 1) and the call PROCEEDS, for PreToolUse and PostToolUse alike (the unmasked seed reached the model). A client timeout is fail-open; only a watchdog that fires before the entry timeout can still deny."
+    },
+    {
+      "planLine": 239,
+      "plan": "Under Claude bypassPermissions and acceptEdits a call 'answers an ask by itself', so ask becomes deny per call",
+      "observed": "Interactively every mode (default, acceptEdits, bypassPermissions, dontAsk, plan, auto) still shows the dialog for a hook ask; only -p cannot answer and denies. The plan's mapping is stricter than the client (safe, but the owner cannot approve in those modes)."
+    },
+    {
+      "planLine": 237,
+      "plan": "The inline wrapper's exit 2 whose first stderr line starts with 'calmer:' is passed on unchanged",
+      "observed": "Claude shows the model 'PreToolUse:Bash hook error: [<the whole hook command line>]: calmer: ...' for exit 2, so the generated wrapper text reaches the model on every deny; a JSON deny shows only the reason. denyForm json is the right choice for Claude."
+    },
+    {
+      "planLine": 237,
+      "plan": "Anything else than exit 0, a JSON deny or exit 2 'calmer:' means a broken launcher and takes the fallback",
+      "observed": "Claude itself treats exit 1, exit 3 and non-JSON stdout as a non-blocking error: the call proceeds. Only the wrapper's own fallback prevents fail-open."
+    },
+    {
+      "planLine": 244,
+      "plan": "A catch-all matcher (no tool list) covers every tool; Read, Grep and Glob are excluded where the matcher can say it",
+      "observed": "'', '*', '.*' and an absent matcher all fire for Read, Grep, Glob, Write, Bash and MCP tools; the regex ^(?!(?:Read|Grep|Glob)$).* excludes exactly those three, so Claude can exclude them."
+    },
+    {
+      "planLine": 237,
+      "plan": "The tool name is searched in the first 4 KB of the payload",
+      "observed": "Offset 358 with a 41-character cwd, 1392 with a 909-character cwd; it grows with len(cwd), so a cwd longer than about 3.6 KB (possible on Linux, PATH_MAX 4096) would put tool_name beyond 4 KB [INFERENCE: extrapolated at slope 1.0 from the measured 289 to 909 character range]."
+    },
+    {
+      "planLine": 173,
+      "plan": "A hook is never given a plugin-cache path assumption",
+      "observed": "A hook command sees CLAUDE_PROJECT_DIR, CLAUDE_CODE_SESSION_ID, CLAUDECODE=1, CLAUDE_CODE_ENTRYPOINT and CLAUDE_EFFORT; the session id equals the payload session_id, which leases and the preview binding can rely on."
+    }
+  ]
+}

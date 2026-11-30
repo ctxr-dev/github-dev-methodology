@@ -1,0 +1,560 @@
+{
+  "fixture": "codex-hooks",
+  "date": "2026-11-30",
+  "item": "9",
+  "client": "codex",
+  "versions": {
+    "codex": "codex-cli 0.134.0",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "measured",
+  "method": "Codex 0.134.0 driven through the scripted Responses stub in a throwaway HOME/CODEX_HOME; hooks.json in CODEX_HOME plus trust written through the app-server (hooks/list + config/batchWrite, what the TUI 'Trust all' does); recording hook <scratch>/hook2.mjs. Each probe ran one codex exec session with a scripted tool call; deny/ask/mode matrices re-ran with fresh homes.",
+  "commands": [
+    "<HOME>/.codex/config.toml = model=\"stub-model\" model_provider=\"stub\" check_for_update_on_startup=false; [model_providers.stub] base_url=\"http://127.0.0.1:<stub-port>/v1\" wire_api=\"responses\" env_key=\"STUB_API_KEY\"; [analytics] enabled=false (scripted Responses stub <scratch>/lib/stub.mjs, copy of /tmp/w0c/lib/stub.mjs)",
+    "<HOME>/.codex/hooks.json = {hooks:{PreToolUse:[{matcher:\"\",hooks:[{type:\"command\",command:\"<HOME>/hooks/pre.sh\"}]}],PostToolUse:[...],SessionStart:[...]}}; <HOME>/hooks/pre.sh = exec node <scratch>/hook2.mjs pre (recording hook: logs stdin, env, ppid, tty to <HOME>/hook.log)",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex app-server  (stdio JSON-RPC: initialize -> hooks/list {cwds:[<HOME>/proj]} -> config/batchWrite {edits:[{keyPath:'hooks.state.\"<key>\"', value:{trusted_hash:'<currentHash>'}, mergeStrategy:'upsert'}], reloadUserConfig:true})",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec --skip-git-repo-check --json -C <HOME>/proj -m gpt-5.5 -c approval_policy=never -c sandbox_mode=danger-full-access go",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec ... <flag variants of the mode matrix: --yolo | --dangerously-bypass-approvals-and-sandbox | -s read-only | -s workspace-write | --full-auto | -c approval_policy=<never|on-request|untrusted|on-failure>>",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex -a <never|on-request|untrusted> exec ...  (top-level -a)",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex exec -a never ...  (rejected: unexpected argument)",
+    "env -i HOME=<HOME> CODEX_HOME=<HOME>/.codex PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin TERM=dumb LANG=en_US.UTF-8 STUB_API_KEY=<dummy-key> HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost /Users/developer/.local/bin/codex app-server generate-json-schema --out <scratch>",
+    "strings /Users/developer/.local/bin/codex; RUST_LOG=trace; curl-free doc read of https://learn.chatgpt.com/docs/hooks.md"
+  ],
+  "results": {
+    "firing": {
+      "verdict": "Hooks FIRE on codex-cli 0.134.0, but only after the hook is trusted. An untrusted hook is skipped silently in codex exec (no warning, no error).",
+      "trustMechanism": "hooks/list (app-server) reports each hook with key '<hooks.json path>:<event>:<group>:<index>', currentHash and trustStatus untrusted|trusted|modified. Trust = config.toml [hooks.state.\"<key>\"] trusted_hash=\"sha256:<currentHash>\", written by app-server config/batchWrite (the TUI does it from 'Hooks need review -> Trust all and continue'). After the write: trustStatus trusted and SessionStart, PreToolUse, PostToolUse hooks ran in exec.",
+      "setupsTried": [
+        {
+          "setup": "hooks.json in CODEX_HOME + [features] hooks=true",
+          "outcome": "no hook fired, not even SessionStart (hooks untrusted)"
+        },
+        {
+          "setup": "same + --dangerously-bypass-hook-trust (top-level or after exec)",
+          "outcome": "prints item '--dangerously-bypass-hook-trust is enabled. Enabled hooks may run without review for this invocation.' but NO untrusted hook ran"
+        },
+        {
+          "setup": "inline [[hooks.PreToolUse]] tables in config.toml (+/- [features] hooks=true, +/- bypass flag)",
+          "outcome": "none fired; hooks/list shows source user, trustStatus untrusted"
+        },
+        {
+          "setup": "[features] codex_hooks=true / --enable codex_hooks",
+          "outcome": "none fired; warning '[features].codex_hooks is deprecated. Use [features].hooks instead.'"
+        },
+        {
+          "setup": "--enable hooks + hooks.json",
+          "outcome": "none fired (untrusted)"
+        },
+        {
+          "setup": "-c hooks.PreToolUse=[...] session flags (+/- bypass)",
+          "outcome": "hooks/list source sessionFlags, untrusted; none fired"
+        },
+        {
+          "setup": "project <proj>/.codex/hooks.json or .codex/config.toml hooks; project not trusted",
+          "outcome": "not listed at all by hooks/list"
+        },
+        {
+          "setup": "same, project marked [projects.\"<proj>\"] trust_level=\"trusted\" (+/- bypass)",
+          "outcome": "listed (source project), trustStatus untrusted; none fired"
+        },
+        {
+          "setup": "TUI under a pty with --dangerously-bypass-hook-trust",
+          "outcome": "banner '2 hooks need review before they can run'; none fired"
+        },
+        {
+          "setup": "[hooks.state.\"<key>\"] enabled=true (+/- bypass) / trusted_hash wrong / enabled=false",
+          "outcome": "untrusted / modified / enabled:false; none fired"
+        },
+        {
+          "setup": "app-server hooks/list + config/batchWrite trusted_hash=currentHash, then codex exec",
+          "outcome": "WORKS: SessionStart, PreToolUse and PostToolUse fired"
+        },
+        {
+          "setup": "-c 'hooks.state.\"<key>\".trusted_hash=\"<currentHash>\"' session flag (tool call executed, fresh stub turns)",
+          "outcome": "NOT honoured: 0 hook runs (trust must live in the user config.toml)"
+        },
+        {
+          "setup": "RUST_LOG=trace",
+          "outcome": "no hook-engine log lines at all (only features=[... CodexHooks ...]); useless for discovery"
+        }
+      ],
+      "featureKeys": "[features] hooks is the key (stable, default true); codex_hooks still parsed but deprecated; plugin_hooks is removed; hooks=false or --disable hooks lists no hooks at all.",
+      "hookSources": "user (CODEX_HOME/hooks.json and config.toml inline), project (.codex/hooks.json and .codex/config.toml, trusted project only), sessionFlags (-c), plugin (hooks/hooks.json in the plugin root); hooks/list has isManaged for requirements.toml hooks. XDG_CONFIG_HOME/codex/hooks.json is never read."
+    },
+    "denyForms": {
+      "honoured": [
+        "JSON deny: hookSpecificOutput.permissionDecision=deny (+ permissionDecisionReason), exit 0",
+        "exit 2 with a non-empty stderr",
+        "legacy {\"decision\":\"block\",\"reason\":...}",
+        "both JSON and exit 2"
+      ],
+      "notHonoured_toolRuns": [
+        "exit 2 with EMPTY stderr",
+        "exit 1",
+        "exit 127 (command not found)",
+        "hook timeout (timeout=1, hook sleeps 4 s then denies)",
+        "permissionDecision=ask",
+        "permissionDecision=allow",
+        "garbage (non-JSON) stdout",
+        "continue:false (+stopReason)",
+        "systemMessage only"
+      ],
+      "rewrite": "permissionDecision=allow + updatedInput {command} rewrote the command that ran (rewritten command executed, original did not).",
+      "modelSees": {
+        "bash": "Command blocked by PreToolUse hook: <reason>. Command: <command>",
+        "mcp": "Tool call blocked by PreToolUse hook: <reason>. Tool: mcp__<server>__<tool>",
+        "exit2": "the whole stderr text (all lines) is the reason"
+      },
+      "failOpen": "Every hook failure (exit 1, 127, empty exit 2, timeout, garbage, crash) lets the tool run."
+    },
+    "askBehaviour": "permissionDecision 'ask' is parsed but unsupported on 0.134.0: the hook run is marked failed and the tool call CONTINUES (tool ran in every mode tested). Docs line: 'permissionDecision: ask ... parsed but not supported yet'.",
+    "denyHoldsInModes": {
+      "exec (no mode flags)": {
+        "deny": "honoured",
+        "ask": "tool ran (write blocked by the sandbox, not by the hook)",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec -c approval_policy=never": {
+        "deny": "honoured",
+        "ask": "tool ran (write blocked by the sandbox, not by the hook)",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec -c approval_policy=never -c sandbox_mode=danger-full-access": {
+        "deny": "honoured",
+        "ask": "tool ran",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec --yolo": {
+        "deny": "honoured",
+        "ask": "tool ran",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec --dangerously-bypass-approvals-and-sandbox": {
+        "deny": "honoured",
+        "ask": "tool ran",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec -a never": {
+        "deny": "n/a: exec rejects -a",
+        "ask": "n/a",
+        "permission_mode": null
+      },
+      "-a never exec (top-level)": {
+        "deny": "honoured",
+        "ask": "tool ran (write blocked by the sandbox, not by the hook)",
+        "permission_mode": "bypassPermissions"
+      },
+      "-a on-request exec": {
+        "deny": "honoured",
+        "ask": "tool ran (write blocked by the sandbox, not by the hook)",
+        "permission_mode": "bypassPermissions"
+      },
+      "-a untrusted exec": {
+        "deny": "honoured",
+        "ask": "tool ran (write blocked by the sandbox, not by the hook)",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec -s read-only": {
+        "deny": "honoured",
+        "ask": "tool ran (write blocked by the sandbox, not by the hook)",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec -s workspace-write": {
+        "deny": "honoured",
+        "ask": "tool ran",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec --full-auto": {
+        "deny": "honoured",
+        "ask": "tool ran",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec -c approval_policy=on-request": {
+        "deny": "honoured",
+        "ask": "tool ran (write blocked by the sandbox, not by the hook)",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec -c approval_policy=untrusted": {
+        "deny": "honoured",
+        "ask": "tool ran (write blocked by the sandbox, not by the hook)",
+        "permission_mode": "bypassPermissions"
+      },
+      "exec -c approval_policy=on-failure": {
+        "deny": "honoured",
+        "ask": "tool ran (write blocked by the sandbox, not by the hook)",
+        "permission_mode": "bypassPermissions"
+      }
+    },
+    "permissionModeValuesSeen": [
+      "bypassPermissions"
+    ],
+    "permissionModeNote": "codex exec forces approval_policy never, so the payload reads bypassPermissions in every exec run, even with -s read-only; it does not tell the sandbox apart. Rollout turn_context showed approval never everywhere; sandbox read-only/workspace-write/danger-full-access as requested.",
+    "matcher": {
+      "semantics": "regex (Rust regex crate) on the canonical tool name; catch-all forms '', absent, '*' and '.*' all match every hooked tool; Bash matches exec_command; Edit/Write/apply_patch match apply_patch; case-sensitive; the model-facing name exec_command never matches; look-around and '[' make the matcher invalid: hooks/list warns 'invalid matcher' and the hook is DROPPED (fail open).",
+      "table": {
+        "\"\"": {
+          "firedFor": [
+            "Bash",
+            "apply_patch",
+            "mcp__w0c__echo"
+          ],
+          "warning": null
+        },
+        "absent": {
+          "firedFor": [
+            "Bash",
+            "apply_patch",
+            "mcp__w0c__echo"
+          ],
+          "warning": null
+        },
+        "\"*\"": {
+          "firedFor": [
+            "Bash",
+            "apply_patch",
+            "mcp__w0c__echo"
+          ],
+          "warning": null
+        },
+        "\".*\"": {
+          "firedFor": [
+            "Bash",
+            "apply_patch",
+            "mcp__w0c__echo"
+          ],
+          "warning": null
+        },
+        "Bash": {
+          "firedFor": [
+            "Bash"
+          ],
+          "warning": null
+        },
+        "^Bash$": {
+          "firedFor": [
+            "Bash"
+          ],
+          "warning": null
+        },
+        "exec_command": {
+          "firedFor": [],
+          "warning": null
+        },
+        "apply_patch": {
+          "firedFor": [
+            "apply_patch"
+          ],
+          "warning": null
+        },
+        "Edit": {
+          "firedFor": [
+            "apply_patch"
+          ],
+          "warning": null
+        },
+        "Write": {
+          "firedFor": [
+            "apply_patch"
+          ],
+          "warning": null
+        },
+        "Edit|Write": {
+          "firedFor": [
+            "apply_patch"
+          ],
+          "warning": null
+        },
+        "mcp__.*": {
+          "firedFor": [
+            "mcp__w0c__echo"
+          ],
+          "warning": null
+        },
+        "mcp__w0c__echo": {
+          "firedFor": [
+            "mcp__w0c__echo"
+          ],
+          "warning": null
+        },
+        "update_plan": {
+          "firedFor": [],
+          "warning": null
+        },
+        "^(?!Bash$).*": {
+          "firedFor": [],
+          "warning": "invalid matcher \"^(?!Bash$).*\" in <HOME>/.codex/hooks.json: regex parse error:\n    ^(?!Bash$).*\n     ^^^\nerror: look-around, including look-ahead and look-behin"
+        },
+        "[": {
+          "firedFor": [],
+          "warning": "invalid matcher \"[\" in <HOME>/.codex/hooks.json: regex parse error:\n    [\n    ^\nerror: unclosed character class"
+        },
+        "bash (lowercase)": {
+          "firedFor": [],
+          "warning": null
+        },
+        "Shell": {
+          "firedFor": [],
+          "warning": null
+        },
+        "Read|Grep|Glob": {
+          "firedFor": [],
+          "warning": null
+        }
+      },
+      "readGrepGlob": "Codex 0.134.0 has no Read/Grep/Glob tools (tools: exec_command, write_stdin, update_plan, get_goal, create_goal, update_goal, request_user_input, view_image, apply_patch, MCP tools, multi_agent_v1); nothing to exclude, so a catch-all or 'Bash|apply_patch|mcp__.*' are the only shapes."
+    },
+    "toolCoverage": {
+      "hooked": [
+        "exec_command (as Bash, incl. the later write_stdin poll that delivers the original PostToolUse)",
+        "apply_patch (tool_name apply_patch, tool_input.command = patch text)",
+        "MCP tools (mcp__<server>__<tool>, tool_input = arguments)"
+      ],
+      "notHooked": [
+        "update_plan",
+        "view_image (returns raw image bytes to the model)",
+        "request_user_input",
+        "get_goal / create_goal / update_goal",
+        "list_mcp_resources / list_mcp_resource_templates / read_mcp_resource",
+        "spawn_agent (multi_agent_v1; only SubagentStart/UserPromptSubmit/Stop events fired)",
+        "web_search (hosted tool; docs say no hook path; not testable with the stub)",
+        "unknown tool names and malformed arguments (router error before any hook)"
+      ],
+      "evidence": {
+        "writeStdin": {
+          "hooks": [
+            "pre:Bash:call_resp_stub_1_0",
+            "post:Bash:call_resp_stub_1_0"
+          ],
+          "model": [
+            "call_resp_stub_1_0: Chunk ID: 4a3fd7\\nWall time: 0.2523 seconds\\nProcess running with session ID 58205\\nOriginal token count: 0\\nOutput:\\n",
+            "call_resp_stub_2_0: calmer: masked-by-post"
+          ]
+        },
+        "otherTools": {
+          "hooks": [],
+          "model": [
+            "{\"resourceTemplates\":[]}",
+            "resources/read failed: resources/read failed for `w0c` (file:///x): Unexpected r",
+            "{\\n  \"goal\": {\\n    \"threadId\": \"01a22e26-4a8e-7be0-bf6a-5bdde08bcc4a\",\\n    \"ob",
+            "{\\n  \"goal\": {\\n    \"threadId\": \"01a22e26-4a8e-7be0-bf6a-5bdde08bcc4a\",\\n    \"ob",
+            "[{\"type\":\"input_image\",\"image_url\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUg"
+          ]
+        },
+        "spawnAgent": {
+          "hooks": [
+            "ups:UserPromptSubmit",
+            "stop:Stop",
+            "substart:SubagentStart"
+          ],
+          "model": [
+            "{\"agent_id\":\"01a22e26-4e70-7da3-8913-4b193214410a\",\"nickname\":\"Harvey\"}"
+          ],
+          "stderr": ""
+        }
+      }
+    },
+    "payload": {
+      "keysByEvent": {
+        "SessionStart": [
+          "session_id",
+          "transcript_path",
+          "cwd",
+          "hook_event_name",
+          "model",
+          "permission_mode",
+          "source"
+        ],
+        "PreToolUse": [
+          "session_id",
+          "turn_id",
+          "transcript_path",
+          "cwd",
+          "hook_event_name",
+          "model",
+          "permission_mode",
+          "tool_name",
+          "tool_input",
+          "tool_use_id"
+        ],
+        "PostToolUse": [
+          "session_id",
+          "turn_id",
+          "transcript_path",
+          "cwd",
+          "hook_event_name",
+          "model",
+          "permission_mode",
+          "tool_name",
+          "tool_input",
+          "tool_response",
+          "tool_use_id"
+        ],
+        "UserPromptSubmit": [
+          "session_id",
+          "turn_id",
+          "transcript_path",
+          "cwd",
+          "hook_event_name",
+          "model",
+          "permission_mode",
+          "prompt"
+        ],
+        "Stop": [
+          "session_id",
+          "turn_id",
+          "transcript_path",
+          "cwd",
+          "hook_event_name",
+          "model",
+          "permission_mode",
+          "stop_hook_active",
+          "last_assistant_message"
+        ],
+        "SubagentStart": [
+          "session_id",
+          "turn_id",
+          "transcript_path",
+          "cwd",
+          "hook_event_name",
+          "model",
+          "permission_mode",
+          "agent_id",
+          "agent_type"
+        ]
+      },
+      "toolNameOffsets": {
+        "count": 454,
+        "min": 398,
+        "max": 407,
+        "note": "tool_name comes after session_id, turn_id, transcript_path (about 110 chars), cwd, hook_event_name, model, permission_mode; the offset grows with 2x the length of the HOME path; far below 4 KB for any realistic HOME"
+      },
+      "toolNames": {
+        "exec_command": "Bash",
+        "apply_patch": "apply_patch",
+        "mcp": "mcp__<server>__<tool>"
+      },
+      "toolInputBash": "{\"command\": \"<cmd>\"} (the exec_command arguments workdir, tty, yield_time_ms, max_output_tokens are NOT in tool_input)",
+      "toolInputApplyPatch": "{\"command\": \"*** Begin Patch ...\"}",
+      "sessionStart": "{session_id, transcript_path, cwd, hook_event_name, model, permission_mode, source:'startup'}"
+    },
+    "cwd": {
+      "shellKeepsCwd": "false: every exec_command is a fresh /bin/zsh -lc; 'cd sub' in one call is gone in the next, an exported variable is gone too",
+      "payloadCwd": "always the session cwd; it follows neither a cd nor the exec_command workdir argument, and workdir is absent from tool_input, so the guard cannot see the directory a relative path resolves against",
+      "evidence": "calls: 'mkdir -p sub && cd sub && pwd' -> .../sub; next 'pwd' -> session cwd; 'pwd' with workdir=sub -> .../sub; payload cwd = session cwd in all five"
+    },
+    "hookProcess": {
+      "shell": "/bin/zsh -c '<command>' (ps -o args= of the hook shell), also when SHELL=/bin/bash, /bin/sh or unset: the shell is chosen by Codex, not by $SHELL",
+      "pathPrefix": "<CODEX_HOME>/tmp/arg0/codex-arg0<random> is prepended to PATH",
+      "env": "parent environment of codex plus PWD, SHLVL, LOGNAME (set by zsh), no CODEX_THREAD_ID and no CODEX_CI in the hook environment; plugin hooks additionally get PLUGIN_ROOT, PLUGIN_DATA, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA",
+      "tty": "stdin, stdout, stderr are not terminals",
+      "ppidChain": [
+        "/Users/developer/.local/bin/codex (pid 28636 <- 26370)",
+        "node (pid 26370 <- 52826)",
+        "/Users/developer/.local/libexec/omp/omp (pid 52826 <- 70234)",
+        "-zsh (pid 70234 <- 86989)",
+        "tmux (pid 86989 <- 1)"
+      ],
+      "psCommOfCodex": "/Users/developer/.local/bin/codex (basename codex); the hook parent and the shell-tool parent are both this process",
+      "timeoutDefaultSec": 600
+    },
+    "shellForModel": {
+      "shell": "/bin/zsh -lc '<cmd>' (login shell, item command_execution.command)",
+      "tty": "no tty by default (test -t 0/1/2 all false); exec_command tty:true gives a pty (all true)"
+    },
+    "sessionId": {
+      "sessionIdEqualsPayload": true,
+      "variables": [
+        {
+          "name": "CODEX_SESSION_ID",
+          "inShellToolEnv": false
+        },
+        {
+          "name": "CODEX_THREAD_ID",
+          "inShellToolEnv": true
+        }
+      ],
+      "note": "CODEX_THREAD_ID in the shell tool environment equals session_id of every hook payload of that session; CODEX_SESSION_ID does not exist. The hook process environment has neither."
+    }
+  },
+  "summary": {
+    "denyForm": "json",
+    "askWithoutUi": "passes",
+    "askUnderBypass": "passes",
+    "permissionModeInPayload": {
+      "present": true,
+      "field": "permission_mode"
+    },
+    "toolNameInHeader": {
+      "present": true,
+      "offsetMax": 407
+    },
+    "shellKeepsCwd": false,
+    "payloadCwdFollows": false,
+    "sessionIdEqualsPayload": true,
+    "sessionIdVariable": "CODEX_THREAD_ID"
+  },
+  "unavailable": [
+    {
+      "what": "managed hooks (requirements.toml [hooks]) live behaviour",
+      "reason": "cannot write /etc/codex or MDM; docs only (see codex-nested.json)"
+    },
+    {
+      "what": "ask in the TUI (PermissionRequest hook path)",
+      "reason": "codex exec cannot ask; the TUI approval path was not scripted"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 475,
+      "plan": "Codex 0.134 fired no PreToolUse hook in four setups, so the Codex proof runs on >= 0.156.1 and gates the release (also lines 654, 719, 761)",
+      "observed": "0.134.0 fires SessionStart, PreToolUse and PostToolUse hooks once they are trusted: hooks/list (app-server) shows trustStatus, and the trust record is config.toml [hooks.state.\"<key>\"] trusted_hash written by app-server config/batchWrite. The four failing setups match untrusted hooks, which codex exec skips silently; --dangerously-bypass-hook-trust does not help on 0.134.0. The Codex deny proof can run on 0.134.0 when the install step writes the trust record."
+    },
+    {
+      "planLine": 242,
+      "plan": "Floors: Codex >= 0.148 (0.134 degrades)",
+      "observed": "0.134.0 honours JSON deny, exit 2 with stderr and the legacy block form in every approval and sandbox mode tried; what degrades is ask (unsupported), the unhooked tools, failed-call text and the size cap of a replacement."
+    },
+    {
+      "planLine": 654,
+      "plan": "If no hook ever fires on Codex, the release stays blocked (719: a hook fires on Codex >= 0.156.1 and the canary is green)",
+      "observed": "A hook fires on 0.134.0 after trust. A codex exec session never asks for review, so unreviewed Calmer hooks are skipped silently: doctor must read hooks/list trustStatus through codex app-server, and init must write the trust record or tell the owner to review in the TUI (/hooks)."
+    },
+    {
+      "planLine": 173,
+      "plan": "always ask (Codex: deny); also lines 161, 170, 172, 174, 175",
+      "observed": "Confirmed necessary: a hook ask does not ask on Codex 0.134.0, it passes (the tool runs, also under --yolo and -c approval_policy=never); only deny (JSON, or exit 2 with non-empty stderr) stops a call. A Codex lock emitted as ask would pass."
+    },
+    {
+      "planLine": 242,
+      "plan": "below Claude 2.1.295 a hook error lets the command through",
+      "observed": "On Codex every hook failure fails open: exit 1, exit 127, exit 2 with empty stderr, timeout, garbage stdout, an invalid matcher (hook dropped, hooks/list warning), and a hook that exits before reading a payload larger than the 64 KiB pipe buffer even though it printed a deny (codex-masking.json)."
+    },
+    {
+      "planLine": 523,
+      "plan": "the Codex tool list is a drift row of clients.json",
+      "observed": "Hooked on 0.134.0: exec_command (as Bash), apply_patch, MCP tools. Not hooked: update_plan, view_image (raw image bytes reach the model), request_user_input, goal tools, MCP resource tools, spawn_agent (only SubagentStart, UserPromptSubmit and Stop events fire), router errors. web_search is hosted (docs: no hook path; not testable with the stub). A catch-all matcher does not cover every tool."
+    },
+    {
+      "planLine": 234,
+      "plan": "shellKeepsCwd and payloadCwdFollows per client (also lines 267, 614)",
+      "observed": "Codex: both false. Every exec_command is a fresh /bin/zsh -lc (cd and export do not persist); the exec_command workdir argument is in neither tool_input nor payload cwd, so a relative path resolves against a folder the hook cannot see."
+    },
+    {
+      "planLine": 608,
+      "plan": "whether CODEX_SESSION_ID equals the hook payload's session_id",
+      "observed": "CODEX_SESSION_ID does not exist; CODEX_THREAD_ID is in the shell tool environment and equals the payload session_id (true in the run). The hook process environment has neither CODEX_THREAD_ID nor CODEX_CI, only CODEX_HOME."
+    },
+    {
+      "planLine": 173,
+      "plan": "whether each client's hook payload carries the permission mode (\"ask under bypass and headless\")",
+      "observed": "permission_mode is in every payload, but codex exec always reports bypassPermissions (also with -s read-only), so it cannot tell a sandboxed run from an unsandboxed one."
+    },
+    {
+      "planLine": 237,
+      "plan": "a payload whose tool name node cannot find in its first 4 KB counts as a write or send-class tool (also lines 265, 614)",
+      "observed": "tool_name sits at offset 398-407 in PreToolUse and PostToolUse payload text with throwaway-HOME paths (the offset grows with the HOME path length); the 4 KB search stays viable."
+    }
+  ],
+  "scratchNote": "<scratch> = /tmp/w0ccodex (deleted after the run). lib/stub.mjs = copy of /tmp/w0c/lib/stub.mjs extended with custom (apply_patch) and namespaced MCP calls and output capture; hook2.mjs = recording hook (logs stdin, env, ppid, tty, answers by env W0C_OUT / W0C_ERR / W0C_EXIT / W0C_NOREAD / W0C_SLEEP_MS / W0C_OUT_FILE); mcp.mjs = MCP stdio stub with echo, big, fail, structured tools; every run in a throwaway HOME with a dead HTTP(S)_PROXY so Codex's startup plugin clone and update checks stay offline."
+}
