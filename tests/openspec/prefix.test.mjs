@@ -210,3 +210,21 @@ test("a head commit and branch name check the pull request, not the checkout", a
     "tests/fixtures/live/clients/c.json: outside the prefixes of w0-a in openspec/ownership/w0-a.json at main",
   ]);
 });
+
+test("the archive outputs of the branch's own change pass, another change's do not", async (t) => {
+  const root = branchRepo(t, "chore/skill-surfaces");
+  work(root, {
+    "openspec/changes/archive/2026-12-01-skill-surfaces/proposal.md": "p\n",
+    "openspec/receipts/skill-surfaces.json": "{}\n",
+    "openspec/specs/clients/skill/spec.md": "s\n",
+    "openspec/changes/archive/2026-12-01-contribute-fix-back/proposal.md": "p\n",
+    "openspec/receipts/contribute-fix-back.json": "{}\n",
+    "openspec/specs/contribute/flow/spec.md": "s\n",
+  });
+  const at = "in openspec/ownership/skill-surfaces.json at main";
+  assert.deepEqual(await run(root), [
+    `openspec/changes/archive/2026-12-01-contribute-fix-back/proposal.md: outside the prefixes of skill-surfaces ${at}`,
+    `openspec/receipts/contribute-fix-back.json: outside the prefixes of skill-surfaces ${at}`,
+    `openspec/specs/contribute/flow/spec.md: outside the prefixes of skill-surfaces ${at}`,
+  ]);
+});

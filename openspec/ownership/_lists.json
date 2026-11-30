@@ -137,6 +137,18 @@
       "from": "process-tooling",
       "to": "docs-readme",
       "after": "process-tooling"
+    },
+    {
+      "path": "tests/tools/openspec/guards/prefix.mjs",
+      "from": "process-tooling",
+      "to": "amend-prefix-archive",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/openspec/prefix.test.mjs",
+      "from": "process-tooling",
+      "to": "amend-prefix-archive",
+      "after": "process-tooling"
     }
   ],
   "ownerMerge": [
