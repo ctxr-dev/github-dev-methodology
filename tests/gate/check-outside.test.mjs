@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { bufferIo } from "../tools/gate/cli.mjs";
 import { dockerArgs, imageRef, main } from "../tools/gate/check-outside.mjs";
@@ -17,13 +18,24 @@ test("the container is offline, read-only, limited and fed the archive on stdin"
   const [{ command, args, options }] = calls;
   const line = args.join(" ");
   assert.equal(command, "docker");
-  for (const fragment of ["--network none", "--read-only", "--tmpfs /tmp:rw,nosuid,size=256m", "--pids-limit 256", "--memory 2g", "--memory-swap 2g", "--user node"]) {
+  for (const fragment of ["--network none", "--read-only", "--tmpfs /tmp:rw,exec,nosuid,size=256m", "--pids-limit 118", "--memory 658m", "--memory-swap 658m", "--user node", "--test-concurrency=2"]) {
     assert.ok(line.includes(fragment), `missing ${fragment}: ${line}`);
   }
   assert.ok(args.includes("-i"));
-  assert.match(args.find((arg) => arg.startsWith("node:")), /^node:22\.22\.3-bookworm-slim@sha256:[0-9a-f]{64}$/);
+  assert.match(args.find((arg) => arg.startsWith("node@")), /^node@sha256:[0-9a-f]{64}$/);
   assert.ok(Buffer.isBuffer(options.input) && options.input.includes("src/app.mjs"));
   assert.equal(options.input.includes("untracked.txt"), false);
+});
+
+test("the image is the non-slim Node 22 one that carries git and ps, with its Node version recorded", () => {
+  const images = JSON.parse(readFileSync(new URL("../tools/gate/images.json", import.meta.url), "utf8"));
+  assert.doesNotMatch(images.images[images.outside], /slim/);
+  assert.match(images.nodeVersions[images.outside], /^22\.\d+\.\d+$/);
+});
+
+test("the test concurrency of the container command comes from images.json", () => {
+  const args = dockerArgs({ image: "img@sha256:" + "a".repeat(64), limits: { pids: 1, memory: "1m", tmpfs: "1m", testConcurrency: 3 } });
+  assert.match(args.at(-1), /--test-concurrency=3 /);
 });
 
 test("the exit status of the container is the exit status of the command", async () => {

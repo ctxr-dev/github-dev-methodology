@@ -1,0 +1,12 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/tools/gate/images.json",
+    "tests/tools/gate/check-outside.mjs",
+    "tests/gate/check-outside.test.mjs"
+  ],
+  "wave": 0,
+  "needs": [
+    "process-tooling"
+  ]
+}
