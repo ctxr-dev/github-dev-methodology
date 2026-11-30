@@ -1,6 +1,7 @@
 {
   "capabilities": [
     "locks/hooks",
+    "locks/hook-wrapper",
     "locks/write-fence",
     "clients/adapters",
     "clients/secret-hooks"
