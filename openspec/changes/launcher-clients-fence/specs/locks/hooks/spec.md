@@ -99,7 +99,7 @@ On the PreToolUse entry the launcher SHALL run a watchdog of about 5 s, half of 
 
 ### Requirement: Hook: deadline and size of a PreToolUse input
 
-Node SHALL anchor one deadline of about 3 s at the start of its process and set an input-size limit of about 24 MB. Above the limit a write or send-class tool (every tool but `Read`, `Grep` and `Glob`, MCP tools included) gets `ask` with "too large to check", and Codex gets `deny`; the other tools pass. A late judgement gets `ask` with "too slow to check", and the answer is always node's own.
+Node SHALL anchor one deadline of about 3 s at the start of its process and set an input-size limit of about 24 MB that applies to PreToolUse only. Above the limit a write or send-class tool (every tool but `Read`, `Grep` and `Glob`, MCP tools included) gets `ask` with "too large to check", and Codex gets `deny`; the other tools pass. A late judgement gets `ask` with "too slow to check", and the answer is always node's own.
 
 **Decisions**: D350, D356, D702
 
@@ -121,7 +121,7 @@ The exit codes of the launcher (0, 2 with the `calmer:` line, 70, every other co
 
 ### Requirement: Wrapper: the first line of every Claude and Codex hook command
 
-The first line of every Claude and Codex PreToolUse command SHALL be an inline wrapper that hook-wiring.mjs generates for the client's `denyForm`; `onFailure: "block"` SHALL NOT be set. It reads the payload once into a variable, never into a file, and runs the launcher with it on standard input. Exit 0 and a JSON deny pass; exit 2 whose first standard-error line starts with `calmer:` is a decision; anything else takes the fallback.
+The first line of every Claude and Codex PreToolUse command SHALL be an inline wrapper that hook-wiring.mjs generates for the client's `denyForm`; `onFailure: "block"` SHALL NOT be set. It SHALL read at most 1 MB of the payload into a shell variable, never into a file, pass larger input to node unread and run the launcher on standard input. Exit 0 and a JSON deny pass; exit 2 whose first standard-error line starts with `calmer:` is a decision; anything else takes the fallback.
 
 **Decisions**: D312, D318, D638, D685
 
@@ -129,6 +129,17 @@ The first line of every Claude and Codex PreToolUse command SHALL be an inline w
 - **GIVEN** a launcher that is missing, not executable, truncated or a syntax error
 - **WHEN** a call runs through the wrapper
 - **THEN** the wrapper takes the fallback and leaves no temporary file that holds the payload
+
+### Requirement: Wrapper: standard input is drained before it exits
+
+The wrapper SHALL drain standard input before it exits, whatever it answers, because a Codex hook that exits before it has read more than 64 KiB of its input fails open even after it has printed a deny. A large payload SHALL not be copied through a shell variable: a bash 3.2 copy of 60 MB takes 5.4 s, above the 5 s watchdog.
+
+**Decisions**: D312, D685, D356
+
+#### Scenario: A deny on a 60 MB Codex payload holds
+- **GIVEN** a PreToolUse payload of 60 MB for a Codex shell call that the hook denies (wave-0 fixtures tests/fixtures/live/clients/codex-hooks.json and tests/fixtures/live/clients/all-payload-cost.json)
+- **WHEN** the real wrapper and launcher run
+- **THEN** the wrapper has read all of its input before it exits, so the deny holds, and no shell variable holds more than 1 MB
 
 ### Requirement: Fallback: a call on the list is denied while the hook is broken
 
@@ -269,7 +280,7 @@ A wiring test SHALL expand `${CLAUDE_PLUGIN_ROOT}` and `${PLUGIN_ROOT}`, assert 
 
 ### Requirement: Timing: the p95 budgets of the hooks
 
-On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of at most 150 ms with a real process start, and their sum per call at most 300 ms. A miss goes to the owner.
+On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of at most 150 ms with a real process start, and their sum per call at most 300 ms. A miss goes to the owner. The budgets hold on a quiet machine and a loaded machine can exceed them, which the README and `doctor` SHALL state; the budgets are not widened.
 
 **Decisions**: D330, D335, D696
 
@@ -277,3 +288,8 @@ On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of
 - **GIVEN** a measured p95 above 150 ms
 - **WHEN** the wave-0 timing check runs
 - **THEN** the miss is reported to the owner
+
+#### Scenario: A loaded machine can miss the budget
+- **GIVEN** a machine under load (wave-0 fixtures tests/fixtures/live/clients/claude-timing.json and tests/fixtures/live/clients/codex-timing.json)
+- **WHEN** the hooks are timed
+- **THEN** a p95 above the budget can occur, and the README and `doctor` state that the budgets hold on a quiet machine

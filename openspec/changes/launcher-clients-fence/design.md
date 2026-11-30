@@ -4,7 +4,7 @@ The hook layer has four parts for Claude Code and Codex, and a fifth for OMP.
 
 ```
 client hook entry
-  -> inline wrapper (generated, first line of the command)   reads the payload once into a variable
+  -> inline wrapper (generated, first line of the command)   reads at most 1 MB into a variable, drains stdin before it exits
        -> launcher.sh --client <id>                          configured? node on every call
             -> node (recorded realpath)                      decides; prints one JSON line and END
        <- allow | deny | ask | exit 70 (broken)
@@ -41,10 +41,10 @@ Deny forms (`ClientAdapter.denyForm`): `exit2` (exit 2 and `calmer: <reason>` fi
 | What | Value |
 |---|---|
 | Deadline of one hook process | about 3 s, anchored at process start, for PreToolUse and the result hook |
-| Input-size limit | about 24 MB; above it a write or send-class tool asks ("too large to check", Codex denies), a late judgement asks ("too slow to check") |
+| Input-size limit | about 24 MB, PreToolUse only; above it a write or send-class tool asks ("too large to check", Codex denies), a late judgement asks ("too slow to check") |
 | Watchdog of the node stage | about 5 s, PreToolUse only |
 | `timeout` of a hook entry | PreToolUse 10 s, PostToolUse 5 s |
-| p95 on Claude Code | PreToolUse 150 ms, result hook 150 ms, sum 300 ms |
+| p95 on Claude Code | PreToolUse 150 ms, result hook 150 ms, sum 300 ms; the budgets hold on a quiet machine and a loaded machine can exceed them |
 
 ## Stamps and the canary
 
@@ -64,11 +64,11 @@ Active only on Claude and OMP, while the repository has live leases and `permiss
 
 ## Secret hooks
 
-The hooks call the secrets code and own only the wiring. The outbound guard runs on send-class calls; the write guard denies a new mask token in a Write, Edit or MultiEdit; the push scan reads a cleared record first and otherwise scans within the deadline, denying a push it cannot finish with a push record and `calmer secrets scan <id>`. The result hook masks every text part of every tool result in 256 KB chunks with a 16 KB overlap, and the same handler runs on the failed-call event where the client has one. The result entries carry no fallback and their own 5 s `timeout`. Codex is best effort: only MCP results are masked.
+The hooks call the secrets code and own only the wiring. The outbound guard runs on send-class calls; the write guard denies a new mask token in a Write, Edit or MultiEdit; the push scan reads a cleared record first and otherwise scans within the deadline, denying a push it cannot finish with a push record and `calmer secrets scan <id>`. The result hook masks every text part of every tool result as the client delivered it, in 256 KB chunks with a 16 KB overlap; on OMP it replaces content, `details` and `isError`, also for a failed call. Claude `PostToolUseFailure` takes only `additionalContext` and Codex has no failed-call event, so a failed call is not masked there; Codex ignores `updatedToolOutput` and `updatedMCPToolOutput` and masks no result. A client keeps an unmasked copy of a large result on disk. The result entries carry no fallback and their own 5 s `timeout`. These are stated limits in the README and `doctor`.
 
 ## Client facts and floors
 
-`ClientAdapter{id, detect, version, floors, questionLimits, sessionStartShape, denyForm}` plus the result and failed-call events, `askTextMax`, `askLinesMax` and `testedUpTo`, frozen from the owner-signed wave-0 exit table. Floors: Claude 2.1.145 (recommended 2.1.300; below 2.1.295 a hook error lets the command through), Codex 0.148, OMP 18.14.1. A client below its floor degrades `scoped` to `ask`. `ask` maps to Claude `ask`, OMP `ctx.ui.confirm` (deny without a UI) and a Codex deny with the terminal instruction, and to a deny where the session mode answers an ask by itself.
+`ClientAdapter{id, detect, version, floors, questionLimits, shellKeepsCwd, payloadCwdFollows, sessionStartShape, denyForm}` plus the result and failed-call events, `askTextMax`, `askLinesMax` and `testedUpTo`, frozen from the owner-signed wave-0 exit table. `detect` tests the OMP markers before `CLAUDECODE`; the Codex session id is the payload `session_id`. Floors: Claude 2.1.145 (recommended 2.1.300; below 2.1.295 a hook error lets the command through), Codex 0.148, OMP 18.14.1. A client below its floor degrades `scoped` to `ask`. `ask` maps to Claude `ask` (a deny where the payload mode is `bypassPermissions` or `acceptEdits`), OMP `ctx.ui.confirm` (deny without a UI) and a Codex deny with the terminal instruction; Codex and OMP read no mode. Codex skips an untrusted hook without a message and fails open on a hook error; an OMP `eval` cell and a later extension, and a hook-off switch in a file or managed policy, are stated limits.
 
 ## Wave-0 dependencies
 
