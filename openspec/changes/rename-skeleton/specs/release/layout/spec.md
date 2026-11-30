@@ -11,19 +11,19 @@ The brand SHALL be Calmer and the README title SHALL be `Calmer — makes parall
 **Decisions**: D100, D101, D154
 
 #### Scenario: The README opens with the brand
-- **GIVEN** the README of the repository
+- **GIVEN** the README of the repository after the `docs-readme` change, which removes the README entry from the v1-name allowlist
 - **WHEN** its title and first paragraphs are read
 - **THEN** the title is the one above and one sentence says that GitHub is supported now and other hosts come later
 
 ### Requirement: The CLI, the plugin and the marketplace are named calmer
 
-The CLI SHALL be `calmer`, invoked as `node <skill-dir>/scripts/calmer.mjs` with no PATH shim, and the npm `bin` entry SHALL point at the same file. The plugin and the marketplace SHALL both be named `calmer`, and `claude plugin validate --strict` SHALL accept both, which proves that the name is not reserved.
+The CLI SHALL be `calmer`, invoked as `node <skill-dir>/scripts/calmer.mjs` with no PATH shim, and the npm `bin` entry SHALL point at the same file. The plugin and the marketplace SHALL both be named `calmer`. `claude plugin validate --strict` SHALL accept both names, proved on a scratch marketplace; the repository marketplace files stay v1 until `release` renames them.
 
 **Decisions**: D102, D103, D078
 
 #### Scenario: The strict validation accepts the names
-- **GIVEN** the renamed manifests and the marketplace file
-- **WHEN** `claude plugin validate --strict` runs on the plugin and on the repository
+- **GIVEN** the renamed plugin folder and a scratch marketplace named `calmer` that lists it
+- **WHEN** `claude plugin validate --strict` runs on the plugin and on the scratch marketplace
 - **THEN** both exit 0 and neither names a reserved-name problem
 
 ### Requirement: Repository, sandbox and npm names are fixed
@@ -149,14 +149,14 @@ The code under `core` SHALL never import `providers` or `clients`, and a test SH
 
 ### Requirement: The skill folder holds references and assets by kind
 
-The skill folder `plugins/calmer/skills/calmer/` SHALL hold SKILL.md, a references folder (topic docs and the generated keys.md), a scripts folder and an assets folder with the subfolders registry (key rows only), data, sinks (one file per slice), profiles, contracts, guard, outcome-copy, posted, documents (`<slice>-*.graphql`), contribute, secrets (dataset shards, manifest, notices) and codex (`calmer.rules`).
+The skill folder `plugins/calmer/skills/calmer/` SHALL hold a scripts folder and an assets folder with the subfolders registry (key rows only), data, sinks (one file per slice), profiles, contracts, guard, outcome-copy, posted, documents (`<slice>-*.graphql`), contribute, secrets (dataset shards, manifest, notices) and codex (`calmer.rules`). `skill-surfaces` adds SKILL.md and the references folder; `contribute-fix-back` adds references/contributing.md.
 
 **Decisions**: D432, D260
 
 #### Scenario: The skeleton has every assets subfolder
 - **GIVEN** the repository after the rename
 - **WHEN** the assets folder of the skill is listed
-- **THEN** each subfolder named above exists
+- **THEN** each subfolder named above exists, and SKILL.md and the references folder are not yet there
 
 ### Requirement: The guard and data assets have fixed files
 
@@ -220,12 +220,12 @@ The GitHub provider folder SHALL hold adapter, transport, work-items, change-hos
 
 ### Requirement: The repository root holds the product, docs, tests and workflows
 
-The repository root SHALL hold `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `package.json`, `README.md` and the generated COMPATIBILITY.md. It SHALL also hold `CHANGELOG.md` (current major; older majors in a changelog folder), docs/dev, e2e, evals, tests, the workflows release.yml and publish.yml in `.github`, and evidence (release.json, committed by the release PR).
+The repository root SHALL hold `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `package.json`, `README.md` and the generated COMPATIBILITY.md. It SHALL also hold `CHANGELOG.md` (current major; older majors in a changelog folder), docs/dev, e2e, evals, tests, the workflows release.yml and publish.yml in `.github`, and evidence (release.json, committed by the release PR). The marketplace files and CHANGELOG.md stay v1 until `release`.
 
 **Decisions**: D103, D078
 
 #### Scenario: Both marketplace files name the plugin
-- **GIVEN** the repository after the rename
+- **GIVEN** the repository after the `release` change
 - **WHEN** both marketplace files are read
 - **THEN** each lists the plugin `calmer` at the same source path
 
@@ -264,7 +264,7 @@ In a user repository Calmer SHALL write nothing, except `.github/ISSUE_TEMPLATE/
 
 ### Requirement: The rename leaves the skeleton and the old names only in an allowlist
 
-The v1 plugin folder SHALL be moved to `plugins/calmer/` with the manifests and `package.json` renamed to `calmer` and the skill folder renamed to `calmer`, and the v1 tests SHALL be removed. After the rename the repo-rules and import-rule tests SHALL run, and a search for the v1 names (`github-dev-methodology`, `gdm`, `.github-dev-methodology`, `gdm:start` and `gdm:end`) SHALL hit only an allowlist.
+The v1 plugin folder SHALL be deleted and replaced by the skeleton under `plugins/calmer/`, with manifests and `package.json` named `calmer` and the skill folder named `calmer`; its files are not moved. The v1 tests SHALL be removed. After the rename the repo-rules and import-rule tests SHALL run, and a search for the v1 names (`github-dev-methodology`, `gdm`, `.github-dev-methodology`, `gdm:start`, `gdm:end`) SHALL hit only an allowlist.
 
 **Decisions**: D103, D219
 
@@ -272,3 +272,8 @@ The v1 plugin folder SHALL be moved to `plugins/calmer/` with the manifests and 
 - **GIVEN** the renamed tree and an allowlist of dated records
 - **WHEN** a file outside the allowlist contains `gdm:start`
 - **THEN** the search fails and names the file
+
+#### Scenario: Files that later changes rewrite are pending allowlist entries
+- **GIVEN** the allowlist after the rename
+- **WHEN** it is read
+- **THEN** it holds pending entries for both marketplace files and CHANGELOG.md (`release` removes them) and for README.md and AGENTS.md (`docs-readme` removes them)

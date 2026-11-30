@@ -107,6 +107,36 @@
       "from": "process-tooling",
       "to": "rename-skeleton",
       "after": "process-tooling"
+    },
+    {
+      "path": "package.json",
+      "from": "rename-skeleton",
+      "to": "test-harness",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "package.json",
+      "from": "rename-skeleton",
+      "to": "release",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "tests/repo-rules/v1-names-allowlist.json",
+      "from": "rename-skeleton",
+      "to": "docs-readme",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "tests/repo-rules/v1-names-allowlist.json",
+      "from": "rename-skeleton",
+      "to": "release",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "AGENTS.md",
+      "from": "process-tooling",
+      "to": "docs-readme",
+      "after": "process-tooling"
     }
   ],
   "ownerMerge": [
