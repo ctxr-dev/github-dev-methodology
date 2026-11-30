@@ -68,6 +68,31 @@ test("the first read keeps GH_CONFIG_DIR and the second drops only that variable
   assert.deepEqual(calls[2].env, { GATE_ACCOUNT_HOME: setup.env.GATE_ACCOUNT_HOME, HOME: "/home/dev" });
 });
 
+const ENV_TOKENS = ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"];
+
+function envTokenGh({ keychain }) {
+  const calls = [];
+  const gh = (args, { env }) => {
+    calls.push({ args, env });
+    const fromEnv = ENV_TOKENS.map((name) => env[name]).find((value) => value !== undefined);
+    const reading = fromEnv !== undefined ? strict : (env.GH_CONFIG_DIR === undefined ? keychain : strict);
+    return args[0] === "auth" ? (fromEnv !== undefined ? holding(fromEnv) : reading.login) : reading.keys;
+  };
+  return { gh, calls };
+}
+
+for (const name of ENV_TOKENS) {
+  test(`a login in the keychain is not hidden behind ${name}: the second read removes it`, () => {
+    const { repo, env } = setUp();
+    const { gh, calls } = envTokenGh({ keychain: login(holding(LOGIN)) });
+    const problems = bootstrapProblems({ cwd: repo.root, env: { ...env, [name]: AGENT }, nodeVersion: NODE, gh });
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /^gh without GH_CONFIG_DIR .* holds a login token/);
+    assert.equal(ENV_TOKENS.some((variable) => calls[2].env[variable] !== undefined), false);
+    assert.equal(calls[0].env[name], AGENT);
+  });
+}
+
 for (const [kind, value] of [["classic", CLASSIC], ["login", LOGIN]]) {
   test(`a ${kind} token in the agent's own settings fails the first read without the Administration call`, () => {
     const { problems, calls } = readTokens({ agent: login(holding(value)), defaults: nobody });
@@ -185,6 +210,18 @@ test("a worktree of the maintainer's checkout is not a contributor's clone: both
   const { gh, calls } = fakeGh({ agent: strict, defaults: strict });
   bootstrapProblems({ cwd: worktree(setup.repo, setup.repo.root, "feat-1"), env: setup.env, nodeVersion: NODE, gh });
   assert.equal(calls.length, 4);
+});
+
+test("GIT_DIR and GIT_COMMON_DIR in the environment cannot make a maintainer's checkout a contributor's clone", (t) => {
+  const setup = setUp();
+  const managed = clone(setup.repo, "clones", "github.com", "ctxr-dev");
+  for (const name of ["GIT_DIR", "GIT_COMMON_DIR"]) {
+    process.env[name] = join(managed, ".git");
+    t.after(() => delete process.env[name]);
+    const { gh, calls } = fakeGh({ agent: strict, defaults: strict });
+    bootstrapProblems({ cwd: setup.repo.root, env: setup.env, nodeVersion: NODE, gh });
+    assert.equal(calls.length, 4, name);
+  }
 });
 
 test("a folder that only starts with the name clones is not under it", () => {

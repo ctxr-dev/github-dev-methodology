@@ -18,6 +18,8 @@ const NO_LOGIN = /no oauth token found/i;
 const HTTP_STATUS = /^HTTP\/\S+\s+(\d{3})/m;
 const RATE_LIMIT = /rate limit/i;
 const TOKEN_CLASSES = [["github_pat_", "fine-grained"], ["ghp_", "classic"]];
+const AGENT_LOGIN_VARIABLES = ["GH_CONFIG_DIR", "GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"];
+const REPO_LOCATION_VARIABLES = ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE"];
 const AGENT_SUBJECT = "the agent's gh";
 const DEFAULT_SUBJECT = "gh without GH_CONFIG_DIR (the default settings folder and the keychain)";
 const AGENT_LOGIN_STEP = "give the agent's gh its own settings folder that holds only the agent's fine-grained token, and set GH_CONFIG_DIR to that folder in the environment that starts the client";
@@ -86,9 +88,9 @@ export function spawnGh(args, { env, cwd }) {
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-function withoutConfigDir(env) {
+function withoutAgentLogin(env) {
   const rest = { ...env };
-  delete rest.GH_CONFIG_DIR;
+  for (const name of AGENT_LOGIN_VARIABLES) delete rest[name];
   return rest;
 }
 
@@ -125,7 +127,7 @@ export function tokenProblems({ cwd, env, gh = spawnGh }) {
     { subject: AGENT_SUBJECT, env, noLogin: `${AGENT_SUBJECT} has no login for ${identity.host}. Owner step: ${AGENT_LOGIN_STEP}`, classStep: AGENT_CLASS_STEP },
     {
       subject: DEFAULT_SUBJECT,
-      env: withoutConfigDir(env),
+      env: withoutAgentLogin(env),
       noLogin: null,
       classStep: `run gh auth logout --hostname ${identity.host} in your own terminal, leave GH_TOKEN and GITHUB_TOKEN unset, and do the admin steps in the browser`,
     },
@@ -133,8 +135,14 @@ export function tokenProblems({ cwd, env, gh = spawnGh }) {
   return reads.map((read) => readProblem({ ...read, cwd, gh, identity })).filter((problem) => problem !== null);
 }
 
+function withoutRepoLocation(env) {
+  const rest = { ...process.env, ...env };
+  for (const name of REPO_LOCATION_VARIABLES) delete rest[name];
+  return rest;
+}
+
 function inContributorClone(cwd, env) {
-  const common = git(cwd, ["rev-parse", "--git-common-dir"], { allowFailure: true }).stdout.trim();
+  const common = git(cwd, ["rev-parse", "--git-common-dir"], { allowFailure: true, env: withoutRepoLocation(env) }).stdout.trim();
   const clones = join(calmerHome(accountHome(env)), "clones");
   if (common === "" || !existsSync(clones)) return false;
   const below = relative(realpathSync(clones), realpathSync(resolve(cwd, common)));

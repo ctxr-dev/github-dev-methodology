@@ -138,7 +138,7 @@ The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id tri
 
 ### Requirement: The pre-push hook refuses a tree that no record covers
 
-`.githooks/pre-push` SHALL refuse a push of `main`, `feat/v2` or a tag `v*` that no complete record covers, and let every other ref through; a tag SHALL need the release sections. Every decision SHALL come from a copy of the gate tooling taken out of the base tip (the remote tip of the pushed ref, or `origin/main` for a new ref), never from the checkout under test, which holds only a launcher. With no gate tooling at the base tip, a gated ref SHALL be refused and any other ref let through.
+`.githooks/pre-push` SHALL refuse a push of `main`, `feat/v2` or a tag `v*` that no complete record covers, and let every other ref through; a tag SHALL need the release sections. Every decision SHALL come from a copy of the gate tooling taken out of the base tip: the remote tip of the pushed ref, or `origin/main` fetched anew for a new ref. With no such tooling, a gated ref SHALL be refused and any other ref let through. The launcher closure is a stated limit (see the merge requirement).
 
 **Decisions**: D277, D286, D611
 
@@ -192,7 +192,7 @@ The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id tri
 
 ### Requirement: Merge is the only agent merge and refuses the owner-merge list
 
-`npm run merge -- <pr>` SHALL decide from a copy of the base tip's gate tooling, never from the checkout under test, which holds only a launcher; it SHALL end in `gh pr merge --squash --match-head-commit <head>` only when the base tip is an ancestor of the head, a record covers the head and the `prefix` guard passes, and SHALL exit 4, whatever the setting, for a pull request from a fork, one that touches the `ownerMerge` list of the base tip or one whose `gateDigest` differs from the base's.
+`npm run merge -- <pr>` SHALL decide from the base tip's gate tooling and end in `gh pr merge --squash --match-head-commit <head>` only when the base tip is an ancestor of the head, a record covers the head and the `prefix` guard passes; it SHALL exit 4, whatever the setting, for a fork pull request, one that touches the `ownerMerge` list or one whose `gateDigest` differs from the base's. A branch that edits the launcher closure can approve itself: run it from a checkout of the base branch.
 
 **Decisions**: D278, D284, D286, D320, D321, D603
 
@@ -226,11 +226,11 @@ The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id tri
 - **WHEN** `npm run merge -- 7` runs
 - **THEN** it exits 4 because the merge logic comes from the base tip
 
-#### Scenario: A launcher reaches no decision code
+#### Scenario: A branch that edits the launcher closure can approve itself from its own checkout
 
-- **GIVEN** `tests/tools/gate/merge.mjs` and `tests/tools/gate/pre-push.mjs` in the checkout
-- **WHEN** the files they import are followed
-- **THEN** only the base-tip loader, the fingerprint reader, the process and git plumbing, the push parser and the list of gated refs are reached
+- **GIVEN** a branch that edits one of `merge`, `pre-push`, `base-tooling`, `cli`, `errors`, `fingerprint`, `git`, `gated-refs` or `push-lines` under `tests/tools/gate/`, `.githooks/pre-push` or the `merge` script of `package.json`
+- **WHEN** `npm run merge -- <pr>` or the pre-push hook runs from that branch's own checkout
+- **THEN** the edited launcher can approve its own change, and the control is to run `npm run merge -- <pr>` from a checkout of the base branch and the server-side barrier
 
 #### Scenario: A double star matches every character of a path
 

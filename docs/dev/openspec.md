@@ -9,7 +9,7 @@ This repository uses OpenSpec 1.14.1. The specs in `openspec/specs/` describe wh
 3. Write the code and its tests. Tick the tasks in `openspec/changes/<id>/tasks.md`.
 4. Run `npm test` and `npm run check`. `check` runs the tests, the OpenSpec guards and the other gate steps, and writes the evidence record for the tree.
 5. Push. The pre-push hook refuses a tree that no record covers.
-6. Merge with `npm run merge -- <pr>`. A pull request that touches the owner-merge list is merged by the owner.
+6. Merge with `npm run merge -- <pr>`, run from a checkout of the base branch, not from the pull request's own branch: a branch that edits the launcher closure (the nine launcher files under `tests/tools/gate/`, `.githooks/pre-push` or the `merge` script) can approve itself. A pull request that touches the owner-merge list is merged by the owner.
 7. Archive the change on its own pull request with `npm run openspec -- archive <id>`, then commit `openspec/`.
 
 ## Commands

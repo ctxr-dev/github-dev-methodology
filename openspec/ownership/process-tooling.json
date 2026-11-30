@@ -33,6 +33,7 @@
     "tests/repo-rules/publish.test.mjs",
     "tests/dev/bootstrap-ancestor.test.mjs",
     "tests/dev/bootstrap-locks.test.mjs",
+    "tests/dev/bootstrap-token.test.mjs",
     ".claude/skills",
     ".claude/commands/opsx",
     ".agents/skills",

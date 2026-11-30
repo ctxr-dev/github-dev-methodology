@@ -181,3 +181,57 @@ test("with no base tip at all a gated ref is refused and a WIP branch is free", 
   assert.match(refused.stderr, /no base tip[\s\S]*fetch origin first/);
   assert.equal(push(repo, "HEAD:refs/heads/wip/backup").status, 0);
 });
+
+test("a spoofed local origin/main cannot be the base of a new ref: origin is fetched first", () => {
+  const repo = seededRepo();
+  weakenVerify(repo);
+  repo.commit("weaken verify");
+  git(repo.root, "update-ref", "refs/remotes/origin/main", "HEAD");
+  for (const target of ["refs/tags/v9.9.9", "refs/heads/feat/v2"]) {
+    const result = push(repo, `HEAD:${target}`);
+    assert.notEqual(result.status, 0, target);
+    assert.match(result.stderr, new RegExp(`refused ${target.replace(/\./g, "\\.")}`));
+  }
+});
+
+test("a new gated ref is refused when origin cannot be fetched", () => {
+  const repo = seededRepo();
+  git(repo.root, "update-ref", "refs/remotes/origin/main", "HEAD");
+  git(repo.root, "config", "remote.origin.pushurl", repo.remote);
+  git(repo.root, "config", "remote.origin.url", join(repo.base, "missing.git"));
+  const result = push(repo, "HEAD:refs/tags/v9.9.9");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /no base tip[\s\S]*fetch origin first/);
+});
+
+function brokenWipRepo() {
+  const repo = seededRepo();
+  git(repo.root, "checkout", "-q", "-b", "wip/broken");
+  appendFileSync(join(repo.root, "tests/tools/gate/verify.mjs"), "\n;;)\n");
+  repo.commit("broken gate file");
+  assert.equal(push(repo, "wip/broken").status, 0);
+  return repo;
+}
+
+test("a WIP ref whose remote tip holds a broken gate file can still be fast-forwarded, force-pushed and deleted", () => {
+  const repo = brokenWipRepo();
+  put(repo.root, "src/app.mjs", "export const answer = 50;\n");
+  repo.commit("fast-forward");
+  assert.equal(push(repo, "wip/broken").status, 0);
+  git(repo.root, "commit", "-q", "--amend", "-m", "rewritten");
+  assert.equal(push(repo, "--force", "wip/broken").status, 0);
+  assert.equal(push(repo, "--delete", "wip/broken").status, 0);
+});
+
+test("a gated ref whose remote tip holds a broken gate file is still refused", () => {
+  const repo = seededRepo();
+  git(repo.root, "checkout", "-q", "-b", "feat/v2");
+  appendFileSync(join(repo.root, "tests/tools/gate/verify.mjs"), "\n;;)\n");
+  repo.commit("broken gate file");
+  git(repo.root, "push", "-q", "--no-verify", "origin", "feat/v2");
+  put(repo.root, "src/app.mjs", "export const answer = 51;\n");
+  repo.commit("next");
+  const result = push(repo, "feat/v2");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /SyntaxError|Unexpected token/);
+});

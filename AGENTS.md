@@ -56,7 +56,7 @@ Change all of these together: the `FLAGS` list in `lib/features.mjs`, `assets/co
 - Decisions live only in `docs/decisions/*.md` (index: [docs/decisions.md](docs/decisions.md)). A requirement cites them on a `**Decisions**:` line. A new decision takes the next free D number.
 - A branch is named `<type>/<change-id>` and edits only the path prefixes of `openspec/ownership/<change-id>.json`.
 - No reviewer is requested on GitHub and no CI run is triggered for this repository's pull requests. Validation is local: `npm run check` writes the evidence record and the pre-push hook refuses a tree that no record covers.
-- The agent merges a pull request only with `npm run merge -- <pr>`, never with a raw `gh pr merge`. A pull request that touches the owner-merge list (`openspec/ownership/_lists.json`) is merged by the owner.
+- The agent merges a pull request only with `npm run merge -- <pr>`, never with a raw `gh pr merge`. A pull request that touches the owner-merge list (`openspec/ownership/_lists.json`) is merged by the owner. Run `npm run merge -- <pr>` from a checkout of the base branch, not from the pull request's own branch: a branch that edits the launcher closure (`tests/tools/gate/` `merge`, `pre-push`, `base-tooling`, `cli`, `errors`, `fingerprint`, `git`, `gated-refs`, `push-lines`, `.githooks/pre-push` or the `merge` script) can approve itself.
 - Development uses the packed copy (`npm run dev:bootstrap`, run by the owner in a terminal), never the tree under change.
 
 ## Before every PR

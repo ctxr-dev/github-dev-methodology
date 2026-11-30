@@ -12,7 +12,10 @@ const ORIGIN_FORMS = [
 ];
 
 export function accountHome(env = process.env) {
-  return env.GATE_ACCOUNT_HOME ?? userInfo().homedir;
+  const named = env.GATE_ACCOUNT_HOME;
+  if (named === undefined) return userInfo().homedir;
+  if (!isAbsolute(named)) throw new GateError("GATE_ACCOUNT_HOME must be an absolute folder");
+  return named;
 }
 
 export function calmerHome(account) {

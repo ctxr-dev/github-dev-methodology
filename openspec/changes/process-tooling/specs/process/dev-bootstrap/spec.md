@@ -126,7 +126,7 @@ Outside a client, `dev:bootstrap` SHALL write `<calmer home>/state/node-path` (t
 
 ### Requirement: Bootstrap check reads the token class twice
 
-Outside a contributor's clone, `bootstrap:check` SHALL read the class of the `gh` token twice, once with `GH_CONFIG_DIR` as set and once with it unset, by the prefix of `gh auth token`. It SHALL exit 1 unless each read finds a fine-grained token (`github_pat_`) that is refused the deploy keys list of the origin repository (HTTP 403) or, in the second read only, finds no login. A classic or login token fails either read, and no token is printed.
+Outside a contributor's clone, `bootstrap:check` SHALL read the `gh` token class twice, by the prefix of `gh auth token`: as the environment is set, then without `GH_CONFIG_DIR`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`. It SHALL exit 1 unless each read finds a fine-grained token (`github_pat_`) refused the deploy keys list of the origin repository (HTTP 403) or, in the second read only, no login. A classic or login token fails a read; no token is printed.
 
 **Decisions**: D468, D472, D730
 
@@ -168,7 +168,7 @@ Outside a contributor's clone, `bootstrap:check` SHALL read the class of the `gh
 
 ### Requirement: A contributor's clone makes no token read
 
-In a contributor's clone `bootstrap:check` SHALL make neither token read. A contributor's clone is a clone below `<calmer home>/clones/` or a worktree whose git common directory is such a clone; every other clone and worktree is the maintainer's.
+In a contributor's clone `bootstrap:check` SHALL make neither token read. A contributor's clone is a clone below `<calmer home>/clones/` or a worktree whose git common directory is such a clone; every other clone and worktree is the maintainer's. The exemption is a path-based guard rail that an agent can spoof, not a barrier. `GATE_ACCOUNT_HOME` SHALL be absolute, and `GIT_DIR`, `GIT_COMMON_DIR` and `GIT_WORK_TREE` SHALL NOT count.
 
 **Decisions**: D296, D472
 
@@ -183,6 +183,18 @@ In a contributor's clone `bootstrap:check` SHALL make neither token read. A cont
 - **GIVEN** a worktree whose git common directory is a clone below `<calmer home>/clones/`
 - **WHEN** `bootstrap:check` runs
 - **THEN** `gh` is never called
+
+#### Scenario: A relative account home is refused
+
+- **GIVEN** `GATE_ACCOUNT_HOME` is empty or relative
+- **WHEN** a gate or bootstrap command reads the account folder
+- **THEN** it fails with `GATE_ACCOUNT_HOME must be an absolute folder`
+
+#### Scenario: Git location variables do not make a clone a contributor's
+
+- **GIVEN** `GIT_DIR` or `GIT_COMMON_DIR` names a clone below `<calmer home>/clones/` while the working directory is the maintainer's checkout
+- **WHEN** `bootstrap:check` runs
+- **THEN** both token reads are made
 
 #### Scenario: The maintainer's checkout makes both reads
 
