@@ -1,8 +1,14 @@
 {
-  "name": "@ctxr/github-dev-methodology",
+  "name": "@ctxr/calmer",
   "version": "1.0.1",
-  "private": true,
   "type": "module",
+  "bin": {
+    "calmer": "plugins/calmer/skills/calmer/scripts/calmer.mjs"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "engines": {
     "node": ">=22.22.3"
   },
@@ -17,7 +23,7 @@
     "openspec:regen": "node tests/tools/openspec/regen.mjs",
     "dev:bootstrap": "node tests/tools/dev/bootstrap.mjs",
     "bootstrap:check": "node tests/tools/dev/bootstrap.mjs --check",
-    "validate:release": "node plugins/github-dev-methodology/skills/github-dev-methodology/scripts/gdm.mjs validate release",
+    "validate:release": "node plugins/calmer/skills/calmer/scripts/calmer.mjs validate release",
     "prepare": "git config core.hooksPath .githooks"
   }
 }
