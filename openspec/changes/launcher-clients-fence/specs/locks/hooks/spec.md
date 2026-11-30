@@ -152,6 +152,22 @@ fallback.json SHALL be generated, with no hand flag, from the verb-and-subcomman
 - **WHEN** a shell call `g""h pr m""erge` runs
 - **THEN** the wrapper denies it after its own normalization
 
+### Requirement: Fallback: a shell call over the read cap is denied while the hook is broken
+
+When the hook is broken and the payload of a shell call is over the 1 MB read cap of the wrapper, the fallback cannot inspect it, so the wrapper SHALL deny the call, in the client's `denyForm`, with "Calmer's hook is broken and this call is too large to check: run `calmer doctor` in a terminal". Under the cap the fallback behaves as before; an Edit, a Write and an MCP call over the cap still pass.
+
+**Decisions**: D312, D318, D333
+
+#### Scenario: A large shell call is denied while the hook is broken
+- **GIVEN** a deleted launcher and a shell payload of 2 MB
+- **WHEN** the wrapper runs it
+- **THEN** the wrapper denies it with the too-large reason and does not allow it
+
+#### Scenario: A large Edit still passes while the hook is broken
+- **GIVEN** a deleted launcher and an Edit payload of 2 MB
+- **WHEN** the wrapper runs it
+- **THEN** the wrapper lets it through
+
 ### Requirement: Fallback: a broken hook never locks ordinary work
 
 The fallback SHALL judge shell tools only (Claude and Codex shell, OMP `bash`, `eval` and `github`) after a normalization that drops `'`, `"` and `\`, unwraps `${…}` and `$(…)` and decodes `\/` and `\u` escapes. `ls`, `git status` and `npm test` pass; an Edit, a Write and an MCP call are never judged. While node hangs only shell calls are blocked, and the README and `doctor` say so.

@@ -1,6 +1,6 @@
 ## 1. Adapters and launcher
 
-- [ ] 1.1 Write the Claude, Codex and OMP adapters with `denyForm`, floors, result and failed-call events, `askTextMax`, `askLinesMax`, `questionLimits` (14 lines and 1099 characters on Claude and OMP), `shellKeepsCwd` and `payloadCwdFollows` (false on Codex), the Codex session id from the payload and `detect` that tests the OMP markers before `CLAUDECODE`, equal to the signed exit table.
+- [ ] 1.1 Write the Claude, Codex and OMP adapters with `denyForm`, floors, result and failed-call events, `askTextMax`, `askLinesMax`, `questionLimits` (14 lines and 1099 characters on Claude and OMP), `shellKeepsCwd` and `payloadCwdFollows` (true on Claude, false on Codex and OMP), the Codex session id from the payload and `detect` that tests the OMP markers before `CLAUDECODE`, equal to the signed exit table.
 - [ ] 1.2 Write `launcher.sh --client <id>`: the configured check through the account database, the recorded node, the cleared variables, the line protocol, the watchdog and the stamps.
 - [ ] 1.3 Write node's hook IO: the one deadline, the input-size limit for PreToolUse only, the answer writer that imports `launcher-contract.mjs`, and the block record before the answer.
 - [ ] 1.4 Write the hook read of `state/switch.json` and the bare `calmer probe` proof.
@@ -9,7 +9,7 @@
 ## 2. Wiring and fallback
 
 - [ ] 2.1 Write `hook-wiring.mjs` with `outputs[]`: the Claude hook file, the Codex hook file, `fallback.json` and `stage1.generated.mjs`, with the inline wrapper for each client's `denyForm`.
-- [ ] 2.2 Wrapper cases: a launcher that is missing, not executable, truncated or a syntax error denies only the fallback list and passes `ls`, `git status` and `npm test`; mid-word quotes and `\/` and `\u` escapes match.
+- [ ] 2.2 Wrapper cases: a launcher that is missing, not executable, truncated or a syntax error denies only the fallback list and passes `ls`, `git status` and `npm test`; mid-word quotes and `\/` and `\u` escapes match; a shell payload over the 1 MB read cap is denied while the hook is broken and an Edit over the cap passes.
 - [ ] 2.3 Matcher test: no row, protected-path rule or MCP scan names `Read`, `Grep` or `Glob`.
 - [ ] 2.4 Wiring test: expand `${CLAUDE_PLUGIN_ROOT}` and `${PLUGIN_ROOT}`, run the script with the merge call `gh pr merge 1` (deny), delete the script, then run `ls` (passes) and a push of a feature branch (denied).
 
