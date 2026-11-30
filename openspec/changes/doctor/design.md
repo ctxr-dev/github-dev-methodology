@@ -20,8 +20,9 @@
 ## Clients and Codex
 
 - Yellow "locks untested on <client> <version>" above `testedUpTo`; red only for a failed canary or a version below the minimum; loud warning below a floor; red "locks not enforced" for `denyForm` `none`.
-- Codex: the rules apply in every project; merge rules block raw `gh pr merge` in all repos; the path in the rules must equal the running plugin root; locks are labelled best-effort until a hook fires and the canary is green. Only MCP results are masked on Codex.
+- Codex: the rules apply in every project; merge rules block raw `gh pr merge` in all repos; the path in the rules must equal the running plugin root; locks are labelled best-effort until a hook fires and the canary is green. A red Codex canary says that Codex skips a hook with no trust record without a message (`codex exec` included), that an update needs a new trust, and tells the owner to trust the hooks in `/hooks`; `--dangerously-bypass-hook-trust` is never offered. No result is masked on Codex, and a failed call is not masked on Claude or Codex.
 - Yellow on a Codex tool list that differs from `clients.json`; a warning for a dropped PATH entry.
+- Stated limits: the OMP `eval` cell and later-extension limits, a hook-off switch in a file or managed policy (also an OMP project `extensions` list or `disabledExtensions`), the quiet-machine timing budgets and the unmasked on-disk copy of a large result.
 
 ## Other lines
 
