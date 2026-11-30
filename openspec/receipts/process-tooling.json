@@ -1,0 +1,28 @@
+{
+  "change": "process-tooling",
+  "openspec": "1.14.1",
+  "time": "2026-11-30T15:38:02.532Z",
+  "delta": "f689ce3739ad6d6f6d5b5729dfd1f703813ecc4829993a509408872c9edd560e",
+  "checks": [
+    "tree",
+    "tasks",
+    "delta-lint",
+    "fingerprint",
+    "disjoint",
+    "refs",
+    "ledger",
+    "receipts",
+    "order",
+    "validate",
+    "specs"
+  ],
+  "before": {},
+  "after": {
+    "specs/process/archive-chain/spec.md": "ec334711b325f4f8b70112e5653b9d98baef24baad2cc8940dd7dea2fc3515e8",
+    "specs/process/dev-bootstrap/spec.md": "a1f33f1b9a06894b83043475721dd20fd489e835005fafa3fd8df0e6dde9503e",
+    "specs/process/flow/spec.md": "e71b55ac71bb2dcf50d1d20dd7449bca1477b8e3baeb9f9020b82d8e8c47e407",
+    "specs/process/generated-files/spec.md": "19f2ea47d94b585e07cd31b7d037d9123af8afd462a9c6cddac48e92331c5cb7",
+    "specs/process/guards-text/spec.md": "c9849819208e50e8091b2d55b3989a411a5b31f5a9c3adb7721ca2972bf06152",
+    "specs/process/local-gate/spec.md": "c5df7a8772b564d58d848442ce3bf0585b1affc6e0580f0d17675d1084ad9bcf"
+  }
+}
