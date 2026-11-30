@@ -1,0 +1,11 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/tools/openspec/guards/prefix.mjs",
+    "tests/openspec/prefix.test.mjs"
+  ],
+  "wave": 1,
+  "needs": [
+    "process-tooling"
+  ]
+}

@@ -18,6 +18,14 @@ function widenedFindings(root, head, id, owned) {
     .map((prefix) => `${ownershipPath(id)} adds the prefix "${prefix}"; a branch may only narrow its own ownership file`);
 }
 
+const ARCHIVE_FOLDER = /^openspec\/changes\/archive\/\d{4}-\d{2}-\d{2}-(.+?)\//;
+
+function archiveOutput(id, owned, path) {
+  if (ARCHIVE_FOLDER.exec(path)?.[1] === id) return true;
+  if (path === `openspec/receipts/${id}.json`) return true;
+  return owned.capabilities.some((capability) => coversPath(`openspec/specs/${capability}`, path));
+}
+
 async function branchFindings(root, base, head, branch) {
   const id = BRANCH_CHANGE.exec(branch)?.[1];
   const baseText = id === undefined ? undefined : fileAt(root, base, ownershipPath(id));
@@ -25,9 +33,10 @@ async function branchFindings(root, base, head, branch) {
   const owned = parseOwnershipText(id, baseText);
   const outputs = await loadGeneratedOutputs(root, { ref: base });
   const allowed = [...owned.prefixes, `openspec/changes/${id}`, ...outputs.keys()];
+  const inside = (path) => allowed.some((prefix) => coversPath(prefix, path)) || archiveOutput(id, owned, path);
   const paths = changedPaths(root, base, head);
   const outside = paths
-    .filter((path) => path !== ownershipPath(id) && !allowed.some((prefix) => coversPath(prefix, path)))
+    .filter((path) => path !== ownershipPath(id) && !inside(path))
     .map((path) => `${path}: outside the prefixes of ${id} in ${ownershipPath(id)} at ${base}`);
   const widened = paths.includes(ownershipPath(id)) ? widenedFindings(root, head, id, owned) : [];
   return [...outside, ...widened];
