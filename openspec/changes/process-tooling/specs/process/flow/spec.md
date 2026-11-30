@@ -75,7 +75,7 @@ The conversion's the plan-units and coverage folders of openspec data SHALL leav
 
 - **GIVEN** the conversion pull request is merged
 - **WHEN** the tree of `feat/v2` is listed
-- **THEN** it holds no `openspec/plan-units/` and no `openspec/coverage/`, and the tag `openspec-conversion` holds both
+- **THEN** it holds neither the plan-units folder nor the coverage folder of openspec, and the tag `openspec-conversion` holds both
 
 ### Requirement: A change is judged by the four priorities
 
