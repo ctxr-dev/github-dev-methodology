@@ -80,7 +80,7 @@ A short-option cluster SHALL be read as git and gh read it: the first letter tha
 - **THEN** the first two are denied for `--no-verify` and `--admin` stays a flag of its own
 
 ### Requirement: Option prefixes match unambiguous and ambiguous forms
-The tokenizer SHALL match a word `--<p>` (with or without `=value`) against a forbidden long option when `<p>` is a prefix of its name with at least 3 characters and is not the full name of another option of the same verb, using `git-options.json`, which a generator derives from the pinned git. Ambiguous prefixes SHALL be denied too, so that the table does not depend on the user's git version.
+The tokenizer SHALL match a word `--<p>` (with or without `=value`) against a forbidden long option when `<p>` is a prefix of its name with at least 3 characters and is not the full name of another option of the same verb, using git-options.json, which a generator derives from the pinned git. Ambiguous prefixes SHALL be denied too, so that the table does not depend on the user's git version.
 
 **Decisions**: D240, D577
 
@@ -125,7 +125,7 @@ A call that holds a locked, push or send segment SHALL be one simple command. Wh
 - **THEN** each is denied with the fixed reason, while `ls && git status` passes
 
 ### Requirement: The segment test reads the text of the call
-"Holds a locked, push or send segment" SHALL mean that the call text matches a row pattern or a command word of `fallback.json` anywhere. The one-simple-command rule SHALL run on the call text and again on the text of each unwrapped wrapper (`sh -c`, `eval`, `$(…)`, a heredoc to a shell). A call that holds none of the three segment kinds SHALL be allowed as before.
+"Holds a locked, push or send segment" SHALL mean that the call text matches a row pattern or a command word of fallback.json anywhere. The one-simple-command rule SHALL run on the call text and again on the text of each unwrapped wrapper (`sh -c`, `eval`, `$(…)`, a heredoc to a shell). A call that holds none of the three segment kinds SHALL be allowed as before.
 
 **Decisions**: D718, D446
 

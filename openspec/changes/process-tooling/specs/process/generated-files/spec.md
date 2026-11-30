@@ -28,9 +28,15 @@ The files that `openspec init` generates for Claude Code, Codex and OMP are comm
 - **WHEN** `npm run openspec:regen` runs
 - **THEN** both are untouched
 
+#### Scenario: A symlinked path runs the same script
+
+- **GIVEN** `tests/tools/openspec/regen.mjs` is started through a symlink
+- **WHEN** it runs
+- **THEN** it regenerates the files as it does from its real path
+
 ### Requirement: The generated file set is committed
 
-The repository SHALL commit `openspec/config.yaml` and the files that `openspec init` writes for the profile of all twelve workflows with delivery `both`: 36 `SKILL.md` files, 24 commands and `.agents/skills/.openspec-target`, 62 files with the config. Files that OpenSpec creates for the project itself (the specs folder and the archive folder of its changes) SHALL NOT be part of the generated set.
+The repository SHALL commit `openspec/config.yaml` and the files that `openspec init` writes for the profile of all twelve workflows with delivery `both`: 36 SKILL.md files, 24 commands and `.agents/skills/.openspec-target`, 62 files with the config. Files that OpenSpec creates for the project itself (the specs folder and the archive folder of its changes) SHALL NOT be part of the generated set.
 
 **Decisions**: D255, D260, D264, D268
 
@@ -42,14 +48,14 @@ The repository SHALL commit `openspec/config.yaml` and the files that `openspec 
 
 ### Requirement: Every generated skill is internal
 
-`regen` SHALL add `internal: true` to the `metadata` block of the frontmatter of all 36 generated `SKILL.md` files, so that `npx skills add` of this repository never offers an `openspec-*` skill to a user.
+`regen` SHALL add `internal: true` to the `metadata` block of the frontmatter of all 36 generated SKILL.md files, so that `npx skills add` of this repository never offers an `openspec-*` skill to a user.
 
 **Decisions**: D260, D266
 
 #### Scenario: The flag is in every skill
 
 - **GIVEN** a clean `npm run openspec:regen`
-- **WHEN** the frontmatter of each generated `SKILL.md` is read
+- **WHEN** the frontmatter of each generated SKILL.md is read
 - **THEN** `metadata` holds `internal: true` in all 36
 
 #### Scenario: The skills CLI hides the skills
@@ -84,19 +90,19 @@ The repository SHALL commit `openspec/config.yaml` and the files that `openspec 
 
 ### Requirement: Regeneration also patches sync and onboard and removes stale files
 
-`regen` SHALL rewrite the `sync` skills and commands to refuse with the sentence "main specs change only by archive", SHALL change the archive step of the `onboard` skills and commands to call the guarded script, and SHALL delete a file that the previous `pin.json` listed and that OpenSpec no longer generates.
+`regen` SHALL rewrite the `sync` skills and commands to refuse with the sentence "main specs change only by archive", SHALL change the archive step of the `onboard` skills and commands to call the guarded script, and SHALL delete a file that the previous `openspec/pin.json` listed and that OpenSpec no longer generates.
 
 **Decisions**: D266, D268
 
 #### Scenario: A workflow that is dropped from the profile leaves no file
 
-- **GIVEN** a committed `pin.json` that lists the `sync` skills
+- **GIVEN** a committed `openspec/pin.json` that lists the `sync` skills
 - **WHEN** `openspec/profile.json` drops `sync` and `regen` runs
-- **THEN** the `sync` files are deleted and no longer listed in `pin.json`
+- **THEN** the `sync` files are deleted and no longer listed in `openspec/pin.json`
 
 ### Requirement: pin.json records the versions and the digests
 
-`openspec/pin.json` SHALL hold the OpenSpec version, the `skills` version, `generatedBy` and the sha256 of every generated file after `regen`, with the paths in sorted order. `regen` SHALL take the OpenSpec version from the binary it ran and keep the `skills` version of the existing pin. The size check SHALL skip exactly the paths listed in `pin.json` and print them with the other exempt entries.
+`openspec/pin.json` SHALL hold the OpenSpec version, the `skills` version, `generatedBy` and the sha256 of every generated file after `regen`, with the paths in sorted order. `regen` SHALL take the OpenSpec version from the binary it ran and keep the `skills` version of the existing pin. The size check SHALL skip exactly the paths listed in `openspec/pin.json` and print them with the other exempt entries.
 
 **Decisions**: D261, D266
 
@@ -110,11 +116,11 @@ The repository SHALL commit `openspec/config.yaml` and the files that `openspec 
 
 - **GIVEN** a generated file that is longer than 300 lines, such as the `onboard` skill
 - **WHEN** the size check runs
-- **THEN** it skips the file because `pin.json` lists it, and it prints the file among the exempt entries
+- **THEN** it skips the file because `openspec/pin.json` lists it, and it prints the file among the exempt entries
 
 ### Requirement: The pin guard fails on any drift of the generated files
 
-The `pin` guard SHALL fail when `openspec --version`, the `generatedBy` of a generated `SKILL.md` or the sha256 of a pinned file differs from `openspec/pin.json` or the file is missing, when a generated `SKILL.md` has no `internal: true`, and when a fresh regeneration in a temporary directory differs from the committed files. A missing binary SHALL fail and never skip.
+The `pin` guard SHALL fail when `openspec --version`, the `generatedBy` of a generated SKILL.md or the sha256 of a pinned file differs from `openspec/pin.json` or the file is missing, when a generated SKILL.md has no `internal: true`, and when a fresh regeneration in a temporary directory differs from the committed files. A missing binary SHALL fail and never skip.
 
 **Decisions**: D261, D266
 
@@ -128,11 +134,11 @@ The `pin` guard SHALL fail when `openspec --version`, the `generatedBy` of a gen
 
 - **GIVEN** a generated file has been edited by hand
 - **WHEN** the `pin` guard runs
-- **THEN** it fails with the path whose sha256 differs from `pin.json`
+- **THEN** it fails with the path whose sha256 differs from `openspec/pin.json`
 
 #### Scenario: A skill without the flag is caught
 
-- **GIVEN** a generated `SKILL.md` whose `internal: true` was removed and whose digest was refreshed
+- **GIVEN** a generated SKILL.md whose `internal: true` was removed and whose digest was refreshed
 - **WHEN** the `pin` guard runs
 - **THEN** it fails and names the skill
 
@@ -144,33 +150,63 @@ The `pin` guard SHALL fail when `openspec --version`, the `generatedBy` of a gen
 
 ### Requirement: The pin guard also compares the file lists
 
-The `pin` guard SHALL also fail when a fresh regeneration lists a path that `openspec/pin.json` does not, or `pin.json` lists a path that regeneration no longer produces.
+The `pin` guard SHALL also fail when a fresh regeneration lists a path that `openspec/pin.json` does not, or `openspec/pin.json` lists a path that regeneration no longer produces.
 
 **Decisions**: D261, D266
 
 #### Scenario: An unlisted generated file is caught
 
-- **GIVEN** a regeneration that produces a file that `pin.json` does not list
+- **GIVEN** a regeneration that produces a file that `openspec/pin.json` does not list
 - **WHEN** the `pin` guard runs
 - **THEN** it fails and names the path
 
 ### Requirement: The validate guard runs OpenSpec's own validation
 
-The `validate` guard SHALL run `openspec validate --all --strict` in the repository and fail when it exits non-zero, printing the tail of its output. It SHALL fail before running when the binary is missing or its version differs from the one in `openspec/pin.json`.
+The `validate` guard SHALL run `openspec validate --all --strict --json` in the repository and read its report. It SHALL fail when the command exits non-zero, when an item of the report is invalid, when the report cannot be read and when it holds no item, and SHALL print the invalid items or the tail of the output. It SHALL fail before running when the binary is missing or its version differs from the one in `openspec/pin.json`.
 
 **Decisions**: D261
 
 #### Scenario: A failing validation fails the guard
 
-- **GIVEN** a spec that `openspec validate --all --strict` rejects
+- **GIVEN** a spec that `openspec validate --all --strict --json` rejects
 - **WHEN** the `validate` guard runs
-- **THEN** it fails and shows the output of the command
+- **THEN** it fails and names the invalid item and its issue
+
+#### Scenario: A tree with nothing to validate fails
+
+- **GIVEN** a tree whose `openspec/` holds no change and no spec, so that the command exits 0 and reports no item
+- **WHEN** the `validate` guard runs
+- **THEN** it fails and says that it validated no item
 
 #### Scenario: A binary of another version fails
 
 - **GIVEN** the installed OpenSpec is not the pinned version
 - **WHEN** the `validate` guard runs
 - **THEN** it fails with both versions and does not run `validate`
+
+### Requirement: OpenSpec and skills run from the lock-installed copy
+
+`regen`, `archive` and the guards `pin`, `validate` and `skills-exclusion` SHALL run `<state>/tools/<tool>/node_modules/.bin/<tool>` and never a copy that `PATH` finds. `<state>` is the state folder of the repository, or the absolute path in `GATE_STATE_DIR` when that is set, as `npm run check` sets it for its export. A missing copy SHALL fail the script or guard that needs it with a message that names the file and `npm run dev:bootstrap`; the other guards still run.
+
+**Decisions**: D261, D456
+
+#### Scenario: A copy on PATH is not used
+
+- **GIVEN** an `openspec` first on `PATH` that prints the pinned version, and no copy in the state folder
+- **WHEN** the `validate` guard runs
+- **THEN** it fails with a message that names `npm run dev:bootstrap`, and the copy on `PATH` is not run
+
+#### Scenario: A missing copy fails the guards that need it and no other
+
+- **GIVEN** a state folder with no `openspec` copy
+- **WHEN** `npm run openspec:check` runs
+- **THEN** `pin` and `validate` fail with that message and the other six guards still report
+
+#### Scenario: The state folder comes from the environment inside the check
+
+- **GIVEN** an exported tree that has no git origin and an absolute `GATE_STATE_DIR`
+- **WHEN** `npm run openspec:check` runs there
+- **THEN** it takes the copies from that folder
 
 ### Requirement: The skills-exclusion guard proves that no OpenSpec skill is offered
 

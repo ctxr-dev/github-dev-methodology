@@ -1,7 +1,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 export const REPO_ROOT = resolve(import.meta.dirname, "..", "..");
 export const FIXTURE_IDENTITY = { host: "github.com", owner: "ctxr-dev", repo: "gate-fixture" };
@@ -24,6 +25,16 @@ export function fakeBin(dir, name, body = "exit 0") {
   put(dir, name, `#!/bin/sh\n${body}\n`, 0o755);
   return dir;
 }
+
+export function weaken(repo, path, pattern, replacement) {
+  const file = join(repo.root, path);
+  const original = readFileSync(file, "utf8");
+  const weakened = original.replace(pattern, replacement);
+  if (weakened === original) throw new Error(`nothing to weaken in ${path}`);
+  writeFileSync(file, weakened);
+}
+
+export const checkoutModule = (repo, name) => import(pathToFileURL(join(repo.root, "tests", "tools", "gate", name)).href);
 
 export const ZERO_DEP_LOCK = {
   package: { name: "fixture-tool", version: "1.0.0", private: true },
@@ -61,7 +72,9 @@ export async function check({ root, base, head, branch }) {
 }
 `;
 
-export const BASE_SCRIPTS = { test: "node --test", e2e: "node --test", "openspec:check": "node -e 0", mutate: "node -e 0" };
+const REPORT_SCRIPT = `node -e "require('node:fs').writeFileSync(process.env.GATE_REPORT, JSON.stringify({ total: 3, failed: 0, skipped: 0 }))"`;
+
+export const BASE_SCRIPTS = { test: "node --test", e2e: "node --test", "openspec:check": REPORT_SCRIPT, mutate: REPORT_SCRIPT };
 
 export function makeRepo({ scripts = BASE_SCRIPTS, ownerMerge = OWNER_MERGE, extra = {} } = {}) {
   const base = tempDir();

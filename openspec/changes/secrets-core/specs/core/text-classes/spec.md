@@ -6,7 +6,7 @@ The text-class module is the one place where Calmer decides which characters are
 
 ### Requirement: One class module serves every text filter
 
-`text-classes.mjs` SHALL be the one module that loads the class table and exposes `classify(char)` and the rules built on it; the posted-text filter and `refname.mjs` SHALL import it, and each keeps its own grammar or style data.
+text-classes.mjs SHALL be the one module that loads the class table and exposes `classify(char)` and the rules built on it; the posted-text filter and refname.mjs SHALL import it, and each keeps its own grammar or style data.
 
 **Decisions**: D396
 
@@ -14,17 +14,17 @@ The text-class module is the one place where Calmer decides which characters are
 
 - **GIVEN** the posted-text filter and the ref-name printer
 - **WHEN** both refuse a character
-- **THEN** both took the decision from `text-classes.mjs`
+- **THEN** both took the decision from text-classes.mjs
 
 ### Requirement: The class table is generated data and never a Unicode property escape
 
-The class table SHALL be the data file `plugins/calmer/skills/calmer/assets/data/unicode-classes.json`, generated once from the pinned Unicode version by `tests/tools/gen/unicode-classes.mjs`; the module SHALL read it and no file SHALL use `\p{…}`. The repo rule SHALL find no `\p{…}` in `text-classes.mjs`, `posted-text.mjs` or `refname.mjs` where they exist, and SHALL fail when `text-classes.mjs` does not exist.
+The class table SHALL be the data file `plugins/calmer/skills/calmer/assets/data/unicode-classes.json`, generated once from the pinned Unicode version by `tests/tools/gen/unicode-classes.mjs`; the module SHALL read it and no file SHALL use `\p{…}`. The repo rule SHALL find no `\p{…}` in text-classes.mjs, posted-text.mjs or refname.mjs where they exist, and SHALL fail when text-classes.mjs does not exist.
 
 **Decisions**: D373, D396, D407
 
 #### Scenario: A property escape is added
 
-- **GIVEN** a `\p{L}` in `refname.mjs`
+- **GIVEN** a `\p{L}` in refname.mjs
 - **WHEN** the repo rule runs
 - **THEN** the rule fails and names the file
 
@@ -54,7 +54,7 @@ A base character with 4 combining marks SHALL pass and one with 5 SHALL be refus
 
 ### Requirement: The module applies its rules to a text and escapes a refused character
 
-The module SHALL provide one function that applies the rules to a text and one that writes a refused character as a `\u` escape, so that a case on a ref name with U+202E runs on the module in wave 1 and on `refname.mjs` in wave 2.
+The module SHALL provide one function that applies the rules to a text and one that writes a refused character as a `\u` escape, so that a case on a ref name with U+202E runs on the module in wave 1 and on refname.mjs in wave 2.
 
 **Decisions**: D707, D396
 

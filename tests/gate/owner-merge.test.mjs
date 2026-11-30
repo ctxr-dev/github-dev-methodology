@@ -20,6 +20,35 @@ test("** crosses folders, * does not, and a folder pattern matches the folder it
   assert.equal(matchesPattern("tests/tools/gate/**", "tests/tools/gated/x.mjs"), false);
 });
 
+test("** and * match any character, line terminators included", () => {
+  for (const name of ["evil\nname", "evil\rname", "evil\u2028name", "evil\u2029name"]) {
+    assert.equal(matchesPattern(".githooks/**", `.githooks/${name}`), true, JSON.stringify(name));
+    assert.equal(matchesPattern("src/*.mjs", `src/${name}.mjs`), true, JSON.stringify(name));
+    const path = `tests/tools/skills/${name}.mjs`;
+    assert.deepEqual(ownerMergeHits(["tests/tools/{openspec,skills}/**"], [path]), [path], JSON.stringify(name));
+  }
+});
+
+test("**/ matches no folder, one folder or many", () => {
+  for (const path of ["tests/x.mjs", "tests/a/x.mjs", "tests/a/b/x.mjs"]) assert.equal(matchesPattern("tests/**/x.mjs", path), true, path);
+  for (const path of ["tests/ax.mjs", "tests/x.mjs.bak", "other/x.mjs"]) assert.equal(matchesPattern("tests/**/x.mjs", path), false, path);
+  for (const path of ["x.mjs", "a/b/x.mjs"]) assert.equal(matchesPattern("**/x.mjs", path), true, path);
+  assert.equal(matchesPattern("**/x.mjs", "ax.mjs"), false);
+});
+
+test("a list with nested or unbalanced braces is refused when it loads", () => {
+  for (const pattern of ["a{b,{c,d}}e", "a{b,c", "a}b{c", "a{b}}"]) {
+    const repo = makeRepo({ ownerMerge: ["package.json", pattern] });
+    assert.throws(
+      () => ownerMergePatterns(repo.root, repo.head()),
+      (error) => error.code === 4 && error.message.includes(pattern) && /braces/.test(error.message),
+      pattern,
+    );
+  }
+  const repo = makeRepo({ ownerMerge: ["tests/tools/{openspec,skills}/**", "a/{b,c}/{d,e}"] });
+  assert.deepEqual(ownerMergePatterns(repo.root, repo.head()), ["tests/tools/{openspec,skills}/**", "a/{b,c}/{d,e}"]);
+});
+
 test("hits lists the changed paths that the list covers and nothing else", () => {
   const patterns = ["tests/tools/{openspec,skills}/**", "package.json"];
   const paths = ["tests/tools/skills/package-lock.json", "src/app.mjs", "package.json", "tests/tools/gate/x.mjs"];

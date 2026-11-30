@@ -6,7 +6,7 @@ Calmer config is layered and inherited live: built-in defaults, then a global, a
 
 ### Requirement: Config lives in the user's home in four layers
 
-Config SHALL live only in the user's Calmer home and SHALL resolve through built-in defaults, then the global layer `config.json`, the organization layer `orgs/<host>/<owner>/config.json` and the repository layer `repos/<host>/<owner>/<repo>/config.json`. No config file SHALL live in a repository.
+Config SHALL live only in the user's Calmer home and SHALL resolve through built-in defaults, then the global layer config.json, the organization layer `orgs/<host>/<owner>/config.json` and the repository layer `repos/<host>/<owner>/<repo>/config.json`. No config file SHALL live in a repository.
 
 **Decisions**: D001, D123
 
@@ -144,7 +144,7 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 
 ### Requirement: config move follows a repository rename
 
-`calmer config move <old> <new>` SHALL move the repository layer, the leases and the worktree paths after a repository rename. `doctor` SHALL find the rename through the GitHub node id in `fingerprint.json`.
+`calmer config move <old> <new>` SHALL move the repository layer, the leases and the worktree paths after a repository rename. `doctor` SHALL find the rename through the GitHub node id in fingerprint.json.
 
 **Decisions**: D222
 

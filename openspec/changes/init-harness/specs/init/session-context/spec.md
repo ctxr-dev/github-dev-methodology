@@ -132,13 +132,13 @@ A registry row flagged `sessionContext` SHALL show its value in the context only
 
 ### Requirement: Init chooses the home and writes the sentinel from a terminal
 
-`calmer init` run in a terminal SHALL be the only writer of the sentinel `~/.calmer.configured`, one line holding the `realpath` of the home, written before any settings; a terminal `init` SHALL honour `CALMER_HOME` only for a folder that is empty or missing, refuse a folder that holds a `config.json` it did not write, ask y/N before it uses a home other than `~/.calmer`, and migrate a `configured 2` sentinel to `~/.calmer` only.
+`calmer init` run in a terminal SHALL be the only writer of the sentinel `~/.calmer.configured`, one line holding the `realpath` of the home, written before any settings; a terminal `init` SHALL honour `CALMER_HOME` only for a folder that is empty or missing, refuse a folder that holds a config.json it did not write, ask y/N before it uses a home other than `~/.calmer`, and migrate a `configured 2` sentinel to `~/.calmer` only.
 
 **Decisions**: D547, D553, D738, D742
 
 #### Scenario: A planted home with settings
 
-- **GIVEN** `CALMER_HOME` names a folder that holds a `config.json` that init did not write
+- **GIVEN** `CALMER_HOME` names a folder that holds a config.json that init did not write
 - **WHEN** `calmer init` runs in a terminal
 - **THEN** it refuses, writes no sentinel and exits 1
 

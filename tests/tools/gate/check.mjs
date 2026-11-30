@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { bootstrapProblems } from "../dev/bootstrap.mjs";
 import { guarded, runMain } from "./cli.mjs";
-import { EXIT } from "./errors.mjs";
+import { EXIT, GateError } from "./errors.mjs";
 import { exportCommit } from "./export.mjs";
 import { repoRoot, resolveCommit } from "./git.mjs";
 import { readRecord, refuseDirtyTree, refuseInsideTest, refuseRunner, writeSection } from "./record.mjs";
@@ -30,7 +31,12 @@ function report(io, { entry, output }) {
   if (entry.failed > 0 && output !== "") io.err(`${tailOf(output)}\n`);
 }
 
-async function execute(argv, io, { steps = defaultSteps } = {}) {
+function refuseFailingBootstrap(problems) {
+  if (problems.length === 0) return;
+  throw new GateError(`bootstrap:check fails, so check does not start:\n${problems.map((line) => `  ${line}`).join("\n")}`);
+}
+
+async function execute(argv, io, { steps = defaultSteps, bootstrapCheck = bootstrapProblems } = {}) {
   if (argv.length > 0) {
     io.err(`${USAGE}\n`);
     return EXIT.usage;
@@ -39,11 +45,12 @@ async function execute(argv, io, { steps = defaultSteps } = {}) {
   refuseInsideTest(io.env);
   const cwd = repoRoot(io.cwd);
   refuseDirtyTree(cwd);
+  refuseFailingBootstrap(bootstrapCheck({ cwd, env: io.env }));
   const commit = resolveCommit(cwd, "HEAD");
   const state = repoStateDir(cwd, accountHome(io.env));
   const { dir, cleanup } = exportCommit({ cwd, commit });
   try {
-    const results = steps({ dir, env: io.env }).map((run) => {
+    const results = steps({ dir, env: { ...io.env, GATE_STATE_DIR: state } }).map((run) => {
       const result = run();
       report(io, result);
       return result;

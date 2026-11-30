@@ -78,7 +78,7 @@ The vendor-prefix rules SHALL come from the vendors' own documents and SHALL be 
 
 ### Requirement: The mask prefixes are a registered list
 
-`prefixes.json` SHALL be the registered list of type prefixes for the mask format, each 8 characters or fewer, and a rule's `prefix` SHALL come from it.
+prefixes.json SHALL be the registered list of type prefixes for the mask format, each 8 characters or fewer, and a rule's `prefix` SHALL come from it.
 
 **Decisions**: D305, D612
 

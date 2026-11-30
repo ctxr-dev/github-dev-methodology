@@ -39,7 +39,7 @@ The old plugin SHALL be uninstalled in Claude Code and Codex with each client's 
 
 ### Requirement: Claude Code and Codex hold no trace of the old plugin
 
-After the uninstall no entry for `github-dev-methodology@gdm` or `gdm` SHALL remain in Claude's `installed_plugins.json`, `known_marketplaces.json` and `settings.json` (`enabledPlugins`, `extraKnownMarketplaces`) or in Codex's `config.toml` (blocks `[marketplaces.gdm]` and `[plugins."github-dev-methodology@gdm"]`), and the cache and marketplace folders named `gdm` of both clients SHALL be absent. Leftover cache folders are removed only when no live `.in_use` pid exists.
+After the uninstall no entry for `github-dev-methodology@gdm` or `gdm` SHALL remain in Claude's installed_plugins.json, known_marketplaces.json and settings.json (`enabledPlugins`, `extraKnownMarketplaces`) or in Codex's config.toml (blocks `[marketplaces.gdm]` and `[plugins."github-dev-methodology@gdm"]`), and the cache and marketplace folders named `gdm` of both clients SHALL be absent. Leftover cache folders are removed only when no live `.in_use` pid exists.
 
 **Decisions**: D007, D219
 
@@ -50,7 +50,7 @@ After the uninstall no entry for `github-dev-methodology@gdm` or `gdm` SHALL rem
 
 ### Requirement: The old plugin is removed from OMP at the first v2 self-install
 
-At the first v2 install into OMP the v1 plugin SHALL be removed from OMP only, with snapshots before and after: `omp plugin uninstall github-dev-methodology@gdm`, `omp plugin marketplace remove gdm`, then a restart of the OMP sessions. No entry for `gdm` SHALL remain in `marketplaces.json`, `installed_plugins.json` or `omp-plugins.lock.json`, no link in `plugins/node_modules`, and no `gdm` cache folder; the sweep re-checks it.
+At the first v2 install into OMP the v1 plugin SHALL be removed from OMP only, with snapshots before and after: `omp plugin uninstall github-dev-methodology@gdm`, `omp plugin marketplace remove gdm`, then a restart of the OMP sessions. No entry for `gdm` SHALL remain in marketplaces.json, installed_plugins.json or omp-plugins.lock.json, no link in `plugins/node_modules`, and no `gdm` cache folder; the sweep re-checks it.
 
 **Decisions**: D290, D294
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bufferIo } from "../tools/gate/cli.mjs";
@@ -14,7 +14,11 @@ function toolbox() {
   return { account, bin, state: join(account, ".calmer", "state"), env: { GATE_ACCOUNT_HOME: account, PATH: bin } };
 }
 
-const outsideClient = { ps: "/bin/ps", ancestor: () => null };
+const outsideClient = { ps: "/bin/ps", ancestor: () => null, stdinIsTTY: true };
+
+const cleanGh = (args) => (args[0] === "auth"
+  ? { status: 0, stdout: "github_pat_fixture\n", stderr: "" }
+  : { status: 1, stdout: "HTTP/2.0 403 Forbidden\r\n\r\n", stderr: "gh: Resource not accessible by personal access token (HTTP 403)\n" });
 
 test("under a client ancestor it refuses with exit 4, prints the terminal command and writes nothing", async () => {
   const { env, account } = toolbox();
@@ -37,6 +41,22 @@ test("without ps at /bin/ps or /usr/bin/ps it refuses instead of guessing", asyn
   const io = bufferIo({ env });
   assert.equal(await main([], io, { ps: null }), 1);
   assert.match(io.stderr(), /\/bin\/ps or \/usr\/bin\/ps/);
+});
+
+test("without a terminal on standard input it refuses with exit 4 and writes nothing, though no client is an ancestor", async () => {
+  const { env, account } = toolbox();
+  const io = bufferIo({ env });
+  assert.equal(await main([], io, { ...outsideClient, stdinIsTTY: false }), 4);
+  assert.match(io.stderr(), /refuses to run: standard input is not a terminal/);
+  assert.ok(io.stderr().includes(`Run it in your own terminal: ${DEV_COMMAND}`));
+  assert.equal(existsSync(join(account, ".calmer")), false);
+});
+
+test("a client ancestor is named before the terminal check", async () => {
+  const { env } = toolbox();
+  const io = bufferIo({ env });
+  assert.equal(await main([], io, { ps: "/bin/ps", ancestor: () => "claude", stdinIsTTY: false }), 4);
+  assert.match(io.stderr(), /refuses to run: it runs under claude/);
 });
 
 test("outside a client it writes node-path and tool-paths", async () => {
@@ -101,37 +121,57 @@ test("a tool-paths file that is not JSON is an error, not overwritten", async ()
 
 function checkedRepo() {
   const repo = makeRepo();
-  fakeBin(join(repo.state, "tools", "openspec", "node_modules", ".bin"), "openspec");
-  return { repo, env: { GATE_ACCOUNT_HOME: repo.account } };
+  const tool = join(repo.state, "tools", "openspec");
+  fakeBin(join(tool, "node_modules", ".bin"), "openspec");
+  copyFileSync(join(repo.root, "tests", "tools", "openspec", "package-lock.json"), join(tool, "package-lock.json"));
+  return { repo, env: { GATE_ACCOUNT_HOME: repo.account }, lock: join(tool, "package-lock.json") };
 }
 
 test("bootstrap:check is quiet for a clone that is set up", () => {
   const { repo, env } = checkedRepo();
-  assert.deepEqual(bootstrapProblems({ cwd: repo.root, env, nodeVersion: "22.22.3" }), []);
+  assert.deepEqual(bootstrapProblems({ cwd: repo.root, env, nodeVersion: "22.22.3", gh: cleanGh }), []);
 });
 
 test("bootstrap:check names each missing piece", () => {
   const { repo, env } = checkedRepo();
   git(repo.root, "config", "--unset", "core.hooksPath");
   chmodSync(join(repo.root, ".githooks", "pre-push"), 0o644);
-  const problems = bootstrapProblems({ cwd: repo.root, env, nodeVersion: "22.22.2" });
+  const problems = bootstrapProblems({ cwd: repo.root, env, nodeVersion: "22.22.2", gh: cleanGh });
   assert.equal(problems.length, 3);
   assert.match(problems.join("\n"), /core\.hooksPath is not \.githooks[\s\S]*not executable[\s\S]*Node 22\.22\.2 is below 22\.22\.3/);
 });
 
+const INSTALL_COMMAND = /^openspec is not the copy installed from the lockfile: mkdir -p .*tools\/openspec && cp tests\/tools\/openspec\/package\.json tests\/tools\/openspec\/package-lock\.json .* && \(cd .*tools\/openspec && npm ci --ignore-scripts\)$/;
+
 test("bootstrap:check prints the install command for a tool that is not installed from its lockfile", () => {
   const { repo } = checkedRepo();
   const env = { GATE_ACCOUNT_HOME: tempDir("other-account-") };
-  const [problem] = bootstrapProblems({ cwd: repo.root, env, nodeVersion: "26.0.0" });
-  assert.match(problem, /openspec is not the copy installed from the lockfile: mkdir -p .*tools\/openspec && cp tests\/tools\/openspec\/package\.json tests\/tools\/openspec\/package-lock\.json .* && npm ci --ignore-scripts --prefix /);
+  const [problem] = bootstrapProblems({ cwd: repo.root, env, nodeVersion: "26.0.0", gh: cleanGh });
+  assert.match(problem, INSTALL_COMMAND);
 });
 
-test("--check exits 1 with the problems on stderr and 0 when there are none", async () => {
+test("bootstrap:check prints the same install command when the installed lockfile is missing", () => {
+  const { repo, env, lock } = checkedRepo();
+  rmSync(lock);
+  const problems = bootstrapProblems({ cwd: repo.root, env, nodeVersion: "22.22.3", gh: cleanGh });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], INSTALL_COMMAND);
+});
+
+test("bootstrap:check prints the same install command when the installed lockfile differs by one byte", () => {
+  const { repo, env, lock } = checkedRepo();
+  appendFileSync(lock, "\n");
+  const problems = bootstrapProblems({ cwd: repo.root, env, nodeVersion: "22.22.3", gh: cleanGh });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], INSTALL_COMMAND);
+});
+
+test("--check exits 1 with the problems on stderr and 0 when there are none, and needs no terminal", async () => {
   const { repo, env } = checkedRepo();
   const clean = bufferIo({ env, cwd: repo.root });
-  assert.equal(await main(["--check"], clean, { nodeVersion: "22.22.3" }), 0);
+  assert.equal(await main(["--check"], clean, { nodeVersion: "22.22.3", gh: cleanGh, stdinIsTTY: false }), 0);
   const failing = bufferIo({ env, cwd: repo.root });
-  assert.equal(await main(["--check"], failing, { nodeVersion: "20.0.0" }), 1);
+  assert.equal(await main(["--check"], failing, { nodeVersion: "20.0.0", gh: cleanGh }), 1);
   assert.match(failing.stderr(), /Node 20\.0\.0 is below 22\.22\.3/);
   assert.equal(await main(["--other"], bufferIo({ env }), {}), 64);
 });

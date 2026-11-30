@@ -18,7 +18,7 @@ A command's JSON output SHALL be the envelope `{proto, ok, data, warnings, error
 
 ### Requirement: Output schemas are frozen with golden fixtures
 
-The schemas of status rows, events, previews, the init payloads (`init --menu`, `--questions`, `--answers`), `doctor --json`, the secret-masking contracts (the mask format, `manifest.json`, `secrets-allow.json`, the block and push records) and the review contracts SHALL be frozen, each with golden fixtures in `tests/fixtures/contracts/`.
+The schemas of status rows, events, previews, the init payloads (`init --menu`, `--questions`, `--answers`), `doctor --json`, the secret-masking contracts (the mask format, manifest.json, secrets-allow.json, the block and push records) and the review contracts SHALL be frozen, each with golden fixtures in `tests/fixtures/contracts/`.
 
 **Decisions**: D432, D222
 

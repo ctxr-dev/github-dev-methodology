@@ -32,11 +32,11 @@ The allowlist lets a person, and only a person, let one specific value through, 
 
 - **GIVEN** a client binary among the ancestors
 - **WHEN** `secrets allow <id>` runs
-- **THEN** it prints the refusal text of `copy.json` and adds nothing
+- **THEN** it prints the refusal text of copy.json and adds nothing
 
 ### Requirement: An entry is a salted HMAC and never holds the value
 
-An entry SHALL be `{id, salt, mac, rule, repo, file, createdAt, expiresAt}` with `mac = HMAC-SHA256(key, salt || rule || 0x00 || value)`, copied from the block record so that `allow` never sees the value; it SHALL last 30 days by default and 365 at most, in `secrets-allow.json` with mode 0600 and `entries` only.
+An entry SHALL be `{id, salt, mac, rule, repo, file, createdAt, expiresAt}` with `mac = HMAC-SHA256(key, salt || rule || 0x00 || value)`, copied from the block record so that `allow` never sees the value; it SHALL last 30 days by default and 365 at most, in secrets-allow.json with mode 0600 and `entries` only.
 
 **Decisions**: D305, D308
 
@@ -54,7 +54,7 @@ An entry SHALL cover one value in one file of one repository: a push that adds t
 
 #### Scenario: Allowed in a file, sent in a comment
 
-- **GIVEN** an allowlisted value for `docker-compose.dev.yml`
+- **GIVEN** an allowlisted value for docker-compose.dev.yml
 - **WHEN** the value appears in a `gh pr comment` body
 - **THEN** the send is denied
 
@@ -72,7 +72,7 @@ An entry SHALL cover one value in one file of one repository: a push that adds t
 
 ### Requirement: The agent can add nothing to the allowlist
 
-The hook SHALL never write `secrets-allow.json`; an agent command that runs `secrets allow` in any form and any write to `secrets.key` or `secrets-allow.json` SHALL be an always-deny row of the authority table, and a file that the agent writes into another folder SHALL be read by no check that applies a send.
+The hook SHALL never write secrets-allow.json; an agent command that runs `secrets allow` in any form and any write to `secrets.key` or secrets-allow.json SHALL be an always-deny row of the authority table, and a file that the agent writes into another folder SHALL be read by no check that applies a send.
 
 **Decisions**: D305, D311
 
@@ -192,7 +192,7 @@ The exact-layer HMAC and the values of the push scan and of `calmer secrets scan
 
 ### Requirement: A ref name is checked, then cut, then escaped
 
-`refname.mjs` SHALL run the masker on the full ref name first and print the label `<ref>` with no number when the masker would change it; any other name SHALL be printed as `heads/<first 40 characters>` (the ref without `refs/`, the part after its first slash cut at 40 characters and ended with `...` when cut, after the check), with every character that `text-classes.mjs` refuses as a `\u` escape.
+refname.mjs SHALL run the masker on the full ref name first and print the label `<ref>` with no number when the masker would change it; any other name SHALL be printed as `heads/<first 40 characters>` (the ref without `refs/`, the part after its first slash cut at 40 characters and ended with `...` when cut, after the check), with every character that text-classes.mjs refuses as a `\u` escape.
 
 **Decisions**: D392, D398, D672
 
@@ -216,7 +216,7 @@ The exact-layer HMAC and the values of the push scan and of `calmer secrets scan
 
 ### Requirement: The records are machine file kinds with integrity fields
 
-The sink file `secrets-controls.json` SHALL list the push record and the block record as `machine` file kinds, each with a `v` field; the `id`, `tips`, `epoch`, `cleared` and `mac` of the first and the `id`, `salt` and `mac` of the second SHALL be `integrity: true`, and the folder lies in the protected home, so that an agent write asks.
+The sink file secrets-controls.json SHALL list the push record and the block record as `machine` file kinds, each with a `v` field; the `id`, `tips`, `epoch`, `cleared` and `mac` of the first and the `id`, `salt` and `mac` of the second SHALL be `integrity: true`, and the folder lies in the protected home, so that an agent write asks.
 
 **Decisions**: D376, D438
 

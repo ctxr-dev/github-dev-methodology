@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { rmSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { check, name } from "../tools/openspec/guards/prefix.mjs";
 import {
-  commitAll, git, makeRepo, ownershipFiles, ownershipJson, SEEDED_OWNERSHIP, seededOwnershipFiles, writeTree,
+  commitAll, git, makeRepo, makeTree, ownershipFiles, ownershipJson, SEEDED_OWNERSHIP, seededOwnershipFiles, writeTree,
 } from "./tree-fixtures.mjs";
 
 const BASE_FILES = {
@@ -106,11 +106,47 @@ test("an output of a generator passes even outside the prefixes, a neighbour of 
   assert.match((await run(root)).join("\n"), /commands\/other\.md: outside the prefixes of w0-a/);
 });
 
-test("a generator added by the branch makes its outputs pass", async (t) => {
-  const own = { ...SEEDED_OWNERSHIP["w0-a"], prefixes: ["tests/fixtures/live/api", "tests/tools/gen/extra.mjs"] };
-  const root = branchRepo(t, "test/w0-a", ownershipFiles({ "w0-a": own }));
+const GENERATOR_PREFIXES = [...SEEDED_OWNERSHIP["w0-a"].prefixes, "tests/tools/gen/surfaces.mjs", "tests/tools/gen/extra.mjs"];
+const ownsGenerators = (extra = {}) => ({ ...ownershipFiles({ "w0-a": { ...SEEDED_OWNERSHIP["w0-a"], prefixes: GENERATOR_PREFIXES } }), ...extra });
+
+test("a generator added by the branch does not make its own outputs pass", async (t) => {
+  const root = branchRepo(t, "test/w0-a", ownsGenerators());
   work(root, { "tests/tools/gen/extra.mjs": 'export const outputs = ["assets/extra.json"];\n', "assets/extra.json": "{}\n" });
+  assert.deepEqual(await run(root), ["assets/extra.json: outside the prefixes of w0-a in openspec/ownership/w0-a.json at main"]);
+});
+
+test("a generator that the branch edits keeps the outputs of the base tip", async (t) => {
+  const root = branchRepo(t, "test/w0-a", ownsGenerators());
+  work(root, {
+    "tests/tools/gen/surfaces.mjs": 'export const outputs = ["commands/a.md", "commands/other.md"];\n',
+    "commands/a.md": "regenerated\n",
+    "commands/other.md": "edited\n",
+  });
+  assert.deepEqual(await run(root), ["commands/other.md: outside the prefixes of w0-a in openspec/ownership/w0-a.json at main"]);
+});
+
+test("the generator of the checkout is never run, only the one of the base tip", async (t) => {
+  const marker = join(makeTree(t), "ran");
+  const root = branchRepo(t, "test/w0-a", ownsGenerators());
+  const spy = `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(marker)}, "ran");\nexport const outputs = ["commands/a.md"];\n`;
+  work(root, { "tests/tools/gen/surfaces.mjs": spy });
   assert.deepEqual(await run(root), []);
+  assert.equal(existsSync(marker), false);
+});
+
+test("a generator of the base tip may import a file outside tests/tools", async (t) => {
+  const root = branchRepo(t, "test/w0-a", ownsGenerators({
+    "lib/names.mjs": 'export const OUT = "commands/a.md";\n',
+    "tests/tools/gen/surfaces.mjs": 'import { OUT } from "../../../lib/names.mjs";\nexport const outputs = [OUT];\n',
+  }));
+  work(root, { "commands/a.md": "regenerated\n", "commands/other.md": "edited\n" });
+  assert.deepEqual(await run(root), ["commands/other.md: outside the prefixes of w0-a in openspec/ownership/w0-a.json at main"]);
+});
+
+test("a generator of the base tip that exports no outputs is a finding", async (t) => {
+  const root = branchRepo(t, "test/w0-a", { "tests/tools/gen/bad.mjs": "export const other = 1;\n" });
+  work(root, { "tests/fixtures/live/api/b.json": "{}\n" });
+  assert.deepEqual(await run(root), ["tests/tools/gen/bad.mjs: exports no outputs array of paths"]);
 });
 
 test("a branch that is not named after a change is not checked", async (t) => {

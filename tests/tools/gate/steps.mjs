@@ -28,9 +28,10 @@ function readJsonCounts(name, path) {
 }
 
 function readCounts(step, path) {
-  if (!existsSync(path)) return step.report === "junit" ? { total: 0, failed: 0, skipped: 0 } : { total: 1, failed: 0, skipped: 0 };
   return step.report === "junit" ? countJunit(readFileSync(path, "utf8")) : readJsonCounts(step.name, path);
 }
+
+const withReason = (output, reason) => `${output}${output === "" || output.endsWith("\n") ? "" : "\n"}${reason}\n`;
 
 const withoutTestContext = (env) => Object.fromEntries(Object.entries(env).filter(([key]) => key !== "NODE_TEST_CONTEXT"));
 
@@ -51,9 +52,14 @@ export function runScriptStep({ step, dir, env, scripts }) {
     }
     const result = spawnSync("npm", ["run", step.script, "--silent"], { cwd: dir, env: stepEnv, encoding: "utf8", maxBuffer: MAX_BUFFER });
     if (result.error) return { entry: { name: step.name, notRun: `npm could not run: ${result.error.message}` }, output: "" };
+    const output = `${result.stdout}${result.stderr}`;
+    if (!existsSync(reportPath)) {
+      const reason = `${step.script} wrote no ${step.report} report`;
+      return { entry: { name: step.name, total: 0, failed: 1, skipped: 0 }, output: withReason(output, reason) };
+    }
     const counts = readCounts(step, reportPath);
     const failed = result.status === 0 || counts.failed > 0 ? counts.failed : 1;
-    return { entry: { name: step.name, ...counts, failed }, output: `${result.stdout}${result.stderr}` };
+    return { entry: { name: step.name, ...counts, failed }, output };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

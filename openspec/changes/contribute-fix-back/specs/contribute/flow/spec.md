@@ -114,7 +114,7 @@ After an explicit yes, `contribute start` SHALL make a normal managed clone at `
 
 ### Requirement: Contribution work follows the project's own method
 
-The agent SHALL read the worktree's `AGENTS.md` and `CONTRIBUTING.md` first, and they win. It SHALL fix by the project's method: an OpenSpec change (propose, spec delta, tasks, apply), a failing test first and small Conventional commits. The bundle is the `--brief-file` of `work`. The contributor SHALL NOT archive; the maintainer archives after the merge.
+The agent SHALL read the worktree's `AGENTS.md` and CONTRIBUTING.md first, and they win. It SHALL fix by the project's method: an OpenSpec change (propose, spec delta, tasks, apply), a failing test first and small Conventional commits. The bundle is the `--brief-file` of `work`. The contributor SHALL NOT archive; the maintainer archives after the merge.
 
 **Decisions**: D296, D291
 
@@ -264,7 +264,7 @@ Nothing SHALL be written into the user's own repositories: no worktree, lease, r
 
 ### Requirement: The contribute skill flow is short and read on request
 
-`SKILL.md` SHALL hold a `## Contribute` section of about ten lines and `plugins/calmer/skills/calmer/references/contributing.md` SHALL hold at most 120 lines, read only on request. The agent SHALL start only on the user's ask, use the client's question tool, print previews verbatim, post only through `send --apply`, use a plain-language skill when one is installed, stop on rejection and never name the user's other repositories.
+`plugins/calmer/skills/calmer/SKILL.md` SHALL hold a `## Contribute` section of about ten lines and `plugins/calmer/skills/calmer/references/contributing.md` SHALL hold at most 120 lines, read only on request. The agent SHALL start only on the user's ask, use the client's question tool, print previews verbatim, post only through `send --apply`, use a plain-language skill when one is installed, stop on rejection and never name the user's other repositories.
 
 **Decisions**: D296, D297
 

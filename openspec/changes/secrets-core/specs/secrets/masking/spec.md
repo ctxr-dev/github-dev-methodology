@@ -6,7 +6,7 @@ The secrets masker is the one module that finds and hides credentials, tokens, k
 
 ### Requirement: The masker has one entry point and one worker module
 
-The masker SHALL live in `core/secrets`; its `index.mjs` SHALL export `mask(text, opts)`, `scan(text, opts)` and `assertSendable(text, ctx)` and nothing else; no other module SHALL see a pattern, and `node:worker_threads` SHALL be imported by `engine.mjs` only, for its time budget.
+The masker SHALL live in `core/secrets`; its index.mjs SHALL export `mask(text, opts)`, `scan(text, opts)` and `assertSendable(text, ctx)` and nothing else; no other module SHALL see a pattern, and `node:worker_threads` SHALL be imported by engine.mjs only, for its time budget.
 
 **Decisions**: D304, D305
 
@@ -14,11 +14,11 @@ The masker SHALL live in `core/secrets`; its `index.mjs` SHALL export `mask(text
 
 - **GIVEN** a module outside `core/secrets`
 - **WHEN** it needs to mask, scan or check a text
-- **THEN** it imports `index.mjs` and gets only `mask`, `scan` and `assertSendable`
+- **THEN** it imports index.mjs and gets only `mask`, `scan` and `assertSendable`
 
 #### Scenario: A second worker user is refused
 
-- **GIVEN** a module other than `engine.mjs` that imports `node:worker_threads`
+- **GIVEN** a module other than engine.mjs that imports `node:worker_threads`
 - **WHEN** the sink test scans the tree
 - **THEN** the test fails and names the file
 

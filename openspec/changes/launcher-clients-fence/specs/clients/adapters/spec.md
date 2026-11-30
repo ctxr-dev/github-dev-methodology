@@ -6,7 +6,7 @@ The client adapters of Calmer for Claude Code, Codex and OMP: the facts that cor
 
 ### Requirement: Adapters: core reads client facts only through the ClientAdapter
 
-Each of Claude, Codex and OMP SHALL have one adapter that implements `ClientAdapter{id, detect(env, payload), version(), floors, questionLimits, sessionStartShape, denyForm}` and states its result and failed-call events, whether each can replace the text, `askTextMax`, `askLinesMax` and `testedUpTo`. Core, `hook-wiring.mjs` and `doctor` SHALL read client facts only through it.
+Each of Claude, Codex and OMP SHALL have one adapter that implements `ClientAdapter{id, detect(env, payload), version(), floors, questionLimits, sessionStartShape, denyForm}` and states its result and failed-call events, whether each can replace the text, `askTextMax`, `askLinesMax` and `testedUpTo`. Core, hook-wiring.mjs and `doctor` SHALL read client facts only through it.
 
 **Decisions**: D222
 
@@ -72,7 +72,7 @@ Where the hook payload carries the permission mode of the session, `ask` SHALL b
 
 ### Requirement: OMP: one extension judges every tool
 
-OMP SHALL have one extension that handles `session_start`, `tool_call`, `tool_result` and `input`. Its `tool_call` handler SHALL judge every tool name except the three read tools that `clients.json` lists, so that a tool that OMP or an MCP server adds is judged from its first day, and SHALL extract command strings from `eval` and `github` calls. It fails closed: a thrown error blocks the call.
+OMP SHALL have one extension that handles `session_start`, `tool_call`, `tool_result` and `input`. Its `tool_call` handler SHALL judge every tool name except the three read tools that clients.json lists, so that a tool that OMP or an MCP server adds is judged from its first day, and SHALL extract command strings from `eval` and `github` calls. It fails closed: a thrown error blocks the call.
 
 **Decisions**: D069, D196, D451
 
@@ -83,7 +83,7 @@ OMP SHALL have one extension that handles `session_start`, `tool_call`, `tool_re
 
 ### Requirement: OMP: stage 1 guards before the data loads
 
-The extension SHALL register its `tool_call` handler first as stage 1, which judges shell tools against the fallback list that `hook-wiring.mjs` compiles into `stage1.generated.mjs`, imported statically so that it needs no file read. Until the main extension reports that it is registered, stage 1 SHALL deny every call that the list matches, so that OMP never starts with no guard.
+The extension SHALL register its `tool_call` handler first as stage 1, which judges shell tools against the fallback list that hook-wiring.mjs compiles into stage1.generated.mjs, imported statically so that it needs no file read. Until the main extension reports that it is registered, stage 1 SHALL deny every call that the list matches, so that OMP never starts with no guard.
 
 **Decisions**: D312, D334, D451, D645
 

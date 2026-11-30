@@ -6,7 +6,7 @@ The GitHub operation data classifies every write that the hook can meet, so that
 
 ### Requirement: Operation classes: every write operation has one class
 
-The file `operations.json` SHALL be generated from the wave-0 GraphQL schema and REST dump, list every mutation and write endpoint, and classify each by hand as merge, commit, push, `pr`, always-deny, `admin` or `other`. An entry of the class `other` SHALL carry a one-line reason.
+The file operations.json SHALL be generated from the wave-0 GraphQL schema and REST dump, list every mutation and write endpoint, and classify each by hand as merge, commit, push, `pr`, always-deny, `admin` or `other`. An entry of the class `other` SHALL carry a one-line reason.
 
 **Decisions**: D024, D196, D240
 
@@ -18,13 +18,13 @@ The file `operations.json` SHALL be generated from the wave-0 GraphQL schema and
 
 #### Scenario: Every dump entry has a class
 
-- **GIVEN** the fetched dump and `operations.json`
+- **GIVEN** the fetched dump and operations.json
 - **WHEN** the hermetic suite runs
 - **THEN** every write operation of the dump has a class
 
 ### Requirement: Operation classes: the generator refuses an unclassified near-miss
 
-The generator `classify-operations.mjs` SHALL exit 1 when the dump holds a merge-, commit- or push-like operation, or one whose name contains `PullRequest`, `Review`, `Comment`, `Thread`, `Branch` or `Issue`, that has no class. The hermetic suite SHALL show that near-miss names do not match a class by accident.
+The generator classify-operations.mjs SHALL exit 1 when the dump holds a merge-, commit- or push-like operation, or one whose name contains `PullRequest`, `Review`, `Comment`, `Thread`, `Branch` or `Issue`, that has no class. The hermetic suite SHALL show that near-miss names do not match a class by accident.
 
 **Decisions**: D240
 

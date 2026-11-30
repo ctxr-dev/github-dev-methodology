@@ -34,7 +34,7 @@ The dispatcher maps a group and a command (for example `pr watch`) to `commands/
 ## Conventions
 
 - All repo content is in English. Docs use plain, simple English.
-- Zero npm dependencies. Node 20 or newer, ESM (`.mjs`), `node:` built-ins only.
+- Zero npm dependencies. Node 22.22.3 or newer, ESM (`.mjs`), `node:` built-ins only.
 - No code comments. Use clear names and small functions.
 - No source file over 300 lines. Split into `lib` modules.
 - TDD: write the failing test first. Tests use `node:test` and `node:assert/strict`. No test touches the network or real GitHub; inject the fake runner of `createGh(runner)`. Tests that touch the home layout set `GDM_HOME` to a temp directory.

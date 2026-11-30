@@ -150,7 +150,7 @@ A leading `CALMER_GUARD=`, `CALMER_SECRETS=` or `CALMER_HOME=` word, the same wo
 - **THEN** they are not read, because a list of spellings has no end and no check relies on the variables
 
 ### Requirement: An export segment is judged for the names that matter
-An `export`, `declare -x` or `typeset -x` segment SHALL be judged as if its words stood in front of a git call, for the names that matter: `HUSKY`, `SKIP` and the settings words (denied) and the known hook switches of `hook-switches.json` (ask). Any other name SHALL pass, because applying the hook allow-list to every export would make each setup file ask.
+An `export`, `declare -x` or `typeset -x` segment SHALL be judged as if its words stood in front of a git call, for the names that matter: `HUSKY`, `SKIP` and the settings words (denied) and the known hook switches of hook-switches.json (ask). Any other name SHALL pass, because applying the hook allow-list to every export would make each setup file ask.
 
 **Decisions**: D512, D513
 

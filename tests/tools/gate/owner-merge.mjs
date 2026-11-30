@@ -4,6 +4,10 @@ import { showFile } from "./git.mjs";
 export const LISTS_FILE = "openspec/ownership/_lists.json";
 export const OWNER_SENTENCE = "this pull request touches the owner-merge list and is merged by the owner";
 
+const GLOB_TOKEN = /\*\*\/|\*\*|\*|[.+^$()|[\]\\?]/g;
+const GLOB_REGEX = { "**/": "(?:.*/)?", "**": ".*", "*": "[^/]*" };
+const FLAT_BRACES = /^(?:[^{}]|\{[^{}]*\})*$/;
+
 export function expandBraces(pattern) {
   const open = pattern.indexOf("{");
   const close = open === -1 ? -1 : pattern.indexOf("}", open);
@@ -14,12 +18,8 @@ export function expandBraces(pattern) {
 }
 
 function toRegExp(pattern) {
-  const source = pattern
-    .replace(/[.+^$()|[\]\\?]/g, "\\$&")
-    .replace(/\*\*/g, "\u0000")
-    .replace(/\*/g, "[^/]*")
-    .replace(/\u0000/g, ".*");
-  return new RegExp(`^${source}$`);
+  const source = pattern.replace(GLOB_TOKEN, (token) => GLOB_REGEX[token] ?? `\\${token}`);
+  return new RegExp(`^${source}$`, "s");
 }
 
 export function matchesPattern(pattern, path) {
@@ -32,14 +32,22 @@ export function ownerMergeHits(patterns, paths) {
   return paths.filter((path) => expanded.some((pattern) => matchesPattern(pattern, path)));
 }
 
-export function ownerMergePatterns(cwd, base) {
-  const text = showFile(cwd, base, LISTS_FILE);
-  if (text === null) throw new GateError(`${LISTS_FILE} is missing at the base tip: ${OWNER_SENTENCE}`, EXIT.ownerOnly);
+function readOwnerMerge(text) {
   try {
-    const { ownerMerge } = JSON.parse(text);
-    if (Array.isArray(ownerMerge)) return ownerMerge;
+    return JSON.parse(text).ownerMerge;
   } catch {
     throw new GateError(`${LISTS_FILE} at the base tip is not valid JSON`, EXIT.ownerOnly);
   }
-  throw new GateError(`${LISTS_FILE} at the base tip has no ownerMerge list`, EXIT.ownerOnly);
+}
+
+export function ownerMergePatterns(cwd, base) {
+  const text = showFile(cwd, base, LISTS_FILE);
+  if (text === null) throw new GateError(`${LISTS_FILE} is missing at the base tip: ${OWNER_SENTENCE}`, EXIT.ownerOnly);
+  const patterns = readOwnerMerge(text);
+  if (!Array.isArray(patterns)) throw new GateError(`${LISTS_FILE} at the base tip has no ownerMerge list`, EXIT.ownerOnly);
+  const unbalanced = patterns.find((pattern) => !FLAT_BRACES.test(pattern));
+  if (unbalanced !== undefined) {
+    throw new GateError(`${LISTS_FILE} at the base tip has a pattern with nested or unbalanced braces: ${unbalanced}`, EXIT.ownerOnly);
+  }
+  return patterns;
 }

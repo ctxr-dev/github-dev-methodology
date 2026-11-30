@@ -30,7 +30,7 @@ The Claude proof SHALL run `claude -p … --output-format stream-json --verbose 
 
 ### Requirement: The OMP proof uses a models.yml provider
 
-The OMP proof SHALL run with `PI_CODING_AGENT_DIR` set to a temp folder holding a `models.yml` provider, and the command `omp -p --mode json --no-session --model stub/stub-model -e <extension>`.
+The OMP proof SHALL run with `PI_CODING_AGENT_DIR` set to a temp folder holding a models.yml provider, and the command `omp -p --mode json --no-session --model stub/stub-model -e <extension>`.
 
 **Decisions**: D180
 

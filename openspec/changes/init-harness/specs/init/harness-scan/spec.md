@@ -6,7 +6,7 @@ The harness scan lets Calmer respect the rules a user already has: at init and i
 
 ### Requirement: The harness scan reads an allowlist of paths, read-only
 
-The harness scan SHALL read, read-only and only from a path allowlist, `~/.agents/{rules,skills,agents,commands}`, `~/.claude/{CLAUDE.md,rules,skills,commands}`, `~/.omp/agent/{rules,skills,managed-skills,commands}`, `~/.codex/AGENTS.md`, the `SKILL.md` of installed plugins, and the repository's AGENTS.md, CLAUDE.md, CONTRIBUTING.md, pull request template, `.agents`, `.claude`, `.omp` and commit-lint files; it SHALL never recurse through a client home and never read credentials.
+The harness scan SHALL read, read-only and only from a path allowlist, `~/.agents/{rules,skills,agents,commands}`, `~/.claude/{CLAUDE.md,rules,skills,commands}`, `~/.omp/agent/{rules,skills,managed-skills,commands}`, `~/.codex/AGENTS.md`, the SKILL.md of installed plugins, and the repository's AGENTS.md, CLAUDE.md, CONTRIBUTING.md, pull request template, `.agents`, `.claude`, `.omp` and commit-lint files; it SHALL never recurse through a client home and never read credentials.
 
 **Decisions**: D171
 

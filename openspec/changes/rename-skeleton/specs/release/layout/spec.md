@@ -94,13 +94,13 @@ The worktrees of this repository SHALL be in `~/.calmer/worktrees/…`, and its 
 
 ### Requirement: The home tree is private and holds the config layers
 
-The home SHALL be created under `umask 077`, with directories 0700 and files 0600. It SHALL hold `config.json` (the global layer), `profiles/<name>.json`, `orgs/<host>/<owner>/{config.json,profiles/}`, `repos/<host>/<owner>/<repo>/{config.json,fingerprint.json,plan-ledger/}` (the repo `config.json` activates the repo) and `repos/local/<hash>/config.json` for a repository without origin.
+The home SHALL be created under `umask 077`, with directories 0700 and files 0600. It SHALL hold config.json (the global layer), `profiles/<name>.json`, `orgs/<host>/<owner>/{config.json,profiles/}`, `repos/<host>/<owner>/<repo>/{config.json,fingerprint.json,plan-ledger/}` (the repo config.json activates the repo) and `repos/local/<hash>/config.json` for a repository without origin.
 
 **Decisions**: D001, D002, D049
 
 #### Scenario: A new file is private
 - **GIVEN** a fresh home and a permissive process umask
-- **WHEN** Calmer writes the global `config.json`
+- **WHEN** Calmer writes the global config.json
 - **THEN** the file has mode 0600 and its folder has mode 0700
 
 ### Requirement: Clones, leases and worktrees have their own home folders
@@ -127,7 +127,7 @@ The home tree SHALL list each state file: `state/<host>/<login>/ratelimit.sqlite
 
 ### Requirement: The secret-masking files in the home have a fixed retention
 
-The secret-masking files SHALL be `secrets.key` and `secrets-allow.json` (the key and the user's allowed entries, nothing else; the first record that the hook writes makes the key), the push records under `<home>/state/scan/push`, the block records under `<home>/state/scan/block` and the file `state/scan/remotes/<repo-id>.json`. Push and block records SHALL be deleted after 30 days; the remotes file SHALL NOT be.
+The secret-masking files SHALL be `secrets.key` and secrets-allow.json (the key and the user's allowed entries, nothing else; the first record that the hook writes makes the key), the push records under `<home>/state/scan/push`, the block records under `<home>/state/scan/block` and the file `state/scan/remotes/<repo-id>.json`. Push and block records SHALL be deleted after 30 days; the remotes file SHALL NOT be.
 
 **Decisions**: D368, D705, D714
 
@@ -138,7 +138,7 @@ The secret-masking files SHALL be `secrets.key` and `secrets-allow.json` (the ke
 
 ### Requirement: Core code never imports providers or clients
 
-The code under `core` SHALL never import `providers` or `clients`, and a test SHALL enforce it. Only `bootstrap.mjs` and the dispatcher SHALL import all three.
+The code under `core` SHALL never import `providers` or `clients`, and a test SHALL enforce it. Only bootstrap.mjs and the dispatcher SHALL import all three.
 
 **Decisions**: D036, D222
 
@@ -149,7 +149,7 @@ The code under `core` SHALL never import `providers` or `clients`, and a test SH
 
 ### Requirement: The skill folder holds references and assets by kind
 
-The skill folder `plugins/calmer/skills/calmer/` SHALL hold `SKILL.md`, a references folder (topic docs and the generated keys.md), a scripts folder and an assets folder with the subfolders registry (key rows only), data, sinks (one file per slice), profiles, contracts, guard, outcome-copy, posted, documents (`<slice>-*.graphql`), contribute, secrets (dataset shards, manifest, notices) and codex (`calmer.rules`).
+The skill folder `plugins/calmer/skills/calmer/` SHALL hold SKILL.md, a references folder (topic docs and the generated keys.md), a scripts folder and an assets folder with the subfolders registry (key rows only), data, sinks (one file per slice), profiles, contracts, guard, outcome-copy, posted, documents (`<slice>-*.graphql`), contribute, secrets (dataset shards, manifest, notices) and codex (`calmer.rules`).
 
 **Decisions**: D432, D260
 
@@ -160,18 +160,18 @@ The skill folder `plugins/calmer/skills/calmer/` SHALL hold `SKILL.md`, a refere
 
 ### Requirement: The guard and data assets have fixed files
 
-The data folder SHALL hold `owners.json`, `overlap-topics.json` and `review-people.json`. The guard folder SHALL hold the generated `fallback.json` and `git-options.json` and the hand-written `readers.json` (the verbs that only read), `hook-env-allow.json` (the variables that may stand in front of a verb that runs hooks) and `hook-switches.json` (the known switches that the banner names).
+The data folder SHALL hold owners.json, overlap-topics.json and review-people.json. The guard folder SHALL hold the generated fallback.json and git-options.json and the hand-written readers.json (the verbs that only read), hook-env-allow.json (the variables that may stand in front of a verb that runs hooks) and hook-switches.json (the known switches that the banner names).
 
 **Decisions**: D432, D532
 
 #### Scenario: A generated guard file is not hand-edited
-- **GIVEN** the generated `fallback.json`
+- **GIVEN** the generated fallback.json
 - **WHEN** its generator runs again
 - **THEN** the file is byte-identical, and the hand-written guard files are not touched
 
 ### Requirement: The dispatcher and the command files are found by file name
 
-`calmer.mjs` SHALL be the dispatcher and SHALL find commands by file name, with no registry to edit. `bootstrap.mjs` SHALL be the composition root that builds `ctx` from the host-picked change host and the tracker-picked work items. Each command SHALL be one file in the commands folder (`pr-watch.mjs` serves `calmer pr watch`) that exports `meta{description, surfaces, needs}`.
+calmer.mjs SHALL be the dispatcher and SHALL find commands by file name, with no registry to edit. bootstrap.mjs SHALL be the composition root that builds `ctx` from the host-picked change host and the tracker-picked work items. Each command SHALL be one file in the commands folder (pr-watch.mjs serves `calmer pr watch`) that exports `meta{description, surfaces, needs}`.
 
 **Decisions**: D036, D095, D222
 
@@ -193,18 +193,18 @@ The core folder SHALL hold the modules ports, work-key, preview, identity, paths
 
 ### Requirement: Provider and client modules live in their own folders
 
-The GitHub provider folder SHALL hold adapter, transport, work-items, change-host, snapshot, review-requests, governance, merge-queue, queries and upstream, with `contracts/<surface>.json` and `guard/{operations.json,patterns.mjs}`. Each of the folders for claude, codex and omp under clients SHALL hold `adapter.mjs` (the `ClientAdapter`), session detection, `denyForm`, hook IO and the launcher, and a question adapter.
+The GitHub provider folder SHALL hold adapter, transport, work-items, change-host, snapshot, review-requests, governance, merge-queue, queries and upstream, with `contracts/<surface>.json` and `guard/{operations.json,patterns.mjs}`. Each of the folders for claude, codex and omp under clients SHALL hold adapter.mjs (the `ClientAdapter`), session detection, `denyForm`, hook IO and the launcher, and a question adapter.
 
 **Decisions**: D036, D222
 
 #### Scenario: Each client folder has an adapter
 - **GIVEN** the skeleton after the rename
 - **WHEN** the three client folders are listed
-- **THEN** each holds `adapter.mjs`
+- **THEN** each holds adapter.mjs
 
 ### Requirement: The plugin folder holds the manifests, hooks and client files
 
-`plugins/calmer/` SHALL hold `.claude-plugin`, `.codex-plugin`, `package.json`, `integrity.json` (written at release), hooks, `omp/{extension.js,stage1.generated.mjs}`, the Claude commands `commands/*.md` and the Codex skills `codex/skills/calmer-<cmd>/`.
+`plugins/calmer/` SHALL hold `.claude-plugin`, `.codex-plugin`, `package.json`, integrity.json (written at release), hooks, `omp/{extension.js,stage1.generated.mjs}`, the Claude commands `commands/*.md` and the Codex skills `codex/skills/calmer-<cmd>/`.
 
 **Decisions**: D104, D078
 
@@ -215,7 +215,7 @@ The GitHub provider folder SHALL hold adapter, transport, work-items, change-hos
 
 ### Requirement: The repository root holds the product, docs, tests and workflows
 
-The repository root SHALL hold `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `package.json`, `README.md` and the generated `COMPATIBILITY.md`. It SHALL also hold `CHANGELOG.md` (current major; older majors in a changelog folder), docs/dev, e2e, evals, tests, the workflows release.yml and publish.yml in `.github`, and evidence (`release.json`, committed by the release PR).
+The repository root SHALL hold `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `package.json`, `README.md` and the generated COMPATIBILITY.md. It SHALL also hold `CHANGELOG.md` (current major; older majors in a changelog folder), docs/dev, e2e, evals, tests, the workflows release.yml and publish.yml in `.github`, and evidence (release.json, committed by the release PR).
 
 **Decisions**: D103, D078
 
@@ -226,7 +226,7 @@ The repository root SHALL hold `.claude-plugin/marketplace.json`, `.agents/plugi
 
 ### Requirement: OpenSpec, the ledger and the generated client folders have fixed places
 
-The root SHALL hold openspec (config.yaml, profile.json, pin.json, specs, changes, receipts and ownership with one file per change and `_lists.json`), the ID-ed ledger `docs/decisions.md`, the archived plan history under docs/decisions/history (each file at most 300 lines), the tool folders under tests/tools and the pre-push hook in `.githooks`. `openspec init` writes twelve workflows, 60 files, which are committed under `.claude`, `.agents` and `.omp`.
+The root SHALL hold openspec (config.yaml, profile.json, pin.json, specs, changes, receipts and ownership with one file per change and _lists.json), the ID-ed ledger `docs/decisions.md`, the archived plan history under docs/decisions/history (each file at most 300 lines), the tool folders under tests/tools and the pre-push hook in `.githooks`. `openspec init` writes twelve workflows, 60 files, which are committed under `.claude`, `.agents` and `.omp`.
 
 **Decisions**: D260, D264
 

@@ -60,16 +60,10 @@ test("the record is never written from inside a test", () => {
   assert.equal(existsSync(join(repo.state, "evidence")), false);
 });
 
-test("a run of a fork head writes no record", () => {
-  const repo = makeRepo();
-  assert.throws(() => write(repo, "check", undefined, { crossRepository: true }), /fork head writes no evidence record/);
-  assert.equal(existsSync(join(repo.state, "evidence")), false);
-});
-
-test("a record from a dirty tree is refused, an untracked evidence file is not dirt", () => {
+test("a record from a dirty tree is refused, and so is any file under evidence/ but the release record", () => {
   const repo = makeRepo();
   put(repo.root, "src/app.mjs", "export const answer = 0;\n");
-  assert.throws(() => write(repo, "check"), /not clean outside evidence\/[\s\S]*src\/app\.mjs/);
+  assert.throws(() => write(repo, "check"), /not clean outside evidence\/release\.json[\s\S]*src\/app\.mjs/);
   put(repo.root, "src/app.mjs", "export const answer = 42;\n");
   put(repo.root, "src/new.mjs", "export {};\n");
   assert.throws(() => write(repo, "check"), /src\/new\.mjs/);
@@ -77,6 +71,8 @@ test("a record from a dirty tree is refused, an untracked evidence file is not d
   repo.commit("add");
   put(repo.root, "evidence/release.json", "{}\n");
   assert.ok(write(repo, "check").path);
+  put(repo.root, "evidence/notes.md", "kept out of the fingerprint by mistake\n");
+  assert.throws(() => write(repo, "check"), /not clean[\s\S]*evidence\/notes\.md/);
 });
 
 test("malformed entries and unknown sections are refused", () => {

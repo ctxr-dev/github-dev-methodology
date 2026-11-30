@@ -5,12 +5,22 @@ import { git, makeRepo, put } from "./helpers.mjs";
 
 const fingerprintOf = (repo) => describeCommit(repo.root, repo.head()).fingerprint;
 
-test("the fingerprint ignores evidence/ so committing a record does not move it", () => {
+test("the fingerprint ignores evidence/release.json so committing the release record does not move it", () => {
   const repo = makeRepo();
   const before = fingerprintOf(repo);
   put(repo.root, "evidence/release.json", '{"v":1}\n');
   repo.commit("record");
   assert.equal(fingerprintOf(repo), before);
+});
+
+test("any other file under evidence/ moves the fingerprint and the gateDigest stays", () => {
+  const repo = makeRepo();
+  const before = describeCommit(repo.root, repo.head());
+  put(repo.root, "evidence/notes.json", '{"v":1}\n');
+  repo.commit("a file beside the release record");
+  const after = describeCommit(repo.root, repo.head());
+  assert.notEqual(after.fingerprint, before.fingerprint);
+  assert.equal(after.gateDigest, before.gateDigest);
 });
 
 test("the fingerprint moves with a content change and with the executable bit alone", () => {
@@ -32,13 +42,17 @@ test("the fingerprint is the same for the same tree in two clones", () => {
   assert.equal(describeCommit(`${repo.base}/clone`, repo.head()).fingerprint, fingerprintOf(repo));
 });
 
-test("treeFingerprint drops evidence entries and nothing else", () => {
-  const entries = [
-    { mode: "100644", blob: "a".repeat(40), path: "evidence/x.json" },
-    { mode: "100644", blob: "b".repeat(40), path: "evidencex/y.json" },
+test("treeFingerprint drops evidence/release.json and nothing else", () => {
+  const release = { mode: "100644", blob: "a".repeat(40), path: "evidence/release.json" };
+  const kept = [
+    { mode: "100644", blob: "b".repeat(40), path: "docs/evidence/release.json" },
+    { mode: "100644", blob: "c".repeat(40), path: "evidence/notes.json" },
+    { mode: "100644", blob: "d".repeat(40), path: "evidencex/release.json" },
   ];
-  assert.equal(treeFingerprint(entries), treeFingerprint(entries.slice(1)));
-  assert.notEqual(treeFingerprint(entries), treeFingerprint([]));
+  assert.equal(treeFingerprint([release, ...kept]), treeFingerprint(kept));
+  for (const entry of kept) {
+    assert.notEqual(treeFingerprint(kept), treeFingerprint(kept.filter((other) => other !== entry)), entry.path);
+  }
 });
 
 test("gateDigest covers the listed prefixes and the scripts object only", () => {

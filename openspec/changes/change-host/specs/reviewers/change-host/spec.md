@@ -42,7 +42,7 @@ The GitHub provider SHALL implement the optional `changeHost` capabilities `snap
 
 ### Requirement: Change host: a mapping file turns GitHub words into neutral values
 
-The file `mapping.json` SHALL map every value of a GitHub enum fetched in wave 0 to a neutral one: BLOCKED to blocked, DIRTY to conflicts, `action_required` to needs_action, a `[bot]` login to the kind bot and `run_attempt` to `attempt`. A value with no mapping SHALL fail the mapping test, so `outcomes`, `attention` and `round` never see a GitHub word.
+The file mapping.json SHALL map every value of a GitHub enum fetched in wave 0 to a neutral one: BLOCKED to blocked, DIRTY to conflicts, `action_required` to needs_action, a `[bot]` login to the kind bot and `run_attempt` to `attempt`. A value with no mapping SHALL fail the mapping test, so `outcomes`, `attention` and `round` never see a GitHub word.
 
 **Decisions**: D036, D240
 
@@ -50,11 +50,11 @@ The file `mapping.json` SHALL map every value of a GitHub enum fetched in wave 0
 
 - **GIVEN** the enum values that wave 0 fetched
 - **WHEN** the mapping test runs
-- **THEN** each value has a neutral value in `mapping.json`
+- **THEN** each value has a neutral value in mapping.json
 
 #### Scenario: An unmapped value fails
 
-- **GIVEN** a fixture value that `mapping.json` does not hold
+- **GIVEN** a fixture value that mapping.json does not hold
 - **WHEN** the mapping test runs
 - **THEN** it fails and names the value
 
@@ -138,12 +138,12 @@ The writes `reply`, `resolveThread` and `rerunChecks` SHALL pass the adapter con
 
 ### Requirement: Change host: its registry topics, sinks and checks are found by file name
 
-The pull-request and transparency keys SHALL live in the registry topics `pull-requests` and `transparency`, the sink modes in the sinks file `change-host.json`, and the doctor and validate-release checks in files named `change-host.mjs`, all found by file name with no list to edit.
+The pull-request and transparency keys SHALL live in the registry topics `pull-requests` and `transparency`, the sink modes in the sinks file change-host.json, and the doctor and validate-release checks in files named change-host.mjs, all found by file name with no list to edit.
 
 **Decisions**: D324
 
 #### Scenario: A new file is found without a list
 
-- **GIVEN** the doctor check file `change-host.mjs` and no list that names it
+- **GIVEN** the doctor check file change-host.mjs and no list that names it
 - **WHEN** `doctor` runs
 - **THEN** the check runs

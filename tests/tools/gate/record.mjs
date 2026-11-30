@@ -2,13 +2,12 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFil
 import { dirname, join } from "node:path";
 import { runMain } from "./cli.mjs";
 import { EXIT, GateError } from "./errors.mjs";
-import { describeCommit } from "./fingerprint.mjs";
+import { RELEASE_RECORD, describeCommit } from "./fingerprint.mjs";
 import { dirtyPaths, repoRoot, resolveCommit } from "./git.mjs";
 import { accountHome, repoStateDir } from "./state.mjs";
 import { RECORD_VERSION, SECTION_NAMES, entryShapeProblems, verify } from "./verify.mjs";
 
 const USAGE = "usage: node tests/tools/gate/record.mjs --release";
-const RELEASE_FILE = "evidence/release.json";
 
 export const recordPath = (state, fingerprint) => join(state, "evidence", `${fingerprint}.json`);
 
@@ -21,10 +20,10 @@ export function refuseInsideTest(env) {
 }
 
 export function refuseDirtyTree(cwd) {
-  const dirty = dirtyPaths(cwd);
+  const dirty = dirtyPaths(cwd).filter((path) => path !== RELEASE_RECORD);
   if (dirty.length === 0) return;
   const shown = dirty.slice(0, 10).map((path) => `  ${path}`).join("\n");
-  throw new GateError(`the working tree is not clean outside evidence/ (${dirty.length}): commit or remove these first\n${shown}`);
+  throw new GateError(`the working tree is not clean outside ${RELEASE_RECORD} (${dirty.length}): commit or remove these first\n${shown}`);
 }
 
 export function readRecord(state, fingerprint) {
@@ -56,12 +55,11 @@ function writeAtomically(path, text) {
 }
 
 export function writeSection({
-  cwd, commit, state, section, entries, env = process.env, crossRepository = false, now = new Date(),
+  cwd, commit, state, section, entries, env = process.env, now = new Date(),
   runtime = { node: process.versions.node, os: process.platform, arch: process.arch },
 }) {
   refuseRunner(env);
   refuseInsideTest(env);
-  if (crossRepository) throw new GateError("a run of a fork head writes no evidence record");
   if (!SECTION_NAMES.includes(section)) throw new GateError(`unknown record section "${section}"`);
   refuseBadEntries(section, entries);
   refuseDirtyTree(cwd);
@@ -83,7 +81,7 @@ export function writeRelease({ cwd, state, env = process.env }) {
   if (record === null) throw new GateError(`no record covers the release tree ${fingerprint.slice(0, 12)}: run npm run check first`);
   const { ok, problems } = verify({ record, fingerprint, release: true });
   if (!ok) throw new GateError(`the record does not verify for a release:\n${problems.map((line) => `  ${line}`).join("\n")}`);
-  const target = join(cwd, RELEASE_FILE);
+  const target = join(cwd, RELEASE_RECORD);
   mkdirSync(dirname(target), { recursive: true });
   copyFileSync(recordPath(state, fingerprint), target);
   return target;

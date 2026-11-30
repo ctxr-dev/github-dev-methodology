@@ -5,7 +5,7 @@ The protected-path guard decides which paths an agent's shell command, interpret
 ## ADDED Requirements
 
 ### Requirement: The protected set is data that three readers share
-The protected paths SHALL be data in `protected-paths.json`, read by `protected.mjs`, by the fallback list and by the matrix, so that a path cannot be protected in node and missing in the fallback. The completeness test SHALL fail for an entry that has no case: one write that asks and one near miss that passes, on each client.
+The protected paths SHALL be data in protected-paths.json, read by protected.mjs, by the fallback list and by the matrix, so that a path cannot be protected in node and missing in the fallback. The completeness test SHALL fail for an entry that has no case: one write that asks and one near miss that passes, on each client.
 
 **Decisions**: D451, D462
 
@@ -30,7 +30,7 @@ The Calmer home and everything below it (except the working files), every ancest
 - **THEN** each asks, and an ancestor of the home is not matched by a verb that does not act on it as a whole
 
 ### Requirement: Client hook settings, plugin roots and registries are protected
-The user-level client files SHALL be protected by full path (Claude `settings*.json`, Codex `config.toml`, `hooks.json` and `rules`, OMP `config.yml`), and so SHALL each client's whole plugin root, its plugin registry and blocklist and the catalog file that `catalogPath` of the OMP marketplaces file names. Project files SHALL match by the client's own relative path below any folder, never by a bare file name.
+The user-level client files SHALL be protected by full path (Claude `settings*.json`, Codex `config.toml`, hooks.json and `rules`, OMP config.yml), and so SHALL each client's whole plugin root, its plugin registry and blocklist and the catalog file that `catalogPath` of the OMP marketplaces file names. Project files SHALL match by the client's own relative path below any folder, never by a bare file name.
 
 **Decisions**: D197, D451, D507, D517
 
@@ -40,7 +40,7 @@ The user-level client files SHALL be protected by full path (Claude `settings*.j
 - **THEN** each asks
 
 #### Scenario: A file that only shares a name is ordinary
-- **GIVEN** an Edit of a `config.yml` below a `.circleci` folder in a repository and of a `hooks.json` that is not a client project path
+- **GIVEN** an Edit of a config.yml below a `.circleci` folder in a repository and of a hooks.json that is not a client project path
 - **WHEN** the calls are judged
 - **THEN** they pass, while `<worktree>/.claude/settings.local.json` asks
 
@@ -125,7 +125,7 @@ A write argument that holds a variable other than the expanded ones, a glob, a b
 - **THEN** each asks
 
 ### Requirement: One resolver serves every protected-path rule
-One function, `resolveTargets` in `protected.mjs`, SHALL turn the text of a call into the paths its words can name, and the write half, the any-verb half, the value of a leading `VAR=` word and the interpreter rule SHALL all call it. A test SHALL hand each of them a resolver that records its calls and fails when one judges a word that it did not resolve.
+One function, `resolveTargets` in protected.mjs, SHALL turn the text of a call into the paths its words can name, and the write half, the any-verb half, the value of a leading `VAR=` word and the interpreter rule SHALL all call it. A test SHALL hand each of them a resolver that records its calls and fails when one judges a word that it did not resolve.
 
 **Decisions**: D499, D505
 
@@ -165,7 +165,7 @@ A relative word SHALL resolve against the payload's `cwd`. A word that holds an 
 - **THEN** it is denied under the always-deny row for the home root, while `src/*.js` passes
 
 ### Requirement: Any verb that is not a bare reader asks on a protected word
-A segment whose words name a protected path or an ancestor of the home SHALL ask (Codex: deny) unless its verb is a bare reader: a first word as written, with no `/`, on the reader list `readers.json` (`cat`, `ls`, `head`, `tail`, `grep`, `jq`, `stat`, `diff`, `wc`, `echo`, `printf`, `calmer`). `rg` SHALL NOT be on the list, because it can run a program of the call's choosing, and a verb with a `/` in it SHALL be judged like any other verb.
+A segment whose words name a protected path or an ancestor of the home SHALL ask (Codex: deny) unless its verb is a bare reader: a first word as written, with no `/`, on the reader list readers.json (`cat`, `ls`, `head`, `tail`, `grep`, `jq`, `stat`, `diff`, `wc`, `echo`, `printf`, `calmer`). `rg` SHALL NOT be on the list, because it can run a program of the call's choosing, and a verb with a `/` in it SHALL be judged like any other verb.
 
 **Decisions**: D479, D491, D492, D498, D532
 
@@ -265,12 +265,12 @@ A call that groups and holds a write verb or a redirect together with `cd`, `pus
 - **THEN** it asks, and the agent sends the reader and the other command as two calls
 
 ### Requirement: The real calmer.mjs is exempt from the protected-path rule
-A shell call that runs `calmer` SHALL be exempt from the protected-path rule only when the `realpath` of the script is `calmer.mjs` in the `scripts` folder of the plugin root that launched the hook (on OMP the plugin folder of the running extension) and the call carries no `NODE_*`, `LD_PRELOAD` or `DYLD_*` word and no node flag before the script other than `--no-warnings`. Any other file named `calmer.mjs` SHALL be an ordinary write.
+A shell call that runs `calmer` SHALL be exempt from the protected-path rule only when the `realpath` of the script is calmer.mjs in the `scripts` folder of the plugin root that launched the hook (on OMP the plugin folder of the running extension) and the call carries no `NODE_*`, `LD_PRELOAD` or `DYLD_*` word and no node flag before the script other than `--no-warnings`. Any other file named calmer.mjs SHALL be an ordinary write.
 
 **Decisions**: D455, D451, D517
 
 #### Scenario: A copy and a loader word are not exempt
-- **GIVEN** a copy of `calmer.mjs` in a temp folder, and the real script with `NODE_OPTIONS=--import=file:///tmp/e.mjs` or `node --import /tmp/e.mjs`
+- **GIVEN** a copy of calmer.mjs in a temp folder, and the real script with `NODE_OPTIONS=--import=file:///tmp/e.mjs` or `node --import /tmp/e.mjs`
 - **WHEN** the calls are judged
 - **THEN** each is judged as a write to the home and asks, and the real script passes
 

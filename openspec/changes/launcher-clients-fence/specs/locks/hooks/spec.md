@@ -66,7 +66,7 @@ The launcher SHALL decide in the one form that the client's `ClientAdapter.denyF
 
 ### Requirement: Hook reasons: a rule id and fixed wording only
 
-Node's answer writer SHALL `\u`-escape every character outside printable ASCII and cut the reason at `REASON_MAX`, 400 characters. A reason SHALL be the rule id and the fixed wording of `copy.json`. Its slots SHALL take only a bounded integer, an escaped and capped label, an id of an existing record or a name from the closed action list. No fragment of the call is echoed.
+Node's answer writer SHALL `\u`-escape every character outside printable ASCII and cut the reason at `REASON_MAX`, 400 characters. A reason SHALL be the rule id and the fixed wording of copy.json. Its slots SHALL take only a bounded integer, an escaped and capped label, an id of an existing record or a name from the closed action list. No fragment of the call is echoed.
 
 **Decisions**: D349, D351, D693, D701, D703
 
@@ -110,7 +110,7 @@ Node SHALL anchor one deadline of about 3 s at the start of its process and set 
 
 ### Requirement: Launcher contract: one table for the exit codes and tokens
 
-The exit codes of the launcher (0, 2 with the `calmer:` line, 70, every other code as broken), the protocol tokens, `REASON_MAX` and the list of cleared variables SHALL live in `launcher-contract.mjs` only. Node's answer writer, `hook-wiring.mjs` and the `COMPATIBILITY.md` generator SHALL import it, and the launcher test SHALL run `launcher.sh` against every exit and shape of the table.
+The exit codes of the launcher (0, 2 with the `calmer:` line, 70, every other code as broken), the protocol tokens, `REASON_MAX` and the list of cleared variables SHALL live in launcher-contract.mjs only. Node's answer writer, hook-wiring.mjs and the `COMPATIBILITY.md` generator SHALL import it, and the launcher test SHALL run launcher.sh against every exit and shape of the table.
 
 **Decisions**: D345, D356, D663, D699
 
@@ -121,7 +121,7 @@ The exit codes of the launcher (0, 2 with the `calmer:` line, 70, every other co
 
 ### Requirement: Wrapper: the first line of every Claude and Codex hook command
 
-The first line of every Claude and Codex PreToolUse command SHALL be an inline wrapper that `hook-wiring.mjs` generates for the client's `denyForm`; `onFailure: "block"` SHALL NOT be set. It reads the payload once into a variable, never into a file, and runs the launcher with it on standard input. Exit 0 and a JSON deny pass; exit 2 whose first standard-error line starts with `calmer:` is a decision; anything else takes the fallback.
+The first line of every Claude and Codex PreToolUse command SHALL be an inline wrapper that hook-wiring.mjs generates for the client's `denyForm`; `onFailure: "block"` SHALL NOT be set. It reads the payload once into a variable, never into a file, and runs the launcher with it on standard input. Exit 0 and a JSON deny pass; exit 2 whose first standard-error line starts with `calmer:` is a decision; anything else takes the fallback.
 
 **Decisions**: D312, D318, D638, D685
 
@@ -132,7 +132,7 @@ The first line of every Claude and Codex PreToolUse command SHALL be an inline w
 
 ### Requirement: Fallback: a call on the list is denied while the hook is broken
 
-`fallback.json` SHALL be generated, with no hand flag, from the verb-and-subcommand pairs of the pattern rows and from the words of the fixed-ask rows (outside code, `admin`) and of the always-deny forms that remove the server-side barrier. In the broken state the wrapper SHALL deny a shell call that matches it, in the client's `denyForm`, with "Calmer's hook is broken: run `calmer doctor` in a terminal".
+fallback.json SHALL be generated, with no hand flag, from the verb-and-subcommand pairs of the pattern rows and from the words of the fixed-ask rows (outside code, `admin`) and of the always-deny forms that remove the server-side barrier. In the broken state the wrapper SHALL deny a shell call that matches it, in the client's `denyForm`, with "Calmer's hook is broken: run `calmer doctor` in a terminal".
 
 **Decisions**: D318, D333, D462
 
@@ -165,7 +165,7 @@ The launcher SHALL run the node that `state/node-path` records and never the nod
 
 ### Requirement: Launcher hardening: launch variables are cleared
 
-Before it starts node the launcher SHALL clear `NODE_OPTIONS`, `NODE_PATH`, `NODE_EXTRA_CA_CERTS`, `LD_PRELOAD` and `DYLD_INSERT_LIBRARIES`. The list lives in `launcher-contract.mjs`, and a test compares it with the launcher.
+Before it starts node the launcher SHALL clear `NODE_OPTIONS`, `NODE_PATH`, `NODE_EXTRA_CA_CERTS`, `LD_PRELOAD` and `DYLD_INSERT_LIBRARIES`. The list lives in launcher-contract.mjs, and a test compares it with the launcher.
 
 **Decisions**: D451, D455
 
@@ -236,7 +236,7 @@ The hook SHALL read `state/switch.json`, `{"v": 1, "guard": <time or null>, "sec
 
 ### Requirement: Wiring: a catch-all matcher with explicit timeouts
 
-`hook-wiring.mjs` SHALL generate the Claude hook file with a catch-all PreToolUse matcher that excludes `Read`, `Grep` and `Glob` where the client's matcher can say so, a `timeout` of 10 s for PreToolUse and 5 s for result entries, and the SessionStart matcher `startup|resume|clear|compact` (Codex adds `fork`). Every hook command SHALL carry `--client`, because OMP exports `CLAUDECODE=1`. No rule SHALL name the three read tools.
+hook-wiring.mjs SHALL generate the Claude hook file with a catch-all PreToolUse matcher that excludes `Read`, `Grep` and `Glob` where the client's matcher can say so, a `timeout` of 10 s for PreToolUse and 5 s for result entries, and the SessionStart matcher `startup|resume|clear|compact` (Codex adds `fork`). Every hook command SHALL carry `--client`, because OMP exports `CLAUDECODE=1`. No rule SHALL name the three read tools.
 
 **Decisions**: D341, D696, D698
 
@@ -247,7 +247,7 @@ The hook SHALL read `state/switch.json`, `{"v": 1, "guard": <time or null>, "sec
 
 ### Requirement: Wiring: every generated file is in the staleness test
 
-`hook-wiring.mjs` SHALL export `outputs[]` for the Claude hook file, the Codex hook file, `fallback.json` and `stage1.generated.mjs`, so that the staleness test covers them, and the hand-written OMP extension SHALL hold no generated text. Codex uses the same catch-all when it accepts one, else the list generated from the dump (`Bash`, `apply_patch`, `mcp__.*`).
+hook-wiring.mjs SHALL export `outputs[]` for the Claude hook file, the Codex hook file, fallback.json and stage1.generated.mjs, so that the staleness test covers them, and the hand-written OMP extension SHALL hold no generated text. Codex uses the same catch-all when it accepts one, else the list generated from the dump (`Bash`, `apply_patch`, `mcp__.*`).
 
 **Decisions**: D318, D334
 

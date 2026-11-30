@@ -45,17 +45,17 @@ Every hook, the launcher and the CLI SHALL find the sentinel in the home folder 
 - **THEN** the home they read does not change
 
 ### Requirement: init asks before it adopts a home other than the default
-`init` SHALL refuse a `CALMER_HOME` folder that already holds a `config.json` that this `init` did not write, print the line of copy item 78, write no sentinel and exit 1. For a home other than `~/.calmer` it SHALL print the home and ask y/N, reading the answer from the terminal itself and treating no terminal as n, before it writes the sentinel.
+`init` SHALL refuse a `CALMER_HOME` folder that already holds a config.json that this `init` did not write, print the line of copy item 78, write no sentinel and exit 1. For a home other than `~/.calmer` it SHALL print the home and ask y/N, reading the answer from the terminal itself and treating no terminal as n, before it writes the sentinel.
 
 **Decisions**: D553, D742
 
 #### Scenario: A planted home is shown to the user and not adopted silently
-- **GIVEN** `CALMER_HOME=/tmp/h` with `/tmp/h` empty or missing, and in another run a `/tmp/h` that holds a foreign `config.json`
+- **GIVEN** `CALMER_HOME=/tmp/h` with `/tmp/h` empty or missing, and in another run a `/tmp/h` that holds a foreign config.json
 - **WHEN** `calmer init` runs in a plain terminal
 - **THEN** after `y` the first writes the sentinel with the `realpath`, after `n`, any other answer or no terminal it writes nothing, and the second refuses with exit 1
 
 ### Requirement: A lost sentinel of a non-default home is accepted by design
-A lost sentinel of a home that is not `~/.calmer` and holds settings SHALL be accepted by design, not repaired by a program. Copy item 78 SHALL name the recovery, which the user does in a terminal: move the folder aside, run `init`, copy `config.json` back. The price is one manual step on a rare loss.
+A lost sentinel of a home that is not `~/.calmer` and holds settings SHALL be accepted by design, not repaired by a program. Copy item 78 SHALL name the recovery, which the user does in a terminal: move the folder aside, run `init`, copy config.json back. The price is one manual step on a rare loss.
 
 **Decisions**: D559
 

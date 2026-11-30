@@ -72,12 +72,34 @@ function init() {
   put("openspec/changes/archive/.gitkeep", "");
 }
 
+function validate() {
+  const exitCode = Number(process.env.FAKE_VALIDATE_EXIT ?? 0);
+  if (process.env.FAKE_VALIDATE_RAW !== undefined) {
+    console.log(process.env.FAKE_VALIDATE_RAW);
+    process.exit(exitCode);
+  }
+  if (!rest.includes("--json")) {
+    console.error("fake validate " + rest.join(" "));
+    process.exit(exitCode);
+  }
+  const count = Number(process.env.FAKE_VALIDATE_ITEMS ?? 3);
+  const invalid = Number(process.env.FAKE_VALIDATE_INVALID ?? 0);
+  const items = Array.from({ length: count }, (_, index) => ({
+    id: "item-" + index,
+    type: "change",
+    valid: index >= invalid,
+    issues: index < invalid ? [{ level: "ERROR", path: "specs/a/spec.md", message: "fake validate " + rest.join(" ") + " rejected it" }] : [],
+    durationMs: 1,
+  }));
+  const failed = Math.min(invalid, count);
+  console.log(JSON.stringify({ items, summary: { totals: { items: count, passed: count - failed, failed } }, version: "1.0" }));
+  process.exit(exitCode);
+}
+
 if (command === "--version") console.log(VERSION);
 else if (command === "init") init();
-else if (command === "validate") {
-  console.error("fake validate " + rest.join(" "));
-  process.exit(Number(process.env.FAKE_VALIDATE_EXIT ?? 0));
-} else process.exit(64);
+else if (command === "validate") validate();
+else process.exit(64);
 `;
 
 export function makeFakeOpenspec(version = "1.14.1") {

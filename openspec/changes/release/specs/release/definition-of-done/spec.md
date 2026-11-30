@@ -17,7 +17,7 @@ Every item of the definition of done SHALL gate v2.0.0. No slice, eval or client
 
 ### Requirement: The release record holds all five sections and was verified at the tag
 
-`evidence/release.json` SHALL hold all five sections (`check`, `matrix`, `e2e-live`, `e2e-clients`, `evals`) for the fingerprint of the release tree, each complete with no skipped test, and `release.yml` and `publish.yml` SHALL have verified it read-only at the tag. The matrix ran macOS natively and Linux (arm64 at Node 22.22.3, 24 and 26) in digest-pinned non-root containers; apart from those two workflows no GitHub Actions run was needed.
+`evidence/release.json` SHALL hold all five sections (`check`, `matrix`, `e2e-live`, `e2e-clients`, `evals`) for the fingerprint of the release tree, each complete with no skipped test, and `.github/workflows/release.yml` and `.github/workflows/publish.yml` SHALL have verified it read-only at the tag. The matrix ran macOS natively and Linux (arm64 at Node 22.22.3, 24 and 26) in digest-pinned non-root containers; apart from those two workflows no GitHub Actions run was needed.
 
 **Decisions**: D199, D279, D604
 
@@ -270,7 +270,7 @@ Every case of the matrix parts D and E of §6 SHALL run green through the real l
 
 ### Requirement: Declined items stay declined
 
-Calmer SHALL NOT generate `CODEOWNERS` and SHALL NOT run a scheduled dataset-refresh pull request: the refresh stays manual at each tag. A `doctor --online` network comparison of `integrity.json` with the published digest is not taken either.
+Calmer SHALL NOT generate `CODEOWNERS` and SHALL NOT run a scheduled dataset-refresh pull request: the refresh stays manual at each tag. A `doctor --online` network comparison of integrity.json with the published digest is not taken either.
 
 **Decisions**: D434
 

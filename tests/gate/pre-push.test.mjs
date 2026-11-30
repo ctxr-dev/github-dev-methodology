@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { writeSection } from "../tools/gate/record.mjs";
 import { CHECK_STEPS, MATRIX_LEGS, SECTION_NAMES } from "../tools/gate/verify.mjs";
-import { git, makeRepo, put, run } from "./helpers.mjs";
+import { git, makeRepo, put, run, weaken } from "./helpers.mjs";
 
 const passing = (name) => ({ name, total: 3, failed: 0, skipped: 0 });
 const SECTIONS = {
@@ -92,28 +92,92 @@ test("an annotated tag is judged by the commit it points at", () => {
   assert.equal(push(repo, "refs/tags/v1.1.0").status, 0);
 });
 
+function weakenVerify(repo) {
+  weaken(repo, "tests/tools/gate/verify.mjs", "export function verify(", "export function verifyOriginal(");
+  appendFileSync(join(repo.root, "tests/tools/gate/verify.mjs"), "\nexport function verify() {\n  return { ok: true, problems: [] };\n}\n");
+}
+
 test("a weakened verify in the checkout cannot approve its own push: the hook uses the base tip", () => {
   const repo = makeRepo();
   git(repo.root, "push", "-q", "--no-verify", "origin", "main");
-  const verifyPath = join(repo.root, "tests/tools/gate/verify.mjs");
-  const original = readFileSync(verifyPath, "utf8");
-  const weakened = original.replace("export function verify(", "export function verifyOriginal(");
-  assert.notEqual(weakened, original);
-  writeFileSync(verifyPath, `${weakened}\nexport function verify() {\n  return { ok: true, problems: [] };\n}\n`);
+  weakenVerify(repo);
   repo.commit("weaken verify");
   const result = push(repo, "main");
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /no record covers this tree/);
 });
 
-test("a base tip without gate tooling stops the push instead of trusting the checkout", () => {
-  const repo = makeRepo({ extra: {} });
+test("a list of gated refs that the checkout empties cannot let its own push through: the list comes from the base tip", () => {
+  const repo = makeRepo();
+  git(repo.root, "push", "-q", "--no-verify", "origin", "main");
+  weaken(repo, "tests/tools/gate/gated-refs.mjs", /const GATED_REFS = \[.*\];/, "const GATED_REFS = [];");
+  repo.commit("gate no ref");
+  const result = push(repo, "main");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /refused refs\/heads\/main: no gate record covers this commit/);
+});
+
+test("the tooling comes from the remote tip of the ref that is pushed, not from the default branch", () => {
+  const repo = makeRepo();
+  git(repo.root, "push", "-q", "--no-verify", "origin", "main");
+  git(repo.root, "checkout", "-q", "-b", "feat/v2");
+  git(repo.root, "push", "-q", "--no-verify", "origin", "feat/v2");
+  git(repo.root, "checkout", "-q", "main");
+  weakenVerify(repo);
+  repo.commit("main weakens verify");
+  git(repo.root, "push", "-q", "--no-verify", "origin", "main");
+  git(repo.root, "checkout", "-q", "feat/v2");
+  put(repo.root, "src/app.mjs", "export const answer = 43;\n");
+  repo.commit("edit on feat/v2");
+  const result = push(repo, "feat/v2");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /refused refs\/heads\/feat\/v2/);
+});
+
+test("a ref that is new takes the tooling from the default branch", () => {
+  const repo = makeRepo();
+  git(repo.root, "push", "-q", "--no-verify", "origin", "main");
+  weakenVerify(repo);
+  repo.commit("local weakening");
+  const result = push(repo, "HEAD:refs/heads/feat/v2");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /refused refs\/heads\/feat\/v2: no gate record covers this commit/);
+});
+
+test("one push with several refs is judged ref by ref", () => {
+  const repo = seededRepo();
+  record(repo, "check");
+  git(repo.root, "tag", "v2.0.0");
+  const result = push(repo, "main", "refs/tags/v2.0.0");
+  assert.notEqual(result.status, 0);
+  assert.doesNotMatch(result.stderr, /refused refs\/heads\/main/);
+  assert.match(result.stderr, /refused refs\/tags\/v2\.0\.0[\s\S]*matrix: no section in the record/);
+});
+
+function repoWithoutTooling() {
+  const repo = makeRepo();
   git(repo.root, "rm", "-q", "openspec/ownership/process-tooling.json");
   git(repo.root, "commit", "-q", "-m", "no ownership file");
   git(repo.root, "push", "-q", "--no-verify", "origin", "main");
   put(repo.root, "src/app.mjs", "export const answer = 45;\n");
   repo.commit("edit");
-  const result = push(repo, "main");
+  return repo;
+}
+
+test("a base tip without gate tooling stops the push instead of trusting the checkout", () => {
+  const result = push(repoWithoutTooling(), "main");
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /no gate tooling/);
+});
+
+test("a base tip without gate tooling still lets a WIP branch through", () => {
+  assert.equal(push(repoWithoutTooling(), "HEAD:refs/heads/wip/backup").status, 0);
+});
+
+test("with no base tip at all a gated ref is refused and a WIP branch is free", () => {
+  const repo = makeRepo();
+  const refused = push(repo, "main");
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /no base tip[\s\S]*fetch origin first/);
+  assert.equal(push(repo, "HEAD:refs/heads/wip/backup").status, 0);
 });

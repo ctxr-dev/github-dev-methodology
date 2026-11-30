@@ -6,6 +6,8 @@ import { check } from "../tools/openspec/guards/validate.mjs";
 import { regen } from "../tools/openspec/regen.mjs";
 import { makeFakeOpenspec, profileText, tempDir } from "./fake-bins.mjs";
 
+const COMMAND = "openspec validate --all --strict --json";
+
 function pinnedRoot(bin) {
   const root = tempDir("validate");
   mkdirSync(join(root, "openspec"), { recursive: true });
@@ -14,13 +16,21 @@ function pinnedRoot(bin) {
   return root;
 }
 
-function withEnv(name, value, body) {
-  const previous = process.env[name];
-  process.env[name] = value;
+function withEnv(values, body) {
+  const previous = Object.fromEntries(Object.keys(values).map((name) => [name, process.env[name]]));
+  Object.assign(process.env, values);
   return Promise.resolve(body()).finally(() => {
-    if (previous === undefined) delete process.env[name];
-    else process.env[name] = previous;
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
   });
+}
+
+async function checkWith(values) {
+  const bin = makeFakeOpenspec();
+  const root = pinnedRoot(bin);
+  return withEnv(values, () => check({ root, openspecBin: bin }));
 }
 
 test("a tree that validates passes", async () => {
@@ -28,13 +38,37 @@ test("a tree that validates passes", async () => {
   assert.deepEqual(await check({ root: pinnedRoot(bin), openspecBin: bin }), []);
 });
 
-test("a failing validate --all --strict fails and shows its output", async () => {
-  const bin = makeFakeOpenspec();
-  const root = pinnedRoot(bin);
-  const failures = await withEnv("FAKE_VALIDATE_EXIT", "1", () => check({ root, openspecBin: bin }));
+test("a failing validate fails and names the invalid item and its issue", async () => {
+  const failures = await checkWith({ FAKE_VALIDATE_EXIT: "1", FAKE_VALIDATE_INVALID: "1" });
   assert.equal(failures.length, 1);
-  assert.match(failures[0], /openspec validate --all --strict failed \(exit 1\)/);
-  assert.match(failures[0], /fake validate --all --strict/);
+  assert.match(failures[0], new RegExp(`^${COMMAND} failed \\(exit 1\\)\\n`));
+  assert.match(failures[0], /change\/item-0: \[ERROR\] specs\/a\/spec\.md: fake validate --all --strict --json rejected it/);
+  assert.doesNotMatch(failures[0], /item-1/);
+});
+
+test("a validate that exits 0 and validated no item fails", async () => {
+  assert.deepEqual(await checkWith({ FAKE_VALIDATE_ITEMS: "0" }), [`${COMMAND} validated no item: openspec/ holds no change and no spec`]);
+});
+
+test("a report with an invalid item fails even when the exit status is 0", async () => {
+  const failures = await checkWith({ FAKE_VALIDATE_INVALID: "2" });
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], new RegExp(`^${COMMAND} failed \\(exit 0\\)\\n`));
+  assert.match(failures[0], /item-0/);
+  assert.match(failures[0], /item-1/);
+});
+
+test("a failing validate that prints no report shows the tail of its output", async () => {
+  const failures = await checkWith({ FAKE_VALIDATE_EXIT: "2", FAKE_VALIDATE_RAW: "Error: cannot read openspec/" });
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], new RegExp(`^${COMMAND} printed no readable report \\(exit 2\\)\\n`));
+  assert.match(failures[0], /Error: cannot read openspec\//);
+});
+
+test("a validate that exits 0 and prints no report fails", async () => {
+  const failures = await checkWith({ FAKE_VALIDATE_RAW: "- Validating...\nNo items found to validate." });
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /printed no readable report \(exit 0\)/);
 });
 
 test("a binary of another version fails before validate runs", async () => {

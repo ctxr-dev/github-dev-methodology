@@ -84,7 +84,7 @@ The README SHALL show the two switch commands, `calmer config guard off` and `ca
 
 ### Requirement: The README recommends a separate agent token and calls integrity.json a tripwire
 
-The README SHALL hold a section that recommends a separate fine-grained agent token with no merge right and no default-branch write (naming the extra right of the `scoped` merge card and the ruleset that requires a pull request and the checks) and SHALL say that `integrity.json` is a tripwire and not a proof; `doctor` shows the token class.
+The README SHALL hold a section that recommends a separate fine-grained agent token with no merge right and no default-branch write (naming the extra right of the `scoped` merge card and the ruleset that requires a pull request and the checks) and SHALL say that integrity.json is a tripwire and not a proof; `doctor` shows the token class.
 
 **Decisions**: D433, D463
 
@@ -129,6 +129,18 @@ The README SHALL state that the text filter does not catch lookalike letters of 
 - **GIVEN** the README
 - **WHEN** the secret-masking limits are read
 - **THEN** the push scan trust, the environment-only value and the two covers are stated
+
+### Requirement: The README states that typed pushes and data age are not covered
+
+The README SHALL state that a push typed by the user is not scanned, and that the secret and pattern data age between releases.
+
+**Decisions**: D347, D615
+
+#### Scenario: The two further limits
+
+- **GIVEN** the README
+- **WHEN** the secret-masking limits are read
+- **THEN** it says a push typed by the user is not scanned and the data ages between releases
 
 ### Requirement: The README holds a generated table of what Calmer writes
 

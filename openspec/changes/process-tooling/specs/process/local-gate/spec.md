@@ -6,9 +6,9 @@ The local gate replaces GitHub Actions for this repository's own pushes and pull
 
 ### Requirement: The evidence record is keyed by the tree fingerprint
 
-Only `tests/tools/gate/record.mjs` SHALL write `<state>/evidence/<fingerprint>.json`, one section per command that ran on that tree beside `{v, fingerprint, gateDigest, at, node, os, arch}`; it SHALL refuse under `CI` or `GITHUB_ACTIONS`, from inside a test, for a fork head and for a tree that is not clean outside the evidence folder.
+Only `tests/tools/gate/record.mjs` SHALL write `<state>/evidence/<fingerprint>.json`, one section per command that ran on that tree beside `{v, fingerprint, gateDigest, at, node, os, arch}`; it SHALL refuse under `CI` or `GITHUB_ACTIONS`, from inside a test and for a tree that is not clean outside evidence/release.json. `npm run check` SHALL also refuse to start, after those refusals, while `bootstrap:check` fails, print its problems and run no step.
 
-**Decisions**: D277, D601, D607
+**Decisions**: D277, D472, D601, D607
 
 #### Scenario: A clean tree is recorded
 
@@ -19,14 +19,26 @@ Only `tests/tools/gate/record.mjs` SHALL write `<state>/evidence/<fingerprint>.j
 #### Scenario: A runner never writes a record
 
 - **GIVEN** `CI` or `GITHUB_ACTIONS` is set
-- **WHEN** `npm run check` or `record.mjs` runs
+- **WHEN** `npm run check` or `tests/tools/gate/record.mjs` runs
 - **THEN** it exits 1 and writes no file
 
 #### Scenario: A dirty tree is refused
 
-- **GIVEN** a modified or untracked path outside the evidence folder
+- **GIVEN** a modified or untracked path other than evidence/release.json
 - **WHEN** a record is requested
 - **THEN** the command exits 1, names the path and writes nothing
+
+#### Scenario: The release record may differ
+
+- **GIVEN** evidence/release.json is modified or untracked and no other path differs
+- **WHEN** a record is requested
+- **THEN** the record is written
+
+#### Scenario: Another file under the evidence folder is refused
+
+- **GIVEN** an untracked file in the evidence folder other than evidence/release.json
+- **WHEN** a record is requested
+- **THEN** the command exits 1, names the file and writes nothing
 
 #### Scenario: A test never writes a record
 
@@ -34,17 +46,35 @@ Only `tests/tools/gate/record.mjs` SHALL write `<state>/evidence/<fingerprint>.j
 - **WHEN** a record is requested
 - **THEN** the request is refused and nothing is written
 
+#### Scenario: A failing bootstrap check is refused
+
+- **GIVEN** `bootstrap:check` reports a problem, such as a login token in either token read
+- **WHEN** `npm run check` runs
+- **THEN** it exits 1, prints each problem, runs no step and writes no file
+
+#### Scenario: A runner is refused before any token read
+
+- **GIVEN** `CI` is set
+- **WHEN** `npm run check` runs
+- **THEN** it exits 1 with the runner refusal and `gh` is never called
+
 ### Requirement: The fingerprint covers the tree and ignores evidence
 
-The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id triples of `git ls-tree -r <commit>` without `evidence/**`, so that committing a record does not move it and the executable bit counts; `gateDigest` SHALL be the sha256 of the same triples under the prefixes of `openspec/ownership/process-tooling.json` plus the `scripts` object of `package.json`.
+The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id triples of `git ls-tree -r <commit>` without evidence/release.json, so that committing the release record does not move it and the executable bit counts; `gateDigest` SHALL be the sha256 of the same triples under the prefixes of `openspec/ownership/process-tooling.json` plus the `scripts` object of `package.json`.
 
 **Decisions**: D277, D603, D611
 
-#### Scenario: Committing a record keeps the fingerprint
+#### Scenario: Committing the release record keeps the fingerprint
 
 - **GIVEN** a tree with a fingerprint
-- **WHEN** a file under the evidence folder is committed
+- **WHEN** evidence/release.json is committed
 - **THEN** the fingerprint is the same
+
+#### Scenario: Another evidence file moves the fingerprint
+
+- **GIVEN** a tree with a fingerprint
+- **WHEN** a file in the evidence folder other than evidence/release.json is committed
+- **THEN** the fingerprint changes
 
 #### Scenario: The executable bit moves the digests
 
@@ -54,7 +84,7 @@ The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id tri
 
 #### Scenario: A change outside the prefixes keeps the gateDigest
 
-- **GIVEN** a file outside every prefix of `process-tooling.json`
+- **GIVEN** a file outside every prefix of `openspec/ownership/process-tooling.json`
 - **WHEN** it is edited and committed
 - **THEN** the fingerprint changes and the `gateDigest` does not
 
@@ -108,7 +138,7 @@ The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id tri
 
 ### Requirement: The pre-push hook refuses a tree that no record covers
 
-`.githooks/pre-push` SHALL refuse a push of `main`, `feat/v2` or a tag `v*` that no complete record covers, and let every other ref through; a tag SHALL need the release sections, and the hook SHALL take `verify` and the fingerprint code from the base tip, never from the checkout under test.
+`.githooks/pre-push` SHALL refuse a push of `main`, `feat/v2` or a tag `v*` that no complete record covers, and let every other ref through; a tag SHALL need the release sections. Every decision SHALL come from a copy of the gate tooling taken out of the base tip (the remote tip of the pushed ref, or `origin/main` for a new ref), never from the checkout under test, which holds only a launcher. With no gate tooling at the base tip, a gated ref SHALL be refused and any other ref let through.
 
 **Decisions**: D277, D286, D611
 
@@ -130,9 +160,39 @@ The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id tri
 - **WHEN** it is pushed to `main`
 - **THEN** the push is refused because `verify` comes from the base tip
 
+#### Scenario: A weakened hook cannot approve its own push
+
+- **GIVEN** a commit that empties the list of gated refs in the hook logic
+- **WHEN** it is pushed to `main`
+- **THEN** the push is refused because the hook logic comes from the base tip
+
+#### Scenario: The tooling comes from the remote tip of the pushed ref
+
+- **GIVEN** `feat/v2` exists on the remote, `main` holds a `verify` that always passes, and a commit with no record is on `feat/v2`
+- **WHEN** it is pushed to `feat/v2`
+- **THEN** the push is refused because the tooling comes from the remote tip of `feat/v2`
+
+#### Scenario: A new ref takes the tooling from origin/main
+
+- **GIVEN** a ref that is not on the remote and a commit that replaces `verify` with a function that always passes
+- **WHEN** it is pushed to `feat/v2`
+- **THEN** the push is refused because the tooling comes from `origin/main`
+
+#### Scenario: A base tip without gate tooling refuses a gated ref
+
+- **GIVEN** a base tip without `openspec/ownership/process-tooling.json`
+- **WHEN** a commit is pushed to `main`
+- **THEN** the push is refused and `no gate tooling` is printed
+
+#### Scenario: A base tip without gate tooling lets a WIP branch through
+
+- **GIVEN** a base tip without `openspec/ownership/process-tooling.json`
+- **WHEN** a commit is pushed to `wip/backup`
+- **THEN** the push is accepted
+
 ### Requirement: Merge is the only agent merge and refuses the owner-merge list
 
-`npm run merge -- <pr>` SHALL end in `gh pr merge --squash --match-head-commit <head>`, and only when the base tip is an ancestor of the head, a record covers the head, the `prefix` guard passes on the diff and the head's `gateDigest` equals the base's; it SHALL exit 4, whatever the setting, for a pull request that touches the `ownerMerge` list of the base tip or changes the `gateDigest`.
+`npm run merge -- <pr>` SHALL decide from a copy of the base tip's gate tooling, never from the checkout under test, which holds only a launcher; it SHALL end in `gh pr merge --squash --match-head-commit <head>` only when the base tip is an ancestor of the head, a record covers the head and the `prefix` guard passes, and SHALL exit 4, whatever the setting, for a pull request from a fork, one that touches the `ownerMerge` list of the base tip or one whose `gateDigest` differs from the base's.
 
 **Decisions**: D278, D284, D286, D320, D321, D603
 
@@ -153,6 +213,42 @@ The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id tri
 - **GIVEN** a record covers the head and no guard objects
 - **WHEN** `npm run merge -- 7` runs
 - **THEN** it calls `gh pr merge 7 --squash --match-head-commit <head>`
+
+#### Scenario: A pull request from a fork exits 4
+
+- **GIVEN** `gh pr view` reports `isCrossRepository` as true, or reports no value for it
+- **WHEN** `npm run merge -- 7` runs
+- **THEN** it exits 4 and calls no `gh pr merge`
+
+#### Scenario: A weakened merge cannot approve itself
+
+- **GIVEN** a pull request that removes the `gateDigest` comparison from the merge logic
+- **WHEN** `npm run merge -- 7` runs
+- **THEN** it exits 4 because the merge logic comes from the base tip
+
+#### Scenario: A launcher reaches no decision code
+
+- **GIVEN** `tests/tools/gate/merge.mjs` and `tests/tools/gate/pre-push.mjs` in the checkout
+- **WHEN** the files they import are followed
+- **THEN** only the base-tip loader, the fingerprint reader, the process and git plumbing, the push parser and the list of gated refs are reached
+
+#### Scenario: A double star matches every character of a path
+
+- **GIVEN** the `ownerMerge` list holds `.githooks/**` and a changed path under `.githooks/` has a line terminator in its name
+- **WHEN** `npm run merge -- 7` runs
+- **THEN** it exits 4 and names the path
+
+#### Scenario: A double star folder matches no folder
+
+- **GIVEN** the `ownerMerge` list holds `tests/**/x.mjs` and the pull request changes the file x.mjs directly under `tests/`
+- **WHEN** `npm run merge -- 7` runs
+- **THEN** it exits 4 and names the file
+
+#### Scenario: A list with nested braces is refused
+
+- **GIVEN** an `ownerMerge` entry that holds a brace group inside a brace group
+- **WHEN** `npm run merge -- 7` runs
+- **THEN** it exits 4, names the entry and calls no `gh pr merge`
 
 ### Requirement: The release record is copied from a verified record
 

@@ -45,7 +45,7 @@ A repo that is not set up SHALL get only the merge, auto-merge, push-to-default-
 - **THEN** the first two are denied and the third is allowed, while a global file with no `permissions` entries allows `gh pr merge 5`
 
 ### Requirement: One pure function decides and reads the five lock keys only
-`decide({action, authority, scopeFacts, client, cap})` in `decide.mjs` SHALL be pure and return `{decision: allow|ask|deny, reason}`, with `scopeFacts` from `provider.scopeFacts()`. It SHALL read the five lock keys (`permissions.commit`, `.push`, `.pr`, `.merge`, `.auto_merge`) and nothing else. A posture is never an input, and a card only changes the values of the keys.
+`decide({action, authority, scopeFacts, client, cap})` in decide.mjs SHALL be pure and return `{decision: allow|ask|deny, reason}`, with `scopeFacts` from `provider.scopeFacts()`. It SHALL read the five lock keys (`permissions.commit`, `.push`, `.pr`, `.merge`, `.auto_merge`) and nothing else. A posture is never an input, and a card only changes the values of the keys.
 
 **Decisions**: D231, D311
 
@@ -205,7 +205,7 @@ These SHALL ask: `gh alias set` and `import`; `git config alias.*`; any non-GET 
 - **THEN** it asks, as evidence for the lock
 
 ### Requirement: Patterns are data and a write that no row names asks
-Neutral git and shell patterns SHALL be data in `assets/guard`, read by `patterns-git.mjs`. GitHub rows live in the change host's `operations.json`, loaded before any repo is resolved. A write-class operation that no data row names SHALL ask, never allow, and the same fixture SHALL cover an MCP write tool and a made-up mutation name.
+Neutral git and shell patterns SHALL be data in `assets/guard`, read by patterns-git.mjs. GitHub rows live in the change host's operations.json, loaded before any repo is resolved. A write-class operation that no data row names SHALL ask, never allow, and the same fixture SHALL cover an MCP write tool and a made-up mutation name.
 
 **Decisions**: D311, D240
 
@@ -215,12 +215,12 @@ Neutral git and shell patterns SHALL be data in `assets/guard`, read by `pattern
 - **THEN** it asks
 
 ### Requirement: The lock matrix is expanded from a hand-written oracle
-The expected decisions SHALL be a hand-written oracle table `oracle.json` (per action class and authority value, with the Codex differences), and `expand.mjs` SHALL write the case list from it. Both live in `tests/` and are never imported from product code (an import-rule test). Each case SHALL assert decision and reason through the real launcher with recorded per-client payloads and the real pattern data; the tests print each size.
+The expected decisions SHALL be a hand-written oracle table oracle.json (per action class and authority value, with the Codex differences), and expand.mjs SHALL write the case list from it. Both live in `tests/` and are never imported from product code (an import-rule test). Each case SHALL assert decision and reason through the real launcher with recorded per-client payloads and the real pattern data; the tests print each size.
 
 **Decisions**: D245, D634
 
 #### Scenario: Product code cannot read the oracle
-- **GIVEN** product code that imports `oracle.json` or `expand.mjs`
+- **GIVEN** product code that imports oracle.json or expand.mjs
 - **WHEN** the import-rule test runs
 - **THEN** it fails
 

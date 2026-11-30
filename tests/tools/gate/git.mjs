@@ -46,5 +46,5 @@ export function dirtyPaths(cwd) {
     paths.push(tokens[index].slice(3));
     if (/[RC]/.test(status)) paths.push(tokens[++index]);
   }
-  return paths.filter((path) => path !== "evidence" && !path.startsWith("evidence/"));
+  return paths;
 }

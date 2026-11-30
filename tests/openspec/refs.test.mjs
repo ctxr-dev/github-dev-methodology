@@ -48,9 +48,40 @@ test("code spans that are no repo path are ignored", async (t) => {
   const ignored = [
     "owner/repo", "application/json", "core/ports", "refs/replace/<id>", "https://example.com/a.md", "a b/c.md",
     "~/x.json", "$HOME/x.md", "../x.md", "./x/y.md", "/abs/x.md", "commands/validate-release/<slice>.mjs",
-    "assets/*.json", "assets/{a,b}.json", "single.json", "package.json", "node/22.22.3", "--flag", "calmer pr watch",
+    "assets/*.json", "assets/{a,b}.json", "node/22.22.3", "--flag", "calmer pr watch", "core", "Makefile", "v1.2", "LICENSE",
+    "permissions.pr", "ctx.ui.confirm", "github.com", "user.name", "process.stdout.write", "tool_input.command", "ratelimit.sqlite",
+    ".npmrc", ".githooks", ".env", ".json", ".mjs", ".jsonl", "package.JSON",
   ];
   assert.deepEqual(await findingsFor(t, mainWith(`It SHALL mention ${ignored.map((token) => `\`${token}\``).join(" ")}.`)), []);
+});
+
+test("a root file with a known extension is a path: an existing one passes and a missing one fails", async (t) => {
+  const files = { "package.json": "{}\n", "README.md": "x\n", ...mainWith("It SHALL read `package.json`, `README.md`, `AGENTS.md`, `single.json`, `app.config.mjs` and `docker-compose.yml`.") };
+  const findings = await findingsFor(t, files);
+  assert.deepEqual(findings.map((finding) => finding.replace(/^.*?: /, "")), [
+    "path AGENTS.md does not exist",
+    "path single.json does not exist",
+    "path app.config.mjs does not exist",
+    "path docker-compose.yml does not exist",
+  ]);
+});
+
+test("every known root extension is read", async (t) => {
+  const names = ["a.json", "a.jsonl", "a.md", "a.mjs", "a.cjs", "a.js", "a.ts", "a.yml", "a.yaml"];
+  const findings = await findingsFor(t, mainWith(`It SHALL read ${names.map((name) => `\`${name}\``).join(" ")}.`));
+  assert.deepEqual(findings.map((finding) => finding.replace(/^.*?: /, "")), names.map((name) => `path ${name} does not exist`));
+});
+
+test("a root folder with a slash is a path and a root file with a slash is not a folder", async (t) => {
+  const files = { "package.json": "{}\n", "docs/a.md": "x\n", ...mainWith("It SHALL read `docs/`, `gone/` and `package.json/`.") };
+  const findings = await findingsFor(t, files);
+  assert.deepEqual(findings.map((finding) => finding.replace(/^.*?: /, "")), ["path gone/ does not exist", "path package.json/ does not exist"]);
+});
+
+test("a fixture id at the root is checked like one in a folder", async (t) => {
+  const files = { "cases.json": JSON.stringify([{ id: "first" }]), ...mainWith("The case `cases.json#first` SHALL pass and `cases.json#second` SHALL not exist.") };
+  const findings = await findingsFor(t, files);
+  assert.deepEqual(findings.map((finding) => finding.replace(/^.*?: /, "")), ['fixture cases.json#second: no entry with id "second"']);
 });
 
 test("a path counts when its last segment has any letter extension, and a dot folder counts", async (t) => {

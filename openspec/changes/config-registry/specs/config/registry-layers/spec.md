@@ -30,7 +30,7 @@ The registry loader SHALL read the registry folder through `loadFolder` and SHAL
 
 ### Requirement: Registry files belong to their consuming slice
 
-Topic files `assets/registry/<topic>.json` SHALL belong to the slice that consumes them, and the copy files `assets/registry/copy/<question-group>.json` SHALL belong to the init slice, one file per question group and never one per topic. Only the owning prefixes SHALL be written by hand, in `owners.json`.
+Topic files `assets/registry/<topic>.json` SHALL belong to the slice that consumes them, and the copy files `assets/registry/copy/<question-group>.json` SHALL belong to the init slice, one file per question group and never one per topic. Only the owning prefixes SHALL be written by hand, in owners.json.
 
 **Decisions**: D311, D646
 
@@ -120,7 +120,7 @@ On a profile without a tracker or without GitHub, a key that requires one SHALL 
 
 ### Requirement: The key catalog is generated from the registry
 
-The key catalog, a generated reference and not a spec, SHALL be generated from the registry rows (id, type, layers, default, `requires`, category, owning slice) by `keys-catalog.mjs` and SHALL be committed. The generator runner's test SHALL regenerate it and fail on any difference.
+The key catalog, a generated reference and not a spec, SHALL be generated from the registry rows (id, type, layers, default, `requires`, category, owning slice) by keys-catalog.mjs and SHALL be committed. The generator runner's test SHALL regenerate it and fail on any difference.
 
 **Decisions**: D222, D311
 

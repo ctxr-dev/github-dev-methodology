@@ -6,7 +6,7 @@ Calmer helps an agent split a large change into reviewable pieces in two optiona
 
 ### Requirement: The split reference is read only when a size warning points to it
 
-The splitting reference document SHALL be about 120 lines and read only when a size warning points to it. Its first lines SHALL give the precedence: the user's request, then the repo's rules and the user's skills (`AGENTS.md`, `CONTRIBUTING.md`, the pull request template), then Calmer's size setting, then this default method. Its wording says "default" and "if you have no rule of your own", never MUST or NEVER.
+The splitting reference document SHALL be about 120 lines and read only when a size warning points to it. Its first lines SHALL give the precedence: the user's request, then the repo's rules and the user's skills (`AGENTS.md`, CONTRIBUTING.md, the pull request template), then Calmer's size setting, then this default method. Its wording says "default" and "if you have no rule of your own", never MUST or NEVER.
 
 **Decisions**: D151, D021
 

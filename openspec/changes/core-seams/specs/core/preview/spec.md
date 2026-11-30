@@ -30,7 +30,7 @@ A mutating bulk command SHALL print a Markdown preview and write one file per pr
 
 ### Requirement: One apply path serves every kind
 
-`preview.mjs` SHALL be the one apply path: `--apply <preview-id>` SHALL recompute the digest as the hook does and refuse on a difference, an expired id, or another repository, session or home. The hook SHALL check the same facts before it asks and SHALL read previews from its own home only, so an `--apply <id>` that its home does not hold is refused whichever home the CLI would read. The apply SHALL need the native confirmation.
+preview.mjs SHALL be the one apply path: `--apply <preview-id>` SHALL recompute the digest as the hook does and refuse on a difference, an expired id, or another repository, session or home. The hook SHALL check the same facts before it asks and SHALL read previews from its own home only, so an `--apply <id>` that its home does not hold is refused whichever home the CLI would read. The apply SHALL need the native confirmation.
 
 **Decisions**: D235, D249
 

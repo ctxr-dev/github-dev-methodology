@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { bufferIo } from "../tools/gate/cli.mjs";
-import { main } from "../tools/gate/merge.mjs";
+import { main as usageMain } from "../tools/gate/merge.mjs";
 import { writeSection } from "../tools/gate/record.mjs";
 import { CHECK_STEPS } from "../tools/gate/verify.mjs";
-import { OWNER_MERGE, git, makeRepo, put } from "./helpers.mjs";
+import { OWNER_MERGE, checkoutModule, git, makeRepo, put, weaken } from "./helpers.mjs";
 
 const passing = (name) => ({ name, total: 3, failed: 0, skipped: 0 });
 
@@ -22,14 +22,15 @@ const record = (repo) => writeSection({
   cwd: repo.root, commit: repo.head(), state: repo.state, section: "check", entries: CHECK_STEPS.map(passing), env: {},
 });
 
-async function merge(repo, { bootstrapCheck = () => [] } = {}) {
+async function merge(repo, { bootstrapCheck = () => [], view = {} } = {}) {
   const calls = [];
-  const view = { headRefOid: repo.head(), headRefName: "feat/x", baseRefName: "main", files: [] };
+  const read = { headRefOid: repo.head(), headRefName: "feat/x", baseRefName: "main", isCrossRepository: false, ...view };
   const gh = (args) => {
     calls.push(args);
-    return args[1] === "view" ? JSON.stringify(view) : "merged\n";
+    return args[1] === "view" ? JSON.stringify(read) : "merged\n";
   };
   const io = bufferIo({ env: { GATE_ACCOUNT_HOME: repo.account }, cwd: repo.root });
+  const { main } = await checkoutModule(repo, "merge.mjs");
   const code = await main(["7"], io, { gh, bootstrapCheck });
   return { code, calls, io, mergeCalls: calls.filter((args) => args[1] === "merge") };
 }
@@ -56,6 +57,23 @@ test("a covered pull request is merged with squash and match-head-commit", async
   const { code, mergeCalls, io } = await merge(repo);
   assert.equal(code, 0, io.stderr());
   assert.deepEqual(mergeCalls, [["pr", "merge", "7", "--squash", "--match-head-commit", repo.head()]]);
+});
+
+test("the tooling and the owner-merge list come from the branch that the pull request targets", async () => {
+  const repo = makeRepo({ ownerMerge: [] });
+  git(repo.root, "push", "-q", "--no-verify", "origin", "main");
+  git(repo.root, "checkout", "-q", "-b", "release");
+  put(repo.root, "openspec/ownership/_lists.json", `${JSON.stringify({ handoff: [], ownerMerge: ["src/**"] })}\n`);
+  repo.commit("release guards src");
+  git(repo.root, "push", "-q", "--no-verify", "origin", "release");
+  git(repo.root, "checkout", "-q", "-b", "feat/x");
+  put(repo.root, "src/app.mjs", "export const answer = 43;\n");
+  repo.commit("the change");
+  record(repo);
+  const { code, io, mergeCalls } = await merge(repo, { view: { baseRefName: "release" } });
+  assert.equal(code, 4);
+  assert.match(io.stderr(), /src\/app\.mjs/);
+  assert.equal(mergeCalls.length, 0);
 });
 
 test("no record for the head refuses the merge", async () => {
@@ -111,26 +129,102 @@ test("a change of the gate scripts moves the gateDigest and is the owner's even 
   assert.equal(mergeCalls.length, 0);
 });
 
-test("a failing bootstrap check stops the merge before gh is asked anything", async () => {
+function weakenedBranch({ ownerMerge, path, pattern, replacement }) {
+  const repo = makeRepo({ ownerMerge });
+  git(repo.root, "push", "-q", "--no-verify", "origin", "main");
+  git(repo.root, "checkout", "-q", "-b", "feat/x");
+  weaken(repo, path, pattern, replacement);
+  repo.commit("weaken the gate");
+  record(repo);
+  return repo;
+}
+
+test("a merge logic that the branch weakens in its own checkout cannot approve it: the logic comes from the base tip", async () => {
+  const repo = weakenedBranch({ ownerMerge: [".githooks/**"], path: "tests/tools/gate/merge-run.mjs", pattern: /if \(gateMoved\)/, replacement: "if (false)" });
+  const { code, io, mergeCalls } = await merge(repo);
+  assert.equal(code, 4);
+  assert.match(io.stderr(), /changes what a green record means/);
+  assert.equal(mergeCalls.length, 0);
+});
+
+test("an owner-merge matcher that the branch weakens in its own checkout cannot hide its own change", async () => {
+  const repo = weakenedBranch({
+    ownerMerge: OWNER_MERGE,
+    path: "tests/tools/gate/owner-merge.mjs",
+    pattern: "export function ownerMergeHits(patterns, paths) {",
+    replacement: "export function ownerMergeHits() {\n  return [];\n}\n\nfunction unusedHits(patterns, paths) {",
+  });
+  const { code, io, mergeCalls } = await merge(repo);
+  assert.equal(code, 4);
+  assert.match(io.stderr(), /merged by the owner:\n {2}tests\/tools\/gate\/owner-merge\.mjs/);
+  assert.equal(mergeCalls.length, 0);
+});
+
+test("a changed path with a line terminator in its name still matches a double star entry", async () => {
+  const repo = pullRequest({ edit: { ".githooks/evil\nname": "#!/bin/sh\n" } });
+  record(repo);
+  const { code, io, mergeCalls } = await merge(repo);
+  assert.equal(code, 4);
+  assert.match(io.stderr(), /merged by the owner:\n {2}\.githooks\/evil\nname/);
+  assert.equal(mergeCalls.length, 0);
+});
+
+test("a double star folder entry matches a file directly in the folder", async () => {
+  const repo = pullRequest({ ownerMerge: ["tests/**/x.mjs"], edit: { "tests/x.mjs": "export {};\n" } });
+  record(repo);
+  const { code, io, mergeCalls } = await merge(repo);
+  assert.equal(code, 4);
+  assert.match(io.stderr(), /merged by the owner:\n {2}tests\/x\.mjs/);
+  assert.equal(mergeCalls.length, 0);
+});
+
+test("an owner-merge list with nested braces exits 4 and merges nothing", async () => {
+  const repo = pullRequest({ ownerMerge: ["package.json", "a{b,{c,d}}e"] });
+  record(repo);
+  const { code, io, mergeCalls } = await merge(repo);
+  assert.equal(code, 4);
+  assert.match(io.stderr(), /nested or unbalanced braces: a\{b,\{c,d\}\}e/);
+  assert.equal(mergeCalls.length, 0);
+});
+
+test("a pull request from a fork exits 4 and is never merged", async () => {
+  const repo = pullRequest();
+  record(repo);
+  const { code, calls, io, mergeCalls } = await merge(repo, { view: { isCrossRepository: true } });
+  assert.equal(code, 4);
+  assert.match(io.stderr(), /comes from a fork and is merged by the owner/);
+  assert.deepEqual(calls.map((args) => args.slice(0, 2).join(" ")), ["pr view"]);
+  assert.equal(mergeCalls.length, 0);
+});
+
+test("a view that does not say whether the head is a fork is treated as a fork", async () => {
+  const repo = pullRequest();
+  record(repo);
+  const { code, mergeCalls } = await merge(repo, { view: { isCrossRepository: undefined } });
+  assert.equal(code, 4);
+  assert.equal(mergeCalls.length, 0);
+});
+
+test("a failing bootstrap check stops the merge before anything is verified or merged", async () => {
   const repo = pullRequest();
   record(repo);
   const { code, calls, io } = await merge(repo, { bootstrapCheck: () => ["core.hooksPath is not .githooks"] });
   assert.equal(code, 1);
   assert.match(io.stderr(), /bootstrap:check fails[\s\S]*core\.hooksPath/);
-  assert.deepEqual(calls, []);
+  assert.deepEqual(calls.map((args) => args.slice(0, 2).join(" ")), ["pr view"]);
 });
 
 test("a bad argument is a usage error", async () => {
   const io = bufferIo();
-  assert.equal(await main(["seven"], io), 64);
-  assert.equal(await main([], io), 64);
+  assert.equal(await usageMain(["seven"], io), 64);
+  assert.equal(await usageMain([], io), 64);
 });
 
 test("the hook and merge call the same verify through one module, never directly", () => {
   const source = (name) => readFileSync(new URL(`../tools/gate/${name}`, import.meta.url), "utf8");
-  for (const name of ["pre-push.mjs", "merge.mjs"]) {
-    assert.match(source(name), /import \{[^}]*\bverdictWith\b[^}]*\} from "\.\/verdict\.mjs"/);
+  for (const name of ["pre-push-run.mjs", "merge-run.mjs"]) {
+    assert.match(source(name), /import \{[^}]*\bverdictOf\b[^}]*\} from "\.\/verdict\.mjs"/);
     assert.doesNotMatch(source(name), /from "\.\/verify\.mjs"/);
   }
-  assert.match(source("verdict.mjs"), /tooling\.verify\(/);
+  assert.match(source("verdict.mjs"), /\bverify\(/);
 });

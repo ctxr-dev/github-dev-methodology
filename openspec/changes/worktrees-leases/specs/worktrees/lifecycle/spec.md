@@ -71,9 +71,9 @@ Each parallel agent works in its own worktree, claimed before git touches the di
 
 ### Requirement: The foreign-worktree table lists what Calmer holds no lease for
 
-The foreign-worktree table SHALL hold every worktree that git has registered and Calmer holds no lease for, wherever it is. It SHALL also hold the unregistered directories under the roots `.claude/worktrees`, `$CODEX_HOME/worktrees` and `~/.omp/wt`, which are in the data file `plugins/calmer/skills/calmer/assets/foreign-roots.json`, and under the user list `worktrees.foreign_roots`. Each row SHALL show its owner and size.
+The foreign-worktree table SHALL hold every worktree that git has registered and Calmer holds no lease for, wherever it is. It SHALL also hold the unregistered directories under the roots `.claude/worktrees`, `$CODEX_HOME/worktrees` and `~/.omp/wt`, which are in the data file `plugins/calmer/skills/calmer/assets/foreign-roots.json`, and under no other root. Each row SHALL show its owner and size.
 
-**Decisions**: D076, D439
+**Decisions**: D076, D443
 
 #### Scenario: An unregistered client folder is listed
 - **GIVEN** a directory under the Codex worktrees root that git has not registered
@@ -150,3 +150,15 @@ A worktree that carries the Calmer lock SHALL survive `git worktree prune` and e
 - **GIVEN** a client that has no runnable cleanup command
 - **WHEN** the sweep-survival test runs
 - **THEN** the result for that client is "not run"
+
+### Requirement: A name that starts with a dash is refused
+
+A branch or worktree name that starts with `-` SHALL be refused by refname.mjs, and every git call that takes a name SHALL pass `--` or `--end-of-options` before it.
+
+**Decisions**: D452
+
+#### Scenario: An option-shaped name creates nothing
+
+- **GIVEN** the names `-b`, `--detach` and `-fexec`
+- **WHEN** `work` is asked to create a worktree for each
+- **THEN** each is refused and no worktree is created

@@ -22,7 +22,7 @@ The repository origin SHALL be read from the common config with `git config --fi
 
 ### Requirement: A repository without origin gets a local identity
 
-A repository without origin SHALL get the identity `local/<sha256(realpath(common-dir))[:16]>`, the same for every worktree of one clone; a second clone gets a different local identity. `fingerprint.json` SHALL also store the root-commit sha, and when the folder moves and the identity changes, `doctor` SHALL offer `config move` if the root commit matches an orphaned layer.
+A repository without origin SHALL get the identity `local/<sha256(realpath(common-dir))[:16]>`, the same for every worktree of one clone; a second clone gets a different local identity. fingerprint.json SHALL also store the root-commit sha, and when the folder moves and the identity changes, `doctor` SHALL offer `config move` if the root commit matches an orphaned layer.
 
 **Decisions**: D002, D145
 
@@ -87,7 +87,7 @@ A `cwd` inside the `.git` folder or outside any work tree SHALL be "no repo". A 
 
 ### Requirement: A lease chain holds one record file per epoch
 
-The chain of a key SHALL be `leases/<host>/<owner>/<repo>/<key>/<epoch>.json` in the home. A record SHALL be `{v, key, branch, path, common_dir, epoch, state: creating|held|pruning|released, client, session_id, created_at}`, plus `creator_pid` and `creator_start` in `creating` records only. There SHALL be no `leases.json`; `worktrees list` derives its table from the chains.
+The chain of a key SHALL be `leases/<host>/<owner>/<repo>/<key>/<epoch>.json` in the home. A record SHALL be `{v, key, branch, path, common_dir, epoch, state: creating|held|pruning|released, client, session_id, created_at}`, plus `creator_pid` and `creator_start` in `creating` records only. There SHALL be no leases.json; `worktrees list` derives its table from the chains.
 
 **Decisions**: D062, D067, D068
 

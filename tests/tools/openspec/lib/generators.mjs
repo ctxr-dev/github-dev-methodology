@@ -1,6 +1,8 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { materialize } from "../../gate/base-tooling.mjs";
 import { DataError } from "./data-error.mjs";
 import { normalizePrefix } from "./path-prefix.mjs";
 
@@ -13,8 +15,7 @@ async function outputsOf(file) {
   return loaded.outputs.map((output) => normalizePrefix(output));
 }
 
-export async function loadGeneratedOutputs(root) {
-  const dir = join(root, GENERATORS);
+async function readOutputs(dir) {
   const outputs = new Map();
   if (!existsSync(dir)) return outputs;
   const problems = [];
@@ -33,4 +34,15 @@ export async function loadGeneratedOutputs(root) {
   }
   if (problems.length > 0) throw new DataError(problems);
   return outputs;
+}
+
+export async function loadGeneratedOutputs(root, { ref } = {}) {
+  if (ref === undefined) return readOutputs(join(root, GENERATORS));
+  const copy = mkdtempSync(join(tmpdir(), "generators-"));
+  try {
+    materialize({ cwd: root, commit: ref, prefixes: [], dir: copy });
+    return await readOutputs(join(copy, GENERATORS));
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
 }

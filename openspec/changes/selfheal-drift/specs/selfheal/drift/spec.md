@@ -6,7 +6,7 @@ Drift detection notices when an outside tool that Calmer depends on has changed,
 
 ### Requirement: Drift: the session tier runs at most once per 24 hours
 
-The session tier, run by `doctor` and by SessionStart, SHALL run at most once per 24 hours, recording the date in the `drift.json` state file, and SHALL check only the `--version` rows plus two GitHub checks.
+The session tier, run by `doctor` and by SessionStart, SHALL run at most once per 24 hours, recording the date in the drift.json state file, and SHALL check only the `--version` rows plus two GitHub checks.
 
 **Decisions**: D191
 
@@ -72,13 +72,13 @@ A missing, unreadable, corrupt or newer cap file, while any `scoped` authority i
 
 ### Requirement: Drift: the state file is versioned, private and atomic
 
-`drift.json` SHALL be format-versioned, mode 0600 and written atomically; a corrupt file SHALL be moved aside by `doctor` only and never by a hook, and a newer file SHALL never be rewritten and SHALL exit 6.
+drift.json SHALL be format-versioned, mode 0600 and written atomically; a corrupt file SHALL be moved aside by `doctor` only and never by a hook, and a newer file SHALL never be rewritten and SHALL exit 6.
 
 **Decisions**: D191
 
 #### Scenario: A hook leaves a corrupt file alone
 
-- **GIVEN** a corrupt `drift.json`
+- **GIVEN** a corrupt drift.json
 - **WHEN** a hook reads it
 - **THEN** the file is not moved or changed
 

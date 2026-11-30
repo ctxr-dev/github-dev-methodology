@@ -6,7 +6,7 @@ Text guards that fail on what OpenSpec accepts and then drops or lets drift: del
 
 ### Requirement: One loader reads the ownership folder
 
-`tests/tools/openspec/lib/ownership.mjs` SHALL be the only parser of `openspec/ownership/*.json`; `disjoint`, `prefix` and the order step of `archive` use it. A change file holds `capabilities`, `prefixes`, `wave` and `needs`; `_lists.json` holds `handoff` and `ownerMerge`. A file that is missing, not JSON or malformed is a finding, never a crash.
+`tests/tools/openspec/lib/ownership.mjs` SHALL be the only parser of `openspec/ownership/*.json`; `disjoint`, `prefix` and the order step of `archive` use it. A change file holds `capabilities`, `prefixes`, `wave` and `needs`; `openspec/ownership/_lists.json` holds `handoff` and `ownerMerge`. A file that is missing, not JSON or malformed is a finding, never a crash.
 
 **Decisions**: D590, D646
 
@@ -22,7 +22,7 @@ Text guards that fail on what OpenSpec accepts and then drops or lets drift: del
 
 ### Requirement: Every text guard reports findings and never skips
 
-Each guard in `tests/tools/openspec/guards/` SHALL export `name` and `async check({root, ...})`, which returns a list of findings that is empty only when the check passed. A guard SHALL NOT skip: a missing folder, an unreadable file or a bad base is a finding. A guard of the whole tree ignores the `change` option that `archive` passes.
+Each guard in `tests/tools/openspec/guards/` SHALL export `name` and `async check({root, ...})`, which returns a list of findings that is empty only when the check passed. A guard SHALL NOT skip: a missing folder, an unreadable file, a bad base or a missing tool binary is a finding. A guard of the whole tree ignores the `change` option that `archive` passes.
 
 **Decisions**: D259, D590
 
@@ -113,7 +113,7 @@ A delta whose capability has no main spec SHALL hold exactly one `## Purpose` of
 
 ### Requirement: Prefixes of two changes do not overlap
 
-`disjoint` SHALL fail on two changes whose prefixes are the same path or one inside the other, unless `_lists.json` has a `handoff` entry `{path, from, to, after}` for that path and pair and `to` needs `after`, directly or through other changes, so that `after` is archived before `to` edits the path. A shared string prefix that is no path prefix is no overlap.
+`disjoint` SHALL fail on two changes whose prefixes are the same path or one inside the other, unless `openspec/ownership/_lists.json` has a `handoff` entry `{path, from, to, after}` for that path and pair and `to` needs `after`, directly or through other changes, so that `after` is archived before `to` edits the path. A shared string prefix that is no path prefix is no overlap.
 
 **Decisions**: D590, D646
 
@@ -140,17 +140,17 @@ A delta whose capability has no main spec SHALL hold exactly one `## Purpose` of
 
 ### Requirement: A branch stays inside the prefixes of its change
 
-`prefix` SHALL fail on a path in `<base>...HEAD` that lies outside the prefixes of `openspec/ownership/<id>.json` at the base tip, outside `openspec/changes/<id>/`, outside that ownership file and outside the generator outputs, where `<id>` is the change that the branch `<type>/<id>` names. A rename counts both paths.
+`prefix` SHALL fail on a path in `<base>...HEAD` that lies outside the prefixes of `openspec/ownership/<id>.json` at the base tip, outside `openspec/changes/<id>/`, outside that ownership file and outside the outputs of the generators at the base tip, where `<id>` is the change that the branch `<type>/<id>` names. It SHALL load those generators from a copy of the base tip and never run one from the checkout. A rename counts both paths.
 
 **Decisions**: D646, D664
 
 #### Scenario: An edit outside the prefixes fails
-- **GIVEN** the branch `test/w0-a` and an edit of a file that no prefix of `w0-a` covers
+- **GIVEN** the branch `test/w0-a` and an edit of a file that no prefix of `w0-a` covers, or that only a generator added by the branch writes
 - **WHEN** `prefix` runs
 - **THEN** it fails and names the path and the ownership file
 
 #### Scenario: The change folder and a generator output pass
-- **GIVEN** a branch that edits its own change folder and a file that a generator writes
+- **GIVEN** a branch that edits its own change folder and a file that a generator of the base tip writes
 - **WHEN** `prefix` runs
 - **THEN** it reports nothing
 
@@ -188,12 +188,12 @@ A delta whose capability has no main spec SHALL hold exactly one `## Purpose` of
 
 ### Requirement: A main spec names paths and fixture ids that exist
 
-`refs` SHALL fail on a code span in a main spec that names a repository path that does not exist or a fixture id that is not in its fixture. With `change` it also reads the delta of that change, so `archive` checks the paths that the change creates once they exist; an active change that `archive` does not process SHALL NOT be checked.
+`refs` SHALL fail on a code span in a main spec that names a repository path that does not exist or a fixture id that is not in its fixture. A name with no folder is a path at the repository root when it ends in `.json`, `.jsonl`, `.md`, `.mjs`, `.cjs`, `.js`, `.ts`, `.yml` or `.yaml`. With `change` it also reads the delta of that change, so `archive` checks the paths that the change creates once they exist; an active change that `archive` does not process SHALL NOT be checked.
 
 **Decisions**: D259, D590
 
 #### Scenario: A missing path fails
-- **GIVEN** a main spec whose code span names a file that is not in the repository
+- **GIVEN** a main spec whose code span names a file that is not in the repository, in a folder or at the root
 - **WHEN** `refs` runs
 - **THEN** it fails and names the spec, the line and the path
 
@@ -203,7 +203,7 @@ A delta whose capability has no main spec SHALL hold exactly one `## Purpose` of
 - **THEN** it fails and names the fixture and the id
 
 #### Scenario: A span that is no path is not read
-- **GIVEN** a span with a placeholder, a glob, `~`, `$` or `:`, a span with no slash or no extension, and a path inside a code fence or in prose
+- **GIVEN** a span with a placeholder, a glob, `~`, `$` or `:`, a span with no extension, a name with no folder and none of those extensions, such as `permissions.pr`, and a path inside a code fence or in prose
 - **WHEN** `refs` runs
 - **THEN** it reports nothing for them
 

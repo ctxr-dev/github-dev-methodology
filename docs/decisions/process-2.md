@@ -34,7 +34,7 @@
 
 ## Plan rev 28 full review under the owner priorities (owner answers 2026-11-28; reports: local://plan28-review-{arch,reliability,simplicity}.md)
 
-- **D443** `history` (superseded by D574) Simplifications:
+- **D443** `active` Simplifications:
   - The header score table, the quoted decision names in the body and the reading pointers not needed for meaning move to history by the strip script and its test. The header keeps the status paragraph and the Design priorities.
   - `calmer secrets scan` keeps only the `<id>` form. The no-argument form and its 4-step push-remote chain and tests are removed.
   - The emulated Linux amd64 leg is removed from `check:matrix`. macOS arm64 and Linux arm64 on three Node versions remain.

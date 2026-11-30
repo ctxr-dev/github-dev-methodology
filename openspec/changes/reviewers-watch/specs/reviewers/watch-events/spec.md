@@ -6,7 +6,7 @@ The watch loop is the one waiting primitive: it polls one neutral snapshot per p
 
 ### Requirement: Watch: one snapshot query serves every reader
 
-The file `snapshot.mjs` SHALL hold the one GraphQL snapshot query and nothing else of it. A second host SHALL implement `snapshot` and `requestReviews` and inherit the event contract and the reviewer policy unchanged. The snapshot SHALL apply the change host's `mapping.json`.
+The file snapshot.mjs SHALL hold the one GraphQL snapshot query and nothing else of it. A second host SHALL implement `snapshot` and `requestReviews` and inherit the event contract and the reviewer policy unchanged. The snapshot SHALL apply the change host's mapping.json.
 
 **Decisions**: D036, D222
 

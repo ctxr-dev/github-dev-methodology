@@ -147,3 +147,15 @@ Plan sync SHALL create a milestone only as the init answer allows: never, when t
 - **GIVEN** the answer "never" and a plan that names a release
 - **WHEN** plan sync runs
 - **THEN** no milestone is created
+
+### Requirement: Plan sync: only the user's own marked issues are adopted
+
+Plan sync SHALL adopt an issue that carries a plan marker only when the user's login created it or the ledger lists it. A marker that another author planted in an issue body SHALL be ignored and listed as foreign.
+
+**Decisions**: D452
+
+#### Scenario: A planted marker is foreign
+
+- **GIVEN** an issue by another login whose body carries a plan marker that the ledger does not list
+- **WHEN** plan sync runs
+- **THEN** the issue is not adopted and is listed as foreign

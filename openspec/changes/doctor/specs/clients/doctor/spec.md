@@ -171,7 +171,7 @@ On every run `doctor` SHALL check that the sentinel exists whenever the default 
 
 ### Requirement: Doctor: variables that switch git's hooks off
 
-`doctor` SHALL name the variables of the launch environment that switch git's hooks off or change what git reads, while they are set: the known hook switches of `hook-switches.json` and each variable of the deny list of the git global options. `XDG_CONFIG_HOME` is named whenever it is set and `HOME` never. A default environment has no such line.
+`doctor` SHALL name the variables of the launch environment that switch git's hooks off or change what git reads, while they are set: the known hook switches of hook-switches.json and each variable of the deny list of the git global options. `XDG_CONFIG_HOME` is named whenever it is set and `HOME` never. A default environment has no such line.
 
 **Decisions**: D511, D547
 
@@ -204,12 +204,12 @@ The Token line SHALL print the class of the token that `gh` uses, read in memory
 
 ### Requirement: Doctor: the Plugin files line
 
-`doctor` SHALL compare the files of the plugin folder that the running `calmer.mjs` is in, which is the root that launched the hook, with `integrity.json`; a changed or missing file is red with its path, and a development checkout is "not checked". On OMP this is the proof of the pin, and where the client records the installed sha it must equal the tag's commit. It is a tripwire and not integrity protection.
+`doctor` SHALL compare the files of the plugin folder that the running calmer.mjs is in, which is the root that launched the hook, with integrity.json; a changed or missing file is red with its path, and a development checkout is "not checked". On OMP this is the proof of the pin, and where the client records the installed sha it must equal the tag's commit. It is a tripwire and not integrity protection.
 
 **Decisions**: D433, D462, D520
 
 #### Scenario: A changed plugin file is red
-- **GIVEN** an installed plugin file whose hash differs from `integrity.json`
+- **GIVEN** an installed plugin file whose hash differs from integrity.json
 - **WHEN** `doctor` runs
 - **THEN** the line is red and names the path
 
@@ -226,7 +226,7 @@ The Token line SHALL print the class of the token that `gh` uses, read in memory
 
 ### Requirement: Doctor: a changed tool list and a dropped PATH entry
 
-`doctor` SHALL show a yellow line when the Codex tool list differs from the list in `clients.json`, which also fails the drift group of `contract:check`. It SHALL warn when `core/exec.mjs` dropped a relative PATH entry, or an entry below the repo, a worktree or the temp folder, so that a planted `git`, `gitleaks` or `node` is never run.
+`doctor` SHALL show a yellow line when the Codex tool list differs from the list in clients.json, which also fails the drift group of `contract:check`. It SHALL warn when `core/exec.mjs` dropped a relative PATH entry, or an entry below the repo, a worktree or the temp folder, so that a planted `git`, `gitleaks` or `node` is never run.
 
 **Decisions**: D451
 

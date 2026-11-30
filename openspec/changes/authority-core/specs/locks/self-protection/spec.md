@@ -20,7 +20,7 @@ Calmer's own CLI calls SHALL be exempt from the path check: they are another pro
 **Decisions**: D197
 
 #### Scenario: config set passes the path check
-- **GIVEN** the real `calmer.mjs`
+- **GIVEN** the real calmer.mjs
 - **WHEN** `calmer config set` is judged
 - **THEN** it is exempt from the path check and its `--apply` asks through its own row
 
@@ -125,7 +125,7 @@ The flag and variable names of the nested-clients row SHALL be UNVERIFIED for cu
 - **THEN** each asks
 
 ### Requirement: A variable in front of a verb that runs hooks asks unless it is allow-listed
-A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `push`, `merge`, `rebase`, `pull` or `am` SHALL ask unless its name is on `hook-env-allow.json` (`GIT_AUTHOR_*`, `GIT_COMMITTER_*`, `TZ`, `LANG`, `LC_*`, `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR`); `HUSKY` and `SKIP` stay in the hooks-off row. An allow-list costs only an ask, while a list of hook-manager names would miss the next one.
+A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `push`, `merge`, `rebase`, `pull` or `am` SHALL ask unless its name is on hook-env-allow.json (`GIT_AUTHOR_*`, `GIT_COMMITTER_*`, `TZ`, `LANG`, `LC_*`, `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR`); `HUSKY` and `SKIP` stay in the hooks-off row. An allow-list costs only an ask, while a list of hook-manager names would miss the next one.
 
 **Decisions**: D510, D511
 
@@ -155,7 +155,7 @@ A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `pu
 - **THEN** each asks, because a fake remote ref would hide unchecked commits from the push scan
 
 ### Requirement: The remote-ref forms are one data file with generated near misses
-The forms of the remote-ref row SHALL be one data file, `remote-refs.json`, and the matrix test SHALL generate every near miss from it and fail when the file and the rows disagree. Near misses SHALL be `git update-ref refs/heads/<branch>` (the push row), `git config --get remote.<name>.url`, `git config get remote.<name>.url`, `git remote -v`, `git remote show`, and `git fetch` or `git pull` with no refspec.
+The forms of the remote-ref row SHALL be one data file, remote-refs.json, and the matrix test SHALL generate every near miss from it and fail when the file and the rows disagree. Near misses SHALL be `git update-ref refs/heads/<branch>` (the push row), `git config --get remote.<name>.url`, `git config get remote.<name>.url`, `git remote -v`, `git remote show`, and `git fetch` or `git pull` with no refspec.
 
 **Decisions**: D384, D371
 
@@ -185,7 +185,7 @@ GraphQL `resolveReviewThread` and `unresolveReviewThread` called by the agent (`
 - **THEN** it asks, and with `never` it is denied
 
 ### Requirement: An unreadable write body keeps the strictest configured lock
-The write guard SHALL read `@file`, `--body-file`, `-F` and a heredoc body and classify them with `operations.json`. A body that it cannot read (a missing file, a directory, standard input, a non-regular file) SHALL keep the strictest configured lock of the row, as in the not-set-up rule, and never become the allow of an unclassified text.
+The write guard SHALL read `@file`, `--body-file`, `-F` and a heredoc body and classify them with operations.json. A body that it cannot read (a missing file, a directory, standard input, a non-regular file) SHALL keep the strictest configured lock of the row, as in the not-set-up rule, and never become the allow of an unclassified text.
 
 **Decisions**: D451, D240
 

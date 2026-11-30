@@ -6,7 +6,7 @@ Calmer masks secrets by putting every write and send behind a few seams, so no s
 
 ### Requirement: Only three seams write or send
 
-Only three seams SHALL write or send: the output seam, `fs-atomic.mjs`, and the request layer with its transports, which covers every network, `gh` or `git` call that carries text. `exec.mjs` SHALL be the only other file that spawns, and it SHALL always pipe a child's output into the output seam, never `inherit`.
+Only three seams SHALL write or send: the output seam, fs-atomic.mjs, and the request layer with its transports, which covers every network, `gh` or `git` call that carries text. exec.mjs SHALL be the only other file that spawns, and it SHALL always pipe a child's output into the output seam, never `inherit`.
 
 **Decisions**: D305, D311, D626
 
@@ -18,13 +18,13 @@ Only three seams SHALL write or send: the output seam, `fs-atomic.mjs`, and the 
 
 #### Scenario: An inherited child is refused
 
-- **GIVEN** a call to `exec.mjs` that asks for `inherit`
+- **GIVEN** a call to exec.mjs that asks for `inherit`
 - **WHEN** the exec test runs
 - **THEN** it fails, and a piped child passes
 
 ### Requirement: The three seams mask through the masker
 
-The output seam, `fs-atomic.mjs` and the request layer SHALL mask a seeded token through the masker before they write or send.
+The output seam, fs-atomic.mjs and the request layer SHALL mask a seeded token through the masker before they write or send.
 
 **Decisions**: D305, D300
 
@@ -36,7 +36,7 @@ The output seam, `fs-atomic.mjs` and the request layer SHALL mask a seeded token
 
 ### Requirement: A file kind gets its mode from a sink file
 
-`fs-atomic.mjs` SHALL take its mode, `document` or `machine`, from the sink files `assets/sinks/<slice>.json`, one per slice, read through `loadFolder` and found by name. Each file SHALL map a path pattern, a file kind, to a mode. No caller SHALL pick a mode, a file kind that no file resolves SHALL be refused, and the sink test SHALL fail on any call site whose kind resolves nowhere.
+fs-atomic.mjs SHALL take its mode, `document` or `machine`, from the sink files `assets/sinks/<slice>.json`, one per slice, read through `loadFolder` and found by name. Each file SHALL map a path pattern, a file kind, to a mode. No caller SHALL pick a mode, a file kind that no file resolves SHALL be refused, and the sink test SHALL fail on any call site whose kind resolves nowhere.
 
 **Decisions**: D311, D646, D432
 
@@ -84,7 +84,7 @@ In a free-text field of a `machine` file (a cached snapshot, a preview text) the
 
 ### Requirement: Integrity fields are never changed
 
-The `machine` mode SHALL never change a field that its schema flags `integrity: true` (a mac, digest, sha, id or salt), and SHALL leave `secrets-allow.json` and `secrets.key` alone.
+The `machine` mode SHALL never change a field that its schema flags `integrity: true` (a mac, digest, sha, id or salt), and SHALL leave secrets-allow.json and `secrets.key` alone.
 
 **Decisions**: D311, D368
 
@@ -120,7 +120,7 @@ The rollback snapshots of the release sequence SHALL keep byte-exact restore cop
 
 ### Requirement: fs-atomic refuses a symlink
 
-`fs-atomic.mjs` SHALL refuse a symlink as the target of a write.
+fs-atomic.mjs SHALL refuse a symlink as the target of a write.
 
 **Decisions**: D305, D311
 
@@ -156,7 +156,7 @@ An exact-value layer built from the environment SHALL mask the live values, held
 
 ### Requirement: The sink test names the rules for every slice
 
-The sink test SHALL fail on any file other than the three seams and `exec.mjs` that touches stdout, stderr, a file, a child process or the network.
+The sink test SHALL fail on any file other than the three seams and exec.mjs that touches stdout, stderr, a file, a child process or the network.
 
 **Decisions**: D305, D311
 

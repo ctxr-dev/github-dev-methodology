@@ -267,3 +267,15 @@ A milestone SHALL NOT be required; where a milestone stands for a sprint, the it
 - **GIVEN** an issue without a milestone on the `flow` profile
 - **WHEN** it is validated
 - **THEN** the missing milestone is not a finding
+
+### Requirement: Validate: heading parsing is capped and linear
+
+The validator SHALL read at most 64 KB of an issue body with a linear scan and no nested quantifier, and SHALL fail a longer body with a plain message.
+
+**Decisions**: D452
+
+#### Scenario: Attacker text parses fast
+
+- **GIVEN** a 1 MB body of `#` and spaces and a heading line of 100,000 characters
+- **WHEN** the validator parses them
+- **THEN** each parse ends in under 100 ms and the body over the cap fails with a plain message

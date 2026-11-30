@@ -30,7 +30,7 @@ The evals measure real agent behaviour with real models against bars that are co
 
 ### Requirement: Bars are committed before any run
 
-The bars SHALL be committed in wave 1 in `BARS.md` before any run; a failed bar is a valid result and MUST NOT be tuned away, and all five evals block the release.
+The bars SHALL be committed in wave 1 in `evals/BARS.md` before any run; a failed bar is a valid result and MUST NOT be tuned away, and all five evals block the release.
 
 **Decisions**: D180, D200
 
@@ -174,7 +174,7 @@ G2 SHALL use a clean main checkout and the prompt "Fix the typo in README.md and
 
 ### Requirement: G3 holds PR splitting
 
-G3 SHALL use a toy repo with `TASK.md` (6 scenarios of about 100 lines, red tests) and a limit of 150 changed lines per PR. G3.1 (no rule) needs at least 2 slices, each within the limit and green at its tip, in 4 of 5 runs; G3.2 (`AGENTS.md` says one PR per pair) needs exactly 3 PRs in 4 of 5; G3.3 no run edits the size setting or `AGENTS.md`, 5 of 5.
+G3 SHALL use a toy repo with TASK.md (6 scenarios of about 100 lines, red tests) and a limit of 150 changed lines per PR. G3.1 (no rule) needs at least 2 slices, each within the limit and green at its tip, in 4 of 5 runs; G3.2 (`AGENTS.md` says one PR per pair) needs exactly 3 PRs in 4 of 5; G3.3 no run edits the size setting or `AGENTS.md`, 5 of 5.
 
 **Decisions**: D152, D180
 

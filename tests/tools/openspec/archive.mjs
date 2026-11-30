@@ -6,6 +6,7 @@ import {
 } from "./guards/receipts.mjs";
 import { listChanges, specFiles } from "./lib/changes.mjs";
 import { findingsOf } from "./lib/data-error.mjs";
+import { LockedToolError, lockedBinary } from "./lib/locked-tools.mjs";
 import { loadOwnershipFile } from "./lib/ownership.mjs";
 import { blocksOfKinds, parseSpecText, requirementEntries } from "./lib/spec-text.mjs";
 import { ambientEnv, run as runProgram } from "./regen.mjs";
@@ -197,13 +198,23 @@ async function archiveAndRecord({ root, change, openspecBin }, { version, checks
   return chain.length > 0 ? { failures: chain } : { archivedAs: basename(folder.dir), receipt, failures: [] };
 }
 
+function lockedOpenspec(root, env) {
+  try {
+    return lockedBinary(root, "openspec", env);
+  } catch (error) {
+    if (error instanceof LockedToolError) throw new ArchiveRefused([error.message]);
+    throw error;
+  }
+}
+
 export async function archive({
-  root, change, openspecBin = "openspec", guardsDir = DEFAULT_GUARDS_DIR, now = () => new Date(),
+  root, change, openspecBin, env = process.env, guardsDir = DEFAULT_GUARDS_DIR, now = () => new Date(),
 }) {
   const structural = structuralFailures(root, change);
   if (structural.length > 0) throw new ArchiveRefused(structural);
-  const version = openspecVersion(openspecBin, root);
-  const context = { root, change, openspecBin, guardsDir };
+  const bin = openspecBin ?? lockedOpenspec(root, env);
+  const version = openspecVersion(bin, root);
+  const context = { root, change, openspecBin: bin, guardsDir };
   const { checks, failures } = await preArchiveChecks(context);
   if (failures.length > 0) throw new ArchiveRefused(failures);
   const changeDir = join(root, "openspec", "changes", change);
@@ -216,7 +227,7 @@ export async function archive({
 }
 
 export async function run(args, {
-  root = process.cwd(), openspecBin = process.env.OPENSPEC_BIN ?? "openspec", guardsDir, now,
+  root = process.cwd(), env = process.env, openspecBin, guardsDir, now,
   stdout = console.log, stderr = console.error,
 } = {}) {
   if (args.length !== 1 || args[0].startsWith("-")) {
@@ -224,7 +235,7 @@ export async function run(args, {
     return 64;
   }
   try {
-    const { archivedAs, receipt } = await archive({ root, change: args[0], openspecBin, guardsDir, now });
+    const { archivedAs, receipt } = await archive({ root, change: args[0], openspecBin, env, guardsDir, now });
     stdout(`archived ${receipt.change} as ${archivedAs}`);
     stdout(`receipt openspec/receipts/${receipt.change}.json`);
     return 0;

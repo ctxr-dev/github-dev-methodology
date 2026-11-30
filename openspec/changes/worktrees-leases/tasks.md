@@ -8,7 +8,7 @@
 
 - [ ] 2.1 Write `work` (claim before git, one branch per key) and `release` (epoch first, only Calmer locks).
 - [ ] 2.2 Write `adopt` with the silent and asking cases, the measured state and the warning; test a plain `git worktree add` worktree and the legacy v1 folder as fixtures.
-- [ ] 2.3 Write `worktrees add|list|repair`; write the data file `foreign-roots.json` and the user list `worktrees.foreign_roots`.
+- [ ] 2.3 Write `worktrees add|list|repair`; write the data file `foreign-roots.json`.
 - [ ] 2.4 Write the copy list and `.worktreeinclude` handling.
 
 ## 3. Cleanup

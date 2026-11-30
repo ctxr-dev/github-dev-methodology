@@ -6,7 +6,7 @@ The pattern data is refreshed by a maintainer on a normal Calmer work item, neve
 
 ### Requirement: Refresh is a maintainer-run tool outside the plugin and outside check
 
-`npm run secrets:refresh` SHALL run `tests/tools/secrets/refresh.mjs` (with `convert.mjs`, `licence.mjs` and `sweep.mjs` beside it); it SHALL be the one script that uses the network, SHALL run monthly on the maintainer's machine as a normal Calmer work item with a pull request, and SHALL be no part of `check` and no part of the shipped plugin.
+`npm run secrets:refresh` SHALL run `tests/tools/secrets/refresh.mjs` (with convert.mjs, licence.mjs and sweep.mjs beside it); it SHALL be the one script that uses the network, SHALL run monthly on the maintainer's machine as a normal Calmer work item with a pull request, and SHALL be no part of `check` and no part of the shipped plugin.
 
 **Decisions**: D306, D614
 
@@ -42,7 +42,7 @@ The shipped dataset SHALL come from Betterleaks, gitleaks, Kingfisher, Titus, No
 
 ### Requirement: Sources are pinned and the converter never runs fetched code
 
-Each source SHALL be pinned by a full commit SHA; `manifest.json` SHALL record each source's commit and each file's sha256; the converter SHALL only parse text and never run fetched code.
+Each source SHALL be pinned by a full commit SHA; manifest.json SHALL record each source's commit and each file's sha256; the converter SHALL only parse text and never run fetched code.
 
 **Decisions**: D306, D452
 
@@ -114,7 +114,7 @@ Refresh SHALL print a per-source diff report for the pull request and SHALL diff
 
 ### Requirement: The generated data keeps the 300-line rule and its notices
 
-Refresh SHALL write shards of at most 250 lines, `manifest.json` (per source `name`, `spdx`, `ref`, `retrievedAt`, `rules`, `sha256`, plus `datasetSha256` over the shards in name order, `generatedAt`, `ruleCount` and `requiredSources`), `prefixes.json`, `notices/` (the MIT and Apache-2.0 texts, each Apache NOTICE file and the sentence "converted to JavaScript regular expressions") and `copy.json` with the ten masker texts; Calmer's own code SHALL stay MIT.
+Refresh SHALL write shards of at most 250 lines, manifest.json (per source `name`, `spdx`, `ref`, `retrievedAt`, `rules`, `sha256`, plus `datasetSha256` over the shards in name order, `generatedAt`, `ruleCount` and `requiredSources`), prefixes.json, `notices/` (the MIT and Apache-2.0 texts, each Apache NOTICE file and the sentence "converted to JavaScript regular expressions") and copy.json with the ten masker texts; Calmer's own code SHALL stay MIT.
 
 **Decisions**: D308, D613
 
@@ -126,19 +126,19 @@ Refresh SHALL write shards of at most 250 lines, `manifest.json` (per source `na
 
 ### Requirement: The masker's ten copy texts equal the approved fixture
 
-`copy.json` SHALL hold the deny text (the rule's label, length and line number, no preview), the ask text (no key name), the Codex addition (`calmer secrets allow <id>` in the user's own terminal), the "cannot check" text, the YES question, the write-guard reason, the contextual and unresolved-carrier reasons, the stale-data warning, the refusal of `secrets allow` under a client and the cut and too-large notices, and each SHALL equal the approved copy fixture.
+copy.json SHALL hold the deny text (the rule's label, length and line number, no preview), the ask text (no key name), the Codex addition (`calmer secrets allow <id>` in the user's own terminal), the "cannot check" text, the YES question, the write-guard reason, the contextual and unresolved-carrier reasons, the stale-data warning, the refusal of `secrets allow` under a client and the cut and too-large notices, and each SHALL equal the approved copy fixture.
 
 **Decisions**: D305, D308
 
 #### Scenario: A text is edited
 
-- **GIVEN** a changed text in `copy.json`
+- **GIVEN** a changed text in copy.json
 - **WHEN** the copy test runs
 - **THEN** it fails until the approved fixture changes
 
 ### Requirement: The pattern-data contract is an in-process check that never fails on age
 
-`secrets.pattern-data` SHALL be a contract row of kind `data`, run in the session and doctor tiers by `status.mjs`: it SHALL pass when the manifest hash equals the data, every required source is present and there are at least 1,000 rules; the age SHALL be a warning at 60 days and a loud warning at 120 and never a failure; it SHALL have no `lock` field and no GitHub probe.
+`secrets.pattern-data` SHALL be a contract row of kind `data`, run in the session and doctor tiers by status.mjs: it SHALL pass when the manifest hash equals the data, every required source is present and there are at least 1,000 rules; the age SHALL be a warning at 60 days and a loud warning at 120 and never a failure; it SHALL have no `lock` field and no GitHub probe.
 
 **Decisions**: D306, D621
 

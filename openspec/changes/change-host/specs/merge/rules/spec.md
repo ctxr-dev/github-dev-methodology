@@ -192,7 +192,7 @@ The disclosure of agent work SHALL be hidden by default, or a label plus an Auth
 
 ### Requirement: Merge rules: an unreadable governance source is an error
 
-An unreadable governance source SHALL be an error and SHALL never update `fingerprint.json`. The fingerprint SHALL hash only merge methods, delete-branch, auto-merge, required checks, issue types and the locked label set, and a change SHALL make the agent ask the user whether to refetch, with the diff shown.
+An unreadable governance source SHALL be an error and SHALL never update fingerprint.json. The fingerprint SHALL hash only merge methods, delete-branch, auto-merge, required checks, issue types and the locked label set, and a change SHALL make the agent ask the user whether to refetch, with the diff shown.
 
 **Decisions**: D023
 
@@ -206,7 +206,7 @@ An unreadable governance source SHALL be an error and SHALL never update `finger
 
 - **GIVEN** a ruleset read that fails
 - **WHEN** `doctor` runs
-- **THEN** it reports an error and leaves `fingerprint.json` unchanged
+- **THEN** it reports an error and leaves fingerprint.json unchanged
 
 ### Requirement: Merge rules: the owner merges the merge and guard files
 

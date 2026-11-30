@@ -6,6 +6,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runMain } from "../gate/cli.mjs";
+import { lockedBinary } from "./lib/locked-tools.mjs";
 
 export const TOOLS = "claude,codex,oh-my-pi";
 export const DEFAULT_SKILLS_VERSION = "1.9.0";
@@ -165,6 +167,7 @@ export function run(bin, args, { cwd, env }) {
   const result = spawnSync(bin, args, { cwd, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   return {
     status: result.status,
+    stdout: result.stdout ?? "",
     output: `${result.stdout ?? ""}${result.stderr ?? ""}`,
     error: result.error,
   };
@@ -264,13 +267,9 @@ export function regen({ root, bin, profilePath = profilePathOf(root) }) {
   return pin;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+await runMain(import.meta.url, (_argv, io) => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-  try {
-    const pin = regen({ root, bin: process.env.OPENSPEC_BIN ?? "openspec" });
-    console.log(`regenerated ${Object.keys(pin.files).length} files with OpenSpec ${pin.openspec}`);
-  } catch (error) {
-    console.error(error.message);
-    process.exit(1);
-  }
-}
+  const pin = regen({ root, bin: lockedBinary(root, "openspec", io.env) });
+  io.out(`regenerated ${Object.keys(pin.files).length} files with OpenSpec ${pin.openspec}\n`);
+  return 0;
+});

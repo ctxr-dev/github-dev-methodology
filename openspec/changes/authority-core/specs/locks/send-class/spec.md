@@ -5,7 +5,7 @@ The send class marks the calls that can carry text out of the machine: a commit 
 ## ADDED Requirements
 
 ### Requirement: The neutral send forms are the authority core's data and nothing else is scanned
-The send class SHALL have seven classes. The neutral forms SHALL be data of the authority core in `assets/guard`, every GitHub row SHALL be the change host's `operations.json` data with the class `send`, and node SHALL scan no other call. A form that posts text SHALL carry `send` besides its lock class, so that a `pr` step with a body is both.
+The send class SHALL have seven classes. The neutral forms SHALL be data of the authority core in `assets/guard`, every GitHub row SHALL be the change host's operations.json data with the class `send`, and node SHALL scan no other call. A form that posts text SHALL carry `send` besides its lock class, so that a `pr` step with a body is both.
 
 **Decisions**: D311, D305
 
@@ -85,7 +85,7 @@ The files that a publish verb or `scp` uploads SHALL NOT be read, and a client's
 - **THEN** neither is read, and each is named as a limit
 
 ### Requirement: Each pattern row carries the pair that the fallback list is derived from
-Each pattern row of the neutral forms SHALL carry a verb-and-subcommand pair, and the fallback list `fallback.json` SHALL be generated from those pairs with no hand flag: `git push`, `git commit`, `git tag`, `curl`, `wget`, `ssh`, `scp`, `npm publish` and the like. A row SHALL be covered by the fallback if and only if it has such a pair, and `doctor` lists the rows that no pair covers.
+Each pattern row of the neutral forms SHALL carry a verb-and-subcommand pair, and the fallback list fallback.json SHALL be generated from those pairs with no hand flag: `git push`, `git commit`, `git tag`, `curl`, `wget`, `ssh`, `scp`, `npm publish` and the like. A row SHALL be covered by the fallback if and only if it has such a pair, and `doctor` lists the rows that no pair covers.
 
 **Decisions**: D318, D248
 

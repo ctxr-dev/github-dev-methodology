@@ -23,7 +23,7 @@ async function branchFindings(root, base, head, branch) {
   const baseText = id === undefined ? undefined : fileAt(root, base, ownershipPath(id));
   if (baseText === undefined) return [];
   const owned = parseOwnershipText(id, baseText);
-  const outputs = await loadGeneratedOutputs(root);
+  const outputs = await loadGeneratedOutputs(root, { ref: base });
   const allowed = [...owned.prefixes, `openspec/changes/${id}`, ...outputs.keys()];
   const paths = changedPaths(root, base, head);
   const outside = paths

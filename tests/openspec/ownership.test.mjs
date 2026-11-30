@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { listChanges, specFiles } from "../tools/openspec/lib/changes.mjs";
 import { DataError } from "../tools/openspec/lib/data-error.mjs";
 import { loadGeneratedOutputs } from "../tools/openspec/lib/generators.mjs";
 import { loadOwnership, loadOwnershipFile, parseOwnershipText } from "../tools/openspec/lib/ownership.mjs";
 import { coversPath, normalizePrefix, overlapPath } from "../tools/openspec/lib/path-prefix.mjs";
-import { makeTree, ownershipFiles, seededOwnershipFiles } from "./tree-fixtures.mjs";
+import { makeRepo, makeTree, ownershipFiles, seededOwnershipFiles, writeTree } from "./tree-fixtures.mjs";
 
 function problemsOf(load) {
   try {
@@ -162,6 +164,36 @@ test("loadGeneratedOutputs maps every output to its generator and skips the runn
 
 test("loadGeneratedOutputs returns nothing when the tree has no generators", async (t) => {
   assert.equal((await loadGeneratedOutputs(makeTree(t))).size, 0);
+});
+
+test("loadGeneratedOutputs with a ref reads the generators of that commit and not the checkout", async (t) => {
+  const root = makeRepo(t, { "tests/tools/gen/surfaces.mjs": 'export const outputs = ["commands/a.md"];\n' });
+  writeTree(root, {
+    "tests/tools/gen/surfaces.mjs": 'export const outputs = ["commands/changed.md"];\n',
+    "tests/tools/gen/added.mjs": 'export const outputs = ["added.md"];\n',
+  });
+  assert.deepEqual([...(await loadGeneratedOutputs(root, { ref: "HEAD" })).entries()], [["commands/a.md", "tests/tools/gen/surfaces.mjs"]]);
+  assert.deepEqual([...(await loadGeneratedOutputs(root)).keys()].sort(), ["added.md", "commands/changed.md"]);
+});
+
+test("loadGeneratedOutputs with a ref runs the generators from a copy that it removes", async (t) => {
+  const marker = join(makeTree(t), "where");
+  const source = `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(marker)}, import.meta.dirname);\nexport const outputs = ["a.md"];\n`;
+  const root = makeRepo(t, { "tests/tools/gen/spy.mjs": source });
+  await loadGeneratedOutputs(root, { ref: "HEAD" });
+  const ranIn = readFileSync(marker, "utf8");
+  assert.notEqual(ranIn, join(root, "tests", "tools", "gen"));
+  assert.equal(existsSync(ranIn), false);
+});
+
+test("loadGeneratedOutputs with a ref returns nothing for a commit that has no generators", async (t) => {
+  const root = makeRepo(t, { "README.md": "x\n" });
+  writeTree(root, { "tests/tools/gen/added.mjs": 'export const outputs = ["added.md"];\n' });
+  assert.equal((await loadGeneratedOutputs(root, { ref: "HEAD" })).size, 0);
+});
+
+test("loadGeneratedOutputs with a ref that is no commit fails", async (t) => {
+  await assert.rejects(loadGeneratedOutputs(makeRepo(t, { "README.md": "x\n" }), { ref: "no-such-ref" }), /no-such-ref|failed/);
 });
 
 test("loadGeneratedOutputs reports a generator without outputs, a broken one and a shared output", async (t) => {

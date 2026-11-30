@@ -84,7 +84,7 @@ Every command SHALL end with one of eight exit codes, 0 to 7, frozen in COMPATIB
 
 ### Requirement: The launcher exit table is one contract file
 
-`launcher-contract.mjs` SHALL hold the launcher's exit codes (0, 2 with the `calmer:` line, 70, and every other code as broken), the protocol tokens (`END`, the keys `d`, `r` and `k`, the values `allow`, `deny`, `ask` and `doctor`) and `REASON_MAX` of 400. The node answer writer SHALL import it, the hook-wiring generator SHALL build the wrapper from it, and the compatibility generator SHALL print it as the "launcher" table.
+launcher-contract.mjs SHALL hold the launcher's exit codes (0, 2 with the `calmer:` line, 70, and every other code as broken), the protocol tokens (`END`, the keys `d`, `r` and `k`, the values `allow`, `deny`, `ask` and `doctor`) and `REASON_MAX` of 400. The node answer writer SHALL import it, the hook-wiring generator SHALL build the wrapper from it, and the compatibility generator SHALL print it as the "launcher" table.
 
 **Decisions**: D663, D321, D703
 
@@ -144,7 +144,7 @@ The request-layer store contract (BUSY versus corrupt, rename-aside recovery, ga
 
 ### Requirement: One folder loader reads every data folder
 
-`loadFolder(dir, {schema})` in `data.mjs` SHALL read every `*.json` and `*.jsonl` file under `dir` in path order, check a `.json` file as a whole and a `.jsonl` file line by line against `schema`, and return `{entries, digest}`, the entries and a digest over the bytes read. A file or line that does not match SHALL be an error naming the file and line. The ownership, sinks, registry, posted-text and secrets-dataset loaders SHALL call it and add only their own rules.
+`loadFolder(dir, {schema})` in data.mjs SHALL read every `*.json` and `*.jsonl` file under `dir` in path order, check a `.json` file as a whole and a `.jsonl` file line by line against `schema`, and return `{entries, digest}`, the entries and a digest over the bytes read. A file or line that does not match SHALL be an error naming the file and line. The ownership, sinks, registry, posted-text and secrets-dataset loaders SHALL call it and add only their own rules.
 
 **Decisions**: D432, D421
 
@@ -162,7 +162,7 @@ The request-layer store contract (BUSY versus corrupt, rename-aside recovery, ga
 
 ### Requirement: exec.mjs is the one runner of local processes
 
-`exec.mjs` SHALL run only the `git`, `gh` and `ps` binaries recorded in the tool-path record and SHALL drop relative PATH entries and entries below the repo, a worktree or the temp folder. A missing or non-executable entry SHALL make the seam refuse. It SHALL always pipe a child's output into the output seam and never inherit it.
+exec.mjs SHALL run only the `git`, `gh` and `ps` binaries recorded in the tool-path record and SHALL drop relative PATH entries and entries below the repo, a worktree or the temp folder. A missing or non-executable entry SHALL make the seam refuse. It SHALL always pipe a child's output into the output seam and never inherit it.
 
 **Decisions**: D626, D536, D321
 
@@ -204,7 +204,7 @@ The request-layer store contract (BUSY versus corrupt, rename-aside recovery, ga
 
 ### Requirement: The dispatcher finds commands by file name
 
-The dispatcher `calmer.mjs` SHALL find each command by its file name under the commands folder and read its `meta` from the command file, with no commands registry to edit.
+The dispatcher calmer.mjs SHALL find each command by its file name under the commands folder and read its `meta` from the command file, with no commands registry to edit.
 
 **Decisions**: D222
 

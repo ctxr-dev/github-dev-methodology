@@ -17,7 +17,7 @@ Every edit to this repository SHALL belong to one OpenSpec change in `openspec/c
 
 ### Requirement: The guards run from one dispatcher
 
-`tests/tools/openspec/cli.mjs` SHALL find the guards in `tests/tools/openspec/guards/` by file name. `npm run openspec:check` SHALL run every guard except `prefix`, which needs a base, and `skills-exclusion`, which needs the network. It SHALL fail when any guard reports a finding or when no guard is found, and SHALL write `{total, failed, skipped}` to the path in `GATE_REPORT` when that is set.
+`npm run openspec:check` SHALL run the guards that `tests/tools/openspec/cli.mjs` lists: `delta-lint`, `disjoint`, `fingerprint`, `ledger`, `pin`, `receipts`, `refs` and `validate`. It SHALL fail when a guard reports a finding, when a listed guard has no file in `tests/tools/openspec/guards/` or when a file there is not listed, except `prefix` (it needs a base) and `skills-exclusion` (it needs the network). It SHALL write `{total, failed, skipped}` to the path in `GATE_REPORT` when that is set.
 
 **Decisions**: D261, D268
 
@@ -31,16 +31,36 @@ Every edit to this repository SHALL belong to one OpenSpec change in `openspec/c
 - **WHEN** the check runs
 - **THEN** it exits 1 and never reports a pass
 
+#### Scenario: A listed guard with no file fails
+- **GIVEN** a guards folder that lacks the file of one listed guard
+- **WHEN** `npm run openspec:check` runs
+- **THEN** it exits 1, names the missing file, still runs the other guards and counts the missing one as failed
+
+#### Scenario: A guard file that is not listed fails
+- **GIVEN** a guards folder with a file that the list does not name and that is neither `prefix` nor `skills-exclusion`
+- **WHEN** `npm run openspec:check` runs
+- **THEN** it exits 1, names the file and does not run it
+
+#### Scenario: The list is the real guards folder
+- **GIVEN** the committed guards folder
+- **WHEN** the unit tests run
+- **THEN** a test fails unless the list equals the file names there, without `prefix` and `skills-exclusion`
+
+#### Scenario: A symlinked path runs the same check
+- **GIVEN** `tests/tools/openspec/cli.mjs` is started through a symlink
+- **WHEN** `npm run openspec:check` runs
+- **THEN** it runs the guards as it does from its real path and never exits 0 without having run them
+
 ### Requirement: Nothing runs on GitHub for a push or a pull request
 
-The repository SHALL hold no workflow that runs on `push` or `pull_request`; the CI workflow ci.yml SHALL be deleted, and only the tag-triggered `release.yml` and the dispatch-only `publish.yml` SHALL exist. No reviewer SHALL be requested on GitHub for this repository's own pull requests.
+The repository SHALL hold no workflow that runs on `push` or `pull_request`; the CI workflow ci.yml SHALL be deleted, and only the tag-triggered `.github/workflows/release.yml` and the dispatch-only publish.yml SHALL exist. No reviewer SHALL be requested on GitHub for this repository's own pull requests.
 
 **Decisions**: D430
 
 #### Scenario: The CI workflow is gone
 - **GIVEN** the tree after the conversion pull request
 - **WHEN** `.github/workflows/` is listed
-- **THEN** it holds no `ci.yml` and no workflow with a `push` or `pull_request` trigger
+- **THEN** it holds no ci.yml and no workflow with a `push` or `pull_request` trigger
 
 ### Requirement: The agent merges only through the merge script
 
@@ -67,25 +87,25 @@ After the conversion pull request the plan SHALL be frozen, and every edit SHALL
 
 ### Requirement: The conversion data leaves the tree
 
-The conversion's the plan-units and coverage folders of openspec data SHALL leave the tree in the last commit of the conversion pull request and live on in the tag `openspec-conversion`; only the coverage script stays.
+The conversion data, the plan-units and coverage folders of openspec, SHALL leave the tree in the last commit of the conversion pull request and live on in the tag `openspec-conversion`; so do the coverage script, its test and its data reader.
 
-**Decisions**: D322
+**Decisions**: D322, D338
 
 #### Scenario: The conversion data is not on the branch
 
 - **GIVEN** the conversion pull request is merged
 - **WHEN** the tree of `feat/v2` is listed
-- **THEN** it holds neither the plan-units folder nor the coverage folder of openspec, and the tag `openspec-conversion` holds both
+- **THEN** it holds neither the plan-units folder nor the coverage folder of openspec nor the coverage script, and the tag `openspec-conversion` holds all three
 
 ### Requirement: A change is judged by the four priorities
 
-A proposal SHALL be judged by security, simplicity, long-term support and architecture, in that order when they conflict. A change that adds a mechanism SHALL name in `design.md` a simpler option, such as a stated limit with the server-side barrier, or say why none is enough. Command-text rules SHALL stay a guard rail and SHALL not gain spelling rules to look complete.
+A proposal SHALL be judged by security, simplicity, long-term support and architecture, in that order when they conflict. A change that adds a mechanism SHALL name in design.md a simpler option, such as a stated limit with the server-side barrier, or say why none is enough. Command-text rules SHALL stay a guard rail and SHALL not gain spelling rules to look complete.
 
 **Decisions**: D272, D423, D424, D565, D566
 
 #### Scenario: A new mechanism names its simpler option
 
-- **GIVEN** a change whose `design.md` adds a mechanism
+- **GIVEN** a change whose design.md adds a mechanism
 - **WHEN** a reviewer reads it
 - **THEN** it names the stated limit it considered, or says why the limit is not enough
 

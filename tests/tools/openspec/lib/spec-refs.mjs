@@ -1,6 +1,7 @@
 const CODE_SPAN = /`([^`\n]+)`/g;
 const SAFE_SEGMENT = /^[A-Za-z0-9._@-]+$/;
 const FILE_EXTENSION = /\.[A-Za-z][A-Za-z0-9]{0,7}$/;
+const ROOT_FILE = /^[A-Za-z0-9_@-][A-Za-z0-9._@-]*\.(?:json|jsonl|md|mjs|cjs|js|ts|yml|yaml)$/;
 const RELATIVE_SEGMENTS = new Set([".", ".."]);
 
 function isRepoPath(path) {
@@ -8,7 +9,9 @@ function isRepoPath(path) {
   const segments = (directory ? path.slice(0, -1) : path).split("/");
   const plain = segments.every((segment) => SAFE_SEGMENT.test(segment) && !RELATIVE_SEGMENTS.has(segment));
   if (!plain) return false;
-  return directory || (segments.length > 1 && FILE_EXTENSION.test(segments[segments.length - 1]));
+  if (directory) return true;
+  const last = segments[segments.length - 1];
+  return segments.length > 1 ? FILE_EXTENSION.test(last) : ROOT_FILE.test(last);
 }
 
 function parseReference(span) {

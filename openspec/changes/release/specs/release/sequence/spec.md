@@ -105,7 +105,7 @@ The release PR SHALL commit the verified record as `evidence/release.json`, writ
 
 ### Requirement: The release PR commits the plugin integrity list as a tripwire
 
-The release PR SHALL commit `plugins/calmer/integrity.json`, the sha256 of every other file of the plugin folder, written by the release tool `tests/tools/release/integrity.mjs` and not by a generator of `tests/tools/gen`. `validate release` recomputes it, `release.yml` checks it at the tag and `doctor` compares an installed plugin with it; the README and `doctor` say that it is a tripwire for accidents and partial updates and not integrity protection.
+The release PR SHALL commit `plugins/calmer/integrity.json`, the sha256 of every other file of the plugin folder, written by the release tool `tests/tools/release/integrity.mjs` and not by a generator of `tests/tools/gen`. `validate release` recomputes it, `.github/workflows/release.yml` checks it at the tag and `doctor` compares an installed plugin with it; the README and `doctor` say that it is a tripwire for accidents and partial updates and not integrity protection.
 
 **Decisions**: D078, D604
 
@@ -171,13 +171,13 @@ After the rename the agent SHALL tag `v2.0.0` and write the GitHub release notes
 
 ### Requirement: release.yml verifies the tag once
 
-`release.yml` SHALL be the one workflow that runs on its own, once per tag. It checks the version sync, recomputes `plugins/calmer/integrity.json` and fails on a difference, fails if the `## [2.0.0]` heading of `CHANGELOG.md` is empty, and runs a read-only `verify` of `evidence/release.json` against the tag's tree (recomputed fingerprint and all five sections). A runner never writes a record.
+`.github/workflows/release.yml` SHALL be the one workflow that runs on its own, once per tag. It checks the version sync, recomputes `plugins/calmer/integrity.json` and fails on a difference, fails if the `## [2.0.0]` heading of `CHANGELOG.md` is empty, and runs a read-only `verify` of `evidence/release.json` against the tag's tree (recomputed fingerprint and all five sections). A runner never writes a record.
 
 **Decisions**: D430, D604
 
 #### Scenario: The record does not match the tag
 - **GIVEN** a record whose fingerprint differs from the tag's tree
-- **WHEN** `release.yml` runs
+- **WHEN** `.github/workflows/release.yml` runs
 - **THEN** it fails and writes nothing
 
 ### Requirement: The GitHub release needs both rulesets read first
@@ -193,7 +193,7 @@ The release SHALL be created only with `gh release create --verify-tag`, after t
 
 ### Requirement: publish.yml publishes through trusted publishing
 
-`publish.yml` SHALL be a re-runnable `workflow_dispatch` with the tag as input. It runs the same read-only `verify` at the tag commit, then `npm publish --provenance --access public` by npm trusted publishing (OIDC). The job has `permissions: {contents: read, id-token: write}`, runs in the `npm` environment that only `v*` tags and the owner's review can enter, and no token exists.
+`.github/workflows/publish.yml` SHALL be a re-runnable `workflow_dispatch` with the tag as input. It runs the same read-only `verify` at the tag commit, then `npm publish --provenance --access public` by npm trusted publishing (OIDC). The job has `permissions: {contents: read, id-token: write}`, runs in the `npm` environment that only `v*` tags and the owner's review can enter, and no token exists.
 
 **Decisions**: D449, D604
 
@@ -215,7 +215,7 @@ Before it publishes, the job SHALL pack with `npm pack --ignore-scripts`, compar
 
 ### Requirement: The owner dispatches and approves the publish
 
-The owner SHALL dispatch `publish.yml` in the browser (Actions, Run workflow, with the tag) and approve the deployment there, because the agent's token has no Actions permission. An unconfigured trusted publisher SHALL fail the job with a plain message, and the owner runs it again later.
+The owner SHALL dispatch publish.yml in the browser (Actions, Run workflow, with the tag) and approve the deployment there, because the agent's token has no Actions permission. An unconfigured trusted publisher SHALL fail the job with a plain message, and the owner runs it again later.
 
 **Decisions**: D154, D449
 
@@ -248,7 +248,7 @@ The owner SHALL install v2 from the README on the three clients (on OMP after `n
 
 ### Requirement: The owner configures trusted publishing and the two rulesets
 
-Before the publish is dispatched the owner SHALL configure npm trusted publishing for `@ctxr/calmer` (repository `ctxr-dev/calmer`, workflow `publish.yml`, environment `npm`), disallow tokens for the package, create the `npm` environment with a deployment rule for `v*` tags and the owner as required reviewer, and add two rulesets with no bypass: `v*` tags cannot be updated or deleted, and `main` cannot be force-pushed or deleted and needs a pull request, with no required status check.
+Before the publish is dispatched the owner SHALL configure npm trusted publishing for `@ctxr/calmer` (repository `ctxr-dev/calmer`, workflow publish.yml, environment `npm`), disallow tokens for the package, create the `npm` environment with a deployment rule for `v*` tags and the owner as required reviewer, and add two rulesets with no bypass: `v*` tags cannot be updated or deleted, and `main` cannot be force-pushed or deleted and needs a pull request, with no required status check.
 
 **Decisions**: D154, D449
 
@@ -270,7 +270,7 @@ Before the tag the owner SHALL read the list of accepted risks and the readings 
 
 ### Requirement: Rename and publish failures have a documented rollback
 
-`docs/dev/release.md` SHALL document these rollbacks. If the rename breaks installs, the old name redirects and the marketplace ref is re-pointed to the tag. If a publish fails, `publish.yml` runs again; for a wrong version, `npm deprecate` it and publish a patch; tags never move.
+`docs/dev/release.md` SHALL document these rollbacks. If the rename breaks installs, the old name redirects and the marketplace ref is re-pointed to the tag. If a publish fails, publish.yml runs again; for a wrong version, `npm deprecate` it and publish a patch; tags never move.
 
 **Decisions**: D203, D449
 

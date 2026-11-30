@@ -24,7 +24,7 @@ A change SHALL be archived only by `node tests/tools/openspec/cli.mjs archive <c
 
 ### Requirement: The script refuses a change it cannot archive
 
-Before any other check the script SHALL refuse a name that is not kebab-case, a change that is not active, and a change that already has an archived folder or a receipt. It SHALL also refuse when the OpenSpec binary is missing or does not run.
+Before any other check the script SHALL refuse a name that is not kebab-case, a change that is not active, and a change that already has an archived folder or a receipt. It SHALL also refuse when the locked OpenSpec binary is missing, naming `npm run dev:bootstrap`, or does not run.
 
 **Decisions**: D261, D266
 
@@ -36,9 +36,9 @@ Before any other check the script SHALL refuse a name that is not kebab-case, a 
 
 #### Scenario: A missing binary is refused
 
-- **GIVEN** the OpenSpec binary is not installed
+- **GIVEN** the locked OpenSpec binary is not installed
 - **WHEN** the script archives an active change
-- **THEN** it exits 1 and names the binary, and no check is skipped
+- **THEN** it exits 1 and names `npm run dev:bootstrap`, and no check is skipped
 
 ### Requirement: The checks run together before OpenSpec archives
 
@@ -84,19 +84,19 @@ The script SHALL refuse when `git status --porcelain --untracked-files=all -- op
 
 ### Requirement: Unchecked tasks refuse the archive
 
-The script SHALL refuse a change whose `tasks.md` has a task with a checkbox other than `[x]` or `[X]`, in any list form (`-`, `*`, `+`, `1.`), and SHALL name the first one. A change without a `tasks.md` is not refused.
+The script SHALL refuse a change whose tasks.md has a task with a checkbox other than `[x]` or `[X]`, in any list form (`-`, `*`, `+`, `1.`), and SHALL name the first one. A change without a tasks.md is not refused.
 
 **Decisions**: D261, D266
 
 #### Scenario: An open task is named
 
-- **GIVEN** a `tasks.md` with `- [x] 1.1 done` and `- [ ] 1.2 still open`
+- **GIVEN** a tasks.md with `- [x] 1.1 done` and `- [ ] 1.2 still open`
 - **WHEN** the script archives the change
 - **THEN** it exits 1 with `1 unchecked task in tasks.md, the first is "1.2 still open"`
 
 #### Scenario: Checked tasks and a missing tasks.md pass
 
-- **GIVEN** a change whose tasks are all `[x]` and a change with no `tasks.md`
+- **GIVEN** a change whose tasks are all `[x]` and a change with no tasks.md
 - **WHEN** the script archives each of them
 - **THEN** neither is refused for its tasks
 
@@ -168,7 +168,7 @@ When a step after `openspec archive` fails, the script SHALL run `git restore --
 
 ### Requirement: Each archive writes a receipt
 
-On success the script SHALL write `openspec/receipts/<change>.json` as two-space JSON with a final newline and the keys `change`, `openspec` (the version that archived it), `time` (ISO UTC), `delta`, `base` (only while the change has a `base.json`), `checks` (the names of the checks that ran, then `specs`), `before` and `after`.
+On success the script SHALL write `openspec/receipts/<change>.json` as two-space JSON with a final newline and the keys `change`, `openspec` (the version that archived it), `time` (ISO UTC), `delta`, `base` (only while the change has a base.json), `checks` (the names of the checks that ran, then `specs`), `before` and `after`.
 
 **Decisions**: D261, D266
 
@@ -180,7 +180,7 @@ On success the script SHALL write `openspec/receipts/<change>.json` as two-space
 
 ### Requirement: A receipt holds the digests of the files it covers
 
-`delta` SHALL be the sha256 of the lines `<sha256 of file>  <capability>/spec.md` of the delta files of the change, sorted by path. `base` SHALL be the sha256 of `base.json`. `before` and `after` SHALL hold the sha256 of each main spec file that the archive created, changed or removed, keyed `specs/<capability>/spec.md`.
+`delta` SHALL be the sha256 of the lines `<sha256 of file>  <capability>/spec.md` of the delta files of the change, sorted by path. `base` SHALL be the sha256 of base.json. `before` and `after` SHALL hold the sha256 of each main spec file that the archive created, changed or removed, keyed `specs/<capability>/spec.md`.
 
 **Decisions**: D261, D266
 
@@ -234,7 +234,7 @@ The `receipts` guard SHALL order the receipts by `time`, then by change name, an
 
 ### Requirement: The fingerprint guard fails on a stale base
 
-The `fingerprint` guard SHALL fail on a MODIFIED, REMOVED or RENAMED (FROM) target that is not in the current main spec, that has no entry in the change's `base.json`, or whose block now has another sha256 than `base.json` records. `base.json` maps capability to requirement name to the sha256 of the block from its header to its last non-blank line.
+The `fingerprint` guard SHALL fail on a MODIFIED, REMOVED or RENAMED (FROM) target that is not in the current main spec, that has no entry in the base.json of the change, or whose block now has another sha256 than that file records. The base.json of a change maps capability to requirement name to the sha256 of the block from its header to its last non-blank line.
 
 **Decisions**: D261, D431
 
@@ -258,7 +258,7 @@ The `fingerprint` guard SHALL fail on a MODIFIED, REMOVED or RENAMED (FROM) targ
 
 #### Scenario: A change that only adds needs no base.json
 
-- **GIVEN** a change with only ADDED requirements and no `base.json`
+- **GIVEN** a change with only ADDED requirements and no base.json
 - **WHEN** the `fingerprint` guard runs
 - **THEN** it passes
 
@@ -278,7 +278,7 @@ The `fingerprint` guard SHALL fail on a MODIFIED, REMOVED or RENAMED (FROM) targ
 
 - **GIVEN** a change with only ADDED requirements
 - **WHEN** `base <change>` runs
-- **THEN** it writes no `base.json` and exits 0
+- **THEN** it writes no base.json and exits 0
 
 ### Requirement: The script reports its result with an exit code
 

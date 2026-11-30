@@ -66,7 +66,7 @@ In the mode `none` the check SHALL print nothing and exit 0.
 
 ### Requirement: Splitting guide: the precedence comes first and the wording is a default
 
-The splitting reference SHALL be read only when a size warning points to it, and its first lines SHALL give the precedence: the user's request, then the repository's rules and the user's skills (`AGENTS.md`, `CONTRIBUTING.md`, the pull-request template), then Calmer's size setting, then this default method. It SHALL say "default" and "if you have no rule of your own" and never MUST or NEVER.
+The splitting reference SHALL be read only when a size warning points to it, and its first lines SHALL give the precedence: the user's request, then the repository's rules and the user's skills (`AGENTS.md`, CONTRIBUTING.md, the pull-request template), then Calmer's size setting, then this default method. It SHALL say "default" and "if you have no rule of your own" and never MUST or NEVER.
 
 **Decisions**: D151
 

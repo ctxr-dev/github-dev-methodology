@@ -5,7 +5,7 @@ import { git, showFile } from "./git.mjs";
 export const OWNERSHIP_FILE = "openspec/ownership/process-tooling.json";
 const GLOB_TAIL = /\/\*{1,2}$/;
 
-export const isEvidencePath = (path) => path === "evidence" || path.startsWith("evidence/");
+export const RELEASE_RECORD = "evidence/release.json";
 
 export const coversPath = (prefix, path) => path === prefix || path.startsWith(`${prefix}/`);
 
@@ -35,7 +35,7 @@ function digestOf(entries, tail = "") {
 }
 
 export function treeFingerprint(entries) {
-  return digestOf(entries.filter((entry) => !isEvidencePath(entry.path)));
+  return digestOf(entries.filter((entry) => entry.path !== RELEASE_RECORD));
 }
 
 export function canonicalScripts(scripts) {
