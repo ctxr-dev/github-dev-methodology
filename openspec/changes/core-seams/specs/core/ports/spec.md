@@ -108,7 +108,7 @@ Every value in a `ChangeSnapshot` SHALL come from a neutral enum frozen in the f
 
 ### Requirement: The client port carries every client fact
 
-`ClientAdapter{id, detect(env, payload), version(), floors, questionLimits, sessionStartShape, denyForm}` SHALL be implemented per client and injected by `bootstrap` as `ctx.clients`. Core SHALL read client facts only through it: floors, `denyForm` (`exit2`, `json` or `none`), the canary in `doctor`, hook wiring, question limits, the SessionStart shape, and the client identity in `decide({client})` and in a registry `requires: codex`.
+`ClientAdapter{id, detect(env, payload), version(), floors, questionLimits, shellKeepsCwd, payloadCwdFollows, sessionStartShape, denyForm}` SHALL be implemented per client and injected by `bootstrap` as `ctx.clients`. Core SHALL read client facts only through it: floors, `denyForm` (`exit2`, `json` or `none`), the canary in `doctor`, hook wiring, question limits, the SessionStart shape, and the client identity in `decide({client})` and in a registry `requires: codex`.
 
 **Decisions**: D222, D342
 
@@ -120,7 +120,7 @@ Every value in a `ChangeSnapshot` SHALL come from a neutral enum frozen in the f
 
 ### Requirement: The adapter freezes the measured client facts
 
-Each adapter SHALL hold `denyForm`, the result and failed-call events, whether each can replace the text, `askTextMax`, `askLinesMax` and `testedUpTo`, frozen from the signed exit table of wave 0. A repo-rule test SHALL require each adapter to equal its row of that table, and the launcher and wrapper tests SHALL read the facts from the adapter.
+Each adapter SHALL hold `denyForm`, the result and failed-call events, whether each can replace the text, `askTextMax`, `askLinesMax`, `testedUpTo`, `shellKeepsCwd` and `payloadCwdFollows`, frozen from the signed exit table of wave 0: Claude true and true, Codex false and false, OMP false and false. A repo-rule test SHALL require each adapter to equal its row of that table, and the launcher and wrapper tests SHALL read the facts from the adapter.
 
 **Decisions**: D342, D665
 
@@ -129,6 +129,12 @@ Each adapter SHALL hold `denyForm`, the result and failed-call events, whether e
 - **GIVEN** an adapter whose `denyForm` differs from its row of the exit table
 - **WHEN** the repo-rule test runs
 - **THEN** it fails and names the client
+
+#### Scenario: Codex keeps no working folder
+
+- **GIVEN** the Codex adapter (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json and the adapter-facts table of tests/fixtures/live/exit-table.md)
+- **WHEN** core reads `shellKeepsCwd` and `payloadCwdFollows`
+- **THEN** both are false, and a `FakeClient` reads the same two fields through the port
 
 ### Requirement: The composition root builds the context once
 
