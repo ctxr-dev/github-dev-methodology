@@ -16,14 +16,14 @@
 ## 3. Outbound decision and push scan
 
 - [ ] 3.1 Write `outbound.mjs`: the decision table, the carrier rules, unresolved carriers, the text flags and the file operands of release and gist commands, the one seam for a second check and the deny for an unreadable `gh api graphql` query.
-- [ ] 3.2 Write `pushrange.mjs` (range, superset, `--mirror`, `pushInsteadOf`, `GIT_NO_REPLACE_OBJECTS`, submodule modes) and `pushscan.mjs` (fixed diff command, `-c` reader, 10 MB cap with the streamed read, binary merge parts, unreadable push, shallow boundary, optional external engines).
+- [ ] 3.2 Write `pushrange.mjs` (range, superset, `--mirror`, `pushInsteadOf`, `GIT_NO_REPLACE_OBJECTS` and `GIT_NO_LAZY_FETCH` on every git call, submodule modes) and `pushscan.mjs` (fixed diff command, `-c` reader, 10 MB cap with the streamed read, binary merge parts, unreadable push, shallow boundary, a blob that is not local denied as too large, optional external engines).
 - [ ] 3.3 Test the epoch (a file edited in a copy, one in a subfolder, a dataset shard; a copy in another folder gives the same one), the exact-layer HMAC from file inputs, and the hook that allows only a cleared record for the same epoch.
 - [ ] 3.4 Test cases C75, C76, C79 to C83 and C85 with the hook faked, and the hardening cases C93, C104, C107, C108, C110, C112, C114 to C117, C147, C154, C162, C164, C165, C167, C168 and C223.
 
 ## 4. Result masking
 
 - [ ] 4.1 Write `toolresult.mjs`: node on every result, chunks under the time budget, the cut notice, the walker with its key rule and the record of unknown shapes.
-- [ ] 4.2 Test a token across a cut point, RSA-4096 and RSA-8192 across a chunk boundary, a cut inside a 10 KB PEM, a 60 MB payload that is not parsed (answer under 5 s, input read to its end), a deadline that counts reading and parsing, and a result with an image part.
+- [ ] 4.2 Test a token across a cut point, RSA-4096 and RSA-8192 across a chunk boundary, a cut inside a 10 KB PEM, a 10 MB result as Claude delivers an MCP result (answer under 5 s, input read to its end), a deadline that counts reading and parsing, a result with an image part, a failed call on OMP (content, `details` and `isError` masked) and the stated limits for Codex and for Claude failed calls.
 - [ ] 4.3 Test that the masker's ten copy texts equal the approved fixture.
 
 ## 5. Mutants and hand-off
