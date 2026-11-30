@@ -1,0 +1,115 @@
+## Purpose
+
+The send class marks the calls that can carry text out of the machine: a commit or tag message, a push, a network tool, a publish verb and an MCP tool. The authority core owns the neutral forms as data and the tokenizer's reading of them. The change host owns every GitHub row. The outbound guard scans only the calls that this class marks, and no other call.
+
+## ADDED Requirements
+
+### Requirement: The neutral send forms are the authority core's data and nothing else is scanned
+The send class SHALL have seven classes. The neutral forms SHALL be data of the authority core in `assets/guard`, every GitHub row SHALL be the change host's operations.json data with the class `send`, and node SHALL scan no other call. A form that posts text SHALL carry `send` besides its lock class, so that a `pr` step with a body is both.
+
+**Decisions**: D311, D305
+
+#### Scenario: A pull request comment is both
+- **GIVEN** `gh pr comment 5 -b hi`
+- **WHEN** the row data classifies it
+- **THEN** it is a `pr` step and a send segment, and a call of no listed class is scanned by no outbound check
+
+### Requirement: git commit and git tag with a message are the local send class
+`git commit` or `git tag` with `-m` or `-F` SHALL be a send segment of the local class, the message flags read as the tokenizer reads them (a value in a short-option cluster included).
+
+**Decisions**: D311, D305
+
+#### Scenario: The message forms are in the class
+- **GIVEN** `git commit -m 'fix: x'`, `git commit -am 'fix: x'`, `git commit -F msg.txt` and `git tag -m 'v1' v1`
+- **WHEN** the class data is matched
+- **THEN** each is a send segment, and `git commit --amend --no-edit` is not
+
+### Requirement: git push is a send class
+`git push` SHALL be a send segment, so that the outbound guard scans the commits that it would send to its target. A push that carries `-c`, `--git-dir`, `--work-tree`, `--namespace`, `--repo`, `--receive-pack`, `--exec` or a `GIT_*` word is denied by the plain-push rule before the scan.
+
+**Decisions**: D311, D457
+
+#### Scenario: Both placements of a push are send segments
+- **GIVEN** `git push origin feature` and `git -C ../x push origin feature`
+- **WHEN** the class data is matched
+- **THEN** both are send segments of the `git push` row
+
+### Requirement: Network tools with a payload and remote copies are send classes
+`curl` and `wget` with data or an auth header, `ssh`, `scp`, `rsync` to a remote, `nc` and `ncat` SHALL be send segments. `curl` and `wget` with no data and no auth header, and `rsync` between local folders, SHALL NOT be.
+
+**Decisions**: D311, D305
+
+#### Scenario: A call with a body or a token header is in the class
+- **GIVEN** `curl -d @body.json https://example.com`, `curl -H "Authorization: Bearer $T" https://example.com`, `scp a.txt host:/tmp` and `nc host 80`
+- **WHEN** the class data is matched
+- **THEN** each is a send segment, while `curl https://example.com` and `rsync -a a/ b/` are not
+
+### Requirement: Publish verbs are send classes
+`npm publish`, `docker push`, `twine upload`, `cargo publish`, `gem push` and `aws s3 cp|sync` SHALL be send segments.
+
+**Decisions**: D311, D305
+
+#### Scenario: The publish verbs are matched and the neighbours are not
+- **GIVEN** `npm publish`, `docker push img`, `twine upload dist/*`, `cargo publish`, `gem push a.gem` and `aws s3 sync . s3://b`
+- **WHEN** the class data is matched
+- **THEN** each is a send segment, while `npm test`, `docker build .` and `aws s3 ls` are not
+
+### Requirement: Every MCP tool is a send class
+Every MCP tool SHALL be a send-class call whatever its name, with all its string fields in scope, tier 1 on a read name and tiers 1 and 2 on a write-verb name.
+
+**Decisions**: D311, D305
+
+#### Scenario: A read-named tool is still in the class
+- **GIVEN** an MCP tool named `get_file_contents` and one named `create_pull_request`
+- **WHEN** the class data is matched
+- **THEN** both are send-class calls, the second with the stricter tiers
+
+### Requirement: A heredoc is part of the command it feeds
+A heredoc SHALL sit inside the command, so that the whole command, heredoc body included, is the text of the send segment that is scanned.
+
+**Decisions**: D311, D305
+
+#### Scenario: A heredoc body belongs to the segment
+- **GIVEN** `gh issue create --body-file - <<EOF` with a heredoc body, and `curl --data-binary @- <<EOF`
+- **WHEN** the class data is matched
+- **THEN** the whole command is one send segment, heredoc body included
+
+### Requirement: Two limits of the send class are stated
+The files that a publish verb or `scp` uploads SHALL NOT be read, and a client's own network tools SHALL be beyond the classification. Both are stated limits.
+
+**Decisions**: D305, D311
+
+#### Scenario: A limit is a stated limit and not a hole to patch
+- **GIVEN** a tarball that `npm publish` uploads and a client's own fetch tool
+- **WHEN** the send class is judged
+- **THEN** neither is read, and each is named as a limit
+
+### Requirement: Each pattern row carries the pair that the fallback list is derived from
+Each pattern row of the neutral forms SHALL carry a verb-and-subcommand pair, and the fallback list fallback.json SHALL be generated from those pairs with no hand flag: `git push`, `git commit`, `git tag`, `curl`, `wget`, `ssh`, `scp`, `npm publish` and the like. A row SHALL be covered by the fallback if and only if it has such a pair, and `doctor` lists the rows that no pair covers.
+
+**Decisions**: D318, D248
+
+#### Scenario: A row with no pair is listed
+- **GIVEN** a pattern row of the neutral forms with no verb-and-subcommand pair
+- **WHEN** the generator and `doctor` run
+- **THEN** the fallback list does not cover it and `doctor` lists the row
+
+### Requirement: The scan result is one more input of the one decision function
+The outbound scan result SHALL be an input of the same `decide` function as the locks. `ask` SHALL appear only for a contextual hit and an unresolved carrier, and the Codex and no-UI mappings SHALL be the same code as for the locks. An error, a timeout or missing data SHALL be a deny; `git commit` and `git tag` SHALL fall back to the core rules.
+
+**Decisions**: D305, D311
+
+#### Scenario: A contextual hit asks and Codex denies
+- **GIVEN** a send segment with a contextual-only hit
+- **WHEN** `decide` maps it on Claude Code and on Codex
+- **THEN** Claude asks and Codex denies with the terminal instruction
+
+### Requirement: The send-class cases cover the neutral forms only
+The matrix SHALL test the neutral forms only: `git commit -m` and `-F`, `git tag -m`, `git push` of unscanned commits, the network tools, the publish verbs and MCP, with stub patterns for the GitHub rows, which the change host owns. The cases SHALL include the heredoc, `--body-file`, `@file` and `$VAR` forms and a near miss for each form.
+
+**Decisions**: D307, D311
+
+#### Scenario: Every form has a positive and a near miss
+- **GIVEN** the neutral forms and the stub patterns for the GitHub rows
+- **WHEN** the send-class cases are expanded
+- **THEN** each form has a positive and a near miss on every client

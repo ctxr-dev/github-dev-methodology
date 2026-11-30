@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - run: npm run check
+      - run: npm run validate:release
       - name: Check tag matches version
         run: |
           version="$(node -p "require('./package.json').version")"

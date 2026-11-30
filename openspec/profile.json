@@ -1,0 +1,18 @@
+{
+  "profile": "custom",
+  "delivery": "both",
+  "workflows": [
+    "propose",
+    "explore",
+    "apply",
+    "update",
+    "sync",
+    "archive",
+    "new",
+    "continue",
+    "ff",
+    "bulk-archive",
+    "verify",
+    "onboard"
+  ]
+}

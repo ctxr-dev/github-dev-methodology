@@ -1,0 +1,22 @@
+{
+  "capabilities": [
+    "testing/evals"
+  ],
+  "prefixes": [
+    "evals/cases",
+    "evals/graders",
+    "evals/run.mjs",
+    "evals/raw",
+    "plugins/calmer/skills/calmer/assets/sinks/evals.json",
+    "evals/records"
+  ],
+  "wave": 4,
+  "needs": [
+    "status-context-split",
+    "selfheal-drift",
+    "doctor",
+    "skill-surfaces",
+    "mutation-fake-model",
+    "docs-readme"
+  ]
+}

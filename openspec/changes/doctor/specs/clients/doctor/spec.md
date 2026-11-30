@@ -1,0 +1,236 @@
+## Purpose
+
+The lines that `calmer doctor` prints about the hook layer and the clients: the hook canary and failure lines, the client versions and Codex lines, the recorded binaries and the sentinel, the switch and token lines, and the plugin files check, so that a broken or untested lock is red or yellow and never silent.
+
+## ADDED Requirements
+
+### Requirement: Doctor output: one line per healthy area
+
+`calmer doctor [--json]` SHALL print one line per healthy area ("Hooks: ok on Claude") and a table only for a failing or warning row; `doctor --all` prints everything. GitHub sections are skipped when the profile has no GitHub, and every line follows the plain-language rule. `doctor` has no `--online` mode.
+
+**Decisions**: D135, D440
+
+#### Scenario: A healthy machine prints short lines
+- **GIVEN** a machine where every check passes
+- **WHEN** `calmer doctor` runs
+- **THEN** it prints one line per area and no table
+
+### Requirement: Doctor hooks line: the launcher and the node stage
+
+The Hooks line SHALL say when a launcher is missing, not executable or fails `sh -n`, and when a node stage fails it SHALL name the likely causes: the hook did not run, node is missing from the PATH that the client gives its hooks, node is too old, or the account has no entry in the account database.
+
+**Decisions**: D328, D333
+
+#### Scenario: A truncated launcher is reported
+- **GIVEN** a launcher that fails `sh -n`
+- **WHEN** `doctor` runs
+- **THEN** the Hooks line is red and says the launcher fails `sh -n`
+
+### Requirement: Doctor canary: the PreToolUse stamp is fresh inside a client
+
+Run inside a client on a configured machine, `doctor` SHALL expect the newer of `pre` and the doctor stamp to be younger than 60 s; a missing or older one fails, unless the stamp folder is read-only, which is its own finding. From a plain terminal the result is "not checked", never an error, and where Calmer is not configured it reads "not configured". The canary is a liveness hint and not authentication.
+
+**Decisions**: D346, D349, D695
+
+#### Scenario: A terminal run is not an error
+- **GIVEN** `doctor` run from a plain terminal
+- **WHEN** it reads the canary
+- **THEN** every client reads "not checked"
+
+### Requirement: Doctor canary: the result hook is checked by one comparison
+
+`doctor` SHALL be red when `pre` is more than 10 minutes newer than the newest `post`. With no `post` it is red when `pre` is more than 10 minutes old and reads "not checked yet" when it is younger; with no `pre` it reads "not checked yet". The check runs for every client with a stamp younger than 24 h whose adapter has a result hook, and `doctor` writes nothing.
+
+**Decisions**: D340, D652, D661
+
+#### Scenario: A pause before doctor is not red
+- **GIVEN** the last tool call was `calmer doctor` more than 10 minutes after the last `post`
+- **WHEN** `doctor` compares the stamps
+- **THEN** the doctor stamp is not the newest `pre` and the check is not red
+
+### Requirement: Doctor: the last hook failure and the limit of a hung node
+
+`doctor` SHALL read `state/hook-failed.<client>` and, when the time in it is within 48 hours, print "The hook failed; the last failure was <time>" and state the limit of a hung node: only shell calls on the fallback list are blocked and file edits pass. It only reads the file, which holds one number.
+
+**Decisions**: D355, D428
+
+#### Scenario: A recent failure is shown
+- **GIVEN** a failure file with a time of 3 hours ago
+- **WHEN** `doctor` runs
+- **THEN** it prints the failure time and the hung-node limit
+
+### Requirement: Doctor: a client whose failed-call output is not masked
+
+For a client that has no failed-call event, or whose event cannot replace the text, `doctor` SHALL say that the output of a failed call is not masked there; for a client with no result hook it says that results are not masked there. On Codex it says that only MCP results are masked. None of these lines makes the release wait.
+
+**Decisions**: D347, D450
+
+#### Scenario: Codex shell output is stated
+- **GIVEN** a Codex client
+- **WHEN** `doctor` runs
+- **THEN** it says that shell and patch output are not masked
+
+### Requirement: Doctor: rows that a broken hook does not cover
+
+`doctor` SHALL list the rows that have no verb-and-subcommand pair in the fallback list as "not covered while the hook is broken", and with them the part of the protected set that is read at run time: the git config files of `state/git-config-files`, the recorded paths of `node`, `git`, `gh` and `ps`, the catalog that `catalogPath` names on OMP and a client home that its variable moves.
+
+**Decisions**: D318, D461, D462
+
+#### Scenario: A protected-path write through a variable is listed
+- **GIVEN** a pattern row with no verb-and-subcommand pair
+- **WHEN** `doctor` runs
+- **THEN** the row appears under "not covered while the hook is broken"
+
+### Requirement: Doctor clients line: floors and untested versions
+
+The Clients line SHALL be yellow with "locks untested on <client> <version>" for a client newer than its `testedUpTo`, and red only for a failed canary or a version below the minimum. A client below its floor gets a loud warning that its `scoped` authority degrades to `ask`; a client whose `denyForm` is `none` is red with "locks not enforced".
+
+**Decisions**: D071, D138, D327, D437
+
+#### Scenario: A newer client is yellow
+- **GIVEN** a client version above `testedUpTo` with a green canary
+- **WHEN** `doctor` runs
+- **THEN** the Clients line is yellow and not red
+
+### Requirement: Doctor: writes outside the working folder print the exact setting
+
+When worktrees live outside the working folder, `doctor` SHALL print the exact snippet to add (Claude `additionalDirectories`, Codex `writable_roots`) and SHALL never edit a client's configuration.
+
+**Decisions**: D073
+
+#### Scenario: A snippet is printed and nothing is written
+- **GIVEN** a worktree root outside the Claude working folder
+- **WHEN** `doctor` runs
+- **THEN** it prints the `additionalDirectories` entry and leaves the client file unchanged
+
+### Requirement: Doctor Codex lines: the rules apply everywhere
+
+When `~/.codex/rules/calmer.rules` exists, `doctor` SHALL print "Codex rules apply in every project on this machine" and, when merge rules are present, "Codex rules block raw `gh pr merge` in all repos; a `scoped` in-scope merge on Codex goes through `calmer merge`, which asks first".
+
+**Decisions**: D242
+
+#### Scenario: Merge rules add the second line
+- **GIVEN** a rules file that holds merge rules
+- **WHEN** `doctor` runs
+- **THEN** both Codex lines are printed
+
+### Requirement: Doctor Codex lines: the rules path and the best-effort label
+
+`doctor` and the SessionStart banner SHALL compare the path in the Codex rules with the running plugin root and be red on a difference. Until a hook fires and the canary is green on the machine, `doctor` SHALL label the Codex locks "best-effort"; the release waits for the green Codex hook proof.
+
+**Decisions**: D201, D218, D242, D451
+
+#### Scenario: A stale plugin path is red
+- **GIVEN** rules that name an older plugin folder
+- **WHEN** `doctor` runs
+- **THEN** it is red and names both paths
+
+### Requirement: Doctor: the recorded node, git and gh match the PATH
+
+`doctor` SHALL be red when the record in `state/node-path` differs from the `realpath` of the node on PATH, and when an entry of `git`, `gh` or a `ps` entry that came from the PATH differs from the `realpath` that PATH finds, naming both. It writes a missing record only from a terminal when no client is among its ancestors.
+
+**Decisions**: D451, D455, D462
+
+#### Scenario: A swapped node is red
+- **GIVEN** a recorded node that differs from the node on PATH
+- **WHEN** `doctor` runs
+- **THEN** it is red and names both paths
+
+### Requirement: Doctor: the recorded ps and the account entry
+
+`doctor` SHALL be yellow while the recorded `ps` is neither the `realpath` of `/bin/ps` nor that of `/usr/bin/ps`, and yellow with the other line when the recorded `ps` is one of them and PATH finds a different one. With no `ps` at all, or an account with no entry in the account database, it SHALL be red with the install line of its copy item.
+
+**Decisions**: D536, D550, D736
+
+#### Scenario: A machine with no ps is red
+- **GIVEN** neither `/bin/ps` nor `/usr/bin/ps` nor a PATH `ps`
+- **WHEN** `doctor` runs
+- **THEN** it is red and prints the install line
+
+### Requirement: Doctor: the sentinel and the vanished state
+
+On every run `doctor` SHALL check that the sentinel exists whenever the default home holds a settings file and, when it is missing, be red and say that the user runs `calmer init` in a terminal; `doctor` writes no sentinel. It reports a vanished state and whether it ran in a terminal as information only, because an agent can fake a terminal.
+
+**Decisions**: D214, D244, D581, D738
+
+#### Scenario: Settings without a sentinel are red
+- **GIVEN** a default home with a settings file and no sentinel
+- **WHEN** `doctor` runs
+- **THEN** it is red, names `calmer init` and writes no sentinel
+
+### Requirement: Doctor: the active switch, the effective authority and the home
+
+`doctor` SHALL print an active `guard` or `secrets` switch with its end time, and one line with the effective authority of every locked action, an action at `allow` marked. A default install has no switch line. It also prints a home other than `~/.calmer` and the home variable of a client while it is set to a folder other than the default.
+
+**Decisions**: D547, D553, D561
+
+#### Scenario: A planted all-allow policy shows
+- **GIVEN** settings that set every locked action to `allow`
+- **WHEN** `doctor` runs
+- **THEN** the authority line shows each action as `allow`, marked
+
+### Requirement: Doctor: variables that switch git's hooks off
+
+`doctor` SHALL name the variables of the launch environment that switch git's hooks off or change what git reads, while they are set: the known hook switches of hook-switches.json and each variable of the deny list of the git global options. `XDG_CONFIG_HOME` is named whenever it is set and `HOME` never. A default environment has no such line.
+
+**Decisions**: D511, D547
+
+#### Scenario: HUSKY=0 in the launch environment is named
+- **GIVEN** `HUSKY=0` in the environment of the client
+- **WHEN** `doctor` runs
+- **THEN** a line names `HUSKY`
+
+### Requirement: Doctor: the Secrets line
+
+The Secrets line SHALL show the date and age of the pattern list, a loud warning over 120 days that denies nothing, whether the `secrets` switch is active and until when, and the allowed entries when there are any.
+
+**Decisions**: D314
+
+#### Scenario: An old list warns and denies nothing
+- **GIVEN** pattern data 130 days old
+- **WHEN** `doctor` runs
+- **THEN** it warns loudly and a send is still judged normally
+
+### Requirement: Doctor: the Token line
+
+The Token line SHALL print the class of the token that `gh` uses, read in memory from the prefix of `gh auth token` and never kept, and never the token. A classic or login token gets a warning; the line is advice only, because what a fine-grained token may do cannot be read.
+
+**Decisions**: D433, D463
+
+#### Scenario: A classic token warns
+- **GIVEN** a `gh` token with a classic prefix
+- **WHEN** `doctor` runs
+- **THEN** the line shows the class `classic` and a warning and never the token
+
+### Requirement: Doctor: the Plugin files line
+
+`doctor` SHALL compare the files of the plugin folder that the running calmer.mjs is in, which is the root that launched the hook, with integrity.json; a changed or missing file is red with its path, and a development checkout is "not checked". On OMP this is the proof of the pin, and where the client records the installed sha it must equal the tag's commit. It is a tripwire and not integrity protection.
+
+**Decisions**: D433, D462, D520
+
+#### Scenario: A changed plugin file is red
+- **GIVEN** an installed plugin file whose hash differs from integrity.json
+- **WHEN** `doctor` runs
+- **THEN** the line is red and names the path
+
+### Requirement: Doctor: the deny proof
+
+`doctor` SHALL be yellow for a running client version that has no `state/deny-proved.<client>` proof, and red while `state/deny-ignored.<client>` exists.
+
+**Decisions**: D455, D726
+
+#### Scenario: A new client version has no proof
+- **GIVEN** a client version with no proof stamp
+- **WHEN** `doctor` runs
+- **THEN** the line is yellow
+
+### Requirement: Doctor: a changed tool list and a dropped PATH entry
+
+`doctor` SHALL show a yellow line when the Codex tool list differs from the list in clients.json, which also fails the drift group of `contract:check`. It SHALL warn when `core/exec.mjs` dropped a relative PATH entry, or an entry below the repo, a worktree or the temp folder, so that a planted `git`, `gitleaks` or `node` is never run.
+
+**Decisions**: D451
+
+#### Scenario: A planted bin folder is reported
+- **GIVEN** a PATH entry below a worktree
+- **WHEN** `doctor` runs
+- **THEN** it warns that the entry was dropped

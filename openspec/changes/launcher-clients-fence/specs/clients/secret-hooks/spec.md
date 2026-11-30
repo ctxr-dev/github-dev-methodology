@@ -1,0 +1,142 @@
+## Purpose
+
+The secret hooks of Calmer in the Claude hooks, the OMP extension and the Codex hooks: the wiring of the outbound guard, the write guard, the push scan and the masking of tool results, with the inline wrapper of the locks, their own switch and their stated limits. The scanning engine belongs to the secrets capabilities; these requirements wire it.
+
+## ADDED Requirements
+
+### Requirement: Secret hooks: the outbound guard runs on send-class calls
+
+The hook SHALL call the outbound guard on every send-class call, expanding `$NAME` and `${NAME}` against the hook's own environment and reading `@file` and `--body-file` operands before it scans. An anchored hit is denied; a contextual-only hit, a command substitution and an unresolved variable ask on Claude and OMP and are denied on Codex. An error, a timeout or corrupt data is denied, except that `git commit` and `git tag` fall back to the core rules.
+
+**Decisions**: D308
+
+#### Scenario: A contextual hit asks on Claude and denies on Codex
+- **GIVEN** a send-class call with a contextual-only hit
+- **WHEN** Claude and Codex judge it
+- **THEN** Claude asks and Codex denies
+
+### Requirement: Secret hooks: the write guard protects the credential on disk
+
+The write guard SHALL deny a Write, Edit or MultiEdit that adds a Calmer mask token that is new compared with the file on disk and with the edit's `old_string`. An Edit of a file that already holds a token passes, a Write of a new file that holds one asks, and a shell or interpreter write that holds one asks.
+
+**Decisions**: D318
+
+#### Scenario: A read-then-write-back is denied
+- **GIVEN** a file whose masked text the model has seen
+- **WHEN** the model writes that text back with a mask token
+- **THEN** the write guard denies the write
+
+#### Scenario: An edit next to an existing token passes
+- **GIVEN** a fixture file that already holds a token
+- **WHEN** an Edit changes another line
+- **THEN** the write guard allows it
+
+### Requirement: Secret hooks: the push scan is wired into the hook
+
+For a push the hook SHALL read the cleared record of exactly this push first and otherwise call the push scan on every commit within the deadline, keeping no per-commit cache; with no key file it reads no record and never creates the key. It allows the push only when a cleared record exists or the whole range is clean.
+
+**Decisions**: D383, D425
+
+#### Scenario: A cleared record allows the push
+- **GIVEN** a cleared record for exactly this push
+- **WHEN** the hook judges `git push`
+- **THEN** it allows the push without a new scan
+
+### Requirement: Secret hooks: a push that cannot be checked is denied
+
+A push that the deadline cuts, in which one file's part of a commit's diff is over 10 MB, whose merge holds a combined part that prints `Binary files differ`, or that git cannot read SHALL be denied on every client, after the hook has written the push record, with the fixed reason that names `calmer secrets scan <id>`. The hook streams git's output and stops git as soon as a part passes the cap.
+
+**Decisions**: D412, D416, D425
+
+#### Scenario: A late scan is a deny
+- **GIVEN** a push whose scan has not finished at the deadline
+- **WHEN** the hook answers
+- **THEN** it denies with "too large to check here: run `calmer secrets scan <id>`" and the record exists
+
+### Requirement: Secret hooks: the block record comes before the answer
+
+When node denies or asks for a secret it SHALL write the block record before it prints the answer line. A failed write of the record keeps the deny, replaces the `calmer secrets allow <id>` line with `calmer doctor`, and writes the time to the failure file; the record is written by a temporary file and a rename, without fsync and inside the deadline.
+
+**Decisions**: D340, D356
+
+#### Scenario: A read-only state folder keeps the deny
+- **GIVEN** a read-only state folder
+- **WHEN** a send is denied for a secret
+- **THEN** the deny stands, its reason names `calmer doctor` and carries no id
+
+### Requirement: Secret hooks: the result hook masks every tool result
+
+Node SHALL run on every tool result with no shell prefilter and mask every text part in chunks of 256 KB that overlap by 16 KB, so that a secret that straddles a chunk boundary is found. Claude `PostToolUse` replaces the result through `updatedToolOutput` and OMP `tool_result` through its content; an image, a binary or a structured part passes untouched and the structure is kept.
+
+**Decisions**: D309, D319, D325, D334, D697
+
+#### Scenario: A key across a chunk boundary is masked
+- **GIVEN** an RSA PEM block that crosses a chunk boundary
+- **WHEN** the result hook runs
+- **THEN** the model sees the block masked
+
+### Requirement: Secret hooks: a result above the size limit is not shown unmasked
+
+Above the input-size limit the result hook SHALL not parse the payload, count the bytes that follow and show only "N MB too large to check; not shown". When the deadline ends the pass, it SHALL cut back to a whitespace boundary and before any unmatched `-----BEGIN`, and replace the rest with a notice. After it has answered it SHALL keep reading standard input to the end without parsing it.
+
+**Decisions**: D340, D345, D666
+
+#### Scenario: A 60 MB result is never shown unmasked
+- **GIVEN** a tool result of 60 MB
+- **WHEN** the result hook runs
+- **THEN** the model sees only the notice and the hook answers inside its `timeout`
+
+### Requirement: Secret hooks: the failed-call event uses the same handler
+
+The same masking handler SHALL be wired to the failed-call event of every client that has one (Claude `PostToolUseFailure`). It masks the text where the event can replace it and always stamps `post`, so that a failed call never leaves a `pre` without a `post`. A client that cannot mask a failed call gets a stated limit in the README and a `doctor` line, and the release does not wait for it.
+
+**Decisions**: D345, D347, D700
+
+#### Scenario: A rejected push that echoes a token is masked
+- **GIVEN** a failed `git push` whose error echoes a URL with a token
+- **WHEN** the failed-call handler runs
+- **THEN** the model sees the URL with the token masked and `post` is stamped
+
+### Requirement: Secret hooks: the result entries have no fallback
+
+The wrapper of a result entry SHALL hold no payload and have no fallback, pass its standard input on, and use its own `timeout` of 5 s. If the result hook itself fails the client shows the result as it is, which is a stated limit, and the `doctor` canary covers the result hook.
+
+**Decisions**: D334, D696
+
+#### Scenario: A killed result hook shows the result
+- **GIVEN** a result hook that crashes
+- **WHEN** a tool result arrives
+- **THEN** the client shows it unmasked and `doctor` later reports a stale `post`
+
+### Requirement: Secret hooks: reasons carry a label, a count and a position only
+
+The reasons of the outbound guard, the write guard and the push scan SHALL hold the rule's label from the dataset, a count, a length and a line number, and nothing of the call, not even a masked preview; the preview lives in the block record and in the output of `calmer secrets scan`.
+
+**Decisions**: D351, D691, D701
+
+#### Scenario: A reason names no value
+- **GIVEN** a denied send of a token
+- **WHEN** the reason is printed
+- **THEN** it holds the rule label and a position and not the token or its preview
+
+### Requirement: Secret hooks: their own switch
+
+The secret hooks SHALL have their own switch, the `secrets` entry of `state/switch.json`, which `calmer secrets off` writes and `calmer config guard off` leaves alone. The hooks read it by the end-time rule of the locks, and the session banner and `doctor` print it while it is active.
+
+**Decisions**: D547, D739
+
+#### Scenario: Guard off keeps the secret hooks on
+- **GIVEN** `calmer config guard off` was run
+- **WHEN** a send holds a token
+- **THEN** the outbound guard still denies it
+
+### Requirement: Secret hooks: Codex masking is best effort
+
+On Codex the hooks SHALL mask only MCP results (`updatedMCPToolOutput`); shell and patch output reach the model as they are, and the README and `doctor` say so. Locks and the push scan still work on Codex, and the release does not wait for the masking.
+
+**Decisions**: D309, D450
+
+#### Scenario: A shell result on Codex is not masked
+- **GIVEN** a Codex shell result that holds a token
+- **WHEN** it reaches the model
+- **THEN** it is unmasked and `doctor` has stated that limit

@@ -1,0 +1,12 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/fixtures/live/api",
+    "tests/tools/fetch-schema.mjs",
+    "tests/tools/classify-operations.mjs"
+  ],
+  "wave": 0,
+  "needs": [
+    "process-tooling"
+  ]
+}

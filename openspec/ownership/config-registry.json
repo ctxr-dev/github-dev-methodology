@@ -1,0 +1,26 @@
+{
+  "capabilities": [
+    "config/layers",
+    "config/registry-layers",
+    "config/keys",
+    "core/profiles"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/core/config",
+    "plugins/calmer/skills/calmer/scripts/core/registry",
+    "plugins/calmer/skills/calmer/assets/profiles",
+    "plugins/calmer/skills/calmer/scripts/commands/config.mjs",
+    "tests/tools/gen/keys-catalog.mjs",
+    "plugins/calmer/skills/calmer/assets/registry/work-structure.json",
+    "plugins/calmer/skills/calmer/assets/registry/provider.json",
+    "plugins/calmer/skills/calmer/assets/sinks/config-registry.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/config-registry.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/config-registry.mjs"
+  ],
+  "wave": 2,
+  "needs": [
+    "rename-skeleton",
+    "core-seams",
+    "secrets-core"
+  ]
+}

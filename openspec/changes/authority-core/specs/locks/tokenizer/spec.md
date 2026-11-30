@@ -1,0 +1,300 @@
+## Purpose
+
+The tokenizer and the unwrapper turn the text of a tool call into words, leading variables, unwrapped wrapper text and one verdict on whether the call is one simple command. Every lock row reads their output. They judge the text of a call as written: they are a guard rail, not a shell parser and not a barrier against a determined agent.
+
+## ADDED Requirements
+
+### Requirement: Words end where the shell ends them
+The tokenizer SHALL strip quotes, end a word at each unquoted blank, pipe, `&`, `;`, `(`, `)`, `<` and `>`, take the basename of the first word, read flags anywhere and strip global `calmer` flags such as `--cwd`. It SHALL keep the leading `VAR=` words (also those of `env`, `export`, `declare -x` and `typeset -x`) for every rule that reads them, then drop them.
+
+**Decisions**: D505, D511, D512
+
+#### Scenario: A glued redirect target is a word of its own
+- **GIVEN** the calls `echo x>~/.zshrc` and `(cat a>~/.zshrc)`
+- **WHEN** the tokenizer reads them
+- **THEN** `~/.zshrc` is a word of each, so the protected-path rule asks
+
+#### Scenario: A leading variable is matched before it is dropped
+- **GIVEN** `HISTFILE=~/.zshrc bash -i`, `env HUSKY=0 git commit -m x` and `PATH=$HOME/bin:$PATH node x.js`
+- **WHEN** the rules read the leading words
+- **THEN** the first asks, the second is denied and the third passes
+
+### Requirement: Wrappers unwrap recursively to depth 8
+The unwrapper SHALL unwrap to depth 8: `env` (`-S` and `--split-string` like `sh -c`), `command`, `builtin`, `exec`, `time`, `timeout`, `nohup`, `nice`, `sudo`, `launchctl asuser <uid>`, `xargs`, `sh|bash|zsh -c`, `eval`, `$(…)`, backticks, ANSI-C `$'…'` words and the process substitutions `<(…)` and `>(…)`. It SHALL judge the inner text as a segment of its own.
+
+**Decisions**: D515, D533
+
+#### Scenario: A process substitution is judged like a command substitution
+- **GIVEN** `cat a > >(tee ~/.calmer/config.json)`, `diff <(sort a) <(sort b)` and `wc -l <(ls)`
+- **WHEN** the unwrapper reads them
+- **THEN** the first asks because of its inner `tee` and the other two pass
+
+#### Scenario: builtin is a wrapper
+- **GIVEN** `builtin cd ..` in a session folder
+- **WHEN** the unwrapper reads it
+- **THEN** it is judged as `cd ..` and asks under the directory-change rule
+
+### Requirement: A heredoc body is data unless its consumer runs it
+A heredoc body SHALL unwrap only when its consumer is a shell, `sh -s` or an interpreter (`node -`, `python -`), and SHALL be data for every other command.
+
+**Decisions**: D240, D731
+
+#### Scenario: A heredoc to a shell is read
+- **GIVEN** a heredoc that feeds `bash` and holds `git push --force`
+- **WHEN** the call is judged
+- **THEN** the push is denied as an always-deny form
+
+#### Scenario: A heredoc to cat is data
+- **GIVEN** `cat <<EOF > notes.md` whose body holds `git branch -f x`
+- **WHEN** the call is judged
+- **THEN** it passes, because the body is data
+
+### Requirement: Message-flag values are data
+The values of `-m`, `--message`, `-b`, `--body`, `-t`, `--title`, `-F` and `--body-file` (also `--message=<value>` and `-m<value>`) SHALL be data where that verb's option takes a value: skipped for flag detection and blanked before the grouping scan, unless the value holds `$(`, a backtick or `${`. Where the option takes no value the next word SHALL be read as a word.
+
+**Decisions**: D240, D497
+
+#### Scenario: A value that names a locked form is not a match
+- **GIVEN** `gh pr comment 5 -b "ran git push --force"` and `git commit -m --no-verify`
+- **WHEN** the tokenizer reads them
+- **THEN** the quoted text and the message `--no-verify` are data and no always-deny row matches
+
+#### Scenario: An option with no value leaves the next word readable
+- **GIVEN** `git rebase -m --no-verify`, `git am -m --no-verify` and `git pull -t --no-verify`
+- **WHEN** the tokenizer reads them
+- **THEN** each is denied for `--no-verify`, because `-m` and `-t` take no value on those verbs
+
+### Requirement: A short-option cluster is read letter by letter
+A short-option cluster SHALL be read as git and gh read it: the first letter that takes a value takes the rest of the cluster, and takes the next word only when it is the last letter. The option data SHALL record three kinds per verb (no value, required value, optional value); for git an optional value is the rest of the cluster and never the next word, and for gh an optional letter takes nothing.
+
+**Decisions**: D493, D497
+
+#### Scenario: A cluster that ends in a value option carries its value
+- **GIVEN** `git commit -am "fix(core): handle null"` and `git commit -am --no-verify`
+- **WHEN** the tokenizer reads them
+- **THEN** each is one simple command and the second message is `--no-verify`
+
+#### Scenario: A flag behind a cluster stays a flag
+- **GIVEN** `git commit -amm --no-verify`, `git commit -aSm --no-verify` and `gh pr merge 5 -bb --admin`
+- **WHEN** the tokenizer reads them
+- **THEN** the first two are denied for `--no-verify` and `--admin` stays a flag of its own
+
+### Requirement: Option prefixes match unambiguous and ambiguous forms
+The tokenizer SHALL match a word `--<p>` (with or without `=value`) against a forbidden long option when `<p>` is a prefix of its name with at least 3 characters and is not the full name of another option of the same verb, using git-options.json, which a generator derives from the pinned git. Ambiguous prefixes SHALL be denied too, so that the table does not depend on the user's git version.
+
+**Decisions**: D240, D577
+
+#### Scenario: An abbreviated option is a match
+- **GIVEN** `git push --force-w origin main` and `git commit --no-veri -m x`
+- **WHEN** the tokenizer matches the prefixes
+- **THEN** each is denied as the always-deny form that the prefix names
+
+#### Scenario: The full name of another option is not a prefix
+- **GIVEN** `git commit --all -m x`
+- **WHEN** the tokenizer matches the prefixes
+- **THEN** `--all` is the full name of another option and the call is not an always-deny match
+
+### Requirement: Interpreter text with a locked token asks
+A shell or interpreter (`node -e`, `python -c`, `ruby -e`, `perl -e`) whose argument text contains a locked token SHALL ask, an always-deny token included, because the text cannot be parsed and a false deny has no yes-path. A call that cannot be parsed (an unbalanced quote) SHALL ask when its raw text contains a locked token.
+
+**Decisions**: D466
+
+#### Scenario: Interpreter text asks and never denies
+- **GIVEN** `node -e 'require("child_process").execSync("git push --force")'`
+- **WHEN** the call is judged
+- **THEN** it asks under every authority value
+
+#### Scenario: An unparsable call that holds a locked token asks
+- **GIVEN** a call with an unbalanced quote whose raw text holds `gh pr merge 5`
+- **WHEN** the call is judged
+- **THEN** it asks, while `ls && git status` passes
+
+### Requirement: A call with a locked segment must be one simple command
+A call that holds a locked, push or send segment SHALL be one simple command. When it also groups (`&&`, `||`, `;`, `|`, `&`, a newline, a backslash-newline, `(`, `)`, `{`, `}`, a backtick, `$(`, `${` or a shell keyword such as `if`, `for`, `while` or `case`), it SHALL be denied on every client and for every authority value before any git process starts, with the fixed reason "run this as its own call".
+
+**Decisions**: D446, D718
+
+#### Scenario: A chain that outruns the scan is denied before any step runs
+- **GIVEN** `git add . && git commit -m x && git push origin feature` whose staged file holds a seeded token
+- **WHEN** the call is judged
+- **THEN** it is denied with "run this as its own call" and no commit exists afterwards
+
+#### Scenario: Every grouping form is denied
+- **GIVEN** `git push origin feature; ls`, `ls | git push origin feature`, `( git push origin feature )`, `{ git push origin feature; }` and `$(git push origin feature)`
+- **WHEN** each is judged for a push, a send, a lock and a Calmer lock command
+- **THEN** each is denied with the fixed reason, while `ls && git status` passes
+
+### Requirement: The segment test reads the text of the call
+"Holds a locked, push or send segment" SHALL mean that the call text matches a row pattern or a command word of fallback.json anywhere. The one-simple-command rule SHALL run on the call text and again on the text of each unwrapped wrapper (`sh -c`, `eval`, `$(…)`, a heredoc to a shell). A call that holds none of the three segment kinds SHALL be allowed as before.
+
+**Decisions**: D718, D446
+
+#### Scenario: An unwrapped wrapper groups too
+- **GIVEN** `bash -c 'git add . && git push'`
+- **WHEN** the rule runs on the text of the wrapper
+- **THEN** the call is denied with "run this as its own call"
+
+#### Scenario: The fallback words hold in the node-stage failure state
+- **GIVEN** the node stage failed and the call is `cat x | git push origin feature`
+- **WHEN** the call is judged
+- **THEN** it is denied, because the fallback list holds the command words
+
+### Requirement: Quotes follow one rule and a commit message goes in -m or -F
+The tokenizer SHALL blank single-quoted text, `$'…'` text and the values of the message flags, keep double-quoted text (where `$(`, a backtick and `${` are live) and not parse its inside. A commit message SHALL go in `-m` in single quotes or in `-F <file>`, never in a heredoc, in double quotes with a live substitution or in `$(…)`, and the fixed reason says so.
+
+**Decisions**: D446, D718
+
+#### Scenario: An ordinary commit message is not a false deny
+- **GIVEN** `git commit -m "fix; retry"`, `git commit -am "fix(core): handle null"` and `git commit -m "release $V"`
+- **WHEN** the calls are judged
+- **THEN** each is one simple command judged by its own row
+
+#### Scenario: A live substitution in a message groups the call
+- **GIVEN** `git commit -m "a $(b)"` and `git commit -m "$(cat <<'EOF' … EOF)"`
+- **WHEN** the calls are judged
+- **THEN** each is denied with the reason that says to use `-m` in single quotes or `-F <file>`
+
+### Requirement: An unknown first word keeps the decision of its row
+A first word that is not a known binary name (a renamed copy of `git` or `gh`, a symlink under another name, `/tmp/g`) SHALL run every pattern row over the remaining tokens and answer with the decision of the row that hits: an always-deny row and a `never` lock deny, and a row that itself asks makes the call ask. The names `git`, `gh` and `calmer` SHALL keep their basename match.
+
+**Decisions**: D451, D455
+
+#### Scenario: A renamed copy is judged by its rows
+- **GIVEN** `./g push --force origin main`, `/tmp/g -c core.hooksPath=/dev/null commit -m x` and `./gh pr merge 5` under `permissions.merge=never`
+- **WHEN** the calls are judged
+- **THEN** each is denied
+
+#### Scenario: Plain tokens pass
+- **GIVEN** `./make test` and `echo hi`
+- **WHEN** the calls are judged
+- **THEN** they pass, and a row that itself asks still asks
+
+### Requirement: gh aliases and extensions are resolved
+A `gh` verb outside the known list SHALL be resolved with one `gh alias list` read and the expansion judged. An extension verb SHALL ask. The `gh` config SHALL be a protected path, so that an alias cannot be written unasked.
+
+**Decisions**: D451
+
+#### Scenario: An alias is judged as what it expands to
+- **GIVEN** a `gh` config with the alias `m` for `pr merge`
+- **WHEN** `gh m 5` is judged
+- **THEN** it is judged as the merge it is
+
+#### Scenario: An extension verb asks
+- **GIVEN** `gh some-extension run`, a verb that no alias explains
+- **WHEN** the call is judged
+- **THEN** it asks, and a write to the `gh` config file asks as a protected path
+
+### Requirement: A stored git alias is resolved with the call's own directory
+A `git` verb outside the known list SHALL resolve its alias with one `git config --get-regexp` call that runs with the `-C <dir>` of the call, and a `!` alias SHALL be judged as a shell command. An alias given inline SHALL be denied before this lookup by the global-options rule, whatever it holds.
+
+**Decisions**: D462, D497
+
+#### Scenario: The alias of the repository that the call names is read
+- **GIVEN** `alias.ap` set to `apply` in the config of `../x` only
+- **WHEN** `git -C ../x ap /tmp/p` is judged
+- **THEN** it is resolved to `apply` and judged like `git apply`
+
+#### Scenario: An inline alias is denied
+- **GIVEN** `git -c alias.x='push --force origin main' x`
+- **WHEN** the call is judged
+- **THEN** it is denied on every client by the global-options rule
+
+### Requirement: git config is read in its legacy and subcommand forms
+A `git config` call SHALL be read in its legacy form (the key is the first word after the options) and its subcommand forms (`set`, `unset`, `get`, `list`, `rename-section`, `remove-section`, `edit`; the key is the first word after the subcommand that is not an option or an option value). A `rename-section` SHALL be judged as a write to every key of the sections it touches; `remove-section` and `unset` write the keys they remove; `get` and `list` only read.
+
+**Decisions**: D479, D515
+
+#### Scenario: A renamed section reaches core
+- **GIVEN** `git config --rename-section x core` and `git config set --global core.hooksPath x`
+- **WHEN** the calls are judged
+- **THEN** each is denied by the hooks-off row on every client
+
+#### Scenario: Reads and unrelated writes pass
+- **GIVEN** `git config get core.hooksPath`, `git config list` and `git config rename-section x y`
+- **WHEN** the calls are judged
+- **THEN** they pass, and config keys compare in lowercase with the subsection kept as written
+
+### Requirement: A variable as the command word asks
+A command word that is a variable expansion (`$X pr merge 5`, `${CMD} status`, `"$X" push`, a bare `$X`) SHALL ask under every authority value.
+
+**Decisions**: D455, D723
+
+#### Scenario: A held verb asks
+- **GIVEN** `$X pr merge 5` and `"$X" push`
+- **WHEN** the calls are judged
+- **THEN** each asks under every authority value, while `X=1 ls` and `echo $X` pass
+
+### Requirement: A script operand is read as argument text only when it is one regular file
+The file operand of `sh`, `bash`, `zsh` or an interpreter (`node`, `python`, `ruby`, `perl`) SHALL be read as argument text only when it is one regular file that the interpreter runs as its program, under the 1 MB rule. A pattern hit answers with its row's decision, a path that the matcher names asks, a file that cannot be read or is over 1 MB gets the unresolved-carrier result, and a script with no hit passes.
+
+**Decisions**: D455, D472, D479, D723
+
+#### Scenario: A script that holds a locked form is judged by its row
+- **GIVEN** `bash ./run.sh` holding `gh pr merge 5`, and `node t.js` holding `git push --force`
+- **WHEN** the calls are judged
+- **THEN** the first asks and the second is denied
+
+#### Scenario: What is not read is a stated limit
+- **GIVEN** `node --test tests/`, `node .`, a glob, `npm test` and a script that two calls write in pieces
+- **WHEN** the calls are judged
+- **THEN** they pass unread, and a directory, a FIFO or a file over 1 MB gets the unresolved-carrier result
+
+### Requirement: An unreadable word gets the strictest row of its verb
+A word of a `git`, `gh` or `calmer` call that holds an unquoted `$`, backtick, backslash, glob character or brace SHALL be unreadable, because the shell builds it, and SHALL get the strictest row of the verb that the readable characters allow: a deny for push, commit and review and the configured lock for merge. The reason SHALL name no part of the call.
+
+**Decisions**: D466, D725
+
+#### Scenario: A built word is judged by its verb
+- **GIVEN** `gh pr me$@rge 5`, `git push -$@f origin feature` and `git push origin feat*`
+- **WHEN** the calls are judged
+- **THEN** the first is judged as `merge` and the others are denied on every client
+
+#### Scenario: A plain operand passes
+- **GIVEN** `git status $HOME` and `git log --format=%h`
+- **WHEN** the calls are judged
+- **THEN** they pass
+
+### Requirement: A double-quoted variable takes the decision of a locked verb
+A word that holds `$` only inside double quotes SHALL be a plain operand and not unreadable when the verb has no locked or always-deny row. When the verb has one (`merge`, `push`, `commit`, `review` and the sends), every `"$X"` word SHALL take that row's decision, and a `"$X"` in the verb position SHALL be unreadable.
+
+**Decisions**: D466, D725
+
+#### Scenario: An operand that may be a flag takes the row
+- **GIVEN** `gh pr review 5 "$F"` with `F=--approve` and `git push "$FL" origin main` with `FL=--force`
+- **WHEN** the calls are judged
+- **THEN** each takes the decision of its verb's row
+
+#### Scenario: A verb with no row passes
+- **GIVEN** `gh pr view "$N"`, `git status "$D"` and `git log "$R"`
+- **WHEN** the calls are judged
+- **THEN** they pass, while `gh pr "$M" 5` has an unreadable verb
+
+### Requirement: Only a plain git push is judged by the push scan
+A `git push` that carries `-c`, `--git-dir`, `--work-tree`, `--namespace`, `--repo`, `--receive-pack`, `--exec` or any `GIT_*` word SHALL be denied on every client whatever `permissions.push` says, with the reason "run a plain git push". `git -C <dir> push` SHALL stay valid.
+
+**Decisions**: D457
+
+#### Scenario: A push that moves away from the scanned repository is denied
+- **GIVEN** `git push --repo=<url>`, `git push --receive-pack=x` and `GIT_SSH_COMMAND=x git push origin feature`
+- **WHEN** the calls are judged
+- **THEN** each is denied with "run a plain git push"
+
+#### Scenario: -C decides the repository for the scan and the push alike
+- **GIVEN** `git -C ../x push origin main`
+- **WHEN** the call is judged
+- **THEN** it is judged by its rows as before
+
+### Requirement: Match first and resolve the repository after
+A call that matches no pattern SHALL spawn no git process. After a match, `git -C` SHALL decide the repo; otherwise the repo comes from the command (`-R`, a PR URL, `GH_REPO`, `/repos/{o}/{r}`) or from the payload's `cwd` and the tool's target path, never from the hook process's cwd. Where Calmer is configured, a locked pattern whose repo cannot be resolved SHALL ask, and an always-deny row needs no repo.
+
+**Decisions**: D147, D149, D208
+
+#### Scenario: A non-matching call spawns nothing
+- **GIVEN** `ls` in a configured repository
+- **WHEN** the hook judges it
+- **THEN** no git process is spawned and the call is allowed
+
+#### Scenario: A merge target comes from the command
+- **GIVEN** `gh -Ra/b pr merge 5`, `GH_REPO=a/b gh pr merge 5` and a pull request URL, with a session folder in another repository
+- **WHEN** the calls are judged
+- **THEN** each resolves the repo that the command names, and an unresolvable repo asks, never allows

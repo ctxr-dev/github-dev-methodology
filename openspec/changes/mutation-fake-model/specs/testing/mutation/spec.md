@@ -1,0 +1,77 @@
+## Purpose
+
+The mutation runner injects known defects into the guards and proves that a test kills each one, so that a green suite cannot hide a weakened guard; it also states the rule that no test may be vacuous.
+
+## ADDED Requirements
+
+### Requirement: The mutation runner injects defects and each needs a failing test
+
+`tests/mutation/run.mjs` SHALL inject the defects of a mutant table into the guards one at a time and print the report as a table; every defect MUST have a failing test that kills it.
+
+**Decisions**: D196, D277
+
+#### Scenario: A seeded defect is killed
+
+- **GIVEN** a mutant table with one seeded defect
+- **WHEN** `npm run mutate` runs
+- **THEN** the report lists the defect as killed by a named test
+
+### Requirement: A surviving mutant fails the mutate step
+
+`npm run mutate` SHALL plug into the `mutate` step of the local gate and print the counts of killed and surviving mutants; a surviving mutant MUST fail the step.
+
+**Decisions**: D277
+
+#### Scenario: A survivor fails the step
+
+- **GIVEN** a defect that no test kills
+- **WHEN** `npm run mutate` finishes
+- **THEN** it exits non-zero and the report counts one survivor
+
+### Requirement: The mutant table covers the guard defect families
+
+The mutant table SHALL hold a defect for each guard family the plan names: the lock decision (a deny-to-allow flip, the one-simple-command check removed), the footprint differ, the live-guard repo check, prune and lease checks, the launcher (exit-code mapping, watchdog timeout), and the secret-masking mutants of the appendix.
+
+**Decisions**: D196, D414
+
+#### Scenario: A removed guard is killed
+
+- **GIVEN** the live-guard repo check removed
+- **WHEN** `npm run mutate` runs
+- **THEN** a test fails and the mutant is killed
+
+### Requirement: Mutant counts in prose come from the table
+
+A count of mutants in any text SHALL be printed from the mutant table by the runner and MUST NOT be typed by hand.
+
+**Decisions**: D414
+
+#### Scenario: The printed count equals the table
+
+- **GIVEN** a mutant table of N rows
+- **WHEN** the runner prints its report
+- **THEN** the printed total is N
+
+### Requirement: No test may be vacuous
+
+Every positive guard fixture SHALL have a near miss, expected rows MUST be hand-written and never read by the code under test, and a test that passes after it checked zero items MUST fail.
+
+**Decisions**: D196
+
+#### Scenario: A pass over zero items fails
+
+- **GIVEN** a guard test whose input list is empty
+- **WHEN** the test runs
+- **THEN** it fails and says that it checked nothing
+
+### Requirement: Each v1 security finding that v2 could repeat has a test
+
+Each v1 `security_scan` finding (working-tree authority config, regex-only guard, target mismatch, null CI rollup, unquoted doctor fix commands, arbitrary file publish, symlink following, leading-dash branch names, ReDoS) SHALL be checked against the v2 design, and each one the design could repeat MUST get a test.
+
+**Decisions**: D452
+
+#### Scenario: A repeatable finding has a test
+
+- **GIVEN** the list of v1 findings
+- **WHEN** each is checked against the design
+- **THEN** every finding the design could repeat has a failing-without-guard test

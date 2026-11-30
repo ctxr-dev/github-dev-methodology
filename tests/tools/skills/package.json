@@ -1,0 +1,9 @@
+{
+  "name": "calmer-dev-tool-skills",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The pinned skills CLI, installed with npm ci --ignore-scripts into the Calmer state folder by the dev bootstrap",
+  "dependencies": {
+    "skills": "1.9.0"
+  }
+}

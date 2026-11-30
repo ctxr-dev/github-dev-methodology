@@ -1,0 +1,23 @@
+## Context
+
+Option 1 of the secret-masking research was chosen: a vendored, licence-gated pattern dataset from ten sources, used as data by an engine of our own, with no npm dependency, so the zero-dependency rule holds. No source is a drop-in Node library: TruffleHog (AGPL-3.0), secrets-patterns-db (CC-BY-SA-4.0), the Semgrep rules, GitGuardian and GitHub's partner patterns cannot go into an MIT package, and ten MIT or Apache-2.0 rule sources can, as data. Rejected: secretlint as a dependency (21 rules, 7.4 MB in a plugin that three clients install) and shelling out to installed scanners as the engine (20 to 170 MB binaries, per-OS builds, behaviour that differs per machine, and fail-closed would block users without binaries); installed scanners stay as extra engines in the push scan only.
+
+Measured by the research on 816 seeded fake secrets (136 families in 6 contexts) with Node 22.22.3: the best single scanner finds 85.4%; the raw union of the licence-compatible sources 98.3%; the BLOCK profile 85.9% at 3.2 false matches per MB and 20 ms per MB; the MASK profile 96.3% at 24.4 false matches per MB and 114 ms per MB (0.6 ms for a 4 KB text). The seeds come from public formats, so recall is relative and not a real-world miss rate. Hook p95 with a real process start is unmeasured and is read in wave 0 and at the 3a to 3b pass.
+
+## Design
+
+- **One masker behind three seams.** `core/secrets/index.mjs` exports `mask`, `scan` and `assertSendable`; nothing else sees a pattern. Only `core/output`, `core/fs-atomic` and the request layer (with `core/exec.mjs` piping child output into `core/output`) write or send, so the masker is called at those seams. Main freezes the signatures and the mask format before this change starts.
+- **Engine.** Aho-Corasick over each rule's required literal; a rule runs only when its literal occurs, on a window of 300 characters before and 3,000 after the hit. Windows cut the 13.8 MB scan from 1.7 s to 0.25 s (BLOCK) and from 30.9 s to 6.9 s (MASK). The PEM rule scans from BEGIN to END up to 16 KB. The dataset builds once per process (10 to 12 ms) and the scan runs in a worker with a time budget; `engine.mjs` alone uses `node:worker_threads`.
+- **Tiers and profiles.** Tier 1 is anchored (a non-generic literal such as a vendor prefix: 1,557 rules); tier 2 is contextual (weak anchors such as key, token, secret, password; 468 rules) behind entropy, length, character-mix and placeholder filters; the report's tier 3 (37 unanchored rules) never loads. BLOCK is tier 1 plus the 11 core rules, MASK adds tier 2.
+- **Mask.** The vendor prefix and a length class only, never a checksum tail, id or the last characters, so a mask cannot be correlated or dictionary-attacked. `*`, `(` and `)` are unsafe unquoted in a shell, which is one reason version 2.0.0 never rewrites a command. `isMaskToken` recognises every shape, which the write guard of the hooks needs.
+- **Exact-value layer.** In memory only. It follows the lessons of the Actions runner and Microsoft's masker: register before you echo, merge adjacent hits, compare ordinally, skip short values (a one-character secret masked every `e`; the runner's own minimum is 6, Calmer's is 8), and buffer by line with a rolling tail because a line-by-line masker misses a secret split across writes.
+- **Failure.** Bad data denies external sends and falls back to the core rules for local output; stale data only warns. A hook that cannot load the dataset never withholds a result.
+- **Dataset v0.** Hand-written in the final format so that the engine, the loader and the floors run in wave 1; wave 2 replaces it with generated shards and tests that they match every v0 example. The loader is `loadFolder` over the shards, with the digest taken over the bytes it read.
+- **Class module.** One module and one generated table from the pinned Unicode version, so no `\p{…}` ships; the posted-text filter and `refname.mjs` import it; the staleness test runs on the pinned-Unicode Node leg only.
+- **Canary harness.** It iterates the `meta` of every command, with one discovery route (the `meta.canary` path); a throw fixture and a split-write fixture prove the crash handlers and the rolling tail. JavaScript has no sandbox: these tests stop accidental bypass, not hostile code in the process.
+
+## Risks
+
+- The MASK profile over-masks (about 24 false matches per MB); that is accepted for masking and not for blocking.
+- Snapshots of the data age between releases; the monthly refresh and the 60-day check at the tag keep them fresh.
+- Whether GitHub push protection accepts committed token-shaped examples is unverified; if it refuses one, examples are stored in two parts that the loader joins.

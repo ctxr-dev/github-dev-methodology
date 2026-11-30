@@ -1,0 +1,53 @@
+{
+  "capabilities": [
+    "core/ports",
+    "core/output",
+    "core/preview",
+    "core/contracts",
+    "tracker/work-keys",
+    "secrets/sinks"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/calmer.mjs",
+    "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/ports.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/work-key.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/identity.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/paths.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/output.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/preview.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/exec.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/data.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/launcher-contract.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/queries.mjs",
+    "plugins/calmer/skills/calmer/assets/data/owners.json",
+    "plugins/calmer/skills/calmer/assets/sinks/core-seams.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/core-seams.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/core-seams.mjs",
+    "tests/helpers/fake-provider.mjs",
+    "tests/helpers/fake-upstream.mjs",
+    "tests/helpers/fake-client.mjs",
+    "tests/fixtures/contracts",
+    "tests/fixtures/resolution",
+    "tests/fixtures/copy/approved.md",
+    "tests/repo-rules/cap-exempt.json",
+    "tests/repo-rules/sinks.test.mjs",
+    "tests/repo-rules/exit-table.test.mjs",
+    "tests/tools/gen/cli.mjs",
+    "tests/tools/gen/compat.mjs",
+    "tests/gen/regen.test.mjs",
+    "tests/tools/release/integrity.mjs",
+    "evals/BARS.md",
+    ".github/workflows/release.yml",
+    ".github/workflows/publish.yml",
+    "tests/fixtures/state/v2"
+  ],
+  "wave": 1,
+  "needs": [
+    "w0-a",
+    "w0-c",
+    "w0-g"
+  ]
+}

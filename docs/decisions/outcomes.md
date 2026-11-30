@@ -1,0 +1,106 @@
+# Decisions: outcomes
+
+## Plan rev 4 re-review (owner answers 2026-11-24; reports: local://plan4-review-{arch,simplicity,reliability}.md)
+
+- **D223** `history` (superseded by D225) NEW investigation (ReviewOutcomes): what is the maximally correct behaviour while waiting for reviewers, and when reviewers finish green or red? Reviewers can be agents, checks/CI jobs, bots or real people. The behaviour may depend on the selected flow/profile.
+
+## Reviewer outcomes (owner answers 2026-11-25; report: local://review-outcomes-report.md)
+
+- **D225** `active` Option A "quiet and bounded" with the seven rules:
+  1. a verdict belongs to its head;
+  2. red beats green, and the agent never dismisses a human review;
+  3. missing is not clean;
+  4. the ball is in one court;
+  5. Calmer narrows GitHub's gate, never widens it;
+  6. rounds count heads (2 CI / 3 review), one free infra rerun;
+  7. wait cheaply, leave when only people remain.
+  No auto-escalation of people; a wait over one business day is highlighted.
+- **D226** `history` (superseded by D235) Add `calmer pr reply <thread> <text>` and `calmer pr resolve <thread>...`: class other, no lock, paced by the request layer.
+- **D227** `active` Comment style (owner, very important): every comment Calmer or its agent posts (review replies, PR descriptions, issue comments) must read like a real person wrote it:
+  - short, minimal, only what is necessary;
+  - plain words, no shouting capitals, no junk, no over-detail.
+  - If a plain-language skill is installed (ctxr-dev simple-language or similar), the agent uses it for these texts.
+- **D228** `active` Accepted as defaults, but see the posture investigation: a CI rerun has no lock and counts as a round only if red again; re-request only after the reviewer's threads are fixed, outdated or answered; a scoped dependency PR inside its 14-day wait shows as waiting, not needs-you.
+
+## Automation posture (owner answers 2026-11-25; report: local://automation-posture-report.md)
+
+- **D235** `active` `calmer pr round <n> [--apply <id>]` replaces `pr reply`/`pr resolve`. It previews every remote step of the round and applies them after one yes. The comment-style rule applies to every posted text.
+- **D237** `active` Resolving a person's review thread is an init choice (owner): "the agent never resolves a person's thread, only bot threads" vs "the agent resolves a person's thread it fixed". Add a question; the default is the safe one (never resolve a person's thread). Mention why: rulesets may require all threads resolved, so resolving would self-grant the gate.
+
+## Plan rev 7 re-review (owner answers 2026-11-25; reports: local://plan7-review-{arch,reliability,simplicity}.md)
+
+- **D251** `active` `pr round` replies use a CLI-enforced grammar: a template lead ("Fixed in <sha>" / "Not changed") + one short line of ~200 chars; mentions only of the thread author; URLs only to this repo; no command text or code blocks; the posted-text lint runs. The question shows the start of each reply. Owner additions:
+  - the human must be able to read ALL reply texts before confirming;
+  - every reference (commit sha, file, PR/issue, line) is a real link (a markdown link to the GitHub URL), never bare text.
+
+## Plan rev 8 full review (owner answers 2026-11-26; reports: local://plan8-review-{arch,reliability,simplicity}.md)
+
+- **D269** `active` `pr round` seen-proof: the client stamps `printed` from the real tool result (PostToolUse / tool_result); parts are sized to the measured question limit; a terminal `--apply` (the Codex path) re-prints all replies and asks y/N.
+
+## Plan rev 17 full review (owner answers 2026-11-28; reports: local://plan17-review-{arch,reliability,simplicity}.md)
+
+- **D353** `active` The `pr round` and `contribute send` questions keep the reply lines / title and body, sanitized. Any language is allowed. The grammar rejects Unicode classes Cc (except newline), Cf, Zl, Zp, Co and Cn, and this applies to the posted text too. Before building the question, the hook re-checks the preview file text against its digest and runs the masker plus the class filter; any difference refuses and asks for a new preview. Reading (x) names "preview text, sanitized" as the one exception to "no echoed text". Tests: a reply with U+202E, one with ESC, and a preview file edited after `--apply` was prepared (all refused).
+
+## Plan rev 26 full review under the owner priorities (owner answers 2026-11-28; reports: local://plan26-review-{arch,reliability,simplicity}.md)
+
+- **D426** `active` The `printed` stamp is dropped now. Removed: its result handler, the body hash, its mutants, C42 and the question-limit part sizing. The native question shows the sanitized preview, digest-checked.
+
+## Plan rev 27 full review under the owner priorities (owner answers 2026-11-28; reports: local://plan27-review-{arch,reliability,simplicity}.md)
+
+- **D436** `active` `pr round` (and `contribute send`): one round is one preview and one native question; parts are removed (no part planning, per-part apply or digest, or part copy).
+  - Wave 0 records `askTextMax` per client in the exit table.
+  - The hook builds a question no longer than that. A preview that does not fit is denied with a fixed reason naming the terminal path `calmer pr round <n> --apply <id>`, which prints the full text and asks y/N.
+  - Test: a 20-reply round against a stub limit.
+
+## Plan rev 28 full review under the owner priorities (owner answers 2026-11-28; reports: local://plan28-review-{arch,reliability,simplicity}.md)
+
+- **D442** `active` Hidden-text rules for the native question (`pr round`, `contribute send`):
+  - The free line of a reply allows letters, digits, spaces and plain punctuation only, and refuses `<`, `>`, `[`, `]`, `\`, the backtick and `&#`. References are `{commit …}` placeholders that the CLI expands itself.
+  - Runs of spaces collapse to one, and leading or trailing spaces are refused.
+  - The question puts the replies first and the counts and digest last.
+  - Wave 0 also records each client's visible lines at 80×24 next to `askTextMax`, and the hook checks both limits.
+  - The terminal-path `--apply` refuses when a client binary (`claude`, `codex`, `omp`) is a process ancestor, the same helper as `secrets allow`. The README calls it a hurdle, not a barrier.
+  - The token-type `doctor` line prints the prefix class only and never the token; this sentence must be in the copy and the `doctor` spec.
+
+## Gate 1 (security review of the plan, rev 29) (owner answers 2026-11-29; reports: ~/.calmer-dev/planning/2026-11-23/local/gate1-{locks,secrets,outbound,supply,security-scan-report}.md)
+
+- **D448** `active` Outsider text:
+  - Only threads from people with write access and the configured bots drive the fix loop; others are shown to the user and never acted on.
+  - A blocking bot thread is resolved only when it is `outdated` by a commit reachable from the head. `{commit}` must be an ancestor of the head.
+  - §8 states the injection risk plainly.
+
+## Gate 1 second pass (rev 30) (owner answers 2026-11-29; reports: ~/.calmer-dev/planning/2026-11-23/local/gate1-pass2-{locks,secrets,outbound,supply}.md)
+
+- **D458** `active` Outbound:
+  - N1: the contribute deny is keyed on the push's git common dir (the managed clone), and the CT row is aligned with "every follow-up push goes through `send --apply`". C124 gains the worktree and `git -C` fixtures.
+  - N2: for `MEMBER` and `COLLABORATOR`, write, maintain or admin is read from `GET /repos/{o}/{r}/collaborators/{login}/permission` once per snapshot, with no cache file.
+  - N3: a thread feeds the loop only while every comment in it is trusted. The skill reads threads and failing CI logs only through a Calmer read that wraps them as untrusted.
+  - N4: a gate thread resolved by the viewer (`resolvedBy`) stays red until the bot reviews the current head or the user gives the logged override. A thread the bot resolved itself is fine.
+  - N5: a contribute diff that does not fit `askTextMax`/`askLinesMax` is denied with copy (35) and goes to the terminal path, where it is printed through the `\u` escaper.
+  - N6: `sessionContext` writes show the filtered value, up to 200 characters.
+  - N7: `--apply <id>` is accepted only directly after `send`, `--apply=` is refused, and the refusal also checks `ClientAdapter.detect(env)`.
+  - N8: each foreign text prints as one escaped line, copies of the label or wrapper inside it are escaped, and one golden case covers it.
+  - N9: configured reviewers store the node id and are matched on the node id and kind; `doctor` flags an id that changed.
+
+## Gate 1 fourth pass (rev 32) (owner answers 2026-11-30)
+
+- **D467** `active` Outbound:
+  - P4-O1, corrected fix with no new field. A gate thread counts as open, whoever resolved it, until either:
+    - it is `outdated` and the bot has a review on the current head with no open top-severity thread; or
+    - the user logs an override.
+    The C174 leg: the bot resolves on the same head, and the thread is still red. Stated limit: anyone who can comment can ask a comment-driven bot to re-review or approve, so the barrier for a gate is a ruleset that requires a person's approval.
+  - P4-O2: an outsider comment removes the thread's text from the fix loop and the context pack only. The state still comes from the trusted comments. A red thread that an outsider joined gives the verdict `you`. C172 changes from "never red" to "stays red, verdict you".
+  - P4-O3: the per-commit contribute check requires `+0000` in `%ad` and `%cd`, and prints the amend command for a commit that fails.
+  - P4-O4: the frozen thread shape gains a neutral `severity` enum before wave 1. It is read from the bot's own first comment, and counts as top when another actor edited that comment (`editor`/`lastEditedAt`). Whether review comments expose these fields is verified in wave 0.
+  - P4-O5: a `config` entry of `touches[]` gains `from` and `to`. A new ask slot sentence lists each touched key as old → new, and the hook builds it from the preview file. The digest covers it. A golden case shows two raised keys. `cleanup --apply` likewise lists the paths and branches that it removes.
+  - P4-O6: a `VERIFY:` line is flagged "ask before running" unless the issue author has write access by the permission read. A failed read counts as untrusted. Add one case for a read-only collaborator.
+  - P4-O7: `pr round` on a pull request that `contrib/<id>` records runs the contribute private-strings check over the composed replies before the question. A hit stops the round with the kind and the place. Add one case.
+  - P4-O8: a private security report is a web hand-off, filled from the same evidence bundle after the same private-strings check. The agent never files it through the API.
+
+## history §R, point 9: Plan readings that the decisions do not spell out
+
+- **D580** `plan-reading` 9(f) Reading all reply texts before confirming: the CLI prints the whole preview itself (the tool result in the conversation) and the client stamps `printed` from that result (Claude PostToolUse, OMP `tool_result`; Codex has no stamp, so a Codex round is applied by the user in a terminal), and the hook denies an unprinted, expired, foreign or superseded preview; the question carries every reply of its part, and a part is as long as the question limit that wave 0 measures allows (at most 20 replies); the agent writes references as `{commit <sha>}`, `{file <path>:<line>}`, `{pr <n>}` and `{issue <n>}` and the CLI expands them into links, checking a commit and a file locally and not reading a number.
+
+## appendix §F3: the readings of this plan
+
+- **D716** `plan-reading` **17(bb) Where the character rules apply.** The decision names `pr round` and `contribute send` for the hidden-text rules, and its character rules speak of "a reply". This plan applies the free-line rules (the character set, the space collapse, no leading or trailing space) to the reply lines of `pr round`. The title and body of `contribute send` keep the text filter of `contribute`, which allows markdown and fenced code, and they get the other rules: the order (text first, counts and digest last), both limits and the refusal under a client ancestor (§6, §8, §11).

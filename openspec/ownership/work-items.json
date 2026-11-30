@@ -1,0 +1,28 @@
+{
+  "capabilities": [
+    "tracker/work-items",
+    "tracker/plan-sync"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/providers/github/work-items.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/plan-sync.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/validate.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/labels.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/claims.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/iterations.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/acceptance",
+    "plugins/calmer/skills/calmer/scripts/commands/plan.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/iterations.mjs",
+    "plugins/calmer/skills/calmer/assets/registry/task-quality.json",
+    "plugins/calmer/skills/calmer/assets/sinks/work-items.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/work-items.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/work-items.mjs"
+  ],
+  "wave": "3a",
+  "needs": [
+    "config-registry",
+    "request-layer",
+    "test-harness"
+  ]
+}

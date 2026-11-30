@@ -1,0 +1,26 @@
+{
+  "capabilities": [
+    "testing/e2e"
+  ],
+  "prefixes": [
+    "e2e/run.mjs",
+    "e2e/scenarios",
+    "plugins/calmer/skills/calmer/assets/sinks/e2e.json"
+  ],
+  "wave": 4,
+  "needs": [
+    "config-registry",
+    "init-harness",
+    "naming-engine",
+    "worktrees-leases",
+    "request-layer",
+    "authority-core",
+    "test-harness",
+    "mutation-fake-model",
+    "secrets-controls",
+    "status-context-split",
+    "selfheal-drift",
+    "doctor",
+    "skill-surfaces"
+  ]
+}

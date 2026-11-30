@@ -1,0 +1,295 @@
+## Purpose
+
+The protected-path guard decides which paths an agent's shell command, interpreter text or file tool may not touch unasked: the Calmer home, the client hook settings, the plugin code and the files that a shell or git reads at start. It judges every word of a call as written, through one resolver, against the payload's working directory. It is a guard rail on command text, not a wall.
+
+## ADDED Requirements
+
+### Requirement: The protected set is data that three readers share
+The protected paths SHALL be data in protected-paths.json, read by protected.mjs, by the fallback list and by the matrix, so that a path cannot be protected in node and missing in the fallback. The completeness test SHALL fail for an entry that has no case: one write that asks and one near miss that passes, on each client.
+
+**Decisions**: D451, D462
+
+#### Scenario: Every entry has a generated pair of cases
+- **GIVEN** an entry of the protected-path data
+- **WHEN** the matrix test expands it for a client
+- **THEN** one write to it asks, one near miss passes, and an entry with no case fails the completeness test
+
+#### Scenario: The fallback agrees with the data
+- **GIVEN** the fallback list and the protected-path data
+- **WHEN** the repository test compares them
+- **THEN** a path that one holds and the other lacks fails the test
+
+### Requirement: The Calmer home and its ancestors are protected
+The Calmer home and everything below it (except the working files), every ancestor of the home (`~`, `/Users`, `/`), the sentinel, the switch file and the `state` folder as a whole SHALL be protected. An ancestor SHALL match a write verb only when the verb acts on it as a whole (removed, moved or changed recursively).
+
+**Decisions**: D214, D525
+
+#### Scenario: A path below the home asks
+- **GIVEN** `rm ~/.calmer/config.json` and `find ~/.calmer/state -name x -delete`
+- **WHEN** the calls are judged
+- **THEN** each asks, and an ancestor of the home is not matched by a verb that does not act on it as a whole
+
+### Requirement: Client hook settings, plugin roots and registries are protected
+The user-level client files SHALL be protected by full path (Claude `settings*.json`, Codex `config.toml`, hooks.json and `rules`, OMP config.yml), and so SHALL each client's whole plugin root, its plugin registry and blocklist and the catalog file that `catalogPath` of the OMP marketplaces file names. Project files SHALL match by the client's own relative path below any folder, never by a bare file name.
+
+**Decisions**: D197, D451, D507, D517
+
+#### Scenario: Code and data below a plugin root are protected
+- **GIVEN** a write to a code file and to a data file below a client's plugin root
+- **WHEN** the call is judged, one case per client
+- **THEN** each asks
+
+#### Scenario: A file that only shares a name is ordinary
+- **GIVEN** an Edit of a config.yml below a `.circleci` folder in a repository and of a hooks.json that is not a client project path
+- **WHEN** the calls are judged
+- **THEN** they pass, while `<worktree>/.claude/settings.local.json` asks
+
+### Requirement: The home variable of a client moves its protected entries
+Each client's entries under its home folder (`~/.claude`, `~/.codex`, `~/.omp`) SHALL also resolve under that client's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR`) while the hook's environment sets it, beside the default folder, which stays protected.
+
+**Decisions**: D515
+
+#### Scenario: A set variable adds its folder
+- **GIVEN** `CLAUDE_CONFIG_DIR=/tmp/c` in the environment of the hook
+- **WHEN** a Write of `/tmp/c/settings.json` and a Write of `~/.claude/settings.json` are judged
+- **THEN** both ask, and in a default environment the first passes
+
+### Requirement: The recorded tools are protected
+The files that `node-path` and `tool-paths` in the state folder record (the recorded `node`, `git`, `gh` and `ps`) SHALL be loaded into the protected set at hook start, so that `cp`, `mv` and `ln` over them ask. A missing or unreadable record SHALL add nothing and is a failure path of its own.
+
+**Decisions**: D462
+
+#### Scenario: A recorded binary cannot be replaced unasked
+- **GIVEN** records that name fixture paths for `gh`, `git`, `ps` and `node`
+- **WHEN** `cp /tmp/x <recorded node>` and `tee <recorded gh> < /tmp/x` are judged
+- **THEN** each asks, a read of each passes, and a record that names another path moves the protection with it
+
+### Requirement: The config files that git reads are protected
+The config files that git reads SHALL be protected from the record `git-config-files`, which `init`, `doctor` and the session-start hook write from `git var GIT_CONFIG_SYSTEM`, `git var GIT_CONFIG_GLOBAL` and `git config --list --show-origin`, with the target of every `include.path` and `includeIf.*.path` added recursively whatever its condition. `<gitdir>/refs/**` and every `config.worktree` SHALL be protected as files.
+
+**Decisions**: D501, D502
+
+#### Scenario: A conditional include is protected
+- **GIVEN** a global config with an `includeIf` for a folder that is not the session's repository
+- **WHEN** an Edit of its target and `printf '[core]\n hooksPath=/tmp/e\n' >> ~/.gitconfig-other` are judged
+- **THEN** each asks, and `cat ~/.gitconfig` passes
+
+#### Scenario: A missing record turns doctor red
+- **GIVEN** a record that is missing, unreadable or different from what git reports now
+- **WHEN** the hook loads the set and `doctor` runs
+- **THEN** the record adds nothing and `doctor` is red
+
+### Requirement: Shell startup files and the gh config are protected
+The files that the shells read at start SHALL be protected: `${ZDOTDIR:-~}/.zshenv`, `.zprofile`, `.zshrc`, `.zlogin` and `.zlogout`, the same names under a set `$ZDOTDIR`, `~/.bashrc`, `~/.bash_profile`, `~/.bash_login`, `~/.profile` and the whole `~/.config/fish` folder. The `gh` config (`$GH_CONFIG_DIR`, `~/.config/gh/config.yml`) SHALL be protected too.
+
+**Decisions**: D508, D451
+
+#### Scenario: A late startup file asks
+- **GIVEN** `echo 'export HUSKY=0' >> ~/.zlogin` and `printf x > ~/.config/fish/conf.d/a.fish`
+- **WHEN** the calls are judged
+- **THEN** each asks under every authority value, while `echo x >> ~/work/notes.txt` passes
+
+### Requirement: A shell write is judged on every path it changes
+A shell segment SHALL be a write when its verb is `rm`, `rmdir`, `unlink`, `trash`, `mv`, `cp`, `ln`, `chmod`, `chown`, `truncate`, `tee`, `dd`, `install`, `rsync`, `sed -i`, `perl -i`, or `find` with `-delete` or `-exec`, or when it has an output redirect, and SHALL be judged on every path it removes, replaces or creates, the source of `mv`, `cp`, `ln`, `rsync` and `install` included.
+
+**Decisions**: D214, D525
+
+#### Scenario: The source of a move counts
+- **GIVEN** `mv ~/.calmer/config.json /tmp/x`
+- **WHEN** the call is judged
+- **THEN** it asks, because the move removes a protected path
+
+### Requirement: Every redirect that opens a file for writing is an output redirect
+Every operator that holds `>`, and `<>`, with or without a descriptor number (`>`, `>>`, `>|`, `&>`, `&>>`, `>&word`, zsh `>!` and `>>!`, `1<>`), SHALL be an output redirect. `>&` or `<&` followed by a digit or `-` SHALL NOT be one, and neither SHALL `>(`, which starts a process substitution.
+
+**Decisions**: D504, D515
+
+#### Scenario: Unusual redirect operators ask
+- **GIVEN** `echo x >| ~/.zshrc`, `printf x 1<> ~/.zshrc`, `cat a &>> ~/.zshrc` and, in zsh, `echo x >>! ~/.zshrc`
+- **WHEN** the calls are judged
+- **THEN** each asks as a write
+
+#### Scenario: A descriptor copy opens no file
+- **GIVEN** `echo x 2>&1` and `echo x >&2`
+- **WHEN** the calls are judged
+- **THEN** they pass
+
+### Requirement: A write argument that cannot be resolved asks
+A write argument that holds a variable other than the expanded ones, a glob, a backtick or a `cd` target that the hook cannot resolve SHALL ask.
+
+**Decisions**: D214
+
+#### Scenario: A glob and an unresolvable folder ask
+- **GIVEN** `rm -rf ~/.calmer/st*` and `cd $X && rm -rf *`
+- **WHEN** the calls are judged
+- **THEN** each asks
+
+### Requirement: One resolver serves every protected-path rule
+One function, `resolveTargets` in protected.mjs, SHALL turn the text of a call into the paths its words can name, and the write half, the any-verb half, the value of a leading `VAR=` word and the interpreter rule SHALL all call it. A test SHALL hand each of them a resolver that records its calls and fails when one judges a word that it did not resolve.
+
+**Decisions**: D499, D505
+
+#### Scenario: A caller that skips the resolver fails the test
+- **GIVEN** each caller given a recording resolver
+- **WHEN** one of them judges a word that the resolver never saw
+- **THEN** the test fails
+
+### Requirement: The resolver cuts words into pieces and expands home forms
+The resolver SHALL treat each piece of a word as a word: the part after each letter of a leading `-` cluster, the part after each `=`, and each part between `:` and `,`. It SHALL expand `~`, `$HOME`, `${HOME}` and `$CALMER_HOME` (to the home the sentinel names, whatever the hook's environment holds), `~<name>` from the account database and `~+` as the payload's `cwd`; an unknown `~` name, a zsh named directory and a `~-` prefix SHALL ask.
+
+**Decisions**: D503, D505
+
+#### Scenario: A stuck or joined value is a word
+- **GIVEN** `unzip -od$HOME a.zip`, `tar -x --directory=$HOME -f a.tar` and `docker run --rm -v "$HOME:/h" alpine true`
+- **WHEN** the calls are judged
+- **THEN** each asks
+
+#### Scenario: Price of the pieces
+- **GIVEN** `make install DESTDIR=$HOME`, `docker run -v ~:/h alpine true` and `docker run -v $PWD/src:/app alpine true` from a repository
+- **WHEN** the calls are judged
+- **THEN** the first two ask, a false ask that is the stated price, and the third passes
+
+### Requirement: Relative words, patterns and symlinks resolve against reality
+A relative word SHALL resolve against the payload's `cwd`. A word that holds an unquoted `*`, `?`, `[` or `{` SHALL be matched as a pattern against the protected set and the ancestors of the home, and a quoted word SHALL be a literal. `realpath` SHALL be applied to the longest existing prefix and the rest appended, so that `..`, a symlink alias and a file not yet created cannot hide a target.
+
+**Decisions**: D499, D503
+
+#### Scenario: A symlink alias and a new file cannot hide a target
+- **GIVEN** a symlink `h` that points to `~`
+- **WHEN** `curl --create-dirs -o h/.calmer/repos/github.com/o/r/config.json <url>` is judged
+- **THEN** it asks, and `tar -xf /tmp/a.tar config.json` asks with `cwd` in `~/.calmer` and passes in a project folder
+
+#### Scenario: A pattern that matches the home root is denied
+- **GIVEN** `unzip -o x.zip -d ~/.calm[e]r`
+- **WHEN** the call is judged
+- **THEN** it is denied under the always-deny row for the home root, while `src/*.js` passes
+
+### Requirement: Any verb that is not a bare reader asks on a protected word
+A segment whose words name a protected path or an ancestor of the home SHALL ask (Codex: deny) unless its verb is a bare reader: a first word as written, with no `/`, on the reader list readers.json (`cat`, `ls`, `head`, `tail`, `grep`, `jq`, `stat`, `diff`, `wc`, `echo`, `printf`, `calmer`). `rg` SHALL NOT be on the list, because it can run a program of the call's choosing, and a verb with a `/` in it SHALL be judged like any other verb.
+
+**Decisions**: D479, D491, D492, D498, D532
+
+#### Scenario: Writers and runners ask, readers pass
+- **GIVEN** `ed ~/.zshrc`, `curl -o ~/.calmer/config.json <url>`, `source ~/.zshrc`, `rg x ~/.calmer/config.json` and `./jq ~/.calmer/config.json`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `cat ~/.calmer/config.json`, `grep x ~/.zshrc` and `jq . ~/.calmer/config.json` pass
+
+#### Scenario: Price of the any-verb half
+- **GIVEN** `find ~ -name x` and `du -sh ~`
+- **WHEN** the calls are judged
+- **THEN** each asks, a false ask for a harmless verb that the stated price accepts
+
+### Requirement: A heredoc body is data and source is not a reader
+`source` and `.` SHALL NOT be readers, because they run the file. A heredoc into a consumer that is not a shell SHALL be judged by the same rule over the words of its command line, and its body SHALL be data, because a commit message or a pull request text may name a protected path.
+
+**Decisions**: D731, D479
+
+#### Scenario: The command line is judged and the body is not
+- **GIVEN** `ed ~/.zshrc <<EOF`, `cat <<EOF` and `git commit -F - <<EOF` with a protected path in the body, and `ed x.txt` whose body holds `w ~/.zshrc`
+- **WHEN** the calls are judged
+- **THEN** the first asks, the next two pass, and the last passes as a stated limit
+
+### Requirement: Working files of a worktree and a managed clone are not protected
+A worktree folder `~/.calmer/worktrees/<host>/<owner>/<repo>/<folder>` and a managed clone `~/.calmer/clones/<host>/<owner>/<repo>`, the folder or the clone root itself and everything below it, SHALL NOT be protected, apart from a `.git` entry and the client hook settings that a project folder holds. The folders above them and every other part of the home SHALL stay protected.
+
+**Decisions**: D485, D507
+
+#### Scenario: Ordinary work passes and the fences hold
+- **GIVEN** an Edit of `<worktree>/src/a.ts` and `git -C <worktree> status`, and then `rm -rf ~/.calmer/worktrees` and a write to the `.git/config` of a managed clone
+- **WHEN** the calls are judged
+- **THEN** the first two pass and the other two ask
+
+#### Scenario: Price of the settings fence
+- **GIVEN** a Write of `<worktree>/.claude/settings.local.json`
+- **WHEN** the call is judged
+- **THEN** it asks, and no other file of a worktree asks for that reason
+
+### Requirement: A directory change out of the session folder asks
+The hook SHALL follow no `cd` and SHALL read every relative word against the payload's `cwd`. A segment whose verb is `cd`, `pushd` or `popd`, and a segment with a working-directory option of an unwrapped wrapper (`env -C`, `env --chdir=`, `sudo -D`, `sudo --chdir=`), SHALL ask with the fixed reason when the folder it names is not the `cwd` or below it, or cannot be resolved (`cd $X`, `cd -`, `popd`, a bare `cd`).
+
+**Decisions**: D521
+
+#### Scenario: A folder below the session passes
+- **GIVEN** a session in `~/work/repo` and no `CDPATH`
+- **WHEN** `cd src`, `cd ./src/tests` and `env -C src make` are judged
+- **THEN** they pass, while `cd ..`, `cd ~/work`, `pushd ~` and `env -C ~/work tee ../.calmer/config.json` ask
+
+#### Scenario: Price of not following a step
+- **GIVEN** a `cd` out of the session folder
+- **WHEN** the call is judged
+- **THEN** it asks, which `git -C <dir>` and a full path make needless
+
+### Requirement: CDPATH and a two-operand cd take the unresolvable ask
+A `cd` or `pushd` operand that does not start with `/`, `./`, `../` or `~` and is not `.` or `..` SHALL ask while `CDPATH` is set in the hook's environment or among the leading words of the segment. A `cd` or `pushd` with two operands after its options SHALL ask whatever `CDPATH` holds, while `cd -- src` and `cd -P src` pass.
+
+**Decisions**: D533, D549, D735
+
+#### Scenario: CDPATH changes what a bare name means
+- **GIVEN** `CDPATH=~/.config` in the hook's environment
+- **WHEN** `cd fish` and `cd src` are judged, and `cd ./src` and `cd ~/work/repo/src`
+- **THEN** the first two ask and the last two pass
+
+#### Scenario: Two operands ask
+- **GIVEN** `cd src tests` and `pushd a b`
+- **WHEN** the calls are judged
+- **THEN** each asks even with no `CDPATH`
+
+### Requirement: Interpreter text and its script file are checked for protected paths
+A shell or interpreter SHALL ask when its argument text, or the one regular file that it runs as its program, names a protected path: the matcher runs over each quoted string and each word of the text that holds a `/`, as written and as a path below the home, through the one resolver. A path name built from pieces or read from elsewhere SHALL be a stated limit.
+
+**Decisions**: D466, D472, D727
+
+#### Scenario: A one-liner that writes a protected file asks
+- **GIVEN** `node -e 'require("fs").writeFileSync(process.env.HOME+"/.calmer/config.json","{}")'` and `python3 t.py` whose file holds the same write
+- **WHEN** the calls are judged
+- **THEN** each asks under every authority value
+
+#### Scenario: Harmless text and built names pass
+- **GIVEN** `node -e 'console.log(1)'`, a path below a worktree folder, a path of `/` or `~` only, and `"/.cal"+"mer"`
+- **WHEN** the calls are judged
+- **THEN** they pass, and the built name is a stated limit
+
+### Requirement: A grouped call with a protected word asks
+A call that groups and holds a write verb or a redirect together with `cd`, `pushd`, a variable, a glob or a backtick SHALL ask. A call that groups and holds a verb that is not a bare reader together with a word naming a protected path or an ancestor of the home SHALL ask, the word read by the one resolver.
+
+**Decisions**: D521
+
+#### Scenario: Readers in a pipeline pass
+- **GIVEN** `cat ~/.calmer/config.json | jq .` and `grep x ~/.gitconfig | wc -l`
+- **WHEN** the calls are judged
+- **THEN** they pass, because every verb is a bare reader
+
+#### Scenario: Price of following no step
+- **GIVEN** `cat ~/.calmer/config.json | tee out.txt`
+- **WHEN** the call is judged
+- **THEN** it asks, and the agent sends the reader and the other command as two calls
+
+### Requirement: The real calmer.mjs is exempt from the protected-path rule
+A shell call that runs `calmer` SHALL be exempt from the protected-path rule only when the `realpath` of the script is calmer.mjs in the `scripts` folder of the plugin root that launched the hook (on OMP the plugin folder of the running extension) and the call carries no `NODE_*`, `LD_PRELOAD` or `DYLD_*` word and no node flag before the script other than `--no-warnings`. Any other file named calmer.mjs SHALL be an ordinary write.
+
+**Decisions**: D455, D451, D517
+
+#### Scenario: A copy and a loader word are not exempt
+- **GIVEN** a copy of calmer.mjs in a temp folder, and the real script with `NODE_OPTIONS=--import=file:///tmp/e.mjs` or `node --import /tmp/e.mjs`
+- **WHEN** the calls are judged
+- **THEN** each is judged as a write to the home and asks, and the real script passes
+
+### Requirement: The exemption covers the whole rule and the grouping clause
+The exemption SHALL cover the whole protected-path rule (the any-verb half and the script-file read included), the grouping clause of the one-simple-command rule and row (b) of the always-deny row for the sentinel or the Calmer home. There the word that names the real script and its text SHALL count as no protected word, and every other word SHALL be judged as before.
+
+**Decisions**: D496, D529
+
+#### Scenario: The masker's advice passes and a piped delete does not
+- **GIVEN** `node <skill-dir>/scripts/calmer.mjs pr read 7 --log | tail -200` and the same call piped into `xargs rm ~/.calmer.configured`
+- **WHEN** the calls are judged
+- **THEN** the first passes and the second is denied
+
+### Requirement: What the guard cannot see is a stated limit
+A word of a call that names a protected path or an ancestor after resolution, and that the guard misses, SHALL be a defect. A path that reaches a program other than as a word of the call (computed in a program, read from a file or archive member, or taken from standard input), a program named like a reader earlier on PATH, a program's own working-folder option (`make -C`) and a `CDPATH` set in an earlier call SHALL be stated limits.
+
+**Decisions**: D499, D498, D549
+
+#### Scenario: A defect and a limit are told apart
+- **GIVEN** a stuck option value that names `~/.calmer` and a path that a one-line program builds from pieces
+- **WHEN** the guard judges them
+- **THEN** the first is a defect if missed and the second is a limit named in the README and in `doctor`

@@ -1,0 +1,131 @@
+## Purpose
+
+The request scheduler is the generic pacer and rate-limit store that every GitHub call goes through, so that parallel processes sharing one token stay inside GitHub's rate limits and a rate limit never stalls a hook.
+
+## ADDED Requirements
+
+### Requirement: Scheduler: the generic layer holds only the pacer and the store
+
+`core/request/*` SHALL hold only the generic pacer and the store and no GitHub word; the `gh` call, the version header and the response classifier SHALL live in the GitHub transport, and a test SHALL fail when `core` imports a provider or a client.
+
+**Decisions**: D034, D079
+
+#### Scenario: Core request files stay generic
+
+- **GIVEN** the files of `core/request/*`
+- **WHEN** the import test runs
+- **THEN** no file imports from `providers` or `clients`
+
+### Requirement: Scheduler: one rate-limit store per host and login
+
+The scheduler SHALL keep one `ratelimit.sqlite` per host and login, journal mode DELETE, with the table `pace(k,v)`, so that every process that uses one token shares one budget; it SHALL require a Node whose bundled SQLite has the WAL-reset fix (Node 22.22.3 or newer).
+
+**Decisions**: D034, D079, D082
+
+#### Scenario: Two logins on one host use two stores
+
+- **GIVEN** two logins on `github.com`
+- **WHEN** each login makes a call
+- **THEN** each login has its own `ratelimit.sqlite` and neither sees the other's gates
+
+#### Scenario: Four processes share one budget
+
+- **GIVEN** four processes that use one login
+- **WHEN** all four write at the same time
+- **THEN** together they stay inside the write pacer's allowance
+
+### Requirement: Scheduler: gates are set on 403 and 429 and clipped on read
+
+A 403 or 429 response SHALL set a gate in the store, and a secondary-limit gate SHALL block every call of that host and login; a gate read from the store SHALL be clipped to at most now plus 15 minutes for a secondary limit and now plus 65 minutes for a primary limit.
+
+**Decisions**: D079
+
+#### Scenario: A secondary limit blocks all calls
+
+- **GIVEN** a 429 secondary-limit response was classified
+- **WHEN** any other call of that host and login is made
+- **THEN** it waits on the gate and does not reach GitHub
+
+#### Scenario: A far gate is clipped
+
+- **GIVEN** the store holds a secondary gate one day ahead
+- **WHEN** the gate is read
+- **THEN** it is treated as at most 15 minutes ahead
+
+### Requirement: Scheduler: sleeps are short and a hook never waits long
+
+The scheduler SHALL sleep in slices of at most 60 seconds, and a hook-path caller SHALL pass `maxWaitMs` of at most 10 seconds and SHALL fail rather than sleep a gate out.
+
+**Decisions**: D079
+
+#### Scenario: A hook is not held by a gate
+
+- **GIVEN** a gate that is five minutes away
+- **WHEN** a hook-path call is made with `maxWaitMs` of 10 seconds
+- **THEN** it returns the rate-limit failure within 10 seconds
+
+### Requirement: Scheduler: writes are paced
+
+The write pacer SHALL admit a burst of 40 writes and then one write every 8 seconds; with `--fast` for one run the spacing SHALL be a flat 1 second.
+
+**Decisions**: D079
+
+#### Scenario: The burst ends at 40
+
+- **GIVEN** an empty pacer
+- **WHEN** 41 writes are requested at once
+- **THEN** 40 pass at once and the 41st waits 8 seconds
+
+#### Scenario: Fast spaces writes by one second
+
+- **GIVEN** a run started with `--fast`
+- **WHEN** writes are requested after the burst
+- **THEN** they are spaced by 1 second
+
+### Requirement: Scheduler: at most three attempts and no write retry on server or transport errors
+
+A call SHALL be attempted at most 3 times, and a write SHALL never be retried after a 5xx response or a transport error.
+
+**Decisions**: D079
+
+#### Scenario: A write that met a 502 is not repeated
+
+- **GIVEN** a write that received a 502
+- **WHEN** the scheduler decides
+- **THEN** the write is not sent again and the failure is returned
+
+#### Scenario: A read is attempted three times
+
+- **GIVEN** a read that always receives a 502
+- **WHEN** it runs
+- **THEN** it is attempted 3 times and then fails
+
+### Requirement: Scheduler: an unavailable store stops writes only
+
+The scheduler SHALL tell a busy store from a corrupt one; with the store unavailable, reads SHALL continue and writes SHALL exit 7, `doctor` SHALL say that the file is damaged, and `calmer cleanup --only state` SHALL rename it aside after a preview.
+
+**Decisions**: D080
+
+#### Scenario: A corrupt store
+
+- **GIVEN** `ratelimit.sqlite` is corrupt
+- **WHEN** a read and a write are requested
+- **THEN** the read runs and the write exits 7
+
+#### Scenario: A busy store is not damage
+
+- **GIVEN** another process holds the store
+- **WHEN** a call is made
+- **THEN** `doctor` does not report the file as damaged
+
+### Requirement: Scheduler: polling shares the budget
+
+A poll loop SHALL read one GraphQL snapshot per pull request every 60 seconds plus or minus 15 percent, through the scheduler.
+
+**Decisions**: D079
+
+#### Scenario: The poll interval varies
+
+- **GIVEN** a watch over one pull request
+- **WHEN** it polls repeatedly
+- **THEN** every interval is between 51 and 69 seconds and each poll is one GraphQL snapshot

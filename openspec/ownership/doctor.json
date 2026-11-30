@@ -1,0 +1,17 @@
+{
+  "capabilities": [
+    "clients/doctor"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/commands/doctor.mjs",
+    "plugins/calmer/skills/calmer/assets/sinks/doctor.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/doctor.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/doctor.mjs"
+  ],
+  "wave": "3b",
+  "needs": [
+    "launcher-clients-fence",
+    "config-registry",
+    "secrets-controls"
+  ]
+}

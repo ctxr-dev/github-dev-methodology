@@ -1,0 +1,45 @@
+# Decisions: reviewers
+
+## GitHub provider, batch C
+
+- **D023** `active` E14: (1) `rdm doctor` reads rulesets/branch protection read-only and prints a plain table (enabled / missing / meaning). rdm never writes server settings. Additionally: rdm stores a fingerprint of the server-side state it last read (rulesets, branch protection, merge methods, auto-merge, delete-branch-on-merge, issue types/fields, labels) in the repo layer; when a later read detects a change, the agent asks the user whether to refetch and adjust the local repo config (diff shown), never silently.
+- **D025** `active` E16: init question (review SLO / draft-first / per-author cap: on, advisory, off).
+
+## GitHub provider, batch D
+
+- **D030** `active` E19: init question (AI review advisory / AI gate with logged override / AI approvals count). The user can override per session explicitly, and the agent must follow that session instruction.
+
+## Client capabilities (local://client-capabilities-2026.md) — design implications to adopt
+
+- **D075** `active` PR watch: one `rdm pr watch --events` plus a per-client wake wrapper.
+
+## Competitive review (local://comp-synthesis.md) — owner answers
+
+- **D107** `active` Reviewers are pluggable. The methodology defines only the review PROCESS (rounds, verdict semantics, sha binding, evidence, escalation). Who reviews and how is configuration, at the global, org or repo layer: a named list of reviewers, each with a kind (human login, bot login, CLI command, MCP tool, client subagent), how it is invoked, how its verdict is read, and per-reviewer overrides of the overridable review rules (round cap, severity mapping, blocking vs advisory, timeout). Different teams and people can define different reviewers. The key registry marks which review rules are overridable per reviewer; the rest are fixed.
+
+## Key-point review part 2 (config + init) — owner answers
+
+- **D121** `active` Reviewers live at the org layer by default, with repo overrides; init suggests reviewers seen in PR history. Constraints the design must respect:
+  - many companies assign reviewers automatically (CODEOWNERS with teams, GitHub auto-assignment rules), so Calmer must work with that and never fight it;
+  - the user can name specific people to always request at any layer (team lead, an experienced dev);
+  - draft-first: no reviewers are requested while the PR is a draft; requests happen only when it goes ready-for-review.
+  Research the best practices before locking the design (ReviewerAssignment).
+
+## Layered init model (owner answers, SUPERSEDES the earlier "repo snapshot = full explicit copy, upper layers are templates only" and "accept-all screen" designs)
+
+- **D132** `active` Review SLO setting removed. `status` shows how long each PR has waited for review and highlights waits longer than 1 business day. The per-person cap is 5 (warning only).
+- **D133** `active` Reviewer scheme A is accepted (observe then fill, `when`: always/paths/fallback, draft guard, stale-only re-request, soft caps, `unavailable` for plan-gated 403).
+
+## Init copy review (local://init-copy.md) — owner answers
+
+- **D161** `active` Q6.4 is merged into Q4.10: one limit, "how many agent PRs may wait for you at once", 5, warning only.
+- **D163** `active` Reviewers: init loops "Add another reviewer?". The v2.0.0 kinds are human, GitHub team and bot; command and AI helper come in v2.1, MCP later. The v2.0.0 copy offers only the v2.0.0 kinds.
+
+## Plan rev 3 review (owner answers 2026-11-24; reports: local://plan3-review-{arch,reliability,simplicity}.md)
+
+- **D204** `active` GitHub hosts: a global key `provider.github.hosts` (default `[github.com]`) lets GitHub Enterprise opt in; doctor probes the host's capabilities.
+
+## appendix §F3: the readings of this plan
+
+- **D724** `plan-reading` **17(bk) What a clean bot review of a gate thread means.** The decision says that a gate thread counts as open, whoever resolved it, until it is outdated and the bot has a review on the current head with no open top-severity thread, or the user logs an override. This plan reads a bot review on the current head as an entry of `reviews[]` by that bot with `sha` equal to the head and a state that is not dismissed, and a top-severity thread as an open thread of that bot whose `severity` is `top` (§8). Who resolved the thread is not read, and `resolvedBy` is not in the snapshot.
+- **D728** `plan-reading` **17(bo) What a thread's severity is and what an edit is.** The decision says that `severity` is a neutral value that is read from the bot's first comment and counts as top when another actor edited that comment. This plan reads the neutral values as `top` and `lower`, an unknown label as `top` (§8), and an edit by another actor as an `editor` that is not the bot; where wave 0 finds that the review-comment type does not expose `editor`, every bot thread counts as `top`.

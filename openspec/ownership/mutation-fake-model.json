@@ -1,0 +1,17 @@
+{
+  "capabilities": [
+    "testing/mutation",
+    "testing/fake-model"
+  ],
+  "prefixes": [
+    "tests/mutation",
+    "tests/helpers/fake-model",
+    "plugins/calmer/skills/calmer/assets/sinks/mutation-fake-model.json"
+  ],
+  "wave": 2,
+  "needs": [
+    "rename-skeleton",
+    "core-seams",
+    "secrets-core"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "capabilities": [
+    "docs/readme",
+    "docs/developer"
+  ],
+  "prefixes": [
+    "README.md",
+    "docs/install",
+    "docs/dev/architecture.md",
+    "docs/dev/ports.md",
+    "docs/dev/providers.md",
+    "docs/dev/config-keys.md",
+    "docs/dev/sandbox.md",
+    "docs/dev/release.md",
+    "docs/dev/adr",
+    "tests/fixtures/copy/approved.md",
+    "plugins/calmer/skills/calmer/assets/sinks/docs-readme.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/docs-readme.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/docs-readme.mjs"
+  ],
+  "wave": 4,
+  "needs": [
+    "status-context-split",
+    "selfheal-drift",
+    "doctor",
+    "skill-surfaces"
+  ]
+}

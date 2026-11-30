@@ -4,10 +4,20 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.22.3"
   },
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
-    "check": "node plugins/github-dev-methodology/skills/github-dev-methodology/scripts/gdm.mjs validate release"
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "check": "node tests/tools/gate/check.mjs",
+    "check:outside": "node tests/tools/gate/check-outside.mjs",
+    "record": "node tests/tools/gate/record.mjs",
+    "merge": "node tests/tools/gate/merge.mjs",
+    "openspec": "node tests/tools/openspec/cli.mjs",
+    "openspec:check": "node tests/tools/openspec/cli.mjs check",
+    "openspec:regen": "node tests/tools/openspec/regen.mjs",
+    "dev:bootstrap": "node tests/tools/dev/bootstrap.mjs",
+    "bootstrap:check": "node tests/tools/dev/bootstrap.mjs --check",
+    "validate:release": "node plugins/github-dev-methodology/skills/github-dev-methodology/scripts/gdm.mjs validate release",
+    "prepare": "git config core.hooksPath .githooks"
   }
 }

@@ -1,0 +1,9 @@
+{
+  "name": "calmer-dev-tool-openspec",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The pinned OpenSpec binary, installed with npm ci --ignore-scripts into the Calmer state folder by the dev bootstrap",
+  "dependencies": {
+    "@fission-ai/openspec": "1.14.1"
+  }
+}

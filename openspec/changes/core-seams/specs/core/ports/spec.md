@@ -1,0 +1,203 @@
+## Purpose
+
+The neutral core talks to hosts and clients only through ports: a provider with optional capabilities, a separate upstream port for contributing, a client adapter, and one composition root that builds the context. This capability fixes the shape of those ports and of the neutral change snapshot, so that no core code names GitHub or a client.
+
+## ADDED Requirements
+
+### Requirement: The provider port is neutral and every capability is optional
+
+Core SHALL reach a host only through `Provider{id, capabilities, changeHost, workItems, governance, probes(), contracts(), guardPatterns(), scopeFacts()}`. `changeHost` holds `snapshot, merge, requestReviews, reply, resolveThread, rerunChecks, checks, queue, refUrl`; `workItems` holds `get, list, create, claim`. Every capability SHALL be optional, the work-item store and the change host SHALL be separate, and core code SHALL never name a provider.
+
+**Decisions**: D036, D222
+
+#### Scenario: A provider offers only some capabilities
+
+- **GIVEN** a provider that has `workItems` and no `changeHost`
+- **WHEN** core asks for `changeHost.merge`
+- **THEN** the capability reads as absent and no host call is made
+
+#### Scenario: Core never imports a provider
+
+- **GIVEN** every file of the neutral core
+- **WHEN** the import-rule test runs
+- **THEN** no file imports a GitHub module
+
+### Requirement: Test doubles stand in for every port
+
+A `FakeProvider`, a `FakeUpstream` and a `FakeClient` SHALL drive every core test. The fake `gh` SHALL serve provider tests and end-to-end tests only.
+
+**Decisions**: D036, D222
+
+#### Scenario: A core test needs no fake gh
+
+- **GIVEN** a core test on the `branches-only` profile with a `FakeProvider`
+- **WHEN** it runs
+- **THEN** it passes and the fake `gh` records 0 invocations
+
+### Requirement: ChangeSnapshot is the one neutral change fact model
+
+A provider SHALL return `ChangeSnapshot{id, headSha, headPushedAt, draft, ci, checks, reviews, threads, requested, decision, mergeState, queue, history, author, updatedAt}`, and `status`, `pr watch`, reviewer outcomes, merge scope, cleanup evidence and `adopt` SHALL read this model only. Every `author`, `lastAuthor` and `who` SHALL be a `Person{id, login, kind, association, writeAccess}`.
+
+**Decisions**: D036, D222
+
+#### Scenario: The snapshot validates against its frozen schema
+
+- **GIVEN** a snapshot fixture in `tests/fixtures/contracts/`
+- **WHEN** it is validated against the frozen snapshot schema
+- **THEN** it passes, and a snapshot with a missing `headPushedAt` or a `Person` with no `kind` fails
+
+#### Scenario: Consumers read the snapshot only
+
+- **GIVEN** `status` and the reviewer outcomes
+- **WHEN** their inputs are traced
+- **THEN** each reads facts from the snapshot and none calls a host
+
+### Requirement: Snapshot values come from neutral enums
+
+Every value in a `ChangeSnapshot` SHALL come from a neutral enum frozen in the fixtures of `tests/fixtures/contracts/`: person kind, review state, check state and result, failure class, merge state and decision. A provider SHALL map its own words onto them with data it owns, so that `core/outcomes`, `attention` and `round` never see a host's words and a second host adds one mapping file.
+
+**Decisions**: D036, D222
+
+#### Scenario: A host word is mapped by data
+
+- **GIVEN** the GitHub merge state BLOCKED, the check conclusion `action_required` and a `[bot]` login
+- **WHEN** the provider fills the snapshot
+- **THEN** they read as blocked, needs_action and the kind bot
+
+#### Scenario: A failure is classed by cause
+
+- **GIVEN** checks that ended `timed_out`, `cancelled` or on a lost runner, and a check that failed at startup
+- **WHEN** the provider fills `failureClass`
+- **THEN** the first three read infra and the last reads test
+
+### Requirement: refUrl returns a web address for every reference
+
+`changeHost.refUrl({kind, …})` SHALL return the host's web address for a commit, a file with a line, a pull request or an issue, so that every reference in posted text is a link.
+
+**Decisions**: D036
+
+#### Scenario: GitHub builds the four link forms
+
+- **GIVEN** a GitHub provider for `github.com/o/r`
+- **WHEN** `refUrl` is called for a commit, a file and line, a pull request and an issue
+- **THEN** it returns `https://github.com/o/r/commit/<sha>`, `…/blob/<sha>/<path>#L<line>`, `…/pull/<n>` and `…/issues/<n>`
+
+### Requirement: guardPatterns is static and host-independent
+
+`guardPatterns()` SHALL be static and host-independent, because patterns are matched before any repo is resolved. Core SHALL load the data of every registered provider up front.
+
+**Decisions**: D036, D222
+
+#### Scenario: Patterns load before a repo is known
+
+- **GIVEN** a hook call with no resolved repository
+- **WHEN** the guard matches the call
+- **THEN** it uses the patterns of every registered provider and builds no provider
+
+### Requirement: Upstream is a separate optional port
+
+`Upstream{viewer, repoPolicy, fork, push, createPull, createIssue, search}` SHALL be a port apart from `Provider` and SHALL serve only `core/contribute`. `bootstrap` SHALL build `ctx.upstream` for the fixed target `github.com/ctxr-dev/calmer` from the user's GitHub credentials and never from the current repository's remote. `FakeUpstream` SHALL stub it.
+
+**Decisions**: D331, D639
+
+#### Scenario: Contribute works where the repository has no GitHub
+
+- **GIVEN** a repository with no origin, one on another host, and one on the `branches-only` profile
+- **WHEN** the `contribute` fixture runs in each
+- **THEN** `ctx.upstream` exists in each, and the fixture passes before wave 1 freezes the ports
+
+### Requirement: The client port carries every client fact
+
+`ClientAdapter{id, detect(env, payload), version(), floors, questionLimits, sessionStartShape, denyForm}` SHALL be implemented per client and injected by `bootstrap` as `ctx.clients`. Core SHALL read client facts only through it: floors, `denyForm` (`exit2`, `json` or `none`), the canary in `doctor`, hook wiring, question limits, the SessionStart shape, and the client identity in `decide({client})` and in a registry `requires: codex`.
+
+**Decisions**: D222, D342
+
+#### Scenario: A core test drives a client
+
+- **GIVEN** a `FakeClient` with `denyForm` `json`
+- **WHEN** core asks for the deny form
+- **THEN** it reads `json` from the adapter and from nothing else
+
+### Requirement: The adapter freezes the measured client facts
+
+Each adapter SHALL hold `denyForm`, the result and failed-call events, whether each can replace the text, `askTextMax`, `askLinesMax` and `testedUpTo`, frozen from the signed exit table of wave 0. A repo-rule test SHALL require each adapter to equal its row of that table, and the launcher and wrapper tests SHALL read the facts from the adapter.
+
+**Decisions**: D342, D665
+
+#### Scenario: An adapter differs from the signed table
+
+- **GIVEN** an adapter whose `denyForm` differs from its row of the exit table
+- **WHEN** the repo-rule test runs
+- **THEN** it fails and names the client
+
+### Requirement: The composition root builds the context once
+
+`bootstrap` SHALL build `ctx` once per run, after phase 1 of `resolve`: the change host from the host of the repo, the work-item store from `tracker.kind`, the two chosen separately, and the clients from their adapters. `ctx.contextPack` SHALL be an optional capability like evidence and claims, and `work` SHALL print lease lines only until the context-pack slice lands.
+
+**Decisions**: D222, D036
+
+#### Scenario: The two stores are chosen apart
+
+- **GIVEN** a repo on `github.com` with `tracker.kind` `other`
+- **WHEN** `bootstrap` builds `ctx`
+- **THEN** `ctx` holds the GitHub change host and no GitHub work-item store
+
+### Requirement: Registry keys gate on capability names
+
+A registry key SHALL carry `requires` in capability names: `change-host`, `work-items`, `merge-methods>1` and client facts such as `codex`. A key whose requirement fails SHALL resolve to inert with a reason and its question SHALL be skipped. With no capability in use there SHALL be no probe, so on `branches-only` no GitHub probe runs.
+
+**Decisions**: D193, D575, D169
+
+#### Scenario: No capability means no GitHub call
+
+- **GIVEN** the `branches-only` profile and the fake `gh`
+- **WHEN** `status`, `doctor` and `drift` run
+- **THEN** the fake `gh` records 0 invocations
+
+#### Scenario: A failed requirement is inert with a reason
+
+- **GIVEN** a key that requires `change-host` on a profile with none
+- **WHEN** the key is resolved
+- **THEN** it is inert and carries the reason
+
+### Requirement: The hook path builds no provider
+
+The hook path SHALL need phase 1 of `resolve` and the static pattern data only. It SHALL never build a provider and never touch the network.
+
+**Decisions**: D222, D208
+
+#### Scenario: A hook call makes no network call
+
+- **GIVEN** a hook call on a configured repo with the network blocked
+- **WHEN** the hook decides
+- **THEN** it answers from phase 1 and the pattern data
+
+### Requirement: The adapter contract suite runs per provider
+
+One adapter contract suite SHALL run against every provider, the fake one included, so that a second host passes the same cases.
+
+**Decisions**: D036
+
+#### Scenario: A second provider reuses the suite
+
+- **GIVEN** a new provider that has a mapping file
+- **WHEN** the contract suite runs against it
+- **THEN** it runs the same cases as for GitHub
+
+### Requirement: Only github.com gets the GitHub provider by default
+
+`github.com` SHALL get the GitHub provider and every other host none, and `status` SHALL say "GitHub features are off here: this project is on <host>". The global key `provider.github.hosts` (default `[github.com]`) SHALL let a GitHub Enterprise host opt in; `doctor` then probes that host's capabilities and turns each missing one off with the reason. Nothing is assumed about Enterprise Server.
+
+**Decisions**: D204
+
+#### Scenario: An unlisted host has no provider
+
+- **GIVEN** a repo whose origin is on `git.example.com`
+- **WHEN** `status` runs
+- **THEN** it prints "GitHub features are off here: this project is on git.example.com"
+
+#### Scenario: An opted-in host is probed
+
+- **GIVEN** `provider.github.hosts` lists `git.example.com`
+- **WHEN** `doctor` runs there
+- **THEN** it probes issue types and fields, `merge-async`, stacks and rulesets and turns off each missing one with its reason

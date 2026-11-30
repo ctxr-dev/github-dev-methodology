@@ -1,0 +1,20 @@
+{
+  "capabilities": [
+    "naming/engine",
+    "naming/modes"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/core/naming",
+    "plugins/calmer/skills/calmer/scripts/commands/naming.mjs",
+    "plugins/calmer/skills/calmer/assets/registry/naming.json",
+    "plugins/calmer/skills/calmer/assets/sinks/naming-engine.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/naming-engine.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/naming-engine.mjs"
+  ],
+  "wave": 2,
+  "needs": [
+    "rename-skeleton",
+    "core-seams",
+    "secrets-core"
+  ]
+}

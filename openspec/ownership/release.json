@@ -1,0 +1,25 @@
+{
+  "capabilities": [
+    "release/sequence",
+    "release/legacy-cleanup",
+    "release/definition-of-done"
+  ],
+  "prefixes": [
+    "CHANGELOG.md",
+    "changelog",
+    ".claude-plugin/marketplace.json",
+    ".agents/plugins/marketplace.json",
+    "plugins/calmer/integrity.json",
+    "evidence/release.json",
+    "plugins/calmer/skills/calmer/assets/sinks/release.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/release.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/release.mjs"
+  ],
+  "wave": 5,
+  "needs": [
+    "docs-readme",
+    "e2e",
+    "evals",
+    "contribute-fix-back"
+  ]
+}

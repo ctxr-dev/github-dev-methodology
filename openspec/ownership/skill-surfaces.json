@@ -1,0 +1,24 @@
+{
+  "capabilities": [
+    "clients/surfaces",
+    "clients/skill"
+  ],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/SKILL.md",
+    "plugins/calmer/skills/calmer/references",
+    "tests/tools/gen/surfaces.mjs",
+    "plugins/calmer/skills/calmer/assets/sinks/skill-surfaces.json",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/skill-surfaces.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/skill-surfaces.mjs",
+    "plugins/calmer/commands",
+    "plugins/calmer/codex/skills"
+  ],
+  "wave": "3b",
+  "needs": [
+    "change-host",
+    "reviewers-watch",
+    "outcomes-attention",
+    "launcher-clients-fence",
+    "work-items"
+  ]
+}

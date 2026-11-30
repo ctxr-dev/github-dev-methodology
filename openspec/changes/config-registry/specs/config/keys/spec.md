@@ -1,0 +1,95 @@
+## Purpose
+
+This capability fixes the structural keys and the built-in defaults of the registry: what Calmer does when the user answers nothing, which keys are never asked, and what the five lock keys start at. The question texts, the menu and the cards belong to the init capabilities; this capability holds only the keys and their defaults.
+
+## ADDED Requirements
+
+### Requirement: The structural keys have fixed defaults
+
+The registry SHALL hold the structural keys `profile` (default `branches-only`), `tracker.kind` (`none`, `github` or `other`; default `none`), an optional free-text `tracker.hint`, `provider.github.hosts` (default `[github.com]`) and `active`, which may live on the repository layer only. `provider.github.hosts` SHALL be asked once, at the user's defaults.
+
+**Decisions**: D169, D187, D204, D129
+
+#### Scenario: A fresh machine
+
+- **GIVEN** no layer file
+- **WHEN** the structural keys are resolved
+- **THEN** the profile is `branches-only`, the tracker kind is `none` and the hosts are `github.com` only
+
+#### Scenario: active on a wrong layer
+
+- **GIVEN** a request to set `active` on the global layer
+- **WHEN** `config set` runs
+- **THEN** it is refused as a wrong layer
+
+### Requirement: The built-in defaults change as little as possible
+
+The built-in defaults SHALL change only what is necessary, so that a user who answers nothing gets the defaults of the seven categories: work structure, task quality, pull requests, review, permissions and safety, transparency and worktrees.
+
+**Decisions**: D123, D131
+
+#### Scenario: Work structure and task quality
+
+- **GIVEN** no override
+- **WHEN** the defaults are read
+- **THEN** the profile is `branches-only`, the tracker is none, the Epic fallback is the label, milestones are never, and done wording is commands and scenarios together, downgraded to commands for chores and docs, advisory, with no issue forms
+
+#### Scenario: Pull requests and review
+
+- **GIVEN** no override
+- **WHEN** the defaults are read
+- **THEN** the size check is advisory, the merge style is squash with a Conventional title, automatic releases are off, naming is Calmer's pattern with no Calmer name in it, the splitting guide is on, and review is off (CI only) with draft first on and 5 per person and a limit of 5 agent pull requests waiting, warning only
+
+#### Scenario: Permissions, transparency and worktrees
+
+- **GIVEN** no override
+- **WHEN** the defaults are read
+- **THEN** every action is `ask` every time, the bot scope is patch and minor with a 14-day wait and one required check, only bot threads are resolved, the write guard and Codex rules are on, the AI notice is hidden, the commit line is off, claims are advisory and no file is copied into a worktree
+
+### Requirement: Default-only keys are never asked
+
+The registry SHALL hold keys that are never asked: the round caps (2 for CI fixes, 3 for review), the 15-minute bot and report timeouts, the severity map, the API budget, the context pack size of 4,000 characters, and the bot login allowlist of the scoped merge (`dependabot[bot]`, `renovate[bot]`).
+
+**Decisions**: D131, D087, D160
+
+#### Scenario: A default-only key has no question
+
+- **GIVEN** the registry
+- **WHEN** the questions are listed
+- **THEN** none belongs to a default-only key, and `config explain` still shows its value
+
+### Requirement: The five lock keys default to ask
+
+The five lock keys `permissions.commit`, `permissions.push`, `permissions.pr`, `permissions.merge` and `permissions.auto_merge` SHALL default to `ask`. Each answer SHALL be `ask`, `scoped` or `never`, with no "always allow". A key added in a later version SHALL start at `ask` under every card.
+
+**Decisions**: D131, D231, D232
+
+#### Scenario: No always-allow value
+
+- **GIVEN** a request to set `permissions.merge` to `always`
+- **WHEN** the value is validated
+- **THEN** it is refused as not one of `ask`, `scoped` or `never`
+
+### Requirement: Resolving a person's thread is its own key
+
+`permissions.resolve_person_threads` SHALL be a named key, allowed on every layer, kept out of the cards, and its default SHALL be that only bot threads are resolved. It SHALL govern `calmer pr round` only, and a direct resolve SHALL always ask.
+
+**Decisions**: D237
+
+#### Scenario: The default resolves bot threads only
+
+- **GIVEN** the default value
+- **WHEN** `pr round` plans the resolution of a person's thread
+- **THEN** the thread is left open
+
+### Requirement: The registry has no metrics key group
+
+The registry SHALL hold no `metrics` key group in v2.0.0, so that a metrics category in v2.1 becomes category 8 with no renumbering of approved copy.
+
+**Decisions**: D641
+
+#### Scenario: A metrics key is refused
+
+- **GIVEN** a registry file with a key `metrics.enabled`
+- **WHEN** the registry test runs
+- **THEN** it fails

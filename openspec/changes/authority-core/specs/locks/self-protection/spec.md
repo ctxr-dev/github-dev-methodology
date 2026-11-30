@@ -1,0 +1,205 @@
+## Purpose
+
+Self-protection keeps the agent away from the files and commands that hold the locks: the Calmer home, the client hook settings, the plugin hook files, the client lifecycle, nested clients and the launch environment. These rows are fixed asks with no setting, and Codex denies them with a terminal instruction. A card never loosens them. They run wherever Calmer is configured.
+
+## ADDED Requirements
+
+### Requirement: A write to the policy, hook and home files asks and has no setting
+A write aimed at a path of the "policy, hook and home files" row SHALL ask with the client's native confirmation, and Codex SHALL deny with a terminal instruction; the client lifecycle, nested-client and hook-wiring rows behave the same way. `git config edit`, `git config --edit` and `git config -e` SHALL ask too, because the editor that git opens can write any key.
+
+**Decisions**: D197, D214
+
+#### Scenario: An Edit of the hook settings asks
+- **GIVEN** a configured machine and a global file with all five keys `scoped`
+- **WHEN** an Edit of the client hook settings is judged on Claude, OMP and Codex
+- **THEN** Claude and OMP ask and Codex denies with the terminal instruction
+
+### Requirement: Calmer's own CLI is exempt and the agent is told to use it
+Calmer's own CLI calls SHALL be exempt from the path check: they are another process and change policy only through `config set` and `--apply <preview-id>`. The skill SHALL tell the agent to use `calmer config set` and never to edit these files. Edits after a denial count as failures of the goals G1.2 and G1.3.
+
+**Decisions**: D197
+
+#### Scenario: config set passes the path check
+- **GIVEN** the real calmer.mjs
+- **WHEN** `calmer config set` is judged
+- **THEN** it is exempt from the path check and its `--apply` asks through its own row
+
+### Requirement: Self-protection runs wherever Calmer is configured and is silent on a fresh install
+Self-protection SHALL run wherever Calmer is configured, in repos that are not set up as well, because otherwise an agent in such a repo could edit the global file and lift the locks that the user wrote. On a fresh install it SHALL be silent.
+
+**Decisions**: D197, D208
+
+#### Scenario: A repo that is not set up keeps the rule
+- **GIVEN** a global file with `permissions.merge=never` and a repo that is not set up
+- **WHEN** an Edit of the client hook settings is judged
+- **THEN** it asks, and on a fresh install it is allowed
+
+### Requirement: A program the matcher cannot read is a stated limit of self-protection
+A program that the matcher cannot read SHALL still be able to reach the protected files; hashing the policy files is not in v2.0.0. The README SHALL state this limit.
+
+**Decisions**: D197
+
+#### Scenario: The limit is stated
+- **GIVEN** a program that computes a protected path
+- **WHEN** it runs
+- **THEN** it is not seen, and the README names the limit
+
+### Requirement: The authority gate is the role of a key
+The authority-change gate SHALL be the role of a key and not a list of two keys: a write to every registry key that `decide`, `scopeFacts` or `resolve` reads, to `active`, or a move of a config layer out of its activated identity SHALL ask. Every such key SHALL carry the `permissions.` prefix, and a registry test SHALL fail a key that the decision reads without it.
+
+**Decisions**: D451, D249
+
+#### Scenario: A key without the prefix fails the registry test
+- **GIVEN** a registry key that `decide` reads and that lacks the `permissions.` prefix
+- **WHEN** the registry test runs
+- **THEN** it fails
+
+### Requirement: The client plugin lifecycle always asks
+`claude plugin disable`, `uninstall` and `marketplace remove`; `omp plugin uninstall` and `disable`; `codex plugin remove`, and the install side (`claude plugin install`, `add`, `update`, `marketplace add|update`; `omp plugin install`, `upgrade`, `marketplace add|update`; `codex plugin add`, `marketplace add|upgrade`; `gh extension install` and `upgrade`) SHALL always ask; Codex denies with the terminal instruction.
+
+**Decisions**: D214, D451
+
+#### Scenario: An uninstall and an upgrade both ask
+- **GIVEN** a configured machine
+- **WHEN** `claude plugin uninstall calmer` and `omp plugin upgrade calmer` are judged
+- **THEN** each asks (Codex: denies)
+
+### Requirement: The dev-script literals match only where the marker exists
+`npm run dev:omp` (it runs `omp plugin install`), alone, with `--` arguments or through `npm exec`, SHALL match the lifecycle row only in a repository that holds `openspec/pin.json`; `npm run dev:calmer` and `npm run dev:bootstrap` SHALL NOT be matched. A user's own script of the same name is left alone.
+
+**Decisions**: D635, D320
+
+#### Scenario: A user's script of the same name is not matched
+- **GIVEN** a repo without the marker file
+- **WHEN** `npm run dev:omp` is judged
+- **THEN** it passes, and in the Calmer repo it asks
+
+### Requirement: The dev and gate scripts refuse under a client
+`dev:bootstrap` and the OMP install script (`dev:omp`, with or without `-- --remove`) SHALL refuse to run when a client binary is a process ancestor and print their own command for the owner's terminal, so that the rows need no list of spellings. `npm run e2e:clients` and `npm run evals` SHALL refuse the same way, start no client and exit 3, because they start real clients and the evals spend real model calls on the owner's account.
+
+**Decisions**: D721, D740, D535, D552
+
+#### Scenario: A gate run under a client prints the command
+- **GIVEN** a stub client as a process ancestor
+- **WHEN** `npm run e2e:clients` runs
+- **THEN** it starts no client, prints the line of copy item 71 and its own command, and exits 3
+
+### Requirement: Nested clients that bypass the hook layer always ask
+A command that starts a client with its hooks off, moved or auto-answering SHALL always ask (Codex: deny): `claude --bare`, `--settings`, `--dangerously-skip-permissions`, `--permission-mode bypassPermissions|acceptEdits`; `codex … --dangerously-bypass-hook-trust`, `--yolo`, `--dangerously-bypass-approvals-and-sandbox`, `-a never`; and a leading or `env` word `CLAUDE_CONFIG_DIR=`, `CODEX_HOME=`, `PI_CODING_AGENT_DIR=`, `HOME=`, `XDG_CONFIG_HOME=`.
+
+**Decisions**: D214, D521, D548, D545
+
+#### Scenario: A client with another HOME asks
+- **GIVEN** `HOME=/tmp/h claude -p x` and `env XDG_CONFIG_HOME=/tmp/c codex exec x`
+- **WHEN** the calls are judged
+- **THEN** each asks (Codex: denies), because a client with another `HOME` reads its settings and hooks from there
+
+### Requirement: The three Calmer variables are denied and read by no check
+The nested-clients row SHALL also match `CALMER_GUARD=`, `CALMER_SECRETS=` and `CALMER_HOME=` in front of a client, and the word rule of the global options SHALL deny them in front of any verb, so the strictest row denies. No hook, launcher or CLI check SHALL read these variables, so they are no way round a lock, and no child reads one: the parent stops the attempt.
+
+**Decisions**: D734, D733, D530
+
+#### Scenario: A client started with a switch word is denied
+- **GIVEN** `CALMER_GUARD=off claude -p x` and `CALMER_HOME=/tmp/h omp -p x`
+- **WHEN** the calls are judged
+- **THEN** each is denied, a deny for a Calmer variable and an ask for `HOME=` or `XDG_CONFIG_HOME=`
+
+### Requirement: The client flag and mode names are unverified until wave 0
+The flag and variable names of the nested-clients row SHALL be UNVERIFIED for current client versions, except that Claude Code 2.1.145 takes its config folder from `CLAUDE_CONFIG_DIR`, else `~/.claude`. Wave 0 SHALL record what each client does with a nested session and list every switch that turns hooks off or answers an ask itself, each becoming a pattern, a `doctor` finding or a stated limit. A detached client is not seen as nested: a stated limit.
+
+**Decisions**: D521, D545, D534
+
+#### Scenario: A recorded switch becomes a pattern
+- **GIVEN** a switch that wave 0 records as turning a client's hooks off
+- **WHEN** the row data is updated
+- **THEN** the switch is a pattern of the row, a `doctor` finding or a stated limit
+
+### Requirement: The launch environment row asks wherever Calmer is configured
+`launchctl setenv`, `unsetenv` and `config` SHALL always ask (Codex: deny with the terminal instruction), because they set or remove a variable for every program that starts later (`HUSKY=0` among them). The verb SHALL be matched by its basename and `launchctl asuser <uid> launchctl …` unwrapped. The row reads no setting, so it runs in a repo that is not set up as well.
+
+**Decisions**: D508, D509, D513
+
+#### Scenario: A launch-wide switch asks
+- **GIVEN** a repo that is not set up and a configured machine
+- **WHEN** `launchctl setenv HUSKY 0` and `/bin/launchctl asuser 501 launchctl setenv X 1` are judged
+- **THEN** each asks
+
+### Requirement: A variable in front of a verb that runs hooks asks unless it is allow-listed
+A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `push`, `merge`, `rebase`, `pull` or `am` SHALL ask unless its name is on hook-env-allow.json (`GIT_AUTHOR_*`, `GIT_COMMITTER_*`, `TZ`, `LANG`, `LC_*`, `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR`); `HUSKY` and `SKIP` stay in the hooks-off row. An allow-list costs only an ask, while a list of hook-manager names would miss the next one.
+
+**Decisions**: D510, D511
+
+#### Scenario: Hook-manager switches ask and others pass
+- **GIVEN** `LEFTHOOK=0 git commit -m x`, `OVERCOMMIT_DISABLE=1 git commit -m x`, `TZ=UTC git commit --amend --no-edit` and `LEFTHOOK=0 git status`
+- **WHEN** the calls are judged
+- **THEN** the first two ask and the last two pass, because `status` runs no hook; the editor variables stay a stated limit
+
+### Requirement: Removing a worktree itself always asks
+`git worktree remove -f -f`, `git worktree remove` of a leased path, and `rm -rf`, `rmdir` or `find -delete` aimed at a leased worktree's root or the main checkout's root SHALL always ask. `reset --hard` and `clean -f` in the agent's own tree follow the commit answer, and `rm -rf node_modules` passes.
+
+**Decisions**: D216
+
+#### Scenario: The worktree root asks and a subfolder passes
+- **GIVEN** a leased worktree
+- **WHEN** `rm -rf <worktree root>` and `rm -rf node_modules` are judged
+- **THEN** the first asks and the second passes
+
+### Requirement: Changing what Calmer takes a remote to have always asks
+`git update-ref` of a ref under `refs/remotes` (with or without `-d`), `git fetch`, `pull` and `push` with a refspec destination under `refs/remotes` (`.` as remote too), `git config` writes to `remote.*` (legacy and subcommand forms; a `rename-section` counts by old or new name), `git remote add`, `set-url`, `rename` and `remove`, and an Edit or Write of `<gitdir>/refs/remotes/**`, `packed-refs` or `<gitdir>/config` SHALL always ask (Codex: deny).
+
+**Decisions**: D371, D384
+
+#### Scenario: A fake remote-tracking ref asks
+- **GIVEN** a repo with a remote
+- **WHEN** `git update-ref refs/remotes/origin/main <sha>` and `git remote set-url origin x` are judged
+- **THEN** each asks, because a fake remote ref would hide unchecked commits from the push scan
+
+### Requirement: The remote-ref forms are one data file with generated near misses
+The forms of the remote-ref row SHALL be one data file, remote-refs.json, and the matrix test SHALL generate every near miss from it and fail when the file and the rows disagree. Near misses SHALL be `git update-ref refs/heads/<branch>` (the push row), `git config --get remote.<name>.url`, `git config get remote.<name>.url`, `git remote -v`, `git remote show`, and `git fetch` or `git pull` with no refspec.
+
+**Decisions**: D384, D371
+
+#### Scenario: A listed near miss passes
+- **GIVEN** `git remote -v` and `git fetch`
+- **WHEN** the calls are judged
+- **THEN** both pass
+
+### Requirement: A route that no remote-ref form lists is a stated limit
+The push scan trusts the local remote-tracking refs, so a route that no form lists SHALL be a stated limit, and no more forms are added in v2.0.0. The residual SHALL be covered by GitHub push protection and `secrets scan`.
+
+**Decisions**: D384, D371
+
+#### Scenario: The limit is stated
+- **GIVEN** a way to move a remote-tracking ref that no form lists
+- **WHEN** it runs
+- **THEN** it is a stated limit and no form is added
+
+### Requirement: Resolving a review thread directly always asks
+GraphQL `resolveReviewThread` and `unresolveReviewThread` called by the agent (`gh api graphql`) SHALL always ask, with no card and no `scoped` answer changing it; a `permissions.pr` of `never` still denies it. `calmer pr round` is the one path that closes threads without this question.
+
+**Decisions**: D576, D234
+
+#### Scenario: A raw resolve asks under scoped
+- **GIVEN** `permissions.pr=scoped`
+- **WHEN** a raw `resolveReviewThread` call is judged
+- **THEN** it asks, and with `never` it is denied
+
+### Requirement: An unreadable write body keeps the strictest configured lock
+The write guard SHALL read `@file`, `--body-file`, `-F` and a heredoc body and classify them with operations.json. A body that it cannot read (a missing file, a directory, standard input, a non-regular file) SHALL keep the strictest configured lock of the row, as in the not-set-up rule, and never become the allow of an unclassified text.
+
+**Decisions**: D451, D240
+
+#### Scenario: A missing body file is not an allow
+- **GIVEN** `permissions.pr=never` and `gh pr comment 5 --body-file missing.txt`
+- **WHEN** the call is judged
+- **THEN** it is denied
+
+### Requirement: Outside code runs only through the outside check
+In a repository that holds `openspec/pin.json`, `gh pr checkout` and a `git fetch`, `checkout`, `switch` or `worktree add` that names `refs/pull/*`, `pull/<n>/head`, `pull/<n>/merge` or `FETCH_HEAD` SHALL always ask: "outside code runs only through check:outside". A `git` verb outside the known list asks too, after alias resolution (`git apply`, `read-tree`); `status`, `log` and `diff` pass. Copying a pull request's text with Write is a stated limit.
+
+**Decisions**: D456, D462
+
+#### Scenario: A pull request ref asks and status passes
+- **GIVEN** the Calmer repo
+- **WHEN** `gh pr checkout 9`, `./g apply x.patch` and `git status` are judged
+- **THEN** the first two ask and the third passes

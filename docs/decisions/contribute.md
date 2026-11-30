@@ -1,0 +1,58 @@
+# Decisions: contribute
+
+## Contributing fixes back to Calmer (owner 2026-11-26) — NEW capability, last implementation phase of v2.0.0
+
+- **D291** `active` When a Calmer user hits a problem in Calmer itself (a bug, a drift report, a wrong rule) and wants to send a fix, Calmer guides them: it asks the user to fork or clone the upstream Calmer repo (`ctxr-dev/calmer`), fixes the problem in the user's own copy by Calmer's own methodology (worktree, lease, OpenSpec change, local gate, evidence), and opens a PR to the upstream repo with the evidence and a plain explanation, following Calmer's own best practices.
+- **D292** `active` It is placed in the LAST implementation phase of v2.0.0. It supersedes "drift report filing helper in v2.1" where they overlap: the drift report becomes one input to this flow.
+- **D293** `history` (superseded by D296) Research pending (ContributeBack).
+
+## Contribute design (owner answers 2026-11-27; report: local://contribute-back.md) — resolves "Research pending (ContributeBack)"
+
+- **D296** `active` Option B, the full flow:
+  - `calmer contribute [--from-drift <id>] [--distinct <n>]`, `contribute start`, `contribute send [--issue-only] [--apply <id>]`;
+  - a read-only preflight, a security question, and a duplicate check where a failed search means stop;
+  - a fix only with a failing test and ≤ 400 lines / 20 files, else issue only;
+  - a managed clone at `~/.calmer/clones/github.com/ctxr-dev/calmer` (origin = upstream) and a worktree + lease by Calmer's own method;
+  - an allowlisted evidence bundle, red-on-base / green-on-head proof;
+  - preview → `send --apply`: fork late, one push to `fork`, one PR (draft when the evidence is partial) or one issue; idempotent and resumable; never force-push;
+  - after opening: `pr watch`/`pr round`; closed means silence.
+  - Slice CT in wave 4, parallel to D/E/EV, with the prefixes and capabilities from the report; the plan impacts in report §7 are applied.
+  - If wave 4 slips, cut the live proof and the `--from-drift` polish first; never cut the preview, the secret scan or the leak test.
+- **D297** `active` Defaults:
+  - the AI line is mandatory upstream (plus an `Assisted-by` trailer), and no agent `Signed-off-by`;
+  - no CLA/DCO;
+  - one optional explicit-only slash `/calmer:contribute` (`/calmer-contribute`, Codex skill `calmer-contribute`);
+  - outside PRs touching lock/hook code are owner-merged (the extended owner-merge list from report §5).
+- **D298** `active` Owner steps (at the end):
+  - enable private vulnerability reporting on the Calmer repo;
+  - the live proof needs a public throwaway upstream + a second GitHub account, otherwise it is recorded as not run with the reason.
+- **D299** `active` The six copy texts are shown with the other init copy at final approval.
+
+## Gate 1 twelfth pass (rev 40) (orchestrator decisions under the autonomous loop, 2026-11-30)
+
+- **D541** `active` P12-O1, strengthened by mechanism. These rules are added to the word rule, which stays as the guard rail:
+  - (1) The preview's `bound` gains `home`, the realpath of the home that wrote it, and that field is an input of the digest. `--apply` checks the digest the way the hook does, and refuses a preview whose `bound.home` is not its own home. The hook refuses an `--apply <id>` that has no preview in the hook's own home.
+  - (2) The CLI's own checks never read `CALMER_GUARD` or `CALMER_SECRETS`: the push scan, `assertSendable` and the private-strings check. Only the hook honours the switches.
+  - Legs:
+    - a preview copied into a second home and applied with `CALMER_HOME` pointing at that home is refused;
+    - `set -a; CALMER_SECRETS=off; node … contribute send --apply <id>` still runs the push scan and refuses a seeded token;
+    - a preview regenerated in a second home gets a different id, which the hook refuses.
+- **D542** `active` Pre-emptive fix for the item outbound held for pass 13, inferred, medium. The contribute private-strings check reads `$HOME` from the account database (`os.userInfo().homedir`, not the environment). It reads the git `user.*` values by running the recorded git with the l.202 deny-list variables removed from its environment (`GIT_CONFIG_*`, `HOME`, `XDG_CONFIG_HOME` and the others). So a `GIT_CONFIG_GLOBAL=` or `HOME=` word in front of the CLI cannot hide the real name, email or home path. Add one leg: with `HOME=/tmp/h` in front of the CLI, the check still finds the real home path and the real git email in a seeded diff.
+
+## Gate 1 thirteenth pass (rev 41a) (orchestrator decisions under the autonomous loop, 2026-11-30)
+
+- **D544** `active` Outbound passed. P12-O1 and P12-O2 are closed. Its low finding P13-O1 is accepted: one clause in l.414 says that `user.name` and `user.email` are read from the system and global files and from the local file of the repository that the session started in, never from the managed clone or a contribution worktree. The C125 fixture clone carries the local noreply identity.
+
+## Gate 1 fifteenth pass (rev 43) (orchestrator decisions under the autonomous loop, 2026-11-30)
+
+- **D560** `active` Outbound passed with no critical, high or medium finding. P14-O1, P14-O2 and the `HOME=` note are closed. Both lows are accepted:
+  - P15-O1: one clause in l.734, acceptance item 18: "the commands that switch Calmer's checks off, run by a detached program, and the switch file in the folder that the sentinel names".
+  - P15-O2: l.414 reads each identity with `--get-all`, so every file's value is a private string. Add one C125 leg: different identities in the global file and in the session-local file, and both are found.
+
+## history §R, point 9: Plan readings that the decisions do not spell out
+
+- **D584** `plan-reading` 9(j) **Contribute: readings of the design's plan impacts.** (1) The protected-path ask exempts the working files below a worktree and below a managed clone (§6): the plan text was silent, and without it every edit in a worktree under the home would ask. (2) The 375 stays, because `gh repo fork`, `gh issue create` and `contribute send --apply` are patterns of the generic-ask row and of the fixed `--apply` row; if the owner counts every verb as a row, B grows. (3) An outside contribution is not checked by `prefix` (no change names its branch); the owner-merge list carries the safety, and the maintainer archives its change after the merge. (4) The ten lines of `SKILL.md` and the generated surface files of `contribute` are CT's, written after D has merged, and the tests and documents of slice CT sit under `tests/contribute/**`, `e2e/contribute/**`, `docs/contribute.md`, `docs/dev/outside-pull-requests.md`, `CONTRIBUTING.md`, `SECURITY.md` and `.github/{PULL_REQUEST_TEMPLATE.md,ISSUE_TEMPLATE/**}`; the design names none of them, and the README paragraph stays with D. (5) The conversion gets a shard P11 for CT, and its change is `contribute-fix-back`. (6) The new reason value `maintainers` makes the `reason` enum 23 values. (7) The `contribute send` preview uses the same function, marker lines, body hash and client stamp as `pr round`, and a Codex user applies it in a terminal. (8) `contribute` is the 13th command and has all three surfaces, as the optional slash of the decision is taken as accepted. (9) The slip rule of "Contribute design" (cut the live proof and the `--from-drift` entry first; never the preview, the secret scan or the leak test) is the one exception to "there is no slip order" of §1, and DoD 16 allows the live proof as not run and the `--from-drift` entry as cut, never the other three. [Revision 14: the plan lettered this reading (h) a second time, after the `gh issue` number read of 9(h); the archive calls it 9(j) and the plan cites it so.]
+
+## history §R, point 15: Plan rev 11 full review: what this plan reads
+
+- **D639** `plan-reading` 15(h) **The upstream port.** `ctx.upstream` always targets `github.com/ctxr-dev/calmer` with the user's GitHub credentials, whatever the current repository, so a user with no credentials cannot `contribute` anywhere and `doctor` says so.
