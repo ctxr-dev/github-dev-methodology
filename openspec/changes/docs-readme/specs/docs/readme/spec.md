@@ -58,6 +58,18 @@ The README SHALL list each client's own install and uninstall commands, installi
 - **WHEN** it is read
 - **THEN** it sets `auto_update=false` and a pinned `ref`
 
+### Requirement: The README puts the OMP marketplace step first
+
+The README SHALL give `marketplace add` before the plugin install on OMP and SHALL say that an install without it falls back to the npm registry, which is not the tagged GitHub source.
+
+**Decisions**: D007
+
+#### Scenario: The OMP steps
+
+- **GIVEN** the OMP install steps in the README
+- **WHEN** they are read in order
+- **THEN** `marketplace add` comes first and the npm fallback of an install without it is stated
+
 ### Requirement: The README gives a verify step and a residue list for uninstall
 
 The README SHALL give the verify step, "ask your agent to run `calmer doctor` and show the output verbatim", and for each client its own uninstall command with the residue list for both install paths: the Codex rules file that `init` wrote (delete it by hand), `~/.calmer` and its sentinel `~/.calmer.configured` (delete both to reset on purpose), and locked worktrees, leases and pins under `refs/calmer/pruned`, with a line that tells the user to run `calmer cleanup` first to have them removed.
@@ -108,13 +120,67 @@ The README's honest-limit section SHALL open by saying that the locks are a guar
 
 ### Requirement: The README states the limits of the locks
 
-The README SHALL state that on Codex a write above the input-size limit has no yes-path and that the user writes the file in a terminal; that on every client a hung node lets file edits through; that a file or ref can change between the check and the command; that a program can run a command in ways the text of a call does not show; that another plugin's parallel result hook is outside Calmer; and that Codex shell output stays unmasked.
+The README SHALL state that on Codex a write above the input-size limit has no yes-path and that the user writes the file in a terminal; that on every client a hung node lets file edits through; that a file or ref can change between the check and the command; that a program can run a command in ways the text of a call does not show; and that another plugin's parallel result hook is outside Calmer.
 
 **Decisions**: D347, D486, D491, D512, D549
 
 #### Scenario: A listed limit is missing
 
 - **GIVEN** a README with no line about the hung node
+- **WHEN** the docs guard compares it with the limit list
+- **THEN** it fails and names the missing limit
+
+### Requirement: The README states the limits of the Codex locks
+
+The README SHALL state that Codex skips a hook that has no trust record without a message and fails open on a hook error; that some Codex tools run no hook and the hook does not see the `workdir` of a shell call; and that Codex hooks mask no result, so shell, patch and MCP output reaches the model as it is.
+
+**Decisions**: D347, D450
+
+#### Scenario: An untrusted Codex hook
+
+- **GIVEN** a README with no line that Codex skips an untrusted hook without a message
+- **WHEN** the docs guard compares it with the limit list
+- **THEN** it fails and names the missing limit
+
+#### Scenario: Codex output
+
+- **GIVEN** a README that says Codex shell output is masked
+- **WHEN** the docs guard compares it with the limit list
+- **THEN** it fails (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json)
+
+### Requirement: The README states the limits of failed calls and on-disk copies
+
+The README SHALL state that the output of a failed call is not masked on Claude Code and Codex, and that a client keeps an unmasked copy of a large result on disk (Claude `tool-results/<id>.txt`, OMP session artifacts and `details`), so a secret in the part of a long output that the client cut stays in that copy and the model reads it only through a masked Read result.
+
+**Decisions**: D347, D310
+
+#### Scenario: A failed call and a cut output
+
+- **GIVEN** a README with no line on the unmasked copy of a large result
+- **WHEN** the docs guard compares it with the limit list
+- **THEN** it fails and names the missing limit
+
+### Requirement: The README states the limits of permission modes, OMP and client switches
+
+The README SHALL state that Claude's `bypassPermissions` and `acceptEdits` get a deny where Claude would ask; that on OMP an `eval` cell runs shell commands that no `tool_call` event shows and an extension that loads after Calmer (`-e`, `config.yml`) can change a call after Calmer allowed it, the barrier being the server-side token and rulesets; and that a client switch in a file or managed policy (OMP `disabledExtensions`, a project `extensions` list) is not visible to the guard.
+
+**Decisions**: D463, D499
+
+#### Scenario: An OMP eval cell
+
+- **GIVEN** a README with no line that an OMP `eval` cell is outside stage 1
+- **WHEN** the docs guard compares it with the limit list
+- **THEN** it fails and names the missing limit
+
+### Requirement: The README states that the timing budgets hold on a quiet machine
+
+The README SHALL state that the hook timing budgets hold on a quiet machine and that a loaded machine can exceed them.
+
+**Decisions**: D335
+
+#### Scenario: A loaded machine
+
+- **GIVEN** a README with no line on the timing budgets and load
 - **WHEN** the docs guard compares it with the limit list
 - **THEN** it fails and names the missing limit
 
