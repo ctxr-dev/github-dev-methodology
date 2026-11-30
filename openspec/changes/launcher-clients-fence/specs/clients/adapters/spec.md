@@ -1,12 +1,12 @@
 ## Purpose
 
-The client adapters of Calmer for Claude Code, Codex and OMP: the facts that core reads about a client, how a hook decision reaches each client, the version floors, and the OMP extension with its two-stage handler, so that every locked action is enforced by the client's own hook and never by prose.
+The client adapters of Calmer for Claude Code, Codex and OMP: the facts that core reads about a client, how a hook decision reaches each client, the version floors, the OMP extension with its two-stage handler and the limits that no client hook can close, so that a locked action is enforced by the client's own hook and never by prose, and a case that no hook sees is a stated limit.
 
 ## ADDED Requirements
 
 ### Requirement: Adapters: core reads client facts only through the ClientAdapter
 
-Each of Claude, Codex and OMP SHALL have one adapter that implements `ClientAdapter{id, detect(env, payload), version(), floors, questionLimits, sessionStartShape, denyForm}` and states its result and failed-call events, whether each can replace the text, `askTextMax`, `askLinesMax` and `testedUpTo`. Core, hook-wiring.mjs and `doctor` SHALL read client facts only through it.
+Each of Claude, Codex and OMP SHALL have one adapter that implements `ClientAdapter{id, detect(env, payload), version(), floors, questionLimits, shellKeepsCwd, payloadCwdFollows, sessionStartShape, denyForm}` and states its result and failed-call events, whether each can replace the text, `askTextMax`, `askLinesMax` and `testedUpTo`. Core, hook-wiring.mjs and `doctor` SHALL read client facts only through it.
 
 **Decisions**: D222
 
@@ -15,9 +15,25 @@ Each of Claude, Codex and OMP SHALL have one adapter that implements `ClientAdap
 - **WHEN** a core test asks for the floors and the deny form
 - **THEN** it gets them through the adapter and reads no client file
 
+### Requirement: Adapters: detect order, the session id and the question limits
+
+`ClientAdapter.detect` SHALL test the OMP markers (`OMPCODE`, `PI_SESSION_ID`) before `CLAUDECODE`, because OMP exports `CLAUDECODE=1`; the Codex session id is the payload `session_id`, not an environment variable. `questionLimits` SHALL be 14 lines and 1099 characters on Claude and OMP, the decisive sentence last, as OMP clips the top. `shellKeepsCwd` and `payloadCwdFollows` SHALL be false on Codex and OMP and true on Claude, as the wave-0 exit table measured.
+
+**Decisions**: D222, D341
+
+#### Scenario: OMP is not taken for Claude
+- **GIVEN** an environment with `OMPCODE` and `CLAUDECODE=1` (wave-0 fixtures tests/fixtures/live/clients/omp-nested.json and tests/fixtures/live/clients/omp-hooks.json)
+- **WHEN** `detect` runs
+- **THEN** it answers OMP
+
+#### Scenario: The Codex session id comes from the payload
+- **GIVEN** a Codex hook payload with a `session_id` and an environment with no session variable (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json)
+- **WHEN** the adapter reads the session
+- **THEN** it returns the payload `session_id`, and `shellKeepsCwd` and `payloadCwdFollows` read false
+
 ### Requirement: Adapters: the deny form is frozen from the signed exit table
 
-Each adapter's `denyForm` SHALL equal its row of the wave-0 exit table that the owner signed, and a repo-rule test SHALL fail when it differs. The table lists the deny form, whether a result can be masked, what `ask` does without a UI, the measured p95 values and the input-size limit; `release` regenerates it and fails on a difference against the adapters.
+Each adapter's `denyForm` SHALL equal its row of the wave-0 exit table that the owner signed, and a repo-rule test SHALL fail when it differs. The table lists the deny form, whether a result can be masked, what `ask` does without a UI, the measured p95 values and the PreToolUse input-size limit; `release` regenerates it and fails on a difference against the adapters.
 
 **Decisions**: D342, D433, D665
 
@@ -61,7 +77,7 @@ When an action's authority is `ask` or `never` the client hook SHALL enforce it;
 
 ### Requirement: Hook decisions: ask never answers itself
 
-Where the hook payload carries the permission mode of the session, `ask` SHALL be turned per call into a deny with the terminal instruction when that mode answers an ask by itself (`bypassPermissions` or `acceptEdits` on Claude, an approval policy of `never` on Codex). Where a client auto-approves or cannot answer, `ask` maps to `deny` on that client and `doctor` says so.
+Where the hook payload carries the permission mode, a Claude `ask` under `bypassPermissions` or `acceptEdits` SHALL become a deny with the terminal instruction, though Claude would still ask. Codex (mode always `bypassPermissions` under `exec`) and OMP (no mode field) SHALL NOT read a mode: a Codex `ask` is a deny, and an OMP `ask` is `ctx.ui.confirm` when `ctx.hasUI` and a deny otherwise.
 
 **Decisions**: D196, D521
 
@@ -69,6 +85,16 @@ Where the hook payload carries the permission mode of the session, `ask` SHALL b
 - **GIVEN** a Claude payload in mode `bypassPermissions`
 - **WHEN** a locked action would ask
 - **THEN** the hook denies it with the terminal instruction
+
+#### Scenario: Codex exec never reads the mode
+- **GIVEN** a Codex payload under `exec` whose mode reads `bypassPermissions` (wave-0 fixture tests/fixtures/live/clients/codex-ask-ui.json)
+- **WHEN** a locked action would ask
+- **THEN** the hook denies it with the terminal instruction, as it does in every Codex mode
+
+#### Scenario: An OMP ask has no mode to read
+- **GIVEN** an OMP call with no mode field and no UI (wave-0 fixture tests/fixtures/live/clients/omp-ask-ui.json)
+- **WHEN** a locked action would ask
+- **THEN** the extension denies it, and with a UI it calls `ctx.ui.confirm`
 
 ### Requirement: OMP: one extension judges every tool
 
@@ -80,6 +106,22 @@ OMP SHALL have one extension that handles `session_start`, `tool_call`, `tool_re
 - **GIVEN** an MCP tool that OMP did not know when the extension shipped
 - **WHEN** the tool is called
 - **THEN** the extension judges it
+
+### Requirement: OMP: an eval cell and a later extension are outside stage 1
+
+On OMP an `eval` cell runs shell commands that no `tool_call` event shows, and an extension that loads after Calmer (`-e`, `config.yml`) can change a call after Calmer allowed it; the barrier is the server-side token and rulesets. The README and `doctor` SHALL state this limit; no rule on the spelling of eval source is added.
+
+**Decisions**: D433, D463, D565, D566
+
+#### Scenario: An eval cell runs a command with no event
+- **GIVEN** an `eval` cell that starts a shell command from its own code (wave-0 fixture tests/fixtures/live/clients/omp-hooks.json)
+- **WHEN** the cell runs
+- **THEN** no `tool_call` event shows the command, and the README and `doctor` have stated that limit
+
+#### Scenario: A later extension rewrites an allowed call
+- **GIVEN** an extension that loads after Calmer and rewrites `ev.input` once Calmer has allowed the call
+- **WHEN** the call runs
+- **THEN** the rewritten command runs, and the README and `doctor` have stated that limit
 
 ### Requirement: OMP: stage 1 guards before the data loads
 
@@ -105,7 +147,7 @@ After stage 1 the extension SHALL load the pattern data, the shards and the oper
 
 ### Requirement: Codex: hooks fail open and the rules file is the second lock
 
-Codex fails open on a hook error, so Calmer SHALL treat `calmer.rules` as the second lock there. A Codex hook deny holds only after the owner has trusted the plugin hooks in `/hooks`, again after every plugin update, and Codex locks are best effort until the canary is green on the machine.
+Codex fails open on a hook error, so Calmer SHALL treat `calmer.rules` as the second lock there. Codex skips a hook that has no trust record without a message, `codex exec` included, and `--dangerously-bypass-hook-trust` does nothing; a hook deny holds only after the owner has trusted the plugin hooks in `/hooks`, again after every plugin update. Codex locks are best effort until a hook has fired and the canary is green on the machine.
 
 **Decisions**: D069, D201, D218, D242
 
@@ -113,3 +155,19 @@ Codex fails open on a hook error, so Calmer SHALL treat `calmer.rules` as the se
 - **GIVEN** a Codex hook that never fires
 - **WHEN** the release gate runs
 - **THEN** the release stays blocked and the owner gets options
+
+#### Scenario: An untrusted hook is skipped without a message
+- **GIVEN** Codex with plugin hooks that the owner has not trusted in `/hooks` (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json)
+- **WHEN** `codex exec` runs a shell call
+- **THEN** no hook fires and Codex prints nothing, so the canary stays red and the Codex locks stay best effort
+
+### Requirement: Adapters: a hook-off switch in a file is a stated limit
+
+A switch that turns a client's hooks off from a file or from managed policy is not visible to the guard: the Codex repo config `[features] hooks=false` and Codex managed policy, and on OMP `disabledExtensions`, a project `extensions` list and `tools.approvalMode`. The README and `doctor` SHALL state this limit; a word of the command line or environment that does the same is data of hook-switches.json.
+
+**Decisions**: D433, D463, D566
+
+#### Scenario: A project extensions list is not seen
+- **GIVEN** an OMP project whose `extensions` list leaves the Calmer extension out (wave-0 fixture tests/fixtures/live/clients/omp-nested.json)
+- **WHEN** a locked action is called
+- **THEN** the guard does not see the omission, and the README and `doctor` have stated that limit

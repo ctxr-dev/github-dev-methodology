@@ -99,7 +99,7 @@ On the PreToolUse entry the launcher SHALL run a watchdog of about 5 s, half of 
 
 ### Requirement: Hook: deadline and size of a PreToolUse input
 
-Node SHALL anchor one deadline of about 3 s at the start of its process and set an input-size limit of about 24 MB. Above the limit a write or send-class tool (every tool but `Read`, `Grep` and `Glob`, MCP tools included) gets `ask` with "too large to check", and Codex gets `deny`; the other tools pass. A late judgement gets `ask` with "too slow to check", and the answer is always node's own.
+Node SHALL anchor one deadline of about 3 s at the start of its process and set an input-size limit of about 24 MB that applies to PreToolUse only. Above the limit a write or send-class tool (every tool but `Read`, `Grep` and `Glob`, MCP tools included) gets `ask` with "too large to check", and Codex gets `deny`; the other tools pass. A late judgement gets `ask` with "too slow to check", and the answer is always node's own.
 
 **Decisions**: D350, D356, D702
 
@@ -118,39 +118,6 @@ The exit codes of the launcher (0, 2 with the `calmer:` line, 70, every other co
 - **GIVEN** the table changes an exit code
 - **WHEN** the launcher test runs
 - **THEN** it fails until the wrapper and the document are regenerated
-
-### Requirement: Wrapper: the first line of every Claude and Codex hook command
-
-The first line of every Claude and Codex PreToolUse command SHALL be an inline wrapper that hook-wiring.mjs generates for the client's `denyForm`; `onFailure: "block"` SHALL NOT be set. It reads the payload once into a variable, never into a file, and runs the launcher with it on standard input. Exit 0 and a JSON deny pass; exit 2 whose first standard-error line starts with `calmer:` is a decision; anything else takes the fallback.
-
-**Decisions**: D312, D318, D638, D685
-
-#### Scenario: A truncated launcher is a broken hook
-- **GIVEN** a launcher that is missing, not executable, truncated or a syntax error
-- **WHEN** a call runs through the wrapper
-- **THEN** the wrapper takes the fallback and leaves no temporary file that holds the payload
-
-### Requirement: Fallback: a call on the list is denied while the hook is broken
-
-fallback.json SHALL be generated, with no hand flag, from the verb-and-subcommand pairs of the pattern rows and from the words of the fixed-ask rows (outside code, `admin`) and of the always-deny forms that remove the server-side barrier. In the broken state the wrapper SHALL deny a shell call that matches it, in the client's `denyForm`, with "Calmer's hook is broken: run `calmer doctor` in a terminal".
-
-**Decisions**: D318, D333, D462
-
-#### Scenario: A split verb is still denied
-- **GIVEN** a broken hook
-- **WHEN** a shell call `g""h pr m""erge` runs
-- **THEN** the wrapper denies it after its own normalization
-
-### Requirement: Fallback: a broken hook never locks ordinary work
-
-The fallback SHALL judge shell tools only (Claude and Codex shell, OMP `bash`, `eval` and `github`) after a normalization that drops `'`, `"` and `\`, unwraps `${…}` and `$(…)` and decodes `\/` and `\u` escapes. `ls`, `git status` and `npm test` pass; an Edit, a Write and an MCP call are never judged. While node hangs only shell calls are blocked, and the README and `doctor` say so.
-
-**Decisions**: D312, D328, D355
-
-#### Scenario: Ordinary commands pass
-- **GIVEN** a deleted launcher
-- **WHEN** `ls` and `git push origin feature` run
-- **THEN** `ls` passes and the push is denied with the broken-hook reason
 
 ### Requirement: Launcher hardening: the recorded node runs
 
@@ -269,7 +236,7 @@ A wiring test SHALL expand `${CLAUDE_PLUGIN_ROOT}` and `${PLUGIN_ROOT}`, assert 
 
 ### Requirement: Timing: the p95 budgets of the hooks
 
-On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of at most 150 ms with a real process start, and their sum per call at most 300 ms. A miss goes to the owner.
+On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of at most 150 ms with a real process start, and their sum per call at most 300 ms. A miss goes to the owner. The budgets hold on a quiet machine and a loaded machine can exceed them, which the README and `doctor` SHALL state; the budgets are not widened.
 
 **Decisions**: D330, D335, D696
 
@@ -277,3 +244,8 @@ On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of
 - **GIVEN** a measured p95 above 150 ms
 - **WHEN** the wave-0 timing check runs
 - **THEN** the miss is reported to the owner
+
+#### Scenario: A loaded machine can miss the budget
+- **GIVEN** a machine under load (wave-0 fixtures tests/fixtures/live/clients/claude-timing.json and tests/fixtures/live/clients/codex-timing.json)
+- **WHEN** the hooks are timed
+- **THEN** a p95 above the budget can occur, and the README and `doctor` state that the budgets hold on a quiet machine

@@ -1,22 +1,22 @@
 ## 1. Adapters and launcher
 
-- [ ] 1.1 Write the Claude, Codex and OMP adapters with `denyForm`, floors, result and failed-call events, `askTextMax`, `askLinesMax` and `testedUpTo`, equal to the signed exit table.
+- [ ] 1.1 Write the Claude, Codex and OMP adapters with `denyForm`, floors, result and failed-call events, `askTextMax`, `askLinesMax`, `questionLimits` (14 lines and 1099 characters on Claude and OMP), `shellKeepsCwd` and `payloadCwdFollows` (true on Claude, false on Codex and OMP), the Codex session id from the payload and `detect` that tests the OMP markers before `CLAUDECODE`, equal to the signed exit table.
 - [ ] 1.2 Write `launcher.sh --client <id>`: the configured check through the account database, the recorded node, the cleared variables, the line protocol, the watchdog and the stamps.
-- [ ] 1.3 Write node's hook IO: the one deadline, the input-size limit, the answer writer that imports `launcher-contract.mjs`, and the block record before the answer.
+- [ ] 1.3 Write node's hook IO: the one deadline, the input-size limit for PreToolUse only, the answer writer that imports `launcher-contract.mjs`, and the block record before the answer.
 - [ ] 1.4 Write the hook read of `state/switch.json` and the bare `calmer probe` proof.
-- [ ] 1.5 Launcher cases: every exit and shape of the table under `dash`, `bash` and the platform `sh`; a healthy call returns in under one second; no temporary file holds the payload; not-configured cases with and without the early exit give equal decisions.
+- [ ] 1.5 Launcher cases: every exit and shape of the table under `dash`, `bash` and the platform `sh`; a healthy call returns in under one second; no temporary file holds the payload; the wrapper reads at most 1 MB into a variable and drains standard input before it exits, also for a 60 MB payload under bash 3.2; not-configured cases with and without the early exit give equal decisions.
 
 ## 2. Wiring and fallback
 
 - [ ] 2.1 Write `hook-wiring.mjs` with `outputs[]`: the Claude hook file, the Codex hook file, `fallback.json` and `stage1.generated.mjs`, with the inline wrapper for each client's `denyForm`.
-- [ ] 2.2 Wrapper cases: a launcher that is missing, not executable, truncated or a syntax error denies only the fallback list and passes `ls`, `git status` and `npm test`; mid-word quotes and `\/` and `\u` escapes match.
+- [ ] 2.2 Wrapper cases: a launcher that is missing, not executable, truncated or a syntax error denies only the fallback list and passes `ls`, `git status` and `npm test`; mid-word quotes and `\/` and `\u` escapes match; a shell payload over the 1 MB read cap is denied while the hook is broken and an Edit over the cap passes.
 - [ ] 2.3 Matcher test: no row, protected-path rule or MCP scan names `Read`, `Grep` or `Glob`.
 - [ ] 2.4 Wiring test: expand `${CLAUDE_PLUGIN_ROOT}` and `${PLUGIN_ROOT}`, run the script with the merge call `gh pr merge 1` (deny), delete the script, then run `ls` (passes) and a push of a feature branch (denied).
 
 ## 3. OMP extension
 
-- [ ] 3.1 Write the extension with stage 1 first, stage 2 in its own `try`, every tool judged except the three read tools, `eval` and `github` extraction, and a masking worker from embedded source.
-- [ ] 3.2 Cases: a plugin directory deleted after load, a corrupted shard at start, an unparsable main extension (forced push denied, `ls` allowed), thrown errors, and the shared stamp fixture against `launcher.sh`.
+- [ ] 3.1 Write the extension with stage 1 first, stage 2 in its own `try`, every tool judged except the three read tools, `eval` and `github` extraction, and a masking worker from embedded source that replaces content, `details` and `isError`.
+- [ ] 3.2 Cases: a plugin directory deleted after load, a corrupted shard at start, an unparsable main extension (forced push denied, `ls` allowed), thrown errors, the shared stamp fixture against `launcher.sh`, and the two stated limits (an `eval` cell that starts a command, a later extension that rewrites an allowed call).
 - [ ] 3.3 The OMP surface installs from a clean export in a throwaway `HOME`.
 
 ## 4. Write fence
@@ -27,8 +27,8 @@
 ## 5. Secret hooks
 
 - [ ] 5.1 Wire the outbound guard, the write guard and the push scan into the PreToolUse path.
-- [ ] 5.2 Wire the result handler to PostToolUse, OMP `tool_result` and the failed-call event, with its own 5 s `timeout` and no fallback.
-- [ ] 5.3 Cases: a seeded token in a tool result and in a failed call never reaches the model request; a read-then-write-back is denied and an edit of a fixture that already holds a token passes; a 60 MB payload is never allowed; an early-exit fixture per client.
+- [ ] 5.2 Wire the result handler to PostToolUse and OMP `tool_result` (content, `details`, `isError`), and to Claude `PostToolUseFailure` for the `post` stamp only, with its own 5 s `timeout` and no fallback; Codex has no failed-call event and masks no result.
+- [ ] 5.3 Cases: a seeded token in a tool result (Claude and OMP) and in an OMP failed call never reaches the model request; the Claude failed-call and Codex result limits are stated; a read-then-write-back is denied and an edit of a fixture that already holds a token passes; a 60 MB PreToolUse payload is never allowed; an early-exit fixture per client.
 
 ## 6. Hardening cases and mutants
 

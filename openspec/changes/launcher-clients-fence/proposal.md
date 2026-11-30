@@ -4,7 +4,8 @@ Calmer's locks are enforced by the client's own hook, and prose is never accepte
 
 ## What changes
 
-- Add `locks/hooks`: the single `launcher.sh` with its line protocol, the inline wrapper, the generated fallback list, the recorded node, the stamps, the switch read, the deny probe, the hook wiring and the timing numbers.
+- Add `locks/hooks`: the single `launcher.sh` with its line protocol, the recorded node, the stamps, the switch read, the deny probe, the hook wiring and the timing numbers.
+- Add `locks/hook-wrapper`: the inline wrapper (read cap, stdin drain) and the generated fallback list that it applies while the launcher is broken.
 - Add `locks/write-fence`: the minimal write fence B1 for Claude and OMP while leases are live.
 - Add `clients/adapters`: the three `ClientAdapter` implementations, the deny forms, the version floors, how `ask` reaches each client, and the OMP extension with its two stages.
 - Add `clients/secret-hooks`: the wiring of the outbound guard, the write guard, the push scan and the result masking into the hooks, with their own switch.

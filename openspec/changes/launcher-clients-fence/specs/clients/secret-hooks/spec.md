@@ -66,7 +66,7 @@ When node denies or asks for a secret it SHALL write the block record before it 
 
 ### Requirement: Secret hooks: the result hook masks every tool result
 
-Node SHALL run on every tool result with no shell prefilter and mask every text part in chunks of 256 KB that overlap by 16 KB, so that a secret that straddles a chunk boundary is found. Claude `PostToolUse` replaces the result through `updatedToolOutput` and OMP `tool_result` through its content; an image, a binary or a structured part passes untouched and the structure is kept.
+Node SHALL run on every tool result with no shell prefilter and mask every text part in chunks of 256 KB that overlap by 16 KB, so that a secret that straddles a chunk boundary is found. Claude `PostToolUse` replaces the result through `updatedToolOutput` and OMP `tool_result` through its content and its `details`; an image, a binary or a structured part passes untouched and the structure is kept.
 
 **Decisions**: D309, D319, D325, D334, D697
 
@@ -75,27 +75,42 @@ Node SHALL run on every tool result with no shell prefilter and mask every text 
 - **WHEN** the result hook runs
 - **THEN** the model sees the block masked
 
-### Requirement: Secret hooks: a result above the size limit is not shown unmasked
+#### Scenario: OMP details are masked with the content
+- **GIVEN** an OMP result whose `details` and content both hold a token (wave-0 fixture tests/fixtures/live/clients/omp-masking.json)
+- **WHEN** the result hook runs
+- **THEN** the handler replaces both, and the model sees neither token
 
-Above the input-size limit the result hook SHALL not parse the payload, count the bytes that follow and show only "N MB too large to check; not shown". When the deadline ends the pass, it SHALL cut back to a whitespace boundary and before any unmatched `-----BEGIN`, and replace the rest with a notice. After it has answered it SHALL keep reading standard input to the end without parsing it.
+### Requirement: Secret hooks: a result is masked as the client delivered it
+
+The input-size limit of about 24 MB applies to PreToolUse only; the result hook SHALL treat a result as the client delivered it and mask all of it. When the deadline ends the pass, it SHALL cut back to a whitespace boundary and before any unmatched `-----BEGIN`, and replace the rest with a notice. After it has answered it SHALL keep reading standard input to the end without parsing it.
 
 **Decisions**: D340, D345, D666
 
-#### Scenario: A 60 MB result is never shown unmasked
-- **GIVEN** a tool result of 60 MB
+#### Scenario: A result cut by the client is masked as delivered
+- **GIVEN** a Claude Bash result that the client cut to 30,000 characters and a Claude MCP result of up to 10 MB, each holding a token (wave-0 fixture tests/fixtures/live/clients/claude-masking.json)
 - **WHEN** the result hook runs
-- **THEN** the model sees only the notice and the hook answers inside its `timeout`
+- **THEN** it applies no 24 MB limit and the model sees both results masked
+
+#### Scenario: A pass cut by the deadline ends at a boundary
+- **GIVEN** a result that the masking pass cannot finish by the deadline
+- **WHEN** the result hook answers
+- **THEN** it cuts back to a whitespace boundary and before any unmatched `-----BEGIN`, shows a notice for the rest and answers inside its `timeout`
 
 ### Requirement: Secret hooks: the failed-call event uses the same handler
 
-The same masking handler SHALL be wired to the failed-call event of every client that has one (Claude `PostToolUseFailure`). It masks the text where the event can replace it and always stamps `post`, so that a failed call never leaves a `pre` without a `post`. A client that cannot mask a failed call gets a stated limit in the README and a `doctor` line, and the release does not wait for it.
+The failed-call handler SHALL serve OMP `tool_result`, which replaces content, `details` and `isError`, and stamp `post`, so that a failed call never leaves a `pre` without a `post`. Claude `PostToolUseFailure` accepts only `additionalContext` and Codex has no failed-call event, so there the output of a failed call SHALL reach the model as it is, a stated limit in the README and `doctor`; the release SHALL NOT wait for it.
 
 **Decisions**: D345, D347, D700
 
-#### Scenario: A rejected push that echoes a token is masked
-- **GIVEN** a failed `git push` whose error echoes a URL with a token
+#### Scenario: A rejected push that echoes a token is masked on OMP
+- **GIVEN** a failed `git push` on OMP whose error echoes a URL with a token (wave-0 fixture tests/fixtures/live/clients/omp-masking.json)
 - **WHEN** the failed-call handler runs
 - **THEN** the model sees the URL with the token masked and `post` is stamped
+
+#### Scenario: A failed call on Claude and Codex is not masked
+- **GIVEN** a failed `git push` on Claude or Codex whose error echoes a URL with a token (wave-0 fixtures tests/fixtures/live/clients/claude-masking.json and tests/fixtures/live/clients/codex-masking.json)
+- **WHEN** the failed call reaches the model
+- **THEN** the output is as the client gives it, and the README and `doctor` have stated that limit
 
 ### Requirement: Secret hooks: the result entries have no fallback
 
@@ -130,13 +145,29 @@ The secret hooks SHALL have their own switch, the `secrets` entry of `state/swit
 - **WHEN** a send holds a token
 - **THEN** the outbound guard still denies it
 
-### Requirement: Secret hooks: Codex masking is best effort
+### Requirement: Secret hooks: Codex masks no result
 
-On Codex the hooks SHALL mask only MCP results (`updatedMCPToolOutput`); shell and patch output reach the model as they are, and the README and `doctor` say so. Locks and the push scan still work on Codex, and the release does not wait for the masking.
+On Codex the hooks SHALL mask no result: `updatedToolOutput` and `updatedMCPToolOutput` are ignored by Codex 0.134.0, so shell, patch and MCP results reach the model as they are, and the README and `doctor` say so. Locks and the push scan still work on Codex, and the release does not wait for the masking.
 
 **Decisions**: D309, D450
 
 #### Scenario: A shell result on Codex is not masked
-- **GIVEN** a Codex shell result that holds a token
+- **GIVEN** a Codex shell result that holds a token (wave-0 fixture tests/fixtures/live/clients/codex-masking.json)
 - **WHEN** it reaches the model
 - **THEN** it is unmasked and `doctor` has stated that limit
+
+#### Scenario: An MCP result on Codex is not masked either
+- **GIVEN** a Codex MCP result that holds a token
+- **WHEN** it reaches the model
+- **THEN** it is unmasked and `doctor` has stated that limit
+
+### Requirement: Secret hooks: the client keeps an unmasked copy of a large result
+
+The README and `doctor` SHALL state that a client keeps an unmasked copy of a large result on disk (Claude tool-results files, OMP session artifacts and `details`), that a secret in the part of a long output that the client cut stays in that copy, and that the model reads it only through a masked Read result. The OMP handler SHALL replace `details` too.
+
+**Decisions**: D309, D347
+
+#### Scenario: The copy of a cut output is stated
+- **GIVEN** a Claude Bash output that the client cut and saved in full (wave-0 fixture tests/fixtures/live/clients/claude-masking.json)
+- **WHEN** a secret lies in the cut part
+- **THEN** the full copy on disk holds it, the model sees it only through a masked Read result, and the README and `doctor` have stated that limit
