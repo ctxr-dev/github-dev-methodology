@@ -11,6 +11,7 @@
 - [ ] 1.9 Write `plugins/calmer/integrity.json` with the release tool and `evidence/release.json` with `npm run record -- --release`; check that `validate release` regenerates the exit table with no difference.
 - [ ] 1.10 Ask the owner to read the accepted risks and the readings of appendix F3 (owner step 0).
 - [ ] 1.11 Ask the owner for an idle machine (no other build, test run or agent session) and measure the result and PreToolUse hooks with a real process start on Claude Code, Codex and OMP; record the load average beside the figures and repeat any figure taken under load.
+- [ ] 1.12 Bump the package version for every release that changes plugin files, because `omp plugin upgrade` keys on the version and sees no change under an unchanged one; the version sync check of 1.7 covers the bump.
 
 ## 2. Merge
 

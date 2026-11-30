@@ -2,7 +2,8 @@
   "capabilities": [
     "release/sequence",
     "release/legacy-cleanup",
-    "release/definition-of-done"
+    "release/definition-of-done",
+    "release/readme-limits"
   ],
   "prefixes": [
     "CHANGELOG.md",
