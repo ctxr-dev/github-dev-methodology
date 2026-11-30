@@ -149,6 +149,30 @@
       "from": "process-tooling",
       "to": "amend-prefix-archive",
       "after": "process-tooling"
+    },
+    {
+      "path": "tests/tools/openspec/lib/ownership.mjs",
+      "from": "process-tooling",
+      "to": "core-seams",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/openspec/ownership.test.mjs",
+      "from": "process-tooling",
+      "to": "core-seams",
+      "after": "process-tooling"
+    },
+    {
+      "path": "package.json",
+      "from": "rename-skeleton",
+      "to": "core-seams",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "package.json",
+      "from": "process-tooling",
+      "to": "core-seams",
+      "after": "process-tooling"
     }
   ],
   "ownerMerge": [

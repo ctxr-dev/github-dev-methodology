@@ -42,10 +42,22 @@
     "evals/BARS.md",
     ".github/workflows/release.yml",
     ".github/workflows/publish.yml",
-    "tests/fixtures/state/v2"
+    "tests/fixtures/state/v2",
+    "plugins/calmer/skills/calmer/scripts/core/switch.mjs",
+    "tests/seams",
+    "tests/repo-rules/imports.test.mjs",
+    "tests/repo-rules/size.test.mjs",
+    "tests/repo-rules/comments.test.mjs",
+    "tests/repo-rules/lib",
+    "COMPATIBILITY.md",
+    "tests/tools/openspec/lib/ownership.mjs",
+    "tests/openspec/ownership.test.mjs",
+    "package.json"
   ],
   "wave": 1,
   "needs": [
+    "process-tooling",
+    "rename-skeleton",
     "w0-a",
     "w0-c",
     "w0-g"
