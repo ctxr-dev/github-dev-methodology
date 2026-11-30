@@ -23,6 +23,24 @@
       "from": "secrets-core",
       "to": "secrets-controls",
       "after": "secrets-core"
+    },
+    {
+      "path": "tests/tools/gate/images.json",
+      "from": "process-tooling",
+      "to": "amend-gate-outside",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/tools/gate/check-outside.mjs",
+      "from": "process-tooling",
+      "to": "amend-gate-outside",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/gate/check-outside.test.mjs",
+      "from": "process-tooling",
+      "to": "amend-gate-outside",
+      "after": "process-tooling"
     }
   ],
   "ownerMerge": [

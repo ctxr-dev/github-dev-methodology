@@ -1,0 +1,5 @@
+{
+  "process/local-gate": {
+    "Check outside runs the tests in an offline container fed from stdin": "7b788fa6425e51e8006b453ecf228927b9ebdd692629cc2391c7cd2241563e66"
+  }
+}

@@ -7,7 +7,8 @@ import { git, repoRoot, resolveCommit } from "./git.mjs";
 const config = JSON.parse(readFileSync(new URL("./images.json", import.meta.url), "utf8"));
 const PINNED = /@sha256:[0-9a-f]{64}$/;
 
-export const CONTAINER_SCRIPT = 'mkdir work && tar -x -f - -C work && cd work && node --test --test-concurrency=2 "tests/**/*.test.mjs"';
+export const containerScript = ({ testConcurrency }) =>
+  `mkdir work && tar -x -f - -C work && cd work && node --test --test-concurrency=${testConcurrency} "tests/**/*.test.mjs"`;
 
 export function imageRef(key = config.outside, images = config.images) {
   const ref = images[key];
@@ -19,11 +20,11 @@ export function dockerArgs({ image, platform = config.platform, user = config.us
   return [
     "run", "-i", "--rm", "--platform", platform,
     "--network", "none", "--read-only",
-    "--tmpfs", `/tmp:rw,nosuid,size=${limits.tmpfs}`,
+    "--tmpfs", `/tmp:rw,exec,nosuid,size=${limits.tmpfs}`,
     "--pids-limit", String(limits.pids),
     "--memory", limits.memory, "--memory-swap", limits.memory,
     "--user", user, "-e", "HOME=/tmp", "-w", "/tmp",
-    image, "sh", "-c", CONTAINER_SCRIPT,
+    image, "sh", "-c", containerScript(limits),
   ];
 }
 
