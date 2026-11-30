@@ -240,7 +240,7 @@ The escaper of untrusted text SHALL write the wrapper lines "untrusted text from
 
 ### Requirement: What the masker cannot reach is stated
 
-The README and `doctor` SHALL state that model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer, that the Calmer home must not live on NFS or a cloud-synced folder, and that a result whose hook itself failed is shown as it is.
+The README and `doctor` SHALL state that model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer, that Codex hooks mask no result (`updatedToolOutput` and `updatedMCPToolOutput` are ignored by Codex 0.134.0), that the Calmer home must not live on NFS or a cloud-synced folder, and that a result whose hook itself failed is shown as it is.
 
 **Decisions**: D310, D391
 
@@ -249,3 +249,21 @@ The README and `doctor` SHALL state that model-provider traffic outside tool res
 - **GIVEN** a tool that the classification does not know
 - **WHEN** the stated limits are read
 - **THEN** they say that such a tool passes
+
+#### Scenario: A Codex result
+
+- **GIVEN** a Codex shell, patch or MCP result that holds a token (wave-0 fixture test-w0-c)
+- **WHEN** the stated limits are read
+- **THEN** they say that Codex results reach the model as they are, while locks and the push scan still work
+
+### Requirement: A client keeps an unmasked copy of a large result on disk and the README says so
+
+The README and `doctor` SHALL state that a client keeps an unmasked copy of a large result on disk (Claude `tool-results/<id>.txt`, OMP session artifacts and `details`), that a secret in the part of a long output that the client cut stays in that copy, and that the model reads it only through a masked Read result.
+
+**Decisions**: D310, D391
+
+#### Scenario: A long output that the client cut
+
+- **GIVEN** a long Claude Bash output with a token in the part that the client cut (wave-0 fixture test-w0-c)
+- **WHEN** the stated limits are read
+- **THEN** they say that the unmasked copy stays on disk and that the model reads it only through a masked Read result
