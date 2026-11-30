@@ -61,14 +61,19 @@ Run inside a client on a configured machine, `doctor` SHALL expect the newer of 
 
 ### Requirement: Doctor: a client whose failed-call output is not masked
 
-For a client that has no failed-call event, or whose event cannot replace the text, `doctor` SHALL say that the output of a failed call is not masked there; for a client with no result hook it says that results are not masked there. On Codex it says that only MCP results are masked. None of these lines makes the release wait.
+For a client that has no failed-call event, or whose event cannot replace the text (Claude and Codex), `doctor` SHALL say that the output of a failed call is not masked there; for a client with no result hook it says that results are not masked there. On Codex it says that no result is masked, because `updatedToolOutput` and `updatedMCPToolOutput` are ignored. None of these lines makes the release wait.
 
 **Decisions**: D347, D450
 
-#### Scenario: Codex shell output is stated
-- **GIVEN** a Codex client
+#### Scenario: Codex results are stated as unmasked
+- **GIVEN** a Codex client (wave-0 fixture tests/fixtures/live/clients/codex-masking.json)
 - **WHEN** `doctor` runs
-- **THEN** it says that shell and patch output are not masked
+- **THEN** it says that shell, patch and MCP results are not masked and that the output of a failed call is not masked
+
+#### Scenario: Claude failed-call output is stated
+- **GIVEN** a Claude client whose `PostToolUseFailure` accepts only `additionalContext` (wave-0 fixture tests/fixtures/live/clients/claude-masking.json)
+- **WHEN** `doctor` runs
+- **THEN** it says that the output of a failed call is not masked there
 
 ### Requirement: Doctor: rows that a broken hook does not cover
 
@@ -124,6 +129,44 @@ When `~/.codex/rules/calmer.rules` exists, `doctor` SHALL print "Codex rules app
 - **GIVEN** rules that name an older plugin folder
 - **WHEN** `doctor` runs
 - **THEN** it is red and names both paths
+
+### Requirement: Doctor Codex lines: a red canary names the silent skip
+
+When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that has no trust record without a message (`codex exec` included), that a plugin update needs a new trust, and tell the owner to trust the hooks in `/hooks`; `--dangerously-bypass-hook-trust` SHALL NOT be offered as a fix.
+
+**Decisions**: D201, D218, D242
+
+#### Scenario: A red Codex canary tells the owner to trust the hooks
+- **GIVEN** a Codex client whose canary is red because its plugin hooks have no trust record (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json)
+- **WHEN** `doctor` runs
+- **THEN** the line says that Codex skips the hook without a message, that an update needs a new trust, and tells the owner to trust the hooks in `/hooks`
+
+#### Scenario: The bypass flag is not offered
+- **GIVEN** a red Codex canary
+- **WHEN** `doctor` prints its advice
+- **THEN** it does not name `--dangerously-bypass-hook-trust` as a fix
+
+### Requirement: Doctor: the limits that no hook closes
+
+`doctor` SHALL state, for OMP, that an `eval` cell runs shell commands that no `tool_call` event shows and that an extension that loads after Calmer (`-e`, `config.yml`) can change a call after Calmer allowed it; the barrier is the server-side token and rulesets. For every client it SHALL state that a hook-off switch in a file or in managed policy is not visible to the guard, and for OMP that the output of `omp` with a project `extensions` list or `disabledExtensions` is not visible.
+
+**Decisions**: D433, D463, D566
+
+#### Scenario: OMP limits are printed
+- **GIVEN** an OMP client (wave-0 fixtures tests/fixtures/live/clients/omp-hooks.json and tests/fixtures/live/clients/omp-nested.json)
+- **WHEN** `doctor` runs
+- **THEN** it prints the `eval` cell limit, the later-extension limit and the hook-off switch limit
+
+### Requirement: Doctor: the timing budgets and the copies of large results
+
+`doctor` SHALL state that the hook timing budgets hold on a quiet machine and that a loaded machine can exceed them, and that a client keeps an unmasked copy of a large result on disk (Claude tool-results files, OMP session artifacts and `details`), that a secret in the part of a long output that the client cut stays in that copy, and that the model reads it only through a masked Read result.
+
+**Decisions**: D330, D335, D347
+
+#### Scenario: The two limits are printed
+- **GIVEN** a Claude client (wave-0 fixtures tests/fixtures/live/clients/claude-timing.json and tests/fixtures/live/clients/claude-masking.json)
+- **WHEN** `doctor` runs
+- **THEN** it prints the quiet-machine limit and the unmasked-copy limit
 
 ### Requirement: Doctor: the recorded node, git and gh match the PATH
 
