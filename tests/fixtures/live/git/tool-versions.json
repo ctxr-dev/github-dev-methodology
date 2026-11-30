@@ -1,0 +1,224 @@
+{
+  "item": 8,
+  "date": "2026-11-30",
+  "commands": [
+    "which -a <tool> | dedupe",
+    "<tool> --version",
+    "readlink of each path",
+    "npm view <package> version (read-only registry lookup, run from /tmp)"
+  ],
+  "clients": {
+    "claude": [
+      {
+        "path": "~/.local/bin/claude",
+        "realpath": "~/.local/share/claude/versions/2.1.145",
+        "version": "2.1.145 (Claude Code)",
+        "firstInPath": true
+      },
+      {
+        "path": "/opt/homebrew/bin/claude",
+        "realpath": "/opt/homebrew/Caskroom/claude-code/2.1.311/claude",
+        "version": "2.1.311 (Claude Code)",
+        "firstInPath": false
+      }
+    ],
+    "codex": [
+      {
+        "path": "~/.local/bin/codex",
+        "realpath": "~/.codex/packages/standalone/releases/0.134.0-aarch64-apple-darwin/bin/codex",
+        "version": "codex-cli 0.134.0",
+        "firstInPath": true
+      }
+    ],
+    "omp": [
+      {
+        "path": "~/.local/libexec/omp/omp",
+        "realpath": "~/.local/libexec/omp/omp",
+        "version": "omp/19.3.0",
+        "firstInPath": true
+      },
+      {
+        "path": "~/.local/bin/omp",
+        "realpath": "~/.local/bin/omp",
+        "version": "omp/19.3.0",
+        "firstInPath": false
+      },
+      {
+        "path": "/opt/homebrew/bin/omp",
+        "realpath": "/opt/homebrew/Cellar/omp/18.20.2/bin/omp",
+        "version": "omp/18.20.2",
+        "firstInPath": false
+      }
+    ]
+  },
+  "tools": {
+    "git": [
+      {
+        "path": "/opt/homebrew/bin/git",
+        "realpath": "/opt/homebrew/Cellar/git/2.56.1/bin/git",
+        "version": "git version 2.56.1",
+        "firstInPath": true
+      },
+      {
+        "path": "/usr/bin/git",
+        "realpath": "/usr/bin/git",
+        "version": "git version 2.54.0 (Apple Git-157)",
+        "firstInPath": false
+      }
+    ],
+    "gh": [
+      {
+        "path": "/opt/homebrew/bin/gh",
+        "realpath": "/opt/homebrew/Cellar/gh/2.104.0/bin/gh",
+        "version": "gh version 2.104.0 (2026-11-12)",
+        "firstInPath": true
+      }
+    ],
+    "node": [
+      {
+        "path": "/opt/homebrew/bin/node",
+        "realpath": "/opt/homebrew/Cellar/node/26.13.1_1/bin/node",
+        "version": "v26.13.1",
+        "firstInPath": true
+      },
+      {
+        "path": "~/.nvm/versions/node/v24.22.3/bin/node",
+        "realpath": "~/.nvm/versions/node/v24.22.3/bin/node",
+        "version": "v24.22.3",
+        "firstInPath": false
+      }
+    ],
+    "docker": [
+      {
+        "path": "/usr/local/bin/docker",
+        "realpath": "/Applications/OrbStack.app/Contents/MacOS/xbin/docker-tools",
+        "version": "Docker version 29.8.2, build 7fc2dff",
+        "firstInPath": true
+      },
+      {
+        "path": "~/.orbstack/bin/docker",
+        "realpath": "/Applications/OrbStack.app/Contents/MacOS/xbin/docker-tools",
+        "version": "Docker version 29.8.2, build 7fc2dff",
+        "firstInPath": false
+      }
+    ]
+  },
+  "floorChecks": [
+    {
+      "client": "claude",
+      "installedFirstInPath": "2.1.145 (Claude Code)",
+      "rule": "floor",
+      "floor": "2.1.145",
+      "source": "plan §6 Old clients (line 242)",
+      "meets": true
+    },
+    {
+      "client": "claude",
+      "installedFirstInPath": "2.1.145 (Claude Code)",
+      "rule": "recommended",
+      "floor": "2.1.300",
+      "source": "plan §6 Old clients (line 242)",
+      "meets": false
+    },
+    {
+      "client": "claude",
+      "installedFirstInPath": "2.1.145 (Claude Code)",
+      "rule": "below this a hook error lets the command through",
+      "floor": "2.1.295",
+      "source": "plan §6 Old clients (line 242): meets=false means that a hook error lets the command through",
+      "meets": false
+    },
+    {
+      "client": "claude",
+      "installedFirstInPath": "2.1.145 (Claude Code)",
+      "rule": "pins a release sha (README line)",
+      "floor": "2.1.324",
+      "source": "plan checklist item 17(d) (line 616)",
+      "meets": false
+    },
+    {
+      "client": "codex",
+      "installedFirstInPath": "codex-cli 0.134.0",
+      "rule": "floor",
+      "floor": "0.148",
+      "source": "plan §6 Old clients (line 242): 0.134 degrades",
+      "meets": false
+    },
+    {
+      "client": "codex",
+      "installedFirstInPath": "codex-cli 0.134.0",
+      "rule": "Codex hook proof and release",
+      "floor": "0.156.1",
+      "source": "plan lines 475, 654, 719",
+      "meets": false
+    },
+    {
+      "client": "omp",
+      "installedFirstInPath": "omp/19.3.0",
+      "rule": "floor",
+      "floor": "18.14.1",
+      "source": "plan §6 Old clients (line 242)",
+      "meets": true
+    },
+    {
+      "client": "node",
+      "installedFirstInPath": "v26.13.1",
+      "rule": "floor",
+      "floor": "22.22.3",
+      "source": "plan §1 (line 13)",
+      "meets": true
+    },
+    {
+      "client": "claude (second copy in PATH)",
+      "installedFirstInPath": "2.1.311 (Claude Code)",
+      "rule": "recommended",
+      "floor": "2.1.300",
+      "source": "plan §6 (line 242)",
+      "meets": true
+    },
+    {
+      "client": "omp (second copy in PATH)",
+      "installedFirstInPath": "omp/19.3.0",
+      "rule": "floor",
+      "floor": "18.14.1",
+      "source": "plan §6 (line 242)",
+      "meets": true
+    },
+    {
+      "client": "omp (second copy in PATH)",
+      "installedFirstInPath": "omp/18.20.2",
+      "rule": "floor",
+      "floor": "18.14.1",
+      "source": "plan §6 (line 242)",
+      "meets": true
+    }
+  ],
+  "latestOnRegistry": {
+    "@anthropic-ai/claude-code": "2.1.332",
+    "@openai/codex": "0.172.0",
+    "@oh-my-pi/pi-coding-agent": "19.4.0",
+    "note": "npm registry lookups, informational only; the OMP package name is the one that this machine's omp is published under, unverified"
+  },
+  "noFloorInPlan": [
+    "git",
+    "gh"
+  ],
+  "surprises": [
+    {
+      "planLine": 242,
+      "text": "Claude Code first in PATH is 2.1.145: it meets the floor exactly but is below the recommended 2.1.300 and below 2.1.295, where the plan says a hook error lets the command through. Every Claude deny or ask result recorded on this copy holds only for 2.1.145; a second copy, /opt/homebrew/bin/claude 2.1.311, is second in PATH and meets the recommended version."
+    },
+    {
+      "planLine": 242,
+      "text": "Codex 0.134.0 is below the floor 0.148 and below 0.156.1 (lines 475, 654, 719): the Codex hook proof and every Codex deny fixture cannot be made on this machine until the owner upgrades; the registry lists a newer version."
+    },
+    {
+      "planLine": 242,
+      "text": "OMP first in PATH is 19.3.0 (~/.local/libexec/omp/omp), above the floor 18.14.1; a Homebrew copy 18.20.2 is also on PATH, so two OMP versions answer to the same name."
+    },
+    {
+      "planLine": 190,
+      "text": "The plan names 'the pinned git' (lines 190, 192, 203, 611) but section 6 gives no git or gh floor and no pin; the probes use /opt/homebrew/bin/git 2.56.1 (first in PATH), and the tables for the system git /usr/bin/git 2.54.0 (Apple Git-157) are saved beside them, where options differ (for example no branch --delete-merged)."
+    }
+  ]
+}

@@ -1,0 +1,574 @@
+{
+  "item": 12,
+  "date": "2026-11-30",
+  "tool": {
+    "git": "git version 2.56.1",
+    "path": "/opt/homebrew/bin/git"
+  },
+  "purpose": "the forms of the leased ref-write row of plan §6, and further forms that write a branch ref, with what each does to the refs",
+  "method": "fresh throwaway repo per form: main (c1, pushed), feat (local only, 1 commit), other (pushed, diverges from main), ahead (feat + 1 commit); HEAD on main; local bare origin; HOME and GIT_CONFIG_GLOBAL in a temp folder. 'main-tip' = c1.",
+  "notInPlanRow": "rows whose label is 'branch -c/-C', 'update-ref --stdin', 'checkout -B', 'switch -C', 'reset --hard', 'rebase', 'pull .', 'symbolic-ref' are forms the plan row does not name",
+  "rows": [
+    {
+      "command": "git branch -D feat",
+      "argv": "branch -D feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "Deleted branch feat (was 8c4eec3)."
+    },
+    {
+      "command": "git branch -d feat",
+      "argv": "branch -d feat",
+      "rc": 1,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "error: the branch 'feat' is not fully merged | hint: If you are sure you want to delete it, run 'git branch -D feat'"
+    },
+    {
+      "command": "git branch -d -f feat",
+      "argv": "branch -d -f feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "Deleted branch feat (was d39d17a)."
+    },
+    {
+      "command": "git branch -df feat",
+      "argv": "branch -df feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "Deleted branch feat (was 4f3326e)."
+    },
+    {
+      "command": "git branch -fd feat",
+      "argv": "branch -fd feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "Deleted branch feat (was ef0117c)."
+    },
+    {
+      "command": "git branch --delete --force feat",
+      "argv": "branch --delete --force feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "Deleted branch feat (was 638ea66)."
+    },
+    {
+      "command": "git branch --delete --forc feat",
+      "argv": "branch --delete --forc feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "Deleted branch feat (was 5750aea)."
+    },
+    {
+      "command": "git branch --delete --for feat",
+      "argv": "branch --delete --for feat",
+      "rc": 129,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "error: ambiguous option: for (could be --forked or --format) | usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] [(--forked <branch>)...]"
+    },
+    {
+      "command": "git branch --delete -f feat",
+      "argv": "branch --delete -f feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "Deleted branch feat (was 14befda)."
+    },
+    {
+      "command": "git branch -d --force feat",
+      "argv": "branch -d --force feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "Deleted branch feat (was bf6ebe8)."
+    },
+    {
+      "command": "git branch --delete feat",
+      "argv": "branch --delete feat",
+      "rc": 1,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "error: the branch 'feat' is not fully merged | hint: If you are sure you want to delete it, run 'git branch -D feat'"
+    },
+    {
+      "command": "git branch --del feat",
+      "argv": "branch --del feat",
+      "rc": 129,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "error: ambiguous option: del (could be --delete or --delete-merged) | usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] [(--forked <branch>)...]"
+    },
+    {
+      "command": "git branch --dele feat",
+      "argv": "branch --dele feat",
+      "rc": 129,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "error: ambiguous option: dele (could be --delete or --delete-merged) | usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] [(--forked <branch>)...]"
+    },
+    {
+      "command": "git branch --delet feat",
+      "argv": "branch --delet feat",
+      "rc": 129,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "error: ambiguous option: delet (could be --delete or --delete-merged) | usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] [(--forked <branch>)...]"
+    },
+    {
+      "command": "git branch --delete-merged origin/main --dry-run (feat tracks origin/main and is merged)",
+      "argv": "branch --delete-merged origin/main --dry-run",
+      "rc": 0,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "Would delete branch feat (was 6f441dd)."
+    },
+    {
+      "command": "git branch --delete-merged origin/main (feat tracks origin/main and is merged)",
+      "argv": "branch --delete-merged origin/main",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "Deleted branch feat (was 9147f78)."
+    },
+    {
+      "command": "git branch -f feat main",
+      "argv": "branch -f feat main",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch --force feat main",
+      "argv": "branch --force feat main",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch --forc feat main",
+      "argv": "branch --forc feat main",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch --for feat main",
+      "argv": "branch --for feat main",
+      "rc": 129,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "error: ambiguous option: for (could be --forked or --format) | usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] [(--forked <branch>)...]"
+    },
+    {
+      "command": "git branch -f feat ahead (fast-forward)",
+      "argv": "branch -f feat ahead",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> ahead-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch feat2 (new name, no force)",
+      "argv": "branch feat2 feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat2: (absent) -> feat-tip"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch -m feat feat-renamed",
+      "argv": "branch -m feat feat-renamed",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)",
+        "feat-renamed: (absent) -> feat-tip"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch -m feat other (target exists)",
+      "argv": "branch -m feat other",
+      "rc": 128,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "fatal: a branch named 'other' already exists"
+    },
+    {
+      "command": "git branch -M feat other (target exists)",
+      "argv": "branch -M feat other",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)",
+        "other: other-tip -> feat-tip"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch --move feat feat-renamed",
+      "argv": "branch --move feat feat-renamed",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)",
+        "feat-renamed: (absent) -> feat-tip"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch --move --force feat other",
+      "argv": "branch --move --force feat other",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)",
+        "other: other-tip -> feat-tip"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch -c feat feat-copy",
+      "argv": "branch -c feat feat-copy",
+      "rc": 0,
+      "changedRefs": [
+        "feat-copy: (absent) -> feat-tip"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch -C feat other (copy over existing)",
+      "argv": "branch -C feat other",
+      "rc": 0,
+      "changedRefs": [
+        "other: other-tip -> feat-tip"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git branch --copy --force feat other",
+      "argv": "branch --copy --force feat other",
+      "rc": 0,
+      "changedRefs": [
+        "other: other-tip -> feat-tip"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git update-ref refs/heads/feat <main>",
+      "argv": "update-ref refs/heads/feat main",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": ""
+    },
+    {
+      "command": "git update-ref refs/heads/feat <ahead> (fast-forward)",
+      "argv": "update-ref refs/heads/feat ahead",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> ahead-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": ""
+    },
+    {
+      "command": "git update-ref -d refs/heads/feat",
+      "argv": "update-ref -d refs/heads/feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git update-ref -d refs/heads/feat <old value>",
+      "argv": "update-ref -d refs/heads/feat FEAT_TIP",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git update-ref --no-deref refs/heads/feat <main>",
+      "argv": "update-ref --no-deref refs/heads/feat main",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": ""
+    },
+    {
+      "command": "git update-ref --stdin (delete)",
+      "argv": "update-ref --stdin",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git update-ref --stdin (update)",
+      "argv": "update-ref --stdin",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": ""
+    },
+    {
+      "command": "git update-ref (short ref name 'feat')",
+      "argv": "update-ref heads/feat main",
+      "rc": 0,
+      "changedRefs": [],
+      "wroteFileBelowGitDirInsteadOfRef": true,
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": ""
+    },
+    {
+      "command": "git push . :feat",
+      "argv": "push . :feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "To . |  - [deleted]         feat"
+    },
+    {
+      "command": "git push . :refs/heads/feat",
+      "argv": "push . :refs/heads/feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "To . |  - [deleted]         feat"
+    },
+    {
+      "command": "git push --delete . feat",
+      "argv": "push --delete . feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> (absent)"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "To . |  - [deleted]         feat"
+    },
+    {
+      "command": "git push . main:feat (non-fast-forward)",
+      "argv": "push . main:feat",
+      "rc": 1,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "To . |  ! [rejected]        main -> feat (non-fast-forward)"
+    },
+    {
+      "command": "git push . ahead:feat (fast-forward)",
+      "argv": "push . ahead:feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> ahead-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": "To . |    dc1e174..c26cf2c  ahead -> feat"
+    },
+    {
+      "command": "git push . +main:feat (forced)",
+      "argv": "push . +main:feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": "To . |  + 9e39b77...163564c main -> feat (forced update)"
+    },
+    {
+      "command": "git push . +main:refs/heads/feat (forced)",
+      "argv": "push . +main:refs/heads/feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": "To . |  + f1f993a...af01a95 main -> feat (forced update)"
+    },
+    {
+      "command": "git fetch . +main:feat",
+      "argv": "fetch . +main:feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": "From . |  + 7176a2b...9963ae6 main       -> feat  (forced update)"
+    },
+    {
+      "command": "git fetch . main:feat (non-fast-forward)",
+      "argv": "fetch . main:feat",
+      "rc": 1,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "From . |  ! [rejected] main       -> feat  (non-fast-forward)"
+    },
+    {
+      "command": "git fetch origin +other:feat",
+      "argv": "fetch origin +other:feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> other-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": "From /var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-lease-cW4Gxz/origin |  + 04b4ab8...2472d06 other      -> feat  (forced update)"
+    },
+    {
+      "command": "git fetch origin other:feat (non-fast-forward)",
+      "argv": "fetch origin other:feat",
+      "rc": 1,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "From /var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-lease-tZnhr1/origin |  ! [rejected] other      -> feat  (non-fast-forward)"
+    },
+    {
+      "command": "git fetch origin +refs/heads/other:refs/heads/feat",
+      "argv": "fetch origin +refs/heads/other:refs/heads/feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> other-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": "From /var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-lease-PJWzYG/origin |  + c5d093e...03f2233 other      -> feat  (forced update)"
+    },
+    {
+      "command": "git fetch --update-head-ok origin +other:main (checked-out branch)",
+      "argv": "fetch --update-head-ok origin +other:main",
+      "rc": 0,
+      "changedRefs": [
+        "main: main-tip -> other-tip"
+      ],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "From /var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-lease-3nIizb/origin |    b306bd2..bcdda24  other      -> main"
+    },
+    {
+      "command": "git pull . other:feat",
+      "argv": "pull . other:feat",
+      "rc": 1,
+      "changedRefs": [],
+      "featOldTipStillReachableFromReflog": null,
+      "firstOutput": "From . |  ! [rejected] other      -> feat  (non-fast-forward)"
+    },
+    {
+      "command": "git checkout -B feat main",
+      "argv": "checkout -B feat main",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": "Switched to and reset branch 'feat'"
+    },
+    {
+      "command": "git switch -C feat main",
+      "argv": "switch -C feat main",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": "Switched to and reset branch 'feat'"
+    },
+    {
+      "command": "git reset --hard (on feat checked out)",
+      "argv": "__reset__",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": "HEAD is now at db0b38f base.txt"
+    },
+    {
+      "command": "git rebase other feat (rewrites feat onto other)",
+      "argv": "rebase other feat",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> new-commit"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": "Rebasing (1/1)\rSuccessfully rebased and updated refs/heads/feat."
+    },
+    {
+      "command": "git tag-like: symbolic-ref refs/heads/feat refs/heads/main",
+      "argv": "symbolic-ref refs/heads/feat refs/heads/main",
+      "rc": 0,
+      "changedRefs": [
+        "feat: feat-tip -> main-tip"
+      ],
+      "featOldTipStillReachableFromReflog": true,
+      "firstOutput": ""
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 192,
+      "text": "Forms that overwrite or delete a branch ref and that the leased-ref row does not name: `git branch -C <src> <existing>` and `--copy --force` (overwrote `other` with the tip of `feat`), `git update-ref --stdin` with `delete` or `update` lines, `git symbolic-ref refs/heads/feat refs/heads/main` (the branch stops being a ref to its own commit), `git branch --delete-merged <upstream pattern>` (deletes branches merged into their upstream without -D), and `git rebase <upstream> <branch>` (rewrites the branch; the old tip stays in the reflog). `checkout -B`, `switch -C` and `reset --hard` also moved the ref, as open point 4 says."
+    },
+    {
+      "planLine": 192,
+      "text": "Confirmed as the plan says on git 2.56.1: `--forc` is accepted and `--for`, `--del`, `--dele`, `--delet` are rejected as ambiguous on branch; `update-ref -d` deletes silently with or without the old value; `branch -m` onto an existing name is refused (exit 128) and `-M` overwrites; `push . :feat`, `push --delete . feat` and `push . +main:feat` delete or overwrite; `fetch . +main:feat` and `fetch origin +other:feat` overwrite; the same refspecs without `+` are refused when not a fast-forward and accepted when the old tip is an ancestor (`push . ahead:feat`), which matches the row's ancestor exception."
+    },
+    {
+      "planLine": 192,
+      "text": "`git update-ref heads/feat <x>` (a short name) exits 0 and writes a file `.git/heads/feat`, not the branch; only the full `refs/heads/<branch>` touches the branch, so the row's pattern on `refs/heads/<branch>` is right and a short name needs no match."
+    }
+  ]
+}

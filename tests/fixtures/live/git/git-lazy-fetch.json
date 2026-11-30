@@ -1,0 +1,375 @@
+{
+  "item": 12,
+  "date": "2026-11-30",
+  "tool": {
+    "git": "git version 2.56.1",
+    "path": "/opt/homebrew/bin/git"
+  },
+  "purpose": "that GIT_NO_LAZY_FETCH=1 and GIT_TERMINAL_PROMPT=0 make `git diff-tree` fail and fetch nothing for a missing blob in a blob-filtered clone (the push scan of plan §12a)",
+  "method": "source repo with 2 commits and uploadpack.allowFilter; `git clone --no-checkout --filter=blob:none file://<src>`; each row in a fresh clone; GIT_TRACE=1 counts the lazy 'git fetch' child processes; missing blobs counted with `git rev-list --objects --missing=print --all`",
+  "missingBlobsRightAfterClone": 2,
+  "rows": [
+    {
+      "command": "git diff-tree -r --raw HEAD",
+      "env": "default env (control)",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --raw HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --raw HEAD",
+      "env": "GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --raw HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --name-only HEAD",
+      "env": "default env (control)",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --name-only HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --name-only HEAD",
+      "env": "GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --name-only HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --name-status HEAD",
+      "env": "default env (control)",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --name-status HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --name-status HEAD",
+      "env": "GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r --name-status HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -p HEAD",
+      "env": "default env (control)",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 0,
+      "fetchedAnything": true,
+      "lazyFetchProcessesStarted": 1,
+      "outputLines": 9,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -p HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1",
+      "rc": 128,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 0,
+      "firstError": "warning: lazy fetching disabled; some objects may not be available | fatal: could not fetch 5a688db39b989d983d1c569803bef1eb3828e5fe from promisor remote"
+    },
+    {
+      "command": "git diff-tree -p HEAD",
+      "env": "GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 0,
+      "fetchedAnything": true,
+      "lazyFetchProcessesStarted": 1,
+      "outputLines": 9,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -p HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0",
+      "rc": 128,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 0,
+      "firstError": "warning: lazy fetching disabled; some objects may not be available | fatal: could not fetch 5a688db39b989d983d1c569803bef1eb3828e5fe from promisor remote"
+    },
+    {
+      "command": "git diff-tree --stat HEAD",
+      "env": "default env (control)",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 0,
+      "fetchedAnything": true,
+      "lazyFetchProcessesStarted": 1,
+      "outputLines": 3,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree --stat HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1",
+      "rc": 128,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 0,
+      "firstError": "warning: lazy fetching disabled; some objects may not be available | fatal: could not fetch 5a688db39b989d983d1c569803bef1eb3828e5fe from promisor remote"
+    },
+    {
+      "command": "git diff-tree --stat HEAD",
+      "env": "GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 0,
+      "fetchedAnything": true,
+      "lazyFetchProcessesStarted": 1,
+      "outputLines": 3,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree --stat HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0",
+      "rc": 128,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 0,
+      "firstError": "warning: lazy fetching disabled; some objects may not be available | fatal: could not fetch 5a688db39b989d983d1c569803bef1eb3828e5fe from promisor remote"
+    },
+    {
+      "command": "git diff-tree --numstat HEAD",
+      "env": "default env (control)",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 0,
+      "fetchedAnything": true,
+      "lazyFetchProcessesStarted": 1,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree --numstat HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1",
+      "rc": 128,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 0,
+      "firstError": "warning: lazy fetching disabled; some objects may not be available | fatal: could not fetch 5a688db39b989d983d1c569803bef1eb3828e5fe from promisor remote"
+    },
+    {
+      "command": "git diff-tree --numstat HEAD",
+      "env": "GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 0,
+      "fetchedAnything": true,
+      "lazyFetchProcessesStarted": 1,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree --numstat HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0",
+      "rc": 128,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 0,
+      "firstError": "warning: lazy fetching disabled; some objects may not be available | fatal: could not fetch 5a688db39b989d983d1c569803bef1eb3828e5fe from promisor remote"
+    },
+    {
+      "command": "git diff-tree -r -M --raw HEAD",
+      "env": "default env (control)",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r -M --raw HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r -M --raw HEAD",
+      "env": "GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree -r -M --raw HEAD",
+      "env": "GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 2,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree --root -p <root commit>",
+      "env": "default env (control)",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 1,
+      "fetchedAnything": true,
+      "lazyFetchProcessesStarted": 1,
+      "outputLines": 9,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree --root -p <root commit>",
+      "env": "GIT_NO_LAZY_FETCH=1",
+      "rc": 128,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 0,
+      "firstError": "warning: lazy fetching disabled; some objects may not be available | fatal: could not fetch 5a688db39b989d983d1c569803bef1eb3828e5fe from promisor remote"
+    },
+    {
+      "command": "git diff-tree --root -p <root commit>",
+      "env": "GIT_TERMINAL_PROMPT=0",
+      "rc": 0,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 1,
+      "fetchedAnything": true,
+      "lazyFetchProcessesStarted": 1,
+      "outputLines": 9,
+      "firstError": ""
+    },
+    {
+      "command": "git diff-tree --root -p <root commit>",
+      "env": "GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0",
+      "rc": 128,
+      "missingBlobsBefore": 2,
+      "missingBlobsAfter": 2,
+      "fetchedAnything": false,
+      "lazyFetchProcessesStarted": 0,
+      "outputLines": 0,
+      "firstError": "warning: lazy fetching disabled; some objects may not be available | fatal: could not fetch 5a688db39b989d983d1c569803bef1eb3828e5fe from promisor remote"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 448,
+      "text": "`GIT_NO_LAZY_FETCH=1` is the setting that works: `git diff-tree -p`, `--stat`, `--numstat` and `--root -p` in a blob-filtered clone then fail with exit 128 ('lazy fetching disabled ... could not fetch <blob> from promisor remote') and fetch nothing. `GIT_TERMINAL_PROMPT=0` alone does not stop the lazy fetch (the control rows fetched the blobs with it set), because a local file transport asks for no credentials; it matters only for a transport that prompts."
+    },
+    {
+      "planLine": 448,
+      "text": "`git diff-tree -r --raw`, `--name-only`, `--name-status` and `-r -M --raw` need no blob and exit 0 with or without the variables, fetching nothing; only the content forms fetch (`-p`, `--stat`, `--numstat`). A scan that reads blob content with diff-tree therefore fails closed under GIT_NO_LAZY_FETCH=1, one that reads only names passes without reading content."
+    }
+  ]
+}

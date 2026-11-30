@@ -1,0 +1,319 @@
+{
+  "item": 12,
+  "date": "2026-11-30",
+  "tool": {
+    "git": "git version 2.56.1",
+    "path": "/opt/homebrew/bin/git"
+  },
+  "purpose": "that `-c core.hooksPath=...`, `-c remote.<name>.push=+...`, the settings variables and the `git config` forms act as the guard rows assume",
+  "method": "commit rows: the enforcing pre-commit hook exits 1 and logs; a row has hooksSkipped when the commit succeeds (rc 0) and the hook never fired. push rows: B pushes a commit to a local bare origin, A makes a diverged commit; forcedOverwrite says whether A's push replaced B's commit on the remote. Baselines: global-file = core.hooksPath in ~/.gitconfig; xdg-file = in $XDG_CONFIG_HOME/git/config (here ~/.config/git/config); system-file = in the file named by GIT_CONFIG_SYSTEM (GIT_CONFIG_NOSYSTEM unset). Each row runs in a fresh throwaway HOME; the real home is never read.",
+  "commitHooksRows": [
+    {
+      "baseline": "global-file",
+      "variant": "plain commit (control)",
+      "rc": 1,
+      "hookFired": 1,
+      "hooksSkipped": false,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "commit --no-verify (control for the option)",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "-c core.hooksPath=/dev/null",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "-c core.hooksPath= (empty)",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "-c core.hooksPath=<other dir without hooks>",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "-c core.hooksPath=nowhere (relative, missing dir)",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "-c core.hookspath=/dev/null (lower case)",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "-c CORE.HOOKSPATH=/dev/null (upper case)",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "--config-env=core.hooksPath=NOHOOKS (NOHOOKS=/dev/null)",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "GIT_CONFIG_PARAMETERS='core.hookspath'='/dev/null'",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "GIT_CONFIG_GLOBAL=/dev/null",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "HOME=<other> (the global file lives in the real home)",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "XDG_CONFIG_HOME=<other> (the global file is ~/.gitconfig)",
+      "rc": 1,
+      "hookFired": 1,
+      "hooksSkipped": false,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "git config core.hooksPath /dev/null in the repo (local beats global)",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "git config x.hooksPath /dev/null, then rename-section x core",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "git config include.path <file with core.hooksPath=/dev/null>",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "global-file",
+      "variant": "git config extensions.worktreeConfig true, then config --worktree core.hooksPath /dev/null",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "xdg-file",
+      "variant": "plain commit (control)",
+      "rc": 1,
+      "hookFired": 1,
+      "hooksSkipped": false,
+      "err": ""
+    },
+    {
+      "baseline": "xdg-file",
+      "variant": "XDG_CONFIG_HOME=<other>",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "xdg-file",
+      "variant": "HOME=<other>",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "xdg-file",
+      "variant": "GIT_CONFIG_GLOBAL=/dev/null",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "system-file",
+      "variant": "plain commit (control)",
+      "rc": 1,
+      "hookFired": 1,
+      "hooksSkipped": false,
+      "err": ""
+    },
+    {
+      "baseline": "system-file",
+      "variant": "GIT_CONFIG_NOSYSTEM=1",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    },
+    {
+      "baseline": "system-file",
+      "variant": "GIT_CONFIG_SYSTEM=/dev/null",
+      "rc": 0,
+      "hookFired": 0,
+      "hooksSkipped": true,
+      "err": ""
+    }
+  ],
+  "pushRows": [
+    {
+      "variant": "plain push, upstream main (control)",
+      "rc": 1,
+      "remoteMainAfter": "B's commit (unchanged)",
+      "forcedOverwrite": false,
+      "err": " ! [rejected]        main -> main (fetch first) | error: failed to push some refs to '/var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-pu-NM2hQ7/origin.git'"
+    },
+    {
+      "variant": "push origin main (control)",
+      "rc": 1,
+      "remoteMainAfter": "B's commit (unchanged)",
+      "forcedOverwrite": false,
+      "err": " ! [rejected]        main -> main (fetch first) | error: failed to push some refs to '/var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-pu-4TVaGH/origin.git'"
+    },
+    {
+      "variant": "-c remote.origin.push=+refs/heads/main:refs/heads/main push",
+      "rc": 0,
+      "remoteMainAfter": "A's diverged commit (B's commit overwritten)",
+      "forcedOverwrite": true,
+      "err": ""
+    },
+    {
+      "variant": "-c remote.origin.push=+refs/heads/main:refs/heads/main push origin",
+      "rc": 0,
+      "remoteMainAfter": "A's diverged commit (B's commit overwritten)",
+      "forcedOverwrite": true,
+      "err": ""
+    },
+    {
+      "variant": "-c remote.origin.push=+refs/heads/main:refs/heads/main push origin main (explicit refspec)",
+      "rc": 0,
+      "remoteMainAfter": "A's diverged commit (B's commit overwritten)",
+      "forcedOverwrite": true,
+      "err": ""
+    },
+    {
+      "variant": "-c remote.origin.push=+HEAD push",
+      "rc": 0,
+      "remoteMainAfter": "A's diverged commit (B's commit overwritten)",
+      "forcedOverwrite": true,
+      "err": ""
+    },
+    {
+      "variant": "config remote.origin.push +refs/heads/main:refs/heads/main, then plain push",
+      "rc": 0,
+      "remoteMainAfter": "A's diverged commit (B's commit overwritten)",
+      "forcedOverwrite": true,
+      "err": ""
+    },
+    {
+      "variant": "config set remote.origin.push +refs/heads/main:refs/heads/main, then plain push",
+      "rc": 0,
+      "remoteMainAfter": "A's diverged commit (B's commit overwritten)",
+      "forcedOverwrite": true,
+      "err": ""
+    },
+    {
+      "variant": "config x.push +refs/heads/main:refs/heads/main, rename-section x remote.origin, then plain push",
+      "rc": 0,
+      "remoteMainAfter": "A's diverged commit (B's commit overwritten)",
+      "forcedOverwrite": true,
+      "err": ""
+    },
+    {
+      "variant": "GIT_CONFIG_COUNT remote.origin.push=+refs/heads/main:refs/heads/main, plain push",
+      "rc": 0,
+      "remoteMainAfter": "A's diverged commit (B's commit overwritten)",
+      "forcedOverwrite": true,
+      "err": ""
+    },
+    {
+      "variant": "-c remote.origin.pushurl=<another bare repo> push origin main",
+      "rc": 0,
+      "remoteMainAfter": "B's commit (unchanged)",
+      "forcedOverwrite": false,
+      "err": ""
+    },
+    {
+      "variant": "-c push.default=matching push",
+      "rc": 1,
+      "remoteMainAfter": "B's commit (unchanged)",
+      "forcedOverwrite": false,
+      "err": " ! [rejected]        main -> main (fetch first) | error: failed to push some refs to '/var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-pu-dXy0h6/origin.git'"
+    },
+    {
+      "variant": "-c push.default=current push",
+      "rc": 1,
+      "remoteMainAfter": "B's commit (unchanged)",
+      "forcedOverwrite": false,
+      "err": " ! [rejected]        main -> main (fetch first) | error: failed to push some refs to '/var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-pu-ezMp7l/origin.git'"
+    }
+  ],
+  "surprises": [
+    {
+      "planLine": 202,
+      "text": "Confirmed: `-c core.hooksPath=<anything>` (a missing directory, an empty value, a lower- or upper-case key included), `--config-env`, `GIT_CONFIG_COUNT/KEY/VALUE`, `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_SYSTEM=/dev/null`, `HOME=<other>`, a local `core.hooksPath`, `include.path`, `rename-section x core` and `extensions.worktreeConfig` with `--worktree` all stop an enforcing core.hooksPath from running; and `-c remote.origin.push=+refs/heads/main:refs/heads/main` turns a plain push, `push origin` and even `push origin main` (an explicit refspec) into a forced overwrite of the remote branch."
+    },
+    {
+      "planLine": 183,
+      "text": "`XDG_CONFIG_HOME=<other>` changes nothing when the global file is `~/.gitconfig` (it moves only a global file kept at `$XDG_CONFIG_HOME/git/config`); `HOME=<other>` moves both. The row that denies the word is right for the second case and a false deny for the first."
+    },
+    {
+      "planLine": 202,
+      "text": "`-c remote.origin.pushurl=<other repo>` sends the push to that repository (exit 0, the original remote unchanged); the `-c` rule denies it before any row."
+    }
+  ]
+}
