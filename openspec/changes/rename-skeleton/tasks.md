@@ -11,5 +11,5 @@
 
 ## 3. Check
 
-- [x] 3.1 Run the repo-rules and import-rule tests.
+- [x] 3.1 Run the repo-rules tests that exist on this base (`publish.test.mjs`, `v1-names.test.mjs`); the import rule and the size and comment rules are built and run by `core-seams` (its task 4.1).
 - [x] 3.2 Run the search for the v1 names and confirm that it hits only its allowlist.
