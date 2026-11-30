@@ -192,7 +192,7 @@ The hook SHALL allow a push when its cleared record has the same epoch and a val
 
 ### Requirement: A push that git cannot read is denied
 
-The push scan SHALL trust a read only when `git rev-list` and `git diff-tree` exit 0 and the stream ended because git did, with `GIT_NO_LAZY_FETCH=1` and `GIT_TERMINAL_PROMPT=0`; a missing object, git failing mid-stream, an early end and a shallow boundary commit SHALL each be denied on every client with "could not read the push; run `calmer secrets scan <id>`" and a push record.
+The push scan SHALL trust a read only when `git rev-list` and `git diff-tree` exit 0 and the stream ended because git did; a missing object, git failing mid-stream, an early end and a shallow boundary commit SHALL each be denied on every client with "could not read the push; run `calmer secrets scan <id>`" and a push record.
 
 **Decisions**: D416, D427, D711
 
@@ -202,9 +202,27 @@ The push scan SHALL trust a read only when `git rev-list` and `git diff-tree` ex
 - **WHEN** the hook runs
 - **THEN** it is denied with a record and denied again with the same id
 
+### Requirement: The git calls of the push scan fetch nothing and read no replaced object
+
+The git calls of the push scan SHALL set `GIT_NO_REPLACE_OBJECTS=1` and `GIT_NO_LAZY_FETCH=1`, so that a blob that is not local fails the call (exit 128) and the push is denied with "too large to check here: run `calmer secrets scan <id>`"; `GIT_TERMINAL_PROMPT=0` alone SHALL NOT be relied on. A call that reads only names (`--raw`, `--name-only`) needs no blob.
+
+**Decisions**: D416, D457
+
+#### Scenario: A blob that is not local
+
+- **GIVEN** a partial clone whose range holds a blob that is not local (wave-0 git fixture test-w0-g)
+- **WHEN** the hook runs
+- **THEN** the git call fails with exit 128 and the push is denied with the too-large reason, with no network fetch
+
+#### Scenario: Only names are read
+
+- **GIVEN** a call that reads `--raw` or `--name-only` output only
+- **WHEN** the scan runs it with the two environment words set
+- **THEN** it needs no blob and does not fail
+
 ### Requirement: Submodule, LFS and ref routes cannot hide a commit
 
-A push whose effective recurse mode (flag, else `push.recurseSubmodules`, else `submodule.recurse`) is `on-demand` or `only` and whose range changes a gitlink SHALL be denied with "push the submodule first, then use --recurse-submodules=check". An LFS pointer SHALL be scanned through its local object up to 10 MB; git calls SHALL set `GIT_NO_REPLACE_OBJECTS=1`; an unresolvable source SHALL be denied; `push.followTags` and `mirror` widen the range.
+A push whose effective recurse mode (flag, else `push.recurseSubmodules`, else `submodule.recurse`) is `on-demand` or `only` and whose range changes a gitlink SHALL be denied with "push the submodule first, then use --recurse-submodules=check". An LFS pointer SHALL be scanned through its local object up to 10 MB; an unresolvable source SHALL be denied; `push.followTags` and `mirror` widen the range.
 
 **Decisions**: D457, D360
 
@@ -228,7 +246,7 @@ Installed gitleaks, Betterleaks, TruffleHog, Kingfisher and Titus SHALL be used 
 
 ### Requirement: Every tool result is masked in node before the model reads it
 
-The result handler SHALL mask every string value of the exact `tool_response` of the event (Claude `PostToolUse` `updatedToolOutput`, OMP `tool_result`), keys and array lengths unchanged, in node on every result with no shell prefilter, whatever the tool or shape, scanning each leaf as `<key>: <value>`, masking a key that is itself a secret, and leaving images, binaries and structured parts untouched.
+The result handler SHALL mask every string value of the exact `tool_response` of the event (Claude `PostToolUse` `updatedToolOutput`, OMP `tool_result` with `details` too), keys and array lengths unchanged, in node on every result with no shell prefilter, whatever the tool or shape, scanning each leaf as `<key>: <value>`, masking a key that is itself a secret, and leaving images, binaries and structured parts untouched.
 
 **Decisions**: D309, D319, D457
 
@@ -250,17 +268,17 @@ A large result SHALL be masked whole in 256 KB chunks that overlap by 16 KB, und
 - **WHEN** the result is masked
 - **THEN** the key is masked whole
 
-### Requirement: A result above the size limit is not parsed
+### Requirement: The input-size limit applies to PreToolUse only
 
-Above the input-size limit of about 24 MB the payload SHALL NOT be parsed: the hook SHALL count the bytes and answer when the input ends or the deadline does, the model SHALL see only "N MB too large to check; not shown" in the shape that wave 0 recorded, and the hook SHALL keep reading its input to the end after it has answered.
+The input-size limit of about 24 MB SHALL apply to PreToolUse only; the result hook SHALL treat a result as the client delivered it, mask it under the chunk rule and the deadline above, and keep reading its input to the end after it has answered.
 
 **Decisions**: D325, D309
 
-#### Scenario: A 60 MB payload
+#### Scenario: A result as the client delivers it
 
-- **GIVEN** a 60 MB result
-- **WHEN** the hook runs
-- **THEN** it answers in under 5 s with the notice and reads its input to its end
+- **GIVEN** a result of the size that a client delivers (wave-0 client fixture test-w0-c: Claude Bash cut at 30,000 characters, Claude MCP up to 10 MB)
+- **WHEN** the result hook runs
+- **THEN** it masks the result in chunks under the deadline, applies no 24 MB limit and reads its input to the end
 
 ### Requirement: An unknown result shape is masked and recorded by name only
 
@@ -274,14 +292,32 @@ A shape that the walker does not know SHALL be masked in every string it holds a
 - **WHEN** it is masked
 - **THEN** every string is masked and the record holds no token and no value
 
-### Requirement: Failed calls and Codex are masked as far as the client allows
+### Requirement: Failed calls are masked only where the client can replace the text
 
-The same handler SHALL serve a client's failed-call event (Claude `PostToolUseFailure`, OMP thrown tool errors) wherever it can replace the text; on Codex only MCP results SHALL be masked (`updatedMCPToolOutput`); where a client cannot, the output SHALL be shown as it is, a stated limit in the README and `doctor`, and the release SHALL NOT wait for it.
+The failed-call handler SHALL serve OMP `tool_result`, which replaces content, `details` and `isError`. Claude `PostToolUseFailure` accepts only `additionalContext` and Codex has no failed-call event, so there the output of a failed call SHALL reach the model as it is, a stated limit in the README and `doctor`; the release SHALL NOT wait for it.
 
 **Decisions**: D347, D450, D309
 
-#### Scenario: A client with no failed-call replacement
+#### Scenario: Claude and Codex failed calls
 
-- **GIVEN** a client whose failed-call event cannot replace the text
+- **GIVEN** a failed call on Claude Code or Codex (wave-0 client fixture test-w0-c)
 - **WHEN** `doctor` runs
 - **THEN** it prints the line for that client's stated limit
+
+#### Scenario: An OMP failed call
+
+- **GIVEN** an OMP tool error whose text holds a seeded token
+- **WHEN** the handler runs on `tool_result`
+- **THEN** content, `details` and `isError` hold no token
+
+### Requirement: Codex hooks mask no result
+
+On Codex the hooks SHALL mask no result: `updatedToolOutput` and `updatedMCPToolOutput` are ignored by Codex 0.134.0, so shell, patch and MCP results reach the model as they are, and the README and `doctor` say so. Locks and the push scan still work on Codex; the release does not wait for the masking.
+
+**Decisions**: D309, D450
+
+#### Scenario: A shell result on Codex
+
+- **GIVEN** a Codex shell result that holds a token (wave-0 client fixture test-w0-c)
+- **WHEN** it reaches the model
+- **THEN** it is unmasked and `doctor` has stated that limit
