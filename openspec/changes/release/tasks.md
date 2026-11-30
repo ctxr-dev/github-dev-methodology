@@ -4,12 +4,14 @@
 - [ ] 1.2 Run `npm run check:matrix`: macOS natively, and Linux arm64 at Node 22.22.3, 24 and 26 in digest-pinned non-root containers, with the e2e on the `npm pack` tarball.
 - [ ] 1.3 Run `e2e:live` on the agent's token; ask the owner to run `e2e:clients` and `npm run evals` in a terminal (owner step 1e).
 - [ ] 1.4 Run the `skills-exclusion` guard, which needs the network.
-- [ ] 1.5 Confirm the Codex hook proof on Codex 0.156.1 or later; if no hook fires, stop and bring options to the owner.
+- [ ] 1.5 Confirm the Codex hook proof: the owner trusts the plugin hooks in `/hooks` (Codex skips an untrusted hook without a message, and a plugin update needs a new trust), a hook fires and the canary is green; if no hook fires on trusted hooks, stop and bring options to the owner.
 - [ ] 1.6 Run the local reviewer pass, then Gate 2: the OMP security review with the `security_scan` device and `security-reviewer` agents; fix each finding or record it with the owner as an accepted risk; put the findings table in the release PR description.
 - [ ] 1.7 Check the version sync, the hook-path checks and `npm pack --dry-run`; run `npm run secrets:refresh` first when the pattern data is older than 60 days.
 - [ ] 1.8 Check that every slice change is archived with a receipt and no change is active.
 - [ ] 1.9 Write `plugins/calmer/integrity.json` with the release tool and `evidence/release.json` with `npm run record -- --release`; check that `validate release` regenerates the exit table with no difference.
 - [ ] 1.10 Ask the owner to read the accepted risks and the readings of appendix F3 (owner step 0).
+- [ ] 1.11 Ask the owner for an idle machine (no other build, test run or agent session) and measure the result and PreToolUse hooks with a real process start on Claude Code, Codex and OMP; record the load average beside the figures and repeat any figure taken under load.
+- [ ] 1.12 Bump the package version for every release that changes plugin files, because `omp plugin upgrade` keys on the version and sees no change under an unchanged one; the version sync check of 1.7 covers the bump.
 
 ## 2. Merge
 
