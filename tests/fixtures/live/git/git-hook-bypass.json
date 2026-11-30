@@ -1,0 +1,337 @@
+{
+  "item": 12,
+  "date": "2026-11-30",
+  "tool": {
+    "git": "git version 2.56.1",
+    "path": "/opt/homebrew/bin/git"
+  },
+  "purpose": "the `--no-verify` abbreviations that really skip hooks, per verb; the hook exits 1 so a run without the option fails and one with a working option succeeds",
+  "method": "fresh throwaway repo per run with a local bare origin; hook scripts log their name to hook-fired.log and exit 1; HOME and GIT_CONFIG_GLOBAL in a temp folder",
+  "hooksUsed": {
+    "commit": "pre-commit, commit-msg",
+    "push": "pre-push",
+    "merge": "pre-merge-commit",
+    "rebase": "pre-rebase",
+    "pull": "pre-merge-commit (via --no-rebase --no-ff)",
+    "am": "applypatch-msg, pre-applypatch"
+  },
+  "results": {
+    "commit": [
+      {
+        "command": "git commit -m x",
+        "option": "(none)",
+        "rc": 1,
+        "hooksFired": [
+          "pre-commit"
+        ],
+        "operationSucceeded": false,
+        "firstError": ""
+      },
+      {
+        "command": "git commit --no-verify -m x",
+        "option": "--no-verify",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": ""
+      },
+      {
+        "command": "git commit --no-veri -m x",
+        "option": "--no-veri",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": ""
+      },
+      {
+        "command": "git commit --no-ver -m x",
+        "option": "--no-ver",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-ver (could be --no-verbose or --no-verify) | usage: git commit [-a | --interactive | --patch] [-s] [-v] [-u[<mode>]] [--amend]"
+      },
+      {
+        "command": "git commit -n -m x",
+        "option": "-n",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": ""
+      },
+      {
+        "command": "git commit --no-v -m x",
+        "option": "--no-v",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-v (could be --no-verbose or --no-verify) | usage: git commit [-a | --interactive | --patch] [-s] [-v] [-u[<mode>]] [--amend]"
+      },
+      {
+        "command": "git commit --verify -m x",
+        "option": "--verify",
+        "rc": 1,
+        "hooksFired": [
+          "pre-commit"
+        ],
+        "operationSucceeded": false,
+        "firstError": ""
+      }
+    ],
+    "push": [
+      {
+        "command": "git push origin main",
+        "option": "(none)",
+        "rc": 1,
+        "hooksFired": [
+          "pre-push"
+        ],
+        "operationSucceeded": false,
+        "firstError": "error: failed to push some refs to '/var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-hk-push-XVfH7C/origin.git'"
+      },
+      {
+        "command": "git push --no-verify origin main",
+        "option": "--no-verify",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": "To /var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-hk-push-3vwqv7/origin.git |    ddf42a9..d661908  main -> main"
+      },
+      {
+        "command": "git push --no-veri origin main",
+        "option": "--no-veri",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": "To /var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-hk-push-Ldrs4K/origin.git |    0f1e4e3..de6d233  main -> main"
+      },
+      {
+        "command": "git push --no-ver origin main",
+        "option": "--no-ver",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-ver (could be --no-verbose or --no-verify) | usage: git push [<options>] [<repository> [<refspec>...]]"
+      },
+      {
+        "command": "git push --no-v origin main",
+        "option": "--no-v",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-v (could be --no-verbose or --no-verify) | usage: git push [<options>] [<repository> [<refspec>...]]"
+      }
+    ],
+    "merge": [
+      {
+        "command": "git merge --no-ff -m merge side",
+        "option": "(none)",
+        "rc": 1,
+        "hooksFired": [
+          "pre-merge-commit"
+        ],
+        "operationSucceeded": false,
+        "firstError": "Not committing merge; use 'git commit' to complete the merge."
+      },
+      {
+        "command": "git merge --no-verify --no-ff -m merge side",
+        "option": "--no-verify",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": ""
+      },
+      {
+        "command": "git merge --no-veri --no-ff -m merge side",
+        "option": "--no-veri",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-veri (could be --no-verify-signatures or --no-verify) | usage: git merge [<options>] [<commit>...]"
+      },
+      {
+        "command": "git merge --no-ver --no-ff -m merge side",
+        "option": "--no-ver",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-ver (could be --no-verbose or --no-verify) | usage: git merge [<options>] [<commit>...]"
+      },
+      {
+        "command": "git merge --no-v --no-ff -m merge side",
+        "option": "--no-v",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-v (could be --no-verbose or --no-verify) | usage: git merge [<options>] [<commit>...]"
+      }
+    ],
+    "rebase": [
+      {
+        "command": "git rebase main",
+        "option": "(none)",
+        "rc": 1,
+        "hooksFired": [
+          "pre-rebase"
+        ],
+        "operationSucceeded": false,
+        "firstError": "error: The pre-rebase hook refused to rebase."
+      },
+      {
+        "command": "git rebase --no-verify main",
+        "option": "--no-verify",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": "Rebasing (1/1)\rSuccessfully rebased and updated refs/heads/side."
+      },
+      {
+        "command": "git rebase --no-veri main",
+        "option": "--no-veri",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": "Rebasing (1/1)\rSuccessfully rebased and updated refs/heads/side."
+      },
+      {
+        "command": "git rebase --no-ver main",
+        "option": "--no-ver",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-ver (could be --no-verify or --no-verbose) | usage: git rebase [-i] [options] [--exec <cmd>] [--onto <newbase> | --keep-base] [<upstream> [<branch>]]"
+      },
+      {
+        "command": "git rebase --no-v main",
+        "option": "--no-v",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-v (could be --no-verify or --no-verbose) | usage: git rebase [-i] [options] [--exec <cmd>] [--onto <newbase> | --keep-base] [<upstream> [<branch>]]"
+      }
+    ],
+    "pull": [
+      {
+        "command": "git pull --no-rebase --no-ff origin main",
+        "option": "(none)",
+        "rc": 1,
+        "hooksFired": [
+          "pre-merge-commit"
+        ],
+        "operationSucceeded": false,
+        "firstError": "From /var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-hk-pull-yikBNZ/origin |  * branch            main       -> FETCH_HEAD"
+      },
+      {
+        "command": "git pull --no-verify --no-rebase --no-ff origin main",
+        "option": "--no-verify",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": "From /var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-hk-pull-YvlKlD/origin |  * branch            main       -> FETCH_HEAD"
+      },
+      {
+        "command": "git pull --no-veri --no-rebase --no-ff origin main",
+        "option": "--no-veri",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-veri (could be --no-verify or --no-verify-signatures) | usage: git pull [<options>] [<repository> [<refspec>...]]"
+      },
+      {
+        "command": "git pull --no-ver --no-rebase --no-ff origin main",
+        "option": "--no-ver",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-ver (could be --no-verify or --no-verify-signatures) | usage: git pull [<options>] [<repository> [<refspec>...]]"
+      },
+      {
+        "command": "git pull --no-v --no-rebase --no-ff origin main",
+        "option": "--no-v",
+        "rc": 129,
+        "hooksFired": [],
+        "operationSucceeded": false,
+        "firstError": "error: ambiguous option: no-v (could be --no-verify or --no-verify-signatures) | usage: git pull [<options>] [<repository> [<refspec>...]]"
+      }
+    ],
+    "am": [
+      {
+        "command": "git am <path>",
+        "option": "(none)",
+        "rc": 1,
+        "hooksFired": [
+          "applypatch-msg"
+        ],
+        "operationSucceeded": false,
+        "firstError": ""
+      },
+      {
+        "command": "git am --no-verify <path>",
+        "option": "--no-verify",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": ""
+      },
+      {
+        "command": "git am --no-veri <path>",
+        "option": "--no-veri",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": ""
+      },
+      {
+        "command": "git am --no-ver <path>",
+        "option": "--no-ver",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": ""
+      },
+      {
+        "command": "git am -n <path>",
+        "option": "-n",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": ""
+      },
+      {
+        "command": "git am --no-v <path>",
+        "option": "--no-v",
+        "rc": 0,
+        "hooksFired": [],
+        "operationSucceeded": true,
+        "firstError": ""
+      }
+    ]
+  },
+  "hookEnvironmentWords": {
+    "HUSKY=0": {
+      "rc": 1,
+      "hooksFired": [
+        "pre-commit"
+      ],
+      "note": "plain git ignores the variable: the hook is a git hook script, so it still runs; a hook manager (husky, pre-commit) reads the variable inside the script"
+    },
+    "SKIP=pre-commit": {
+      "rc": 1,
+      "hooksFired": [
+        "pre-commit",
+        "pre-commit"
+      ],
+      "note": "plain git ignores the variable: the hook is a git hook script, so it still runs; a hook manager (husky, pre-commit) reads the variable inside the script"
+    }
+  },
+  "surprises": [
+    {
+      "planLine": 190,
+      "text": "On merge and pull only the full `--no-verify` skips the hooks: `--no-veri`, `--no-ver` and `--no-v` exit 129 (ambiguous with --no-verify-signatures or --no-verbose) and nothing runs. On am every abbreviation from `--no-v` and the short `-n` skip the hooks; on commit `-n`, `--no-veri` and longer skip them."
+    },
+    {
+      "planLine": 175,
+      "text": "`HUSKY=0` and `SKIP=pre-commit` do nothing to a plain git hook (the hook still ran and failed the commit); they act only inside a hook manager's script, so the rows that deny them guard the manager, not git."
+    }
+  ]
+}

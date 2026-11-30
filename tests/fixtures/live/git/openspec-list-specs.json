@@ -1,0 +1,196 @@
+{
+  "item": 16,
+  "date": "2026-11-30",
+  "tool": {
+    "openspec": "1.14.1",
+    "binary": "/tmp/gate-state-sfwohqhk/tools/openspec/node_modules/.bin/openspec",
+    "env": "OPENSPEC_TELEMETRY=0, throwaway HOME, NO_COLOR=1, CI=1; working folder = temp copy of this worktree's openspec/ tree (never the worktree)"
+  },
+  "question": "does `openspec list --specs` print each capability with its purpose and requirement count?",
+  "answer": {
+    "printsId": true,
+    "printsRequirementCount": true,
+    "printsPurpose": false,
+    "jsonFieldsOfListSpecs": [
+      "id",
+      "requirementCount"
+    ],
+    "purposeAvailableFrom": "`openspec show <id> --type spec --json` field `overview` (one process per capability, no batch form); `openspec spec list --long` prints id, title and count and no purpose",
+    "verdict": "NO: list --specs gives id and requirement count only. The purpose needs one `show` call per capability. By the plan's rule (item 16, line 615) the index guard, INDEX.md and the archive step for it come back only if the purpose cannot be printed; it cannot be printed by `list --specs`, so Main decides between a per-capability `show` loop and restoring the index guard."
+  },
+  "commands": [
+    {
+      "command": "openspec --version",
+      "rc": 0,
+      "stdout": "1.14.1\n",
+      "stderr": "",
+      "ms": 275
+    },
+    {
+      "command": "openspec list --help",
+      "rc": 0,
+      "stdout": "Usage: openspec list [options]\n\nList items (changes by default). Use --specs to list specs.\n\nOptions:\n  --specs         List specs instead of changes\n  --changes       List changes explicitly (default)\n  --archived      Show only archived changes\n  --all           Show both active and archived changes\n  --sort <order>  Sort order: \"recent\" (default) or \"name\" (default: \"recent\")\n  --json          Output as JSON (for programmatic use)\n  --store <id>    Store id to use as the OpenSpec root (a store is a standalone\n                  OpenSpec repo you've registered)\n  -h, --help      display help for command\n",
+      "stderr": "",
+      "ms": 294
+    },
+    {
+      "command": "openspec list --specs",
+      "rc": 0,
+      "stdout": "Specs:\n  process/archive-chain       requirements 15\n  process/dev-bootstrap       requirements 8\n  process/flow                requirements 8\n  process/generated-files     requirements 13\n  process/guards-text         requirements 18\n  process/local-gate          requirements 8\n",
+      "stderr": "",
+      "ms": 356
+    },
+    {
+      "command": "openspec list --specs --json",
+      "rc": 0,
+      "stdout": "{\n  \"specs\": [\n    {\n      \"id\": \"process/archive-chain\",\n      \"requirementCount\": 15\n    },\n    {\n      \"id\": \"process/dev-bootstrap\",\n      \"requirementCount\": 8\n    },\n    {\n      \"id\": \"process/flow\",\n      \"requirementCount\": 8\n    },\n    {\n      \"id\": \"process/generated-files\",\n      \"requirementCount\": 13\n    },\n    {\n      \"id\": \"process/guards-text\",\n      \"requirementCount\": 18\n    },\n    {\n      \"id\": \"process/local-gate\",\n      \"requirementCount\": 8\n    }\n  ],\n  \"root\": {\n    \"path\": \"/private/var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-os-BidErj\",\n    \"source\": \"nearest\"\n  }\n}\n",
+      "stderr": "",
+      "ms": 464
+    },
+    {
+      "command": "openspec spec list --long",
+      "rc": 0,
+      "stdout": "process/archive-chain: process/archive-chain [requirements 15]\nprocess/dev-bootstrap: process/dev-bootstrap [requirements 8]\nprocess/flow: process/flow [requirements 8]\nprocess/generated-files: process/generated-files [requirements 13]\nprocess/guards-text: process/guards-text [requirements 18]\nprocess/local-gate: process/local-gate [requirements 8]\n",
+      "stderr": "Warning: The \"openspec spec ...\" commands are deprecated. Prefer verb-first commands (e.g., \"openspec show\", \"openspec validate --specs\").\n",
+      "ms": 402
+    },
+    {
+      "command": "openspec spec list --json",
+      "rc": 0,
+      "stdout": "[\n  {\n    \"id\": \"process/archive-chain\",\n    \"title\": \"process/archive-chain\",\n    \"requirementCount\": 15\n  },\n  {\n    \"id\": \"process/dev-bootstrap\",\n    \"title\": \"process/dev-bootstrap\",\n    \"requirementCount\": 8\n  },\n  {\n    \"id\": \"process/flow\",\n    \"title\": \"process/flow\",\n    \"requirementCount\": 8\n  },\n  {\n    \"id\": \"process/generated-files\",\n    \"title\": \"process/generated-files\",\n    \"requirementCount\": 13\n  },\n  {\n    \"id\": \"process/guards-text\",\n    \"title\": \"process/guards-text\",\n    \"requirementCount\": 18\n  },\n  {\n    \"id\": \"process/local-gate\",\n    \"title\": \"process/local-gate\",\n    \"requirementCount\": 8\n  }\n]\n",
+      "stderr": "Warning: The \"openspec spec ...\" commands are deprecated. Prefer verb-first commands (e.g., \"openspec show\", \"openspec validate --specs\").\n",
+      "ms": 1057
+    }
+  ],
+  "perCapability": [
+    {
+      "id": "process/archive-chain",
+      "listRequirementCount": 15,
+      "showRequirementCount": 15,
+      "headingCountInFile": 15,
+      "overviewFromShow": "The guarded archive script is the only way a change reaches the main specs. It refuses what it cannot archive, runs the guards first, re-reads the result, undoes a failed archive and writes a receipt. The `receipts` and `fingerprint` guards keep the chain of main-spec digests unbroken and stop a stale delta from overwriting an earlier edit.",
+      "purposeSectionInFile": "The guarded archive script is the only way a change reaches the main specs. It refuses what it cannot archive, runs the guards first, re-reads the result, undoes a failed archive and writes a receipt. The `receipts` and `fingerprint` guards keep the chain of main-spec digests unbroken and stop a stale delta from overwriting an earlier edit.",
+      "overviewEqualsPurposeSection": true,
+      "showTitle": "process/archive-chain",
+      "showMs": 1146,
+      "showRc": 0
+    },
+    {
+      "id": "process/dev-bootstrap",
+      "listRequirementCount": 8,
+      "showRequirementCount": 8,
+      "headingCountInFile": 8,
+      "overviewFromShow": "The dev bootstrap is the owner's one-time terminal step that records which Node and which tools the gate and the launchers use, and `bootstrap:check` is the test that a clone is set up and that no `gh` token within the agent's reach is too strong; the first never runs under a client, and neither installs anything silently.",
+      "purposeSectionInFile": "The dev bootstrap is the owner's one-time terminal step that records which Node and which tools the gate and the launchers use, and `bootstrap:check` is the test that a clone is set up and that no `gh` token within the agent's reach is too strong; the first never runs under a client, and neither installs anything silently.",
+      "overviewEqualsPurposeSection": true,
+      "showTitle": "process/dev-bootstrap",
+      "showMs": 795,
+      "showRc": 0
+    },
+    {
+      "id": "process/flow",
+      "listRequirementCount": 8,
+      "showRequirementCount": 8,
+      "headingCountInFile": 8,
+      "overviewFromShow": "How work moves through this repository: every change goes through an OpenSpec change, branches stay inside their change's paths, validation is local, and merges and archives run only through the guarded scripts.",
+      "purposeSectionInFile": "How work moves through this repository: every change goes through an OpenSpec change, branches stay inside their change's paths, validation is local, and merges and archives run only through the guarded scripts.",
+      "overviewEqualsPurposeSection": true,
+      "showTitle": "process/flow",
+      "showMs": 1556,
+      "showRc": 0
+    },
+    {
+      "id": "process/generated-files",
+      "listRequirementCount": 13,
+      "showRequirementCount": 13,
+      "headingCountInFile": 13,
+      "overviewFromShow": "The files that `openspec init` generates for Claude Code, Codex and OMP are committed, patched so that every archive goes through the guarded script, hidden from `npx skills add`, and pinned by digest. Three guards keep the files, the pin and the OpenSpec binary honest.",
+      "purposeSectionInFile": "The files that `openspec init` generates for Claude Code, Codex and OMP are committed, patched so that every archive goes through the guarded script, hidden from `npx skills add`, and pinned by digest. Three guards keep the files, the pin and the OpenSpec binary honest.",
+      "overviewEqualsPurposeSection": true,
+      "showTitle": "process/generated-files",
+      "showMs": 954,
+      "showRc": 0
+    },
+    {
+      "id": "process/guards-text",
+      "listRequirementCount": 18,
+      "showRequirementCount": 18,
+      "headingCountInFile": 18,
+      "overviewFromShow": "Text guards that fail on what OpenSpec accepts and then drops or lets drift: delta text that archive silently loses, overlapping ownership, branches outside their path prefixes, paths that do not exist, ledger citations that do not match, and, once, a plan that no requirement covers.",
+      "purposeSectionInFile": "Text guards that fail on what OpenSpec accepts and then drops or lets drift: delta text that archive silently loses, overlapping ownership, branches outside their path prefixes, paths that do not exist, ledger citations that do not match, and, once, a plan that no requirement covers.",
+      "overviewEqualsPurposeSection": true,
+      "showTitle": "process/guards-text",
+      "showMs": 880,
+      "showRc": 0
+    },
+    {
+      "id": "process/local-gate",
+      "listRequirementCount": 8,
+      "showRequirementCount": 8,
+      "headingCountInFile": 8,
+      "overviewFromShow": "The local gate replaces GitHub Actions for this repository's own pushes and pull requests: one command runs the checks on an exported copy of the committed tree and writes an evidence record, and the pre-push hook and `npm run merge` refuse a tree that no complete record covers.",
+      "purposeSectionInFile": "The local gate replaces GitHub Actions for this repository's own pushes and pull requests: one command runs the checks on an exported copy of the committed tree and writes an evidence record, and the pre-push hook and `npm run merge` refuse a tree that no complete record covers.",
+      "overviewEqualsPurposeSection": true,
+      "showTitle": "process/local-gate",
+      "showMs": 870,
+      "showRc": 0
+    }
+  ],
+  "countsAgree": true,
+  "purposeEqualsShowOverview": true,
+  "edgeCases": {
+    "setup": "three probe capabilities added to the temp copy only: probe/nopurpose (no Purpose section), probe/tbd (placeholder Purpose), probe/h1 (H1 differs from the id, Purpose 'Short.', two requirements)",
+    "listSpecsText": "Specs:\n  probe/h1                    requirements 2\n  probe/nopurpose             requirements 0\n  probe/tbd                   requirements 1\n  process/archive-chain       requirements 15\n  process/dev-bootstrap       requirements 8\n  process/flow                requirements 8\n  process/generated-files     requirements 13\n  process/guards-text         requirements 18\n  process/local-gate          requirements 8\n",
+    "show": [
+      {
+        "id": "probe/nopurpose",
+        "rc": 1,
+        "stdout": "{\n  \"status\": [\n    {\n      \"severity\": \"error\",\n      \"code\": \"show_error\",\n      \"message\": \"Spec must have a Purpose section\"\n    }\n  ]\n}",
+        "stderr": ""
+      },
+      {
+        "id": "probe/tbd",
+        "rc": 0,
+        "stdout": "{\n  \"id\": \"probe/tbd\",\n  \"title\": \"probe/tbd\",\n  \"overview\": \"TBD - created by archiving change x. Update Purpose after archive.\",\n  \"requirementCount\": 1,\n  \"requirements\": [\n    {\n      \"name\": \"R1\",\n      \"text\": \"The system SHALL do 1.\",\n      \"scenarios\": [\n        {\n          \"name\": \"S\",\n          \"rawText\": \"- **WHEN** a\\n- **THEN** b\"\n        }\n      ]\n    }\n  ],\n  \"metadata\": {\n    \"version\": \"1.0.0\",\n    \"format\": \"openspec\"\n  },\n  \"root\": {\n    \"path\": \"/private/var/folders/0j/thl16jfs0c1cp7fv7pcl0zy00000gn/T/w0g-os-BidErj\",\n    \"source\": \"nearest\"\n  }\n}",
+        "stderr": ""
+      },
+      {
+        "id": "probe/h1",
+        "rc": 0,
+        "stdout": "{\n  \"id\": \"probe/h1\",\n  \"title\": \"probe/h1\",\n  \"overview\": \"Short.\",\n  \"requirementCount\": 2,\n  \"requirements\": [\n    {\n      \"name\": \"R1\",\n      \"text\": \"The system SHALL do 1.\",\n      \"scenarios\": [\n        {\n          \"name\": \"S\",\n          \"rawText\": \"- **WHEN** a\\n- **THEN** b\"\n        }\n      ]\n    },\n    {\n      \"name\": \"R2\",\n      \"text\": \"The system SHALL do 2.\",\n      \"scenarios\": [\n        {\n          \"name\": \"S\",\n          \"rawText\": \"- **WHEN** a\\n- **THEN** b\"\n        }\n      ]\n    }\n  ],\n  \"metadata\": {\n    \"version\": \"1.0.0\",\n    \"format\": \"openspec\"\n  },\n  \"root\": {\n    \"path\"",
+        "stderr": ""
+      }
+    ],
+    "validateSpecs": {
+      "rc": 1,
+      "stdoutTail": "✓ spec/probe/h1\n✓ spec/probe/tbd\n✓ spec/process/archive-chain\n✓ spec/process/dev-bootstrap\n✓ spec/process/flow\n✓ spec/process/generated-files\n✓ spec/process/guards-text\n✓ spec/process/local-gate\nTotals: 8 passed, 1 failed (9 items)\nDetails: openspec validate probe/nopurpose --type spec\n",
+      "stderrTail": "\n#### Scenario: Descriptive name\n- **WHEN** ...\n- **THEN** ...\n  ⚠ [WARNING] overview: Purpose section is still a placeholder rather than a Purpose anyone wrote (the sentence `openspec archive` writes for a new capability, or a `TBD`/`TODO` marker left in its place). Replace it with what this capability is for, editing the main spec directly: a `## Purpose` in a delta is read only when the capability is created, so it cannot replace this one.\n"
+    }
+  },
+  "timings": {
+    "listSpecsMs": 356,
+    "showMsPerCapability": [
+      1146,
+      795,
+      1556,
+      954,
+      880,
+      870
+    ],
+    "note": "wall time of one process each, machine under load from other probes"
+  },
+  "surprises": [
+    {
+      "planLine": 615,
+      "text": "list --specs prints no purpose (text and JSON carry only id and requirementCount); the purpose is in `show <id> --type spec --json` as `overview`, and `show` of a capability with no Purpose section fails with exit 1 and the message 'Spec must have a Purpose section' (see edgeCases.show), so a loop over capabilities must tolerate that exit; a placeholder Purpose ('TBD - created by archiving change ...') prints as is and `validate --specs` warns about it."
+    },
+    {
+      "planLine": 615,
+      "text": "`openspec spec ...` commands are deprecated in 1.14.1 and print a warning on stderr; the verb-first forms are `list --specs` and `show <id> --type spec`."
+    },
+    {
+      "planLine": 615,
+      "text": "The `title` field is the id, not the H1 of spec.md (probe/h1 shows title = its id), so the H1 cannot carry a one-line description."
+    }
+  ]
+}

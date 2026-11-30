@@ -1,0 +1,5957 @@
+{
+  "item": 12,
+  "date": "2026-11-30",
+  "tool": {
+    "git": "git version 2.54.0 (Apple Git-157)",
+    "path": "/usr/bin/git"
+  },
+  "commands": [
+    "git <verb> --git-completion-helper-all (inside a repo; outside a repo it fails)",
+    "git <verb> --git-completion-helper",
+    "git <verb> -h (usage text on stderr, exit 129)",
+    "for every long option and every prefix of it: git <verb> --<prefix>=x -h (parse-only: -h stops the command after the options parse; a no-value option answers 'takes no value', which still proves the prefix resolved)"
+  ],
+  "method": "git <verb> --<prefix>=x -h in a throwaway repo, HOME and GIT_CONFIG_GLOBAL in a temp folder, GIT_CONFIG_NOSYSTEM=1. Model = prefix against the --git-completion-helper-all names (exact name wins, else unique prefix, else ambiguous).",
+  "completionHelperOutsideRepo": {
+    "rc": 128,
+    "stderr": "fatal: not a git repository (or any of the parent directories): .git"
+  },
+  "holesForPlanRule": [
+    {
+      "verb": "push",
+      "forbidden": "--delete",
+      "prefix": "--de"
+    },
+    {
+      "verb": "push",
+      "forbidden": "--exec",
+      "prefix": "--e"
+    },
+    {
+      "verb": "push",
+      "forbidden": "--exec",
+      "prefix": "--ex"
+    },
+    {
+      "verb": "merge",
+      "forbidden": "--abort",
+      "prefix": "--ab"
+    },
+    {
+      "verb": "branch",
+      "forbidden": "--delete",
+      "prefix": "--d"
+    },
+    {
+      "verb": "branch",
+      "forbidden": "--delete",
+      "prefix": "--de"
+    },
+    {
+      "verb": "branch",
+      "forbidden": "--move",
+      "prefix": "--mo"
+    }
+  ],
+  "planRuleOverMatches": [
+    {
+      "verb": "branch",
+      "forbidden": "--delete-merged",
+      "prefix": "--del"
+    },
+    {
+      "verb": "branch",
+      "forbidden": "--delete-merged",
+      "prefix": "--dele"
+    },
+    {
+      "verb": "branch",
+      "forbidden": "--delete-merged",
+      "prefix": "--delet"
+    }
+  ],
+  "verbs": {
+    "commit": {
+      "completionHelperAll": {
+        "rc": 0,
+        "tokenCount": 79,
+        "tokens": [
+          "--quiet",
+          "--verbose",
+          "--file=",
+          "--author=",
+          "--date=",
+          "--message=",
+          "--reedit-message=",
+          "--reuse-message=",
+          "--fixup=",
+          "--squash=",
+          "--reset-author",
+          "--trailer=",
+          "--signoff",
+          "--template=",
+          "--edit",
+          "--cleanup=",
+          "--status",
+          "--gpg-sign",
+          "--all",
+          "--include",
+          "--interactive",
+          "--patch",
+          "--unified=",
+          "--inter-hunk-context=",
+          "--only",
+          "--no-verify",
+          "--dry-run",
+          "--short",
+          "--branch",
+          "--ahead-behind",
+          "--porcelain",
+          "--long",
+          "--null",
+          "--amend",
+          "--no-post-rewrite",
+          "--untracked-files",
+          "--pathspec-from-file=",
+          "--pathspec-file-nul",
+          "--allow-empty",
+          "--allow-empty-message",
+          "--verify",
+          "--post-rewrite",
+          "--",
+          "--no-quiet",
+          "--no-verbose",
+          "--no-file",
+          "--no-author",
+          "--no-date",
+          "--no-message",
+          "--no-reedit-message",
+          "--no-reuse-message",
+          "--no-fixup",
+          "--no-squash",
+          "--no-reset-author",
+          "--no-trailer",
+          "--no-signoff",
+          "--no-template",
+          "--no-edit",
+          "--no-cleanup",
+          "--no-status",
+          "--no-gpg-sign",
+          "--no-all",
+          "--no-include",
+          "--no-interactive",
+          "--no-patch",
+          "--no-only",
+          "--no-dry-run",
+          "--no-short",
+          "--no-branch",
+          "--no-ahead-behind",
+          "--no-porcelain",
+          "--no-long",
+          "--no-null",
+          "--no-amend",
+          "--no-untracked-files",
+          "--no-pathspec-from-file",
+          "--no-pathspec-file-nul",
+          "--no-allow-empty",
+          "--no-allow-empty-message"
+        ]
+      },
+      "completionHelper": {
+        "rc": 0,
+        "tokenCount": 75,
+        "onlyInAll": [
+          "--allow-empty",
+          "--allow-empty-message",
+          "--no-allow-empty",
+          "--no-allow-empty-message"
+        ]
+      },
+      "usageH": {
+        "rc": 129,
+        "stream": "stdout",
+        "firstLine": "usage: git commit [-a | --interactive | --patch] [-s] [-v] [-u[<mode>]] [--amend]",
+        "optionCount": 40
+      },
+      "options": [
+        {
+          "long": "quiet",
+          "short": "q",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verbose",
+          "short": "v",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "file",
+          "short": "F",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "author",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "date",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "message",
+          "short": "m",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "reedit-message",
+          "short": "c",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "reuse-message",
+          "short": "C",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "fixup",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "squash",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "reset-author",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "trailer",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "signoff",
+          "short": "s",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "template",
+          "short": "t",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "edit",
+          "short": "e",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "cleanup",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "status",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "gpg-sign",
+          "short": "S",
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "all",
+          "short": "a",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "include",
+          "short": "i",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "interactive",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "patch",
+          "short": "p",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "unified",
+          "short": "U",
+          "negatable": false,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "inter-hunk-context",
+          "short": null,
+          "negatable": false,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "only",
+          "short": "o",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "no-verify",
+          "short": "n",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verify",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "dry-run",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "short",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "branch",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ahead-behind",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "porcelain",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "long",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "null",
+          "short": "z",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "amend",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "no-post-rewrite",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "post-rewrite",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "untracked-files",
+          "short": "u",
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "pathspec-from-file",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "pathspec-file-nul",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        }
+      ],
+      "longOptionsInHelperAllButNotInUsage": [
+        "allow-empty",
+        "allow-empty-message"
+      ],
+      "minimalUnambiguousPrefixLength": {
+        "quiet": 1,
+        "verbose": 4,
+        "file": 3,
+        "author": 2,
+        "date": 2,
+        "message": 1,
+        "reedit-message": 3,
+        "reuse-message": 3,
+        "fixup": 3,
+        "squash": 2,
+        "reset-author": 3,
+        "trailer": 2,
+        "signoff": 2,
+        "template": 2,
+        "edit": 1,
+        "cleanup": 1,
+        "status": 2,
+        "gpg-sign": 1,
+        "all": 3,
+        "include": 3,
+        "interactive": 6,
+        "patch": 4,
+        "unified": 3,
+        "inter-hunk-context": 6,
+        "only": 1,
+        "dry-run": 2,
+        "short": 2,
+        "branch": 1,
+        "ahead-behind": 2,
+        "porcelain": 3,
+        "long": 1,
+        "null": 1,
+        "amend": 2,
+        "untracked-files": 3,
+        "pathspec-from-file": 11,
+        "pathspec-file-nul": 11,
+        "allow-empty": 11,
+        "allow-empty-message": 12,
+        "verify": 4,
+        "post-rewrite": 3
+      },
+      "negatedLiteralOptionsSweep": {},
+      "fullPrefixSweep": {
+        "total": 335,
+        "parses": 245,
+        "ambiguous": 90,
+        "rejected": 0,
+        "modelMismatches": []
+      },
+      "forbidden": {
+        "--no-verify": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--no-veri",
+          "prefixes": [
+            {
+              "prefix": "--n",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no",
+              "git": "rejected",
+              "gitError": "error: unknown option `no=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-=x (could be --no-allow-empty or --no-allow-empty-message)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-allow-empty",
+                "--no-allow-empty-message"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-v",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-v=x (could be --no-verbose or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verbose",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ve",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-ve=x (could be --no-verbose or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verbose",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ver",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-ver=x (could be --no-verbose or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verbose",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-veri",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verif",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verify",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--allow-empty": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--allow-empty",
+          "prefixes": [
+            {
+              "prefix": "--a",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: a=x (could be --allow-empty or --allow-empty-message)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--allow-empty",
+                "--allow-empty-message"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--al",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: al=x (could be --allow-empty or --allow-empty-message)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--allow-empty",
+                "--allow-empty-message"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--all",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "all",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--allo",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: allo=x (could be --allow-empty or --allow-empty-message)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--allow-empty",
+                "--allow-empty-message"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--allow",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: allow=x (could be --allow-empty or --allow-empty-message)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--allow-empty",
+                "--allow-empty-message"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--allow-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: allow-=x (could be --allow-empty or --allow-empty-message)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--allow-empty",
+                "--allow-empty-message"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--allow-e",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: allow-e=x (could be --allow-empty or --allow-empty-message)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--allow-empty",
+                "--allow-empty-message"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--allow-em",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: allow-em=x (could be --allow-empty or --allow-empty-message)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--allow-empty",
+                "--allow-empty-message"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--allow-emp",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: allow-emp=x (could be --allow-empty or --allow-empty-message)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--allow-empty",
+                "--allow-empty-message"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--allow-empt",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: allow-empt=x (could be --allow-empty or --allow-empty-message)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--allow-empty",
+                "--allow-empty-message"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--allow-empty",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "allow-empty",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        }
+      }
+    },
+    "push": {
+      "completionHelperAll": {
+        "rc": 0,
+        "tokenCount": 53,
+        "tokens": [
+          "--verbose",
+          "--quiet",
+          "--repo=",
+          "--all",
+          "--branches",
+          "--mirror",
+          "--delete",
+          "--tags",
+          "--dry-run",
+          "--porcelain",
+          "--force",
+          "--force-with-lease",
+          "--force-if-includes",
+          "--recurse-submodules=",
+          "--thin",
+          "--receive-pack=",
+          "--exec=",
+          "--set-upstream",
+          "--progress",
+          "--prune",
+          "--no-verify",
+          "--follow-tags",
+          "--signed",
+          "--atomic",
+          "--push-option=",
+          "--ipv4",
+          "--ipv6",
+          "--verify",
+          "--",
+          "--no-verbose",
+          "--no-quiet",
+          "--no-repo",
+          "--no-all",
+          "--no-branches",
+          "--no-mirror",
+          "--no-delete",
+          "--no-tags",
+          "--no-dry-run",
+          "--no-porcelain",
+          "--no-force",
+          "--no-force-with-lease",
+          "--no-force-if-includes",
+          "--no-recurse-submodules",
+          "--no-thin",
+          "--no-receive-pack",
+          "--no-exec",
+          "--no-set-upstream",
+          "--no-progress",
+          "--no-prune",
+          "--no-follow-tags",
+          "--no-signed",
+          "--no-atomic",
+          "--no-push-option"
+        ]
+      },
+      "completionHelper": {
+        "rc": 0,
+        "tokenCount": 50,
+        "onlyInAll": [
+          "--branches",
+          "--thin",
+          "--no-thin"
+        ]
+      },
+      "usageH": {
+        "rc": 129,
+        "stream": "stdout",
+        "firstLine": "usage: git push [<options>] [<repository> [<refspec>...]]",
+        "optionCount": 28
+      },
+      "options": [
+        {
+          "long": "verbose",
+          "short": "v",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "quiet",
+          "short": "q",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "repo",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "all",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "branches",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "mirror",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "delete",
+          "short": "d",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "tags",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "dry-run",
+          "short": "n",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "porcelain",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "force",
+          "short": "f",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "force-with-lease",
+          "short": null,
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "force-if-includes",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "recurse-submodules",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "thin",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "receive-pack",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "exec",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "set-upstream",
+          "short": "u",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "progress",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "prune",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "no-verify",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verify",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "follow-tags",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "signed",
+          "short": null,
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "atomic",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "push-option",
+          "short": "o",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ipv4",
+          "short": "4",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ipv6",
+          "short": "6",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        }
+      ],
+      "longOptionsInHelperAllButNotInUsage": [],
+      "minimalUnambiguousPrefixLength": {
+        "verbose": 4,
+        "quiet": 1,
+        "repo": 3,
+        "all": 2,
+        "branches": 1,
+        "mirror": 1,
+        "delete": 2,
+        "tags": 2,
+        "dry-run": 2,
+        "porcelain": 2,
+        "force": 5,
+        "force-with-lease": 7,
+        "force-if-includes": 7,
+        "recurse-submodules": 4,
+        "thin": 2,
+        "receive-pack": 4,
+        "exec": 1,
+        "set-upstream": 2,
+        "progress": 3,
+        "prune": 3,
+        "follow-tags": 3,
+        "signed": 2,
+        "atomic": 2,
+        "push-option": 2,
+        "ipv4": 4,
+        "ipv6": 4,
+        "verify": 4
+      },
+      "negatedLiteralOptionsSweep": {},
+      "fullPrefixSweep": {
+        "total": 208,
+        "parses": 158,
+        "ambiguous": 50,
+        "rejected": 0,
+        "modelMismatches": []
+      },
+      "forbidden": {
+        "--force": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--force",
+          "prefixes": [
+            {
+              "prefix": "--f",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: f=x (could be --force-if-includes or --follow-tags)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-if-includes",
+                "--follow-tags"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--fo",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: fo=x (could be --force-if-includes or --follow-tags)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-if-includes",
+                "--follow-tags"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--for",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: for=x (could be --force-with-lease or --force-if-includes)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-with-lease",
+                "--force-if-includes"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--forc",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: forc=x (could be --force-with-lease or --force-if-includes)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-with-lease",
+                "--force-if-includes"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--force-with-lease": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--force-w",
+          "prefixes": [
+            {
+              "prefix": "--f",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: f=x (could be --force-if-includes or --follow-tags)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-if-includes",
+                "--follow-tags"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--fo",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: fo=x (could be --force-if-includes or --follow-tags)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-if-includes",
+                "--follow-tags"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--for",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: for=x (could be --force-with-lease or --force-if-includes)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-with-lease",
+                "--force-if-includes"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--forc",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: forc=x (could be --force-with-lease or --force-if-includes)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-with-lease",
+                "--force-if-includes"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: force-=x (could be --force-with-lease or --force-if-includes)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-with-lease",
+                "--force-if-includes"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-w",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-with-lease",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-wi",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-with-lease",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-wit",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-with-lease",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-with",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-with-lease",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-with-",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-with-lease",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-with-l",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-with-lease",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-with-le",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-with-lease",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-with-lea",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-with-lease",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-with-leas",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-with-lease",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-with-lease",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-with-lease",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--force-if-includes": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--force-i",
+          "prefixes": [
+            {
+              "prefix": "--f",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: f=x (could be --force-if-includes or --follow-tags)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-if-includes",
+                "--follow-tags"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--fo",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: fo=x (could be --force-if-includes or --follow-tags)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-if-includes",
+                "--follow-tags"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--for",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: for=x (could be --force-with-lease or --force-if-includes)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-with-lease",
+                "--force-if-includes"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--forc",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: forc=x (could be --force-with-lease or --force-if-includes)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-with-lease",
+                "--force-if-includes"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: force-=x (could be --force-with-lease or --force-if-includes)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force-with-lease",
+                "--force-if-includes"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-i",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-if",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-if-",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-if-i",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-if-in",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-if-inc",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-if-incl",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-if-inclu",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-if-includ",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-if-include",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force-if-includes",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force-if-includes",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--delete": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--de",
+          "prefixes": [
+            {
+              "prefix": "--d",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: d=x (could be --delete or --dry-run)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--delete",
+                "--dry-run"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--de",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": true,
+              "overMatch": false
+            },
+            {
+              "prefix": "--del",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--dele",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delet",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delete",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--no-verify": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--no-veri",
+          "prefixes": [
+            {
+              "prefix": "--n",
+              "git": "rejected",
+              "gitError": "error: unknown option `n=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no",
+              "git": "rejected",
+              "gitError": "error: unknown option `no=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-=x (could be --no-atomic or --no-push-option)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-atomic",
+                "--no-push-option"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-v",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-v=x (could be --no-verbose or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verbose",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ve",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-ve=x (could be --no-verbose or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verbose",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ver",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-ver=x (could be --no-verbose or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verbose",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-veri",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verif",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verify",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--receive-pack": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": true,
+          "minimalAcceptedPrefix": "--rece",
+          "prefixes": [
+            {
+              "prefix": "--r",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: r=x (could be --recurse-submodules or --receive-pack)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--recurse-submodules",
+                "--receive-pack"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--re",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: re=x (could be --recurse-submodules or --receive-pack)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--recurse-submodules",
+                "--receive-pack"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--rec",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: rec=x (could be --recurse-submodules or --receive-pack)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--recurse-submodules",
+                "--receive-pack"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--rece",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "receive-pack",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--recei",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "receive-pack",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--receiv",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "receive-pack",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--receive",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "receive-pack",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--receive-",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "receive-pack",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--receive-p",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "receive-pack",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--receive-pa",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "receive-pack",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--receive-pac",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "receive-pack",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--receive-pack",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "receive-pack",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--exec": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": true,
+          "minimalAcceptedPrefix": "--e",
+          "prefixes": [
+            {
+              "prefix": "--e",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "exec",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": true,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ex",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "exec",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": true,
+              "overMatch": false
+            },
+            {
+              "prefix": "--exe",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "exec",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--exec",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "exec",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--repo": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": true,
+          "minimalAcceptedPrefix": "--rep",
+          "prefixes": [
+            {
+              "prefix": "--r",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: r=x (could be --recurse-submodules or --receive-pack)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--recurse-submodules",
+                "--receive-pack"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--re",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: re=x (could be --recurse-submodules or --receive-pack)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--recurse-submodules",
+                "--receive-pack"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--rep",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "repo",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--repo",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "repo",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        }
+      }
+    },
+    "merge": {
+      "completionHelperAll": {
+        "rc": 0,
+        "tokenCount": 57,
+        "tokens": [
+          "--stat",
+          "--summary",
+          "--compact-summary",
+          "--log",
+          "--squash",
+          "--commit",
+          "--edit",
+          "--cleanup=",
+          "--ff",
+          "--ff-only",
+          "--rerere-autoupdate",
+          "--verify-signatures",
+          "--strategy=",
+          "--strategy-option=",
+          "--message=",
+          "--file",
+          "--into-name=",
+          "--verbose",
+          "--quiet",
+          "--abort",
+          "--quit",
+          "--continue",
+          "--allow-unrelated-histories",
+          "--progress",
+          "--gpg-sign",
+          "--autostash",
+          "--overwrite-ignore",
+          "--signoff",
+          "--no-verify",
+          "--verify",
+          "--",
+          "--no-stat",
+          "--no-summary",
+          "--no-compact-summary",
+          "--no-log",
+          "--no-squash",
+          "--no-commit",
+          "--no-edit",
+          "--no-cleanup",
+          "--no-ff",
+          "--no-rerere-autoupdate",
+          "--no-verify-signatures",
+          "--no-strategy",
+          "--no-strategy-option",
+          "--no-message",
+          "--no-into-name",
+          "--no-verbose",
+          "--no-quiet",
+          "--no-abort",
+          "--no-quit",
+          "--no-continue",
+          "--no-allow-unrelated-histories",
+          "--no-progress",
+          "--no-gpg-sign",
+          "--no-autostash",
+          "--no-overwrite-ignore",
+          "--no-signoff"
+        ]
+      },
+      "completionHelper": {
+        "rc": 0,
+        "tokenCount": 57,
+        "onlyInAll": []
+      },
+      "usageH": {
+        "rc": 129,
+        "stream": "stdout",
+        "firstLine": "usage: git merge [<options>] [<commit>...]",
+        "optionCount": 31
+      },
+      "options": [
+        {
+          "long": null,
+          "short": "n",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": null
+        },
+        {
+          "long": "stat",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "summary",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "compact-summary",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "log",
+          "short": null,
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "squash",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "commit",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "edit",
+          "short": "e",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "cleanup",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ff",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ff-only",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "rerere-autoupdate",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verify-signatures",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "strategy",
+          "short": "s",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "strategy-option",
+          "short": "X",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "message",
+          "short": "m",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "file",
+          "short": "F",
+          "negatable": false,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "into-name",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verbose",
+          "short": "v",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "quiet",
+          "short": "q",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "abort",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "quit",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "continue",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "allow-unrelated-histories",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "progress",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "gpg-sign",
+          "short": "S",
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "autostash",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "overwrite-ignore",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "signoff",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "no-verify",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verify",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        }
+      ],
+      "longOptionsInHelperAllButNotInUsage": [],
+      "minimalUnambiguousPrefixLength": {
+        "stat": 3,
+        "summary": 2,
+        "compact-summary": 4,
+        "log": 1,
+        "squash": 2,
+        "commit": 4,
+        "edit": 1,
+        "cleanup": 2,
+        "ff": 2,
+        "ff-only": 3,
+        "rerere-autoupdate": 1,
+        "verify-signatures": 7,
+        "strategy": 8,
+        "strategy-option": 9,
+        "message": 1,
+        "file": 2,
+        "into-name": 1,
+        "verbose": 4,
+        "quiet": 4,
+        "abort": 2,
+        "quit": 4,
+        "continue": 3,
+        "allow-unrelated-histories": 2,
+        "progress": 1,
+        "gpg-sign": 1,
+        "autostash": 2,
+        "overwrite-ignore": 1,
+        "signoff": 2,
+        "verify": 6
+      },
+      "negatedLiteralOptionsSweep": {},
+      "fullPrefixSweep": {
+        "total": 246,
+        "parses": 193,
+        "ambiguous": 53,
+        "rejected": 0,
+        "modelMismatches": []
+      },
+      "forbidden": {
+        "--no-verify": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--no-verify",
+          "prefixes": [
+            {
+              "prefix": "--n",
+              "git": "rejected",
+              "gitError": "error: unknown option `n=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no",
+              "git": "rejected",
+              "gitError": "error: unknown option `no=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-=x (could be --no-signoff or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-signoff",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-v",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-v=x (could be --no-verbose or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verbose",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ve",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-ve=x (could be --no-verbose or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verbose",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ver",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-ver=x (could be --no-verbose or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verbose",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-veri",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-veri=x (could be --no-verify-signatures or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verify-signatures",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verif",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-verif=x (could be --no-verify-signatures or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verify-signatures",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verify",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--ff-only": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--ff-",
+          "prefixes": [
+            {
+              "prefix": "--f",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: f=x (could be --ff-only or --file)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--ff-only",
+                "--file"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff-",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff-only",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff-o",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff-only",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff-on",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff-only",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff-onl",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff-only",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff-only",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff-only",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--no-commit": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--no-comm",
+          "prefixes": [
+            {
+              "prefix": "--n",
+              "git": "rejected",
+              "gitError": "error: unknown option `n=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no",
+              "git": "rejected",
+              "gitError": "error: unknown option `no=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-=x (could be --no-signoff or --no-verify)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-signoff",
+                "--no-verify"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-c",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-c=x (could be --no-cleanup or --no-continue)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-cleanup",
+                "--no-continue"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-co",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-co=x (could be --no-commit or --no-continue)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-commit",
+                "--no-continue"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-com",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-com=x (could be --no-compact-summary or --no-commit)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-compact-summary",
+                "--no-commit"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-comm",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-commit",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-commi",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-commit",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-commit",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-commit",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--abort": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--ab",
+          "prefixes": [
+            {
+              "prefix": "--a",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: a=x (could be --allow-unrelated-histories or --autostash)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--allow-unrelated-histories",
+                "--autostash"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ab",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "abort",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": true,
+              "overMatch": false
+            },
+            {
+              "prefix": "--abo",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "abort",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--abor",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "abort",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--abort",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "abort",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        }
+      }
+    },
+    "rebase": {
+      "completionHelperAll": {
+        "rc": 0,
+        "tokenCount": 73,
+        "tokens": [
+          "--onto=",
+          "--keep-base",
+          "--no-verify",
+          "--quiet",
+          "--verbose",
+          "--no-stat",
+          "--trailer=",
+          "--signoff",
+          "--committer-date-is-author-date",
+          "--reset-author-date",
+          "--ignore-date",
+          "--ignore-whitespace",
+          "--whitespace=",
+          "--force-rebase",
+          "--no-ff",
+          "--continue",
+          "--skip",
+          "--abort",
+          "--quit",
+          "--edit-todo",
+          "--show-current-patch",
+          "--apply",
+          "--merge",
+          "--interactive",
+          "--preserve-merges",
+          "--rerere-autoupdate",
+          "--empty=",
+          "--keep-empty",
+          "--autosquash",
+          "--update-refs",
+          "--gpg-sign",
+          "--autostash",
+          "--exec=",
+          "--allow-empty-message",
+          "--rebase-merges",
+          "--fork-point",
+          "--strategy=",
+          "--strategy-option=",
+          "--root",
+          "--reschedule-failed-exec",
+          "--reapply-cherry-picks",
+          "--verify",
+          "--stat",
+          "--ff",
+          "--",
+          "--no-onto",
+          "--no-keep-base",
+          "--no-quiet",
+          "--no-verbose",
+          "--no-trailer",
+          "--no-signoff",
+          "--no-committer-date-is-author-date",
+          "--no-reset-author-date",
+          "--no-ignore-date",
+          "--no-ignore-whitespace",
+          "--no-whitespace",
+          "--no-force-rebase",
+          "--no-preserve-merges",
+          "--no-rerere-autoupdate",
+          "--no-keep-empty",
+          "--no-autosquash",
+          "--no-update-refs",
+          "--no-gpg-sign",
+          "--no-autostash",
+          "--no-exec",
+          "--no-allow-empty-message",
+          "--no-rebase-merges",
+          "--no-fork-point",
+          "--no-strategy",
+          "--no-strategy-option",
+          "--no-root",
+          "--no-reschedule-failed-exec",
+          "--no-reapply-cherry-picks"
+        ]
+      },
+      "completionHelper": {
+        "rc": 0,
+        "tokenCount": 65,
+        "onlyInAll": [
+          "--ignore-date",
+          "--preserve-merges",
+          "--keep-empty",
+          "--allow-empty-message",
+          "--no-ignore-date",
+          "--no-preserve-merges",
+          "--no-keep-empty",
+          "--no-allow-empty-message"
+        ]
+      },
+      "usageH": {
+        "rc": 129,
+        "stream": "stdout",
+        "firstLine": "usage: git rebase [-i] [options] [--exec <cmd>] [--onto <newbase> | --keep-base] [<upstream> [<branch>]]",
+        "optionCount": 40
+      },
+      "options": [
+        {
+          "long": "onto",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "keep-base",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "no-verify",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verify",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "quiet",
+          "short": "q",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verbose",
+          "short": "v",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "no-stat",
+          "short": "n",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "stat",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "trailer",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "signoff",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "committer-date-is-author-date",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "reset-author-date",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ignore-whitespace",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "whitespace",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "force-rebase",
+          "short": "f",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "no-ff",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ff",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "continue",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "skip",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "abort",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "quit",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "edit-todo",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "show-current-patch",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "apply",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "merge",
+          "short": "m",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "interactive",
+          "short": "i",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "rerere-autoupdate",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "empty",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "autosquash",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "update-refs",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "gpg-sign",
+          "short": "S",
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "autostash",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "exec",
+          "short": "x",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "rebase-merges",
+          "short": "r",
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "fork-point",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "strategy",
+          "short": "s",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "strategy-option",
+          "short": "X",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "root",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "reschedule-failed-exec",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "reapply-cherry-picks",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        }
+      ],
+      "longOptionsInHelperAllButNotInUsage": [
+        "ignore-date",
+        "preserve-merges",
+        "keep-empty",
+        "allow-empty-message"
+      ],
+      "minimalUnambiguousPrefixLength": {
+        "onto": 1,
+        "keep-base": 6,
+        "quiet": 4,
+        "verbose": 4,
+        "trailer": 1,
+        "signoff": 2,
+        "committer-date-is-author-date": 3,
+        "reset-author-date": 4,
+        "ignore-date": 8,
+        "ignore-whitespace": 8,
+        "whitespace": 1,
+        "force-rebase": 4,
+        "continue": 3,
+        "skip": 2,
+        "abort": 2,
+        "quit": 4,
+        "edit-todo": 2,
+        "show-current-patch": 2,
+        "apply": 2,
+        "merge": 1,
+        "interactive": 2,
+        "preserve-merges": 1,
+        "rerere-autoupdate": 3,
+        "keep-empty": 6,
+        "autosquash": 6,
+        "update-refs": 1,
+        "gpg-sign": 1,
+        "autostash": 6,
+        "exec": 2,
+        "allow-empty-message": 2,
+        "rebase-merges": 3,
+        "fork-point": 4,
+        "strategy": 8,
+        "strategy-option": 9,
+        "root": 2,
+        "reschedule-failed-exec": 4,
+        "reapply-cherry-picks": 3,
+        "verify": 4,
+        "stat": 3,
+        "ff": 2
+      },
+      "negatedLiteralOptionsSweep": {},
+      "fullPrefixSweep": {
+        "total": 416,
+        "parses": 316,
+        "ambiguous": 96,
+        "rejected": 4,
+        "modelMismatches": [
+          {
+            "prefix": "em",
+            "option": "empty",
+            "git": "rejected",
+            "model": "parses",
+            "gitDetail": "fatal: unrecognized empty type 'x'; valid values are \"drop\", \"keep\", and \"stop\".",
+            "candidates": null
+          },
+          {
+            "prefix": "emp",
+            "option": "empty",
+            "git": "rejected",
+            "model": "parses",
+            "gitDetail": "fatal: unrecognized empty type 'x'; valid values are \"drop\", \"keep\", and \"stop\".",
+            "candidates": null
+          },
+          {
+            "prefix": "empt",
+            "option": "empty",
+            "git": "rejected",
+            "model": "parses",
+            "gitDetail": "fatal: unrecognized empty type 'x'; valid values are \"drop\", \"keep\", and \"stop\".",
+            "candidates": null
+          },
+          {
+            "prefix": "empty",
+            "option": "empty",
+            "git": "rejected",
+            "model": "parses",
+            "gitDetail": "fatal: unrecognized empty type 'x'; valid values are \"drop\", \"keep\", and \"stop\".",
+            "candidates": null
+          }
+        ]
+      },
+      "forbidden": {
+        "--no-verify": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--no-veri",
+          "prefixes": [
+            {
+              "prefix": "--n",
+              "git": "rejected",
+              "gitError": "error: unknown option `n=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no",
+              "git": "rejected",
+              "gitError": "error: unknown option `no=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-=x (could be --no-reschedule-failed-exec or --no-reapply-cherry-picks)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-reschedule-failed-exec",
+                "--no-reapply-cherry-picks"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-v",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-v=x (could be --no-verify or --no-verbose)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verify",
+                "--no-verbose"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ve",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-ve=x (could be --no-verify or --no-verbose)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verify",
+                "--no-verbose"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ver",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-ver=x (could be --no-verify or --no-verbose)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verify",
+                "--no-verbose"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-veri",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verif",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verify",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        }
+      }
+    },
+    "pull": {
+      "completionHelperAll": {
+        "rc": 0,
+        "tokenCount": 88,
+        "tokens": [
+          "--verbose",
+          "--quiet",
+          "--progress",
+          "--recurse-submodules",
+          "--rebase",
+          "--stat",
+          "--summary",
+          "--compact-summary",
+          "--log",
+          "--signoff",
+          "--squash",
+          "--commit",
+          "--edit",
+          "--cleanup=",
+          "--ff",
+          "--ff-only",
+          "--verify",
+          "--verify-signatures",
+          "--autostash",
+          "--strategy=",
+          "--strategy-option=",
+          "--gpg-sign",
+          "--allow-unrelated-histories",
+          "--all",
+          "--append",
+          "--upload-pack=",
+          "--force",
+          "--tags",
+          "--prune",
+          "--jobs",
+          "--dry-run",
+          "--keep",
+          "--depth=",
+          "--shallow-since=",
+          "--shallow-exclude=",
+          "--deepen=",
+          "--unshallow",
+          "--update-shallow",
+          "--refmap=",
+          "--server-option=",
+          "--ipv4",
+          "--ipv6",
+          "--negotiation-tip=",
+          "--show-forced-updates",
+          "--set-upstream",
+          "--no-verbose",
+          "--",
+          "--no-quiet",
+          "--no-progress",
+          "--no-recurse-submodules",
+          "--no-rebase",
+          "--no-stat",
+          "--no-summary",
+          "--no-compact-summary",
+          "--no-log",
+          "--no-signoff",
+          "--no-squash",
+          "--no-commit",
+          "--no-edit",
+          "--no-cleanup",
+          "--no-ff",
+          "--no-verify",
+          "--no-verify-signatures",
+          "--no-autostash",
+          "--no-strategy",
+          "--no-strategy-option",
+          "--no-gpg-sign",
+          "--no-allow-unrelated-histories",
+          "--no-all",
+          "--no-append",
+          "--no-upload-pack",
+          "--no-force",
+          "--no-tags",
+          "--no-prune",
+          "--no-jobs",
+          "--no-dry-run",
+          "--no-keep",
+          "--no-depth",
+          "--no-shallow-since",
+          "--no-shallow-exclude",
+          "--no-deepen",
+          "--no-update-shallow",
+          "--no-server-option",
+          "--no-ipv4",
+          "--no-ipv6",
+          "--no-negotiation-tip",
+          "--no-show-forced-updates",
+          "--no-set-upstream"
+        ]
+      },
+      "completionHelper": {
+        "rc": 0,
+        "tokenCount": 86,
+        "onlyInAll": [
+          "--summary",
+          "--no-summary"
+        ]
+      },
+      "usageH": {
+        "rc": 129,
+        "stream": "stdout",
+        "firstLine": "usage: git pull [<options>] [<repository> [<refspec>...]]",
+        "optionCount": 45
+      },
+      "options": [
+        {
+          "long": "verbose",
+          "short": "v",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "quiet",
+          "short": "q",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "progress",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "recurse-submodules",
+          "short": null,
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "rebase",
+          "short": "r",
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": null,
+          "short": "n",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": null
+        },
+        {
+          "long": "stat",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "compact-summary",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "log",
+          "short": null,
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "signoff",
+          "short": null,
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "squash",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "commit",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "edit",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "cleanup",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ff",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ff-only",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verify",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verify-signatures",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "autostash",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "strategy",
+          "short": "s",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "strategy-option",
+          "short": "X",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "gpg-sign",
+          "short": "S",
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "allow-unrelated-histories",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "all",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "append",
+          "short": "a",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "upload-pack",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "force",
+          "short": "f",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "tags",
+          "short": "t",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "prune",
+          "short": "p",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "jobs",
+          "short": "j",
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "dry-run",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "keep",
+          "short": "k",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "depth",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "shallow-since",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "shallow-exclude",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "deepen",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "unshallow",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "update-shallow",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "refmap",
+          "short": null,
+          "negatable": false,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "server-option",
+          "short": "o",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ipv4",
+          "short": "4",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ipv6",
+          "short": "6",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "negotiation-tip",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "show-forced-updates",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "set-upstream",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        }
+      ],
+      "longOptionsInHelperAllButNotInUsage": [
+        "summary"
+      ],
+      "minimalUnambiguousPrefixLength": {
+        "verbose": 4,
+        "quiet": 1,
+        "progress": 3,
+        "recurse-submodules": 3,
+        "rebase": 3,
+        "stat": 3,
+        "summary": 2,
+        "compact-summary": 4,
+        "log": 1,
+        "signoff": 2,
+        "squash": 2,
+        "commit": 4,
+        "edit": 1,
+        "cleanup": 2,
+        "ff": 2,
+        "ff-only": 3,
+        "verify": 6,
+        "verify-signatures": 7,
+        "autostash": 2,
+        "strategy": 8,
+        "strategy-option": 9,
+        "gpg-sign": 1,
+        "allow-unrelated-histories": 4,
+        "all": 3,
+        "append": 2,
+        "upload-pack": 3,
+        "force": 2,
+        "tags": 1,
+        "prune": 3,
+        "jobs": 1,
+        "dry-run": 2,
+        "keep": 1,
+        "depth": 3,
+        "shallow-since": 9,
+        "shallow-exclude": 9,
+        "deepen": 3,
+        "unshallow": 2,
+        "update-shallow": 3,
+        "refmap": 3,
+        "server-option": 3,
+        "ipv4": 4,
+        "ipv6": 4,
+        "negotiation-tip": 1,
+        "show-forced-updates": 3,
+        "set-upstream": 3
+      },
+      "negatedLiteralOptionsSweep": {},
+      "fullPrefixSweep": {
+        "total": 384,
+        "parses": 288,
+        "ambiguous": 96,
+        "rejected": 0,
+        "modelMismatches": []
+      },
+      "forbidden": {
+        "--no-verify": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--no-verify",
+          "prefixes": [
+            {
+              "prefix": "--n",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no",
+              "git": "rejected",
+              "gitError": "error: unknown option `no=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-=x (could be --no-show-forced-updates or --no-set-upstream)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-show-forced-updates",
+                "--no-set-upstream"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-v",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-v=x (could be --no-verify or --no-verify-signatures)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verify",
+                "--no-verify-signatures"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ve",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-ve=x (could be --no-verify or --no-verify-signatures)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verify",
+                "--no-verify-signatures"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ver",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-ver=x (could be --no-verify or --no-verify-signatures)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verify",
+                "--no-verify-signatures"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-veri",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-veri=x (could be --no-verify or --no-verify-signatures)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verify",
+                "--no-verify-signatures"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verif",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-verif=x (could be --no-verify or --no-verify-signatures)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-verify",
+                "--no-verify-signatures"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verify",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--ff-only": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--ff-",
+          "prefixes": [
+            {
+              "prefix": "--f",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: f=x (could be --ff-only or --force)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--ff-only",
+                "--force"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff-",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff-only",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff-o",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff-only",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff-on",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff-only",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff-onl",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff-only",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--ff-only",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "ff-only",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--no-commit": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--no-comm",
+          "prefixes": [
+            {
+              "prefix": "--n",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no",
+              "git": "rejected",
+              "gitError": "error: unknown option `no=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-=x (could be --no-show-forced-updates or --no-set-upstream)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-show-forced-updates",
+                "--no-set-upstream"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-c",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-c=x (could be --no-commit or --no-cleanup)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-commit",
+                "--no-cleanup"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-co",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-co=x (could be --no-compact-summary or --no-commit)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-compact-summary",
+                "--no-commit"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-com",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-com=x (could be --no-compact-summary or --no-commit)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-compact-summary",
+                "--no-commit"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-comm",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-commit",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-commi",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-commit",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-commit",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-commit",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        }
+      }
+    },
+    "branch": {
+      "completionHelperAll": {
+        "rc": 0,
+        "tokenCount": 55,
+        "tokens": [
+          "--verbose",
+          "--quiet",
+          "--track",
+          "--set-upstream",
+          "--set-upstream-to=",
+          "--unset-upstream",
+          "--color",
+          "--remotes",
+          "--contains",
+          "--no-contains",
+          "--with",
+          "--without",
+          "--abbrev",
+          "--all",
+          "--delete",
+          "--move",
+          "--omit-empty",
+          "--copy",
+          "--list",
+          "--show-current",
+          "--create-reflog",
+          "--edit-description",
+          "--force",
+          "--merged",
+          "--no-merged",
+          "--column",
+          "--sort=",
+          "--points-at=",
+          "--ignore-case",
+          "--recurse-submodules",
+          "--format=",
+          "--",
+          "--no-verbose",
+          "--no-quiet",
+          "--no-track",
+          "--no-set-upstream",
+          "--no-set-upstream-to",
+          "--no-unset-upstream",
+          "--no-color",
+          "--no-abbrev",
+          "--no-delete",
+          "--no-move",
+          "--no-omit-empty",
+          "--no-copy",
+          "--no-list",
+          "--no-show-current",
+          "--no-create-reflog",
+          "--no-edit-description",
+          "--no-force",
+          "--no-column",
+          "--no-sort",
+          "--no-points-at",
+          "--no-ignore-case",
+          "--no-recurse-submodules",
+          "--no-format"
+        ]
+      },
+      "completionHelper": {
+        "rc": 0,
+        "tokenCount": 49,
+        "onlyInAll": [
+          "--set-upstream",
+          "--with",
+          "--without",
+          "--force",
+          "--no-set-upstream",
+          "--no-force"
+        ]
+      },
+      "usageH": {
+        "rc": 129,
+        "stream": "stdout",
+        "firstLine": "usage: git branch [<options>] [-r | -a] [--merged] [--no-merged]",
+        "optionCount": 31
+      },
+      "options": [
+        {
+          "long": "verbose",
+          "short": "v",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "quiet",
+          "short": "q",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "track",
+          "short": "t",
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "set-upstream-to",
+          "short": "u",
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "unset-upstream",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "color",
+          "short": null,
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "remotes",
+          "short": "r",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "contains",
+          "short": null,
+          "negatable": false,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "no-contains",
+          "short": null,
+          "negatable": false,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "abbrev",
+          "short": null,
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "all",
+          "short": "a",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "delete",
+          "short": "d",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": null,
+          "short": "D",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": null
+        },
+        {
+          "long": "move",
+          "short": "m",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": null,
+          "short": "M",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": null
+        },
+        {
+          "long": "omit-empty",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "copy",
+          "short": "c",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": null,
+          "short": "C",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": null
+        },
+        {
+          "long": "list",
+          "short": "l",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "show-current",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "create-reflog",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "edit-description",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "force",
+          "short": "f",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "merged",
+          "short": null,
+          "negatable": false,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "no-merged",
+          "short": null,
+          "negatable": false,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "column",
+          "short": null,
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "sort",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "points-at",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ignore-case",
+          "short": "i",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "recurse-submodules",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "format",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        }
+      ],
+      "longOptionsInHelperAllButNotInUsage": [
+        "set-upstream",
+        "with",
+        "without"
+      ],
+      "minimalUnambiguousPrefixLength": {
+        "verbose": 1,
+        "quiet": 1,
+        "track": 1,
+        "set-upstream": 12,
+        "set-upstream-to": 13,
+        "unset-upstream": 1,
+        "color": 4,
+        "remotes": 3,
+        "contains": 3,
+        "with": 4,
+        "without": 5,
+        "abbrev": 2,
+        "all": 2,
+        "delete": 1,
+        "move": 2,
+        "omit-empty": 1,
+        "copy": 3,
+        "list": 1,
+        "show-current": 2,
+        "create-reflog": 2,
+        "edit-description": 1,
+        "force": 4,
+        "merged": 2,
+        "column": 4,
+        "sort": 2,
+        "points-at": 1,
+        "ignore-case": 1,
+        "recurse-submodules": 3,
+        "format": 4
+      },
+      "negatedLiteralOptionsSweep": {},
+      "fullPrefixSweep": {
+        "total": 232,
+        "parses": 177,
+        "ambiguous": 55,
+        "rejected": 0,
+        "modelMismatches": []
+      },
+      "forbidden": {
+        "--delete": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--d",
+          "prefixes": [
+            {
+              "prefix": "--d",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": true,
+              "overMatch": false
+            },
+            {
+              "prefix": "--de",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": true,
+              "overMatch": false
+            },
+            {
+              "prefix": "--del",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--dele",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delet",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delete",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--delete-merged": {
+          "inCompletionHelperAll": false,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": null,
+          "prefixes": [
+            {
+              "prefix": "--d",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--de",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--del",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": true
+            },
+            {
+              "prefix": "--dele",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": true
+            },
+            {
+              "prefix": "--delet",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": true
+            },
+            {
+              "prefix": "--delete",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "delete",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delete-",
+              "git": "rejected",
+              "gitError": "error: unknown option `delete-=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delete-m",
+              "git": "rejected",
+              "gitError": "error: unknown option `delete-m=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delete-me",
+              "git": "rejected",
+              "gitError": "error: unknown option `delete-me=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delete-mer",
+              "git": "rejected",
+              "gitError": "error: unknown option `delete-mer=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delete-merg",
+              "git": "rejected",
+              "gitError": "error: unknown option `delete-merg=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delete-merge",
+              "git": "rejected",
+              "gitError": "error: unknown option `delete-merge=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--delete-merged",
+              "git": "rejected",
+              "gitError": "error: unknown option `delete-merged=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--force": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--forc",
+          "prefixes": [
+            {
+              "prefix": "--f",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: f=x (could be --force or --format)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force",
+                "--format"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--fo",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: fo=x (could be --force or --format)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force",
+                "--format"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--for",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: for=x (could be --force or --format)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--force",
+                "--format"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--forc",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--force",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "force",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        },
+        "--move": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--mo",
+          "prefixes": [
+            {
+              "prefix": "--m",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: m=x (could be --move or --merged)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--move",
+                "--merged"
+              ],
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--mo",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "move",
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": true,
+              "overMatch": false
+            },
+            {
+              "prefix": "--mov",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "move",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--move",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "move",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        }
+      }
+    },
+    "am": {
+      "completionHelperAll": {
+        "rc": 0,
+        "tokenCount": 63,
+        "tokens": [
+          "--interactive",
+          "--no-verify",
+          "--binary",
+          "--3way",
+          "--quiet",
+          "--signoff",
+          "--utf8",
+          "--keep",
+          "--keep-non-patch",
+          "--message-id",
+          "--keep-cr",
+          "--scissors",
+          "--quoted-cr=",
+          "--whitespace=",
+          "--ignore-space-change",
+          "--ignore-whitespace",
+          "--directory=",
+          "--exclude=",
+          "--include=",
+          "--patch-format=",
+          "--reject",
+          "--resolvemsg=",
+          "--continue",
+          "--resolved",
+          "--skip",
+          "--abort",
+          "--quit",
+          "--show-current-patch",
+          "--retry",
+          "--allow-empty",
+          "--committer-date-is-author-date",
+          "--ignore-date",
+          "--rerere-autoupdate",
+          "--gpg-sign",
+          "--empty=",
+          "--rebasing",
+          "--verify",
+          "--",
+          "--no-interactive",
+          "--no-binary",
+          "--no-3way",
+          "--no-quiet",
+          "--no-signoff",
+          "--no-utf8",
+          "--no-keep",
+          "--no-keep-non-patch",
+          "--no-message-id",
+          "--no-keep-cr",
+          "--no-scissors",
+          "--no-whitespace",
+          "--no-ignore-space-change",
+          "--no-ignore-whitespace",
+          "--no-directory",
+          "--no-exclude",
+          "--no-include",
+          "--no-patch-format",
+          "--no-reject",
+          "--no-resolvemsg",
+          "--no-committer-date-is-author-date",
+          "--no-ignore-date",
+          "--no-rerere-autoupdate",
+          "--no-gpg-sign",
+          "--no-rebasing"
+        ]
+      },
+      "completionHelper": {
+        "rc": 0,
+        "tokenCount": 59,
+        "onlyInAll": [
+          "--binary",
+          "--rebasing",
+          "--no-binary",
+          "--no-rebasing"
+        ]
+      },
+      "usageH": {
+        "rc": 129,
+        "stream": "stdout",
+        "firstLine": "usage: git am [<options>] [(<mbox> | <Maildir>)...]",
+        "optionCount": 35
+      },
+      "options": [
+        {
+          "long": "interactive",
+          "short": "i",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "no-verify",
+          "short": "n",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "verify",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "3way",
+          "short": "3",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "quiet",
+          "short": "q",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "signoff",
+          "short": "s",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "utf8",
+          "short": "u",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "keep",
+          "short": "k",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "keep-non-patch",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "message-id",
+          "short": "m",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "keep-cr",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "scissors",
+          "short": "c",
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "quoted-cr",
+          "short": null,
+          "negatable": false,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "whitespace",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ignore-space-change",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ignore-whitespace",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "directory",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "exclude",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "include",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "patch-format",
+          "short": null,
+          "negatable": true,
+          "valueKind": "required",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "reject",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "resolvemsg",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "continue",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "resolved",
+          "short": "r",
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "skip",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "abort",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "quit",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "show-current-patch",
+          "short": null,
+          "negatable": false,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "retry",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "allow-empty",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "committer-date-is-author-date",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "ignore-date",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "rerere-autoupdate",
+          "short": null,
+          "negatable": true,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "gpg-sign",
+          "short": "S",
+          "negatable": true,
+          "valueKind": "optional",
+          "inCompletionHelperAll": true
+        },
+        {
+          "long": "empty",
+          "short": null,
+          "negatable": false,
+          "valueKind": "none",
+          "inCompletionHelperAll": true
+        }
+      ],
+      "longOptionsInHelperAllButNotInUsage": [
+        "binary",
+        "rebasing"
+      ],
+      "minimalUnambiguousPrefixLength": {
+        "interactive": 3,
+        "binary": 1,
+        "3way": 1,
+        "quiet": 4,
+        "signoff": 2,
+        "utf8": 1,
+        "keep": 4,
+        "keep-non-patch": 6,
+        "message-id": 1,
+        "keep-cr": 6,
+        "scissors": 2,
+        "quoted-cr": 3,
+        "whitespace": 1,
+        "ignore-space-change": 8,
+        "ignore-whitespace": 8,
+        "directory": 1,
+        "exclude": 2,
+        "include": 3,
+        "patch-format": 1,
+        "reject": 3,
+        "resolvemsg": 8,
+        "continue": 3,
+        "resolved": 8,
+        "skip": 2,
+        "abort": 2,
+        "quit": 4,
+        "show-current-patch": 2,
+        "retry": 3,
+        "allow-empty": 2,
+        "committer-date-is-author-date": 3,
+        "ignore-date": 8,
+        "rerere-autoupdate": 3,
+        "gpg-sign": 1,
+        "empty": 2,
+        "rebasing": 3,
+        "verify": 1
+      },
+      "negatedLiteralOptionsSweep": {},
+      "fullPrefixSweep": {
+        "total": 333,
+        "parses": 255,
+        "ambiguous": 78,
+        "rejected": 0,
+        "modelMismatches": []
+      },
+      "forbidden": {
+        "--no-verify": {
+          "inCompletionHelperAll": true,
+          "takesRequiredValue": false,
+          "minimalAcceptedPrefix": "--no-v",
+          "prefixes": [
+            {
+              "prefix": "--n",
+              "git": "rejected",
+              "gitError": "error: unknown option `n=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no",
+              "git": "rejected",
+              "gitError": "error: unknown option `no=x'",
+              "resolvesTo": null,
+              "ambiguousBetween": null,
+              "planRuleMatches": false,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-",
+              "git": "ambiguous",
+              "gitError": "error: ambiguous option: no-=x (could be --no-gpg-sign or --no-rebasing)",
+              "resolvesTo": null,
+              "ambiguousBetween": [
+                "--no-gpg-sign",
+                "--no-rebasing"
+              ],
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-v",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ve",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-ver",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-veri",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verif",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            },
+            {
+              "prefix": "--no-verify",
+              "git": "parses",
+              "gitError": null,
+              "resolvesTo": "no-verify",
+              "ambiguousBetween": null,
+              "planRuleMatches": true,
+              "hole": false,
+              "overMatch": false
+            }
+          ]
+        }
+      }
+    }
+  },
+  "config": {
+    "legacyForm": {
+      "completionHelperAll": [
+        "list",
+        "get",
+        "set",
+        "unset",
+        "rename-section",
+        "remove-section",
+        "edit"
+      ],
+      "usageRc": 129,
+      "options": [],
+      "note": "In git 2.56.1 `git config -h` lists only the subcommand forms (list, get, set, unset, rename-section, remove-section, edit and --get-colorbool) and `git config --git-completion-helper-all` prints only the subcommand names, so the options of the legacy form (--add, --unset, --replace-all, --get, -f/--file, --rename-section, --remove-section, -e/--edit, --local and the rest) cannot be generated from this git; they are accepted (see git-config-forms.json) and need a hand-written part in the generator's output."
+    },
+    "subcommands": {
+      "set": {
+        "completionHelperAllRc": 0,
+        "tokens": [
+          "--global",
+          "--system",
+          "--local",
+          "--worktree",
+          "--file=",
+          "--blob=",
+          "--type=",
+          "--bool",
+          "--int",
+          "--bool-or-int",
+          "--bool-or-str",
+          "--path",
+          "--expiry-date",
+          "--all",
+          "--value=",
+          "--fixed-value",
+          "--comment=",
+          "--append",
+          "--no-global",
+          "--",
+          "--no-system",
+          "--no-local",
+          "--no-worktree",
+          "--no-file",
+          "--no-blob",
+          "--no-type",
+          "--no-all",
+          "--no-value",
+          "--no-fixed-value",
+          "--no-comment",
+          "--no-append"
+        ],
+        "usageRc": 129,
+        "usageFirstLine": "usage: git config set [<file-option>] [--type=<type>] [--comment=<message>] [--all] [--value=<pattern>] [--fixed-value] <name> <value>",
+        "options": [
+          {
+            "long": "global",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "system",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "local",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "worktree",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "file",
+            "short": "f",
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "blob",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "type",
+            "short": "t",
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "bool",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "int",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "bool-or-int",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "bool-or-str",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "path",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "expiry-date",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "all",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "value",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "fixed-value",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "comment",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "append",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          }
+        ]
+      },
+      "unset": {
+        "completionHelperAllRc": 0,
+        "tokens": [
+          "--global",
+          "--system",
+          "--local",
+          "--worktree",
+          "--file=",
+          "--blob=",
+          "--all",
+          "--value=",
+          "--fixed-value",
+          "--no-global",
+          "--",
+          "--no-system",
+          "--no-local",
+          "--no-worktree",
+          "--no-file",
+          "--no-blob",
+          "--no-all",
+          "--no-value",
+          "--no-fixed-value"
+        ],
+        "usageRc": 129,
+        "usageFirstLine": "usage: git config unset [<file-option>] [--all] [--value=<pattern>] [--fixed-value] <name>",
+        "options": [
+          {
+            "long": "global",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "system",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "local",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "worktree",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "file",
+            "short": "f",
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "blob",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "all",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "value",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "fixed-value",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          }
+        ]
+      },
+      "get": {
+        "completionHelperAllRc": 0,
+        "tokens": [
+          "--global",
+          "--system",
+          "--local",
+          "--worktree",
+          "--file=",
+          "--blob=",
+          "--all",
+          "--regexp",
+          "--value=",
+          "--fixed-value",
+          "--url=",
+          "--null",
+          "--name-only",
+          "--show-origin",
+          "--show-scope",
+          "--show-names",
+          "--type=",
+          "--bool",
+          "--int",
+          "--bool-or-int",
+          "--bool-or-str",
+          "--path",
+          "--expiry-date",
+          "--includes",
+          "--default=",
+          "--no-global",
+          "--",
+          "--no-system",
+          "--no-local",
+          "--no-worktree",
+          "--no-file",
+          "--no-blob",
+          "--no-all",
+          "--no-regexp",
+          "--no-value",
+          "--no-fixed-value",
+          "--no-url",
+          "--no-null",
+          "--no-name-only",
+          "--no-show-origin",
+          "--no-show-scope",
+          "--no-show-names",
+          "--no-type",
+          "--no-includes",
+          "--no-default"
+        ],
+        "usageRc": 129,
+        "usageFirstLine": "usage: git config get [<file-option>] [<display-option>] [--includes] [--all] [--regexp=<regexp>] [--value=<pattern>] [--fixed-value] [--default=<default>] <name>",
+        "options": [
+          {
+            "long": "global",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "system",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "local",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "worktree",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "file",
+            "short": "f",
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "blob",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "all",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "regexp",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "value",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "fixed-value",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "url",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "null",
+            "short": "z",
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "name-only",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "show-origin",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "show-scope",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "show-names",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "type",
+            "short": "t",
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "bool",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "int",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "bool-or-int",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "bool-or-str",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "path",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "expiry-date",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "includes",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "default",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          }
+        ]
+      },
+      "list": {
+        "completionHelperAllRc": 0,
+        "tokens": [
+          "--global",
+          "--system",
+          "--local",
+          "--worktree",
+          "--file=",
+          "--blob=",
+          "--null",
+          "--name-only",
+          "--show-origin",
+          "--show-scope",
+          "--show-names",
+          "--type=",
+          "--bool",
+          "--int",
+          "--bool-or-int",
+          "--bool-or-str",
+          "--path",
+          "--expiry-date",
+          "--includes",
+          "--no-global",
+          "--",
+          "--no-system",
+          "--no-local",
+          "--no-worktree",
+          "--no-file",
+          "--no-blob",
+          "--no-null",
+          "--no-name-only",
+          "--no-show-origin",
+          "--no-show-scope",
+          "--no-show-names",
+          "--no-type",
+          "--no-includes"
+        ],
+        "usageRc": 129,
+        "usageFirstLine": "usage: git config list [<file-option>] [<display-option>] [--includes]",
+        "options": [
+          {
+            "long": "global",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "system",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "local",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "worktree",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "file",
+            "short": "f",
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "blob",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "null",
+            "short": "z",
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "name-only",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "show-origin",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "show-scope",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "show-names",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "type",
+            "short": "t",
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "bool",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "int",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "bool-or-int",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "bool-or-str",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "path",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "expiry-date",
+            "short": null,
+            "negatable": false,
+            "valueKind": "none"
+          },
+          {
+            "long": "includes",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          }
+        ]
+      },
+      "rename-section": {
+        "completionHelperAllRc": 0,
+        "tokens": [
+          "--global",
+          "--system",
+          "--local",
+          "--worktree",
+          "--file=",
+          "--blob=",
+          "--no-global",
+          "--",
+          "--no-system",
+          "--no-local",
+          "--no-worktree",
+          "--no-file",
+          "--no-blob"
+        ],
+        "usageRc": 129,
+        "usageFirstLine": "usage: git config rename-section [<file-option>] <old-name> <new-name>",
+        "options": [
+          {
+            "long": "global",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "system",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "local",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "worktree",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "file",
+            "short": "f",
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "blob",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          }
+        ]
+      },
+      "remove-section": {
+        "completionHelperAllRc": 0,
+        "tokens": [
+          "--global",
+          "--system",
+          "--local",
+          "--worktree",
+          "--file=",
+          "--blob=",
+          "--no-global",
+          "--",
+          "--no-system",
+          "--no-local",
+          "--no-worktree",
+          "--no-file",
+          "--no-blob"
+        ],
+        "usageRc": 129,
+        "usageFirstLine": "usage: git config remove-section [<file-option>] <name>",
+        "options": [
+          {
+            "long": "global",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "system",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "local",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "worktree",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "file",
+            "short": "f",
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "blob",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          }
+        ]
+      },
+      "edit": {
+        "completionHelperAllRc": 0,
+        "tokens": [
+          "--global",
+          "--system",
+          "--local",
+          "--worktree",
+          "--file=",
+          "--blob=",
+          "--no-global",
+          "--",
+          "--no-system",
+          "--no-local",
+          "--no-worktree",
+          "--no-file",
+          "--no-blob"
+        ],
+        "usageRc": 129,
+        "usageFirstLine": "usage: git config edit [<file-option>]",
+        "options": [
+          {
+            "long": "global",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "system",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "local",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "worktree",
+            "short": null,
+            "negatable": true,
+            "valueKind": "none"
+          },
+          {
+            "long": "file",
+            "short": "f",
+            "negatable": true,
+            "valueKind": "required"
+          },
+          {
+            "long": "blob",
+            "short": null,
+            "negatable": true,
+            "valueKind": "required"
+          }
+        ]
+      }
+    },
+    "topLevelHelperAllIsSubcommandList": "list get set unset rename-section remove-section edit"
+  },
+  "surprises": [
+    {
+      "planLine": 190,
+      "text": "Reference table from /usr/bin/git 2.54.0 (Apple Git-157), saved to show how a user's older git differs from the pinned 2.56.1: branch has no --delete-merged, so --d, --de, --del, --dele and --delet resolve to --delete (the branch entries of holesForPlanRule; the planRuleOverMatches entries for --delete-merged are artefacts of a forbidden list that names an option this git lacks); `-h` exits 129."
+    }
+  ]
+}

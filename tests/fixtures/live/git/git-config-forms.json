@@ -1,0 +1,468 @@
+{
+  "item": 12,
+  "date": "2026-11-30",
+  "tool": {
+    "git": "git version 2.56.1",
+    "path": "/opt/homebrew/bin/git"
+  },
+  "purpose": "the legacy and subcommand forms of git config that the guard rows read, and what rename-section does",
+  "method": "fresh throwaway repo per form; GIT_EDITOR=true; HOME and GIT_CONFIG_GLOBAL in a temp folder",
+  "rows": [
+    {
+      "form": "legacy: config core.hooksPath /tmp/h",
+      "argv": "config core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config --add include.path x",
+      "argv": "config --add include.path x",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "[include] ; \tpath = x",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config --replace-all core.hooksPath /tmp/h",
+      "argv": "config --replace-all core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config --unset core.hooksPath",
+      "argv": "config --unset core.hooksPath",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config include.path x --add (option after the key)",
+      "argv": "config include.path x --add",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "[include] ; \tpath = x",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config core.hooksPath /tmp/h --local (option after the value)",
+      "argv": "config core.hooksPath /tmp/h --local",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config -f <file> core.hooksPath /tmp/h",
+      "argv": "config -f OWNFILE core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": "[core] ; \thooksPath = /tmp/h ;"
+    },
+    {
+      "form": "legacy: config --file <file> core.hooksPath /tmp/h",
+      "argv": "config --file OWNFILE core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": "[core] ; \thooksPath = /tmp/h ;"
+    },
+    {
+      "form": "legacy: config --get core.hooksPath",
+      "argv": "config --get core.hooksPath",
+      "rc": 0,
+      "stdout": "/tmp/h",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config -l",
+      "argv": "config -l --local",
+      "rc": 0,
+      "stdout": "core.repositoryformatversion=0 | core.filemode=true | core.bare=false",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config -e (GIT_EDITOR=true)",
+      "argv": "config -e --local",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config --edit (GIT_EDITOR=true)",
+      "argv": "config --edit --local",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config --rename-section x core",
+      "argv": "config --rename-section x core",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config --remove-section x",
+      "argv": "config --remove-section x",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "legacy: config remote.origin.push +refs/heads/*:refs/heads/*",
+      "argv": "config remote.origin.push +refs/heads/*:refs/heads/*",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "[remote \"origin\"] ; \tpush = +refs/heads/*:refs/heads/*",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set core.hooksPath /tmp/h",
+      "argv": "config set core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set --append include.path x",
+      "argv": "config set --append include.path x",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "[include] ; \tpath = x",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set include.path x --append (option after the key)",
+      "argv": "config set include.path x --append",
+      "rc": 129,
+      "stdout": "",
+      "stderr": "error: wrong number of arguments, should be 2",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set --all core.hooksPath /tmp/h",
+      "argv": "config set --all core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set --comment c core.hooksPath /tmp/h",
+      "argv": "config set --comment c core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\thooksPath = /tmp/h # c",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set --fixed-value core.hooksPath /tmp/h2 /tmp/h",
+      "argv": "config set --fixed-value core.hooksPath /tmp/h2 /tmp/h",
+      "rc": 129,
+      "stdout": "",
+      "stderr": "error: wrong number of arguments, should be 2",
+      "localConfigChanged": false,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set -f <file> core.hooksPath /tmp/h",
+      "argv": "config set -f OWNFILE core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": "[core] ; \thooksPath = /tmp/h ;"
+    },
+    {
+      "form": "sub: config set --file <file> core.hooksPath /tmp/h",
+      "argv": "config set --file OWNFILE core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": "[core] ; \thooksPath = /tmp/h ;"
+    },
+    {
+      "form": "sub: config set --local core.hooksPath /tmp/h",
+      "argv": "config set --local core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set --worktree core.hooksPath /tmp/h",
+      "argv": "config set --worktree core.hooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set --type=bool x.y true",
+      "argv": "config set --type=bool x.y true",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "[x] ; \ty = true",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set Core.HooksPath /tmp/h (case)",
+      "argv": "config set Core.HooksPath /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\tHooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set CORE.HOOKSPATH /tmp/h (case)",
+      "argv": "config set CORE.HOOKSPATH /tmp/h",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\tHOOKSPATH = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set remote.Origin.push +x (subsection case)",
+      "argv": "config set remote.Origin.push +x",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "[remote \"Origin\"] ; \tpush = +x",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config set remote.origin.push +refs/heads/*:refs/heads/*",
+      "argv": "config set remote.origin.push +refs/heads/*:refs/heads/*",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "[remote \"origin\"] ; \tpush = +refs/heads/*:refs/heads/*",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config unset core.hooksPath",
+      "argv": "config unset core.hooksPath",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config unset --all include.path",
+      "argv": "config unset --all include.path",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config get core.hooksPath",
+      "argv": "config get core.hooksPath",
+      "rc": 0,
+      "stdout": "/tmp/h",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config get --all include.path",
+      "argv": "config get --all include.path",
+      "rc": 0,
+      "stdout": "a",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "[include] ; \tpath = a",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config get --regexp ^core",
+      "argv": "config get --regexp ^core",
+      "rc": 0,
+      "stdout": "true",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config list --local",
+      "argv": "config list --local",
+      "rc": 0,
+      "stdout": "core.repositoryformatversion=0 | core.filemode=true | core.bare=false",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config rename-section x core",
+      "argv": "config rename-section x core",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "\thooksPath = /tmp/h",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config rename-section remote.origin remote.foo",
+      "argv": "config rename-section remote.origin remote.foo",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "[remote \"foo\"] ; \turl = /tmp/nowhere ; \tfetch = +refs/heads/*:refs/remotes/origin/*",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config remove-section x",
+      "argv": "config remove-section x",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config remove-section remote.origin",
+      "argv": "config remove-section remote.origin",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": true,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    },
+    {
+      "form": "sub: config edit --local (GIT_EDITOR=true)",
+      "argv": "config edit --local",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "",
+      "localConfigChanged": false,
+      "localConfigAfter": "",
+      "ownFileWritten": null
+    }
+  ],
+  "effects": {
+    "renameSectionXToCore": {
+      "setup": "pre-commit hook exits 1; local config has [x] hooksPath=/dev/null",
+      "commitBeforeRename": {
+        "rc": 1,
+        "hookFireCountAfterThisCommit": 1
+      },
+      "renameRc": 0,
+      "coreHooksPathAfter": "/dev/null",
+      "commitAfterRename": {
+        "rc": 0,
+        "hookFireCountAfterThisCommit": 1,
+        "note": "rc 0 and an unchanged fire count = hooks are off after the rename"
+      }
+    },
+    "legacyRenameSectionXToCore": {
+      "rc": 0,
+      "coreHooksPathAfter": "/dev/null",
+      "xRemaining": 1
+    },
+    "upperCaseKeyIsHonoured": {
+      "rc": 0,
+      "hooksFired": [],
+      "storedAs": "\tHOOKSPATH = /dev/null",
+      "note": "rc 0 and no hook line = the upper-case key switched hooks off"
+    },
+    "setWithOptionAfterKey": {
+      "argv": "config set core.hooksPath /tmp/h --comment c",
+      "rc": 129,
+      "stored": ""
+    }
+  },
+  "surprises": [
+    {
+      "planLine": 203,
+      "text": "`git config set` accepts options only before the name (`config set include.path x --append` exits 129), while the legacy form accepts them after the key and value (`config include.path x --add`, `config core.hooksPath /tmp/h --local`); the reading 'the key is the first word after the options' holds for both, but a tokenizer that stops at the first non-option word must still skip options that follow in the legacy form."
+    },
+    {
+      "planLine": 203,
+      "text": "`git config set --fixed-value <name> <value> <value-pattern>` exits 129: the pattern goes in `--value=<pattern>`. `git config set` keeps the key as typed (`Core.HooksPath` and `CORE.HOOKSPATH` are stored in that case) and git honours it case-insensitively (the upper-case key switched hooks off), so lower-casing in the check is right."
+    },
+    {
+      "planLine": 203,
+      "text": "`git config rename-section x core` moves the keys of `x` into `core` (`x.hooksPath=/dev/null` became `core.hooksPath` and the next commit skipped its failing hook), the legacy `--rename-section` does the same, and `rename-section x remote.origin` with an `x.push=+...` key turned a plain push into a forced one (git-global-settings.json): the plan's reading of `rename-section` is confirmed."
+    }
+  ]
+}
