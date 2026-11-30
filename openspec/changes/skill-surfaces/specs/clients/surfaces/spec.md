@@ -42,7 +42,7 @@ The user commands SHALL be the same ten in every client: init, status, work, pla
 
 ### Requirement: Surface names are namespaced per client
 
-Claude Code SHALL expose `/calmer:<cmd>` from the plugin's command files, OMP SHALL expose `/calmer-<cmd>` as extension commands, and Codex SHALL expose thin skills named `calmer-<cmd>`; OMP's `init` SHALL use the native form dialog guarded by `ctx.hasUI` with safe defaults preselected and a numbered list without a UI.
+Claude Code SHALL expose `/calmer:<cmd>` from the plugin's command files and OMP `/calmer-<cmd>` as extension commands. Codex SHALL expose thin skills `calmer-<cmd>` in the plugin's one `skills/` folder, because its manifest takes one skills path, invoked as `$calmer:calmer-<cmd>`. OMP's `init` SHALL use the native form dialog guarded by `ctx.hasUI` with safe defaults preselected and a numbered list without a UI.
 
 **Decisions**: D096
 
@@ -57,6 +57,11 @@ Claude Code SHALL expose `/calmer:<cmd>` from the plugin's command files, OMP SH
 - **GIVEN** a Codex install
 - **WHEN** the skills are listed
 - **THEN** one `calmer-<cmd>` skill exists for each surfaced command
+
+#### Scenario: Codex thin skills share the one skills folder
+- **GIVEN** a Codex install and wave-0 fixture tests/fixtures/live/clients/item-07-codex.json, where only `$<plugin>:<skill>` injected a plugin skill
+- **WHEN** the thin skills are listed
+- **THEN** every `calmer-<cmd>` skill sits in `plugins/calmer/skills/` beside `calmer`, no other skills folder exists, and the generated text names the call `$calmer:calmer-<cmd>`, since a name without the `calmer:` prefix does not inject the skill
 
 ### Requirement: One generator makes every surface from the command's meta
 
