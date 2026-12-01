@@ -100,6 +100,12 @@ test("a change host may carry readText, a work-item store may not, and the requi
   assert.deepEqual(CHANGE_HOST_METHODS.filter((name) => CHANGE_HOST_TOOLS.includes(name)), []);
 });
 
+test("comments is a work-item tool and a change host may not carry it", () => {
+  assert.deepEqual(checkProvider({ id: "store", workItems: { comments: () => [] } }), []);
+  assert.deepEqual(checkProvider({ id: "host", changeHost: { comments: () => [] } }), ["provider.changeHost.comments is not a known member"]);
+  assert.deepEqual(checkProvider({ id: "store", workItems: { comments: "no" } }), ["provider.workItems.comments must be a function"]);
+});
+
 test("the fake provider reads a canned text through readText and stays a valid provider", async () => {
   const provider = createFakeProvider({ texts: { c1: "a comment body" } });
   assert.deepEqual(checkProvider(provider), []);
