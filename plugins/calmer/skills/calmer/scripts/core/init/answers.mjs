@@ -3,42 +3,45 @@ import { filterSessionText } from "../config/session-text.mjs";
 import { answerFor } from "../naming/modes.mjs";
 import { layered } from "../registry/resolve.mjs";
 import { rowsOf, schemaOf } from "../registry/rows.mjs";
+import { optionIdOf, textOf } from "./answer-entry.mjs";
 import { cardWrites } from "./cards.mjs";
 import { isOverlapId, takeOverlapAnswers, withOverlapWrites } from "./overlap.mjs";
-import { RULES_VIA, bindingOf, conditionHolds, isLive, namingKind, valueOfOption } from "./questions.mjs";
+import { RULES_VIA, bindingOf, conditionHolds, isLive, layersAbove, namingKind, valueOfOption } from "./questions.mjs";
+import { planReviewers } from "./reviewer-map.mjs";
 
 const LIST_SPLIT = /[\n,]/;
 const LEAVE_ID = "leave";
 export const ANSWERS_SHAPE = 'the answers must be {"answers":[{"question":"Q1.1","option":"flow"}]}';
 
 function takeText(question, entry, typed, problems) {
-  if (typeof entry.text !== "string" || entry.text.trim() === "" || entry.option !== undefined) problems.push(`${question.id} is a typed answer: send {"question":"${question.id}","text":"..."} and no option`);
-  else typed.set(question.id, entry.text.trim());
+  const text = textOf(question, entry, problems);
+  if (text !== undefined) typed.set(question.id, text);
 }
 
 function takeOption(question, entry, chosen, problems) {
-  const ids = question.options.map((option) => option.id);
-  if (typeof entry.option !== "string" || !ids.includes(entry.option) || entry.text !== undefined) problems.push(`${question.id}: ${JSON.stringify(entry.option ?? null)} is not an option id (use one of ${ids.join(", ")}; the ids stay English even when the text is translated)`);
-  else chosen.set(question.id, entry.option);
+  const option = optionIdOf(question, entry, problems);
+  if (option !== undefined) chosen.set(question.id, option);
 }
 
 function collect(state, document, problems) {
   const chosen = new Map();
   const typed = new Map();
+  const built = [];
   if (!Array.isArray(document?.answers)) {
     problems.push(ANSWERS_SHAPE);
-    return { chosen, typed };
+    return { chosen, typed, built };
   }
   for (const entry of document.answers) {
     if (isOverlapId(entry?.question)) continue;
     const question = typeof entry?.question === "string" ? state.copy.questions.get(entry.question) : undefined;
     if (question === undefined) problems.push(`${entry?.question ?? "an answer"} is not a question`);
     else if (!isLive(question, state)) problems.push(`${question.id} is not asked here`);
+    else if (question.builds !== undefined) built.push({ question, entry });
     else if (chosen.has(question.id) || typed.has(question.id)) problems.push(`${question.id} is answered twice`);
     else if (question.text === true) takeText(question, entry, typed, problems);
     else takeOption(question, entry, chosen, problems);
   }
-  return { chosen, typed };
+  return { chosen, typed, built };
 }
 
 function valueFor(question, row, optionId, child, text, state) {
@@ -113,17 +116,26 @@ function rulesAnswer(state, chosen) {
   return option === undefined ? null : option !== LEAVE_ID;
 }
 
+function reviewerWrites(state, built, problems) {
+  if (built.length === 0) return { writes: [], lookups: [] };
+  const binding = bindingOf(state.registry, built[0].question);
+  const inherited = Object.keys(layered(layersAbove(state.layers, state.scope), binding.rows[0]).value);
+  return planReviewers({ questions: state.copy.questions, key: binding.keys[0], inherited, items: built, inheritId: state.copy.inheritId }, problems);
+}
+
 export function planAnswers(state, document) {
   const problems = [];
-  const { chosen, typed } = collect(state, document, problems);
+  const { chosen, typed, built } = collect(state, document, problems);
   const overlaps = takeOverlapAnswers(state, document, problems);
-  for (const id of [...chosen.keys(), ...typed.keys()]) {
+  const answered = [...new Set([...chosen.keys(), ...typed.keys(), ...built.map(({ question }) => question.id)])];
+  for (const id of answered) {
     if (!conditionHolds(state.copy.questions.get(id), state, chosen)) problems.push(`${id} is not asked after the answers given`);
   }
-  if (problems.length > 0) return { writes: [], problems, rules: null };
+  if (problems.length > 0) return { writes: [], problems, rules: null, lookups: [] };
   const consumed = new Set();
-  const regular = [...optionWrites(state, chosen, typed, problems, consumed), ...typedWrites(state, chosen, typed, problems, consumed)];
-  const writes = withOverlapWrites(state, overlaps, regular, [...chosen.keys(), ...typed.keys()], problems);
+  const reviewers = reviewerWrites(state, built, problems);
+  const regular = [...optionWrites(state, chosen, typed, problems, consumed), ...typedWrites(state, chosen, typed, problems, consumed), ...reviewers.writes];
+  const writes = withOverlapWrites(state, overlaps, regular, answered, problems);
   checkWrites(state, writes, problems);
-  return problems.length > 0 ? { writes: [], problems, rules: null } : { writes, problems, rules: rulesAnswer(state, chosen) };
+  return problems.length > 0 ? { writes: [], problems, rules: null, lookups: [] } : { writes, problems, rules: rulesAnswer(state, chosen), lookups: reviewers.lookups };
 }

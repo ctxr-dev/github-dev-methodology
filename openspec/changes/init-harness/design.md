@@ -18,6 +18,15 @@ Slice I of the plan (wave 2). Init is the only place where the user changes Calm
 - Conditional questions are listed in the spec; Q5.7 and Q5.8 require a change host through `requires: change-host` on the question, so the keys stay in force on every profile while the questions are inert on `branches-only`.
 - Texts live in the registry copy files (each at most 300 lines), are frozen in the approved copy file and are checked by a copy-lint test that bans the avoided terms.
 
+## Bindings to registry rows
+
+- `registry/copy/structure.json` binds a question to one row by `key`, and a row that names its question in `copy` binds it too; a test fails when the two disagree. An answer stores the option id, or the entry of the question's `values` map for that id. Where the ids equal the stored words no map is needed (Q1.3 to `plan.milestone`, Q2.1 to `acceptance.form`, Q2.2 to `readiness.mode`, Q2.3 to `issue_forms.generate`, Q4.8 to `review.draft_first`); Q3.7 maps `yes` to `on` and `no` to `off` for `splitting.guide`.
+- `review.reviewers` is an object and init stores one option id for a bound question, so Q4.2 cannot be bound alone (the finding of `reviewers-watch`). Q4.2 to Q4.6.1 declare `key: "review.reviewers"` and a `builds` part: `choice`, `kind`, `who`, `when`, `paths` and `more`. `collect` in `answers.mjs` holds those answers back, and `reviewer-map.mjs` assembles them: the ordered list is cut into records at each Q4.6.1 answer, each record becomes one entry per name, every entry passes `entryProblems` of the reviewer planner, and the result is one `set` of the whole map. A refusal writes nothing and reads nothing.
+- The write replaces the list of the places above. The map holds the entries of the answer and `null` for each name that a place above holds and the answer drops (the planner skips a `null` entry); "Nobody extra" is `{}` plus those `null`s and the first option is an `unset`. Q4.2 is asked at the organization and the repository, as the row has no global layer.
+- After the plan passes, `reviewer-ids.mjs` reads one node id per stored name through `env.exec`: `gh api users/<login> --jq .node_id`, `orgs/<org>/teams/<slug>` for a team, and `--hostname` for a host other than `github.com`. A failed read, an empty answer or `null` stores the entry without `id`, because the planner treats an entry without `id` as unavailable, and adds the `noIdLine` text to the saved lines. A machine with no recorded `gh` reads nothing and stores no ids.
+- The first option of Q4.2 and the menu value come from `reviewerChoiceOf` on the effective map: no entry is "Nobody extra", one Copilot bot is "Only Copilot", all `human` is "These people", anything else is "Someone else".
+- Q4.1 has no row: `review.enabled` is named in this design only as the yield of the review overlap topic and is not a registry row. A gate that names a question without a row is not applied, so Q4.2 to Q4.6.1 and Q4.8 are asked with no condition and "Nobody extra" is the way to leave reviews off. When a row binds Q4.1 its gate applies again with no change to the questions. Q4.7, Q4.9 and Q4.10 have no rows either and stay unasked, and no question asks `review.settle_seconds`, so that row is not bound.
+
 ## Cards
 
 A card only pre-fills the five lock keys at the layer being edited. `postureOf(effective)` in the init module names a card for display only (menu row, SessionStart line, `status`, `doctor`); an import-rule test fails if the authority module imports it. Writing a card is an authority change: a preview naming the five keys, `--apply`, the native confirmation; on Codex the user runs the command.
@@ -53,7 +62,7 @@ The init command calls these exports. Every function is pure or takes its ports 
 - `overlapWrites(topics, answers)` takes `{ [topicId]: "yours" | "calmer" }` and returns `{ [registryKey]: value }` for the caller to write at the layer being edited. It throws a `RangeError` for a topic that never asks or an option id that does not exist.
 - `scanLines({ result, topics, roots, answeredKeys = [], all = false })` returns the doctor lines `{ id, level, message }`: the "found none in N files" line, one line per overlap, and with `all` the table and the exclusions.
 
-For `naming.*` the `calmer` value is the row default. For `review.enabled` (`false` for your rule, `true` for Calmer) and `splitting.guide` (`"off"` and `"on"`) the registry rows are not on this base, so the data file carries the values and the release check compares `yourRule` with the row `yield` once the row exists.
+For `naming.*` the `calmer` value is the row default. `splitting.guide` (`"off"` for your rule, `"on"` for Calmer) has its row on this base, so the release check compares `yourRule` with the row `yield`. For `review.enabled` (`false` for your rule, `true` for Calmer) the row is not on this base, so the data file carries the values and the check compares them once the row exists.
 
 ### Session context (`scripts/core/context/session.mjs`)
 
@@ -83,6 +92,11 @@ For `naming.*` the `calmer` value is the row default. For `review.enabled` (`fal
 - The script path is the absolute path of the running `calmer.mjs` (`SCRIPT_PATH` in `codex-inputs.mjs`); `ctx.scriptPath` and `ctx.template` replace it. `versionlessPath` stays `null` because no client offers a plugin path without the version folder. The Codex folder is an absolute `CODEX_HOME` or else `<account>/.codex`; the same function sets the `codex-folder` fact.
 - A saved or applied run ends with `closingLine(writes)`, which is `tokenLine` with `mergeScoped` taken from the merge answers of that run, and the line is also in `data.closing`. The menu, the questions, a refused answer, a preview and `--decline` print no closing line.
 - `ctx.repoRoot` and `ctx.skillFiles` feed the scan. The repository root comes from `git rev-parse --show-toplevel` when `ctx.repoRoot` is not set.
+
+### Reviewer map (`scripts/core/init`)
+
+- `planReviewers({ questions, key, inherited, items, inheritId }, problems)` takes the `builds` answers `items` (`{ question, entry }` in the order given) and the names that the places above hold (`inherited`), pushes every refusal on `problems` and returns `{ writes, lookups }`: one `set` or `unset` of `key`, and one `{ key, name, kind, who }` per stored name. `reviewerChoiceOf(map)` returns the Q4.2 option id that an effective map makes, and `copilotLogin()` the bot login that "Only Copilot" stores. `withReviewerIds(writes, lookups, ids)` stamps the ids that were read.
+- `identify(env, plan)` in `reviewer-ids.mjs` runs the reads of `plan.lookups` and returns `{ writes, notes }`: `writes` holds `id` in each entry that was read, and `notes` one `noIdLine` per name that was not.
 
 ### Wiring that stays open
 
