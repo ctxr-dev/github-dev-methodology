@@ -65,5 +65,48 @@
       "fenceMaxLines": 20,
       "requiredLine": "Written with AI assistance."
     }
-  }
+  },
+  "bareReferences": [
+    {
+      "say": "a bare commit hash",
+      "pattern": "(?<![\\w/])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\\d)[0-9a-f]{7,40}(?![\\w/])"
+    },
+    {
+      "say": "a bare #number",
+      "pattern": "(?<![\\w&])#\\d+"
+    },
+    {
+      "say": "a bare path and line",
+      "pattern": "(?<![\\w/.-])[\\w-]+(?:[./][\\w-]+)*\\.[A-Za-z][A-Za-z0-9]{0,7}:\\d+"
+    }
+  ],
+  "autolinkForms": [
+    {
+      "say": "a www. address",
+      "pattern": "\\bwww\\.",
+      "flags": "i"
+    },
+    {
+      "say": "an e-mail address",
+      "pattern": "[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}"
+    },
+    {
+      "say": "a mailto: link",
+      "pattern": "mailto:",
+      "flags": "i"
+    },
+    {
+      "say": "a GH-number reference",
+      "pattern": "\\bGH-\\d+",
+      "flags": "i"
+    },
+    {
+      "say": "an owner/repo#number reference",
+      "pattern": "[\\w.-]+\\/[\\w.-]+#\\d+"
+    },
+    {
+      "say": "angle brackets",
+      "pattern": "[<>]"
+    }
+  ]
 }

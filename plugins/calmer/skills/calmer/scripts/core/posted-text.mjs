@@ -5,7 +5,7 @@ import { assertSendable } from "./secrets/index.mjs";
 import { findRefused, isPictographic } from "./text-classes.mjs";
 
 const STYLE_FILE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "posted", "style.json");
-const DEFAULTS = Object.freeze({ maxLength: 400, maxSentences: 1, sentenceMaxWords: 25, links: "repo", fences: 0, fenceMaxLines: 20, requiredLine: null, allowedCapitals: [], fillerOpeners: [] });
+const DEFAULTS = Object.freeze({ maxLength: 400, maxSentences: 1, sentenceMaxWords: 25, links: "repo", fences: 0, fenceMaxLines: 20, requiredLine: null, allowedCapitals: [], fillerOpeners: [], bareReferences: [], autolinkForms: [] });
 const LINK = /\[([^\]\n]*)\]\(([^)\s]*)\)/g;
 const URL_TOKEN = /\bhttps?:\/\/[^\s)\]>"'`]+/gi;
 const MENTION = /(?<![\w@])@([A-Za-z0-9][A-Za-z0-9-]*(?:\/[\w.-]+)?)/g;
@@ -13,27 +13,14 @@ const CAPITALS = /(?<![A-Za-z])[A-Z]{4,}(?![A-Za-z])/g;
 const SENTENCE_BREAK = /(?<=[.!?])\s+|\n+/;
 const ESCAPE = /[.*+?^${}()|[\]\\]/g;
 
-const BARE = Object.freeze([
-  { say: "a bare commit hash", test: /(?<![\w/])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}(?![\w/])/ },
-  { say: "a bare #number", test: /(?<![\w&])#\d+/ },
-  { say: "a bare path and line", test: /(?<![\w/.-])[\w-]+(?:[./][\w-]+)*\.[A-Za-z][A-Za-z0-9]{0,7}:\d+/ },
-]);
-
-const AUTOLINKS = Object.freeze([
-  { say: "a www. address", test: /\bwww\./i },
-  { say: "an e-mail address", test: /[^\s@]+@[^\s@]+\.[A-Za-z]{2,}/ },
-  { say: "a mailto: link", test: /mailto:/i },
-  { say: "a GH-number reference", test: /\bGH-\d+/i },
-  { say: "an owner/repo#number reference", test: /[\w.-]+\/[\w.-]+#\d+/ },
-  { say: "angle brackets", test: /[<>]/ },
-]);
+const compile = ({ say, pattern, flags = "" }) => ({ say, test: new RegExp(pattern, flags) });
 
 export const loadPostedStyle = () => JSON.parse(readFileSync(STYLE_FILE, "utf8"));
 
 export function postedRules(style, name) {
   const set = style.rules?.[name];
   if (set === undefined) throw new RangeError("calmer: no posted-text rule set named " + name);
-  return { ...DEFAULTS, ...set, allowedCapitals: style.allowedCapitals ?? [], fillerOpeners: style.fillerOpeners ?? [] };
+  return { ...DEFAULTS, ...set, allowedCapitals: style.allowedCapitals ?? [], fillerOpeners: style.fillerOpeners ?? [], bareReferences: (style.bareReferences ?? []).map(compile), autolinkForms: (style.autolinkForms ?? []).map(compile) };
 }
 
 export function renderPosted(template, values = {}) {
@@ -104,7 +91,7 @@ function proseProblems(prose, rules, context) {
     if (found !== null) problems.push(found);
   }
   const bare = stripped.replace(URL_TOKEN, " ");
-  for (const rule of [...BARE, ...AUTOLINKS]) if (rule.test.test(bare)) problems.push("it has " + rule.say);
+  for (const rule of [...rules.bareReferences, ...rules.autolinkForms]) if (rule.test.test(bare)) problems.push("it has " + rule.say);
   const allowed = (context.mentions ?? []).map((name) => name.toLowerCase());
   for (const match of bare.matchAll(MENTION)) if (!allowed.includes(match[1].toLowerCase())) problems.push("it mentions @" + match[1]);
   for (const word of new Set(bare.match(CAPITALS) ?? [])) if (!rules.allowedCapitals.includes(word)) problems.push("it has the shouted word " + word);
