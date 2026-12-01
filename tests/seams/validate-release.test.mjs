@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 import { test } from "node:test";
 import { main } from "../../plugins/calmer/skills/calmer/scripts/calmer.mjs";
 import { createOutput } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
-import { REPO_ROOT, tmpDir } from "./lib/tmp.mjs";
+import { REPO_ROOT, SCRIPTS_DIR, tmpDir } from "./lib/tmp.mjs";
 
 async function run(argv) {
   const lines = [];
@@ -22,4 +24,11 @@ test("validate release refuses a folder that is not this repository", async (t) 
   const { exit, lines } = await run(["validate", "release", "--root", tmpDir(t), "--json"]);
   assert.equal(exit, 2);
   assert.equal(JSON.parse(lines[0]).ok, false);
+});
+
+test("the real entry point runs validate release to the end, because a check that imports calmer.mjs must not wait for the entry module", () => {
+  const entry = join(SCRIPTS_DIR, "calmer.mjs");
+  const result = spawnSync(process.execPath, [entry, "validate", "release", "--root", REPO_ROOT], { encoding: "utf8", timeout: 120_000 });
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  assert.match(result.stdout, /validate release: \d+ checks ok/);
 });
