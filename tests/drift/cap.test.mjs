@@ -69,6 +69,9 @@ test("a resolved group does not cap and a relapse caps again", () => {
   assert.equal(cap("scoped", loaded), "scoped");
   applyResults(loaded.state, [broken(claudeLock)], later(2));
   assert.equal(cap("scoped", loaded), "ask");
+  const resolvedWithBrokenRow = stateWith(claudeLock);
+  Object.values(resolvedWithBrokenRow.state.groups).forEach((group) => Object.assign(group, { status: "resolved" }));
+  assert.equal(cap("scoped", resolvedWithBrokenRow), "scoped");
 });
 
 test("a file that is missing, unreadable, corrupt or newer means capped until a check passes", () => {

@@ -81,6 +81,7 @@ test("a mutation, a document that runs something else and a request with no oper
     { query: "query { viewer { login } }" },
     { query: "query A { __typename }", operationName: "Ping" },
     { query: "mutation { __typename }" },
+    { query: 'query { __type(name: "X") { name } viewer { login } }' },
     { query: "{ __type(name: \"X\") { name } } mutation { x }" },
     { query: PING, operationName: "ping" },
     { query: "", operationName: "Ping" }, { operationName: "Ping" }, null, undefined, "query Ping { __typename }",

@@ -114,12 +114,13 @@ test("a long detail and a long output are cut before they are kept", () => {
 
 test("only the newest groups are kept and unresolved ones are never dropped", () => {
   const state = emptyState();
-  for (let index = 0; index < MAX_GROUPS + 5; index += 1) {
+  assert.equal(MAX_GROUPS, 50);
+  for (let index = 0; index < 55; index += 1) {
     applyResults(state, [version(`1.0.${index}`), broken(apiOptions)], later(index));
     applyResults(state, [passing(apiOptions)], later(index));
   }
   applyResults(state, [version("9.9.9"), broken(apiOptions)], later(1000));
-  assert.ok(Object.keys(state.groups).length <= MAX_GROUPS);
+  assert.ok(Object.keys(state.groups).length <= 50);
   assert.equal(state.groups["gh@9.9.9"].status, "open");
 });
 
