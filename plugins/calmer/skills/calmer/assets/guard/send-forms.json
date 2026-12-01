@@ -1,0 +1,287 @@
+{
+  "v": 1,
+  "classes": [
+    {"id":"gh-text","owner":"change-host"},
+    {"id":"gh-api","owner":"change-host"},
+    {"id":"local","owner":"authority-core"},
+    {"id":"push","owner":"authority-core"},
+    {"id":"network","owner":"authority-core"},
+    {"id":"publish","owner":"authority-core"},
+    {"id":"mcp","owner":"authority-core"}
+  ],
+  "heredoc": "inside-the-segment",
+  "limits": [
+    "the files that a publish verb or scp uploads are not read",
+    "a client's own network tools are beyond the classification"
+  ],
+  "mcp": {"scope":"every-tool","tiers":{"read":[1],"write":[1,2]},"writeNames":"mcp-write-tools.json"},
+  "forms": [
+    {
+      "id": "git-commit-message",
+      "class": "local",
+      "programs": ["git"],
+      "verb": "commit",
+      "when": [{"optionAny":["m","message","F","file"]}],
+      "valueOptions": [
+        "m",
+        "F",
+        "message",
+        "file",
+        "C",
+        "c",
+        "reuse-message",
+        "reedit-message",
+        "author",
+        "date",
+        "cleanup",
+        "template",
+        "trailer"
+      ],
+      "pairs": [["git","commit"]],
+      "positives": [
+        ["git","commit","-m","fix: x"],
+        ["git","commit","-am","fix: x"],
+        ["git","commit","-F","msg.txt"],
+        ["git","commit","--message=fix: x"],
+        ["git","commit","--file","msg.txt"]
+      ],
+      "nearMisses": [
+        ["git","commit","--amend","--no-edit"],
+        ["git","commit"],
+        ["git","commit","-a"],
+        ["git","commit","-C","HEAD"]
+      ]
+    },
+    {
+      "id": "git-tag-message",
+      "class": "local",
+      "programs": ["git"],
+      "verb": "tag",
+      "when": [{"optionAny":["m","message","F","file"]}],
+      "valueOptions": ["m","F","message","file","u","local-user"],
+      "pairs": [["git","tag"]],
+      "positives": [["git","tag","-m","v1","v1"],["git","tag","-a","v1","-m","v1"],["git","tag","-F","notes.txt","v1"]],
+      "nearMisses": [["git","tag","v1"],["git","tag","-l"],["git","tag","-d","v1"]]
+    },
+    {
+      "id": "git-push",
+      "class": "push",
+      "programs": ["git"],
+      "verb": "push",
+      "when": [{"always":true}],
+      "valueOptions": ["o","push-option","receive-pack","exec","repo"],
+      "pairs": [["git","push"]],
+      "positives": [["git","push","origin","feature"],["git","push"],["git","push","--force","origin","x"]],
+      "nearMisses": [["git","pull"],["git","fetch","origin"],["git","status"]]
+    },
+    {
+      "id": "curl-payload",
+      "class": "network",
+      "programs": ["curl"],
+      "when": [
+        {
+          "optionAny": [
+            "d",
+            "data",
+            "data-raw",
+            "data-binary",
+            "data-urlencode",
+            "data-ascii",
+            "F",
+            "form",
+            "form-string",
+            "T",
+            "upload-file",
+            "json"
+          ]
+        },
+        {"header":["H","header"],"prefix":"authorization:"}
+      ],
+      "valueOptions": [
+        "d",
+        "data",
+        "data-raw",
+        "data-binary",
+        "data-urlencode",
+        "data-ascii",
+        "F",
+        "form",
+        "form-string",
+        "T",
+        "upload-file",
+        "json",
+        "H",
+        "header",
+        "o",
+        "output",
+        "X",
+        "request",
+        "u",
+        "user",
+        "A",
+        "user-agent",
+        "e",
+        "referer",
+        "b",
+        "cookie",
+        "c",
+        "cookie-jar",
+        "m",
+        "max-time",
+        "connect-timeout",
+        "retry",
+        "w",
+        "write-out",
+        "x",
+        "proxy",
+        "cacert",
+        "cert",
+        "key",
+        "oauth2-bearer",
+        "url"
+      ],
+      "pairs": [["curl",null]],
+      "positives": [
+        ["curl","-d","@body.json","https://example.com"],
+        ["curl","-H","Authorization: Bearer $T","https://example.com"],
+        ["curl","--data-binary","@-","https://example.com"],
+        ["curl","-F","f=@file","https://example.com"],
+        ["curl","-T","a.txt","https://example.com"],
+        ["curl","--header=authorization: token x","https://example.com"],
+        ["curl","-X","POST","-d","a=b","https://example.com"]
+      ],
+      "nearMisses": [
+        ["curl","https://example.com"],
+        ["curl","-sSL","-o","out.txt","https://example.com"],
+        ["curl","-H","Accept: application/json","https://example.com"],
+        ["curl","-X","GET","https://example.com"]
+      ]
+    },
+    {
+      "id": "wget-payload",
+      "class": "network",
+      "programs": ["wget"],
+      "when": [
+        {"optionAny":["post-data","post-file","body-data","body-file"]},
+        {"header":["header"],"prefix":"authorization:"}
+      ],
+      "valueOptions": [
+        "post-data",
+        "post-file",
+        "body-data",
+        "body-file",
+        "header",
+        "O",
+        "output-document",
+        "o",
+        "output-file",
+        "P",
+        "directory-prefix",
+        "U",
+        "user-agent",
+        "t",
+        "tries",
+        "T",
+        "timeout",
+        "e",
+        "execute"
+      ],
+      "pairs": [["wget",null]],
+      "positives": [
+        ["wget","--post-data","a=b","https://example.com"],
+        ["wget","--header","Authorization: Bearer x","https://example.com"],
+        ["wget","--body-file=b.json","https://example.com"]
+      ],
+      "nearMisses": [
+        ["wget","https://example.com"],
+        ["wget","-O","out","https://example.com"],
+        ["wget","--header","Accept: x","https://example.com"]
+      ]
+    },
+    {
+      "id": "remote-shells",
+      "class": "network",
+      "programs": ["ssh","scp","nc","ncat"],
+      "when": [{"always":true}],
+      "valueOptions": [],
+      "pairs": [["ssh",null],["scp",null],["nc",null],["ncat",null]],
+      "positives": [
+        ["ssh","host","ls"],
+        ["ssh","-i","key","user@host"],
+        ["scp","a.txt","host:/tmp"],
+        ["nc","host","80"],
+        ["ncat","host","80"]
+      ],
+      "nearMisses": [["ssh-keygen","-t","ed25519"],["ssh-add","-l"],["ncdu","/tmp"],["scpx","a","b"]]
+    },
+    {
+      "id": "rsync-remote",
+      "class": "network",
+      "programs": ["rsync"],
+      "when": [{"remoteOperand":true}],
+      "valueOptions": [
+        "e",
+        "rsh",
+        "exclude",
+        "include",
+        "exclude-from",
+        "include-from",
+        "files-from",
+        "filter",
+        "f",
+        "port",
+        "bwlimit",
+        "partial-dir",
+        "log-file",
+        "T",
+        "temp-dir",
+        "backup-dir",
+        "suffix",
+        "rsync-path",
+        "timeout"
+      ],
+      "pairs": [["rsync",null]],
+      "positives": [["rsync","-a","a/","host:/srv/a/"],["rsync","-az","a","user@host:b"],["rsync","a","rsync://host/mod/"]],
+      "nearMisses": [["rsync","-a","a/","b/"],["rsync","--dry-run","a","/tmp/b"],["rsync","-e","ssh","a/","./b/"]]
+    },
+    {
+      "id": "publish-verbs",
+      "class": "publish",
+      "programs": ["npm","docker","twine","cargo","gem","aws"],
+      "when": [
+        {
+          "sequences": [
+            ["npm","publish"],
+            ["docker","push"],
+            ["twine","upload"],
+            ["cargo","publish"],
+            ["gem","push"],
+            ["aws","s3","cp"],
+            ["aws","s3","sync"]
+          ]
+        }
+      ],
+      "valueOptions": ["registry","tag","otp","access","profile","region","endpoint-url","repository","r","u","p"],
+      "pairs": [["npm",null],["docker",null],["twine",null],["cargo",null],["gem",null],["aws",null]],
+      "positives": [
+        ["npm","publish"],
+        ["docker","push","img"],
+        ["twine","upload","dist/*"],
+        ["cargo","publish"],
+        ["gem","push","a.gem"],
+        ["aws","s3","sync",".","s3://b"],
+        ["aws","s3","cp","a","s3://b/a"],
+        ["aws","--profile","x","s3","cp","a","s3://b/a"]
+      ],
+      "nearMisses": [
+        ["npm","test"],
+        ["docker","build","."],
+        ["aws","s3","ls"],
+        ["cargo","build"],
+        ["gem","install","a"],
+        ["docker","pull","img"],
+        ["twine","check","dist/*"]
+      ]
+    }
+  ]
+}

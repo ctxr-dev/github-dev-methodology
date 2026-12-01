@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "rule": "a first word as written, with no slash, that is on this list",
+  "readers": ["cat","ls","head","tail","grep","jq","stat","diff","wc","echo","printf","calmer"],
+  "notReaders": [
+    {
+      "name": "rg",
+      "why": "it can run a program of the call's choosing, through --pre or through a file that RIPGREP_CONFIG_PATH names"
+    },
+    {"name":"source","why":"it runs the file"},
+    {"name":".","why":"it runs the file"}
+  ]
+}

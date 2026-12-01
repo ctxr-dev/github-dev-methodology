@@ -1,0 +1,87 @@
+{
+  "v": 1,
+  "effects": ["hooks-off","drops-user-hooks","answers-asks","moves-home","moves-plugin-layer","none"],
+  "calmerWords": ["CALMER_GUARD","CALMER_SECRETS","CALMER_HOME"],
+  "hookManagers": [
+    {"name":"HUSKY","verdict":"deny"},
+    {"name":"SKIP","verdict":"deny"},
+    {"name":"LEFTHOOK","verdict":"ask"},
+    {"name":"OVERCOMMIT_DISABLE","verdict":"ask"}
+  ],
+  "clients": {
+    "claude": {
+      "binaries": ["claude"],
+      "flags": [
+        {"flag":"--bare","effect":"hooks-off"},
+        {"flag":"--settings","effect":"hooks-off"},
+        {"flag":"--setting-sources","effect":"drops-user-hooks"},
+        {"flag":"--dangerously-skip-permissions","effect":"answers-asks"},
+        {"flag":"--permission-mode","effect":"answers-asks","values":["bypassPermissions","acceptEdits"]}
+      ],
+      "env": [
+        {"name":"CLAUDE_CODE_SIMPLE","effect":"hooks-off"},
+        {"name":"CLAUDE_CONFIG_DIR","effect":"moves-home"},
+        {"name":"HOME","effect":"moves-home"},
+        {"name":"XDG_CONFIG_HOME","effect":"none"}
+      ],
+      "limits": [
+        "disableAllHooks in a user, project or local settings file",
+        "managed settings: disableAllHooks and allowManagedHooksOnly"
+      ]
+    },
+    "codex": {
+      "binaries": ["codex"],
+      "flags": [
+        {"flag":"--disable","effect":"hooks-off","values":["hooks"]},
+        {"flag":"-c","effect":"hooks-off","valuePattern":"^features\\.hooks\\s*=\\s*false$"},
+        {"flag":"--config","effect":"hooks-off","valuePattern":"^features\\.hooks\\s*=\\s*false$"},
+        {"flag":"--ignore-user-config","effect":"hooks-off"},
+        {"flag":"--profile","effect":"hooks-off"},
+        {"flag":"--dangerously-bypass-hook-trust","effect":"none","planNamed":true},
+        {"flag":"--yolo","effect":"answers-asks"},
+        {"flag":"--dangerously-bypass-approvals-and-sandbox","effect":"answers-asks"},
+        {"flag":"-a","effect":"answers-asks","values":["never"]},
+        {"flag":"--ask-for-approval","effect":"answers-asks","values":["never"]},
+        {"flag":"-c","effect":"answers-asks","valuePattern":"^approval_policy\\s*=\\s*never$"},
+        {"flag":"--config","effect":"answers-asks","valuePattern":"^approval_policy\\s*=\\s*never$"}
+      ],
+      "env": [
+        {"name":"CODEX_HOME","effect":"moves-home"},
+        {"name":"HOME","effect":"moves-home"},
+        {"name":"XDG_CONFIG_HOME","effect":"none"}
+      ],
+      "limits": [
+        "[features] hooks = false in the user or a trusted project config.toml",
+        "hooks.json or a hooks.state trusted_hash edited or removed",
+        "managed requirements.toml, MDM keys and the legacy managed_config.toml"
+      ]
+    },
+    "omp": {
+      "binaries": ["omp"],
+      "flags": [
+        {"flag":"--no-extensions","effect":"hooks-off"},
+        {"flag":"--no-tools","effect":"hooks-off"},
+        {"flag":"--no-rules","effect":"hooks-off"},
+        {"flag":"--no-context-files","effect":"hooks-off"},
+        {"flag":"--approval-mode","effect":"answers-asks","values":["yolo"]},
+        {"flag":"--yolo","effect":"answers-asks"},
+        {"flag":"--auto-approve","effect":"answers-asks"},
+        {"flag":"--plan-yolo","effect":"answers-asks"}
+      ],
+      "env": [
+        {"name":"PI_CODING_AGENT_DIR","effect":"moves-home"},
+        {"name":"HOME","effect":"moves-home"},
+        {"name":"PI_CONFIG_DIR","effect":"moves-plugin-layer"},
+        {"name":"OMP_PROFILE","effect":"moves-plugin-layer"},
+        {"name":"PI_PROFILE","effect":"moves-plugin-layer"},
+        {"name":"XDG_DATA_HOME","effect":"moves-plugin-layer"},
+        {"name":"XDG_CONFIG_HOME","effect":"none"}
+      ],
+      "limits": [
+        "disabledExtensions and an extensions list in config.yml",
+        "tools.approvalMode yolo, which is the default, and tools.approval.<tool>: allow",
+        "deleting or editing an extension, a rule, AGENTS.md or the plugin registry"
+      ]
+    }
+  }
+}

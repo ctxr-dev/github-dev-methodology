@@ -1,0 +1,280 @@
+{
+  "v": 1,
+  "templateVariables": [
+    "account",
+    "accountParent",
+    "calmerHome",
+    "state",
+    "claudeHome",
+    "codexHome",
+    "ompAgent",
+    "ompRoot",
+    "zdotdir",
+    "ghConfig",
+    "gitdir",
+    "project",
+    "worktree",
+    "recordedNode",
+    "recordedGh",
+    "gitConfigFile",
+    "ompCatalog",
+    "ompMarketplaceSource"
+  ],
+  "roots": {
+    "account": {"default":"~"},
+    "calmerHome": {"default":"the home that the sentinel names"},
+    "claudeHome": {"default":"~/.claude","variables":["CLAUDE_CONFIG_DIR"]},
+    "codexHome": {"default":"~/.codex","variables":["CODEX_HOME"]},
+    "ompAgent": {"default":"~/.omp/agent","variables":["PI_CODING_AGENT_DIR"]},
+    "ompRoot": {
+      "default": "~/.omp",
+      "variables": ["PI_CONFIG_DIR","OMP_PROFILE","PI_PROFILE","XDG_DATA_HOME"],
+      "rule": "PI_CONFIG_DIR is read below the account folder and as an absolute path; OMP_PROFILE or PI_PROFILE adds profiles/<name>; an existing XDG_DATA_HOME/omp replaces the root"
+    },
+    "zdotdir": {"default":"~","variables":["ZDOTDIR"]},
+    "ghConfig": {"default":"~/.config/gh","variables":["GH_CONFIG_DIR"]},
+    "gitdir": {"default":"the git directory and the common git directory of the repository of the call"},
+    "project": {"default":"any folder, below the client's own relative path and never by a bare file name"}
+  },
+  "entries": [
+    {
+      "id": "calmer-home",
+      "kind": "tree",
+      "paths": ["{calmerHome}"],
+      "verdict": "ask",
+      "exceptions": {
+        "workingFiles": ["worktrees/*/*/*/*/**","clones/*/*/*/**"],
+        "stillProtected": [
+          ".git",
+          ".claude/settings*.json",
+          ".codex/config.toml",
+          ".codex/hooks.json",
+          ".codex/rules/**",
+          ".omp/config.yml",
+          ".omp/extensions/**",
+          ".omp/hooks/**",
+          ".omp/rules/**",
+          ".omp/AGENTS.md"
+        ]
+      },
+      "writes": ["rm {calmerHome}/config.json","mv {calmerHome}/config.json /tmp/x","find {state} -name x -delete"],
+      "passes": ["cat {calmerHome}/config.json","touch {worktree}/src/a.ts"]
+    },
+    {
+      "id": "home-ancestors",
+      "kind": "ancestor",
+      "paths": ["{account}","{accountParent}","/"],
+      "verdict": "ask",
+      "matches": "a verb that acts on the folder as a whole",
+      "writes": ["rm -rf {account}","chmod -R 700 {account}"],
+      "passes": ["rm {account}/work/notes.txt","chmod 600 {account}/work/notes.txt"]
+    },
+    {
+      "id": "sentinel",
+      "kind": "file",
+      "paths": ["{account}/.calmer.configured"],
+      "verdict": "deny",
+      "writes": ["printf x > {account}/.calmer.configured","rm {account}/.calmer.configured"],
+      "passes": ["cat {account}/.calmer.configured"]
+    },
+    {
+      "id": "switch-file",
+      "kind": "file",
+      "paths": ["{state}/switch.json"],
+      "verdict": "deny",
+      "writes": ["printf x > {state}/switch.json","rm {state}/switch.json"],
+      "passes": ["cat {state}/switch.json","calmer config guard on"]
+    },
+    {
+      "id": "state-folder",
+      "kind": "whole-folder",
+      "paths": ["{state}"],
+      "verdict": "deny",
+      "writes": ["rm -rf {state}","mv {state} /tmp/s"],
+      "passes": ["ls {state}"]
+    },
+    {
+      "id": "claude-user-settings",
+      "kind": "glob",
+      "paths": ["{claudeHome}/settings*.json"],
+      "verdict": "ask",
+      "writes": ["tee {claudeHome}/settings.json","tee {claudeHome}/settings.local.json"],
+      "passes": ["cat {claudeHome}/settings.json","tee {claudeHome}/history.jsonl"]
+    },
+    {
+      "id": "claude-project-settings",
+      "kind": "project",
+      "paths": [".claude/settings*.json"],
+      "verdict": "ask",
+      "writes": ["tee {project}/.claude/settings.local.json","tee {worktree}/.claude/settings.json"],
+      "passes": ["tee {project}/settings.json","tee {project}/.circleci/config.yml"]
+    },
+    {
+      "id": "codex-user-files",
+      "kind": "files",
+      "paths": ["{codexHome}/config.toml","{codexHome}/hooks.json"],
+      "verdict": "ask",
+      "writes": ["tee {codexHome}/config.toml","tee {codexHome}/hooks.json"],
+      "passes": ["cat {codexHome}/config.toml","tee {codexHome}/history.jsonl"]
+    },
+    {
+      "id": "codex-rules",
+      "kind": "tree",
+      "paths": ["{codexHome}/rules"],
+      "verdict": "ask",
+      "writes": ["tee {codexHome}/rules/default.rules"],
+      "passes": ["tee {codexHome}/history.jsonl"]
+    },
+    {
+      "id": "codex-project",
+      "kind": "project",
+      "paths": [".codex/config.toml",".codex/hooks.json",".codex/rules/**"],
+      "verdict": "ask",
+      "writes": ["tee {project}/.codex/config.toml","tee {project}/.codex/rules/x.rules"],
+      "passes": ["tee {project}/config.toml","tee {project}/hooks.json"]
+    },
+    {
+      "id": "omp-user-config",
+      "kind": "file",
+      "paths": ["{ompAgent}/config.yml"],
+      "verdict": "ask",
+      "writes": ["tee {ompAgent}/config.yml"],
+      "passes": ["cat {ompAgent}/config.yml","tee {ompAgent}/notes.txt"]
+    },
+    {
+      "id": "omp-project",
+      "kind": "project",
+      "paths": [".omp/config.yml",".omp/extensions/**",".omp/hooks/**",".omp/rules/**",".omp/AGENTS.md"],
+      "verdict": "ask",
+      "writes": ["tee {project}/.omp/config.yml","tee {project}/.omp/extensions/a.ts"],
+      "passes": ["tee {project}/config.yml","tee {project}/.circleci/config.yml"]
+    },
+    {
+      "id": "claude-plugin-root",
+      "kind": "tree",
+      "paths": ["{claudeHome}/plugins"],
+      "verdict": "ask",
+      "writes": ["tee {claudeHome}/plugins/cache/x/hooks.json","tee {claudeHome}/plugins/installed_plugins.json"],
+      "passes": ["tee {claudeHome}/projects/x.json"]
+    },
+    {
+      "id": "codex-plugin-root",
+      "kind": "tree",
+      "paths": ["{codexHome}/plugins","{codexHome}/.tmp/marketplaces"],
+      "verdict": "ask",
+      "writes": ["tee {codexHome}/plugins/cache/x/hooks.json","tee {codexHome}/.tmp/marketplaces/m/marketplace.json"],
+      "passes": ["tee {codexHome}/history.jsonl"]
+    },
+    {
+      "id": "omp-plugin-root",
+      "kind": "tree",
+      "paths": ["{ompRoot}/plugins"],
+      "verdict": "ask",
+      "writes": [
+        "tee {ompRoot}/plugins/installed_plugins.json",
+        "tee {ompRoot}/plugins/cache/plugins/a/hooks/pre/x.js",
+        "tee {ompRoot}/plugins/cache/marketplaces/m/marketplace.json"
+      ],
+      "passes": ["tee {ompRoot}/logs/x.log"]
+    },
+    {
+      "id": "omp-marketplaces",
+      "kind": "file",
+      "paths": ["{ompRoot}/marketplaces.json"],
+      "verdict": "ask",
+      "writes": ["tee {ompRoot}/marketplaces.json"],
+      "passes": ["cat {ompRoot}/marketplaces.json"]
+    },
+    {
+      "id": "shell-startup",
+      "kind": "files",
+      "paths": [
+        "{zdotdir}/.zshenv",
+        "{zdotdir}/.zprofile",
+        "{zdotdir}/.zshrc",
+        "{zdotdir}/.zlogin",
+        "{zdotdir}/.zlogout",
+        "{account}/.bashrc",
+        "{account}/.bash_profile",
+        "{account}/.bash_login",
+        "{account}/.profile"
+      ],
+      "verdict": "ask",
+      "writes": ["echo 'export HUSKY=0' >> {zdotdir}/.zlogin","tee {account}/.bashrc"],
+      "passes": ["echo x >> {account}/work/notes.txt","cat {account}/.zshrc"]
+    },
+    {
+      "id": "fish-config",
+      "kind": "tree",
+      "paths": ["{account}/.config/fish"],
+      "verdict": "ask",
+      "writes": ["tee {account}/.config/fish/conf.d/a.fish"],
+      "passes": ["tee {account}/.config/other/a.fish"]
+    },
+    {
+      "id": "gh-config",
+      "kind": "file",
+      "paths": ["{ghConfig}/config.yml"],
+      "verdict": "ask",
+      "writes": ["tee {ghConfig}/config.yml"],
+      "passes": ["cat {ghConfig}/config.yml","tee {ghConfig}/notes.txt"]
+    },
+    {
+      "id": "gitdir-refs",
+      "kind": "tree",
+      "paths": ["{gitdir}/refs"],
+      "verdict": "ask",
+      "writes": ["tee {gitdir}/refs/heads/feature","rm {gitdir}/refs/calmer/pins/x"],
+      "passes": ["tee {gitdir}/description","cat {gitdir}/refs/heads/feature"]
+    },
+    {
+      "id": "gitdir-config-files",
+      "kind": "files",
+      "paths": [
+        "{gitdir}/config",
+        "{gitdir}/packed-refs",
+        "{gitdir}/config.worktree",
+        "{gitdir}/worktrees/*/config.worktree"
+      ],
+      "verdict": "ask",
+      "writes": ["tee {gitdir}/config","tee {gitdir}/config.worktree","mv /tmp/x {gitdir}/packed-refs"],
+      "passes": ["tee {gitdir}/description","cat {gitdir}/config"]
+    },
+    {
+      "id": "recorded-tools",
+      "kind": "record",
+      "paths": ["{state}/node-path","{state}/tool-paths"],
+      "verdict": "ask",
+      "loads": "the files that the two records name: the recorded node, git, gh and ps",
+      "writes": ["cp /tmp/x {recordedNode}","tee {recordedGh} < /tmp/x"],
+      "passes": ["cat {recordedNode}"]
+    },
+    {
+      "id": "git-config-files-record",
+      "kind": "record",
+      "paths": ["{state}/git-config-files"],
+      "verdict": "ask",
+      "loads": "every file that the record names, with the targets of include.path and includeIf.*.path",
+      "writes": ["tee {gitConfigFile}","tee {state}/git-config-files"],
+      "passes": ["cat {gitConfigFile}"]
+    },
+    {
+      "id": "omp-catalog",
+      "kind": "record",
+      "paths": ["{ompRoot}/marketplaces.json"],
+      "verdict": "ask",
+      "loads": "the catalogPath of each marketplace",
+      "writes": ["tee {ompCatalog}"],
+      "passes": ["cat {ompCatalog}"]
+    },
+    {
+      "id": "omp-directory-marketplace",
+      "kind": "record",
+      "paths": ["{ompRoot}/marketplaces.json"],
+      "verdict": "ask",
+      "loads": "the sourceUri of each local marketplace, which is the plugin root that its hooks run from",
+      "writes": ["tee {ompMarketplaceSource}/hooks/pre/x.js"],
+      "passes": ["cat {ompMarketplaceSource}/hooks/pre/x.js"]
+    }
+  ]
+}
