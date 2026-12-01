@@ -22,6 +22,24 @@ Core SHALL reach a host only through `Provider{id, capabilities, changeHost, wor
 - **WHEN** the import-rule test runs
 - **THEN** no file imports a GitHub module
 
+### Requirement: A store may carry optional tools
+
+A change host MAY carry the optional tool `readText` (`CHANGE_HOST_TOOLS`) and a work-item store the optional tools of `WORK_ITEM_TOOLS`. The provider shape check SHALL accept a member of either list for its own store, SHALL refuse any other member, and SHALL NOT require a tool.
+
+**Decisions**: D036, D222
+
+#### Scenario: A change host carries readText
+
+- **GIVEN** a provider whose `changeHost` holds `readText` and nothing else
+- **WHEN** the provider shape check runs
+- **THEN** it passes, and `readText` on `workItems` is refused
+
+#### Scenario: A work-item store carries the optional tools
+
+- **GIVEN** a provider whose `workItems` holds the four methods and `syncPlan`
+- **WHEN** the provider shape check runs
+- **THEN** it passes, and a member on neither list is still refused
+
 ### Requirement: Test doubles stand in for every port
 
 A `FakeProvider`, a `FakeUpstream` and a `FakeClient` SHALL drive every core test. The fake `gh` SHALL serve provider tests and end-to-end tests only.
