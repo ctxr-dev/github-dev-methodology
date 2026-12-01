@@ -17,6 +17,7 @@ export function parsePush(words) {
     if (word === "--mirror") flags.mirror = true;
     else if (word === "--all" || word === "--branches") flags.all = true;
     else if (word === "--tags") flags.tags = true;
+    else if (word === "--no-recurse-submodules") flags.recurse = "no";
     else if (word.startsWith("--recurse-submodules")) flags.recurse = word.split("=")[1] ?? "check";
     else if (!word.startsWith("-")) operands.push(word);
   }
@@ -109,7 +110,8 @@ export function resolvePush({ exec, cwd, words }) {
 }
 
 export function recurseMode(exec, cwd, parsed) {
-  return parsed.flags.recurse ?? config(exec, cwd, "push.recurseSubmodules") ?? config(exec, cwd, "submodule.recurse") ?? "no";
+  const general = config(exec, cwd, "submodule.recurse");
+  return parsed.flags.recurse ?? config(exec, cwd, "push.recurseSubmodules") ?? (general === "true" ? "on-demand" : null) ?? "no";
 }
 
 export function changesGitlink(exec, cwd, commits) {

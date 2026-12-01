@@ -16,6 +16,9 @@ const FILE_FLAGS = new Set(["--body-file", "-F", "--notes-file"]);
 const FIELD_FLAGS = new Set(["-f", "-F", "--field", "--raw-field"]);
 const DECIDING = new Set(["query", "event", "enforcement"]);
 const HIDDEN_PUSH = /^(?:-c|--git-dir|--work-tree|--namespace|--repo|--receive-pack|--exec)(?:=|$)|^GIT_[A-Z0-9_]+=/;
+const CONTENTS_FIELD = /\bcontents"?\s*:\s*"([A-Za-z0-9+/=]{4,})"/g;
+
+const decodedContents = (text) => [...text.matchAll(CONTENTS_FIELD)].map((match) => Buffer.from(match[1], "base64").toString("utf8"));
 const SIGNATURES = [[0x1f, 0x8b], [0x50, 0x4b, 3, 4], [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0], [0x28, 0xb5, 0x2f, 0xfd], [0x42, 0x5a, 0x68], [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]];
 const TARGETS = { "gh pr comment": "GitHub pull request comment", "gh issue comment": "GitHub issue comment", "git commit": "git commit message", "git tag": "git tag message" };
 const UNSET = Symbol("unset");
@@ -127,6 +130,7 @@ function extractGh(words, ctx, out) {
         const key = field.slice(0, field.indexOf("="));
         addValue(out, field.slice(field.indexOf("=") + 1), ctx, DECIDING.has(key));
         if (key === "content") out.pieces.push(Buffer.from(field.slice(field.indexOf("=") + 1), "base64").toString("utf8"));
+        out.pieces.push(...decodedContents(field));
       } else continue;
       at += used;
     }
