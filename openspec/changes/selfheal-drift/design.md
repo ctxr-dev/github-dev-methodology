@@ -30,3 +30,9 @@ Only Calmer's own fixed dependencies are probed: `git`, `gh`, the three clients'
 ## Stated limit
 
 Probes catch about 1 in 5 changes before harm and 1 in 5 after the first failure; about 3 in 5 are invisible. Locks, the hooks' inline fallback check and the evals do the real protecting.
+
+## Mutation ids
+
+The plan appendix has no drift rows. This change numbers its own mutants M201 to M209, one row family per id, in tests/mutation/table/selfheal-drift.mjs; the table runs through tests/mutation/run.mjs like every other table.
+
+The table has 85 rows, more than the 45 that the task estimated, because each defect of a rule is its own row. A run of all 85 killed every row; three survivors of the first run were closed with tests, none was dropped as equivalent.
