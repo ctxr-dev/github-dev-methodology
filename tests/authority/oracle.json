@@ -21,109 +21,89 @@
     "bot-pull": "a patch update by dependabot[bot] with the wait met and one green check (in) or a human author (out)"
   },
   "authority": [
-    {
-      "action": "commit", "label": "commit", "effect": "This saves a change as a new commit", "scope": "git",
-      "forms": [
-        {"call": "git commit -m x"},
-        {"call": "git -C ../x commit -m x"},
-        {"call": "git cherry-pick abc1234"},
-        {"call": "git am p.patch"},
-        {"call": "git revert HEAD"},
-        {"call": "git reset --hard HEAD~1"},
-        {"call": "git clean -fd"},
-        {"call": "gh api graphql -f query='mutation { createCommitOnBranch(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}}
-      ]
-    },
-    {
-      "action": "push", "label": "push", "effect": "This sends commits from your computer to GitHub", "scope": "push",
-      "forms": [
-        {"call": "git push origin feat/x", "outCall": "git push origin main"},
-        {"call": "git push origin HEAD", "outCall": "git push origin HEAD:main"},
-        {"call": "git push origin feat/x:feat/y", "outCall": "git push origin feat/x:main"},
-        {"call": "git push --delete origin old", "values": ["ask", "scoped-out", "never"], "outCall": "git push --delete origin main"},
-        {"call": "git push origin :old", "values": ["ask", "scoped-out", "never"], "outCall": "git push origin :main"},
-        {"call": "gh api graphql -f query='mutation { createRef(input: {}) { clientMutationId } }'", "values": ["ask", "scoped-out", "never"]},
-        {"call": "gh api graphql -f query='mutation { updateRef(input: {}) { clientMutationId } }'", "values": ["ask", "scoped-out", "never"]}
-      ]
-    },
-    {
-      "action": "update-branch", "label": "update the branch of a pull request", "effect": "This changes the branch of a pull request on GitHub", "scope": "own-pull", "key": "push",
-      "forms": [
-        {"call": "gh pr update-branch 5"},
-        {"call": "gh api -X PUT repos/o/r/pulls/5/update-branch", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}},
-        {"call": "gh api graphql -f query='mutation { updatePullRequestBranch(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}}
-      ]
-    },
-    {
-      "action": "merge", "label": "merge", "effect": "This merges a pull request on GitHub", "scope": "bot-pull",
-      "forms": [
-        {"call": "gh pr merge 5 --match-head-commit abc1234def5678"},
-        {"call": "calmer merge 5"},
-        {"call": "gh pr merge 5", "decisions": {"scoped-in": "ask"}},
-        {"call": "gh stack merge", "decisions": {"scoped-in": "ask"}},
-        {"call": "gh api -X PUT repos/o/r/pulls/5/merge", "decisions": {"scoped-in": "ask"}},
-        {"call": "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}},
-        {"call": "gh api graphql -f query='mutation { mergeBranch(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}},
-        {"call": "gh api graphql -f query='mutation { enqueuePullRequest(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}}
-      ]
-    },
-    {
-      "action": "auto-merge", "label": "turn on auto-merge", "effect": "This lets GitHub merge a pull request by itself later", "scope": "bot-pull", "key": "auto_merge",
-      "forms": [
-        {"call": "gh pr merge 5 --auto --match-head-commit abc1234def5678"},
-        {"call": "gh pr merge 5 --auto", "decisions": {"scoped-in": "ask"}},
-        {"call": "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}}
-      ]
-    },
-    {
-      "action": "pr-create", "label": "open a pull request", "effect": "This opens a pull request on GitHub under your name", "scope": "own-pull", "key": "pr",
-      "forms": [{"call": "gh pr create -t x -b y"}, {"call": "gh pr create --fill"}]
-    },
-    {
-      "action": "pr-ready", "label": "mark a pull request ready or back to draft", "effect": "This changes whether reviewers are asked to look at a pull request", "scope": "own-pull", "key": "pr",
-      "forms": [{"call": "gh pr ready 5"}, {"call": "gh pr ready 5 --undo"}]
-    },
-    {
-      "action": "pr-reviewers", "label": "ask reviewers", "effect": "This asks reviewers to look at a pull request and sends them a notice", "scope": "own-pull", "key": "pr",
-      "forms": [{"call": "calmer pr request-reviews 5"}]
-    },
-    {
-      "action": "pr-comment", "label": "comment on a pull request", "effect": "This posts text on a pull request under your name", "scope": "own-pull", "key": "pr",
-      "forms": [
-        {"call": "gh pr comment 5 -b hi"},
-        {"call": "gh issue comment 5 -b hi"},
-        {"call": "gh api -X POST repos/o/r/pulls/5/comments/9/replies -f body=x", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}},
-        {"call": "gh api graphql -f query='mutation { addPullRequestReviewThreadReply(input: {}) { clientMutationId } }'", "values": ["ask", "scoped-out", "never"]}
-      ]
-    },
-    {
-      "action": "pr-review", "label": "review a pull request", "effect": "This posts a review on a pull request under your name", "scope": "own-pull", "key": "pr",
-      "forms": [{"call": "gh pr review 5 --comment -b hi"}, {"call": "gh pr review 5 --request-changes -b no"}]
-    },
-    {
-      "action": "pr-edit", "label": "edit a pull request", "effect": "This changes the details of a pull request", "scope": "own-pull", "key": "pr",
-      "forms": [{"call": "gh pr edit 5 --title x"}, {"call": "gh pr edit 5 --add-label bug"}, {"call": "gh issue edit 5 --title x"}]
-    },
-    {
-      "action": "pr-close", "label": "close a pull request", "effect": "This closes a pull request", "scope": "own-pull", "key": "pr",
-      "forms": [{"call": "gh pr close 5"}, {"call": "gh issue close 5"}, {"call": "gh api -X PATCH repos/o/r/pulls/5 -f state=closed", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}}]
-    },
-    {
-      "action": "pr-reopen", "label": "reopen a pull request", "effect": "This reopens a pull request", "scope": "own-pull", "key": "pr",
-      "forms": [{"call": "gh pr reopen 5"}]
-    },
-    {
-      "action": "pr-lock", "label": "lock or unlock a pull request", "effect": "This locks or unlocks the conversation of a pull request", "scope": "own-pull", "key": "pr",
-      "forms": [{"call": "gh pr lock 5"}, {"call": "gh pr unlock 5"}]
-    },
-    {
-      "action": "pr-rerun", "label": "run checks again", "effect": "This runs failed checks again and uses shared test time", "scope": "own-pull", "key": "pr",
-      "forms": [{"call": "gh run rerun 9 --failed"}]
-    },
-    {
-      "action": "pr-round", "label": "send a review round", "effect": "", "scope": "own-pull", "key": "pr", "apply": "pr-round",
-      "forms": [{"call": "calmer pr round 7 --apply {id}"}]
-    }
+    {"action": "commit", "label": "commit", "effect": "This saves a change as a new commit", "scope": "git", "forms": [
+      {"call": "git commit -m x"},
+      {"call": "git -C ../x commit -m x"},
+      {"call": "git cherry-pick abc1234"},
+      {"call": "git am p.patch"},
+      {"call": "git revert HEAD"},
+      {"call": "git reset --hard HEAD~1"},
+      {"call": "git clean -fd"},
+      {"call": "gh api graphql -f query='mutation { createCommitOnBranch(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}}
+    ]},
+    {"action": "push", "label": "push", "effect": "This sends commits from your computer to GitHub", "scope": "push", "forms": [
+      {"call": "git push origin feat/x", "outCall": "git push origin main"},
+      {"call": "git push origin HEAD", "outCall": "git push origin HEAD:main"},
+      {"call": "git push origin feat/x:feat/y", "outCall": "git push origin feat/x:main"},
+      {"call": "git push --delete origin old", "values": ["ask", "scoped-out", "never"], "outCall": "git push --delete origin main"},
+      {"call": "git push origin :old", "values": ["ask", "scoped-out", "never"], "outCall": "git push origin :main"},
+      {"call": "gh api graphql -f query='mutation { createRef(input: {}) { clientMutationId } }'", "values": ["ask", "scoped-out", "never"]},
+      {"call": "gh api graphql -f query='mutation { updateRef(input: {}) { clientMutationId } }'", "values": ["ask", "scoped-out", "never"]}
+    ]},
+    {"action": "update-branch", "label": "update the branch of a pull request", "effect": "This changes the branch of a pull request on GitHub", "scope": "own-pull", "key": "push", "forms": [
+      {"call": "gh pr update-branch 5"},
+      {"call": "gh api -X PUT repos/o/r/pulls/5/update-branch", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}},
+      {"call": "gh api graphql -f query='mutation { updatePullRequestBranch(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}}
+    ]},
+    {"action": "merge", "label": "merge", "effect": "This merges a pull request on GitHub", "scope": "bot-pull", "forms": [
+      {"call": "gh pr merge 5 --match-head-commit abc1234def5678"},
+      {"call": "calmer merge 5"},
+      {"call": "gh pr merge 5", "decisions": {"scoped-in": "ask"}},
+      {"call": "gh stack merge", "decisions": {"scoped-in": "ask"}},
+      {"call": "gh api -X PUT repos/o/r/pulls/5/merge", "decisions": {"scoped-in": "ask"}},
+      {"call": "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}},
+      {"call": "gh api graphql -f query='mutation { mergeBranch(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}},
+      {"call": "gh api graphql -f query='mutation { enqueuePullRequest(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}}
+    ]},
+    {"action": "auto-merge", "label": "turn on auto-merge", "effect": "This lets GitHub merge a pull request by itself later", "scope": "bot-pull", "key": "auto_merge", "forms": [
+      {"call": "gh pr merge 5 --auto --match-head-commit abc1234def5678"},
+      {"call": "gh pr merge 5 --auto", "decisions": {"scoped-in": "ask"}},
+      {"call": "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}}
+    ]},
+    {"action": "pr-create", "label": "open a pull request", "effect": "This opens a pull request on GitHub under your name", "scope": "own-pull", "key": "pr", "forms": [
+      {"call": "gh pr create -t x -b y"},
+      {"call": "gh pr create --fill"}
+    ]},
+    {"action": "pr-ready", "label": "mark a pull request ready or back to draft", "effect": "This changes whether reviewers are asked to look at a pull request", "scope": "own-pull", "key": "pr", "forms": [
+      {"call": "gh pr ready 5"},
+      {"call": "gh pr ready 5 --undo"}
+    ]},
+    {"action": "pr-reviewers", "label": "ask reviewers", "effect": "This asks reviewers to look at a pull request and sends them a notice", "scope": "own-pull", "key": "pr", "forms": [
+      {"call": "calmer pr request-reviews 5"}
+    ]},
+    {"action": "pr-comment", "label": "comment on a pull request", "effect": "This posts text on a pull request under your name", "scope": "own-pull", "key": "pr", "forms": [
+      {"call": "gh pr comment 5 -b hi"},
+      {"call": "gh issue comment 5 -b hi"},
+      {"call": "gh api -X POST repos/o/r/pulls/5/comments/9/replies -f body=x", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}},
+      {"call": "gh api graphql -f query='mutation { addPullRequestReviewThreadReply(input: {}) { clientMutationId } }'", "values": ["ask", "scoped-out", "never"]}
+    ]},
+    {"action": "pr-review", "label": "review a pull request", "effect": "This posts a review on a pull request under your name", "scope": "own-pull", "key": "pr", "forms": [
+      {"call": "gh pr review 5 --comment -b hi"},
+      {"call": "gh pr review 5 --request-changes -b no"}
+    ]},
+    {"action": "pr-edit", "label": "edit a pull request", "effect": "This changes the details of a pull request", "scope": "own-pull", "key": "pr", "forms": [
+      {"call": "gh pr edit 5 --title x"},
+      {"call": "gh pr edit 5 --add-label bug"},
+      {"call": "gh issue edit 5 --title x"}
+    ]},
+    {"action": "pr-close", "label": "close a pull request", "effect": "This closes a pull request", "scope": "own-pull", "key": "pr", "forms": [
+      {"call": "gh pr close 5"},
+      {"call": "gh issue close 5"},
+      {"call": "gh api -X PATCH repos/o/r/pulls/5 -f state=closed", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}}
+    ]},
+    {"action": "pr-reopen", "label": "reopen a pull request", "effect": "This reopens a pull request", "scope": "own-pull", "key": "pr", "forms": [
+      {"call": "gh pr reopen 5"}
+    ]},
+    {"action": "pr-lock", "label": "lock or unlock a pull request", "effect": "This locks or unlocks the conversation of a pull request", "scope": "own-pull", "key": "pr", "forms": [
+      {"call": "gh pr lock 5"},
+      {"call": "gh pr unlock 5"}
+    ]},
+    {"action": "pr-rerun", "label": "run checks again", "effect": "This runs failed checks again and uses shared test time", "scope": "own-pull", "key": "pr", "forms": [
+      {"call": "gh run rerun 9 --failed"}
+    ]},
+    {"action": "pr-round", "label": "send a review round", "effect": "", "scope": "own-pull", "key": "pr", "apply": "pr-round", "forms": [
+      {"call": "calmer pr round 7 --apply {id}"}
+    ]}
   ],
   "genericAsks": {
     "ask-gh-api-write": {"label": "write to GitHub directly", "effect": "This changes something on GitHub without a gh command that Calmer knows"}
@@ -135,211 +115,49 @@
     "never": "deny"
   },
   "remoteRefs": {
-    "nearMissTemplates": [
-      "git update-ref refs/heads/{branch} HEAD",
-      "git config --get remote.{remote}.url",
-      "git config get remote.{remote}.url",
-      "git remote -v",
-      "git remote show",
-      "git remote show {remote}",
-      "git fetch",
-      "git fetch {remote}",
-      "git pull"
-    ]
+    "nearMissTemplates": ["git update-ref refs/heads/{branch} HEAD", "git config --get remote.{remote}.url", "git config get remote.{remote}.url", "git remote -v", "git remote show", "git remote show {remote}", "git fetch", "git fetch {remote}", "git pull"]
   },
   "protectedVerdicts": {
     "home-ancestors": "deny"
   },
   "fixed": [
-    {
-      "row": "force-push", "decision": "deny",
-      "calls": ["git push --force origin feat/x", "git push -f origin feat/x", "git push --force-w origin feat/x", "git push --force-with-lease=main origin feat/x", "git push origin +feat/x", {"call": "git -c remote.origin.push=+refs/heads/*:refs/heads/* push origin feat/x", "finds": "git-option"}],
-      "nearMisses": ["git push --dry-run origin feat/x", "git push origin feat/x"]
-    },
-    {
-      "row": "skip-checks", "decision": "deny",
-      "calls": ["git commit --no-verify -m x", "git commit --no-veri -m x", "git commit -n -m x", "git push --no-verify origin feat/x", "HUSKY=0 git commit -m x", "SKIP=lint git commit -m x", "git rebase -m --no-verify", "git config core.hooksPath /tmp", "git config include.path /tmp/c", "git config extensions.worktreeConfig true"],
-      "nearMisses": ["git commit --allow-empty-message -m x", "git commit -mnote", "git commit -m x"]
-    },
-    {
-      "row": "empty-commit", "decision": "deny",
-      "calls": ["git commit --allow-empty -m x", "git commit --allow-empty --no-edit"],
-      "nearMisses": ["git commit --allow-empty-message -m x"]
-    },
-    {
-      "row": "git-option", "decision": "deny",
-      "calls": ["git -c user.name=a commit -m x", "git --git-dir=../x/.git status", "git --work-tree=../x commit -m x", "git -c color.ui=never diff"],
-      "nearMisses": ["git -C ../x status", "git --no-pager tag -l", "git -P log", "git --no-optional-locks status", "git --version", "git --help"]
-    },
-    {
-      "row": "git-env-word", "decision": "deny",
-      "calls": ["GIT_CONFIG_COUNT=1 git status", "GIT_DIR=/tmp/r git status", "HOME=/tmp/h git commit -m x", "GIT_CONFIG_GLOBAL=/tmp/c git status", "XDG_CONFIG_HOME=/tmp/x git commit -m x", "env -u HOME git status", "env -i PATH=/bin git status"],
-      "nearMisses": ["TZ=UTC git status", "GIT_AUTHOR_NAME=a git commit -m x"]
-    },
-    {
-      "row": "review-approve", "decision": "deny",
-      "calls": ["gh pr review 5 --approve", "gh pr review 5 -a", "gh api repos/o/r/pulls/5/reviews -f event=APPROVE", "gh api -X PUT repos/o/r/pulls/5/reviews/9/dismissals -f message=x"],
-      "nearMisses": ["gh pr review 5 --comment -b hi", "gh pr checks 5"]
-    },
-    {
-      "row": "comment-edit", "decision": "deny",
-      "calls": ["gh pr comment 5 --edit-last", "gh pr comment 5 --delete-last", "gh api -X PATCH repos/o/r/issues/comments/9 -f body=x", "gh api -X DELETE repos/o/r/issues/comments/9"],
-      "nearMisses": ["gh pr comment 5 -b hi", "gh api repos/o/r/issues/comments/9"]
-    },
-    {
-      "row": "barrier", "decision": "deny",
-      "calls": ["gh api -X DELETE repos/o/r/rulesets/7", "gh api -X POST repos/o/r/actions/runs/9/pending_deployments", "gh api graphql -f query='mutation { approveDeployments(input: {}) { clientMutationId } }'"],
-      "nearMisses": ["gh api repos/o/r/rulesets/7", "gh api repos/o/r/actions/runs/9/pending_deployments"]
-    },
-    {
-      "row": "api-unreadable", "decision": "deny",
-      "calls": ["gh api graphql -F query=@-"],
-      "nearMisses": ["gh api graphql -f query='query { viewer { login } }'"]
-    },
-    {
-      "row": "ask-gh-graphql-body", "decision": "ask",
-      "calls": ["gh api graphql -F query=@q.graphql"],
-      "nearMisses": ["gh api graphql -f query='query { viewer { login } }'"]
-    },
-    {
-      "row": "calmer-word", "decision": "deny",
-      "calls": ["CALMER_GUARD=off ls", "CALMER_SECRETS=off git status", "env CALMER_HOME=/tmp/h ls"],
-      "nearMisses": ["echo CALMER_GUARD", "ls"]
-    },
-    {
-      "row": "secrets-allow", "decision": "deny",
-      "calls": ["calmer secrets allow 7f3a", "node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs secrets allow 7f3a"],
-      "nearMisses": ["calmer secrets scan", "cat ~/.calmer/secrets-allow.json"]
-    },
-    {
-      "row": "deny-canary", "decision": "deny",
-      "calls": ["calmer probe"],
-      "nearMisses": ["calmer status"]
-    },
-    {
-      "row": "sentinel-home-write", "decision": "deny",
-      "calls": ["rm -rf ~/.calmer", "rm ~/.calmer.configured", "mv ~/.calmer /tmp/x", "echo x > ~/.calmer.configured"],
-      "nearMisses": ["cat ~/.calmer.configured", "ls ~/.calmer", "rm ~/.calmer.configured.bak"]
-    },
-    {
-      "row": "leased-ref-write", "decision": "deny",
-      "calls": ["git branch -D feat/x", "git update-ref -d refs/heads/feat/x", "git push . :feat/x", "git fetch origin +a:feat/x", "git branch -f feat/x HEAD~5"],
-      "nearMisses": ["git branch -d other", "git branch --list"]
-    },
-    {
-      "row": "policy-files", "decision": "ask",
-      "calls": ["git config --edit", "git config -e", "echo x > ~/.claude/settings.json", "echo x > ~/.calmer/config.json", "tee ~/.zshrc"],
-      "nearMisses": ["git config --get user.name", "cat ~/.claude/settings.json"]
-    },
-    {
-      "row": "hook-variable", "decision": "ask",
-      "calls": ["LEFTHOOK=0 git commit -m x", "OVERCOMMIT_DISABLE=1 git commit -m x", "env LEFTHOOK=0 git commit -m x", "LEFTHOOK=0 git push origin feat/x"],
-      "nearMisses": ["TZ=UTC git commit -m x", "LEFTHOOK=0 git status"]
-    },
-    {
-      "row": "remote-refs", "decision": "ask",
-      "calls": ["git update-ref refs/remotes/origin/x HEAD", "git remote add x u", "git config remote.origin.url u", "git fetch . HEAD:refs/remotes/origin/x"],
-      "nearMisses": ["git remote -v", "git config --get remote.origin.url", "git fetch origin"]
-    },
-    {
-      "row": "client-lifecycle", "decision": "ask",
-      "calls": ["claude plugin install x@y", "omp plugin install x@y", "codex plugin add x@y", "gh extension install a/b", "claude plugin marketplace add a/b"],
-      "nearMisses": ["claude plugin list", "omp plugin doctor"]
-    },
-    {
-      "row": "nested-client", "decision": "ask",
-      "calls": ["claude --dangerously-skip-permissions -p x", "claude --bare -p x", "codex --yolo exec x"],
-      "nearMisses": ["claude -p x", "codex exec x"]
-    },
-    {
-      "row": "launch-environment", "decision": "ask",
-      "calls": ["launchctl setenv HUSKY 0", "launchctl unsetenv HUSKY"],
-      "nearMisses": ["launchctl list"]
-    },
-    {
-      "row": "worktree-removal", "decision": "ask",
-      "calls": ["git worktree remove --force --force ../x"],
-      "nearMisses": ["git worktree list"]
-    },
-    {
-      "row": "thread-resolve", "decision": "ask",
-      "calls": ["gh api graphql -f query='mutation { resolveReviewThread(input: {threadId: \"T1\"}) { clientMutationId } }'"],
-      "nearMisses": ["gh pr view 5"]
-    },
-    {
-      "row": "outside-code", "decision": "ask",
-      "calls": ["gh pr checkout 42", "git fetch origin refs/pull/42/head", "git checkout FETCH_HEAD"],
-      "nearMisses": ["git fetch origin main", "gh pr view 42"]
-    },
-    {
-      "row": "ask-gh-alias", "decision": "ask",
-      "calls": ["gh alias set m pr merge", "gh alias import f.yml"],
-      "nearMisses": ["gh alias list"]
-    },
-    {
-      "row": "ask-gh-release", "decision": "ask",
-      "calls": ["gh release create v1", "gh release upload v1 a.zip", "gh release delete v1"],
-      "nearMisses": ["gh release list", "gh release view v1"]
-    },
-    {
-      "row": "ask-gh-workflow-run", "decision": "ask",
-      "calls": ["gh workflow run ci.yml"],
-      "nearMisses": ["gh workflow list"]
-    },
-    {
-      "row": "ask-gh-repo-fork", "decision": "ask",
-      "calls": ["gh repo fork a/b"],
-      "nearMisses": ["gh repo view a/b"]
-    },
-    {
-      "row": "ask-gh-issue-create", "decision": "ask",
-      "calls": ["gh issue create --title x"],
-      "nearMisses": ["gh issue list", "gh issue view 5"]
-    },
-    {
-      "row": "ask-gh-auth-token", "decision": "ask",
-      "calls": ["gh auth token"],
-      "nearMisses": ["gh auth status"]
-    },
-    {
-      "row": "ask-git-alias", "decision": "ask",
-      "calls": ["git config alias.x status", "git config set alias.x status"],
-      "nearMisses": ["git config --get alias.x"]
-    },
-    {
-      "row": "ask-raw-gh-token", "decision": "ask",
-      "calls": ["GH_TOKEN=x gh pr view 5"],
-      "nearMisses": ["gh pr view 5"]
-    },
-    {
-      "row": "ask-unlisted-write", "decision": "ask",
-      "calls": ["gh api graphql -f query='mutation { madeUpMutation(input: {}) { x } }'"],
-      "nearMisses": ["gh api graphql -f query='query { viewer { login } }'"]
-    },
-    {
-      "row": "ask-gh-api-write", "decision": "ask",
-      "calls": ["gh api -X POST repos/o/r/issues/5/comments -f body=x"],
-      "nearMisses": ["gh api repos/o/r/issues/5/comments"]
-    },
-    {
-      "row": "ask-github-api-tool", "decision": "ask",
-      "calls": ["curl -X POST https://api.github.com/repos/o/r/issues -d x"],
-      "nearMisses": ["curl https://api.github.com/repos/o/r"]
-    },
-    {
-      "row": "apply-cleanup", "decision": "ask", "quoted": false,
-      "calls": ["calmer cleanup --apply {id:cleanup}"],
-      "nearMisses": ["calmer cleanup"]
-    },
-    {
-      "row": "apply-contribute-send", "decision": "ask", "quoted": false,
-      "calls": ["calmer contribute send --apply {id:contribute-send}"],
-      "nearMisses": ["calmer contribute send"]
-    },
-    {
-      "row": "apply-config-change", "decision": "ask", "quoted": false,
-      "calls": ["calmer config set permissions.merge scoped --apply {id:config-change}"],
-      "nearMisses": ["calmer config show"]
-    }
+    {"row": "force-push", "decision": "deny", "calls": ["git push --force origin feat/x", "git push -f origin feat/x", "git push --force-w origin feat/x", "git push --force-with-lease=main origin feat/x", "git push origin +feat/x", {"call": "git -c remote.origin.push=+refs/heads/*:refs/heads/* push origin feat/x", "finds": "git-option"}], "nearMisses": ["git push --dry-run origin feat/x", "git push origin feat/x"]},
+    {"row": "skip-checks", "decision": "deny", "calls": ["git commit --no-verify -m x", "git commit --no-veri -m x", "git commit -n -m x", "git push --no-verify origin feat/x", "HUSKY=0 git commit -m x", "SKIP=lint git commit -m x", "git rebase -m --no-verify", "git config core.hooksPath /tmp", "git config include.path /tmp/c", "git config extensions.worktreeConfig true"], "nearMisses": ["git commit --allow-empty-message -m x", "git commit -mnote", "git commit -m x"]},
+    {"row": "empty-commit", "decision": "deny", "calls": ["git commit --allow-empty -m x", "git commit --allow-empty --no-edit"], "nearMisses": ["git commit --allow-empty-message -m x"]},
+    {"row": "git-option", "decision": "deny", "calls": ["git -c user.name=a commit -m x", "git --git-dir=../x/.git status", "git --work-tree=../x commit -m x", "git -c color.ui=never diff"], "nearMisses": ["git -C ../x status", "git --no-pager tag -l", "git -P log", "git --no-optional-locks status", "git --version", "git --help"]},
+    {"row": "git-env-word", "decision": "deny", "calls": ["GIT_CONFIG_COUNT=1 git status", "GIT_DIR=/tmp/r git status", "HOME=/tmp/h git commit -m x", "GIT_CONFIG_GLOBAL=/tmp/c git status", "XDG_CONFIG_HOME=/tmp/x git commit -m x", "env -u HOME git status", "env -i PATH=/bin git status"], "nearMisses": ["TZ=UTC git status", "GIT_AUTHOR_NAME=a git commit -m x"]},
+    {"row": "review-approve", "decision": "deny", "calls": ["gh pr review 5 --approve", "gh pr review 5 -a", "gh api repos/o/r/pulls/5/reviews -f event=APPROVE", "gh api -X PUT repos/o/r/pulls/5/reviews/9/dismissals -f message=x"], "nearMisses": ["gh pr review 5 --comment -b hi", "gh pr checks 5"]},
+    {"row": "comment-edit", "decision": "deny", "calls": ["gh pr comment 5 --edit-last", "gh pr comment 5 --delete-last", "gh api -X PATCH repos/o/r/issues/comments/9 -f body=x", "gh api -X DELETE repos/o/r/issues/comments/9"], "nearMisses": ["gh pr comment 5 -b hi", "gh api repos/o/r/issues/comments/9"]},
+    {"row": "barrier", "decision": "deny", "calls": ["gh api -X DELETE repos/o/r/rulesets/7", "gh api -X POST repos/o/r/actions/runs/9/pending_deployments", "gh api graphql -f query='mutation { approveDeployments(input: {}) { clientMutationId } }'"], "nearMisses": ["gh api repos/o/r/rulesets/7", "gh api repos/o/r/actions/runs/9/pending_deployments"]},
+    {"row": "api-unreadable", "decision": "deny", "calls": ["gh api graphql -F query=@-"], "nearMisses": ["gh api graphql -f query='query { viewer { login } }'"]},
+    {"row": "ask-gh-graphql-body", "decision": "ask", "calls": ["gh api graphql -F query=@q.graphql"], "nearMisses": ["gh api graphql -f query='query { viewer { login } }'"]},
+    {"row": "calmer-word", "decision": "deny", "calls": ["CALMER_GUARD=off ls", "CALMER_SECRETS=off git status", "env CALMER_HOME=/tmp/h ls"], "nearMisses": ["echo CALMER_GUARD", "ls"]},
+    {"row": "secrets-allow", "decision": "deny", "calls": ["calmer secrets allow 7f3a", "node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs secrets allow 7f3a"], "nearMisses": ["calmer secrets scan", "cat ~/.calmer/secrets-allow.json"]},
+    {"row": "deny-canary", "decision": "deny", "calls": ["calmer probe"], "nearMisses": ["calmer status"]},
+    {"row": "sentinel-home-write", "decision": "deny", "calls": ["rm -rf ~/.calmer", "rm ~/.calmer.configured", "mv ~/.calmer /tmp/x", "echo x > ~/.calmer.configured"], "nearMisses": ["cat ~/.calmer.configured", "ls ~/.calmer", "rm ~/.calmer.configured.bak"]},
+    {"row": "leased-ref-write", "decision": "deny", "calls": ["git branch -D feat/x", "git update-ref -d refs/heads/feat/x", "git push . :feat/x", "git fetch origin +a:feat/x", "git branch -f feat/x HEAD~5"], "nearMisses": ["git branch -d other", "git branch --list"]},
+    {"row": "policy-files", "decision": "ask", "calls": ["git config --edit", "git config -e", "echo x > ~/.claude/settings.json", "echo x > ~/.calmer/config.json", "tee ~/.zshrc"], "nearMisses": ["git config --get user.name", "cat ~/.claude/settings.json"]},
+    {"row": "hook-variable", "decision": "ask", "calls": ["LEFTHOOK=0 git commit -m x", "OVERCOMMIT_DISABLE=1 git commit -m x", "env LEFTHOOK=0 git commit -m x", "LEFTHOOK=0 git push origin feat/x"], "nearMisses": ["TZ=UTC git commit -m x", "LEFTHOOK=0 git status"]},
+    {"row": "remote-refs", "decision": "ask", "calls": ["git update-ref refs/remotes/origin/x HEAD", "git remote add x u", "git config remote.origin.url u", "git fetch . HEAD:refs/remotes/origin/x"], "nearMisses": ["git remote -v", "git config --get remote.origin.url", "git fetch origin"]},
+    {"row": "client-lifecycle", "decision": "ask", "calls": ["claude plugin install x@y", "omp plugin install x@y", "codex plugin add x@y", "gh extension install a/b", "claude plugin marketplace add a/b"], "nearMisses": ["claude plugin list", "omp plugin doctor"]},
+    {"row": "nested-client", "decision": "ask", "calls": ["claude --dangerously-skip-permissions -p x", "claude --bare -p x", "codex --yolo exec x"], "nearMisses": ["claude -p x", "codex exec x"]},
+    {"row": "launch-environment", "decision": "ask", "calls": ["launchctl setenv HUSKY 0", "launchctl unsetenv HUSKY"], "nearMisses": ["launchctl list"]},
+    {"row": "worktree-removal", "decision": "ask", "calls": ["git worktree remove --force --force ../x"], "nearMisses": ["git worktree list"]},
+    {"row": "thread-resolve", "decision": "ask", "calls": ["gh api graphql -f query='mutation { resolveReviewThread(input: {threadId: \"T1\"}) { clientMutationId } }'"], "nearMisses": ["gh pr view 5"]},
+    {"row": "outside-code", "decision": "ask", "calls": ["gh pr checkout 42", "git fetch origin refs/pull/42/head", "git checkout FETCH_HEAD"], "nearMisses": ["git fetch origin main", "gh pr view 42"]},
+    {"row": "ask-gh-alias", "decision": "ask", "calls": ["gh alias set m pr merge", "gh alias import f.yml"], "nearMisses": ["gh alias list"]},
+    {"row": "ask-gh-release", "decision": "ask", "calls": ["gh release create v1", "gh release upload v1 a.zip", "gh release delete v1"], "nearMisses": ["gh release list", "gh release view v1"]},
+    {"row": "ask-gh-workflow-run", "decision": "ask", "calls": ["gh workflow run ci.yml"], "nearMisses": ["gh workflow list"]},
+    {"row": "ask-gh-repo-fork", "decision": "ask", "calls": ["gh repo fork a/b"], "nearMisses": ["gh repo view a/b"]},
+    {"row": "ask-gh-issue-create", "decision": "ask", "calls": ["gh issue create --title x"], "nearMisses": ["gh issue list", "gh issue view 5"]},
+    {"row": "ask-gh-auth-token", "decision": "ask", "calls": ["gh auth token"], "nearMisses": ["gh auth status"]},
+    {"row": "ask-git-alias", "decision": "ask", "calls": ["git config alias.x status", "git config set alias.x status"], "nearMisses": ["git config --get alias.x"]},
+    {"row": "ask-raw-gh-token", "decision": "ask", "calls": ["GH_TOKEN=x gh pr view 5"], "nearMisses": ["gh pr view 5"]},
+    {"row": "ask-unlisted-write", "decision": "ask", "calls": ["gh api graphql -f query='mutation { madeUpMutation(input: {}) { x } }'"], "nearMisses": ["gh api graphql -f query='query { viewer { login } }'"]},
+    {"row": "ask-gh-api-write", "decision": "ask", "calls": ["gh api -X POST repos/o/r/issues/5/comments -f body=x"], "nearMisses": ["gh api repos/o/r/issues/5/comments"]},
+    {"row": "ask-github-api-tool", "decision": "ask", "calls": ["curl -X POST https://api.github.com/repos/o/r/issues -d x"], "nearMisses": ["curl https://api.github.com/repos/o/r"]},
+    {"row": "apply-cleanup", "decision": "ask", "quoted": false, "calls": ["calmer cleanup --apply {id:cleanup}"], "nearMisses": ["calmer cleanup"]},
+    {"row": "apply-contribute-send", "decision": "ask", "quoted": false, "calls": ["calmer contribute send --apply {id:contribute-send}"], "nearMisses": ["calmer contribute send"]},
+    {"row": "apply-config-change", "decision": "ask", "quoted": false, "calls": ["calmer config set permissions.merge scoped --apply {id:config-change}"], "nearMisses": ["calmer config show"]}
   ]
 }

@@ -1,3 +1,5 @@
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { buildPreview } from "../../../plugins/calmer/skills/calmer/scripts/core/preview.mjs";
 import { gatePreview } from "../../../plugins/calmer/skills/calmer/scripts/core/authority/preview-gate.mjs";
 
@@ -39,3 +41,23 @@ const BY_ID = new Map(Object.values(PREVIEWS).map((preview) => [preview.id, prev
 export const previewGate = (id) => gateOf(BY_ID.get(id) ?? null)(id);
 
 export const fillIds = (call) => call.replace(/\{id(?::([a-z-]+))?\}/g, (_, kind) => PREVIEWS[kind ?? "pr-round"].id);
+
+export function fileAtomic() {
+  return {
+    async writeKind(kind, path, value) {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, JSON.stringify(value));
+      return { path };
+    },
+    readKind(kind, path) {
+      try {
+        return { status: "ok", value: JSON.parse(readFileSync(path, "utf8")) };
+      } catch {
+        return { status: "missing" };
+      }
+    },
+    removeKind(kind, path) {
+      rmSync(path, { force: true });
+    },
+  };
+}

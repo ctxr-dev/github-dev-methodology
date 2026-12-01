@@ -1,8 +1,9 @@
 import { denyReason, askReason } from "../../../plugins/calmer/skills/calmer/scripts/core/authority/reasons.mjs";
 import { denyReason as textDeny } from "../../../plugins/calmer/skills/calmer/scripts/core/authority/reason-text.mjs";
-import { CLIENTS, OMP_NO_SCREEN, PERMISSIONS, SOLO, STRICT_PER_CLIENT, judge, withPermissions } from "./matrix-kit.mjs";
+import { CLIENTS, OMP_NO_SCREEN, PERMISSIONS, SOLO, STRICT_PER_CLIENT, botPull, leasedFacts, ownPull, judge, withPermissions } from "./matrix-kit.mjs";
 
-export { CLIENTS, OMP_NO_SCREEN, PERMISSIONS, SOLO, STRICT_PER_CLIENT, askReason, denyReason, judge, textDeny, withPermissions };
+export { CLIENTS, OMP_NO_SCREEN, PERMISSIONS, SOLO, STRICT_PER_CLIENT, askReason, botPull, denyReason, judge, leasedFacts, ownPull, textDeny, withPermissions };
+export const AT_DECIDE = "decide level per client; the launcher run belongs to launcher-clients-fence";
 
 export const AUTHORITIES = Object.freeze(["ask", "scoped", "never"]);
 export const ALL_CLIENTS = Object.freeze([...CLIENTS, OMP_NO_SCREEN]);

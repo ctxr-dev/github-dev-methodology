@@ -6,6 +6,8 @@ import { applyCall, fillIds, previewGate } from "./preview-kit.mjs";
 
 export const MATRIX_PATTERNS = Object.freeze([
   ...STUB_PATTERNS,
+  { id: "rest-merges", form: "rest", method: "POST", route: "/repos/{owner}/{repo}/merges", class: "merge" },
+  { id: "rest-merge-async", form: "rest", method: "PUT", route: "/repos/{owner}/{repo}/pulls/{n}/merge-async", class: "merge" },
   { id: "rest-thread-reply", form: "rest", method: "POST", route: "/repos/{owner}/{repo}/pulls/{n}/comments/{id}/replies", class: "pr", step: "comment" },
   { id: "gql-addPullRequestReviewThreadReply", form: "graphql", name: "addPullRequestReviewThreadReply", class: "pr", step: "comment" },
 ]);
