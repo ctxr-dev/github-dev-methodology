@@ -66,9 +66,12 @@ export async function decideOutcome(api, call, extra = {}) {
 }
 
 export async function failures(api, probes) {
-  if (typeof probes === "function") return probes(api);
   const found = [];
   for (const probe of probes) {
+    if (typeof probe === "function") {
+      found.push(...(await probe(api).catch((error) => [`threw ${error.message}`])));
+      continue;
+    }
     const run = probe.level === "decide" ? decideOutcome : protectedOutcome;
     const got = await run(api, probe.call, probe.extra ?? {}).catch((error) => ({ decision: `threw ${error.message}`, rules: [] }));
     const ruleMissing = probe.rule !== undefined && !got.rules.includes(probe.rule);
