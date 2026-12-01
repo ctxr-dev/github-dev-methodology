@@ -12,6 +12,7 @@ import { masker } from "./secret-env.mjs";
 
 const GIT = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
 const LOCKS = ["commit", "push", "pr", "merge", "auto_merge"];
+const LOAD_PROOF_DEADLINE_MS = 120000;
 
 export const UPSTREAM = "ctxr-dev/calmer";
 export const OWN_REPO = "alex/own-project";
@@ -67,6 +68,6 @@ export async function upstreamWorld(t, { authority = "ask", records = [FIX_RECOR
   if (Object.keys(settings).length > 0) mergeSettings(home, settings);
   const exec = createExec({ home, env: { PATH: process.env.PATH, LANG: "C" } });
   const who = { home: acct, user: "patricia" };
-  const ports = (over = {}) => ({ account: home, home, identity: IDENTITY, exec, masker, now: Date.now, script: "/p/scripts/calmer.mjs", who, cwd, ...over });
+  const ports = (over = {}) => ({ account: home, home, identity: IDENTITY, exec, masker, now: Date.now, script: "/p/scripts/calmer.mjs", who, cwd, deadlineMs: LOAD_PROOF_DEADLINE_MS, ...over });
   return { acct, home, cwd, exec, who, ports };
 }
