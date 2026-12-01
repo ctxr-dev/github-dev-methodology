@@ -110,7 +110,7 @@ A shell segment SHALL be a write when its verb is `rm`, `rmdir`, `unlink`, `tras
 - **THEN** it asks, because the move removes a protected path
 
 ### Requirement: Every redirect that opens a file for writing is an output redirect
-Every operator that holds `>`, and `<>`, with or without a descriptor number (`>`, `>>`, `>|`, `&>`, `&>>`, `>&word`, zsh `>!` and `>>!`, `1<>`), SHALL be an output redirect. `>&` or `<&` followed by a digit or `-` SHALL NOT be one, and neither SHALL `>(`, which starts a process substitution. The write target of `>!` and `>>!` SHALL be the word after the bare `!`.
+Every operator that holds `>`, and `<>`, with or without a descriptor number (`>`, `>>`, `>|`, `&>`, `&>>`, `>&word`, zsh `>!` and `>>!`, `1<>`), SHALL be an output redirect. `>&` or `<&` followed by a digit or `-` SHALL NOT be one, and neither SHALL `>(`, which starts a process substitution. `>!` and `>>!` SHALL be operators of their own, and their write target SHALL be the word that follows the operator, glued to it or after a blank, and no argument of the command; a `!` that a blank separates from the `>` SHALL be a word of its own.
 
 **Decisions**: D504, D515
 

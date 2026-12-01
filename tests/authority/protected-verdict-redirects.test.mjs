@@ -15,6 +15,15 @@ test("the zsh clobber operators write the word after the bare exclamation mark",
   assert.equal(outcomeOf("cat a >>! out.txt", { cwd: "/h/.calmer" }), "ask");
 });
 
+test("a clobber redirect names its target once and a bang that stands alone is a file name", () => {
+  assert.deepEqual(rulesOf("echo x >! ~/.zshrc"), ["policy-files:ask"]);
+  assert.equal(outcomeOf("echo x > ! ~/.zshrc"), "pass");
+  assert.equal(outcomeOf("tee x > ! ~/.zshrc"), "ask");
+  assert.equal(outcomeOf("echo x 2>! ~/.zshrc"), "ask");
+  assert.equal(outcomeOf("echo x >! ~/.calmer.configured"), "deny");
+  assert.equal(outcomeOf("echo x >>!~/.calmer/state/switch.json"), "deny");
+});
+
 test("a redirect to the sentinel or the switch file is denied", () => {
   for (const text of ["echo x > ~/.calmer.configured", "echo x >> ~/.calmer/state/switch.json", "echo x >| ~/.calmer.configured"]) assert.equal(outcomeOf(text), "deny", text);
 });

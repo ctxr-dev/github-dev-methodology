@@ -1,7 +1,7 @@
 import { readProcessSubstitution, readWord } from "./words.mjs";
 
 const BLANKS = new Set([" ", "\t", "\r"]);
-const OPERATORS = ["<<<", "<<-", "&>>", ">>", "<<", "<&", "<>", ">&", ">|", "&>", "&&", "||", "|&", ";;", ";", "|", "&", "(", ")", "<", ">"];
+const OPERATORS = ["<<<", "<<-", "&>>", ">>!", ">>", "<<", "<&", "<>", ">&", ">|", ">!", "&>", "&&", "||", "|&", ";;", ";", "|", "&", "(", ")", "<", ">"];
 const COMMENT_BEFORE = /[\s;&|()]/;
 
 function readOperator(text, at) {

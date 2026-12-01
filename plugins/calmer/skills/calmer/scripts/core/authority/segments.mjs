@@ -1,7 +1,7 @@
 import { programName } from "./words.mjs";
 
 const BOUNDARIES = new Set(["|", "|&", "&&", "||", ";", ";;", "&", "\n", "(", ")"]);
-const REDIRECTS = new Set(["<", ">", ">>", "<<", "<<-", "<<<", "<&", ">&", "&>", "&>>", ">|", "<>"]);
+const REDIRECTS = new Set(["<", ">", ">>", "<<", "<<-", "<<<", "<&", ">&", "&>", "&>>", ">|", ">!", ">>!", "<>"]);
 const PREFIX_WORDS = new Set(["!", "{", "if", "then", "elif", "else", "while", "until", "do"]);
 const LITERAL_COMMANDS = new Set(["[", "[[", "]]", "}", "{", "!"]);
 const ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)(\+?)=/;
