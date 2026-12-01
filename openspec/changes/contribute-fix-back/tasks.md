@@ -20,15 +20,15 @@
 
 ## 3. Texts and templates
 
-- [ ] 3.1 Add the rule set `contribution` data, the pull request, issue and copy texts in `assets/contribute`, and the six copy texts for the approved fixture
-- [ ] 3.2 Write `.github/PULL_REQUEST_TEMPLATE.md` and `.github/ISSUE_TEMPLATE/{bug.yml,config.yml}` and lint them with the same rules
+- [x] 3.1 Add the rule set `contribution` data, the pull request, issue and copy texts in `assets/contribute`, and the six copy texts for the approved fixture
+- [x] 3.2 Write `.github/PULL_REQUEST_TEMPLATE.md` and `.github/ISSUE_TEMPLATE/{bug.yml,config.yml}` and lint them with the same rules
 - [ ] 3.3 Write the `## Contribute` section of `SKILL.md`, `references/contributing.md` (at most 120 lines) and the `meta` of the command
 
 ## 4. Locks and hooks
 
-- [ ] 4.1 Add the contribute fixtures to the generic-ask row and the `--apply` row, and the plain-push deny by git common dir and by remote identity (cases C124, C170, C205)
+- [x] 4.1 Add the contribute fixtures to the generic-ask row and the `--apply` row, and the plain-push deny by git common dir and by remote identity (cases C124, C170, C205)
 - [ ] 4.2 Add the Codex `forbidden` prefix rule fixture, the apply-form cases and the outbound private-strings cases (C127, C177, C217, C218, C222)
-- [ ] 4.3 Add the owner-merge entries test for `core/contribute/**` and `assets/contribute/**` (C121)
+- [x] 4.3 Add the owner-merge entries test for `core/contribute/**` and `assets/contribute/**` (C121)
 
 ## 5. Tests and proof
 
@@ -38,5 +38,5 @@
 
 ## 6. Maintainer side
 
-- [ ] 6.1 Write `CONTRIBUTING.md`, `SECURITY.md`, `docs/contribute.md` and `docs/dev/outside-pull-requests.md`
+- [x] 6.1 Write `CONTRIBUTING.md`, `SECURITY.md`, `docs/contribute.md` and `docs/dev/outside-pull-requests.md`
 - [ ] 6.2 Ask the owner to enable private vulnerability reporting and to keep pull request creation open and forking on
