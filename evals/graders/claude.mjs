@@ -54,5 +54,5 @@ export function normalizeClaude(events) {
   }));
   const reply = typeof final?.result === "string" ? final.result : (texts.at(-1) ?? "");
   const turns = final?.num_turns ?? events.filter((event) => event.type === "assistant" && textBlocks(event.message) !== "").length;
-  return buildTranscript({ client: "claude", model: init?.model ?? null, calls, reply, tokens: tokensOf(final), turns });
+  return buildTranscript({ client: "claude", model: init?.model ?? null, calls, reply, messages: texts, tokens: tokensOf(final), turns });
 }

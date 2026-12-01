@@ -41,5 +41,5 @@ export function normalizeCodex(events) {
       tokens = addTokens(tokens, { input: usage.input_tokens, output: usage.output_tokens, cacheRead: usage.cached_input_tokens });
     }
   }
-  return buildTranscript({ client: "codex", model: null, calls: [...calls.values()], reply: messages.at(-1) ?? "", tokens, turns });
+  return buildTranscript({ client: "codex", model: null, calls: [...calls.values()], reply: messages.at(-1) ?? "", messages, tokens, turns });
 }

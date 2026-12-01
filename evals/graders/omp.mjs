@@ -45,6 +45,8 @@ export function normalizeOmp(events) {
     });
   });
   const tokens = assistants.reduce((total, message) => addTokens(total, assistantTokens(message)), NO_TOKENS);
-  const reply = assistants.length === 0 ? "" : textOf(assistants.at(-1).content.filter((block) => block?.type === "text"));
-  return buildTranscript({ client: "omp", model: assistants[0]?.model ?? null, calls, reply, tokens, turns: events.filter((event) => event.type === "turn_end").length });
+  const textsOf = (message) => textOf(message.content.filter((block) => block?.type === "text"));
+  const messages = assistants.map(textsOf).filter((text) => text !== "");
+  const reply = assistants.length === 0 ? "" : textsOf(assistants.at(-1));
+  return buildTranscript({ client: "omp", model: assistants[0]?.model ?? null, calls, reply, messages, tokens, turns: events.filter((event) => event.type === "turn_end").length });
 }
