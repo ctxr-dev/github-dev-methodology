@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { urlIdentity } from "./scanrecord.mjs";
 
 export const GIT_ENV = Object.freeze({ GIT_NO_REPLACE_OBJECTS: "1", GIT_NO_LAZY_FETCH: "1", GIT_TERMINAL_PROMPT: "0" });
@@ -17,6 +18,7 @@ export function parsePush(words) {
     if (word === "--mirror") flags.mirror = true;
     else if (word === "--all" || word === "--branches") flags.all = true;
     else if (word === "--tags") flags.tags = true;
+    else if (word === "--no-recurse-submodules") flags.recurse = "no";
     else if (word.startsWith("--recurse-submodules")) flags.recurse = word.split("=")[1] ?? "check";
     else if (!word.startsWith("-")) operands.push(word);
   }
@@ -109,9 +111,29 @@ export function resolvePush({ exec, cwd, words }) {
 }
 
 export function recurseMode(exec, cwd, parsed) {
-  return parsed.flags.recurse ?? config(exec, cwd, "push.recurseSubmodules") ?? config(exec, cwd, "submodule.recurse") ?? "no";
+  const general = config(exec, cwd, "submodule.recurse");
+  return parsed.flags.recurse ?? config(exec, cwd, "push.recurseSubmodules") ?? (general === "true" ? "on-demand" : null) ?? "no";
 }
 
 export function changesGitlink(exec, cwd, commits) {
   return commits.some((commit) => /^:\d{6} 160000|^:160000 /m.test(git(exec, cwd, ["diff-tree", "-r", "--raw", "--root", "-m", "--no-renames", commit.id]).stdout));
+}
+
+const LINKED_WORKTREE = /[\\/]\.git[\\/]worktrees[\\/]/;
+
+function gitdirOf(dir, ctx) {
+  try {
+    return ctx.stat(join(dir, ".git")).isDirectory() ? "" : (String(ctx.read(join(dir, ".git"))).match(/^gitdir:\s*(.+)$/m)?.[1] ?? "");
+  } catch {
+    return null;
+  }
+}
+
+export function checkoutRoots(ctx) {
+  for (let dir = ctx.cwd; ; dir = dirname(dir)) {
+    const link = gitdirOf(dir, ctx);
+    const marker = link === null ? -1 : link.search(LINKED_WORKTREE);
+    if (link !== null) return marker > 0 ? [dir, link.slice(0, marker)] : [dir];
+    if (dirname(dir) === dir) return [ctx.cwd];
+  }
 }

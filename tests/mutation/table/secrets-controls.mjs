@@ -23,6 +23,9 @@ const OUTBOUND_TEST = "tests/secrets/outbound.test.mjs";
 const TOOLRESULT_TEST = "tests/secrets/toolresult.test.mjs";
 const RESULT_KEY_TEST = "tests/secrets/controls/result-key.test.mjs";
 
+const ROUTES_TEST = "tests/secrets/controls/outbound-routes.test.mjs";
+const SHALLOW_TEST = "tests/secrets/controls/push-unreadable-cases.test.mjs";
+
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
@@ -46,6 +49,9 @@ const KEYED_LEAF = killer(RESULT_KEY_TEST, "a leaf is scanned together with its 
 const FILE_OPERAND = killer(OUTBOUND_TEST, "a file operand is read under 1 MB and a larger one is denied as too large");
 const CARRIER_ASKS = killer(OUTBOUND_TEST, "an unresolved carrier asks with its own reason");
 const DECIDING_FIELD = killer(OUTBOUND_TEST, "an unreadable gh api query or deciding field is denied and names no part of the query");
+
+const GLOB_AND_ARCHIVE = killer(ROUTES_TEST, "C164: a glob operand and a file that starts with an archive signature are an unresolved carrier, also when the archive holds only .env");
+const SCAN_SHALLOW = killer(SHALLOW_TEST, "C85: a clone made with --depth 1 whose push range holds the boundary commit is denied and its scan clears nothing");
 
 const DIFF_LINE = 'const DIFF = ["diff-tree", "-r", "-p", "--root", "-c", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];';
 const RANGE_READ = "  if (found.status !== 0) return { ok: false, commits: [] };";
@@ -120,4 +126,6 @@ export const rows = [
 
   { id: "m86-unreadable-event-is-not-deciding", mutant: "M86", defect: "a gh api write whose event cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "enforcement"]);')] },
   { id: "m86-unreadable-enforcement-is-not-deciding", mutant: "M86", defect: "a gh api write whose enforcement cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "event"]);')] },
+  { id: "m34-a-glob-operand-is-read-as-clean", mutant: "M34", defect: "a glob operand of gh release create is not an unresolved carrier", killedBy: [GLOB_AND_ARCHIVE], edits: [swap(OUTBOUND, 'if (/[*?[]/.test(path) || path === "-")', 'if (path === "-")')] },
+  { id: "m17-the-scan-by-id-treats-a-shallow-boundary-as-clean", mutant: "M17", defect: "the scan by id clears a push record whose range holds a shallow boundary commit", killedBy: [SCAN_SHALLOW], edits: [swap(PUSHSCAN, "if (!listed.ok || listed.shallow) return", "if (!listed.ok) return")] },
 ];

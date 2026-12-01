@@ -1,7 +1,8 @@
-import { readFileSync, statSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { readFileSync, realpathSync, statSync } from "node:fs";
+import { isAbsolute, join, sep } from "node:path";
 import { recordBlock } from "./allow.mjs";
 import { genericToken } from "./mask.mjs";
+import { checkoutRoots } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
 
 export const SEND_CAP_BYTES = 1024 * 1024;
@@ -16,6 +17,9 @@ const FILE_FLAGS = new Set(["--body-file", "-F", "--notes-file"]);
 const FIELD_FLAGS = new Set(["-f", "-F", "--field", "--raw-field"]);
 const DECIDING = new Set(["query", "event", "enforcement"]);
 const HIDDEN_PUSH = /^(?:-c|--git-dir|--work-tree|--namespace|--repo|--receive-pack|--exec)(?:=|$)|^GIT_[A-Z0-9_]+=/;
+const CONTENTS_FIELD = /\bcontents"?\s*:\s*"([A-Za-z0-9+/=]{4,})"/g;
+
+const decodedContents = (text) => [...text.matchAll(CONTENTS_FIELD)].map((match) => Buffer.from(match[1], "base64").toString("utf8"));
 const SIGNATURES = [[0x1f, 0x8b], [0x50, 0x4b, 3, 4], [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0], [0x28, 0xb5, 0x2f, 0xfd], [0x42, 0x5a, 0x68], [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]];
 const TARGETS = { "gh pr comment": "GitHub pull request comment", "gh issue comment": "GitHub issue comment", "git commit": "git commit message", "git tag": "git tag message" };
 const UNSET = Symbol("unset");
@@ -73,7 +77,19 @@ function flagValue(words, index) {
   return { name: word, value: words[index + 1], used: 1 };
 }
 
-function readCarrier(path, ctx) {
+function insideCarrierRoots(real, ctx) {
+  const previews = ctx.block?.home === undefined ? [] : [join(ctx.block.home, "previews")];
+  const roots = [...checkoutRoots(ctx), ...previews].map((root) => {
+    try {
+      return ctx.real(root);
+    } catch {
+      return root;
+    }
+  });
+  return roots.some((root) => real === root || real.startsWith(root.endsWith(sep) ? root : root + sep));
+}
+
+function readCarrier(path, ctx, confined) {
   const full = isAbsolute(path) ? path : join(ctx.cwd, path);
   if (/[*?[]/.test(path) || path === "-") return { unresolved: `the operand ${path === "-" ? "standard input" : "a glob"}` };
   let stat;
@@ -83,6 +99,15 @@ function readCarrier(path, ctx) {
     return { unresolved: "a file that cannot be read" };
   }
   if (!stat.isFile()) return { unresolved: "a file that is not a regular file" };
+  if (confined) {
+    let real;
+    try {
+      real = ctx.real(full);
+    } catch {
+      return { unresolved: "a file that cannot be read" };
+    }
+    if (!insideCarrierRoots(real, ctx)) return { outside: true };
+  }
   if (stat.size > SEND_CAP_BYTES) return { tooLarge: true };
   let bytes;
   try {
@@ -96,10 +121,11 @@ function readCarrier(path, ctx) {
 
 const empty = () => ({ pieces: [], unresolved: [], tooLarge: false, push: false, deny: null, deciding: false });
 
-function addFile(out, path, ctx, deciding = false) {
-  const found = readCarrier(path, ctx);
+function addFile(out, path, ctx, deciding = false, confined = true) {
+  const found = readCarrier(path, ctx, confined);
   if (found.text !== undefined) out.pieces.push(found.text);
   else if (found.tooLarge) out.tooLarge = true;
+  else if (found.outside) out.deny ??= ctx.texts.carrierOutside;
   else {
     out.unresolved.push(found.unresolved);
     out.deciding ||= deciding;
@@ -127,6 +153,7 @@ function extractGh(words, ctx, out) {
         const key = field.slice(0, field.indexOf("="));
         addValue(out, field.slice(field.indexOf("=") + 1), ctx, DECIDING.has(key));
         if (key === "content") out.pieces.push(Buffer.from(field.slice(field.indexOf("=") + 1), "base64").toString("utf8"));
+        out.pieces.push(...decodedContents(field));
       } else continue;
       at += used;
     }
@@ -169,7 +196,7 @@ function extractGit(words, ctx, out) {
     const word = words[index];
     if (/^-[a-zA-Z]*m$/.test(word) || word === "--message") addValue(out, words[(index += 1)], ctx);
     else if (word.startsWith("--message=")) addValue(out, word.slice(10), ctx);
-    else if (word === "-F" || word === "--file") addFile(out, expand(words[(index += 1)] ?? "-", ctx.env).text, ctx);
+    else if (word === "-F" || word === "--file") addFile(out, expand(words[(index += 1)] ?? "-", ctx.env).text, ctx, false, false);
   }
 }
 
@@ -230,8 +257,8 @@ async function judgeText(text, ctx, label, words) {
   return { kind: contextual ? "ask" : "deny", reason: toGithub ? `${reason} Use \`gh api\` to make this call.` : reason, hit };
 }
 
-export async function decideOutbound({ client, hasUi = false, call, env = {}, cwd = process.cwd(), masker, texts, block = null, pushCheck = null, extraCheck = null, startedAt = Date.now(), now = Date.now, deadlineMs = DEADLINE_MS, read = readFileSync, stat = statSync }) {
-  const ctx = { client, hasUi, env, cwd, masker, texts, block, read, stat };
+export async function decideOutbound({ client, hasUi = false, call, env = {}, cwd = process.cwd(), masker, texts, block = null, pushCheck = null, extraCheck = null, startedAt = Date.now(), now = Date.now, deadlineMs = DEADLINE_MS, read = readFileSync, stat = statSync, real = realpathSync }) {
+  const ctx = { client, hasUi, env, cwd, masker, texts, block, read, stat, real };
   const quiet = { decision: "allow", reason: null, send: false };
   const sends = call.kind === "mcp" ? [{ pieces: strings(call.input), unresolved: [], tooLarge: false, push: false, deny: null, command: "mcp", words: ["mcp"] }] : splitCommand(call.command).map((words) => extract(words, ctx));
   const relevant = sends.filter((send) => send.pieces.length > 0 || send.unresolved.length > 0 || send.push || send.deny !== null || send.tooLarge);
