@@ -1,19 +1,22 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CLEARED_VARIABLES } from "../launcher-contract.mjs";
 import { readInterpreter } from "./interpreters.mjs";
 import { sameComponents, splitComponents } from "./path-glob.mjs";
 import { effectiveSegment } from "./protected-view.mjs";
 
 const SCRIPTS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const LOADER_NAME = /^(NODE_[A-Za-z0-9_]*|LD_PRELOAD|DYLD_[A-Za-z0-9_]*)$/;
-const LOADER_WORD = /^(NODE_[A-Za-z0-9_]*|LD_PRELOAD|DYLD_[A-Za-z0-9_]*)=/;
+const LOADER_VARIABLES = new Set(CLEARED_VARIABLES);
 const NODE_NAME = /^node(js)?$/;
 const ALLOWED_FLAG = "--no-warnings";
 const CALMER_SCRIPT = "calmer.mjs";
+const CALMER_COMMAND = "calmer";
 
 export const realScriptPath = (context) => (typeof context.calmerScript === "string" && context.calmerScript !== "" ? context.calmerScript : join(SCRIPTS_DIR, "calmer.mjs"));
 
-const carriesLoaderWord = (call) => call.segments.some((segment) => segment.vars.some((variable) => LOADER_NAME.test(variable.name)) || segment.words.some((word) => LOADER_WORD.test(word.raw) || LOADER_WORD.test(word.value)));
+const isLoaderWord = (text) => LOADER_VARIABLES.has(text.slice(0, Math.max(text.indexOf("="), 0)));
+const carriesLoaderWord = (call) => call.segments.some((segment) => segment.vars.some((variable) => LOADER_VARIABLES.has(variable.name)) || segment.words.some((word) => isLoaderWord(word.raw) || isLoaderWord(word.value)));
+const runsCalmerCommand = (segment) => effectiveSegment(segment).name === CALMER_COMMAND;
 
 function calmerScriptWord(segment) {
   const { name, words } = effectiveSegment(segment);
@@ -40,7 +43,10 @@ export function findExemptions(units, kit, realScript) {
     if (unit.call === null) continue;
     for (const segment of unit.call.segments) {
       const found = calmerScriptWord(segment);
-      if (found === null) continue;
+      if (found === null) {
+        if (loader && runsCalmerCommand(segment)) copies.add(segment);
+        continue;
+      }
       if (loader || !isRealScript(found, kit, realScript)) {
         copies.add(segment);
         continue;

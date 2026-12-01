@@ -285,14 +285,14 @@ A call that groups and holds a write verb or a redirect together with `cd`, `pus
 - **THEN** it asks, and the agent sends the reader and the other command as two calls
 
 ### Requirement: The real calmer.mjs is exempt from the protected-path rule
-A shell call that runs `calmer` SHALL be exempt from the protected-path rule only when the `realpath` of the script is calmer.mjs in the `scripts` folder of the plugin root that launched the hook (on OMP the plugin folder of the running extension) and the call carries no `NODE_*`, `LD_PRELOAD` or `DYLD_*` word and no node flag before the script other than `--no-warnings`. Any other file named calmer.mjs SHALL be an ordinary write.
+A shell call that runs `calmer` SHALL be exempt from the protected-path rule only when the `realpath` of the script is calmer.mjs in the `scripts` folder of the plugin root that launched the hook (on OMP the plugin folder of the running extension), no word of the call names a variable of the launcher's clear list and no node flag precedes the script but `--no-warnings`. Any other calmer.mjs, and the bare `calmer` with such a word, SHALL be an ordinary write.
 
 **Decisions**: D455, D451, D517
 
 #### Scenario: A copy and a loader word are not exempt
-- **GIVEN** a copy of calmer.mjs in a temp folder, and the real script with `NODE_OPTIONS=--import=file:///tmp/e.mjs` or `node --import /tmp/e.mjs`
+- **GIVEN** a copy of calmer.mjs in a temp folder, the real script with `NODE_OPTIONS=--import=file:///tmp/e.mjs` or `node --import /tmp/e.mjs`, and the bare `calmer status` with `LD_PRELOAD=/tmp/x.so` or `DYLD_INSERT_LIBRARIES=/tmp/x.dylib` in front
 - **WHEN** the calls are judged
-- **THEN** each is judged as a write to the home and asks, and the real script passes
+- **THEN** each is judged as a write to the home and asks, and the real script and the bare `calmer status` pass
 
 ### Requirement: The exemption covers the whole rule and the grouping clause
 The exemption SHALL cover the whole protected-path rule (the any-verb half and the script-file read included), the grouping clause of the one-simple-command rule and row (b) of the always-deny row for the sentinel or the Calmer home. There the word that names the real script and its text SHALL count as no protected word, and every other word SHALL be judged as before.
