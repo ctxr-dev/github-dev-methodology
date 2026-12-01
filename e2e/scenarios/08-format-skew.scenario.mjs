@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { answers, exits, explained, ok, previewId } from "./lib/cli.mjs";
 import { homeSnapshot, renamedKey, skewVersion } from "./lib/home.mjs";
+import { judged } from "./lib/hooks.mjs";
 import { createWorld } from "./lib/world.mjs";
 
 const SESSION = { CLAUDE_CODE_SESSION_ID: "sess-A" };
@@ -53,11 +54,6 @@ function refusedWhenNewer({ world, repo, name, commands, message = NEWER_FILE })
 
 const settingOf = (scope) => (scope === "repo" ? ["init", "--answers", answers()] : ["init", "--layer", scope, "--answers", answers(["Q3.4", "own"])]);
 const layerReaders = (scope) => [["config", "explain", "naming.branch"], ["config", "set", "--scope", scope, "size.mode", "off"], settingOf(scope)];
-
-function hookCall(world, repo, client, command) {
-  const payload = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, cwd: repo.dir, session_id: "s-skew" });
-  return world.run("sh", [world.product.launcher, "--client", client, "--event", "pre"], { cwd: repo.dir, input: payload });
-}
 
 test("a layer written by a newer calmer is refused by every command that reads it with exit 6, and is never rewritten", (t) => {
   const { world, repo } = installed(t);
@@ -115,14 +111,14 @@ test("a guard switch of a newer calmer does not switch the guard off, and the ho
   const { world, repo } = installed(t);
   const file = fileOf(world, "switch");
   const until = new Date(Date.now() + 3_600_000).toISOString();
-  const merge = (client) => hookCall(world, repo, client, "gh pr merge 5 --squash");
-  assert.match(merge("claude").stdout, /"permissionDecision":"ask"/);
+  const merge = (client) => judged(world, { client, command: "gh pr merge 5 --squash", cwd: repo.dir }).d;
+  assert.equal(merge("claude"), "ask");
   writeFileSync(file, JSON.stringify({ v: 2, guard: { until } }));
-  assert.equal(merge("claude").stdout, "");
+  assert.equal(merge("claude"), "allow");
   const newer = JSON.stringify({ v: 3, guard: { until } });
   writeFileSync(file, newer);
-  assert.match(merge("claude").stdout, /"permissionDecision":"ask"/);
-  assert.match(merge("codex").stdout, /"permissionDecision":"deny"/);
+  assert.equal(merge("claude"), "ask");
+  assert.equal(merge("codex"), "deny");
   assert.equal(readFileSync(file, "utf8"), newer);
 });
 
