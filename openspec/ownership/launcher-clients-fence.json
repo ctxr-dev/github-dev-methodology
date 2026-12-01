@@ -18,7 +18,6 @@
     "tests/launcher",
     "tests/fixtures/launcher",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/launcher-clients-fence.mjs",
-    "plugins/calmer/skills/calmer/assets/guard/fallback.json",
     "tests/mutation/table/launcher-clients-fence.mjs"
   ],
   "wave": "3a",
