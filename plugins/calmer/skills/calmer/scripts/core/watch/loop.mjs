@@ -6,7 +6,7 @@ export const JITTER = 0.15;
 export const MAX_ERRORS = 3;
 
 export const intervalMs = (random) => Math.round(INTERVAL_MS * (1 + (random() * 2 - 1) * JITTER));
-const finished = (result) => result.exit !== null && result.exit !== undefined;
+const finished = (result) => result.exit !== null && result.exit !== undefined && result.exit !== EXIT.notReady;
 
 export async function watchPull({ changeHost, ref, attention, now = Date.now, sleep, random = Math.random, boundedSeconds = null, maxErrors = MAX_ERRORS, emit = () => {} }) {
   const pollState = { unknownReads: 0 };

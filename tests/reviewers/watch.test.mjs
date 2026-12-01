@@ -18,7 +18,7 @@ const clockAt = (start = Date.parse("2026-12-01T09:00:00.000Z")) => {
   clock.sleep = async (ms) => { clock.slept.push(ms); clock.time += ms; };
   return clock;
 };
-const waiting = (reason = "review_pending") => ({ verdict: "agent", event: "review", reason, needs_you: false, exit: null, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] });
+const waiting = (reason = "review_pending") => ({ verdict: "agent", event: "review", reason, needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] });
 const feed = (snapshots) => {
   const provider = createFakeProvider();
   let at = 0;
@@ -35,7 +35,7 @@ test("the seed events golden is valid under the frozen schema and the line build
   assert.equal(seed.length, 7);
   for (const line of seed) {
     assert.deepEqual(schema(line), [], JSON.stringify(line));
-    const result = { verdict: "agent", event: line.event, reason: line.reason, needs_you: line.needs_you, exit: null };
+    const result = { verdict: "agent", event: line.event, reason: line.reason, needs_you: line.needs_you, exit: 3 };
     assert.deepEqual(lineOf(snapshotOf({ id: "github.com/o/r#7" }), result, line.ts), line);
     assert.deepEqual(Object.keys(lineOf(snapshotOf(), result, line.ts)), Object.keys(line));
   }
@@ -57,6 +57,21 @@ test("the exit code is the exit of attention: 4 on a needs-you stop, 1 on an err
     const clock = clockAt();
     const result = await watchPull({ changeHost: feed([snapshotOf()]), ref: {}, attention: () => ({ ...waiting(), needs_you: exit === 4, exit }), now: clock.now, sleep: clock.sleep });
     assert.equal(result.exit, exit);
+  }
+});
+
+test("an attention exit of 3 is not done: the watch keeps polling, and any other exit ends it at once", async () => {
+  for (const verdict of ["agent", "waiting"]) {
+    const clock = clockAt();
+    let polls = 0;
+    const attention = () => (polls += 1) >= 6 ? { ...waiting(), exit: 4, needs_you: true } : { ...waiting(), verdict, exit: 3 };
+    const result = await watchPull({ changeHost: feed([snapshotOf()]), ref: {}, attention, now: clock.now, sleep: clock.sleep, random: () => 0.5 });
+    assert.deepEqual([polls, result.exit, clock.slept.length], [6, 4, 5]);
+  }
+  for (const exit of [0, 1, 4, 5, 6, 7]) {
+    const clock = clockAt();
+    const result = await watchPull({ changeHost: feed([snapshotOf()]), ref: {}, attention: () => ({ ...waiting(), exit }), now: clock.now, sleep: clock.sleep });
+    assert.deepEqual([result.exit, clock.slept.length], [exit, 0]);
   }
 });
 

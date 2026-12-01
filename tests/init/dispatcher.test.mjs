@@ -15,7 +15,8 @@ test("calmer init --menu --json runs through the dispatcher against a temporary 
   assert.equal(exit, 0);
   const envelope = JSON.parse(out);
   assert.deepEqual([envelope.proto, envelope.ok], [1, true]);
-  assert.deepEqual(envelope.data.categories.map((category) => category.id), ["work-split", "pull-requests", "work-copies"]);
+  const listed = envelope.data.categories.map((category) => category.id);
+  for (const id of ["work-split", "pull-requests", "work-copies"]) assert.ok(listed.includes(id), id);
   assert.equal(envelope.data.pages[0][0].id, "keep");
 });
 

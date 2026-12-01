@@ -1,0 +1,24 @@
+{
+  "v": 2,
+  "slice": "launcher-clients-fence",
+  "kinds": [
+    {
+      "kind": "deny-proved",
+      "pattern": "state/deny-proved.*",
+      "mode": "machine",
+      "fields": {
+        "version": "text",
+        "call": "text"
+      }
+    },
+    {
+      "kind": "deny-ignored",
+      "pattern": "state/deny-ignored.*",
+      "mode": "machine",
+      "fields": {
+        "version": "text",
+        "call": "text"
+      }
+    }
+  ]
+}

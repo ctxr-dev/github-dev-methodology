@@ -37,8 +37,8 @@ test("the sink file maps the record of git config files as a machine file of pat
   assert.ok(kinds.has("preview"));
 });
 
-test("the registry file holds the five lock keys and the thread key with no other key", () => {
-  assert.deepEqual(rows.map((row) => row.id), [...LOCKS.slice(0, 3), "permissions.merge", "permissions.auto_merge", "permissions.resolve_person_threads"]);
+test("the registry file holds the five lock keys, the thread key and the fence key with no other key", () => {
+  assert.deepEqual(rows.map((row) => row.id), [...LOCKS.slice(0, 3), "permissions.merge", "permissions.auto_merge", "permissions.resolve_person_threads", "permissions.write_fence"]);
   for (const row of rows) {
     assert.deepEqual(Object.keys(row), ["id", "type", "layers", "default", "requires", "since", "category", "profile_derived", "per_reviewer", "yield", "copy"], row.id);
     assert.deepEqual(row.layers, ["global", "org", "repo"], row.id);
@@ -62,6 +62,13 @@ test("the thread key is a flag that defaults to resolving bot threads only", () 
   assert.equal(row.type, "boolean");
   assert.equal(row.default, false);
   assert.equal(row.copy, "Q5.8");
+});
+
+test("the fence key is a flag that defaults to on and has no init question yet", () => {
+  const row = rowOf("permissions.write_fence");
+  assert.equal(row.type, "boolean");
+  assert.equal(row.default, true);
+  assert.equal(row.copy, null);
 });
 
 test("the doctor check is red until the record of git config files exists, then follows what git reports", async () => {

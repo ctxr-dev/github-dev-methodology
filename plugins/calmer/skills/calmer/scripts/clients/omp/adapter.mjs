@@ -11,8 +11,8 @@ export const adapter = createClientAdapter("omp", {
   detect: (env = {}) => (hasOmpMarkers(env) ? "omp" : null),
   version: () => null,
   floors: { minimum: "18.14.1" },
-  sessionStartShape: { output: "extension", event: "session_start", field: null },
-  tools: { shell: ["bash", "eval", "github"], file: ["edit", "write"], read: ["read", "grep", "find"] },
+  sessionStartShape: { output: "extension", event: "session_start", field: "additionalContext" },
+  tools: { shell: ["bash", "eval", "github"], file: ["edit", "write"], read: ["read", "grep", "glob"] },
   sessionOf: (payload, env = {}) => textOrNull(payload?.session_id) ?? textOrNull(env.PI_SESSION_ID),
   resultOutput,
 });

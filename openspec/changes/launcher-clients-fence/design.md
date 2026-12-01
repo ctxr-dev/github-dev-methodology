@@ -99,7 +99,7 @@ Three slices build this change: A (adapters, launcher, hook IO, wiring, `runHook
 
 ### Ports
 
-`ports` members, each overridable: `account` (the home folder from the account database), `home` (the Calmer home that the sentinel names, `null` without a usable sentinel), `now()`, `startedAt` (the anchor of the one deadline), `deadlineMs` (3000), `exec` (`createExec({home})` of `core/exec.mjs`), `realpath(path)`, `readFile(path)` (a regular file of at most 1 MB) and `switches` (`{guard, secrets}`, each `{active, until}`, from `readSwitches`). The same merged object is passed to the seams below, so C may read more members that it documents here with defaults in its own module.
+`ports` members, each overridable: `account` (the home folder from the account database), `home` (the Calmer home that the sentinel names, `null` without a usable sentinel), `now()`, `startedAt` (the anchor of the one deadline), `deadlineMs` (3000), `exec` (`createExec({home})` of `core/exec.mjs`, absent without a home), `realpath(path)`, `readScript(path)` (the production reader of `decide`: a regular file of at most 1 MB), `readFile` (`fs.readFileSync`: `readFile(path, "utf8")`, read by the write guard), `switches` (`{guard, secrets}`, each `{active, until}`, from `readSwitches`), `env` (the process environment), `cwd` (the payload `cwd`), `hasUI` (`payload.has_ui === true`) and `config` (the flat effective configuration, set once the state is resolved and absent while the `guard` switch is active). The same merged object is passed to the seams below for one call; slice C documents the members that it reads, with defaults, under "Ports that slice C reads".
 
 ### Normalized call
 
@@ -126,3 +126,18 @@ A node-side answer is printed only after the seam has returned, so a block recor
 - `clients/answer.mjs`: `answerLine(answer)` returns the one JSON line (no newline) with every character outside printable ASCII `\u`-escaped and the reason cut at `REASON_MAX`; `escapeReason(text)` does the same for a bare reason string, so the OMP extension can use it for `{block, reason}`.
 - `clients/<id>/adapter.mjs` exports `adapter` (built with `createClientAdapter` of `core/ports.mjs`) and `clients/detect.mjs` exports `detectClient(env, payload)`.
 - The launcher reads `launcher.sh --client <id> [--event pre|post|failure|session]`; `pre` is the default.
+
+### Ports that slice C reads
+
+Slice C reads these members of the merged `ports` object, each with the default below. A fills them in `runHook`; a test passes only the members that it fakes.
+
+| Member | Default | Read by |
+|---|---|---|
+| `config` | none | the fence: the flat effective configuration; `permissions.write_fence` set to `false` turns the fence off and any other state keeps it on |
+| `env` | `process.env` | the outbound guard (`$NAME` and `${NAME}` expansion) and the masker (exact values) |
+| `cwd` | `process.cwd()` | the outbound guard: the payload `cwd`, which `@file` and `--body-file` operands resolve against |
+| `hasUI` | `false` | the outbound guard: `payload.has_ui`; an OMP `ask` without a screen is a `deny` |
+| `readFile` | `fs.readFileSync` | the write guard: the text of the file on disk, `readFile(path, "utf8")` |
+| `masker` | the shipped dataset | tests only |
+
+The fence judges `call.sessionId` against the head lease holder, so a subagent hook payload must carry the root session's id in `session_id`; a `call.sessionId` of `null` cannot prove that the session holds the lease and is denied.

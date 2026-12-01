@@ -28,7 +28,7 @@ async function issues(store, parsed, ctx) {
   const state = parsed.options.state ?? "open";
   if (!["open", "all"].includes(state)) return refuse("calmer: --state is open or all");
   const form = configValue(ctx, "acceptance.form", DEFAULT_FORM);
-  const result = store.validate.issues({ issues: await store.list({ states: state === "all" ? ["OPEN", "CLOSED"] : ["OPEN"] }), mode: configValue(ctx, "readiness.mode", "warn"), form: FORMS.includes(form) ? form : DEFAULT_FORM, since, touched });
+  const result = store.validateIssues({ issues: await store.list({ states: state === "all" ? ["OPEN", "CLOSED"] : ["OPEN"] }), mode: configValue(ctx, "readiness.mode", "warn"), form: FORMS.includes(form) ? form : DEFAULT_FORM, since, touched });
   const legacy = result.legacy.map((tree) => `legacy tree #${tree.root}: ${tree.count} issues were not checked`);
   return outcome("issues", result.findings, [...legacy, `${result.checked} issues checked`]);
 }
@@ -38,21 +38,21 @@ async function tree(store, parsed, ctx) {
   if (number === null) return refuse("calmer: validate tree needs an issue number or URL");
   const all = await store.list({ states: ["OPEN", "CLOSED"] });
   if (parsed.options.up === true) {
-    const up = store.validate.up({ issues: all, number });
+    const up = store.validateUp({ issues: all, number });
     if (!up.found) return { exit: EXIT.error, lines: [`issue #${number} was not found`], errors: [{ message: `issue #${number} was not found` }] };
     return { exit: EXIT.ok, lines: [up.chain.map((member) => `#${member}`).join(" <- "), ...up.blockers.map((entry) => `#${entry.number} is blocked by open #${entry.blocker}`)], data: up };
   }
-  const result = store.validate.tree({ issues: all, root: number, profile: ctx.profile ?? null });
+  const result = store.validateTree({ issues: all, root: number, profile: ctx.profile ?? null });
   if (result.problem !== undefined) return { exit: EXIT.error, lines: [result.problem], errors: [{ message: result.problem }] };
   return outcome("tree", result.findings, [`${result.levels} levels under #${number}`]);
 }
 
 async function labels(store, parsed) {
   const hasIssueTypes = (await store.preflight()).types.size > 0;
-  const first = store.validate.labels({ labels: await store.labels(), hasIssueTypes });
+  const first = store.validateLabels({ labels: await store.labels(), hasIssueTypes });
   if (parsed.options.fix !== true) return outcome("labels", first.findings);
-  const applied = await store.validate.applyFixes(first.fixes);
-  const second = store.validate.labels({ labels: await store.labels(), hasIssueTypes });
+  const applied = await store.fixLabels(first.fixes);
+  const second = store.validateLabels({ labels: await store.labels(), hasIssueTypes });
   const result = outcome("labels", second.findings, [...applied.done, ...applied.failed]);
   return applied.failed.length > 0 ? { ...result, exit: EXIT.error } : result;
 }

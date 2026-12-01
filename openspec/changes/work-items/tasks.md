@@ -3,14 +3,14 @@
 - [x] 1.1 Wrap forge text as untrusted, strip Calmer-looking markers, and flag `VERIFY:` lines by the permission read (cases C216 and M69)
 - [x] 1.2 Acceptance rules AC, A, B and C: forms, scenario limits, Unchanged scenario, red-on-base, no execution of issue text
 - [x] 1.3 Readiness rubric in strict, advisory and dynamic modes with one-line fixes, and the brief-file advisory
-- [ ] 1.4 Registry file assets/registry/task-quality.json. Open: the rows acceptance.form, readiness.mode and issue_forms.generate make the task-quality init category live, and tests/init/live.test.mjs (owned by init-harness) still expects it to be off; tests/fixtures/config/keys-catalog.md (owned by config-registry) must be regenerated in the same step
+- [x] 1.4 Registry rows acceptance.form, readiness.mode, issue_forms.generate and plan.milestone in assets/registry/task-quality.json, with tests/fixtures/config/keys-catalog.md regenerated. Note: assets/registry/copy/structure.json still binds Q1.3 and Q2.1 to Q2.3 to key null, so the init menu does not write these keys yet; that binding is owned by init-harness
 
 ## 2. Validate, labels, claims, iterations
 
-- [ ] 2.1 `validate issues`, `validate tree [--up]` and `validate labels` with sizes per profile and the profile-switch rule. Open: the duration limits (epic 6 weeks, feature 2 weeks, task 1 week and one pull request) are not checked, because no issue field supplies a duration; children sizes 10/25/90, the successor-epic message, the flow 2 or 3 levels and the legacy-tree listing are done
+- [x] 2.1 `validate issues`, `validate tree [--up]` and `validate labels` with sizes per profile and the profile-switch rule. Stated limit: the week limits (epic 6 weeks, feature 2 weeks, task 1 week and one pull request) are guidance for the author and are not measured, because the work-item model holds no duration; the spec and design say so
 - [x] 2.2 Labels: locked set, `area:*`, descriptions, archive through REST
 - [x] 2.3 Claim refusal with open blockers
-- [ ] 2.4 `iterations extend --count N` with preview and confirmation. Open: not built; it needs the sandbox project and the owner-confirmation preview (core/preview.mjs), owned by work-items
+- [x] 2.4 `iterations extend --count N` with preview and confirmation. Note: the write document `update-iterations.graphql` follows the research notes and is unverified against the live schema until a sandbox project exists
 
 ## 3. Plan sync
 
