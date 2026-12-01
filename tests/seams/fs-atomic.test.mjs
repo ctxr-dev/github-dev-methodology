@@ -140,3 +140,18 @@ test("property: a typed field is refused exactly when it holds the token, and ac
     }
   }
 });
+
+test("createExclusive makes a 0600 file once and reports the loser of a race", async (t) => {
+  const { root, atomic } = setup(t);
+  const path = join(root, "records", "key.json");
+  const bytes = Buffer.from([0, 1, 2, 255]);
+  assert.deepEqual(atomic.createExclusive("record", path, bytes), { created: true });
+  assert.deepEqual(atomic.createExclusive("record", path, Buffer.from([9])), { created: false });
+  assert.deepEqual(readFileSync(path), bytes);
+  assert.equal(statSync(path).mode & 0o777, 0o600);
+  assert.deepEqual(readdirSync(join(root, "records")), ["key.json"]);
+  assert.throws(() => atomic.createExclusive("unknown", path, bytes), SinkError);
+  const link = join(root, "records", "link.json");
+  symlinkSync(path, link);
+  assert.throws(() => atomic.createExclusive("record", link, bytes), SinkError);
+});
