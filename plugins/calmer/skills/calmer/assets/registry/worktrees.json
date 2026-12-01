@@ -1,0 +1,41 @@
+[
+  {
+    "id": "worktrees.enabled",
+    "type": "boolean",
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": true,
+    "requires": [],
+    "since": 1,
+    "category": "worktrees",
+    "profile_derived": true,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "worktrees.copy_list",
+    "type": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": [],
+    "requires": [],
+    "since": 1,
+    "category": "worktrees",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  }
+]

@@ -11,3 +11,5 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `provider.github.hosts` | `{"type":"array","items":{"type":"string"},"minItems":1}` | global | `["github.com"]` | - | work-structure | config-registry |
 | `tracker.hint` | `{"type":["string","null"],"maxLength":200}` | global, org, repo | `null` | - | work-structure | config-registry |
 | `tracker.kind` | `{"enum":["none","github","other"]}` | global, org, repo | `"none"` | - | work-structure | config-registry |
+| `worktrees.copy_list` | `{"type":"array","items":{"type":"string"}}` | global, org, repo | `[]` | - | worktrees | worktrees-leases |
+| `worktrees.enabled` | `boolean` | global, org, repo | `true` | - | worktrees | worktrees-leases |
