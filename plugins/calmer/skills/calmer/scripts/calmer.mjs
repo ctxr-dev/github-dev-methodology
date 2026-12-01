@@ -124,5 +124,7 @@ const startedHere = process.argv[1] !== undefined && realpathSync(process.argv[1
 if (startedHere) {
   const output = createOutput();
   installCrashHandlers({ output });
-  process.exitCode = await main(process.argv.slice(2), { output, makeContext: productionContext() });
+  main(process.argv.slice(2), { output, makeContext: productionContext() }).then((exit) => {
+    process.exitCode = exit;
+  });
 }
