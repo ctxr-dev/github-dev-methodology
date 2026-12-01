@@ -11,14 +11,25 @@ const MAX_PASSES = 16;
 function stripOnce(text) {
   let kept = "";
   let at = 0;
+  let close = -2;
   for (;;) {
     const open = text.indexOf("<!--", at);
     if (open < 0) return kept + text.slice(at);
-    const close = text.indexOf("-->", open + 4);
+    if (close !== -1 && close < open + 4) close = text.indexOf("-->", open + 4);
     const end = close < 0 ? text.length : close + 3;
     kept += text.slice(at, open);
-    if (!MARKER_START.test(text.slice(open + 4, end))) kept += text.slice(open, end);
-    at = end;
+    if (MARKER_START.test(text.slice(open + 4, end))) {
+      at = end;
+      continue;
+    }
+    const inner = text.indexOf("<!--", open + 4);
+    if (inner >= 0 && inner < end) {
+      kept += "<!--";
+      at = open + 4;
+    } else {
+      kept += text.slice(open, end);
+      at = end;
+    }
   }
 }
 

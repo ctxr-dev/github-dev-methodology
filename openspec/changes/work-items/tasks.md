@@ -4,6 +4,7 @@
 - [x] 1.2 Acceptance rules AC, A, B and C: forms, scenario limits, Unchanged scenario, red-on-base, no execution of issue text
 - [x] 1.3 Readiness rubric in strict, advisory and dynamic modes with one-line fixes, and the brief-file advisory
 - [x] 1.4 Registry rows acceptance.form, readiness.mode, issue_forms.generate and plan.milestone in assets/registry/task-quality.json, with tests/fixtures/config/keys-catalog.md regenerated. Note: assets/registry/copy/structure.json still binds Q1.3 and Q2.1 to Q2.3 to key null, so the init menu does not write these keys yet; that binding is owned by init-harness
+- [x] 1.5 Strip a marker nested inside another HTML comment, and read the comments of an issue through the optional tool `workItems.comments(number)` (the shape `{ who, association, text }` that the context pack reads).
 
 ## 2. Validate, labels, claims, iterations
 

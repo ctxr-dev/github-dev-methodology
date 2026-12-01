@@ -11,6 +11,7 @@ const cache = new Map();
 const ALREADY = /already/i;
 const VALUE_KEYS = ["tv", "nv", "dv", "ssv"];
 const LABEL_PAGES = 50;
+export const MAX_COMMENTS = 500;
 
 export function document(name) {
   if (!cache.has(name)) cache.set(name, readFileSync(new URL(`${name}.graphql`, DOCUMENTS), "utf8"));
@@ -92,6 +93,20 @@ export async function readback(transport, { owner, repo, number }) {
   return node === null || node === undefined ? null : { ...issueOf(node), fields: fieldValuesOf(node) };
 }
 
+export async function readComments(transport, { owner, repo, number }) {
+  if (!Number.isInteger(number) || number < 1) throw new TypeError("calmer: comments needs an issue number that is a whole number");
+  const found = [];
+  let after = null;
+  for (;;) {
+    const issue = (await gql(transport, "comments", { owner, name: repo, number, after })).repository?.issue;
+    if (issue === null || issue === undefined) return [];
+    found.push(...issue.comments.nodes.map((node) => ({ who: node.author?.login ?? "ghost", association: node.authorAssociation ?? "NONE", text: node.body ?? "" })));
+    if (!issue.comments.pageInfo.hasNextPage) return found;
+    if (found.length >= MAX_COMMENTS) throw new Error(`calmer: issue ${number} has more than ${MAX_COMMENTS} comments, which is more than one read holds`);
+    after = issue.comments.pageInfo.endCursor;
+  }
+}
+
 export async function findMarked(transport, { owner, repo, planId, since = null, mine = false }) {
   const parts = [`repo:${owner}/${repo}`, "is:issue", `"plan=${planId}:"`, "in:body"];
   if (mine) parts.push("author:@me");
@@ -147,6 +162,7 @@ export function createWorkItems({ transport, identity, login = null }) {
     preflight: () => preflight(transport, scope),
     addBlockedBy: (input) => addBlockedBy(transport, input),
     readback: (number) => readback(transport, { ...scope, number }),
+    comments: (number) => readComments(transport, { ...scope, number: Number(number) }),
     findMarked: (options) => findMarked(transport, { ...scope, ...options }),
     ensureMilestone: (title) => ensureMilestone(transport, { ...scope, title }),
     labels: () => listLabels(transport, scope),
