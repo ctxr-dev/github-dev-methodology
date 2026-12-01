@@ -158,7 +158,7 @@ test("checks is empty without a rollup and fails loudly when the list is cut", a
   await assert.rejects(gone.host.checks(REVIEWERS_REF), /was not found/);
 });
 
-test("merge and queue reach the head-bound merge and the queue read through the same reference rules", async () => {
+test("C148: merge and queue reach the head-bound merge and the queue read through the same reference rules", async () => {
   const { transport, host } = hostOver({
     rest: [[/^PUT /, {}]],
     graphql: [[/isInMergeQueue/, { repository: { pullRequest: { state: "OPEN", isInMergeQueue: true, isMergeQueueEnabled: true, mergeQueueEntry: { state: "QUEUED", position: 2, estimatedTimeToMerge: 300 } } } }]],
