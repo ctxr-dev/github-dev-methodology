@@ -19,6 +19,7 @@
 - [x] 3.3 Build `stack-status.mjs` and `calmer stack status` as reads only
 - [ ] 3.4 Build `governance.mjs` and the `doctor` lines: effective rules, merge methods, approvals required, `current_user_can_bypass`, queue availability, the fingerprint rule. Open: not started in this pull request; the doctor lines wait for the doctor change to define how checks are found
 - [x] 3.5 Put the merge and guard files on the owner-merge list and cover them in the completeness test
+- [x] 3.6 Fill `snapshot.review.loads` and offer the optional tool `pullFor`. Done: `snapshot(ref, { loads: [login] })` runs one capped search per human login (`MAX_LOAD_READS`, 10), keyed by lowercase login, and a login whose search fails is left out so that no load means no warning; `changeHost.pullFor({ branch, tip })` returns the number, url, state (`open`, `enqueued`, `merged`, `closed`) and merged head of the pull request of a branch (`merge-queue.mjs`). The `loads` option is passed by `core/reviewers/run.mjs` (reviewers-watch 1.7).
 
 ## 4. PR rules and splitting
 
