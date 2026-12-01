@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ok } from "./cli.mjs";
+import { answers, ok } from "./cli.mjs";
+import { createWorld } from "./world.mjs";
 
 export const HOST = "github.com";
 export const SLUG = "acme/widgets";
 const EPOCH_FILE = /^\d+\.json$/;
+const PIN_STAMP = /^\d{8}T\d{6}Z-[0-9a-f]{7}(?:-\d+)?$/;
 const byEpoch = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+
+export function activated(t, { files } = {}) {
+  const world = createWorld(t);
+  const repo = files === undefined ? world.repo() : world.repo(SLUG, { files });
+  ok(world.calmer(["init", "--answers", answers()], { cwd: repo.dir }), "init");
+  return { world, repo };
+}
 
 export const SESSIONS = Object.freeze({
   claude: (id) => ({ CLAUDE_CODE_SESSION_ID: id }),
@@ -56,15 +65,18 @@ export function registered(world, cwd) {
 
 export const branchExists = (world, cwd, branch) => world.gitOk(["branch", "--list", branch], { cwd }) !== "";
 
-export const pinsOf = (world, cwd, branch) =>
-  world
-    .gitOk(["for-each-ref", "--format=%(refname) %(objectname)", `refs/calmer/pruned/${branch}/`], { cwd })
+export const pinsOf = (world, cwd, branch) => {
+  const prefix = `refs/calmer/pruned/${branch}/`;
+  return world
+    .gitOk(["for-each-ref", "--format=%(refname) %(objectname)", prefix], { cwd })
     .split("\n")
     .filter(Boolean)
     .map((line) => {
       const [ref, sha] = line.split(" ");
       return { ref, sha };
-    });
+    })
+    .filter(({ ref }) => PIN_STAMP.test(ref.slice(prefix.length)));
+};
 
 export const leaseSession = (result) => /^lease: \S+ \w+ by \w+ session (\S+) at /m.exec(result.stdout)?.[1] ?? null;
 

@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { answers, exits, ok, previewId } from "./lib/cli.mjs";
-import { SESSIONS, branchExists, claim, commitIn, expectNoSecondWorktree, leaseSession, mergedHeld, pinsOf, readChain, registered, worktreeFolders, worktreeOf } from "./lib/worktree-kit.mjs";
-import { createWorld } from "./lib/world.mjs";
+import { exits, ok, previewId } from "./lib/cli.mjs";
+import { SESSIONS, activated, branchExists, claim, commitIn, expectNoSecondWorktree, leaseSession, mergedHeld, pinsOf, readChain, registered, worktreeFolders, worktreeOf } from "./lib/worktree-kit.mjs";
 
 const SESSION_A = SESSIONS.claude("sess-A");
 const SESSION_B = SESSIONS.omp("omp-B");
@@ -18,13 +17,6 @@ const processAlive = (pid) => {
     return false;
   }
 };
-
-function activated(t) {
-  const world = createWorld(t);
-  const repo = world.repo();
-  ok(world.calmer(["init", "--answers", answers()], { cwd: repo.dir }), "init");
-  return { world, repo };
-}
 
 function prunedAfterKill(t, kill) {
   const { world, repo } = activated(t);
