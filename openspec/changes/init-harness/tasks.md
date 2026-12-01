@@ -36,3 +36,9 @@
 - [x] 6.2 Wire Q5.6 to `planCodexRules` and `writeCodexRules`: a preview with the path, the file written by `--apply` after the settings, nothing for `leave` and nothing without a Codex folder.
 - [x] 6.3 Print `closingLine` as the last line of a saved or applied run.
 - [x] 6.4 Wire `refreshCodexRules` into `config set` for a global `permissions.*` entry (`fix/config-registry`, after this change is merged); done in PR #54.
+
+## 7. Bindings to registry rows
+
+- [x] 7.1 Write the failing tests, then bind Q1.3, Q2.1, Q2.2 and Q2.3 to `plan.milestone`, `acceptance.form`, `readiness.mode` and `issue_forms.generate`, and Q3.7 to `splitting.guide` with the values `{ yes: on, no: off }`; test that a structure key and the `copy` link of a row never name different rows.
+- [x] 7.2 Write the failing tests, then build the `review.reviewers` map from the answers of Q4.2 to Q4.6.1: `builds` parts in the structure, one module that assembles the records, the check of every entry, `null` for the inherited names that the answer drops, and the gate rule for a question with no row (Q4.1); bind Q4.8 to `review.draft_first`.
+- [x] 7.3 Read the node id of each added reviewer with one `gh api` call once the answers pass, store it with `who`, and print the `noIdLine` text for a name without an id.

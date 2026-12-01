@@ -124,6 +124,36 @@ The agent SHALL ask each question with the client's native question tool and the
 - **WHEN** the layer above later changes the key
 - **THEN** this layer's value is unchanged
 
+### Requirement: A question names the registry row it answers
+
+Each question that init asks SHALL name the one registry row it answers, by `key` in `assets/registry/copy/structure.json` or by the `copy` link of the row, and the two SHALL never name different rows. An answer SHALL store the option id as the value of the row, or the entry of the question's `values` map for that id.
+
+**Decisions**: D085, D168
+
+#### Scenario: An id that the row stores under another word
+
+- **GIVEN** Q3.7 and the row `splitting.guide`, which holds `on` or `off`
+- **WHEN** `init --answers` gives Q3.7 "no" and later Q3.7 "yes"
+- **THEN** the layer holds `splitting.guide` "off" and then "on", and the answer "on" is refused as an option id
+
+### Requirement: The questions that later changes added are bound
+
+Q1.3, Q2.1, Q2.2, Q2.3, Q3.7 and Q4.8 SHALL be bound to `plan.milestone`, `acceptance.form`, `readiness.mode`, `issue_forms.generate`, `splitting.guide` (`values`: `yes` to `on`, `no` to `off`) and `review.draft_first`.
+
+**Decisions**: D162, D165, D207
+
+#### Scenario: Work and task answers write their rows
+
+- **GIVEN** the profile `flow` and no layer above sets the four keys
+- **WHEN** `init --answers` gives Q1.3 "planned", Q2.1 "commands", Q2.2 "block" and Q2.3 "yes"
+- **THEN** the repository layer holds `plan.milestone` "planned", `acceptance.form` "commands", `readiness.mode` "block" and `issue_forms.generate` "yes"
+
+#### Scenario: Draft first at any layer
+
+- **GIVEN** the profile `pr-only`
+- **WHEN** `init --answers` gives Q4.8 "warn" at your defaults and Q4.8 "none" at the repository
+- **THEN** each layer holds `review.draft_first` with that word, and the first option deletes it again
+
 ### Requirement: Re-running init shows the current state
 
 Re-running `calmer init` on a layer SHALL read every layer and show the same menu with what is overridden here, what is inherited and from where, and the effective value; a category with no overrides left SHALL NOT be pre-checked.
@@ -156,7 +186,7 @@ Q1.2 SHALL be asked only when the org has no Epic type; Q1.4 only on `branches-o
 
 ### Requirement: Review and permission questions are conditional
 
-Q4.2 to Q4.6, Q4.8 and Q4.9 SHALL be asked only when reviews are on, and Q4.3 SHALL list only the kinds human, team and bot; Q5.1 to Q5.4 and Q5.7 only after "Your own mix" in Q5.0; Q5.7 and Q5.8 also need a change host and SHALL be inert on `branches-only`; Q5.8 only while `permissions.pr` is not `never`; Q5.6 only when the Codex folder exists.
+Q4.2 to Q4.6, Q4.8 and Q4.9 SHALL be asked only when reviews are on, and Q4.3 SHALL list only the kinds human, team and bot; a gate that names a question with no registry row SHALL NOT be applied, because that question is never asked and its answer cannot be known; Q5.1 to Q5.4 and Q5.7 only after "Your own mix" in Q5.0; Q5.7 and Q5.8 also need a change host and SHALL be inert on `branches-only`; Q5.8 only while `permissions.pr` is not `never`; Q5.6 only when the Codex folder exists.
 
 **Decisions**: D163, D220, D229, D575
 
@@ -165,6 +195,12 @@ Q4.2 to Q4.6, Q4.8 and Q4.9 SHALL be asked only when reviews are on, and Q4.3 SH
 - **GIVEN** Q4.1 is "off (CI only)"
 - **WHEN** the review questions are emitted
 - **THEN** Q4.2 to Q4.6, Q4.8 and Q4.9 are not among them
+
+#### Scenario: The gate has no registry row
+
+- **GIVEN** the registry has no row for Q4.1, so Q4.1 is never asked
+- **WHEN** the review questions are emitted on `pr-only`
+- **THEN** Q4.2 to Q4.6.1 and Q4.8 are asked with no condition, and a gate that names a question with a row still applies
 
 #### Scenario: A card is chosen
 
@@ -180,7 +216,7 @@ Q4.2 to Q4.6, Q4.8 and Q4.9 SHALL be asked only when reviews are on, and Q4.3 SH
 
 ### Requirement: Init stores the node id of an added reviewer
 
-When the user adds a reviewer in the loop "Add another reviewer?" (kinds human, team and bot), init SHALL get its node id from one read (`gh api users/<login>`, or the endpoint of the team) and store it with `who`.
+When the user adds a reviewer in the loop "Add another reviewer?" (kinds human, team and bot), init SHALL get its node id from one read (`gh api users/<login>`, or the endpoint of the team) once the answers pass every check, and store it with `who`; a name whose read returns no id SHALL be stored without an id, and the answer SHALL say that the reviewer is unavailable and that adding the reviewer again stores its id.
 
 **Decisions**: D163
 
@@ -189,6 +225,90 @@ When the user adds a reviewer in the loop "Add another reviewer?" (kinds human, 
 - **GIVEN** the user adds the login `octocat` as a reviewer
 - **WHEN** init stores the reviewer
 - **THEN** the node id from the one read is stored with `who`
+
+#### Scenario: GitHub does not know the name
+
+- **GIVEN** the user adds the logins `dana-lead` and `ghost`, and the read of `ghost` returns no id
+- **WHEN** init stores the reviewers
+- **THEN** `dana-lead` is stored with its id, `ghost` without one, and the answer names `ghost` as unavailable with the step that fixes it
+
+### Requirement: The reviewer questions build one reviewer map
+
+Q4.2 to Q4.6.1 SHALL be the sub-questions of the one object row `review.reviewers`, which no single option id can fill. The structure SHALL name that row by `key` in each of them and the part each one gives by `builds` (`choice`, `kind`, `who`, `when`, `paths` and `more`), and one module of the init flow SHALL assemble their answers into the map. The questions SHALL be asked at the organization and repository layers only, because the row has no global layer.
+
+**Decisions**: D133, D163
+
+#### Scenario: Your defaults
+
+- **GIVEN** the profile `pr-only`
+- **WHEN** the review questions are emitted at your defaults
+- **THEN** Q4.2 to Q4.6.1 are not among them, and an answer to one of them is refused
+
+### Requirement: Each reviewer becomes one entry
+
+An entry SHALL be `{ kind, who, when }`, where `when` is `always` for "Every time", `fallback` for "Only if nobody asked" and `{ paths }` from Q4.6 for "Only for some files", and it SHALL pass the check that the reviewer planner applies to a stored entry. "Only Copilot" SHALL give the one `bot` entry of Copilot, and "These people" a `human` entry for each name that Q4.4 lists, separated by commas or lines.
+
+**Decisions**: D133, D163
+
+#### Scenario: Only Copilot
+
+- **GIVEN** the profile `pr-only` and no reviewer set above
+- **WHEN** `init --answers` gives Q4.2 "copilot"
+- **THEN** `review.reviewers` holds one `bot` entry for Copilot with `when` "always"
+
+#### Scenario: Two people for some files
+
+- **GIVEN** the profile `pr-only`
+- **WHEN** `init --answers` gives Q4.2 "people", Q4.4 "dana-lead, sam", Q4.5 "files" and Q4.6 "src/login/*" and "docs" on two lines
+- **THEN** `review.reviewers` holds a `human` entry for each name, both with `when` `{ paths: ["src/login/*", "docs"] }`
+
+### Requirement: The reviewer answers are one ordered list
+
+The answers SHALL come as one ordered list in which each answer of Q4.6.1 ends one reviewer and Q4.2 is answered once, first; "Someone else" SHALL take the kind of each reviewer from Q4.3. An answer that does not fit SHALL be refused with nothing written and no `gh` read.
+
+**Decisions**: D163, D207
+
+#### Scenario: Another reviewer of another kind
+
+- **GIVEN** Q4.2 "other", Q4.3 "team", Q4.4 "acme/security", Q4.5 "if-nobody" and Q4.6.1 "yes" are given
+- **WHEN** Q4.3 "bot", Q4.4 "coderabbitai[bot]", Q4.5 "always" and Q4.6.1 "no" follow
+- **THEN** the map holds the team entry with `when` "fallback" and then the bot entry with `when` "always", in the order answered
+
+#### Scenario: An answer that does not fit is refused
+
+- **GIVEN** a list that answers Q4.4 before Q4.2, names a team without an organization, repeats a name, or ends with Q4.6.1 "yes"
+- **WHEN** `init --answers` runs
+- **THEN** it exits non-zero, writes nothing, runs no `gh` read and names the answer that does not fit
+
+### Requirement: A reviewer answer replaces the list of the places above
+
+The map that init writes at a layer SHALL replace the reviewer list of the places above: a name that a place above holds and the answer does not keep SHALL be written as `null`, which removes it. "Nobody extra" SHALL write an empty map and the same `null` for every inherited name, and the first option SHALL delete the key from this layer.
+
+**Decisions**: D126, D163
+
+#### Scenario: The repository keeps one name of the organization
+
+- **GIVEN** the organization lists `dana-lead` and `sam`
+- **WHEN** the repository answers Q4.2 "people" with the name `sam`
+- **THEN** the repository layer sets `dana-lead` to `null` and the effective list is `sam` only
+
+#### Scenario: Nobody extra in a repository
+
+- **GIVEN** the organization lists `dana-lead` and `sam`
+- **WHEN** the repository answers Q4.2 "nobody"
+- **THEN** the repository layer holds `null` for both names and the effective list is empty
+
+### Requirement: Q4.2 shows the choice that the effective map makes
+
+Q4.2 SHALL show the choice that the effective map makes: "Nobody extra" for no entry, "Only Copilot" for one Copilot entry, "These people" when every entry is `human` and "Someone else" for any other map, and its first option SHALL name that choice.
+
+**Decisions**: D126, D163
+
+#### Scenario: The first option names the organization's choice
+
+- **GIVEN** the organization lists one bot that is not Copilot
+- **WHEN** the repository's Q4.2 is emitted
+- **THEN** the first option reads "Keep what <organization> uses: Someone else"
 
 ### Requirement: The menu has seven categories with stable ids
 
