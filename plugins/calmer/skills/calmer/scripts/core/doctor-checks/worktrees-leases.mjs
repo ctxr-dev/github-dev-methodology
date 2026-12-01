@@ -36,3 +36,25 @@ export function worktreesLeasesChecks(context) {
 }
 
 export const worktreesRootOf = (home) => dirname(join(home, "worktrees", "x"));
+
+const LINE_LEVELS = Object.freeze({ ok: "ok", info: "ok", warn: "warn" });
+const GIT_WORKTREE_CONFIG = /^file:\S*config\.worktree\s/;
+
+function originOverride({ exec, cwd }) {
+  try {
+    exec.binary("git");
+  } catch (error) {
+    if (error?.name === "ExecRefused") return undefined;
+    throw error;
+  }
+  const found = exec.run("git", ["config", "--show-origin", "--get", "remote.origin.url"], { cwd });
+  return found.status === 0 ? { worktreeOriginDiffers: GIT_WORKTREE_CONFIG.test(found.stdout) } : undefined;
+}
+
+export function doctorChecks(ports) {
+  if (ports.home === null) return [];
+  const repository = originOverride(ports);
+  const found = worktreesLeasesChecks({ repository, home: ports.home, env: ports.env, identity: ports.identity ?? undefined });
+  const kept = repository === undefined ? found.filter((entry) => entry.id !== "worktree-origin") : found;
+  return kept.map(({ id, level, message }) => ({ id, level: LINE_LEVELS[level] ?? "fail", message }));
+}

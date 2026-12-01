@@ -2,7 +2,7 @@ import { applyCleanup, previewCleanup } from "../core/worktrees/cleanup.mjs";
 import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
 const USAGE = "calmer cleanup [--only worktrees|state] [--apply <preview-id>]";
-export const meta = { summary: "preview and remove merged worktrees and old lease state", usage: USAGE, canary: { args: ["--only", "nothing"] } };
+export const meta = { description: "preview and remove merged worktrees and old lease state", surfaces: ["claude", "omp", "codex"], needs: [], usage: USAGE, canary: { args: ["--only", "nothing"] } };
 
 export async function run(args, ctx) {
   const parsed = parseArgs(args, { values: ["--only", "--apply"] });

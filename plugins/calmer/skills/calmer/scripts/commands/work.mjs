@@ -3,7 +3,7 @@ import { keyOf, openKit, parseArgs, usageFailure } from "../core/worktrees/comma
 import { work } from "../core/worktrees/work.mjs";
 
 const USAGE = "calmer work [<key>] [--branch <name>] [--base <ref>] [--brief-file <path>]";
-export const meta = { summary: "claim a work key and open its locked worktree", usage: USAGE, canary: { args: ["--bogus"] } };
+export const meta = { description: "claim a work key and open its locked worktree", surfaces: ["claude", "omp", "codex"], needs: [], usage: USAGE, canary: { args: ["--bogus"] } };
 
 export async function run(args, ctx) {
   const parsed = parseArgs(args, { values: ["--branch", "--base", "--brief-file"] });

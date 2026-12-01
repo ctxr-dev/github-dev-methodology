@@ -2,7 +2,7 @@ import { keyOf, openKit, parseArgs, usageFailure } from "../core/worktrees/comma
 import { release } from "../core/worktrees/work.mjs";
 
 const USAGE = "calmer release <key>";
-export const meta = { summary: "hand a work key back and unlock its worktree", usage: USAGE, canary: { args: [] } };
+export const meta = { description: "hand a work key back and unlock its worktree", surfaces: ["claude", "omp", "codex"], needs: [], usage: USAGE, canary: { args: [] } };
 
 export async function run(args, ctx) {
   const parsed = parseArgs(args, {});
