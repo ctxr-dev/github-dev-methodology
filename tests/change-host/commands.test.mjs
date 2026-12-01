@@ -141,7 +141,7 @@ test("pr check without a number measures the working diff, before any pull reque
   assert.deepEqual(result.data.findings, []);
 });
 
-test("merge prints the head, the checks and the reviewer verdicts before it calls merge, with the judged sha and the merge style", async () => {
+test("C148: merge prints the head, the checks and the reviewer verdicts before it calls merge, with the judged sha and the merge style", async () => {
   const { ctx, calls, output } = world({ config: { "merge.style": "rebase" } });
   const result = await merge.run(["7"], ctx);
   assert.equal(result.exit, 0);
@@ -162,7 +162,7 @@ test("merge refuses a pull request that is not ready and calls nothing that writ
   }
 });
 
-test("a scoped posture needs one successful required check and an ask posture merges and says no checks ran", async () => {
+test("C145: a scoped posture needs one successful required check and an ask posture merges and says no checks ran", async () => {
   const noChecks = { ci: { state: "missing", result: null }, checks: [] };
   const scoped = world({ config: { "permissions.merge": "scoped" }, snapshot: noChecks });
   const refusedRun = await merge.run(["7"], scoped.ctx);
@@ -192,7 +192,7 @@ test("a block size limit refuses the merge with the size finding, a warn limit d
   assert.equal((await merge.run(["7"], world({ config: { "size.mode": "warn" }, pull: big }).ctx)).exit, 0);
 });
 
-test("a head that moved is a refusal that names it and merges nothing", async () => {
+test("C148: a head that moved is a refusal that names it and merges nothing", async () => {
   const { ctx } = world({ mergeError: refused("the head of the pull request moved after it was checked, so nothing was merged") });
   const result = await merge.run(["7"], ctx);
   assert.equal(result.exit, 3);

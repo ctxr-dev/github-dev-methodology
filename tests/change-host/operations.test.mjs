@@ -79,7 +79,7 @@ test("a pr row needs a step, an unknown class fails and a hand row for a missing
   assert.ok(classifyForms([{ id: "a", form: "gh", path: "x y", class: "other" }]).problems.length > 0);
 });
 
-test("the pull-request forms are pr, update-branch is push and the merge forms are merge", () => {
+test("C148: the pull-request forms are pr, update-branch is push and the merge forms are merge", () => {
   assert.equal(gql("updatePullRequestBranch").class, "push");
   assert.equal(gql("updatePullRequestBranch").step, "update-branch");
   assert.equal(gql("closePullRequest").class, "pr");

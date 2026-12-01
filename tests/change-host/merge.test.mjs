@@ -17,7 +17,7 @@ test("a clean pull request with its required check green is ready on both paths"
   for (const automatic of [false, true]) assert.deepEqual(judgeMerge({ snapshot: snapshotOf(), automatic }).reasons, []);
 });
 
-test("no checks is not ready on an automatic path and ready under ask with the evidence saying so", () => {
+test("C145: no checks is not ready on an automatic path and ready under ask with the evidence saying so", () => {
   const automatic = judgeMerge({ snapshot: snapshotOf(none), automatic: true });
   assert.equal(automatic.ready, false);
   assert.match(automatic.reasons[0], /no checks ran, and an automatic merge needs one required check/);
@@ -66,7 +66,7 @@ test("the evidence names the head, every check with its result and the latest ve
   assert.equal(evidenceLines(snapshotOf({ reviews: [] }))[2], "reviews: none");
 });
 
-test("the merge call carries the judged sha and the method and nothing else, so no bypass can ride on it", async () => {
+test("C148: the merge call carries the judged sha and the method and nothing else, so no bypass can ride on it", async () => {
   const transport = stubTransport({ rest: [[/^PUT /, { message: "queued" }]] });
   const answer = await createMerge({ transport })(TARGET, { sha: SHA, method: "squash" });
   assert.deepEqual(answer, { accepted: true, status: 200 });
@@ -85,7 +85,7 @@ test("a bad sha or method is refused before any call", async () => {
   assert.equal(transport.calls.length, 0);
 });
 
-test("a head that moved is refused by the server and the refusal names it, as do a blocked merge and a rejected request", async () => {
+test("C148: a head that moved is refused by the server and the refusal names it, as do a blocked merge and a rejected request", async () => {
   const refuse = (status) => createMerge({ transport: { rest: async () => { throw new RequestFailed("server words", { status }); } } })(TARGET, { sha: OTHER_SHA, method: "merge" });
   await assert.rejects(refuse(409), (error) => error instanceof MergeRefused && error.status === 409 && /head of the pull request moved/.test(error.reason) && /nothing was merged/.test(error.message));
   await assert.rejects(refuse(405), (error) => error instanceof MergeRefused && /cannot be merged now/.test(error.reason));
