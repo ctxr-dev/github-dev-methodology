@@ -18,7 +18,7 @@ The result handler SHALL mask every string value of the exact `tool_response` of
 
 ### Requirement: A large result is masked in overlapping chunks under one deadline
 
-A large result SHALL be masked whole in 256 KB chunks that overlap by 16 KB, under one deadline of about 3 s that counts reading, parsing, scanning and answering. When the budget runs out the cut SHALL back off one overlap to whitespace and before any `-----BEGIN` with no `-----END`, and the rest SHALL be replaced with "N MB were not checked for secrets and were not shown; run it again with the output filtered, for example `| tail -200`".
+A large result SHALL be masked whole in 256 KB chunks that overlap by 16 KB, under one deadline of 40 s (a ceiling; a hook's remaining budget replaces it) that counts reading, parsing, scanning and answering. When the budget runs out the cut SHALL back off one overlap to whitespace and before any `-----BEGIN` with no `-----END`, and the rest SHALL be replaced with "N MB were not checked for secrets and were not shown; run it again with the output filtered, for example `| tail -200`".
 
 **Decisions**: D325, D309
 

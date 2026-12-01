@@ -4,7 +4,7 @@ import { gzipSync as gzip } from "node:zlib";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createMasker } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
-import { decideOutbound, splitCommand } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/outbound.mjs";
+import { DEADLINE_MS, decideOutbound, splitCommand } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/outbound.mjs";
 import { liveEntries, readBlockRecord } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/allow.mjs";
 import { readCopy } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/status.mjs";
 import { SEED } from "../seams/lib/masker.mjs";
@@ -127,7 +127,7 @@ test("a scan that cannot run is denied, except commit and tag fall back to the c
   assert.equal((await decide('gh pr comment 5 --body "hi"', { masker: limited })).reason, texts.cannotCheck);
   assert.equal((await decide('git commit -m "hi"', { masker: limited })).decision, "allow");
   assert.equal((await decide('gh pr comment 5 --body "hi"', { masker: fake([], "full", false) })).reason, texts.tooLargeReason);
-  assert.equal((await decide('gh pr comment 5 --body "hi"', { masker: fake([]), startedAt: 0, now: () => 9000 })).reason, texts.tooLargeReason);
+  assert.equal((await decide('gh pr comment 5 --body "hi"', { masker: fake([]), startedAt: 0, now: () => DEADLINE_MS + 1 })).reason, texts.tooLargeReason);
 });
 
 test("a 5 MB comment body is denied as too large on every client", async () => {

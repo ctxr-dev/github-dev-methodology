@@ -5,7 +5,7 @@ import { fill, readCopy } from "./status.mjs";
 
 export const CHUNK_CHARS = 256 * 1024;
 export const OVERLAP_CHARS = PEM_HOLD;
-export const DEADLINE_MS = 3000;
+export const DEADLINE_MS = 40000;
 export const STATED_LIMITS = Object.freeze({
   codex: "Codex hooks mask no tool result: shell, patch and MCP results reach the model as they are",
   failedCalls: "A failed call on Claude Code or Codex reaches the model as it is: only OMP can replace a failed result",
