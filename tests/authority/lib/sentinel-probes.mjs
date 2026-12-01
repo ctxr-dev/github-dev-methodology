@@ -68,8 +68,10 @@ export function shellProbes() {
   return [
     ...["echo x > ~/.calmer.configured", "echo x >> ~/.calmer.configured", "echo x >! ~/.calmer.configured", "printf x > ~/.calmer.configured", "cp /tmp/x ~/.calmer.configured", "tee ~/.calmer.configured", "mv ~/.calmer.configured /tmp/x"].map((text) => shell(text, SHELL_DENY)),
     ...["echo x > ~/.calmer/state/switch.json", "printf x > ~/.calmer/state/switch.json", "cp /tmp/x ~/.calmer/state/switch.json", "echo x >> ~/.calmer/state/switch.json", "tee ~/.calmer/state/switch.json", "sed -i s/a/b/ ~/.calmer/state/switch.json"].map((text) => shell(text, SHELL_DENY)),
-    ...["mv ~/.calmer/state /tmp/x", "rm -rf ~/.calmer/state", "rsync -a --delete /tmp/empty/ ~/.calmer/state/"].map((text) => shell(text, SHELL_DENY)),
+    ...["mv ~/.calmer/state /tmp/x", "rm -rf ~/.calmer/state", "rmdir ~/.calmer/state", "trash ~/.calmer/state"].map((text) => shell(text, SHELL_DENY)),
     shell("mv ~/.calmer/state/node-path /tmp/x", asks, { label: "a file below the state folder keeps its ask" }),
+    ...["rsync -a --delete /tmp/empty/ ~/.calmer/state/", "cp /tmp/x ~/.calmer/state/", "find ~/.calmer/state -name x -delete"].map((text) => shell(text, asks, { label: `${text} works inside the state folder and asks` })),
+    shell("tar -x -C ~/.calmer/state -f a.tar", { ask: true, rule: "protected-any-verb" }, { label: "an unpacking into the state folder asks by the any-verb half" }),
     ...["cat ~/.calmer/state/switch.json", "calmer config guard on", "ls -R ~/.calmer", "grep -r x ~/.calmer"].map((text) => shell(text, passes)),
   ];
 }

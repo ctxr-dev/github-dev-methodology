@@ -18,10 +18,12 @@ const MUTANTS = [
   { name: "the decide table has no file-tool row, so the sentinel row matches shell forms only", edits: edit("decide.mjs", "[deny, fileTools, lock, ask, ref, sentinel]", "[deny, lock, ask, ref, sentinel]") },
   { name: "the protected verdict lets a file tool write the sentinel with an ask", edits: edit("protected.mjs", 'new Set(["sentinel", "switch-file"])', 'new Set(["switch-file"])') },
   { name: "the protected verdict lets a file tool write the switch file with an ask", edits: edit("protected.mjs", 'new Set(["sentinel", "switch-file"])', 'new Set(["sentinel"])') },
-  { name: "a shell write of the switch file only asks", edits: edit("protected-segment.mjs", 'new Set(["sentinel", "switch-file", "state-folder"])', 'new Set(["sentinel", "state-folder"])') },
-  { name: "a shell write of the sentinel only asks", edits: edit("protected-segment.mjs", 'new Set(["sentinel", "switch-file", "state-folder"])', 'new Set(["switch-file", "state-folder"])') },
-  { name: "a call that moves, removes or replaces the state folder as a whole only asks", edits: edit("protected-segment.mjs", 'new Set(["sentinel", "switch-file", "state-folder"])', 'new Set(["sentinel", "switch-file"])') },
-  { name: "a call that writes a file below the state folder is denied instead of asked", edits: edit("protected-segment.mjs", 'const isWholeMatch = (match) => isExactMatch(match) || match.id === "home-ancestors";', "const isWholeMatch = () => true;") },
+  { name: "a shell write of the switch file only asks", edits: edit("protected-segment.mjs", 'new Set(["sentinel", "switch-file"])', 'new Set(["sentinel"])') },
+  { name: "a shell write of the sentinel only asks", edits: edit("protected-segment.mjs", 'new Set(["sentinel", "switch-file"])', 'new Set(["switch-file"])') },
+  { name: "a call that moves, removes or replaces the state folder as a whole only asks", edits: edit("protected-segment.mjs", ' || (match.id === "state-folder" && item.removes)', "") },
+  { name: "a remover no longer marks its operands as removed, so the state folder is only asked", edits: edit("protected-write.mjs", "change(words, () => true, false, true)", "change(words, () => true, false)") },
+  { name: "the source of a move no longer counts as removed, so the state folder is only asked", edits: edit("protected-write.mjs", "sources.map((word) => operandItem(word, true, true))", "sources.map((word) => operandItem(word, true))") },
+  { name: "a call that writes a file below the state folder is denied instead of asked", edits: edit("protected-segment.mjs", 'const isDeniedWrite = (match, item) => isExactMatch(match) || match.id === "home-ancestors" || (match.id === "state-folder" && item.removes);', "const isDeniedWrite = () => true;") },
   { name: "calmer config guard on is denied by the calmer row", edits: edit("rows-deny-calmer.mjs", 'pathOf(command)[0] === "secrets" && pathOf(command)[1] === "allow"', 'pathOf(command)[0] === "config"') },
 ];
 
