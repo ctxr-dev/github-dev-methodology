@@ -81,7 +81,7 @@ async function openIssue({ deps, pre, preview, id }) {
 const recordOf = (deps, preview) => (preview.mode === "issue" ? null : listRecords({ home: deps.home }).find((record) => record.branch === preview.branch) ?? null);
 
 export async function applySend({ deps, id }) {
-  if (deps.isTerminal && (deps.exec.clientAncestor?.() ?? null) !== null) return fail(NEEDS_YOU);
+  if (deps.isTerminal && ((deps.exec.clientAncestor?.() ?? null) !== null || (deps.client ?? null) !== null)) return fail(NEEDS_YOU);
   const read = deps.checks.readSendPreview({ kit: previewKit(deps), repo: UPSTREAM_ID, id });
   if (!read.ok) return fail(read.message);
   const { preview } = read;

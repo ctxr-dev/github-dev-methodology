@@ -153,6 +153,17 @@ fs-atomic.mjs SHALL refuse a symlink as the target of a write.
 - **WHEN** it is copied twice, the second time after the source changed
 - **THEN** the dest holds the first bytes unmasked with mode 0640, and the second call returns `exists`
 
+### Requirement: fs-atomic removes an empty folder only
+
+`removeEmptyDirKind(kind, path)` SHALL remove the folder at `path` only when it holds nothing, and return `{removed: true}`, or `{removed: false}` when the folder is missing or not empty. It SHALL refuse a symlink and an unmapped kind, and SHALL never remove a file or a folder that holds files.
+
+**Decisions**: D305, D311
+
+#### Scenario: A moved lease chain leaves no empty folder behind
+- **GIVEN** a lease chain folder whose record files were all removed
+- **WHEN** it is removed with `removeEmptyDirKind`
+- **THEN** it returns `{removed: true}`, and a folder that still holds a file returns `{removed: false}` and keeps the file
+
 ### Requirement: Crash handlers print through the masker
 
 The dispatcher SHALL install `uncaughtException` and `unhandledRejection` handlers that print through the masker, so that a thrown value that holds a token never reaches the terminal.

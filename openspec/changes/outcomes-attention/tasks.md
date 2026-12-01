@@ -13,6 +13,7 @@
 - [x] 2.2 Write `commands/pr-round.mjs`: preview, digest, apply, read-back, the reply grammar, link expansion and the terminal path.
 - [ ] 2.3 Write `commands/pr-read.mjs`: threads and logs through the untrusted wrapper, with the repo rule that bans raw reads. Open: the GitHub implementation of the optional tool `changeHost.readText`, owned by change-host; the command finds it with `capabilityOf` and the contract it calls is in design.md; the raw-read ban test runs now.
 - [ ] 2.4 Add the `pr round` cases: one confirmation for N replies, thread handling, digest refusals, resume by read-back, injection fixture, `never` sends nothing and the question limits against stub limits. Open: the `never` posture and the question limits against stub limits run in the hook, owned by authority-core; the injection fixture runs in `tests/outcomes/injection.test.mjs`.
+- [x] 2.5 Fix `pr round` to the real change host port: `checks(ref)`, `refUrl({kind: "pr"})`, `reply(ref, threadId, body)`, `resolveThread(ref, threadId)` and `rerunChecks(ref, runIds)`. Case in `tests/outcomes/pr-round-real-host.test.mjs` runs preview and apply on the real GitHub change host over a stub transport.
 
 ## 3. Posted text (slice GO, wave 3a)
 

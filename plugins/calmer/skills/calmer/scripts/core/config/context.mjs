@@ -41,6 +41,7 @@ export function configContext(ctx = {}) {
     session: ctx.session ?? null,
     isTerminal: ctx.isTerminal ?? (isatty(0) && isatty(1)),
     mask: ctx.mask ?? ((text) => currentMasker().mask(text)),
+    masker: ctx.masker,
     get exec() {
       return exec();
     },
