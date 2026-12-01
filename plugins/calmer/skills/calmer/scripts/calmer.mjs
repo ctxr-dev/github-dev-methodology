@@ -6,11 +6,12 @@ import { productionContext } from "./bootstrap.mjs";
 import { EXIT, EXIT_MEANINGS, createOutput, envelope, installMasker, printThrown } from "./core/output.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const WORD = /^[a-z][a-z0-9]*$/;
+const WORD = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const MAX_WORDS = 3;
 
 export const COMMANDS_DIR = join(HERE, "commands");
 export const GLOBAL_FLAGS = Object.freeze({ json: "--json", help: "--help" });
+const spelled = (name) => name.replace("-", " ");
 
 export function parseArgv(argv) {
   const flags = { json: false, help: false };
@@ -47,7 +48,7 @@ export async function listCommands(commandsDir) {
   if (!existsSync(commandsDir)) return [];
   const names = readdirSync(commandsDir, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".mjs")).map((entry) => entry.name.slice(0, -4)).sort();
   const rows = [];
-  for (const name of names) rows.push({ name: name.replaceAll("-", " "), description: (await loadCommand(join(commandsDir, `${name}.mjs`))).meta.description });
+  for (const name of names) rows.push({ name: spelled(name), description: (await loadCommand(join(commandsDir, `${name}.mjs`))).meta.description });
   return rows;
 }
 
@@ -87,7 +88,7 @@ async function dispatch({ parsed, commandsDir, output, makeContext }) {
   }
   const command = await loadCommand(found.file);
   if (parsed.flags.help) {
-    await output.line(`${found.name.replaceAll("-", " ")}: ${command.meta.description}`);
+    await output.line(`${spelled(found.name)}: ${command.meta.description}`);
     if (command.meta.usage) await output.line(`usage: ${command.meta.usage}`);
     return EXIT.ok;
   }
