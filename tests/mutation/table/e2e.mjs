@@ -2,6 +2,11 @@ const RUN = "e2e/run.mjs";
 const RUN_TEST = "tests/e2e/run.test.mjs";
 const CLIENTS_RUN = "e2e/clients/run.mjs";
 const CLIENTS_TEST = "tests/e2e/clients-run.test.mjs";
+const LIVE_RUN = "e2e/live/run.mjs";
+const LIVE_TEST = "tests/e2e/live-run.test.mjs";
+const TOKEN_STOP_TEST = "a token read that fails stops the run with exit 3 before any call to the sandbox, and says why";
+const ADMIN_LOGIN_TEST = "a default settings folder that holds an admin login stops the run with exit 3 before any call";
+const TOKEN_CALL = "(deps.tokenProblems ?? tokenProblems)({ cwd: deps.cwd ?? ROOT, env, gh: deps.tokenGh })";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -37,4 +42,10 @@ export const rows = [
   { id: "m148-clients-refusal-exits-1", mutant: "M148", defect: "the refusal of npm run e2e:clients exits with a code other than 3", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written")], edits: [swap(CLIENTS_RUN, "    return EXIT.notRun;\n  }\n  const record = deps.record", "    return EXIT.failed;\n  }\n  const record = deps.record")] },
   { id: "m148-clients-refusal-goes-on", mutant: "M148", defect: "the refusal of npm run e2e:clients prints its line and then starts the clients and writes a section", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written")], edits: [swap(CLIENTS_RUN, "    return EXIT.notRun;\n  }\n  const record = deps.record", "  }\n  const record = deps.record")] },
   { id: "m148-clients-unreadable-ancestry-is-no-client", mutant: "M148", defect: "npm run e2e:clients treats an unreadable process ancestry as no client", killedBy: [killer(CLIENTS_TEST, "an ancestry that cannot be read is refused the same way and says so")], edits: [swap(CLIENTS_RUN, "ps === null ? UNKNOWN_CLIENT : (deps.ancestor ?? clientAncestor)({ ps })", "ps === null ? null : (deps.ancestor ?? clientAncestor)({ ps })")] },
+
+  { id: "m80-live-skips-the-token-reads", mutant: "M80", defect: "npm run e2e:live makes its first call without the two token reads of bootstrap:check", killedBy: [killer(LIVE_TEST, TOKEN_STOP_TEST), killer(LIVE_TEST, ADMIN_LOGIN_TEST)], edits: [swap(LIVE_RUN, `const problems = ${TOKEN_CALL};`, "const problems = [];")] },
+  { id: "m80-live-goes-on-after-one-token-problem", mutant: "M80", defect: "npm run e2e:live goes on when exactly one of the two token reads fails, such as a login in the default settings folder", killedBy: [killer(LIVE_TEST, ADMIN_LOGIN_TEST), killer(LIVE_TEST, TOKEN_STOP_TEST)], edits: [swap(LIVE_RUN, "if (problems.length === 0) return { record };", "if (problems.length < 2) return { record };")] },
+  { id: "m80-live-token-stop-exits-1", mutant: "M80", defect: "npm run e2e:live stops on a failed token read with a code other than 3", killedBy: [killer(LIVE_TEST, TOKEN_STOP_TEST), killer(LIVE_TEST, ADMIN_LOGIN_TEST)], edits: [swap(LIVE_RUN, "  return { exit: EXIT.notRun };\n}\n\nfunction prepare", "  return { exit: EXIT.failed };\n}\n\nfunction prepare")] },
+  { id: "m80-live-token-stop-goes-on", mutant: "M80", defect: "npm run e2e:live prints the failed token reads and then goes on to the first call", killedBy: [killer(LIVE_TEST, TOKEN_STOP_TEST), killer(LIVE_TEST, ADMIN_LOGIN_TEST)], edits: [swap(LIVE_RUN, "  return { exit: EXIT.notRun };\n}\n\nfunction prepare", "  return { record };\n}\n\nfunction prepare")] },
+  { id: "m80-live-reads-the-tokens-without-the-agent-environment", mutant: "M80", defect: "the first token read of npm run e2e:live runs without the agent's settings folder", killedBy: [killer(LIVE_TEST, ADMIN_LOGIN_TEST)], edits: [swap(LIVE_RUN, TOKEN_CALL, "(deps.tokenProblems ?? tokenProblems)({ cwd: deps.cwd ?? ROOT, env: {}, gh: deps.tokenGh })")] },
 ];
