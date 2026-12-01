@@ -16,8 +16,13 @@ const question = (id) => copy().questions.get(id);
 const live = (id, options) => isLive(question(id), stateOf(options));
 const holds = (id, answered, options) => conditionHolds(question(id), stateOf(options), new Map(answered));
 
-test("the real registry lists three categories on every built-in profile until the other slices add their rows", () => {
-  for (const profileId of BUILT_IN_PROFILES) assert.deepEqual(ids(stateOf({ registry: realRegistry(), profileId })), ["work-split", "pull-requests", "work-copies"], profileId);
+test("the real registry lists the three base categories and only categories the full menu lists, in its order", () => {
+  for (const profileId of BUILT_IN_PROFILES) {
+    const real = ids(stateOf({ registry: realRegistry(), profileId }));
+    const full = ids(stateOf({ profileId }));
+    for (const id of ["work-split", "pull-requests", "work-copies"]) assert.ok(real.includes(id), `${profileId} ${id}`);
+    assert.deepEqual(real, full.filter((id) => real.includes(id)), profileId);
+  }
 });
 
 test("with a row behind every question the menu lists 5 categories on branches-only, 6 on pr-only and 7 on the GitHub layouts", () => {
