@@ -15,6 +15,12 @@ export const AUTHORITIES = ["never", "ask", "scoped"];
 function applyMutation(root, mutation) {
   const path = mutation.asset === undefined ? join(root, "scripts", "core", "authority", mutation.file) : join(root, "assets", "guard", mutation.asset);
   const source = readFileSync(path, "utf8");
+  if (typeof mutation.transform === "function") {
+    const changed = mutation.transform(source);
+    assert.notEqual(changed, source, `the transform changed nothing in ${mutation.file ?? mutation.asset}`);
+    writeFileSync(path, changed);
+    return;
+  }
   const count = source.split(mutation.from).length - 1;
   assert.equal(count >= 1, true, `the mutated text is gone from ${mutation.file ?? mutation.asset}: ${mutation.from}`);
   if (mutation.all !== true) assert.equal(count, 1, `the mutated text is not unique in ${mutation.file ?? mutation.asset}: ${mutation.from}`);
@@ -40,7 +46,9 @@ export const PORTS = { readGitAliases: () => "", readGhAliases: () => "", readSc
 export async function deciderOf(staged) {
   const { decide } = await staged.load("decide.mjs");
   const { protectedVerdict } = await staged.load("protected.mjs");
-  return (call, extra = {}) => decide(call, contextOf(protectedVerdict, extra));
+  const run = (call, extra = {}) => decide(call, contextOf(protectedVerdict, extra));
+  run.verdict = (call, extra = {}) => protectedVerdict(call, contextOf(protectedVerdict, extra));
+  return run;
 }
 
 export function contextOf(protectedVerdict, extra = {}) {
@@ -61,15 +69,23 @@ export function contextOf(protectedVerdict, extra = {}) {
   };
 }
 
+async function judgeProbe(decide, probe, client) {
+  const { text, call, expect, ids, ...extra } = probe;
+  const target = call ?? text;
+  if (ids !== undefined) {
+    const { hits } = decide.verdict(target, { ...extra, client });
+    return { ok: ids.every((id) => hits.some((hit) => hit.ids.includes(id))), shown: JSON.stringify(hits.map((hit) => [hit.rule, hit.ids])) };
+  }
+  const result = await decide(target, { ...extra, client });
+  return { ok: typeof expect === "function" ? expect(result) : result.decision === expect, shown: `${result.decision} ${result.rule}` };
+}
+
 export async function outcomesOf(decide, probes) {
   const failures = [];
   for (const probe of probes) {
-    const { text, expect, ...extra } = probe;
-    const clients = extra.client === undefined ? ["claude"] : [extra.client];
-    for (const client of clients) {
-      const result = await decide(text, { ...extra, client });
-      const outcome = typeof expect === "function" ? expect(result) : result.decision === expect;
-      if (!outcome) failures.push(`${client} ${JSON.stringify(extra.permissions ?? "ask")}: ${JSON.stringify(text)} gave ${result.decision} ${result.rule}`);
+    for (const client of probe.client === undefined ? ["claude"] : [probe.client]) {
+      const { ok, shown } = await judgeProbe(decide, probe, client);
+      if (!ok) failures.push(`${client} ${JSON.stringify(probe.permissions ?? "ask")}: ${JSON.stringify(probe.call ?? probe.text)} gave ${shown}`);
     }
   }
   return failures;
