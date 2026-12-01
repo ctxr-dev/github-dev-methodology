@@ -1,0 +1,80 @@
+{
+ "source": "https://docs.github.com/public/fpt/schema.docs.graphql",
+ "fetched": "2026-12-01",
+ "enums": {
+  "MergeStateStatus": [
+   "BEHIND",
+   "BLOCKED",
+   "CLEAN",
+   "DIRTY",
+   "DRAFT",
+   "HAS_HOOKS",
+   "UNKNOWN",
+   "UNSTABLE"
+  ],
+  "PullRequestReviewState": [
+   "APPROVED",
+   "CHANGES_REQUESTED",
+   "COMMENTED",
+   "DISMISSED",
+   "PENDING"
+  ],
+  "PullRequestReviewDecision": [
+   "APPROVED",
+   "CHANGES_REQUESTED",
+   "REVIEW_REQUIRED"
+  ],
+  "CheckStatusState": [
+   "COMPLETED",
+   "IN_PROGRESS",
+   "PENDING",
+   "QUEUED",
+   "REQUESTED",
+   "WAITING"
+  ],
+  "CheckConclusionState": [
+   "ACTION_REQUIRED",
+   "CANCELLED",
+   "FAILURE",
+   "NEUTRAL",
+   "SKIPPED",
+   "STALE",
+   "STARTUP_FAILURE",
+   "SUCCESS",
+   "TIMED_OUT"
+  ],
+  "StatusState": [
+   "ERROR",
+   "EXPECTED",
+   "FAILURE",
+   "PENDING",
+   "SUCCESS"
+  ],
+  "CommentAuthorAssociation": [
+   "COLLABORATOR",
+   "CONTRIBUTOR",
+   "FIRST_TIMER",
+   "FIRST_TIME_CONTRIBUTOR",
+   "MANNEQUIN",
+   "MEMBER",
+   "NONE",
+   "OWNER"
+  ],
+  "RepositoryPermission": [
+   "ADMIN",
+   "MAINTAIN",
+   "MODERATE",
+   "READ",
+   "TRIAGE",
+   "TRIAGE_PLUS",
+   "WRITE"
+  ],
+  "MergeQueueEntryState": [
+   "AWAITING_CHECKS",
+   "LOCKED",
+   "MERGEABLE",
+   "QUEUED",
+   "UNMERGEABLE"
+  ]
+ }
+}

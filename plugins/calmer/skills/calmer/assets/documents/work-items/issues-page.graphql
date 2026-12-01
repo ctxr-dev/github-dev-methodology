@@ -1,0 +1,15 @@
+query WorkItemsIssues($owner: String!, $name: String!, $states: [IssueState!], $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(first: 100, after: $after, states: $states, orderBy: { field: CREATED_AT, direction: ASC }) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        id number url title state body updatedAt authorAssociation
+        author { login }
+        issueType { name }
+        labels(first: 50) { nodes { name } }
+        parent { number }
+        blockedBy(first: 50) { nodes { number state } }
+      }
+    }
+  }
+}
