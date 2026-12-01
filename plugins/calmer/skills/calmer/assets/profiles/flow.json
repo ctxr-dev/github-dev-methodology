@@ -1,0 +1,58 @@
+{
+  "id": "flow",
+  "name": "Flow",
+  "levels": [
+    "Epic",
+    "Feature",
+    "Task"
+  ],
+  "optionalLevels": [
+    "Epic"
+  ],
+  "acceptedDepths": [
+    2,
+    3
+  ],
+  "parents": {
+    "Task": [
+      "Feature",
+      "Bug",
+      "Epic"
+    ],
+    "Feature": [
+      "Epic"
+    ],
+    "Bug": [
+      "Epic"
+    ]
+  },
+  "types": [
+    "Epic",
+    "Feature",
+    "Bug",
+    "Task"
+  ],
+  "sizes": {
+    "children": {
+      "target": 10,
+      "warn": 25,
+      "fail": 90
+    },
+    "weeks": {
+      "epic": 6,
+      "feature": 2,
+      "task": 1
+    },
+    "depthCap": 4,
+    "depthCapWithoutInitiative": 3
+  },
+  "iteration": "none",
+  "milestones": "never",
+  "tracker": "github",
+  "uses": [
+    "change-host",
+    "work-items"
+  ],
+  "flags": {},
+  "inertReasons": {}
+}

@@ -1,0 +1,25 @@
+[
+  {
+    "id": "provider.github.hosts",
+    "type": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "layers": [
+      "global"
+    ],
+    "default": [
+      "github.com"
+    ],
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  }
+]

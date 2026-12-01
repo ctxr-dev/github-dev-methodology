@@ -1,0 +1,41 @@
+{
+  "id": "oss-tracking",
+  "name": "Open-source tracking",
+  "levels": [
+    "Issue"
+  ],
+  "optionalLevels": [],
+  "acceptedDepths": [
+    1,
+    2
+  ],
+  "parents": {},
+  "types": [
+    "Issue"
+  ],
+  "sizes": {
+    "children": {
+      "target": 10,
+      "warn": 25,
+      "fail": 90
+    },
+    "weeks": {
+      "epic": 6,
+      "feature": 2,
+      "task": 1
+    },
+    "depthCap": 4,
+    "depthCapWithoutInitiative": 3
+  },
+  "iteration": "none",
+  "milestones": "never",
+  "tracker": "github",
+  "uses": [
+    "change-host",
+    "work-items"
+  ],
+  "flags": {},
+  "inertReasons": {},
+  "checklistPrimary": true,
+  "subIssues": "optional"
+}

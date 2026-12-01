@@ -30,6 +30,14 @@ Wave 2, slice C. Config lives only in the Calmer home. Nothing is copied down: e
 
 - Profile data is `assets/profiles/<id>.json`; flags are computed from profile and answers and never stored. Built-in ids are reserved; custom profiles live in `profiles/*.json` at the global or org layer.
 
+### Contract for the consuming slices
+
+- `core/registry/load.mjs`: `loadRegistry(dir)` returns `{rows: Map, files: Map, digest}`; `core/registry/rows.mjs`: `checkRow`, `rowsOf`, `schemaOf`.
+- `core/registry/resolve.mjs`: `resolve(layers, registry, facts, key)`, `resolveGlobalOnly(globalLayer, registry, key)`, `layered`, `mergeValue`, `STRUCTURAL_KEYS`. A profile in `facts.profile` is the loaded profile object (`flags`, `uses`, `inertReasons`); `facts.capabilities` is what the composition root computed.
+- `core/config/layers.mjs`: `readLayer`, `readLayers`, `setKey`, `unsetKey`, `layerPath`, `stampOf`; the file kind is `config-layer`. `core/config/activation.mjs`: `isActive`, `unsetRepoLock`, `LOCK_KEYS`. `core/config/identity-feed.mjs`: `identityFeed({exec, cwd})`.
+- `core/registry/profiles.mjs`: `loadProfiles`, `loadCustomProfiles`, `checkProfile`; `core/doctor-checks/config-registry.mjs`: `customProfileUsage({home, builtIn})` returns doctor lines.
+- The key catalog is committed at `tests/fixtures/config/keys-catalog.md`; the owner column comes from `openspec/ownership`.
+
 ## Risks
 
 - A hook that reads a built-in default as a lock would lower a repository's locks: the global-only mode has no defaults, and golden rows pin it.
