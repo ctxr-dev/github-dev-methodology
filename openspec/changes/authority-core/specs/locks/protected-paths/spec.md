@@ -195,9 +195,9 @@ A segment whose words name a protected path or an ancestor of the home SHALL ask
 - **THEN** each asks, while `cat ~/.calmer/config.json`, `grep x ~/.zshrc` and `jq . ~/.calmer/config.json` pass
 
 #### Scenario: Price of the any-verb half
-- **GIVEN** `find ~ -name x` and `du -sh ~`
+- **GIVEN** `find ~ -name x`, `du -sh ~` and `git status $HOME`
 - **WHEN** the calls are judged
-- **THEN** each asks, a false ask for a harmless verb that the stated price accepts
+- **THEN** each asks, a false ask for a harmless verb that the stated price accepts, and the lock rows pass `git status $HOME` on their own while this rule asks, because `$HOME` names an ancestor of the home and `git` is not a bare reader
 
 #### Scenario: A wrapper is unwrapped first
 - **GIVEN** `env cat ~/.zshrc` and `time cat ~/.zshrc`, and `env ed ~/.zshrc`
@@ -212,7 +212,7 @@ A segment whose words name a protected path or an ancestor of the home SHALL ask
 #### Scenario: The command line is judged and the body is not
 - **GIVEN** `ed ~/.zshrc <<EOF`, `cat <<EOF` and `git commit -F - <<EOF` with a protected path in the body, and `ed x.txt` whose body holds `w ~/.zshrc`
 - **WHEN** the calls are judged
-- **THEN** the first asks, the next two pass, and the last passes as a stated limit
+- **THEN** the first asks, `cat <<EOF` passes, and the last passes as a stated limit; no protected-path rule fires on `git commit -F - <<EOF`, which the one-simple-command rule denies on its own as a commit message that is not in `-m` or a file
 
 ### Requirement: Working files of a worktree and a managed clone are not protected
 A worktree folder `~/.calmer/worktrees/<host>/<owner>/<repo>/<folder>` and a managed clone `~/.calmer/clones/<host>/<owner>/<repo>`, the folder or the clone root itself and everything below it, SHALL NOT be protected, apart from a `.git` entry and the client hook settings that a project folder holds. The folders above them and every other part of the home SHALL stay protected.

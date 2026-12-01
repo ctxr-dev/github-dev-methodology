@@ -262,7 +262,7 @@ A word of a `git`, `gh` or `calmer` call that holds an unquoted `$`, backtick, b
 #### Scenario: A plain operand passes
 - **GIVEN** `git status $HOME` and `git log --format=%h`
 - **WHEN** the calls are judged
-- **THEN** they pass
+- **THEN** the lock rows pass both, because `status` and `log` hold no row; the protected-path rule judges `git status $HOME` on its own and asks, because `$HOME` names an ancestor of the home and `git` is not a bare reader
 
 ### Requirement: A double-quoted variable takes the decision of a locked verb
 A word that holds `$` only inside double quotes SHALL be a plain operand and not unreadable when the verb has no locked or always-deny row. When the verb has one (`merge`, `push`, `commit`, `review` and the sends), every `"$X"` word SHALL take that row's decision, and a `"$X"` in the verb position SHALL be unreadable.

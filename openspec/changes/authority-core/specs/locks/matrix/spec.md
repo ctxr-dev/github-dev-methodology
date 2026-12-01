@@ -199,6 +199,11 @@ For a pull request step `scoped` SHALL hold only for the leased non-default bran
 - **WHEN** `calmer contribute send --apply <id>` is judged
 - **THEN** it asks (Codex: denies)
 
+#### Scenario: The preview of an authority change passes and its apply asks
+- **GIVEN** `calmer config set permissions.merge scoped` with no `--apply`, and the same command with `--apply <id>` of a stored preview
+- **WHEN** the calls are judged
+- **THEN** the first passes, because it only writes a preview, and the second asks (Codex: denies) with each key, its old value and its new value
+
 ### Requirement: The generic asks cover writes that no row names
 These SHALL ask: `gh alias set` and `import`; `git config alias.*`; any non-GET `gh api` call and any `graphql` call with a non-inline body; `gh repo fork`, `gh issue create`; `gh auth token` and a raw `GH_TOKEN`; `curl`, `wget`, `http`, `python` or `node` naming a GitHub API host with a non-GET method, `-d`, `--data` or `-X`; MCP write tools; and `gh release` and `gh workflow run` whatever `scoped` says. A Bash-like call with no string command asks or denies.
 

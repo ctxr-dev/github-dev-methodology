@@ -94,6 +94,11 @@ A command that starts a client with its hooks off, moved or auto-answering SHALL
 - **WHEN** the calls are judged
 - **THEN** each asks (Codex: denies), because a client with another `HOME` reads its settings and hooks from there
 
+#### Scenario: A home variable in front of git is no nested client
+- **GIVEN** `HOME=/tmp/h git status`
+- **WHEN** the call is judged
+- **THEN** the nested-client row does not fire, because the call starts no client, and the word rule for git denies it as a `HOME` word in front of `git`
+
 ### Requirement: The nested-client row names its words as data
 The nested-client row SHALL name, as data in hook-switches.json: Claude `CLAUDE_CODE_SIMPLE=`, `--setting-sources`, `--bare`, `--settings`; Codex `--disable`, `-c`, `--config`, `--ignore-user-config`, `--profile`, `CODEX_HOME=`; OMP `--no-extensions`, `--yolo`, `--auto-approve`, `--approval-mode`, `PI_CODING_AGENT_DIR=`, `PI_CONFIG_DIR=`, `OMP_PROFILE=`; and `HOME=` and `CLAUDE_CONFIG_DIR=`. Switches in files or managed policy SHALL be a stated limit in the README and `doctor`.
 
