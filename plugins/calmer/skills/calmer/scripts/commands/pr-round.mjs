@@ -1,0 +1,55 @@
+import { createInterface } from "node:readline";
+import { isatty } from "node:tty";
+import { EXIT } from "../core/output.mjs";
+import { applyRound, previewRound, refOf } from "../core/outcomes/round-run.mjs";
+import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
+
+const USAGE = "calmer pr round <n> [--replies <file>] [--apply <preview-id>]";
+export const meta = { summary: "plan a review round, show every reply, and send it after one confirmation", usage: USAGE, canary: { args: ["--bogus"] } };
+
+const settingOf = (config, key, fallback) => {
+  try {
+    const value = config(key);
+    return value === undefined || value === null ? fallback : value;
+  } catch {
+    return fallback;
+  }
+};
+
+const askLine = (output) => async (text) => {
+  await output.line(text);
+  return new Promise((resolve) => {
+    const reader = createInterface({ input: process.stdin });
+    reader.once("line", (answer) => {
+      resolve(answer);
+      reader.close();
+    });
+    reader.once("close", () => resolve(""));
+  });
+};
+
+function envOf(kit, ctx, pull) {
+  const timeouts = settingOf(kit.config, "review.timeout_min", {});
+  return {
+    kit, pull, changeHost: ctx.changeHost, ref: refOf(kit, pull), login: kit.login ?? ctx.login ?? null,
+    reviewers: ctx.reviewers ?? settingOf(kit.config, "review.reviewers", {}),
+    policy: ctx.policy ?? { timeout_min: timeouts.bot ?? 15, round_cap: settingOf(kit.config, "review.round_cap", { ci: 2, review: 3 }) },
+    resolvePersonThreads: settingOf(kit.config, "permissions.resolve_person_threads", false) === true,
+    assertSendable: ctx.assertSendable,
+    isTerminal: ctx.isTerminal ?? (isatty(0) && isatty(1)),
+    output: ctx.output,
+    prompt: ctx.prompt ?? askLine(ctx.output),
+  };
+}
+
+export async function run(args, ctx) {
+  const parsed = parseArgs(args, { values: ["--replies", "--apply"] });
+  const pull = Number(parsed.positional[0]);
+  if (parsed.problems.length > 0 || parsed.positional.length !== 1 || !Number.isInteger(pull) || pull < 1) return usageFailure(...parsed.problems, "usage: " + USAGE);
+  if (parsed.options.apply !== undefined && parsed.options.replies !== undefined) return usageFailure("calmer: --apply sends the stored preview, so it takes no --replies", "usage: " + USAGE);
+  const opened = openKit(ctx);
+  if (opened.failure) return opened.failure;
+  if (ctx.changeHost === null || ctx.changeHost === undefined) return { exit: EXIT.error, lines: ["calmer: this repository has no review host, so there is no round to run"], errors: [{ message: "no review host" }] };
+  const env = envOf(opened.kit, ctx, pull);
+  return parsed.options.apply === undefined ? previewRound(env, parsed.options.replies) : applyRound(env, parsed.options.apply);
+}
