@@ -24,9 +24,9 @@ test("loading the shipped dataset reads only files under assets/data/secrets", (
   for (const path of opened) assert.ok(path.startsWith(`${DATA_DIR}${sep}`), `${path} is outside assets/data/secrets`);
 });
 
-test("the shipped dataset holds prefixes.json and shard files of the documented names and nothing else this change owns", () => {
+test("the shipped dataset holds prefixes.json, shard files, the manifest, copy.json and notices of the documented names and nothing else", () => {
   const names = dataFiles(DATA_DIR).map((path) => relative(DATA_DIR, path).split(sep).join("/"));
-  for (const name of names) assert.match(name, /^(?:prefixes\.json|manifest\.json|shards\/(?:v0|[12]-\d{2})\.jsonl)$/, name);
+  for (const name of names) assert.match(name, /^(?:prefixes\.json|manifest\.json|copy\.json|notices\/[A-Za-z0-9._-]+|shards\/(?:v0|[12]-\d{2})\.jsonl)$/, name);
   assert.ok(names.includes("prefixes.json"));
   assert.ok(names.some((name) => name.startsWith("shards/")));
 });
