@@ -1,0 +1,65 @@
+{
+  "v": 1,
+  "rows": [
+    {
+      "id": "codex.version", "surface": "codex", "kind": "exec", "tier": "session", "lock": true, "client": "codex",
+      "run": ["codex", "--version"],
+      "expect": { "exit": 0, "version": { "parse": "codex-cli (\\d+\\.\\d+\\.\\d+)", "min": "0.148" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/codex/adapter.mjs"],
+      "changelog": "https://github.com/openai/codex/releases",
+      "plain": { "what": "Calmer asked Codex which version it is.", "affects": "An old Codex may not run Calmer's checks before a command." }
+    },
+    {
+      "id": "codex.deny-form", "surface": "codex", "kind": "exec", "tier": "session", "lock": false, "client": "codex",
+      "run": ["codex", "--version"],
+      "expect": { "exit": 0, "version": { "parse": "codex-cli (\\d+\\.\\d+\\.\\d+)", "max": "0.134.0" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/codex/adapter.mjs", "plugins/calmer/skills/calmer/scripts/core/ports.mjs"],
+      "changelog": "https://github.com/openai/codex/releases",
+      "plain": { "what": "Calmer compared your Codex with the newest version it has tested.", "affects": "A newer Codex may answer Calmer's stop signals differently, so Calmer has not tested its locks there yet." }
+    },
+    {
+      "id": "codex.lifecycle-commands", "surface": "codex", "kind": "exec", "tier": "doctor", "lock": true, "client": "codex",
+      "run": ["codex", "plugin", "--help"],
+      "expect": { "has": ["add", "remove", "marketplace"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/core/authority/rows-ask-client.mjs"],
+      "changelog": "https://github.com/openai/codex/releases",
+      "plain": { "what": "Calmer asked Codex which plugin commands it has.", "affects": "If a command was renamed, Calmer might not notice an agent changing its own plugins." }
+    },
+    {
+      "id": "codex.nested-flags", "surface": "codex", "kind": "exec", "tier": "doctor", "lock": true, "client": "codex",
+      "run": ["codex", "--help"],
+      "expect": { "has": ["--disable", "--config", "--profile", "--dangerously-bypass-hook-trust", "--dangerously-bypass-approvals-and-sandbox", "--ask-for-approval"] },
+      "files": ["plugins/calmer/skills/calmer/assets/guard/hook-switches.json", "plugins/calmer/skills/calmer/scripts/core/authority/rows-ask-client.mjs"],
+      "changelog": "https://github.com/openai/codex/releases",
+      "plain": { "what": "Calmer asked Codex which start options it has.", "affects": "If an option was renamed, Calmer might not notice an agent starting a second Codex that skips its checks." }
+    },
+    {
+      "id": "codex.install-commands", "surface": "codex", "kind": "exec", "tier": "doctor", "lock": false, "client": "codex",
+      "run": ["codex", "plugin", "marketplace", "add", "--help"],
+      "expect": { "has": ["--ref", "<SOURCE>"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/codex/adapter.mjs"],
+      "changelog": "https://github.com/openai/codex/releases",
+      "plain": { "what": "Calmer asked Codex how a plugin source is added.", "affects": "Calmer's install steps for Codex might stop working." }
+    },
+    {
+      "id": "codex.rules-engine", "surface": "codex", "kind": "exec", "tier": "doctor", "lock": true, "client": "codex",
+      "run": ["codex", "execpolicy", "check", "--rules", "{rules_file}", "gh", "pr", "merge", "5"],
+      "expect": { "exit": 0, "json": { "decision": "forbidden" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/core/init/codex-rules.mjs"],
+      "changelog": "https://github.com/openai/codex/releases",
+      "plain": { "what": "Calmer asked Codex whether its rule file still stops a merge.", "affects": "Codex might let a merge through without asking." }
+    },
+    {
+      "id": "codex.hook-payload", "surface": "codex", "kind": "events", "tier": "runtime", "lock": true, "client": "codex",
+      "events": {
+        "SessionStart": ["cwd", "session_id"],
+        "PreToolUse": ["session_id", "cwd", "tool_name", "tool_input"],
+        "PreToolUse:shell": ["tool_input.command"]
+      },
+      "facts": { "shellKeepsCwd": false, "payloadCwdFollows": false },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/hook.mjs", "plugins/calmer/skills/calmer/scripts/clients/codex/adapter.mjs"],
+      "changelog": "https://github.com/openai/codex/releases",
+      "plain": { "what": "Calmer looked at the message Codex sends before it runs a command.", "affects": "Calmer could not tell where or what a command runs, so it stops the call." }
+    }
+  ]
+}

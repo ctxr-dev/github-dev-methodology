@@ -1,0 +1,56 @@
+{
+  "v": 1,
+  "rows": [
+    {
+      "id": "omp.version", "surface": "omp", "kind": "exec", "tier": "session", "lock": true, "client": "omp",
+      "run": ["omp", "--version"],
+      "expect": { "exit": 0, "version": { "parse": "omp/(\\d+\\.\\d+\\.\\d+)", "min": "18.14.1" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/omp/adapter.mjs"],
+      "changelog": "https://github.com/can1357/oh-my-pi/releases",
+      "plain": { "what": "Calmer asked OMP which version it is.", "affects": "An old OMP may not run Calmer's checks before a command." }
+    },
+    {
+      "id": "omp.deny-form", "surface": "omp", "kind": "exec", "tier": "session", "lock": false, "client": "omp",
+      "run": ["omp", "--version"],
+      "expect": { "exit": 0, "version": { "parse": "omp/(\\d+\\.\\d+\\.\\d+)", "max": "19.3.0" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/omp/adapter.mjs", "plugins/calmer/skills/calmer/scripts/core/ports.mjs"],
+      "changelog": "https://github.com/can1357/oh-my-pi/releases",
+      "plain": { "what": "Calmer compared your OMP with the newest version it has tested.", "affects": "A newer OMP may answer Calmer's stop signals differently, so Calmer has not tested its locks there yet." }
+    },
+    {
+      "id": "omp.lifecycle-commands", "surface": "omp", "kind": "exec", "tier": "doctor", "lock": true, "client": "omp",
+      "run": ["omp", "plugin", "--help"],
+      "expect": { "has": ["install", "uninstall", "disable", "upgrade", "marketplace"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/core/authority/rows-ask-client.mjs"],
+      "changelog": "https://github.com/can1357/oh-my-pi/releases",
+      "plain": { "what": "Calmer asked OMP which plugin commands it has.", "affects": "If a command was renamed, Calmer might not notice an agent changing its own plugins." }
+    },
+    {
+      "id": "omp.nested-flags", "surface": "omp", "kind": "exec", "tier": "doctor", "lock": true, "client": "omp",
+      "run": ["omp", "--help"],
+      "expect": { "has": ["--no-extensions", "--no-tools", "--no-rules", "--no-context-files", "--approval-mode", "--auto-approve", "--plan-yolo"] },
+      "files": ["plugins/calmer/skills/calmer/assets/guard/hook-switches.json", "plugins/calmer/skills/calmer/scripts/core/authority/rows-ask-client.mjs"],
+      "changelog": "https://github.com/can1357/oh-my-pi/releases",
+      "plain": { "what": "Calmer asked OMP which start options it has.", "affects": "If an option was renamed, Calmer might not notice an agent starting a second OMP that skips its checks." }
+    },
+    {
+      "id": "omp.install-commands", "surface": "omp", "kind": "exec", "tier": "doctor", "lock": false, "client": "omp",
+      "run": ["omp", "plugin", "--help"],
+      "expect": { "has": ["marketplace", "upgrade"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/omp/adapter.mjs"],
+      "changelog": "https://github.com/can1357/oh-my-pi/releases",
+      "plain": { "what": "Calmer asked OMP how plugins are installed and upgraded.", "affects": "Calmer's install steps for OMP might stop working." }
+    },
+    {
+      "id": "omp.hook-payload", "surface": "omp", "kind": "events", "tier": "runtime", "lock": true, "client": "omp",
+      "events": {
+        "tool_call": ["toolName", "input"],
+        "tool_call:shell": ["input.command"]
+      },
+      "facts": { "shellKeepsCwd": false, "payloadCwdFollows": false },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/hook.mjs", "plugins/calmer/skills/calmer/scripts/clients/omp/adapter.mjs"],
+      "changelog": "https://github.com/can1357/oh-my-pi/releases",
+      "plain": { "what": "Calmer looked at the message OMP sends before it runs a command.", "affects": "Calmer could not tell what a command runs, so it stops the call." }
+    }
+  ]
+}

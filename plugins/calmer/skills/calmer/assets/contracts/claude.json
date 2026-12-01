@@ -1,0 +1,65 @@
+{
+  "v": 1,
+  "rows": [
+    {
+      "id": "claude.version", "surface": "claude", "kind": "exec", "tier": "session", "lock": true, "client": "claude",
+      "run": ["claude", "--version"],
+      "expect": { "exit": 0, "version": { "parse": "(\\d+\\.\\d+\\.\\d+) \\(Claude Code\\)", "min": "2.1.145" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/claude/adapter.mjs"],
+      "changelog": "https://github.com/anthropics/claude-code/releases",
+      "plain": { "what": "Calmer asked Claude Code which version it is.", "affects": "An old Claude Code may not run Calmer's checks before a command." }
+    },
+    {
+      "id": "claude.deny-form", "surface": "claude", "kind": "exec", "tier": "session", "lock": false, "client": "claude",
+      "run": ["claude", "--version"],
+      "expect": { "exit": 0, "version": { "parse": "(\\d+\\.\\d+\\.\\d+) \\(Claude Code\\)", "max": "2.1.145" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/claude/adapter.mjs", "plugins/calmer/skills/calmer/scripts/core/ports.mjs"],
+      "changelog": "https://github.com/anthropics/claude-code/releases",
+      "plain": { "what": "Calmer compared your Claude Code with the newest version it has tested.", "affects": "A newer Claude Code may answer Calmer's stop signals differently, so Calmer has not tested its locks there yet." }
+    },
+    {
+      "id": "claude.lifecycle-commands", "surface": "claude", "kind": "exec", "tier": "doctor", "lock": true, "client": "claude",
+      "run": ["claude", "plugin", "--help"],
+      "expect": { "has": ["install", "uninstall", "disable", "update", "marketplace"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/core/authority/rows-ask-client.mjs"],
+      "changelog": "https://github.com/anthropics/claude-code/releases",
+      "plain": { "what": "Calmer asked Claude Code which plugin commands it has.", "affects": "If a command was renamed, Calmer might not notice an agent changing its own plugins." }
+    },
+    {
+      "id": "claude.nested-flags", "surface": "claude", "kind": "exec", "tier": "doctor", "lock": true, "client": "claude",
+      "run": ["claude", "--help"],
+      "expect": { "has": ["--bare", "--settings", "--setting-sources", "--dangerously-skip-permissions", "--permission-mode"] },
+      "files": ["plugins/calmer/skills/calmer/assets/guard/hook-switches.json", "plugins/calmer/skills/calmer/scripts/core/authority/rows-ask-client.mjs"],
+      "changelog": "https://github.com/anthropics/claude-code/releases",
+      "plain": { "what": "Calmer asked Claude Code which start options it has.", "affects": "If an option was renamed, Calmer might not notice an agent starting a second Claude Code that skips its checks." }
+    },
+    {
+      "id": "claude.install-commands", "surface": "claude", "kind": "exec", "tier": "doctor", "lock": false, "client": "claude",
+      "run": ["claude", "plugin", "marketplace", "add", "--help"],
+      "expect": { "has": ["--scope"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/claude/adapter.mjs"],
+      "changelog": "https://github.com/anthropics/claude-code/releases",
+      "plain": { "what": "Calmer asked Claude Code how a plugin source is added.", "affects": "Calmer's install steps for Claude Code might stop working." }
+    },
+    {
+      "id": "claude.plugin-manifest", "surface": "claude", "kind": "exec", "tier": "doctor", "lock": true, "client": "claude", "slow": true,
+      "run": ["claude", "plugin", "validate", "{plugin_root}"],
+      "expect": { "exit": 0, "hasNot": ["Unknown field", "Invalid key"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/claude/adapter.mjs"],
+      "changelog": "https://github.com/anthropics/claude-code/releases",
+      "plain": { "what": "Calmer asked Claude Code to check its own plugin files.", "affects": "Claude Code might ignore Calmer's checks if it no longer accepts the plugin files." }
+    },
+    {
+      "id": "claude.hook-payload", "surface": "claude", "kind": "events", "tier": "runtime", "lock": true, "client": "claude",
+      "events": {
+        "SessionStart": ["cwd", "session_id"],
+        "PreToolUse": ["hook_event_name", "session_id", "cwd", "tool_name", "tool_input"],
+        "PreToolUse:shell": ["tool_input.command"]
+      },
+      "facts": { "shellKeepsCwd": true, "payloadCwdFollows": true },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/hook.mjs", "plugins/calmer/skills/calmer/scripts/clients/claude/adapter.mjs"],
+      "changelog": "https://github.com/anthropics/claude-code/releases",
+      "plain": { "what": "Calmer looked at the message Claude Code sends before it runs a command.", "affects": "Calmer could not tell where or what a command runs, so it stops the call." }
+    }
+  ]
+}
