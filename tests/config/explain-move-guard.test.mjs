@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { run } from "../../plugins/calmer/skills/calmer/scripts/commands/config.mjs";
 import { EXIT } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
+import { HOOKLESS } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/git.mjs";
 import { readSwitches } from "../../plugins/calmer/skills/calmer/scripts/core/switch.mjs";
 import { GLOBAL_STAMP, ORG_STAMP, REPO_STAMP, fakeExec, globalFile, layerDoc, orgFile, read, repoFile, world, write } from "./lib/world.mjs";
 
@@ -56,7 +57,7 @@ test("config move moves the repository layer and the worktree paths to the new n
   const ctx = world(t, { exec });
   const oldWorktrees = join(ctx.home, "worktrees/github.com/acme/widgets/fix/1-x");
   exec.run = ((original) => (tool, args = [], options = {}) => {
-    if (tool === "git" && args.join(" ") === "worktree list --porcelain") return { status: 0, stdout: `worktree ${ctx.cwd}\nHEAD abc\nbranch refs/heads/main\n\nworktree ${oldWorktrees}\nHEAD def\nbranch refs/heads/fix/1-x\n`, stderr: "", error: null };
+    if (tool === "git" && args.join(" ").endsWith("worktree list --porcelain")) return { status: 0, stdout: `worktree ${ctx.cwd}\nHEAD abc\nbranch refs/heads/main\n\nworktree ${oldWorktrees}\nHEAD def\nbranch refs/heads/fix/1-x\n`, stderr: "", error: null };
     return original(tool, args, options);
   })(exec.run);
   write(repoFile(ctx.home), layerDoc(REPO_STAMP, { profile: "flow" }, { active: true }));
@@ -65,7 +66,7 @@ test("config move moves the repository layer and the worktree paths to the new n
   assert.equal(existsSync(repoFile(ctx.home)), false);
   const moved = join(ctx.home, "repos/github.com/acme/calmer/config.json");
   assert.deepEqual(read(moved), layerDoc("repo:github.com/acme/calmer", { profile: "flow" }, { active: true }));
-  assert.deepEqual(exec.calls.filter((call) => call[1] === "worktree" && call[2] === "move"), [["git", "worktree", "move", oldWorktrees, join(ctx.home, "worktrees/github.com/acme/calmer/fix/1-x")]]);
+  assert.deepEqual(exec.calls.filter((call) => call.includes("move")), [["git", ...HOOKLESS, "worktree", "move", "--", oldWorktrees, join(ctx.home, "worktrees/github.com/acme/calmer/fix/1-x")]]);
 });
 
 test("config move refuses a missing source, an existing target, a bad name and the same name", async (t) => {

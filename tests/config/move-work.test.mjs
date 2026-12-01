@@ -24,7 +24,7 @@ async function configured(t, { released = false } = {}) {
   return env;
 }
 
-const move = (env) => run(["move", OLD, NEW], { home: env.home, cwd: env.repo, exec: env.exec, atomic: env.atomic, mask: env.masker.mask });
+const move = (env) => run(["move", OLD, NEW], { home: env.home, cwd: env.repo, exec: env.exec, atomic: env.atomic, mask: env.masker.mask, masker: env.masker });
 
 test("config move carries a held lease, its calmer-locked worktree and the layer to the new name", async (t) => {
   const env = await configured(t);
