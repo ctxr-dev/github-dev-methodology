@@ -75,8 +75,8 @@ test("a dot dot after a glob cannot be resolved", () => {
   assert.deepEqual(paths("~/.calmer/st*/.."), ["?dotdot"]);
 });
 
-test("a process substitution is dynamic", () => {
-  assert.deepEqual(resolveTargets(wordOf("diff a <(ls)"), envOf()).map((target) => target.why), ["substitution"]);
+test("a process substitution names no path, because the command inside it is a unit of its own", () => {
+  assert.deepEqual(resolveTargets(wordOf("diff a <(ls)"), envOf()), []);
 });
 
 test("a plain string takes its tilde and its home variable and nothing else", () => {

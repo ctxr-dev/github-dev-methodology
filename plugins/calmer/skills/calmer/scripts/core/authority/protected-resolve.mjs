@@ -60,12 +60,12 @@ function expand(atoms, env) {
   return found.includes(null) ? { why: "dotdot" } : { alternatives: found };
 }
 
-export function resolveTargets(source, env) {
+export function resolveTargets(source, env, { whole = false } = {}) {
   const atoms = source.plain === true ? plainAtoms(source.raw) : atomize(source.raw);
   const seen = new Set();
   const targets = [];
-  for (const [start, end] of pieceRanges(atoms)) {
-    if (start === 0 && end === atoms.length && source.plain !== true && charOf(atoms[0]) === "-") continue;
+  for (const [start, end] of whole ? [[0, atoms.length]] : pieceRanges(atoms)) {
+    if (!whole && start === 0 && end === atoms.length && source.plain !== true && charOf(atoms[0]) === "-") continue;
     const found = expand(atoms.slice(start, end), env);
     if (found === null) continue;
     const key = found.why ?? JSON.stringify(found.alternatives);

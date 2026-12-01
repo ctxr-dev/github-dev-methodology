@@ -89,7 +89,7 @@ function readUnquoted(raw, i, atoms) {
 }
 
 export function atomize(raw) {
-  if (raw.startsWith("<(") || raw.startsWith(">(")) return [dyn()];
+  if (raw.startsWith("<(") || raw.startsWith(">(")) return [];
   const atoms = [];
   let i = 0;
   while (i < raw.length) i = readUnquoted(raw, i, atoms);

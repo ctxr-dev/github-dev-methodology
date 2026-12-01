@@ -57,7 +57,7 @@
           ".omp/AGENTS.md"
         ]
       },
-      "writes": ["rm {calmerHome}/config.json","mv {calmerHome}/config.json /tmp/x","find {state} -name x -delete"],
+      "writes": ["rm {calmerHome}/config.json","mv {calmerHome}/config.json /tmp/x","find {calmerHome}/repos -name x -delete"],
       "passes": ["cat {calmerHome}/config.json","touch {worktree}/src/a.ts"]
     },
     {

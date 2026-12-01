@@ -1,5 +1,5 @@
 const SPECS = {
-  env: { values: "uCS", longValues: ["unset", "chdir", "split-string", "argv0", "block-signal", "default-signal", "ignore-signal"], numeric: false },
+  env: { values: "uCS", longValues: ["unset", "chdir", "split-string", "argv0", "block-signal", "default-signal", "ignore-signal"], numeric: false, dirShort: "C", dirLong: ["chdir"] },
   command: { values: "", longValues: [], numeric: false },
   builtin: { values: "", longValues: [], numeric: false },
   exec: { values: "a", longValues: [], numeric: false },
@@ -7,7 +7,7 @@ const SPECS = {
   timeout: { values: "sk", longValues: ["signal", "kill-after"], numeric: false },
   nohup: { values: "", longValues: [], numeric: false },
   nice: { values: "n", longValues: ["adjustment"], numeric: true },
-  sudo: { values: "CDgpRrTtUu", longValues: ["user", "group", "host", "prompt", "chdir", "close-from", "role", "type", "command-timeout", "other-user", "chroot"], numeric: false },
+  sudo: { values: "CDgpRrTtUu", longValues: ["user", "group", "host", "prompt", "chdir", "close-from", "role", "type", "command-timeout", "other-user", "chroot"], numeric: false, dirShort: "D", dirLong: ["chdir"] },
   xargs: { values: "IJnLPsdEaRS", longValues: ["max-args", "max-procs", "delimiter", "arg-file", "max-chars", "max-lines", "process-slot-var"], numeric: false },
 };
 
@@ -25,6 +25,10 @@ function readLong(args, i, spec, found) {
     const valueWord = attached ? word : args[i + 1] ?? null;
     if (valueWord !== null) found.split = asSplit(valueWord, attached ? text.slice(text.indexOf("=") + 1) : valueWord.value);
   }
+  if (spec.dirLong?.includes(name)) {
+    const valueWord = attached ? word : args[i + 1] ?? null;
+    if (valueWord !== null) found.dirs.push({ word: valueWord, attached: attached ? text.slice(text.indexOf("=") + 1) : null });
+  }
   return takesNext ? 2 : 1;
 }
 
@@ -34,6 +38,10 @@ function readShortCluster(args, i, spec, found) {
   for (let j = 1; j < text.length; j += 1) {
     if (!spec.values.includes(text[j])) continue;
     const attached = text.slice(j + 1);
+    if (spec.dirShort?.includes(text[j])) {
+      const valueWord = attached !== "" ? word : args[i + 1] ?? null;
+      if (valueWord !== null) found.dirs.push({ word: valueWord, attached: attached !== "" ? attached : null });
+    }
     if (text[j] === "S") {
       const valueWord = attached !== "" ? word : args[i + 1] ?? null;
       if (valueWord !== null) found.split = asSplit(valueWord, attached !== "" ? attached : valueWord.value);
@@ -44,7 +52,7 @@ function readShortCluster(args, i, spec, found) {
 }
 
 function scan(args, spec) {
-  const found = { options: [], split: null };
+  const found = { options: [], split: null, dirs: [] };
   let i = 0;
   while (i < args.length && found.split === null) {
     const text = args[i].value;
@@ -63,10 +71,10 @@ function scan(args, spec) {
 
 export function unwrapWords(name, words) {
   const args = words.slice(1);
-  if (name === "launchctl") return { inner: args[0]?.value === "asuser" ? args.slice(2) : [], options: [], split: null };
-  const { index, options, split } = scan(args, SPECS[name]);
+  if (name === "launchctl") return { inner: args[0]?.value === "asuser" ? args.slice(2) : [], options: [], split: null, dirs: [] };
+  const { index, options, split, dirs } = scan(args, SPECS[name]);
   let inner = args.slice(index);
   if (name === "timeout") inner = inner.slice(1);
   if (name === "command" && options.some((option) => /^-[a-zA-Z]*[vV]/.test(option))) inner = [];
-  return { inner, options, split };
+  return { inner, options, split, dirs };
 }
