@@ -1,0 +1,10 @@
+query WorkItemsComments($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      comments(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes { body authorAssociation author { login } }
+      }
+    }
+  }
+}
