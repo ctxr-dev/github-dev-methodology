@@ -1,8 +1,8 @@
 {
   "v": 2,
-  "id": "75aa12e881624a4a",
+  "id": "8d34e1807af6c094",
   "kind": "contribute-send",
-  "digest": "75aa12e881624a4a857ce9f72252e7ad90c1ae084bfb57cca4acc0b595aadde3",
+  "digest": "8d34e1807af6c094b34231d022216de43463e6f61df99b4082ebe2daadb8575e",
   "touches": [
     {
       "type": "remote",
@@ -13,12 +13,29 @@
       "ref": "open a pull request"
     }
   ],
+  "mode": "pull",
   "title": "Fix a typo",
   "body": "One word.",
+  "branch": "calmer-fix/x",
+  "baseTip": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "forkLogin": "golden-user",
+  "forkExists": true,
+  "draft": false,
   "commits": [
-    "abc1234 fix a typo"
+    "aaaaaaa fix a typo"
+  ],
+  "shas": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "messages": [
+    "fix a typo\n\nAssisted-by: claude:opus"
   ],
   "diffStat": "1 file changed, 1 insertion(+)",
+  "diff": "diff --git a/a.md b/a.md\n--- a/a.md\n+++ b/a.md\n@@ -1 +1 @@\n-teh\n+the\n",
+  "paths": [
+    "a.md"
+  ],
   "redaction": {
     "masked": 0
   },

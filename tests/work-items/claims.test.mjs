@@ -41,3 +41,41 @@ test("a missing or closed issue is refused without a write", async () => {
   assert.equal((await claimIssue(closed.kit, { number: 1 })).refused, "closed");
   assert.deepEqual([...gone.rest, ...closed.rest], []);
 });
+
+const held = (...logins) => ({ state: "OPEN", blockedBy: { nodes: [] }, assignees: { nodes: logins.map((login) => ({ login })) } });
+
+test("the result names the assignees that the issue had before the claim", async () => {
+  const made = kit(held("amy", "bob"));
+  const result = await claimIssue(made.kit, { number: 5 });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.assignees, ["amy", "bob"]);
+});
+
+test("a refusal and a missing issue also carry the assignees, empty when there are none", async () => {
+  const blocked = await claimIssue(kit({ ...open(7), assignees: { nodes: [{ login: "amy" }] } }).kit, { number: 5 });
+  assert.deepEqual([blocked.ok, blocked.assignees], [false, ["amy"]]);
+  assert.deepEqual((await claimIssue(kit(null).kit, { number: 5 })).assignees, []);
+  assert.deepEqual((await claimIssue(kit(open()).kit, { number: 5 })).assignees, []);
+  assert.deepEqual((await claimIssue(kit({ state: "CLOSED", blockedBy: { nodes: [] }, assignees: { nodes: [{ login: "amy" }] } }).kit, { number: 5 })).assignees, ["amy"]);
+});
+
+test("holders are the assignees other than the login", async () => {
+  const result = await claimIssue(kit(held("bot", "amy", "bob")).kit, { number: 5 });
+  assert.deepEqual([result.ok, result.holders], [true, ["amy", "bob"]]);
+  assert.deepEqual((await claimIssue(kit(held()).kit, { number: 5 })).holders, []);
+});
+
+test("with stopIfHeld another holder refuses the claim before any write, and the login alone does not", async () => {
+  const taken = kit(held("amy"));
+  const refused = await claimIssue(taken.kit, { number: 5, stopIfHeld: true });
+  assert.deepEqual([refused.ok, refused.refused, refused.holders], [false, "held", ["amy"]]);
+  assert.match(refused.lines[0], /claim refused: #5 is already assigned to amy/);
+  assert.deepEqual(taken.rest, []);
+  assert.equal((await claimIssue(kit(held("bot")).kit, { number: 5, stopIfHeld: true })).ok, true);
+  assert.equal((await claimIssue(kit(held("amy")).kit, { number: 5 })).ok, true);
+});
+
+test("an open blocker is named before a holder when both apply", async () => {
+  const refused = await claimIssue(kit({ ...open(7), assignees: { nodes: [{ login: "amy" }] } }).kit, { number: 5, stopIfHeld: true });
+  assert.equal(refused.refused, "blocked");
+});

@@ -5,6 +5,7 @@ import { statusLines } from "../core/status/lines.mjs";
 import { pullServices } from "../core/status/services.mjs";
 import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 import { listWorktrees } from "../core/worktrees/git.mjs";
+import { repairAll } from "../core/worktrees/repair.mjs";
 
 const USAGE = "calmer status";
 export const meta = { description: "show which work needs you, which waits and which an agent holds", surfaces: ["claude", "omp", "codex"], needs: [], usage: USAGE, canary: { args: ["--bogus"] } };
@@ -16,6 +17,7 @@ export async function run(args, ctx) {
   if (opened.failure !== undefined) return opened.failure;
   const { kit } = opened;
   const { repository } = kit;
+  const repaired = (await repairAll(kit)).flatMap((item) => [...item.actions, ...item.alerts.map((alert) => `alert: ${alert}`)]);
   const trees = listWorktrees(kit.git, repository.root);
   const summaries = kit.chains.summary(repository.identity);
   const owned = ownedOf({ summaries, trees });
@@ -24,6 +26,6 @@ export async function run(args, ctx) {
   const repo = repoLabelOf(repository);
   const built = await buildStatus({ repo, owned, foreign, services: sources.services });
   const warnings = [...sources.warnings, ...built.warnings];
-  const lines = [...statusLines({ repo, data: built.data, details: built.details, now: kit.now() }), ...warnings.map((warning) => `warning: ${warning}`)];
+  const lines = [...statusLines({ repo, data: built.data, details: built.details, now: kit.now() }), ...repaired, ...warnings.map((warning) => `warning: ${warning}`)];
   return { exit: EXIT.ok, lines, data: built.data, warnings };
 }

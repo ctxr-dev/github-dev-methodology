@@ -93,3 +93,13 @@ test("labels, label writes and the milestone go through REST", async () => {
   assert.equal(await store.ensureMilestone("v1"), "M1");
   assert.deepEqual(transport.calls.filter((call) => /^(POST|PATCH)/.test(call.name)).map((call) => call.name), ["POST repos/o/r/labels", "PATCH repos/o/r/labels/a%2Fb", "POST repos/o/r/milestones"]);
 });
+
+test("the claim port reads the assignees through the real blockers document", async () => {
+  const transport = createFakeTransport();
+  const store = provider.createWorkItems({ transport, identity, login: "me" });
+  assert.match(provider.document("blockers"), /assignees\(first: \d+\) \{ nodes \{ login \} \}/);
+  await store.create({ title: "held", body: "" });
+  transport.issues[0].assignees = ["amy"];
+  const claimed = await store.claim(1);
+  assert.deepEqual([claimed.ok, claimed.assignees], [true, ["amy"]]);
+});

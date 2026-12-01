@@ -139,3 +139,23 @@ test("a command file that only has the retired meta.summary is refused", async (
   assert.equal(await main(["old"], { commandsDir: dir, output: io.output, loadMasker: async () => seededMasker() }), 1);
   assert.match(io.err.join(""), /must export meta\.description and run/);
 });
+
+test("a hyphenated command word is one word and reaches the command file", () => {
+  assert.deepEqual(parseArgv(["pr", "request-reviews", "7", "--dry-run"]).words, ["pr", "request-reviews"]);
+  assert.deepEqual(parseArgv(["work", "ABC-1"]).words, ["work"]);
+  assert.deepEqual(parseArgv(["pr", "-x", "y"]).words, ["pr"]);
+  assert.deepEqual(parseArgv(["a--b", "c-", "-d"]).words, []);
+  assert.deepEqual(findCommand(COMMANDS_DIR, ["pr", "request-reviews"]), { name: "pr-request-reviews", file: join(COMMANDS_DIR, "pr-request-reviews.mjs"), used: 2 });
+  assert.equal(findCommand(COMMANDS_DIR, ["pr", "request", "reviews"]).used, 3);
+});
+
+test("the documented spelling pr request-reviews runs through the real dispatcher and help lists it the same way", async () => {
+  const io = capture();
+  const loadMasker = async () => seededMasker();
+  assert.equal(await main(["pr", "request-reviews", "--help"], { commandsDir: COMMANDS_DIR, output: io.output, loadMasker }), 0);
+  assert.match(io.out.join(""), /^pr request-reviews: /);
+  assert.deepEqual(io.err, []);
+  const names = (await listCommands(COMMANDS_DIR)).map((row) => row.name);
+  assert.ok(names.includes("pr request-reviews"), names.join(", "));
+  assert.ok(!names.includes("pr request reviews"));
+});
