@@ -37,15 +37,17 @@ function fieldInput(field, value, name) {
   return { input: { fieldId: field.id, textValue: String(value) } };
 }
 
-export function prepareItem(item, pre) {
+export function prepareItem(item, pre, epicMarker = "label") {
   const problems = [];
   let typeId = null;
   const labelNames = [...item.labels];
   if (item.type !== null) {
     typeId = pre.types.get(item.type) ?? null;
     const fallback = `type:${item.type.toLowerCase()}`;
-    if (typeId === null && pre.labels.has(fallback)) labelNames.push(fallback);
-    else if (typeId === null) problems.push(`${item.key}: ${item.type} is not an issue type here and the label ${fallback} does not exist`);
+    const labelAllowed = epicMarker !== "type" || item.type.toLowerCase() !== "epic";
+    if (typeId === null && labelAllowed && pre.labels.has(fallback)) labelNames.push(fallback);
+    else if (typeId === null && labelAllowed) problems.push(`${item.key}: ${item.type} is not an issue type here and the label ${fallback} does not exist`);
+    else if (typeId === null) problems.push(`${item.key}: ${item.type} is not an issue type here, and plan.epic_marker is "type", so an organization owner adds the type in GitHub's settings`);
   }
   const labelIds = [];
   for (const name of labelNames) {
@@ -92,7 +94,7 @@ function dryRun(order, state, plans) {
   return { exit: EXIT.ok, lines: [...lines, `dry run: ${toCreate} to create, ${order.length - toCreate} kept; nothing was written`], data: { dryRun: true, toCreate } };
 }
 
-export async function syncPlan({ store, manifest, ledger, dryRun: preview = false, milestone = "never", pace = createPacer(), now = () => new Date() }) {
+export async function syncPlan({ store, manifest, ledger, dryRun: preview = false, milestone = "never", epicMarker = "label", pace = createPacer(), now = () => new Date() }) {
   let order;
   let state;
   try {
@@ -103,7 +105,7 @@ export async function syncPlan({ store, manifest, ledger, dryRun: preview = fals
     throw error;
   }
   const pre = await store.preflight();
-  const plans = new Map(order.map((item) => [item.key, prepareItem(item, pre)]));
+  const plans = new Map(order.map((item) => [item.key, prepareItem(item, pre, epicMarker)]));
   const problems = [...plans.values()].flatMap((plan) => plan.problems);
   if (problems.length > 0) return { exit: EXIT.error, lines: problems.map((problem) => `refused: ${problem}`), errors: problems.map((message) => ({ message })) };
   if (preview) return dryRun(order, state, plans);
