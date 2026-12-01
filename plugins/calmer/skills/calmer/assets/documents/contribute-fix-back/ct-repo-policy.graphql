@@ -1,0 +1,18 @@
+query CtRepoPolicy($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    nameWithOwner
+    isArchived
+    forkingAllowed
+    viewerPermission
+    pullRequestCreationPolicy
+    hasPullRequestsEnabled
+    hasIssuesEnabled
+    viewerCanCreateIssues
+    defaultBranchRef {
+      name
+    }
+    latestRelease {
+      tagName
+    }
+  }
+}
