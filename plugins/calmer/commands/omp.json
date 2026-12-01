@@ -1,0 +1,91 @@
+{
+  "v": 1,
+  "argsToken": "{args}",
+  "commands": [
+    {
+      "name": "calmer-init",
+      "description": "Choose Calmer's settings for your defaults, an organization or one repository.",
+      "argumentHint": "[--layer global|org|repo]",
+      "explicitOnly": false,
+      "dialog": "init",
+      "prompt": "Run the Calmer `init` command for the user. What they typed: {args}\n\n- Follow the question rules of the calmer skill: ask with the client's own question tool, then run `calmer init` with the answers as flags.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up."
+    },
+    {
+      "name": "calmer-status",
+      "description": "Show which work needs you, which waits and which an agent holds.",
+      "argumentHint": "[--json]",
+      "explicitOnly": false,
+      "prompt": "Run the Calmer `status` command for the user. What they typed: {args}\n\n- Run `calmer status {args}`.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up."
+    },
+    {
+      "name": "calmer-work",
+      "description": "Claim a work key and open its locked worktree.",
+      "argumentHint": "[<key>] [--branch <name>] [--base <ref>] [--brief-file <file>]",
+      "explicitOnly": false,
+      "prompt": "Run the Calmer `work` command for the user. What they typed: {args}\n\n- Run `calmer work {args}`: it claims the work key and opens its worktree.\n- Do the work inside that worktree and never in the main checkout.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up."
+    },
+    {
+      "name": "calmer-plan",
+      "description": "Turn an approved plan into GitHub issues. Needs the GitHub tracker.",
+      "argumentHint": "<plan file or text>",
+      "explicitOnly": false,
+      "prompt": "Run the Calmer `plan` command for the user. What they typed: {args}\n\n- Hold the short grill of the calmer skill first: at most 5 questions, one at a time; the answers become decision lines under the epic's Decision log.\n- Write the manifest from the plan and the answers, run `calmer plan sync <manifest> --dry-run` and show what it printed.\n- Run `calmer plan sync <manifest>` only after the user agrees.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up.\nThis command needs the GitHub tracker: when this profile has none, say so and stop."
+    },
+    {
+      "name": "calmer-pr",
+      "description": "Check a pull request, ask its reviewers, wait for the review and answer it. Needs the GitHub tracker.",
+      "argumentHint": "<pull request number>",
+      "explicitOnly": false,
+      "prompt": "Run the Calmer `pr` command for the user. What they typed: {args}\n\n- Run `calmer pr check {args}` for the size, the title and the disclosure.\n- Run `calmer pr request-reviews <pr>` and then `calmer pr watch <pr> --bounded 540`.\n- When the watch says that a round is due, follow the review round loop of the calmer skill with `calmer pr read <pr>` and `calmer pr round <pr>`.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up.\nThis command needs the GitHub tracker: when this profile has none, say so and stop."
+    },
+    {
+      "name": "calmer-merge",
+      "description": "Merge one pull request that is ready, and print what the merge was based on. Needs the GitHub tracker.",
+      "argumentHint": "<pull request number>",
+      "explicitOnly": false,
+      "prompt": "Run the Calmer `merge` command for the user. What they typed: {args}\n\n- Run `calmer merge {args}` and show what it printed.\n- When a hook denies it, follow the denial rule of the calmer skill: say so, give the user the command for a terminal and stop.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up.\nThis command needs the GitHub tracker: when this profile has none, say so and stop."
+    },
+    {
+      "name": "calmer-release",
+      "description": "Hand a work key back and unlock its worktree.",
+      "argumentHint": "[<key>]",
+      "explicitOnly": false,
+      "prompt": "Run the Calmer `release` command for the user. What they typed: {args}\n\n- Run `calmer release {args}`: it hands the work key back and unlocks its worktree.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up."
+    },
+    {
+      "name": "calmer-config",
+      "description": "Read and change Calmer settings.",
+      "argumentHint": "explain <key> | set --scope global|org|repo <key> <value> | unset --scope <layer> <key> | move <old> <new>",
+      "explicitOnly": false,
+      "prompt": "Run the Calmer `config` command for the user. What they typed: {args}\n\n- Run `calmer config {args}`: `explain` shows the value that applies and where it comes from, `set` and `unset` change one setting after a preview, and `move` renames the settings of a repository.\n- Run `calmer config --help` for the exact form.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up."
+    },
+    {
+      "name": "calmer-cleanup",
+      "description": "Preview and remove merged worktrees and old lease state.",
+      "argumentHint": "[--only worktrees|state] [--apply <preview-id>]",
+      "explicitOnly": false,
+      "prompt": "Run the Calmer `cleanup` command for the user. What they typed: {args}\n\n- Run `calmer cleanup` first: it only prints a preview.\n- Show the preview exactly as printed, and run `calmer cleanup --apply <preview-id>` only after the user agrees.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up."
+    },
+    {
+      "name": "calmer-doctor",
+      "description": "Check that Calmer works on this machine and say what to fix.",
+      "argumentHint": "[--json]",
+      "explicitOnly": false,
+      "prompt": "Run the Calmer `doctor` command for the user. What they typed: {args}\n\n- Run `calmer doctor {args}`.\n- Print every table exactly as Calmer printed it, and never sum up a failing row.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up."
+    },
+    {
+      "name": "calmer-split",
+      "description": "Print a plan that splits a big change into pull requests that fit the size limit.",
+      "argumentHint": "",
+      "explicitOnly": true,
+      "prompt": "Run the Calmer `split` command for the user. What they typed: {args}\n\n- Run `calmer split {args}` and show the plan it prints.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up.\nRun this only because the user asked for it by name."
+    },
+    {
+      "name": "calmer-contribute",
+      "description": "Guide a fix or an issue for Calmer itself back to its project, with a preview at every public step.",
+      "argumentHint": "[--from-drift <id>] [--distinct <n>] | start | send [--issue-only] [--apply <id>]",
+      "explicitOnly": true,
+      "prompt": "Run the Calmer `contribute` command for the user. What they typed: {args}\n\n- Run `calmer contribute {args}`.\n- Never start it unasked and never offer it twice in one session.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up.\nRun this only because the user asked for it by name."
+    }
+  ]
+}

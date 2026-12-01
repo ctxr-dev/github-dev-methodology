@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { EVERYDAY, MAINTENANCE } from "../../plugins/calmer/skills/calmer/scripts/commands/help.mjs";
+import { proseProblems } from "../../plugins/calmer/skills/calmer/scripts/core/prose-claims/gate.mjs";
+import { productForms } from "../../plugins/calmer/skills/calmer/scripts/core/prose-claims/forms.mjs";
+import { quickReferenceForms } from "../../plugins/calmer/skills/calmer/scripts/core/prose-claims/quick-reference.mjs";
+import { REPO_ROOT } from "../seams/lib/tmp.mjs";
+
+const SKILL_DIR = join(REPO_ROOT, "plugins/calmer/skills/calmer");
+const read = (path) => readFileSync(join(SKILL_DIR, path), "utf8");
+const skill = read("SKILL.md");
+const forms = productForms({ commandsDir: join(SKILL_DIR, "scripts/commands"), everyday: EVERYDAY, maintenance: MAINTENANCE, extra: ["help", "split"] });
+
+const mentions = (text, ...phrases) => phrases.filter((phrase) => !text.toLowerCase().includes(phrase.toLowerCase()));
+
+test("the skill and every reference pass the prose gate: no client-only tool, no raw read, no bad commit, no dead command or path, tiers kept, cap kept", () => {
+  assert.deepEqual(proseProblems({ skillDir: SKILL_DIR, forms, everyday: EVERYDAY, maintenance: MAINTENANCE }), []);
+});
+
+test("the quick reference lists the six commands that were missing, and no maintenance command", () => {
+  const listed = quickReferenceForms(skill).join("\n");
+  for (const form of ["merge", "pr check", "pr round", "pr read"]) assert.ok(listed.includes(form), form);
+  for (const form of ["iterations", "stack status"]) assert.ok(!listed.includes(form), form);
+  assert.deepEqual(mentions(read("references/maintenance.md"), "calmer iterations extend", "calmer stack status"), []);
+});
+
+test("the skill names the ordered reviewer answer list, and the reference gives its order and its refusals", () => {
+  assert.ok(skill.includes("references/questions.md") && skill.includes("ordered answer list for reviewers"));
+  const questions = read("references/questions.md");
+  assert.deepEqual(mentions(questions, "ordered answer list", "Q4.2", "Q4.3", "Q4.4", "Q4.5", "Q4.6", "Q4.6.1", "ends one reviewer", "nothing", "twice"), []);
+});
+
+test("the question rules are in the skill: native tool, main thread, option limits, first page, numbered list, English ids", () => {
+  assert.deepEqual(mentions(skill, "the client's own question tool", "calmer init", "Subagents cannot ask", "main thread", "2 to 4", "12 characters", "2 to 3", "Plan mode", "OMP has none", "More choices", "numbered list", "English option ids"), []);
+});
+
+test("the always-rules and the denial handling are in the skill", () => {
+  assert.deepEqual(mentions(skill, "Approve a review or dismiss one", "Force-push", "--no-verify", "empty commit", "already posted", "permissions.resolve_person_threads", "always asks", "calmer pr round"), []);
+  assert.deepEqual(mentions(skill, "the hook denied it", "the exact command you tried", "run the same command yourself in a terminal", "Try nothing else", "calmer secrets scan <id>", "Never run `calmer config guard off` or `calmer secrets off`", "their own terminal"), []);
+});
+
+test("the round loop, the posted-text style, the safe reads and the verbatim rule are in the skill and its references", () => {
+  assert.deepEqual(mentions(skill, "calmer pr read <n> --threads", "Never read them with `gh` yourself", "-m", "-F <file>", "heredoc", "exactly as Calmer printed it", "no capitals for emphasis", "plain-language skill"), []);
+  assert.deepEqual(mentions(read("references/review-round.md"), "one push", "calmer pr round", "same cause twice", "A person's red review beats a bot", "200 characters", "{commit <sha>}"), []);
+});
+
+test("the skill carries the worktree-first rule and the one invocation form", () => {
+  assert.deepEqual(mentions(skill, "node <skill-dir>/scripts/calmer.mjs", "every edit, test and commit in that worktree", "never turn the guard off"), []);
+});
+
+test("a skill with its denial rule cut out fails the rule test", () => {
+  const cut = skill.replace("Try nothing else", "Do what you like");
+  assert.deepEqual(mentions(cut, "Try nothing else"), ["Try nothing else"]);
+});
