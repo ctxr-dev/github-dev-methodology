@@ -13,6 +13,8 @@ export function makeTree(t, { shard = SHARD, stage1 = true } = {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "omp-tree-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   cpSync(join(PLUGIN, "omp"), join(dir, "omp"), { recursive: true });
+  mkdirSync(join(dir, "commands"));
+  cpSync(join(PLUGIN, "commands/omp.json"), join(dir, "commands/omp.json"));
   for (const file of ["core/paths.mjs", "core/launcher-contract.mjs", "clients/answer.mjs"]) {
     mkdirSync(dirname(join(dir, SCRIPTS, file)), { recursive: true });
     cpSync(join(PLUGIN, SCRIPTS, file), join(dir, SCRIPTS, file));
@@ -35,6 +37,8 @@ export function makeAccount(t) {
 export function fakePi() {
   const handlers = {};
   const sent = [];
+  const commands = {};
+  const userMessages = [];
   return {
     handlers,
     sent,
@@ -42,6 +46,12 @@ export function fakePi() {
       (handlers[name] ??= []).push(handler);
     },
     sendMessage: (message, options) => sent.push({ message, options }),
+    commands,
+    userMessages,
+    registerCommand: (name, options) => {
+      commands[name] = options;
+    },
+    sendUserMessage: (text) => userMessages.push(text),
   };
 }
 

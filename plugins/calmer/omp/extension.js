@@ -21,7 +21,7 @@ function notifyBroken(ctx) {
 
 const recordFailure = () => import("./failure.js").then((module) => module.recordLoadFailure()).catch(() => undefined);
 
-export function createExtension({ loadStageTwo, onLoadFailure = recordFailure }) {
+export function createExtension({ loadStageTwo, onLoadFailure = recordFailure, commandsUrl }) {
   const state = { stageTwo: null, loading: null };
 
   function load() {
@@ -45,7 +45,8 @@ export function createExtension({ loadStageTwo, onLoadFailure = recordFailure })
       return undefined;
     });
     pi.on("input", (event, ctx) => state.stageTwo?.input(event, ctx, pi));
-    return load();
+    const registered = import("./slash.js").then((module) => module.registerSlashCommands(pi, { commandsUrl })).catch(() => undefined);
+    return Promise.all([load(), registered]).then(() => undefined);
   };
 }
 
