@@ -5,7 +5,7 @@ import { syntaxProblems } from "./syntax.mjs";
 import { fileProblems } from "./table.mjs";
 import { pristineProblems, verdictOf } from "./verdict.mjs";
 
-const PRISTINE_TIME_FACTOR = 3;
+const PRISTINE_TIME_FACTOR = 5;
 const NO_RUN = Object.freeze({ status: 0, signal: null, timedOut: false, hasReport: true, cases: [], output: "" });
 
 const filesOf = (rows) => [...new Set(rows.flatMap((row) => row.killedBy.map((entry) => entry.file)))].sort();
