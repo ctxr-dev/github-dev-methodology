@@ -1,0 +1,18 @@
+query WorkItemsReadback($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      id number url title state body updatedAt authorAssociation
+      author { login }
+      issueType { name }
+      parent { number }
+      labels(first: 50) { nodes { name } }
+      blockedBy(first: 50) { nodes { number state } }
+      issueFieldValues(first: 50) { nodes { __typename
+        ... on IssueFieldTextValue { tv: value field { ... on IssueFieldText { name } } }
+        ... on IssueFieldNumberValue { nv: value field { ... on IssueFieldNumber { name } } }
+        ... on IssueFieldDateValue { dv: value field { ... on IssueFieldDate { name } } }
+        ... on IssueFieldSingleSelectValue { ssv: value optionId field { ... on IssueFieldSingleSelect { name } } }
+        ... on IssueFieldMultiSelectValue { msv: value options { name } field { ... on IssueFieldMultiSelect { name } } } } }
+    }
+  }
+}

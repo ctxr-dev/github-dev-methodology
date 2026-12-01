@@ -1,0 +1,11 @@
+query WorkItemsPreflightUser($login: String!) {
+  owner: user(login: $login) {
+    issueTypes(first: 25) { nodes { id name isEnabled } }
+    issueFields(first: 30) { nodes { __typename
+      ... on IssueFieldText { id name dataType }
+      ... on IssueFieldNumber { id name dataType }
+      ... on IssueFieldDate { id name dataType }
+      ... on IssueFieldSingleSelect { id name dataType options { id name } }
+      ... on IssueFieldMultiSelect { id name dataType options { id name } } } }
+  }
+}
