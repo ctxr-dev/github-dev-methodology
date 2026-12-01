@@ -28,9 +28,12 @@ function ctxOf({ snapshots, after, config = { "review.reviewers": dana }, extra 
   return { ctx: { changeHost: provider.changeHost, identity, runtime: { config: (key) => config[key] }, sleep: patient(), random: () => 0.5, output: { line: async (text) => output.push(text) }, ...extra }, log, output, provider };
 }
 
-test("both commands carry a summary and usage, and refuse missing, extra and unknown arguments with a usage exit", async () => {
+test("both commands carry their meta and usage, and refuse missing, extra and unknown arguments with a usage exit", async () => {
   for (const command of [request, watch]) {
-    assert.equal(typeof command.meta.summary, "string");
+    assert.equal(typeof command.meta.description, "string");
+    assert.equal(command.meta.summary, undefined);
+    assert.equal(command.meta.surfaces, "none");
+    assert.deepEqual(command.meta.needs, ["github"]);
     assert.match(command.meta.usage, /<pr>/);
     for (const args of [[], ["1", "2"], ["1", "--nope"]]) assert.equal((await command.run(args, ctxOf({ snapshots: [snapshotOf()] }).ctx)).exit, 2, args.join(" "));
   }

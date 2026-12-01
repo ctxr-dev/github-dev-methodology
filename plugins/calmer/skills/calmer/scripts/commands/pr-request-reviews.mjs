@@ -8,7 +8,7 @@ import { planRerequests } from "../core/round.mjs";
 import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
 const USAGE = "calmer pr request-reviews <pr> [--ready] [--dry-run]";
-export const meta = { summary: "ask the configured reviewers who are not asked yet", usage: USAGE, canary: { args: [] } };
+export const meta = { description: "ask the configured reviewers who are not asked yet", surfaces: "none", needs: ["github"], usage: USAGE, canary: { args: [] } };
 
 const failure = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
 
