@@ -1,0 +1,50 @@
+name: publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to publish, for example v2.0.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check the tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the tag input must be a plain version tag such as v2.0.0"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check that the tag is the package version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          test "v${version}" = "${TAG}" || { echo "tag ${TAG} does not match package.json version ${version}"; exit 1; }
+      - name: Verify the release record against the tree of the tag
+        run: node tests/tools/release/integrity.mjs --record
+      - name: Pack the tarball and compare it with the record of the matrix
+        run: |
+          npm pack --ignore-scripts --json --pack-destination "${RUNNER_TEMP}" > "${RUNNER_TEMP}/pack.json"
+          tarball="$(node -p "require(process.env.RUNNER_TEMP + '/pack.json')[0].filename")"
+          node tests/tools/release/integrity.mjs --pack "${RUNNER_TEMP}/${tarball}"
+      - name: Publish the checked tarball
+        run: |
+          tarball="$(node -p "require(process.env.RUNNER_TEMP + '/pack.json')[0].filename")"
+          npm publish --provenance --access public --ignore-scripts "${RUNNER_TEMP}/${tarball}" || { echo "npm refused the publish: trusted publishing needs npm 11.5.1 or later and a trusted publisher for this package, this workflow and the npm environment (owner step 3), so the owner checks that and dispatches this workflow again"; exit 1; }

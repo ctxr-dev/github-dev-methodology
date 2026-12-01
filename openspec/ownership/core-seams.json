@@ -49,9 +49,6 @@
     "tests/repo-rules/size.test.mjs",
     "tests/repo-rules/comments.test.mjs",
     "tests/repo-rules/lib",
-    "COMPATIBILITY.md",
-    "tests/tools/openspec/lib/ownership.mjs",
-    "tests/openspec/ownership.test.mjs",
     "package.json"
   ],
   "wave": 1,

@@ -1,0 +1,104 @@
+{
+  "snapshot": {
+    "id": "github.com/o/r#12",
+    "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "headPushedAt": "2026-12-01T09:00:00.000Z",
+    "viewerPermission": "write",
+    "draft": false,
+    "ci": {
+      "state": "completed",
+      "result": "needs_action"
+    },
+    "checks": [
+      {
+        "name": "deploy",
+        "required": true,
+        "state": "completed",
+        "result": "needs_action",
+        "attempt": 1,
+        "failureClass": null
+      }
+    ],
+    "reviews": [],
+    "threads": [
+      {
+        "id": "T1",
+        "author": {
+          "id": "b1",
+          "login": "reviewer[bot]",
+          "kind": "bot",
+          "association": "none",
+          "writeAccess": false
+        },
+        "resolved": false,
+        "outdated": false,
+        "lastAuthor": {
+          "id": "b1",
+          "login": "reviewer[bot]",
+          "kind": "bot",
+          "association": "none",
+          "writeAccess": false
+        },
+        "commenters": [
+          {
+            "id": "b1",
+            "login": "reviewer[bot]",
+            "kind": "bot",
+            "association": "none",
+            "writeAccess": false
+          }
+        ],
+        "severity": "lower"
+      }
+    ],
+    "requested": [],
+    "decision": "none",
+    "mergeState": "blocked",
+    "queue": null,
+    "history": {
+      "ciRedHeads": [],
+      "reviewRedHeads": []
+    },
+    "author": {
+      "id": "u1",
+      "login": "octo",
+      "kind": "human",
+      "association": "owner",
+      "writeAccess": true
+    },
+    "updatedAt": "2026-12-01T09:31:00.000Z"
+  },
+  "reviewers": {
+    "review-bot": {
+      "kind": "bot",
+      "who": "reviewer[bot]",
+      "id": "b1",
+      "when": "always",
+      "rules": {
+        "mode": "advisory"
+      }
+    },
+    "dana": {
+      "kind": "human",
+      "who": "dana",
+      "id": "u2",
+      "when": "always",
+      "rules": {}
+    }
+  },
+  "policy": {
+    "timeout_min": 15,
+    "round_cap": {
+      "ci": 2,
+      "review": 3
+    }
+  },
+  "authority": "ask",
+  "lease": {
+    "key": "ENG-12"
+  },
+  "now": "2026-12-01T09:40:00.000Z",
+  "pollState": {
+    "unknownReads": 0
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "v": 2,
+  "id": "f6fabe3a46130828",
+  "kind": "cleanup",
+  "digest": "f6fabe3a461308287d4d89f204ff1ba641c5206420c923ca2ea20c1833025b4a",
+  "touches": [
+    {
+      "type": "path",
+      "ref": "/home/golden/.calmer/worktrees/github.com/o/r/fix/1"
+    }
+  ],
+  "branches": [
+    "fix/1"
+  ],
+  "created_at": "2026-12-01T10:00:00.000Z",
+  "expires_at": "2026-12-01T10:30:00.000Z",
+  "bound": {
+    "repo": "github.com/o/r",
+    "session": "sess-1",
+    "home": "/home/golden/.calmer"
+  }
+}

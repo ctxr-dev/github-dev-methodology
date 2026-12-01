@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The line that pr watch prints",
+  "type": "object",
+  "required": [
+    "proto",
+    "ts",
+    "repo",
+    "pr",
+    "sha",
+    "event",
+    "needs_you",
+    "reason"
+  ],
+  "properties": {
+    "proto": {
+      "const": 1
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "repo": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pr": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40,64}$"
+    },
+    "event": {
+      "enum": [
+        "ci",
+        "review",
+        "ready",
+        "queue",
+        "merged",
+        "closed",
+        "handoff"
+      ]
+    },
+    "needs_you": {
+      "type": "boolean"
+    },
+    "reason": {
+      "enum": [
+        "all_green",
+        "scoped_wait",
+        "ci_running",
+        "ci_red",
+        "check_action_required",
+        "review_pending",
+        "changes_requested",
+        "approval_stale",
+        "review_skipped",
+        "reviewer_timeout",
+        "reviewer_unavailable",
+        "approval_required",
+        "blocked_by_rules",
+        "conflicts",
+        "behind_base",
+        "draft",
+        "queued",
+        "left_queue",
+        "round_cap_ci",
+        "round_cap_review",
+        "merged",
+        "closed",
+        "maintainers"
+      ]
+    }
+  }
+}

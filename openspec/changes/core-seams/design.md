@@ -21,7 +21,7 @@ Wave 1, Main. Rule of the plan: ownership is by file prefix, one prefix one owne
 
 - On-disk `"v": 2` on every JSON file except the sentinel, which is one plain line. A `v` bump ships a one-way migration (`calmer migrate`, backup, preview, `--apply`), and the complete-v2-home fixture is a forever fixture.
 - Exit codes 0 to 7. The launcher codes and protocol tokens are one file, `launcher-contract.mjs`, on the owner-merge list; node, the wrapper generator, the launcher test and COMPATIBILITY.md all read it.
-- `loadFolder` in `data.mjs` is the one folder loader and returns `{entries, digest}`.
+- `loadFolder` in `data.mjs` is the one folder loader of the product and returns `{entries, digest}`. The ownership loader of the OpenSpec gate, `tests/tools/openspec/lib/ownership.mjs`, stays a separate parser, which narrows D432: the gate runs from a copy of the base tip that holds only its own prefixes, so it imports no product code, and a test keeps it so.
 - `exec.mjs` runs only recorded `git`, `gh` and `ps`, drops relative PATH entries, always pipes; `execStream` hands chunks to the caller and resolves with `{status, stopped}`; `clientAncestor()` uses the recorded `ps` and counts a failed `ps` as a client above.
 - Generators export `outputs[]` and are found by file name by one runner; one test diffs every output.
 

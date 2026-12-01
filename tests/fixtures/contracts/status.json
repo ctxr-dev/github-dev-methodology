@@ -1,0 +1,78 @@
+{
+  "proto": 1,
+  "ok": true,
+  "data": {
+    "needs_you": [
+      {
+        "group": "needs_you",
+        "repo": "o/r",
+        "key": "ENG-12",
+        "branch": "feat/eng-12",
+        "path": "/work/o-r/ENG-12",
+        "pr": 12,
+        "state": "you",
+        "reason": "check_action_required",
+        "since": "2026-12-01T09:31:00.000Z",
+        "needs_you": true
+      }
+    ],
+    "waiting": [
+      {
+        "group": "waiting",
+        "repo": "o/r",
+        "key": "ENG-13",
+        "branch": "feat/eng-13",
+        "path": "/work/o-r/ENG-13",
+        "pr": 13,
+        "state": "waiting",
+        "reason": "review_pending",
+        "since": "2026-12-01T14:02:00.000Z",
+        "needs_you": false
+      }
+    ],
+    "holds_lease": [
+      {
+        "group": "holds_lease",
+        "repo": "o/r",
+        "key": "ENG-14",
+        "branch": "feat/eng-14",
+        "path": "/work/o-r/ENG-14",
+        "pr": 14,
+        "state": "agent",
+        "reason": "changes_requested",
+        "since": "2026-12-01T10:15:00.000Z",
+        "needs_you": false
+      }
+    ],
+    "done": [
+      {
+        "group": "done",
+        "repo": "o/r",
+        "key": "ENG-11",
+        "branch": "feat/eng-11",
+        "path": "/work/o-r/ENG-11",
+        "pr": 11,
+        "state": "done",
+        "reason": "merged",
+        "since": "2026-11-30T16:40:00.000Z",
+        "needs_you": false
+      }
+    ],
+    "foreign": [
+      {
+        "group": "foreign",
+        "repo": "o/r",
+        "key": null,
+        "branch": null,
+        "path": "/work/o-r/other",
+        "pr": null,
+        "state": null,
+        "reason": null,
+        "since": null,
+        "needs_you": false
+      }
+    ]
+  },
+  "warnings": [],
+  "errors": []
+}

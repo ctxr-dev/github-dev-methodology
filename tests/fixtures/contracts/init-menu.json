@@ -1,0 +1,74 @@
+{
+  "proto": 1,
+  "ok": true,
+  "data": {
+    "categories": [
+      {
+        "id": "permissions",
+        "title": "Permissions and safety",
+        "mark": "overridden here",
+        "value": "Careful team"
+      },
+      {
+        "id": "pull-requests",
+        "title": "Pull requests",
+        "mark": "inherited from your defaults",
+        "value": "Warn only"
+      },
+      {
+        "id": "work-split",
+        "title": "How work is split",
+        "mark": "inherited from organization",
+        "value": "Branches and worktrees"
+      },
+      {
+        "id": "work-copies",
+        "title": "Separate work copies",
+        "mark": "inherited from project",
+        "value": "Copy nothing"
+      },
+      {
+        "id": "measuring",
+        "title": "Measuring your work",
+        "mark": "inherited from your defaults",
+        "value": "Keep no numbers"
+      }
+    ],
+    "pages": [
+      [
+        {
+          "id": "keep",
+          "text": "Keep everything as is"
+        },
+        {
+          "id": "permissions",
+          "text": "Permissions and safety"
+        },
+        {
+          "id": "pull-requests",
+          "text": "Pull requests"
+        },
+        {
+          "id": "more",
+          "text": "More choices"
+        }
+      ],
+      [
+        {
+          "id": "work-split",
+          "text": "How work is split"
+        },
+        {
+          "id": "work-copies",
+          "text": "Separate work copies"
+        },
+        {
+          "id": "measuring",
+          "text": "Measuring your work"
+        }
+      ]
+    ]
+  },
+  "warnings": [],
+  "errors": []
+}

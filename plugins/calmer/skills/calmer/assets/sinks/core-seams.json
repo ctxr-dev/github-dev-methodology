@@ -1,0 +1,28 @@
+{
+  "v": 2,
+  "slice": "core-seams",
+  "kinds": [
+    {
+      "kind": "preview",
+      "pattern": "previews/*.json",
+      "mode": "machine",
+      "fields": {
+        "id": "id",
+        "digest": "digest",
+        "kind": "enum",
+        "bound.home": "path",
+        "touches[].type": "enum"
+      },
+      "integrity": ["id", "digest"]
+    },
+    {
+      "kind": "switch",
+      "pattern": "state/switch.json",
+      "mode": "machine",
+      "fields": {
+        "guard.until": "text",
+        "secrets.until": "text"
+      }
+    }
+  ]
+}

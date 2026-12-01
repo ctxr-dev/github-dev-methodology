@@ -1,0 +1,26 @@
+{
+  "module": "core/text-classes.mjs",
+  "exports": [
+    "classify"
+  ],
+  "signatures": {
+    "classify": "classify(char)"
+  },
+  "refusedClasses": [
+    "Cc",
+    "Cf",
+    "Zl",
+    "Zp",
+    "Co",
+    "Cn"
+  ],
+  "allowedSpace": "U+0020",
+  "combiningMarksMax": 4,
+  "joiners": [
+    "U+200C",
+    "U+200D"
+  ],
+  "escapeForm": "\\u<4 lowercase hex digits>",
+  "table": "plugins/calmer/skills/calmer/assets/data/unicode-classes.json",
+  "generator": "tests/tools/gen/unicode-classes.mjs"
+}

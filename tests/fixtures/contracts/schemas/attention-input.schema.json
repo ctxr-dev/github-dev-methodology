@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The argument of attention()",
+  "type": "object",
+  "required": [
+    "snapshot",
+    "reviewers",
+    "policy",
+    "authority",
+    "lease",
+    "now",
+    "pollState"
+  ],
+  "properties": {
+    "snapshot": {
+      "type": "object"
+    },
+    "reviewers": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/reviewer"
+      }
+    },
+    "policy": {
+      "type": "object"
+    },
+    "authority": {
+      "enum": [
+        "ask",
+        "never",
+        "scoped"
+      ]
+    },
+    "lease": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "key"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "now": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "pollState": {
+      "type": "object",
+      "required": [
+        "unknownReads"
+      ],
+      "properties": {
+        "unknownReads": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "reviewer": {
+      "type": "object",
+      "required": [
+        "kind",
+        "who",
+        "id",
+        "when",
+        "rules"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "human",
+            "team",
+            "bot"
+          ]
+        },
+        "who": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "when": {
+          "oneOf": [
+            {
+              "enum": [
+                "always",
+                "fallback"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "paths"
+              ],
+              "properties": {
+                "paths": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "rules": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "proto": 1,
+  "ok": false,
+  "data": null,
+  "warnings": [],
+  "errors": [
+    {
+      "message": "needs the user",
+      "exit": 4
+    }
+  ]
+}

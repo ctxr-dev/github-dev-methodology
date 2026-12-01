@@ -1,0 +1,123 @@
+{
+  "signature": "planRerequests(snapshot, outcomes, policy)",
+  "arguments": [
+    "snapshot",
+    "outcomes",
+    "policy"
+  ],
+  "example": {
+    "snapshot": {
+      "id": "github.com/o/r#12",
+      "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "headPushedAt": "2026-12-01T09:00:00.000Z",
+      "viewerPermission": "write",
+      "draft": false,
+      "ci": {
+        "state": "completed",
+        "result": "success"
+      },
+      "checks": [
+        {
+          "name": "test",
+          "required": true,
+          "state": "completed",
+          "result": "success",
+          "attempt": 1,
+          "failureClass": null
+        }
+      ],
+      "reviews": [
+        {
+          "author": {
+            "id": "u2",
+            "login": "dana",
+            "kind": "human",
+            "association": "member",
+            "writeAccess": true
+          },
+          "state": "changes_requested",
+          "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "at": "2026-12-01T08:00:00.000Z"
+        }
+      ],
+      "threads": [
+        {
+          "id": "T1",
+          "author": {
+            "id": "u2",
+            "login": "dana",
+            "kind": "human",
+            "association": "member",
+            "writeAccess": true
+          },
+          "resolved": true,
+          "outdated": false,
+          "lastAuthor": {
+            "id": "u1",
+            "login": "octo",
+            "kind": "human",
+            "association": "owner",
+            "writeAccess": true
+          },
+          "commenters": [
+            {
+              "id": "u2",
+              "login": "dana",
+              "kind": "human",
+              "association": "member",
+              "writeAccess": true
+            },
+            {
+              "id": "u1",
+              "login": "octo",
+              "kind": "human",
+              "association": "owner",
+              "writeAccess": true
+            }
+          ],
+          "severity": "top"
+        }
+      ],
+      "requested": [],
+      "decision": "changes_requested",
+      "mergeState": "clean",
+      "queue": null,
+      "history": {
+        "ciRedHeads": [],
+        "reviewRedHeads": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ]
+      },
+      "author": {
+        "id": "u1",
+        "login": "octo",
+        "kind": "human",
+        "association": "owner",
+        "writeAccess": true
+      },
+      "updatedAt": "2026-12-01T09:31:00.000Z"
+    },
+    "outcomes": [
+      {
+        "reviewer": "dana",
+        "kind": "human",
+        "state": "stale",
+        "reason": null
+      }
+    ],
+    "policy": {
+      "timeout_min": 15,
+      "round_cap": {
+        "ci": 2,
+        "review": 3
+      }
+    },
+    "result": {
+      "userLogins": [
+        "dana"
+      ],
+      "botLogins": [],
+      "teamSlugs": []
+    }
+  }
+}

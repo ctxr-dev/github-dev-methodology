@@ -1,0 +1,11 @@
+{
+  "v": 2,
+  "id": "7f3a",
+  "rule": "github-pat",
+  "repo": "o/r",
+  "file": "docker-compose.dev.yml",
+  "salt": "c0fb08c08a57cd80c6e7c473b4acdc84",
+  "mac": "f25c221831eaed493fe1ed484d90d0ce6e9ac6f8d568e28b6f6f0263527c3459",
+  "preview": "ghp_****...(36)",
+  "at": "2026-11-28T09:00:00.000Z"
+}
