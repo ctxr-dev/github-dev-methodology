@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -41,7 +41,8 @@ function build() {
 
 async function load(mutant, root) {
   const staged = join(root, "rows-file-tools.mjs");
-  cpSync(MODULE, staged);
+  const real = pathToFileURL(join(dirname(MODULE), "reason-text.mjs")).href;
+  writeFileSync(staged, readFileSync(MODULE, "utf8").replace('from "./reason-text.mjs"', `from "${real}"`));
   if (mutant !== null) {
     const source = readFileSync(staged, "utf8");
     assert.equal(source.includes(mutant.from), true, `the mutated text is gone: ${mutant.from}`);
@@ -54,7 +55,7 @@ function surveyFailures(row, { root, account, calmerHome }) {
   const failures = [];
   const context = { account, calmerHome, cwd: join(account, "work") };
   const expect = (label, tool, path, expected, ctx = context) => {
-    if (row.match({ tool, path }, ctx) !== expected) failures.push(label);
+    if ((row.match({ tool, path }, ctx) !== null) !== expected) failures.push(label);
   };
   for (const tool of ["Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch", "edit", "write"]) {
     expect(`${tool} sentinel`, tool, join(account, ".calmer.configured"), true);

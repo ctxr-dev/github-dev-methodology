@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { rows } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-file-tools.mjs";
+import { rows, writesProtectedFile } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-file-tools.mjs";
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), "rows-file-tools-")));
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -25,7 +25,7 @@ const CLAUDE = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 const EVERY_TOOL = [...CLAUDE, "apply_patch", "edit", "write"];
 const context = { account, calmerHome, cwd: join(account, "work") };
 const row = rows[0];
-const hit = (tool, path, ctx = context) => row.match({ tool, path }, ctx);
+const hit = (tool, path, ctx = context) => writesProtectedFile({ tool, path }, ctx);
 
 test("the module names one row, the sentinel file-tool rule", () => {
   assert.deepEqual(rows.map((entry) => entry.id), ["sentinel-file-tool"]);
@@ -86,8 +86,8 @@ test("near misses, other files, other tools and unreadable units pass", () => {
   for (const path of passes) assert.equal(hit("Write", path), false, path);
   for (const tool of ["Read", "Bash", "Grep", "NotebookRead", "mcp__x__write", "", undefined, null]) assert.equal(hit(tool, sentinel), false, String(tool));
   for (const path of ["", undefined, null, 5, {}, ["x"]]) assert.equal(hit("Write", path), false, String(path));
-  assert.equal(row.match(null, context), false);
-  assert.equal(row.match({}, context), false);
+  assert.equal(writesProtectedFile(null, context), false);
+  assert.equal(writesProtectedFile({}, context), false);
 });
 
 test("the realpath of the context is the one that is asked, and a failing one leaves the literal path", () => {
@@ -101,4 +101,13 @@ test("the realpath of the context is the one that is asked, and a failing one le
   assert.equal(asked.includes(join(account, "work", "alias")), true);
   assert.equal(hit("Write", join(account, "work", "other"), { ...context, realpath }), false);
   assert.equal(hit("Write", sentinel, { ...context, realpath }), true);
+});
+
+test("the row answers null for a pass and a deny with the closing line for a hit", () => {
+  assert.equal(row.match({ tool: "Write", path: join(account, "work", "other") }, context), null);
+  assert.equal(row.match({ tool: "Read", path: sentinel }, context), null);
+  const result = row.match({ tool: "Write", path: sentinel }, context);
+  assert.equal(result.decision, "deny");
+  assert.equal(result.rule, "sentinel-file-tool");
+  assert.match(result.reason, /run the same command yourself in a terminal\.$/);
 });

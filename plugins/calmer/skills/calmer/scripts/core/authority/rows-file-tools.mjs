@@ -1,6 +1,7 @@
 import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, parse, resolve, sep } from "node:path";
+import { denyReason } from "./reason-text.mjs";
 
 const FILE_TOOLS = new Set(["edit", "write", "multiedit", "notebookedit", "apply_patch"]);
 
@@ -43,7 +44,7 @@ function targetOf(path, context, account) {
   return `${base}${sep}${expanded}`;
 }
 
-function writesProtectedFile(unit, context) {
+export function writesProtectedFile(unit, context) {
   if (typeof unit?.tool !== "string" || !FILE_TOOLS.has(unit.tool.toLowerCase())) return false;
   if (typeof unit.path !== "string" || unit.path === "") return false;
   const account = typeof context.account === "string" && context.account !== "" ? context.account : homedir();
@@ -52,4 +53,7 @@ function writesProtectedFile(unit, context) {
   return spellings(targetOf(unit.path, context, account), realpath).some((spelling) => protectedSpellings.includes(spelling));
 }
 
-export const rows = [{ id: "sentinel-file-tool", match: writesProtectedFile }];
+const RULE = "sentinel-file-tool";
+const REASON = denyReason(RULE, "This edit", "it would change the file that tells Calmer where its settings are, or the switch that turns the guard off");
+
+export const rows = [{ id: RULE, match: (unit, context) => (writesProtectedFile(unit, context) ? { decision: "deny", rule: RULE, reason: REASON, mapped: true } : null) }];
