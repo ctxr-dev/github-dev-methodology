@@ -9,7 +9,7 @@ const SKILL = "plugins/calmer/skills/calmer";
 const byName = (name) => checks.find((check) => check.name === name);
 const NAMES = ["selfheal-drift rows", "selfheal-drift user-visible words", "selfheal-drift stated limit text", "selfheal-drift sink kinds", "selfheal-drift documents"];
 
-const COPIED = ["assets/contracts", "assets/drift-copy", "assets/sinks", "assets/documents", "scripts/providers/github/contracts/github.json"];
+const COPIED = ["assets/contracts", "assets/drift-copy", "assets/sinks", "assets/documents", "scripts/providers/github/contracts/github.json", "scripts/providers/github/contracts/contribute.json"];
 
 function copyOfSkill(t) {
   const root = tmpDir(t, "drift-release-");
@@ -46,6 +46,16 @@ test("a GitHub row that the provider owns is checked as well", async (t) => {
   edit(root, `${SKILL}/scripts/providers/github/contracts/github.json`, (text) => text.replace('"tier": "session"', '"tier": "never"'));
   const problems = await byName("selfheal-drift rows").run(root);
   assert.ok(problems.some((problem) => problem.includes("unknown tier never")), problems.join("; "));
+});
+
+test("a row of the contribute contract is checked as well, in its fields and in its words", async (t) => {
+  const root = copyOfSkill(t);
+  const path = `${SKILL}/scripts/providers/github/contracts/contribute.json`;
+  edit(root, path, (text) => text.replace('"tier": "doctor"', '"tier": "never"'));
+  assert.ok((await byName("selfheal-drift rows").run(root)).some((problem) => problem.includes("unknown tier never")));
+  const wordy = copyOfSkill(t);
+  edit(wordy, path, (text) => text.replace('"what": "Calmer asked', '"what": "The payload that Calmer asked'));
+  assert.ok((await byName("selfheal-drift user-visible words").run(wordy)).some((problem) => problem.includes("The payload that Calmer asked")));
 });
 
 test("an internal word in a row's plain text or in the copy fails the words check and shows the text", async (t) => {
