@@ -1,6 +1,7 @@
 import { buildSessionContext } from "../core/context/session.mjs";
 import { checkRulesPath, rulesPath } from "../core/init/codex-rules.mjs";
 import { guideLines } from "../core/size/guide.mjs";
+import { driftLines } from "./drift-session.mjs";
 import { readProof } from "./probe.mjs";
 import { resolveState } from "./state.mjs";
 
@@ -22,7 +23,7 @@ function codexRulesOf({ client, env, ports }) {
   return checkRulesPath({ text, scriptPath: ports.script, versionlessPath: ports.versionlessPath ?? null });
 }
 
-export function sessionText({ client, adapter, payload, env, ports }) {
+export async function sessionText({ client, adapter, payload, env, ports }) {
   const state = resolveState({ home: ports.home, cwd: payload.cwd ?? null, ports });
   const version = adapter.version(env, ports);
   const known = readProof({ home: ports.home, client });
@@ -40,11 +41,12 @@ export function sessionText({ client, adapter, payload, env, ports }) {
     now: ports.now(),
   });
   if (built.text === "") return "";
-  return proved ? built.text : `${built.text}\n${PROBE_LINE}`;
+  const base = proved ? built.text : `${built.text}\n${PROBE_LINE}`;
+  return [base, ...(await driftLines({ ports, state, env }))].join("\n");
 }
 
-export function sessionOut({ client, adapter, payload, env, ports }) {
-  const text = sessionText({ client, adapter, payload, env, ports });
+export async function sessionOut({ client, adapter, payload, env, ports }) {
+  const text = await sessionText({ client, adapter, payload, env, ports });
   if (text === "") return {};
   return client === "omp" ? { additionalContext: text } : { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } };
 }
