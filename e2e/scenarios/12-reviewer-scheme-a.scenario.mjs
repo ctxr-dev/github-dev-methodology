@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answers, exits, ok } from "./lib/cli.mjs";
-import { COPILOT, SLUG, askedOf, mutationsNamed, openPull, pullWorld, readOnly, reviewerAnswers, waiting, writesOf } from "./lib/pulls.mjs";
+import { COPILOT, SLUG, askedOf, mutationsNamed, openPull, pullWorld, readOnly, reviewProject, reviewerAnswers, waiting, writesOf } from "./lib/pulls.mjs";
 
 const OWEN = { kind: "User", id: "id-owen", login: "owen" };
 const REQUEST_REVIEWS = ["pr", "request", "reviews"];
@@ -9,10 +9,7 @@ const SETTLE_SECONDS = 4;
 const TEAM_FULL = /reviewer "acme\/leads" does not fit in the 15 pending requests that GitHub allows/;
 
 function project(t, reviewers, pull = {}) {
-  const world = pullWorld(t);
-  const repo = world.repo(SLUG);
-  ok(world.calmer(["init", "--answers", answers(["Q1.1", "pr-only"])], { cwd: repo.dir }), "init with the pull request profile");
-  ok(world.calmer(["init", "--answers", answers(["Q4.1", "reviewers"], ...reviewerAnswers(reviewers))], { cwd: repo.dir }), "init with the reviewers");
+  const { world, repo } = reviewProject(t, reviewers);
   ok(world.calmer(["config", "set", "--scope", "repo", "review.settle_seconds", String(SETTLE_SECONDS)], { cwd: repo.dir }), "set the settle wait");
   openPull(world, 7, pull);
   const request = (...args) => world.calmerGh([...REQUEST_REVIEWS, "7", ...args], { cwd: repo.dir });

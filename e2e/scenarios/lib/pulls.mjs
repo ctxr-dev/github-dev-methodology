@@ -1,3 +1,4 @@
+import { answers, ok } from "./cli.mjs";
 import { createWorld } from "./world.mjs";
 
 export const SLUG = "acme/widgets";
@@ -17,6 +18,7 @@ export const DIRECTORY = Object.freeze({
 export const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
 const oidOf = (word) => word.padEnd(40, "0").slice(0, 40);
 const keyOf = (number) => `${SLUG}#${number}`;
+const rowOf = (login) => ({ kind: DIRECTORY.users[login].kind, id: DIRECTORY.users[login].id, login });
 
 export function pullWorld(t) {
   const seed = {
@@ -29,6 +31,23 @@ export function pullWorld(t) {
   return createWorld(t, { handlers: ["e2e-pulls"], seed });
 }
 
+export const reviewerAnswers = (entries) => entries.flatMap((entry, at) => [
+  ...(at === 0 ? [["Q4.2", "other"]] : []),
+  ["Q4.3", entry.kind],
+  ["Q4.4", undefined, entry.who],
+  ["Q4.5", entry.when ?? "always"],
+  ...(entry.paths === undefined ? [] : [["Q4.6", undefined, entry.paths.join("\n")]]),
+  ["Q4.6.1", at === entries.length - 1 ? "no" : "yes"],
+]);
+
+export function reviewProject(t, reviewers = []) {
+  const world = pullWorld(t);
+  const repo = world.repo(SLUG);
+  ok(world.calmer(["init", "--answers", answers(["Q1.1", "pr-only"])], { cwd: repo.dir }), "init with the pull request profile");
+  if (reviewers.length > 0) ok(world.calmer(["init", "--answers", answers(["Q4.1", "reviewers"], ...reviewerAnswers(reviewers))], { cwd: repo.dir }), "init with the reviewers");
+  return { world, repo };
+}
+
 export const pullOf = (world, number) => world.gh.world().e2ePulls.pulls[keyOf(number)];
 export const askedOf = (world, number) => world.gh.world().reviewRequests[`PR_e2e_${number}`];
 
@@ -36,10 +55,10 @@ export function commitOf(word, { rollup = "SUCCESS", checks = [{ name: "build", 
   return { oid: oidOf(word), pushedAt, rollup, checks: checks.map((check) => ({ kind: "CheckRun", ...check })) };
 }
 
-export function openPull(world, number, { draft = false, author = "fake-user", files = ["src/login.js"], codeowners = null, native = [], head = "head-1", headOptions = {}, reviewDecision = null, mergeState = "CLEAN" } = {}) {
+export function openPull(world, number, { draft = false, author = "fake-user", files = ["src/login.js"], codeowners = null, native = [], head = "a1", headOptions = {}, reviewDecision = null, mergeState = "CLEAN", requiredContexts = [] } = {}) {
   world.gh.update((w) => {
     w.reviewRequests[`PR_e2e_${number}`] = { draft, requested: [], asked: [], native, nativeAfterSeconds: 1, readyAt: null };
-    w.e2ePulls.pulls[keyOf(number)] = { nodeId: `PR_e2e_${number}`, number, author, files, codeowners, reviewDecision, mergeState, updatedAt: minutesAgo(5), commits: [commitOf(head, headOptions)], reviews: [], threadIds: [], assignees: [] };
+    w.e2ePulls.pulls[keyOf(number)] = { nodeId: `PR_e2e_${number}`, number, author, files, codeowners, reviewDecision, mergeState, requiredContexts, updatedAt: minutesAgo(5), commits: [commitOf(head, headOptions)], reviews: [], threadIds: [], assignees: [] };
   });
 }
 
@@ -68,16 +87,19 @@ export function thread(world, number, { id, author, body = "please change this",
   });
 }
 
+export function resolveThread(world, id) {
+  world.gh.update((w) => { w.threads[id].isResolved = true; });
+}
+
+export function request(world, number, { login, at = minutesAgo(1) }) {
+  world.gh.update((w) => {
+    const asked = w.reviewRequests[`PR_e2e_${number}`];
+    asked.requested.push(rowOf(login));
+    asked.asked.push({ ...rowOf(login), at });
+  });
+}
+
 export const writesOf = (world) => world.calls().filter((entry) => entry.graphql?.type === "mutation");
 export const mutationsNamed = (world, name) => writesOf(world).filter((entry) => entry.graphql.roots.includes(name));
 export const readOnly = (world) => world.gh.update((w) => { w.repos[SLUG].permissions = { admin: false, maintain: false, push: false, triage: false, pull: true }; });
 export const waiting = (world, login, count) => world.gh.update((w) => { w.e2ePulls.loads[login] = count; });
-
-export const reviewerAnswers = (entries) => entries.flatMap((entry, at) => [
-  ...(at === 0 ? [["Q4.2", "other"]] : []),
-  ["Q4.3", entry.kind],
-  ["Q4.4", undefined, entry.who],
-  ["Q4.5", entry.when ?? "always"],
-  ...(entry.paths === undefined ? [] : [["Q4.6", undefined, entry.paths.join("\n")]]),
-  ["Q4.6.1", at === entries.length - 1 ? "no" : "yes"],
-]);
