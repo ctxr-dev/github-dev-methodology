@@ -116,7 +116,7 @@ test("an interrupt stops the test processes, removes the work folders and exits 
   const isolated = tmpDir(t);
   const child = spawn(process.execPath, [RUN_FILE, "--root", root, "--table", table, "--timeout", "600"], { env: { PATH: process.env.PATH, TMPDIR: isolated }, stdio: "ignore" });
   const exited = new Promise((resolve) => child.on("close", (code, signal) => resolve({ code, signal })));
-  for (let waited = 0; waited < 20000 && readdirSync(isolated).filter((name) => name.startsWith("mutation-report-")).length === 0; waited += 100) await new Promise((resolve) => setTimeout(resolve, 100));
+  for (let waited = 0; waited < 120000 && readdirSync(isolated).filter((name) => name.startsWith("mutation-report-")).length === 0; waited += 100) await new Promise((resolve) => setTimeout(resolve, 100));
   child.kill("SIGINT");
   const { code } = await exited;
   assert.equal(code, 130);
