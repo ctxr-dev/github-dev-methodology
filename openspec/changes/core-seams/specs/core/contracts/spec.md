@@ -232,6 +232,36 @@ exec.mjs SHALL run only the `git`, `gh` and `ps` binaries recorded in the tool-p
 - **WHEN** `shellSyntax` is called with each
 - **THEN** it throws `ExecRefused` and no process starts
 
+### Requirement: exec runs the tests of a proof folder and nothing else
+
+`exec` SHALL offer `nodeTest(dir)` for the contribute proof. It SHALL spawn exactly `[process.execPath, "--test"]` in the real path of `dir`, with no shell, a closed stdin, piped output, a timeout, an output cap and an environment of `PATH` and a throwaway `HOME` only, and SHALL return `{ok, code, output}`. It SHALL refuse with `ExecRefused` a `dir` that is not absolute, not a folder or not strictly inside `<home>/contrib/` by real path, and SHALL NOT widen `run`.
+
+**Decisions**: D626, D536
+
+#### Scenario: A folder's tests are run from inside contrib only
+
+- **GIVEN** a folder under `<home>/contrib/proof/` with a passing test file, one with a failing test file, a folder outside `<home>/contrib/` and a symlink in `contrib` that leads outside
+- **WHEN** `nodeTest` runs each
+- **THEN** the first answers `ok` true with code 0, the second answers `ok` false with a non-zero code, and the last two throw `ExecRefused` with no process started
+
+#### Scenario: A timeout or a spawn failure is an answer
+
+- **GIVEN** a run that times out, overflows its output cap or cannot start
+- **WHEN** `nodeTest` returns
+- **THEN** it answers `ok` false with the message in `output` and does not throw
+
+### Requirement: fs-atomic removes a proof tree and nothing else
+
+`fs-atomic.mjs` SHALL export `removeProofTree(home, path)`, which removes a folder tree only when `path` is clean, absolute, strictly inside `<home>/contrib/proof/` and reached through no symlink. It SHALL refuse with `SinkError` the proof folder itself, a path outside it, a symlink and a non-folder, SHALL answer `{removed: false}` for a missing path, and SHALL unlink a symlink inside the tree without following it.
+
+**Decisions**: D626, D536
+
+#### Scenario: The proof tree is removed and nothing else
+
+- **GIVEN** a tree under `<home>/contrib/proof/` that holds a symlink to a folder outside, the proof folder itself, a lookalike sibling and a symlinked proof folder
+- **WHEN** `removeProofTree` is called with each
+- **THEN** the tree is gone and the folder behind the inner symlink is intact, and the other three calls throw `SinkError` and leave everything in place
+
 ### Requirement: execStream hands output over in chunks
 
 `execStream(command, args, {onChunk, signal, env})` SHALL hand the child's output to `onChunk` chunk by chunk, kill the child when the caller aborts `signal`, and always resolve with `{status, stopped}`, where `stopped` is true only when the caller aborted.
