@@ -7,7 +7,7 @@ import { claudePayload, codexPayload, ompEvent, recordedKeys } from "./lib/paylo
 
 const matrix = generatedMatrix();
 const SHOWN = 25;
-const CHUNK = 170;
+const CHUNK = 60;
 const CONCURRENT_CHUNKS = 4;
 const PARTS = ["A", "B", "D90", "remote"];
 const rowsOf = (client) => matrix.rows.filter((row) => row.client === client);
@@ -45,10 +45,11 @@ test("the payloads that the matrix sends carry the keys that were recorded from 
   assert.equal(claudePayload(call).permission_mode, "default");
 });
 
-test("the chunks of each client hold every row of it exactly once", () => {
+test("the chunks of each client hold every row of it exactly once, and none is larger than the chunk size", () => {
   for (const client of matrix.clients) {
-    const chunked = chunksOf(rowsOf(client), CHUNK).flat().map(({ id }) => id).sort();
-    assert.deepEqual(chunked, rowsOf(client).map(({ id }) => id).sort(), `the chunks of ${client}`);
+    const chunks = chunksOf(rowsOf(client), CHUNK);
+    assert.deepEqual(chunks.flat().map(({ id }) => id).sort(), rowsOf(client).map(({ id }) => id).sort(), `the chunks of ${client}`);
+    assert.deepEqual(chunks.filter((chunk) => chunk.length > CHUNK).map((chunk) => chunk.length), [], `chunks of ${client} larger than ${CHUNK} rows`);
   }
 });
 
@@ -75,7 +76,7 @@ async function runChunk(t, client, rows) {
 }
 
 function report(results) {
-  for (const [key, { rows, differ, retried }] of Object.entries(summaryOf(results))) console.log(`lock matrix run | ${key}: ${rows} rows, ${differ} differ, ${retried} judged again after a slow answer`);
+  for (const [key, { rows, differ, retried }] of Object.entries(summaryOf(results))) console.log(`lock matrix run | ${key}: ${rows} rows, ${differ} differ, ${retried} judged again (a slow answer, or an allow that came back as something else)`);
   for (const line of classesOf(results)) console.log(`lock matrix differs | ${line}`);
 }
 

@@ -52,14 +52,18 @@ export function groupsOf(rows) {
 export function chunksOf(rows, limit) {
   const chunks = [];
   let current = [];
-  for (const group of groupsOf(rows)) {
-    if (current.length > 0 && current.length + group.rows.length > limit) {
-      chunks.push(current);
-      current = [];
+  const close = () => {
+    if (current.length > 0) chunks.push(current);
+    current = [];
+  };
+  for (const { rows: group } of groupsOf(rows)) {
+    for (let from = 0; from < group.length; from += limit) {
+      const piece = group.slice(from, from + limit);
+      if (current.length + piece.length > limit) close();
+      current.push(...piece);
     }
-    current.push(...group.rows);
   }
-  if (current.length > 0) chunks.push(current);
+  close();
   return chunks;
 }
 
