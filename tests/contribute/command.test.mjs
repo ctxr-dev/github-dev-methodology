@@ -43,6 +43,22 @@ test("a wrong flag, value or combination is a usage failure that touches nothing
   assert.deepEqual(world.upstream.calls, []);
 });
 
+test("C177: the apply flag is read only as --apply <id> directly after send, and every other form is a usage failure that prints the usage line", async (t) => {
+  const world = sendWorld(t);
+  const ctx = contextOf(world);
+  const forms = [
+    ["send", "--apply=abc"], ["send", "--issue-only", "--apply", "abc"], ["send", "--text-file", "x.json", "--apply", "abc"],
+    ["send", "--bogus", "--apply", "abc"], ["send", "--apply"], ["send", "--apply", "--issue-only"], ["send", "FIX-1", "--apply", "abc"],
+    ["send", "--apply", "abc", "FIX-1"], ["--apply", "abc"], ["--apply=abc"], ["start", "--apply", "abc"],
+  ];
+  for (const args of forms) {
+    const result = await run(args, ctx);
+    assert.equal(result.exit, EXIT.usage, args.join(" "));
+    assert.equal(result.lines.at(-1), `usage: ${meta.usage}`, args.join(" "));
+  }
+  assert.deepEqual(world.upstream.calls, []);
+});
+
 test("a drift group that does not exist is refused with its reason", async (t) => {
   const world = sendWorld(t);
   const result = await run(["--from-drift", "gh@2.110.0"], contextOf(world));

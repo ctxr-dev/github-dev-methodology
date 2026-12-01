@@ -64,10 +64,21 @@ test("a terminal under a client binary is refused with the needs-you text and wr
   assert.deepEqual(world.upstream.writes(), []);
 });
 
+test("C177: a terminal whose environment shows a client is refused even when no client binary is an ancestor, as a reparented child is", async (t) => {
+  for (const id of ["claude", "codex", "omp"]) {
+    const world = sendWorld(t);
+    const { id: previewId } = await previewedPull(world);
+    Object.assign(world.deps, { isTerminal: true, client: { id }, exec: { ...world.deps.exec, clientAncestor: () => null } });
+    const result = await applySend({ deps: world.deps, id: previewId });
+    assert.deepEqual({ exit: result.exit, lines: result.lines }, { exit: 1, lines: [NEEDS_YOU] }, id);
+    assert.deepEqual(world.upstream.writes(), [], id);
+  }
+});
+
 test("a terminal with no client shows the whole text and sends only after a y", async (t) => {
   const world = sendWorld(t);
   const { id } = await previewedPull(world);
-  Object.assign(world.deps, { isTerminal: true, exec: { ...world.deps.exec, clientAncestor: () => null } });
+  Object.assign(world.deps, { isTerminal: true, client: null, exec: { ...world.deps.exec, clientAncestor: () => null } });
   world.terminal.answer = "n";
   const declined = await applySend({ deps: world.deps, id });
   assert.deepEqual({ exit: declined.exit, lines: declined.lines }, { exit: 0, lines: ["Nothing was sent."] });
