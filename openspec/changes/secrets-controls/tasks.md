@@ -1,6 +1,6 @@
 ## 1. Refresh tool and data (wave 2, needs `secrets-core`)
 
-- [ ] 1.1 Write `tests/tools/secrets/{refresh,convert,licence,sweep}.mjs` and the script `npm run secrets:refresh`. Files are written; the `package.json` script line is `"secrets:refresh": "node tests/tools/secrets/refresh.mjs"`.
+- [x] 1.1 Write `tests/tools/secrets/{refresh,convert,licence,sweep}.mjs` and the script `npm run secrets:refresh` (`"secrets:refresh": "node tests/tools/secrets/refresh.mjs"`, added in PR #46).
 - [x] 1.2 Test the converter's syntax cases, and a refresh that refuses AGPL, CC-BY-SA, Semgrep and unknown licences, a slow pattern, a failed round trip and a set over 600 KB (C141).
 - [ ] 1.3 Generate the shards, `manifest.json`, `notices` and `copy.json`; test that a manifest whose hash differs fails and that the generated shards match every example of v0. Open: the generator and its offline tests exist, but the real shards, `manifest.json` and `notices` need the network and ten pinned source commits (none exist here); the per-source readers for the ten upstream layouts also need them.
 - [x] 1.4 Write `status.mjs` and the contract row check for `secrets.pattern-data`, the doctor check file and the `validate release` age check.
