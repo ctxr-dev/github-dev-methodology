@@ -6,12 +6,14 @@ const LIMITS = "tests/release/lib/limits.mjs";
 const DONE = "tests/release/lib/done.mjs";
 const SHIPPED = "tests/release/lib/shipped.mjs";
 const SCRIPTS = "tests/release/lib/scripts.mjs";
+const PATHS = "tests/release/lib/paths.mjs";
 
 const VERSIONS_TEST = "tests/release/versions.test.mjs";
 const FILES_TEST = "tests/release/package-files.test.mjs";
 const INTEGRITY_TEST = "tests/release/integrity-list.test.mjs";
 const LIMITS_TEST = "tests/release/limits.test.mjs";
 const RUNBOOK_TEST = "tests/release/runbook.test.mjs";
+const PATHS_TEST = "tests/release/paths.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -27,6 +29,9 @@ const SEVENTEEN_ITEMS = killer(RUNBOOK_TEST, "a definition of done with 17 items
 const SCHEDULE = killer(FILES_TEST, "a workflow with a schedule trigger is refused, because the dataset refresh stays manual");
 const NO_FILES_LIST = killer(FILES_TEST, "a package.json with no files list is refused");
 const TESTS_FOLDER = killer(FILES_TEST, "a files list that names tests is refused");
+const HOOK_SCRIPT = killer(PATHS_TEST, "a hook command that runs a script the plugin lacks is named");
+const OMP_EXTENSION = killer(PATHS_TEST, "an OMP extension file that does not exist is named");
+const EMPTY_HOOKS = killer(PATHS_TEST, "a hook file with no command that runs a plugin file is refused");
 
 export const rows = [
   { id: "m250-the-codex-manifest-version-is-not-compared", mutant: "M250", defect: "the version check no longer compares the version of the Codex manifest with the package version", killedBy: [CODEX_VERSION], edits: [swap(VERSIONS, ", `${PLUGIN_DIR}/.codex-plugin/plugin.json`];", "];")] },
@@ -38,6 +43,9 @@ export const rows = [
   { id: "m255-one-fragment-of-a-limit-is-enough", mutant: "M255", defect: "the limit check accepts a README line that holds only one fragment of a limit", killedBy: [SPLIT_FRAGMENTS], edits: [swap(LIMITS, "lines.some((line) => fragments.every((fragment) => line.includes(fragment)))", "lines.some((line) => fragments.some((fragment) => line.includes(fragment)))")] },
   { id: "m256-the-definition-of-done-may-have-17-items", mutant: "M256", defect: "the runbook check expects 17 items in the definition of done and not 18", killedBy: [SEVENTEEN_ITEMS], edits: [swap(DONE, '{ heading: "## Definition of done", count: 18 }', '{ heading: "## Definition of done", count: 17 }')] },
   { id: "m257-a-scheduled-workflow-is-accepted", mutant: "M257", defect: "the not-shipped check accepts a workflow with a schedule trigger, which would open the dataset refresh on a timer", killedBy: [SCHEDULE], edits: [swap(SHIPPED, 'return SCHEDULE.test(readText(root, path) ?? "") ? [', "return false ? [")] },
+  { id: "m259-a-missing-hook-script-passes", mutant: "M259", defect: "the path check accepts a hook command that runs a script the plugin does not hold", killedBy: [HOOK_SCRIPT], edits: [swap(PATHS, ".filter((target) => !insidePlugin(root, target))", ".filter(() => false)")] },
+  { id: "m259-a-missing-omp-extension-passes", mutant: "M259", defect: "the path check accepts an OMP extension file that the plugin does not hold", killedBy: [OMP_EXTENSION], edits: [swap(PATHS, ".filter((file) => !insidePlugin(root, withoutDot(file)))", ".filter(() => false)")] },
+  { id: "m259-a-hook-file-with-no-command-passes", mutant: "M259", defect: "the path check accepts a hook file in which no command runs a file of the plugin", killedBy: [EMPTY_HOOKS], edits: [swap(PATHS, "if (named.length === 0) return [", "if (false) return [")] },
   { id: "m258-a-package-without-a-files-list-passes", mutant: "M258", defect: "the files check accepts a package.json with no files list, so npm would pack the tests, the evals and the fixtures", killedBy: [NO_FILES_LIST], edits: [swap(SCRIPTS, 'return ["package.json has no files list, so npm would pack tests, evals and fixtures"];', "return [];")] },
   { id: "m258-the-tests-folder-may-be-packed", mutant: "M258", defect: "the files check lets the tests folder into the files list of the package", killedBy: [TESTS_FOLDER], edits: [swap(SCRIPTS, 'const NEVER_SHIPPED = ["tests", "evals", "e2e", "docs", "openspec", ".github"];', 'const NEVER_SHIPPED = ["evals", "e2e", "docs", "openspec", ".github"];')] },
 ];

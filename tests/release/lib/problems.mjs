@@ -2,6 +2,7 @@ import { changelogProblems } from "./changelog.mjs";
 import { doneProblems } from "./done.mjs";
 import { integrityProblems } from "./integrity.mjs";
 import { limitProblems } from "./limits.mjs";
+import { pathProblems } from "./paths.mjs";
 import { packageFilesProblems, scriptProblems } from "./scripts.mjs";
 import { shippedProblems } from "./shipped.mjs";
 import { catalogProblems, versionProblems } from "./versions.mjs";
@@ -9,6 +10,7 @@ import { catalogProblems, versionProblems } from "./versions.mjs";
 export const CHECKS = [
   { name: "versions", run: versionProblems },
   { name: "catalogs", run: catalogProblems },
+  { name: "hook and extension paths", run: pathProblems },
   { name: "package scripts", run: scriptProblems },
   { name: "package files", run: packageFilesProblems },
   { name: "changelog", run: changelogProblems },

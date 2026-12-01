@@ -8,6 +8,7 @@ export const VERSION = "2.0.0";
 
 const DESCRIPTION = "Makes parallel AI agent work calmer for Claude Code, Codex and OMP.";
 const FILE_TOKEN = /(?:^|\s)((?:[\w.-]+\/)+[\w.-]+\.mjs)(?=\s|$)/g;
+const LAUNCHER = "skills/calmer/scripts/clients/launcher.sh";
 
 export const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
@@ -27,14 +28,20 @@ const scriptFiles = () => Object.fromEntries(
   Object.values(SCRIPTS).flatMap((command) => [...command.matchAll(FILE_TOKEN)].map((match) => [match[1], ""])),
 );
 
+const hooks = (variable) => json({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: `"${variable}/${LAUNCHER}" --client x --event session` }] }] } });
+
 export const manifest = (version) => json({ name: "calmer", version, description: DESCRIPTION });
 
 export function goodFiles(version = VERSION) {
   return {
     "package.json": json({ name: "@ctxr/calmer", version, files: ["plugins/calmer"], scripts: SCRIPTS }),
-    "plugins/calmer/package.json": json({ name: "calmer", version }),
+    "plugins/calmer/package.json": json({ name: "calmer", version, omp: { extensions: ["./omp/extension.js"] } }),
     "plugins/calmer/.claude-plugin/plugin.json": manifest(version),
-    "plugins/calmer/.codex-plugin/plugin.json": manifest(version),
+    "plugins/calmer/.codex-plugin/plugin.json": json({ name: "calmer", version, description: DESCRIPTION, skills: "./skills/", hooks: "./hooks/codex-hooks.json" }),
+    "plugins/calmer/hooks/hooks.json": hooks("${CLAUDE_PLUGIN_ROOT}"),
+    "plugins/calmer/hooks/codex-hooks.json": hooks("${PLUGIN_ROOT}"),
+    [`plugins/calmer/${LAUNCHER}`]: "",
+    "plugins/calmer/omp/extension.js": "",
     ".claude-plugin/marketplace.json": json({
       name: "calmer",
       plugins: [{ name: "calmer", source: { source: "git-subdir", url: "https://github.com/ctxr-dev/calmer.git", path: "plugins/calmer", ref: `v${version}` } }],
