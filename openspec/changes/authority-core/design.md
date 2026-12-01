@@ -20,6 +20,29 @@ Option reading follows git's parse-options: in a short cluster the first letter 
 Stated limits. The tokenizer reads words; it does not run a shell. Interpreter text (`node -e`, `python -c`, an interpreter reading stdin) and the text of an interpreter script are carried as text with `call: null` and are never parsed as a shell call; the decision module applies the spec rules to them (a locked token in interpreter text asks and never denies; a pattern hit in script text answers with its row's decision). A heredoc read by a program that is not a shell stays data. The specs say that `node .` passes unread and that a directory gets `unresolved-carrier`, which clash for `node .`: the unwrapper passes `.` and `..` unread and reports `unresolved-carrier` for any other operand that is not a readable regular file. A form that the specs do not cover is not read. Where git rejects an abbreviation that the matcher accepts (`git commit --no`), the matcher errs towards the lock.
 
 
+## Decision API
+
+Stable surface of the decision layer (tasks 3.1, 4.1, 4.2, 5.1, 5.2 and 6.1). The modules sit in `plugins/calmer/skills/calmer/scripts/core/authority/`; `decide.mjs` wires them and `decide-engine.mjs` holds the engine. Add one line per new `context` field to the list below.
+
+- `decide(call, context)` is async and returns `{decision, reason, rule, findings}`. `findings` lists `{rule, decision, reason, unit}` for every match (with `authorityChange` when a row sets it). The first finding of the strictest decision (deny, then ask, then allow) names `rule` and `reason`; an allow has `rule: null` and `reason: ""`. A context with an unknown `client` or no `patterns` list is rejected; a row that throws is a `decide-error` deny. Every deny reason ends with the closing line "If you really want it, run the same command yourself in a terminal." and a reason over 400 characters is cut in the middle, keeping both ends.
+- `call` is a string or `{text}` (a shell call, also `{tool: "shell"}`), `{tool: "mcp", name, fields}` (an MCP call) or `{tool, path}` (a file tool call, judged as one unit `{kind: "file-tool", tool, path, call: null}`).
+- A row module exports `rows`, an array of `{id, match(unit, context)}`. `match` returns `null` or `{decision, rule, reason}` and may add `action`, `command`, `codexReason`, `mapped` and `authorityChange`. Row ids are unique across modules. `decide.mjs` wires `rows-deny`, `rows-file-tools`, `rows-lock`, `rows-ask`, `rows-ref` and `rows-sentinel`.
+- `decideLock({action, authority, scopeFacts, client, cap})` is the pure lock matrix (`lock-matrix.mjs`, exported again by `decide.mjs`) and returns `{decision, reason}`; it throws on an unknown action, authority or client.
+- An ask that no row mapped is mapped once by the client: Claude keeps it unless `cap.mode` is `bypassPermissions` or `acceptEdits`, Codex denies it with the fixed sentence (or the row's `codexReason`), OMP keeps it only with `cap.hasUI`. The same mapping serves the locks and the send class.
+- `context.client`: `claude`, `codex` or `omp`; required.
+- `context.cap`: `{mode?, hasUI?}`, the Claude permission mode and whether OMP has a screen.
+- `context.config`: `{setUp, permissions}`; `permissions` holds `commit`, `push`, `pr`, `merge` and `auto_merge`, each `ask`, `scoped` or `never` (a missing key of a set-up repo is `ask`); `setUp: false` applies only the merge, auto-merge, push-to-default and pull request locks, and `scoped` counts as `ask` there.
+- `context.patterns`: required array of the change host's GitHub rows `{id, form: gh|graphql|rest, class, step?, send?, when?, unless?, issue?}` with `path`, `name` or `method` and `route`.
+- `context.markers`: repo files that switch a row on (`openspec/pin.json` for `npm run merge`).
+- `context.lease`: `{branch}`, the branch of this session's leased worktree.
+- `context.cwd` and `context.ports`: the working directory and the unwrapper ports (`readGitAliases`, `readGhAliases`, `readScript`).
+- `context.gitFacts(dirs)`: optional, returns `{branch, defaultBranch, leased, detached}` or null; a null or a throw means the target cannot be judged and asks.
+- `context.scopeFacts({repo, number, selector, maxWaitMs})`: optional, returns the pull request facts or null; `maxWaitMs` is `context.maxWaitMs` capped at 10 s, a later answer or a failure asks.
+- `context.previewGate(id)`: optional, returns the preview record of an apply id; an id that cannot be read gets the gate reason.
+- `context.outbound(request)`: optional, the outbound scan; absent means the scan is off. The request is `{class, id, text, tiers, unit}` for a shell call and `{class: "mcp", id: "mcp", name, fields, tiers}` for an MCP call. The verdict is `{kind, reason?, codexReason?}` with `kind` one of `clean`, `anchored` (deny), `contextual` and `unresolved` (ask), `too-large` (deny); an error, a throw or an unknown kind is a deny, except for the local class (`git commit`, `git tag`), which falls back to the core rules. A unit that a row already denied is not scanned.
+- `context.protectedVerdict(call, context)`: optional, may be async, returns `{hits: [{rule, decision, reason, unit}], exempt, exemptUnits}`; the hits are findings and the units in `exemptUnits` are skipped by every rule.
+- `context.units` and `context.classify(unit)`: set by the engine for the rows; `classify` returns `{locks, protectedPath}` for a unit.
+
 ## Context
 
 Slice K of the plan (section 6, rev 45) owns the authority core: the code that turns a tool call into a decision. The launcher (slice H1) gathers facts and calls it. The change host (slice GC) supplies the GitHub operation data. The secrets slices own the outbound scan. This change owns the pure parts: the tokenizer, the unwrapper, the protected-path matcher, the decision function, the pattern data and the test matrix.

@@ -15,7 +15,7 @@
 
 ## 3. Decision function and pattern data
 
-- [ ] 3.1 Write `decide.mjs` and `patterns-git.mjs`, with the five lock rows, the scoped conditions and the generic asks as data.
+- [x] 3.1 Write `decide.mjs` and `patterns-git.mjs`, with the five lock rows, the scoped conditions and the generic asks as data.
 - [x] 3.2 Write `remote-refs.json` and the test that fails when it and the rows disagree.
 - [x] 3.3 Write `hook-env-allow.json`, `hook-switches.json` (with the nested-client words of each client) and `mcp-write-tools.json`.
 
@@ -32,7 +32,7 @@
 
 ## 6. Send class
 
-- [ ] 6.1 Write the neutral send-form data and the send-class cases for `git commit -m` and `-F`, `git tag -m`, `git push`, the network tools, the publish verbs and MCP. (open: the neutral data `send-forms.json` and its matcher `send-forms.mjs` are written and tested; the send-class cases through the decision function wait for `decide.mjs`.)
+- [x] 6.1 Write the neutral send-form data and the send-class cases for `git commit -m` and `-F`, `git tag -m`, `git push`, the network tools, the publish verbs and MCP.
 
 ## 7. Test matrix
 

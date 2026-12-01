@@ -45,13 +45,13 @@ A repo that is not set up SHALL get only the merge, auto-merge, push-to-default-
 - **THEN** the first two are denied and the third is allowed, while a global file with no `permissions` entries allows `gh pr merge 5`
 
 ### Requirement: One pure function decides and reads the five lock keys only
-`decide({action, authority, scopeFacts, client, cap})` in decide.mjs SHALL be pure and return `{decision: allow|ask|deny, reason}`, with `scopeFacts` from `provider.scopeFacts()`. It SHALL read the five lock keys (`permissions.commit`, `.push`, `.pr`, `.merge`, `.auto_merge`) and nothing else. A posture is never an input, and a card only changes the values of the keys.
+`decideLock({action, authority, scopeFacts, client, cap})` in decide.mjs SHALL be pure and return `{decision: allow|ask|deny, reason}`, with `scopeFacts` from `provider.scopeFacts()`. It SHALL read the five lock keys (`permissions.commit`, `.push`, `.pr`, `.merge`, `.auto_merge`) and nothing else. A posture is never an input, and a card only changes the values of the keys.
 
 **Decisions**: D231, D311
 
 #### Scenario: A card is five values through the same function
 - **GIVEN** each card written through `init --answers`
-- **WHEN** its five values run through `decide`
+- **WHEN** its five values run through `decideLock`
 - **THEN** no card-specific code runs
 
 ### Requirement: ask has one native form on each client
