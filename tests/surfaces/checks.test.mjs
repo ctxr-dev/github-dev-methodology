@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { checks, surfaceProblems } from "../../plugins/calmer/skills/calmer/scripts/commands/validate-release/skill-surfaces.mjs";
 import { skillSurfacesChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/skill-surfaces.mjs";
 import { declaresAllClients } from "../tools/gen/surfaces.mjs";
-import { CLI_ONLY_FILES, NO_SURFACE, USER_COMMANDS } from "./lib/surface-table.mjs";
+import { NO_SURFACE, USER_COMMANDS } from "./lib/surface-table.mjs";
 import { REPO_ROOT } from "../seams/lib/tmp.mjs";
 
 const ROOT = "/r";
@@ -14,7 +14,7 @@ function world({ disk = {}, dirs = {}, generated = {}, metas = {} } = {}) {
   const files = new Map(Object.entries(disk).map(([path, text]) => [join(ROOT, path), text]));
   const folders = new Map(Object.entries(dirs).map(([path, names]) => [join(ROOT, path), names]));
   const fsx = { exists: (path) => files.has(path) || folders.has(path), read: (path) => files.get(path), list: (path) => folders.get(path) ?? [] };
-  return { root: ROOT, generated: new Map(Object.entries(generated)), metas: new Map(Object.entries(metas)), userCommands: [...USER_COMMANDS], exempt: [...CLI_ONLY_FILES, ...noSurfaceWords], noSurfaceWords, declaresAll: declaresAllClients, fsx };
+  return { root: ROOT, generated: new Map(Object.entries(generated)), metas: new Map(Object.entries(metas)), userCommands: [...USER_COMMANDS], exempt: noSurfaceWords, noSurfaceWords, declaresAll: declaresAllClients, fsx };
 }
 
 const ALL = ["claude", "omp", "codex"];
@@ -28,10 +28,15 @@ test("a command that lists only some of the three surfaces fails and names the m
   assert.deepEqual(surfaceProblems(world({ metas: { half: { surfaces: ["claude", "omp"] } } })), ["the command half lacks the codex surface and its meta does not say surfaces: none"]);
 });
 
-test("surfaces none, all three, a hidden command, a user command, a command family and a named CLI-only command pass", () => {
-  const metas = { quiet: { surfaces: "none" }, whole: { surfaces: ALL }, naming: {}, init: {}, "pr-check": {}, adopt: {}, drift: {}, secrets: {} };
+test("surfaces none, all three, a hidden command, a user command, a command family and a no-surface word pass", () => {
+  const metas = { quiet: { surfaces: "none" }, whole: { surfaces: ALL }, init: {}, "pr-check": {}, drift: {}, secrets: {} };
   const found = surfaceProblems(world({ metas, dirs: { "plugins/calmer/skills": ["calmer", "calmer-init", "calmer-whole"] } }));
   assert.deepEqual(found, []);
+});
+
+test("a command with a bare meta fails even when its name used to be exempt as CLI-only", () => {
+  const problems = surfaceProblems(world({ metas: { adopt: {}, probe: {}, "stack-status": {} } }));
+  assert.deepEqual(problems.map((text) => text.split(" lacks ")[0]), ["the command adopt", "the command probe", "the command stack-status"]);
 });
 
 test("a generated file that is missing or stale fails and says to run the generator", () => {
@@ -55,11 +60,15 @@ test("a second skills folder, a skill that is no surface and a helper subagent f
   assert.deepEqual(surfaceProblems(world({ dirs: { "plugins/calmer/codex/skills": [] } })), ["plugins/calmer/codex/skills is a second skills folder; every Codex skill sits in plugins/calmer/skills"]);
 });
 
-test("the two checks of the real repository pass and every exempt CLI-only name is still a command file", async () => {
+test("the two checks of the real repository pass and every command file declares its meta in full", async () => {
   for (const check of checks) assert.deepEqual(await check.run(REPO_ROOT), [], check.name);
   const { commandMetas } = await import("../tools/gen/surfaces.mjs");
-  const names = [...(await commandMetas(REPO_ROOT)).keys()];
-  assert.deepEqual(CLI_ONLY_FILES.filter((name) => !names.includes(name)), []);
+  for (const [name, meta] of await commandMetas(REPO_ROOT)) {
+    assert.match(meta.description ?? "", /^[^\n]+$/, `${name} has no one-line description`);
+    assert.equal(meta.summary, undefined, `${name} still exports summary`);
+    assert.ok(meta.surfaces === "none" || Array.isArray(meta.surfaces), `${name} has no surfaces`);
+    assert.ok(Array.isArray(meta.needs), `${name} has no needs`);
+  }
 });
 
 test("doctor: a missing skill file fails, a missing quick reference and missing thin skills warn, a whole install is ok", () => {

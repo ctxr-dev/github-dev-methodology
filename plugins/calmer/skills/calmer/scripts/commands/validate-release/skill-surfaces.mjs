@@ -68,7 +68,7 @@ async function surfacesCheck(root) {
     generated: await generator.generate(root),
     metas: await generator.commandMetas(root),
     userCommands: [...table.USER_COMMANDS],
-    exempt: [...table.CLI_ONLY_FILES, ...noSurfaceWords],
+    exempt: noSurfaceWords,
     noSurfaceWords,
     declaresAll: generator.declaresAllClients,
   });

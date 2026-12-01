@@ -12,12 +12,12 @@ const folderWith = (t, metas) => {
   return dir;
 };
 
-test("help prints meta.description, falls back to meta.summary for a file that has not moved yet, and prefers the description", async (t) => {
-  const dir = folderWith(t, { init: 'description: "new words"', status: 'summary: "old words"', work: 'summary: "old", description: "new"' });
+test("help prints meta.description and nothing for a file that only has the retired summary", async (t) => {
+  const dir = folderWith(t, { init: 'description: "new words"', status: 'summary: "old words"' });
   const text = (await helpLines({ commandsDir: dir })).join("\n");
   assert.match(text, /calmer init: new words/);
-  assert.match(text, /calmer status: old words/);
-  assert.match(text, /calmer work: new$/m);
+  assert.match(text, /calmer status: $/m);
+  assert.doesNotMatch(text, /old words/);
 });
 
 test("the help command has its description, no surface of its own and no need, and no summary", () => {
