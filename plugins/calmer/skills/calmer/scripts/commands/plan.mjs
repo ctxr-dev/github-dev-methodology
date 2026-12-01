@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 export const LEDGER_KIND = "plan-ledger";
 const USAGE = "calmer plan sync <manifest> [--dry-run]";
-export const meta = { summary: "turn an approved plan manifest into GitHub issues", usage: USAGE, canary: { args: [] } };
+export const meta = { description: "turn an approved plan into GitHub issues", surfaces: ["claude", "omp", "codex"], needs: ["github"], usage: USAGE, canary: { args: [] } };
 
 const refuse = (...lines) => ({ exit: EXIT.usage, lines, errors: lines.map((message) => ({ message })) });
 
