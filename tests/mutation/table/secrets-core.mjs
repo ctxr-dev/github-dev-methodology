@@ -25,7 +25,7 @@ const LENGTH_PART = "(${mode === \"exact\" ? secret.length : lengthClass(secret.
 const LABEL_LINE = "`${untrustedLabel(who)} (${untrustedLabel(association)}): ${untrustedLabel(text)}`";
 const LABEL_FUNCTION = "const untrustedLabel = (text) => escapeRefused(String(text)).replaceAll(FORGED, \"\\\\$1\");";
 
-const ORPHAN_COMMAND = 'export const meta = { summary: "a command that has no canary fixture" };\n\nexport async function run() {\n  return 0;\n}\n';
+const ORPHAN_COMMAND = 'export const meta = { description: "a command that has no canary fixture" };\n\nexport async function run() {\n  return 0;\n}\n';
 
 export const rows = [
   { id: "m1-masker-returns-its-input", mutant: "M1", defect: "the masker returns the text it was given and masks nothing", killedBy: [NO_LEAK, EXACT_LENGTH], edits: [swap(MASK, MASK_RETURN, "    if (stream === null || final) return input;")] },
