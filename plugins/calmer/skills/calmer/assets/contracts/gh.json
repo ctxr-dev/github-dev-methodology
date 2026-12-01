@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "rows": [
+    {
+      "id": "gh.version", "surface": "gh", "kind": "exec", "tier": "session", "lock": false,
+      "run": ["gh", "--version"],
+      "expect": { "exit": 0, "version": { "parse": "gh version (\\d+\\.\\d+\\.\\d+)" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs"],
+      "changelog": "https://github.com/cli/cli/releases",
+      "plain": { "what": "Calmer asked the GitHub command line tool which version it is.", "affects": "If the tool changed a lot, Calmer's calls to GitHub could fail." }
+    },
+    {
+      "id": "gh.api-options", "surface": "gh", "kind": "exec", "tier": "doctor", "lock": true,
+      "run": ["gh", "api", "--help"],
+      "expect": { "has": ["--include", "--input", "--header", "--method", "--hostname"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs", "plugins/calmer/skills/calmer/scripts/core/authority/gh-operations.mjs"],
+      "changelog": "https://github.com/cli/cli/releases",
+      "plain": { "what": "Calmer asked the GitHub tool how it sends a direct request.", "affects": "Calmer might not understand a direct request the way it must to keep your limits." }
+    },
+    {
+      "id": "gh.pr-merge-flags", "surface": "gh", "kind": "exec", "tier": "doctor", "lock": true,
+      "run": ["gh", "pr", "merge", "--help"],
+      "expect": { "has": ["--auto", "--admin", "--match-head-commit", "--delete-branch", "--merge", "--rebase", "--squash", "--disable-auto"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/core/authority/gh-operations.mjs", "plugins/calmer/skills/calmer/scripts/core/authority/lock-judge.mjs"],
+      "changelog": "https://github.com/cli/cli/releases",
+      "plain": { "what": "Calmer asked the GitHub tool which options a merge command has.", "affects": "Calmer might not recognise a merge when an agent runs one, so it will ask before more actions." }
+    }
+  ]
+}

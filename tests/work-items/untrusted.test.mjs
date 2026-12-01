@@ -25,6 +25,14 @@ test("a marker rebuilt from the pieces around a stripped one is stripped too", (
   assert.doesNotMatch(stripMarkers("<!<!-- plan=1 -->-- plan=2 -->"), /plan\s*=/);
 });
 
+test("a marker nested inside another comment is stripped and a plain comment around it stays", () => {
+  for (const nested of ["<!-- <!-- plan=x:A --> -->", "<!-- note <!--lease: 7--> tail -->", "<!-- <!-- <!-- claim=a --> --> -->", "<!-- <!-- plan=x:A"]) {
+    assert.doesNotMatch(stripMarkers(`a ${nested} b`), /(?:plan|lease|claim)\s*[=:]/i, nested);
+  }
+  assert.equal(stripMarkers("a <!-- one --> b <!-- two --> c"), "a <!-- one --> b <!-- two --> c");
+  assert.equal(stripMarkers("<!-- <!-- plan=x:A --> -->").includes("plan"), false);
+});
+
 test("hostile comment runs are stripped in linear time", () => {
   const started = performance.now();
   stripMarkers("<!--".repeat(20000));

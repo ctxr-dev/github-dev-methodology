@@ -26,11 +26,11 @@ export const SNAPSHOT_KEYS = names(
 );
 export const PERSON_KEYS = names("id", "login", "kind", "association", "writeAccess");
 export const CHANGE_HOST_METHODS = names("snapshot", "merge", "requestReviews", "reply", "resolveThread", "rerunChecks", "checks", "queue", "refUrl");
-export const CHANGE_HOST_TOOLS = names("readText");
+export const CHANGE_HOST_TOOLS = names("readText", "pullFor");
 export const WORK_ITEM_METHODS = names("get", "list", "create", "claim");
 export const WORK_ITEM_TOOLS = names(
   "preflight", "addBlockedBy", "readback", "findMarked", "ensureMilestone", "syncPlan", "labels", "createLabel", "archiveLabel",
-  "validateIssues", "validateTree", "validateUp", "validateLabels", "fixLabels", "iterationField", "updateIterations",
+  "validateIssues", "validateTree", "validateUp", "validateLabels", "fixLabels", "iterationField", "updateIterations", "comments",
 );
 export const PROVIDER_FUNCTIONS = names("probes", "contracts", "guardPatterns", "scopeFacts");
 export const UPSTREAM_METHODS = names("viewer", "repoPolicy", "fork", "push", "createPull", "createIssue", "search");

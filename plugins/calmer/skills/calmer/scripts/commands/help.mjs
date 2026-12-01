@@ -7,7 +7,7 @@ const COMMANDS_DIR = dirname(fileURLToPath(import.meta.url));
 
 const USAGE = "calmer help [--all]";
 
-export const meta = { summary: "list the everyday commands, or every command with --all", usage: USAGE, canary: { args: [] } };
+export const meta = { description: "list the everyday commands, or every command with --all", surfaces: "none", needs: [], usage: USAGE, canary: { args: [] } };
 
 export const EVERYDAY = Object.freeze([
   "init", "status", "work", "release", "adopt", "cleanup", "plan sync", "pr check", "pr request-reviews", "pr watch", "pr round", "pr read",
@@ -19,10 +19,13 @@ export const MAINTENANCE = Object.freeze([
   "iterations extend", "stack status", "secrets allow", "secrets off", "secrets scan", "validate release",
 ]);
 
-const SUMMARY = /export const meta = \{[^}]*?\bsummary:\s*"((?:[^"\\]|\\.)*)"/;
+const metaWords = (key) => new RegExp(`export const meta = \\{[^}]*?\\b${key}:\\s*"((?:[^"\\\\]|\\\\.)*)"`);
+const DESCRIPTION = metaWords("description");
+const SUMMARY = metaWords("summary");
 
 function summaryOf(file) {
-  const found = SUMMARY.exec(readFileSync(file, "utf8"));
+  const text = readFileSync(file, "utf8");
+  const found = DESCRIPTION.exec(text) ?? SUMMARY.exec(text);
   return found === null ? "" : JSON.parse(`"${found[1]}"`);
 }
 

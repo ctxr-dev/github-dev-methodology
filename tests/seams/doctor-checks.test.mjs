@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FilesystemRefused, assertLeaseWriteAllowed, classifyFolder, filesystemCheck } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/core-seams.mjs";
+import { FilesystemRefused, assertLeaseWriteAllowed, classifyFolder, doctorChecks, filesystemCheck } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/core-seams.mjs";
 
 test("a home inside iCloud or Dropbox is refused and a plain home is fine", () => {
   assert.equal(classifyFolder("/Users/a/Library/Mobile Documents/com~apple~CloudDocs/calmer").kind, "icloud");
@@ -20,4 +20,12 @@ test("a lease write on a cloud folder is refused and doctor warns", () => {
   assert.equal(filesystemCheck(home).level, "warn");
   assert.deepEqual(filesystemCheck("/Users/a/.calmer"), { id: "filesystem", level: "ok", message: "/Users/a/.calmer is on a local disk" });
   assert.doesNotThrow(() => assertLeaseWriteAllowed("/Users/a/.calmer"));
+});
+
+test("doctorChecks gives the same filesystem line as the bridge did, and nothing without a home", () => {
+  assert.deepEqual(doctorChecks({ home: null }), []);
+  assert.deepEqual(doctorChecks({ home: "/Users/a/.calmer" }), { id: "filesystem", level: "ok", message: "/Users/a/.calmer is on a local disk" });
+  const line = doctorChecks({ home: "/Users/a/Dropbox/.calmer" });
+  assert.deepEqual([line.id, line.level], ["filesystem", "warn"]);
+  assert.match(line.message, /is inside dropbox/);
 });

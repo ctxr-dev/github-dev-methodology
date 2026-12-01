@@ -88,7 +88,7 @@ test("a command file without meta and run is refused", async (t) => {
   const dir = commandsIn(t, { "odd.mjs": "export const nothing = 1;\n" });
   const io = capture();
   assert.equal(await main(["odd"], { commandsDir: dir, output: io.output, loadMasker: async () => seededMasker() }), 1);
-  assert.match(io.err.join(""), /must export meta\.summary and run/);
+  assert.match(io.err.join(""), /must export meta\.description and run/);
 });
 
 test("the crash handlers print through the masker for an uncaught error and a rejection", async () => {

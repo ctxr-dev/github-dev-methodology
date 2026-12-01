@@ -1,5 +1,7 @@
 import { launchEnvironmentLines } from "../context/session.mjs";
 import { scanLines } from "../harness-scan/report.mjs";
+import { scanHarness } from "../harness-scan/scan.mjs";
+import { loadTopics } from "../harness-scan/topics.mjs";
 import { lockSentence } from "../init/cards.mjs";
 import { codexRulesLines } from "../init/codex-rules.mjs";
 import { NOT_FROM_CLIENT } from "../init/home.mjs";
@@ -30,4 +32,16 @@ export function initHarnessChecks({
   if (env !== null) lines.push(...launchEnvironmentLines({ env, account, guard }).map((message) => ({ id: "launch-environment", level: "warn", message })));
   if (tokenPrefix !== undefined) lines.push({ id: "token", level: "ok", message: tokenClassLine(tokenPrefix) });
   return lines;
+}
+
+const OWNED_BY_DOCTOR = new Set(["init-home", "init-records"]);
+
+export function doctorChecks(ports) {
+  const { layers } = ports.layersRead;
+  const topics = loadTopics();
+  const roots = { account: ports.account, repoRoot: ports.repoRoot };
+  const scan = scanHarness({ account: ports.account, repoRoot: ports.repoRoot, skillFiles: ports.skillFiles ?? [], topics });
+  const answeredKeys = layers.flatMap((layer) => Object.keys(layer.set ?? {}));
+  const found = initHarnessChecks({ registry: ports.registry, layers, home: ports.home, atomic: ports.atomic, scan, topics, roots, answeredKeys, all: ports.all, account: ports.account });
+  return found.filter((entry) => !OWNED_BY_DOCTOR.has(entry.id));
 }

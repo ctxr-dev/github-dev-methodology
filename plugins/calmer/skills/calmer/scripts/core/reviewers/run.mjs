@@ -35,6 +35,12 @@ function without(wanted, snapshot) {
 
 const aimed = (ref, snapshot) => ({ ...ref, nodeId: snapshot.review?.nodeId });
 
+function loadsOptionOf(reviewers, settings) {
+  if (!Number.isInteger(settings.perPersonCap)) return undefined;
+  const humans = reviewers.filter((entry) => entry.kind === "human").map((entry) => entry.who);
+  return humans.length === 0 ? undefined : { loads: humans };
+}
+
 async function markReady({ changeHost, ref, dryRun, lines }) {
   if (dryRun) lines.push("dry run: would mark the pull request ready");
   else {
@@ -51,7 +57,7 @@ export async function runRequestReviews({ changeHost, ref, reviewers, settings, 
   if (justReadied) await markReady({ changeHost, ref: aimed(ref, snapshot), dryRun, lines });
   const wait = settleMillis({ snapshot, settings, justReadied, now });
   if (wait > 0) await sleep(wait);
-  snapshot = justReadied && dryRun ? { ...snapshot, draft: false } : await changeHost.snapshot(ref);
+  snapshot = justReadied && dryRun ? { ...snapshot, draft: false } : await changeHost.snapshot(ref, loadsOptionOf(reviewers, settings));
   const plan = planRequests({ snapshot, reviewers, settings });
   lines.push(...plan.notes);
   if (plan.stop !== undefined) return { exit: 0, lines, data: { wrote: justReadied && !dryRun, stop: plan.stop } };

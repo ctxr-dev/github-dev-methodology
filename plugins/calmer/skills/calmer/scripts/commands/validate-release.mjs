@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { EXIT } from "../core/output.mjs";
 
-export const meta = { summary: "check every release file of this repository", usage: "calmer validate release [--root <dir>]" };
+export const meta = { description: "check every release file of this repository", usage: "calmer validate release [--root <dir>]", surfaces: "none", needs: [] };
 
 const CHECKS_DIR = join(dirname(fileURLToPath(import.meta.url)), "validate-release");
 const REPO_NAME = "@ctxr/calmer";

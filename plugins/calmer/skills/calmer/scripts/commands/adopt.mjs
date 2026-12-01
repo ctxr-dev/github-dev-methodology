@@ -2,7 +2,7 @@ import { adopt } from "../core/worktrees/adopt.mjs";
 import { keyOf, openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
 const USAGE = "calmer adopt <key> [--epoch <n>] [--confirm] [--path <worktree>]";
-export const meta = { summary: "take over a work key or a worktree without moving it", usage: USAGE, canary: { args: [] } };
+export const meta = { description: "take over a work key or a worktree without moving it", surfaces: "none", needs: [], usage: USAGE, canary: { args: [] } };
 
 export async function run(args, ctx) {
   const parsed = parseArgs(args, { values: ["--epoch", "--path"], switches: ["--confirm"] });

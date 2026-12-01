@@ -7,7 +7,7 @@ import { repairAll, repairKey } from "../core/worktrees/repair.mjs";
 import { work } from "../core/worktrees/work.mjs";
 
 const USAGE = "calmer worktrees add <branch> [--key <key>] [--base <ref>] | list | repair [<key>]";
-export const meta = { summary: "add, list and repair worktrees", usage: USAGE, canary: { args: [] } };
+export const meta = { description: "add, list and repair worktrees", surfaces: "none", needs: [], usage: USAGE, canary: { args: [] } };
 
 async function add(kit, parsed) {
   const branch = parsed.positional[1];
