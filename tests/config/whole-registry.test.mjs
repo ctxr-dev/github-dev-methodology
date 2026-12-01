@@ -102,3 +102,18 @@ test("a repository whose profile reads no tracker still resolves every default, 
     assert.deepEqual(found.value, row.profile_derived && Object.hasOwn(branchesOnly.flags, row.id) ? branchesOnly.flags[row.id] : row.default, row.id);
   }
 });
+
+test("profile flags name only profile_derived rows and the one such row, worktrees.enabled, is true on every profile", () => {
+  const derived = [...rows.values()].filter((row) => row.profile_derived).map((row) => row.id);
+  assert.deepEqual(derived, ["worktrees.enabled"]);
+  for (const profile of profiles.values()) {
+    assert.ok(Object.keys(profile.flags).every((key) => derived.includes(key)), profile.id);
+    assert.equal(resolve([], rows, facts(profile), "worktrees.enabled").value, true, profile.id);
+  }
+});
+
+test("a profile flag on a profile_derived row wins over the row default and a flag on any other row is ignored", () => {
+  const flagged = { ...profiles.get("flow"), flags: { "worktrees.enabled": false, "size.mode": "block" } };
+  assert.equal(resolve([], rows, facts(flagged), "worktrees.enabled").value, false);
+  assert.equal(resolve([], rows, facts(flagged), "size.mode").value, "warn");
+});
