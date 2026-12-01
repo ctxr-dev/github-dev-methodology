@@ -33,6 +33,7 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `review.draft_first` | `{"enum":["wait","warn","none"]}` | global, org, repo | `"wait"` | change-host | review | reviewers-watch |
 | `review.enabled` | `boolean` | global, org, repo | `false` | change-host | review | reviewers-watch |
 | `review.mode` | `{"type":"object","additionalProperties":{"enum":["blocking","advisory","gate","approvals_count"]}}` | global, org, repo | `{"human":"blocking","team":"blocking","bot":"advisory"}` | change-host | review | outcomes-attention |
+| `review.per_person_cap` | `{"oneOf":[{"type":"integer","minimum":1},{"const":"off"}]}` | global, org, repo | `5` | change-host | review | reviewers-watch |
 | `review.reviewers` | `object` | org, repo | `{}` | change-host | review | reviewers-watch |
 | `review.round_cap` | `{"type":"object","properties":{"ci":{"type":"integer","minimum":1},"review":{"type":"integer","minimum":1}},"required":["ci","review"],"additionalProperties":false}` | global, org, repo | `{"ci":2,"review":3}` | change-host | review | outcomes-attention |
 | `review.settle_seconds` | `integer` | global, org, repo | `20` | change-host | review | reviewers-watch |
