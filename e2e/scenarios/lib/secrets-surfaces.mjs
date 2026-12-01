@@ -56,12 +56,12 @@ export function seed(world, action, input) {
   return JSON.parse(result.stdout);
 }
 
-export async function project(t, dataset = {}) {
+export async function project(t, dataset = {}, card = "solo") {
   const world = createWorld(t, { slugs: ["acme/widgets", "acme/plain"] });
   await installDataset(world, dataset);
   const repo = world.repo("acme/widgets");
   const plain = world.repo("acme/plain");
-  const preview = exits(world.calmer(["init", "--answers", answers(["Q5.0", "solo"])], { cwd: repo.dir }), 4, "init preview");
+  const preview = exits(world.calmer(["init", "--answers", answers(["Q5.0", card])], { cwd: repo.dir }), 4, "init preview");
   ok(world.calmer(["init", "--apply", previewId(preview)], { cwd: repo.dir }), "init apply");
   ok(world.calmer(["init", "--answers", answers()], { cwd: repo.dir }), "init switch on");
   seed(world, "drift-state", { groups: {} });

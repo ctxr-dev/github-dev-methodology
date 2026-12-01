@@ -38,6 +38,17 @@ test("a push is denied for a token in a file on every client and a clean push pa
   }
 });
 
+test("a push that the lock would ask about is denied for a token in its diff on every client", async (t) => {
+  const { world, repo } = await project(t, {}, "careful");
+  commitOn(world, repo, { branch: "feat/dev-env", files: { "config/dev.env": `DEPLOY_VALUE=${PLANTED}\n` }, message: "chore: add the dev env" });
+  for (const client of CLIENTS) {
+    const answer = pushOf(world, repo, client, "feat/dev-env");
+    assert.equal(answer.decision, "deny", `the push on ${client} answered ${answer.decision}`);
+    if (client !== "codex") assert.match(answer.reason, /secret/i);
+    assertHidden(answer.reason, `the denial of the push on ${client}`);
+  }
+});
+
 test("an allowlisted value passes a push only in its file", async (t) => {
   const { world, plain } = await project(t);
   commitOn(world, plain, { branch: "feat/dev-env", files: { "config/dev.env": `DEPLOY_VALUE=${PLANTED}\n` }, message: "chore: add the dev env" });
