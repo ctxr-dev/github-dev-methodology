@@ -1,0 +1,14 @@
+{
+  "v": 2,
+  "slice": "contribute-fix-back",
+  "kinds": [
+    {
+      "kind": "contribute-record",
+      "pattern": "contrib/*/record.json",
+      "mode": "machine",
+      "fields": { "id": "id", "key": "id", "login": "id", "branch": "path", "worktree": "path", "clone": "path", "fork": "path", "state": "enum", "mode": "enum" }
+    },
+    { "kind": "contribute-bundle", "pattern": "contrib/*/bundle.json", "mode": "machine" },
+    { "kind": "contribute-proof", "pattern": "contrib/*/proof.json", "mode": "machine" }
+  ]
+}
