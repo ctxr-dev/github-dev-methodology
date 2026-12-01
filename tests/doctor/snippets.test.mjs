@@ -8,9 +8,10 @@ import { CHECKS_DIR } from "../../plugins/calmer/skills/calmer/scripts/core/doct
 import { doctorWorld } from "./lib/world.mjs";
 
 const IDENTITY = { host: "github.com", owner: "ctxr-dev", repo: "calmer" };
+const NO_GIT = { binary: () => { throw Object.assign(new Error("no record"), { name: "ExecRefused" }); } };
 
 test("worktrees outside the working folder print the exact Claude and Codex entries and edit no client file", async (t) => {
-  const world = doctorWorld(t, { ports: { identity: IDENTITY, layersRead: { layers: [], error: null } } });
+  const world = doctorWorld(t, { ports: { exec: NO_GIT, identity: IDENTITY, layersRead: { layers: [], error: null } } });
   const claudeFile = join(world.account, ".claude", "settings.json");
   mkdirSync(join(world.account, ".claude"), { recursive: true });
   writeFileSync(claudeFile, '{"permissions":{}}\n');
