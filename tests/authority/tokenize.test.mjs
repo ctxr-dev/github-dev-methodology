@@ -42,6 +42,18 @@ test("a chain with a locked segment is denied before it runs, and each grouping 
   assert.equal(verdict("git push origin feature 2>&1").deny, false);
 });
 
+test("a brace expansion inside a word is not a grouping form and only a command group is", () => {
+  for (const text of ["git push origin feature-{a,b}", "git push origin {a,b}", "git push origin x{1..3}y", "git push origin ~/.calm{e,x}r", "git push origin a}b", "git push origin ${X}"]) {
+    assert.equal(verdict(text).deny, text.includes("${") ? true : false, text);
+  }
+  assert.deepEqual(tokenize("git push origin {a,b}").forms, []);
+  assert.deepEqual(tokenize("git push origin ${X}").forms, ["${"]);
+  for (const text of ["{ git push origin feature; }", "{ git push origin feature\n}", "ls; { git push origin feature; }", "git push origin feature; }", "git push origin {", "( { git push origin feature; } )"]) {
+    assert.equal(verdict(text).deny, true, text);
+  }
+  assert.deepEqual(tokenize("{ ls; }").forms.sort(), [";", "{", "}"]);
+});
+
 test("an ordinary commit message is one simple command and a live substitution in it groups the call", () => {
   for (const text of ['git commit -m "fix; retry"', 'git commit -am "fix(core): handle null"', 'git commit -m "release $V"', "git commit -m 'a `b` $(c) ${d}'", 'git commit -m "line one\nand a second quoted line"', "git commit -F msg.txt", 'git commit -sm "fix; retry"', "git commit -m 'a\nb'"]) {
     assert.equal(verdict(text).grouped, false, text);

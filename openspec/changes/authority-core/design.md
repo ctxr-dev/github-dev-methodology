@@ -59,3 +59,7 @@ Slice K of the plan (section 6, rev 45) owns the authority core: the code that t
 ## Open Questions
 
 - Wave 0 measured the option prefixes on git 2.56.1 and Apple git 2.54.0 (item 12), the nested-client switches of each client (item 9) and the Claude ask under an auto-approving mode; the input-size limit (item 15) and the process names that `ps` prints for each client (item 17) stay with the slices that read them.
+
+## File-tool rows
+
+`rows-file-tools.mjs` exports `rows`, a list of `{id, match(unit, context)}`. `unit` is `{tool, path}` for a file tool (Edit, Write, MultiEdit, NotebookEdit, `apply_patch`, `edit`, `write`, read in lower case), one unit per path. `context` is `{account, calmerHome, cwd, realpath}`; `account` falls back to the account database home, `calmerHome` may be null, `realpath` is an injectable port (default `realpathSync.native`). The one row, `sentinel-file-tool`, is true when the path is the sentinel `<account>/.calmer.configured` or `<calmerHome>/state/switch.json`, by its literal form or its physical form (links followed one step at a time, so `link/..` is the parent of the link target), compared in lower case. It reads no repository setting and no authority value, so it holds in a repo that is not set up and when the repo cannot be resolved. `decide` answers a true match with deny and the reason of copy item 69. Stated limits: a hard link to the sentinel, and a Unicode normalisation difference in a name.
