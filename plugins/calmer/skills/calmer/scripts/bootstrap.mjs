@@ -5,7 +5,7 @@ import { UPSTREAM_METHODS, UPSTREAM_TARGET, checkUpstream } from "./core/ports.m
 export const GITHUB_HOSTS_KEY = "provider.github.hosts";
 export const DEFAULT_GITHUB_HOSTS = Object.freeze(["github.com"]);
 export const BRANCHES_ONLY = "branches-only";
-const LOGIN_TIMEOUT_MS = 10_000;
+const LOGIN_TIMEOUT_MS = 60_000;
 
 export const featuresOffMessage = (host) => `GitHub features are off here: this project is on ${host}`;
 
