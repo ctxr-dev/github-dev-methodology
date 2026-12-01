@@ -1,4 +1,6 @@
-import { UPSTREAM_TARGET, checkUpstream } from "./core/ports.mjs";
+import { join } from "node:path";
+import { accountFolder, calmerHome } from "./core/paths.mjs";
+import { UPSTREAM_METHODS, UPSTREAM_TARGET, checkUpstream } from "./core/ports.mjs";
 
 export const GITHUB_HOSTS_KEY = "provider.github.hosts";
 export const DEFAULT_GITHUB_HOSTS = Object.freeze(["github.com"]);
@@ -117,4 +119,123 @@ export function productionTransport({ home, host, env = process.env, atomic, exe
     const scheduler = (makeScheduler ?? createLoginScheduler)({ home, host, login, atomic });
     return createTransport({ exec: runner, scheduler, assertSendable, hostname: host });
   });
+}
+
+export const UNAVAILABLE_UPSTREAM = "calmer: contributing a change upstream is not available in this build";
+
+export function unavailableUpstream() {
+  const refuse = async () => {
+    throw new Error(UNAVAILABLE_UPSTREAM);
+  };
+  return Object.freeze(Object.fromEntries(UPSTREAM_METHODS.map((name) => [name, refuse])));
+}
+
+const notSetUp = (identity) => ({ identity, profile: BRANCHES_ONLY, tracker: null, facts: {} });
+
+function settled(make) {
+  let outcome = null;
+  return () => {
+    if (outcome === null) {
+      try {
+        outcome = { value: make() };
+      } catch (error) {
+        outcome = { error };
+      }
+    }
+    if ("error" in outcome) throw outcome.error;
+    return outcome.value;
+  };
+}
+
+const orNull = (read) => {
+  try {
+    return read();
+  } catch {
+    return null;
+  }
+};
+
+async function loadParts() {
+  const { ASSETS_DIR, configContext } = await import("./core/config/context.mjs");
+  const { readLayers } = await import("./core/config/layers.mjs");
+  const { isActive } = await import("./core/config/activation.mjs");
+  const { layerKind, resolve } = await import("./core/registry/resolve.mjs");
+  const { rowsOf } = await import("./core/registry/rows.mjs");
+  const { loadProfiles } = await import("./core/registry/profiles.mjs");
+  const { ADAPTERS, detectClient } = await import("./clients/detect.mjs");
+  const { createExec } = await import("./core/exec.mjs");
+  const registry = await productionRegistry();
+  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, registry };
+}
+
+const adaptersOf = (parts) => Object.values(parts.ADAPTERS);
+const globalLayers = (layers, parts) => layers.filter((layer) => parts.layerKind(layer) === "global");
+
+function structuralResolution({ parts, identity, layers, active, rows, profiles }) {
+  const first = (key) => parts.resolve(layers, rows, undefined, key);
+  const id = active ? first("profile").value : BRANCHES_ONLY;
+  const profile = profiles.get(id);
+  if (profile === undefined) throw new Error(`calmer: the profile ${id} is not a built-in or custom profile`);
+  const tracker = active ? { kind: first("tracker.kind").source === "default" ? profile.tracker : first("tracker.kind").value } : null;
+  const structural = { profile: id, "tracker.kind": tracker?.kind ?? "none", "provider.github.hosts": first("provider.github.hosts").value, active };
+  return { profile, structural, resolution: active ? { identity, profile: id, tracker, facts: {} } : notSetUp(identity) };
+}
+
+function effectiveConfig({ parts, layers, rows, profile, built, active }) {
+  const capabilities = profile.uses.filter((name) => built.requires([name]).active);
+  const facts = { profile, capabilities, clients: [] };
+  const resolved = Object.fromEntries([...rows.keys()].map((key) => [key, parts.resolve(layers, rows, facts, key).value]));
+  return Object.freeze({ ...resolved, active });
+}
+
+function composeRepository({ parts, home, identity, view, env, exec, assertSendable }) {
+  const layers = home === null ? [] : parts.readLayers({ home, identity, atomic: view.atomic, registry: view.registry });
+  const active = identity !== null && parts.isActive(layers.find((layer) => parts.layerKind(layer) === "repo"));
+  const applying = active ? layers : globalLayers(layers, parts);
+  const rows = parts.rowsOf(view.registry);
+  const profiles = home === null ? parts.loadProfiles(join(parts.ASSETS_DIR, "profiles")) : view.profiles;
+  const { profile, structural, resolution } = structuralResolution({ parts, identity, layers: applying, active, rows, profiles });
+  const transport = resolution.profile === BRANCHES_ONLY ? null : productionTransport({ home, host: identity.host, env, atomic: view.atomic, exec, assertSendable });
+  const built = buildContext({ resolution, config: structural, registry: parts.registry, upstreamFactory: unavailableUpstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env), transport });
+  return { built, config: effectiveConfig({ parts, layers: applying, rows, profile, built, active }) };
+}
+
+function composition({ seams, env, cwd, parts }) {
+  const account = settled(() => seams.account ?? accountFolder());
+  const home = settled(() => calmerHome(account()));
+  const exec = settled(() => seams.exec ?? parts.createExec({ home: home(), env }));
+  const view = settled(() => parts.configContext({ account: account(), home: home(), cwd, env, exec: exec() }));
+  const identity = settled(() => orNull(() => (home() === null ? null : view().identity)));
+  const repository = settled(() => composeRepository({ parts, home: home(), identity: identity(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable }));
+  return { account, identity, repository };
+}
+
+export function productionContext(seams = {}) {
+  return async (base) => {
+    const parts = await loadParts();
+    const env = seams.env ?? process.env;
+    const cwd = seams.cwd ?? process.cwd();
+    const standalone = buildContext({ resolution: notSetUp(null), registry: [], upstreamFactory: unavailableUpstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env) });
+    const { account, identity, repository } = composition({ seams, env, cwd, parts });
+    const fixed = (value) => ({ value, enumerable: false });
+    const lazy = (read) => ({ get: read, enumerable: false });
+    const fromRepository = (name) => lazy(() => repository().built[name]);
+    return Object.defineProperties({ ...base, env, cwd }, {
+      accountHome: lazy(account),
+      identity: lazy(identity),
+      facts: fixed(standalone.facts),
+      contextPack: fixed(standalone.contextPack),
+      upstream: fixed(standalone.upstream),
+      clients: fixed(standalone.clients),
+      client: fixed(standalone.client),
+      config: lazy(() => repository().config),
+      resolution: fromRepository("resolution"),
+      profile: fromRepository("profile"),
+      changeHost: fromRepository("changeHost"),
+      workItems: fromRepository("workItems"),
+      providerOff: fromRepository("providerOff"),
+      probes: fromRepository("probes"),
+      requires: fromRepository("requires"),
+    });
+  };
 }
