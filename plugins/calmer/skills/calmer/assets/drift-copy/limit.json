@@ -1,0 +1,4 @@
+{
+  "v": 1,
+  "limit": "Checks of the tools Calmer depends on catch about 1 in 5 changes before harm and 1 in 5 after the first failure; about 3 in 5 are invisible to probes. Locks, the hooks' inline fallback check and the evals do the real protecting."
+}
