@@ -35,6 +35,29 @@ The facts are `{account, calmerHome, env, recordedTools, gitConfigFiles, ompCata
 
 Not yet written: `resolveTargets` in `protected.mjs`, the facts loader and `protectedVerdict(call, context)`. `decide` awaits `context.protectedVerdict(call, context)` and reads `{hits, exempt}`; a hit is `{rule, decision, reason, unit}` and `rule` is one of `policy-files`, `protected-any-verb`, `protected-grouped`, `protected-interpreter`, `directory-change`, `write-argument-unresolved`, `sentinel-home-write` and `sentinel-file-tool`.
 
+## Decision API
+
+Stable surface of the decision layer (tasks 3.1, 4.1, 4.2, 5.1, 5.2 and 6.1). The modules sit in `plugins/calmer/skills/calmer/scripts/core/authority/`; `decide.mjs` wires them and `decide-engine.mjs` holds the engine. Add one line per new `context` field to the list below.
+
+- `decide(call, context)` is async and returns `{decision, reason, rule, findings}`. `findings` lists `{rule, decision, reason, unit}` for every match (with `authorityChange` when a row sets it). The first finding of the strictest decision (deny, then ask, then allow) names `rule` and `reason`; an allow has `rule: null` and `reason: ""`. A context with an unknown `client` or no `patterns` list is rejected; a row that throws is a `decide-error` deny. Every deny reason ends with the closing line "If you really want it, run the same command yourself in a terminal." and a reason over 400 characters is cut in the middle, keeping both ends.
+- `call` is a string or `{text}` (a shell call, also `{tool: "shell"}`), `{tool: "mcp", name, fields}` (an MCP call) or `{tool, path}` (a file tool call, judged as one unit `{kind: "file-tool", tool, path, call: null}`).
+- A row module exports `rows`, an array of `{id, match(unit, context)}`. `match` returns `null` or `{decision, rule, reason}` and may add `action`, `command`, `codexReason`, `mapped` and `authorityChange`. Row ids are unique across modules. `decide.mjs` wires `rows-deny`, `rows-file-tools`, `rows-lock`, `rows-ask`, `rows-ref` and `rows-sentinel`.
+- `decideLock({action, authority, scopeFacts, client, cap})` is the pure lock matrix (`lock-matrix.mjs`, exported again by `decide.mjs`) and returns `{decision, reason}`; it throws on an unknown action, authority or client.
+- An ask that no row mapped is mapped once by the client: Claude keeps it unless `cap.mode` is `bypassPermissions` or `acceptEdits`, Codex denies it with the fixed sentence (or the row's `codexReason`), OMP keeps it only with `cap.hasUI`. The same mapping serves the locks and the send class.
+- `context.client`: `claude`, `codex` or `omp`; required.
+- `context.cap`: `{mode?, hasUI?}`, the Claude permission mode and whether OMP has a screen.
+- `context.config`: `{setUp, permissions}`; `permissions` holds `commit`, `push`, `pr`, `merge` and `auto_merge`, each `ask`, `scoped` or `never` (a missing key of a set-up repo is `ask`); `setUp: false` applies only the merge, auto-merge, push-to-default and pull request locks, and `scoped` counts as `ask` there.
+- `context.patterns`: required array of the change host's GitHub rows `{id, form: gh|graphql|rest, class, step?, send?, when?, unless?, issue?}` with `path`, `name` or `method` and `route`.
+- `context.markers`: repo files that switch a row on (`openspec/pin.json` for `npm run merge`).
+- `context.lease`: `{branch}`, the branch of this session's leased worktree.
+- `context.cwd` and `context.ports`: the working directory and the unwrapper ports (`readGitAliases`, `readGhAliases`, `readScript`).
+- `context.gitFacts(dirs)`: optional, returns `{branch, defaultBranch, leased, detached}` or null; a null or a throw means the target cannot be judged and asks.
+- `context.scopeFacts({repo, number, selector, maxWaitMs})`: optional, returns the pull request facts or null; `maxWaitMs` is `context.maxWaitMs` capped at 10 s, a later answer or a failure asks.
+- `context.previewGate(id)`: optional, returns the preview record of an apply id; an id that cannot be read gets the gate reason.
+- `context.outbound(request)`: optional, the outbound scan; absent means the scan is off. The request is `{class, id, text, tiers, unit}` for a shell call and `{class: "mcp", id: "mcp", name, fields, tiers}` for an MCP call. The verdict is `{kind, reason?, codexReason?}` with `kind` one of `clean`, `anchored` (deny), `contextual` and `unresolved` (ask), `too-large` (deny); an error, a throw or an unknown kind is a deny, except for the local class (`git commit`, `git tag`), which falls back to the core rules. A unit that a row already denied is not scanned.
+- `context.protectedVerdict(call, context)`: optional, may be async, returns `{hits: [{rule, decision, reason, unit}], exempt, exemptUnits}`; the hits are findings and the units in `exemptUnits` are skipped by every rule.
+- `context.units` and `context.classify(unit)`: set by the engine for the rows; `classify` returns `{locks, protectedPath}` for a unit.
+
 ## Context
 
 Slice K of the plan (section 6, rev 45) owns the authority core: the code that turns a tool call into a decision. The launcher (slice H1) gathers facts and calls it. The change host (slice GC) supplies the GitHub operation data. The secrets slices own the outbound scan. This change owns the pure parts: the tokenizer, the unwrapper, the protected-path matcher, the decision function, the pattern data and the test matrix.
@@ -74,3 +97,27 @@ Slice K of the plan (section 6, rev 45) owns the authority core: the code that t
 ## Open Questions
 
 - Wave 0 measured the option prefixes on git 2.56.1 and Apple git 2.54.0 (item 12), the nested-client switches of each client (item 9) and the Claude ask under an auto-approving mode; the input-size limit (item 15) and the process names that `ps` prints for each client (item 17) stay with the slices that read them.
+
+## Decision API: fixed rows
+
+Context fields that the fixed rows of `rows-deny.mjs` and `rows-ask.mjs` read. A row reads no setting, so no field below is a posture or a lock key. Each row module exports `rows`, an array of `{id, match(unit, context)}`; `match` returns `null` or `{decision, rule, reason}`. Every deny of these rows carries `mapped: true`, every ask carries `action`, the closed label of `ASK_ACTIONS` that the generic client mapping uses for Codex, and `deny-canary` adds `bare` (true for the bare probe alone). The reason is built by `reasons.mjs` from the slot sentence of the rule in `sentences.mjs`.
+
+- `context.units`: the `units` array of the same `unwrap()` result, indexed by `unit.id`. The rows use it to read the words in front of a wrapper (`HOME=/x env git status`) and to see that a `git` alias was expanded. Without it, a variable that stands before a wrapper is not seen.
+- `context.cwd`: the working folder of the payload. Relative words of `rm`, `rmdir`, `find -delete` and `git worktree remove` resolve against it, after the `-C` folders of the call.
+- `context.home`: the home folder, for the `~` words of the worktree-removal row.
+- `context.calmerRepo`: `true` when the repository of the call holds `openspec/pin.json`. The dev-script literal of the lifecycle row and the outside-code row run only then.
+- `context.worktreeRoots`: `{leased: string[], main: string | null}`, the absolute roots of the leased worktrees and of the main checkout. Absent, the worktree-removal row matches only `git worktree remove` with two force options.
+- `context.readFile(path, cwd)`: returns `{kind: "file", text}` or `{kind: "unreadable"}`, like the `readScript` port. The `gh api` rows read `@file` and `--input` bodies of at most 1 MiB with it; without it a body is unreadable.
+
+## File-tool rows
+
+`rows-file-tools.mjs` exports `rows`, a list of `{id, match(unit, context)}`. `unit` is `{tool, path}` for a file tool (Edit, Write, MultiEdit, NotebookEdit, `apply_patch`, `edit`, `write`, read in lower case), one unit per path. `context` is `{account, calmerHome, cwd, realpath}`; `account` falls back to the account database home, `calmerHome` may be null, `realpath` is an injectable port (default `realpathSync.native`). The one row, `sentinel-file-tool`, is true when the path is the sentinel `<account>/.calmer.configured` or `<calmerHome>/state/switch.json`, by its literal form or its physical form (links followed one step at a time, so `link/..` is the parent of the link target), compared in lower case. It reads no repository setting and no authority value, so it holds in a repo that is not set up and when the repo cannot be resolved. `decide` answers a true match with deny and the reason of copy item 69. Stated limits: a hard link to the sentinel, and a Unicode normalisation difference in a name.
+
+## Decision API: ref and sentinel rows
+
+- `context.refFacts(dirs)`: returns the facts that the leased ref-write rows read for the `-C` directories of the call (`tip(name)`, `resolve(name)`, `exists(ref)`, `pins()`, `isAncestor(older, newer)`, `leaseState(branch)`, `unpushed(branch)`, `branches()`); it throws when a fact cannot be read, and the rows then ask. `gitRefFacts({git, cwd, leaseState})` in `ref-facts.mjs` builds it from git and throws on any git status except 0 and 1; the caller supplies a `git` runner with a 10 s limit per read.
+- `context.settingsState`: `never-configured`, `configured` or `vanished`, from `loadSettingsState({account})` in `sentinel-state.mjs`; the rows of `rows-sentinel.mjs` act on `vanished` alone.
+- `context.lockClasses(unit)`: the lock keys (`commit`, `push`, `pr`, `merge`, `auto_merge`) that the unit falls under, a push, a commit or a ref write to the default branch also counting as `merge`; the vanished rule calls it only in the vanished state.
+- `context.protectedVerdict`: when present and not `allow`, the vanished rule treats the call as one that touches a protected path.
+- The rows of `rows-ref.mjs` and `rows-sentinel.mjs` follow the result fields of the fixed rows: every deny carries `mapped: true`, every ask carries `action` (the label of its question, free text because these rules are not in `ASK_ACTIONS`), and the vanished rule builds the Codex deny of its asks itself, in the approved wording of M1 and V1.
+- The leased ref-write rows deny a target that the shell builds in an unquoted word (the unreadable-word reason, naming no part of the call) and read a double-quoted variable as the plain operand that the tokenizer makes of it, so `git branch -D "$B"` names the text `$B`: a stated limit, while the push row of the matrix decides `update-ref` and `push` forms.

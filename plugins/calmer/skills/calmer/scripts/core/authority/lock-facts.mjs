@@ -1,0 +1,57 @@
+const PULL_URL = /^https?:\/\/[^/]+\/([^/]+\/[^/]+)\/pull\/(\d+)/;
+const REST_PULL = /^repos\/([^/]+\/[^/]+)\/(?:pulls|issues)\/(\d+)/;
+const dirsOf = (command) => (command.tool === "git" ? command.global.dirs.map((word) => word.value) : []);
+
+export function targetOf(hit) {
+  const { command, segment, api } = hit;
+  const leading = segment.vars.find((variable) => variable.name === "GH_REPO")?.value ?? null;
+  const repo = command.repo ?? leading;
+  const rest = api?.endpoint === undefined || api === null ? null : REST_PULL.exec(api.endpoint);
+  if (rest !== null) return { repo: rest[1], number: Number(rest[2]), selector: null };
+  const operands = (command.tool === "calmer" ? command.operands.slice(1) : command.operands).map((word) => word.value);
+  const url = operands.map((text) => PULL_URL.exec(text)).find((found) => found !== null);
+  if (url !== undefined) return { repo: url[1], number: Number(url[2]), selector: null };
+  const number = operands.find((text) => /^\d+$/.test(text));
+  return { repo, number: number === undefined ? null : Number(number), selector: number === undefined ? operands[0] ?? null : null };
+}
+
+export const SCOPE_WAIT_MS = 10_000;
+
+function attempt(read, limit = null) {
+  return new Promise((resolve) => {
+    const timer = limit === null ? null : setTimeout(() => resolve(null), limit);
+    Promise.resolve().then(read).then((value) => resolve(value ?? null), () => resolve(null)).finally(() => clearTimeout(timer));
+  });
+}
+
+export async function gitFactsOf(command, context) {
+  if (typeof context.gitFacts !== "function") return null;
+  return attempt(() => context.gitFacts(dirsOf(command)));
+}
+
+export async function pullFactsOf(hit, context) {
+  if (typeof context.scopeFacts !== "function") return null;
+  const maxWaitMs = Math.min(context.maxWaitMs ?? SCOPE_WAIT_MS, SCOPE_WAIT_MS);
+  return attempt(() => context.scopeFacts({ ...targetOf(hit), maxWaitMs }), maxWaitMs);
+}
+
+const REMOTE_BRANCH = /^refs\/heads\//;
+
+function refspecOf(text, facts) {
+  const spec = text.replace(/^\+/, "");
+  const target = spec.includes(":") ? spec.slice(spec.indexOf(":") + 1) : spec;
+  if (target === "HEAD" || (target === "" && spec === "HEAD")) return facts.detached === true || facts.branch == null ? null : facts.branch;
+  if (target.startsWith("refs/") && !REMOTE_BRANCH.test(target)) return null;
+  return target.replace(REMOTE_BRANCH, "") === "" ? null : target.replace(REMOTE_BRANCH, "");
+}
+
+export function pushDestination(command, facts) {
+  const none = { resolved: false, isDefault: false };
+  if (facts === null || typeof facts.defaultBranch !== "string") return none;
+  const flagged = ["all", "mirror", "tags", "follow-tags", "prune"].some((name) => command.options.some((option) => option.names.includes(name) || option.base === name));
+  const operands = command.operands.map((word) => word.value);
+  if (flagged || operands.length < 2) return none;
+  const destinations = operands.slice(1).map((text) => refspecOf(text, facts));
+  if (destinations.some((name) => name === null)) return none;
+  return { resolved: true, isDefault: destinations.some((name) => name === facts.defaultBranch) };
+}

@@ -15,31 +15,31 @@
 
 ## 3. Decision function and pattern data
 
-- [ ] 3.1 Write `decide.mjs` and `patterns-git.mjs`, with the five lock rows, the scoped conditions and the generic asks as data.
+- [x] 3.1 Write `decide.mjs` and `patterns-git.mjs`, with the five lock rows, the scoped conditions and the generic asks as data.
 - [x] 3.2 Write `remote-refs.json` and the test that fails when it and the rows disagree.
 - [x] 3.3 Write `hook-env-allow.json`, `hook-switches.json` (with the nested-client words of each client) and `mcp-write-tools.json`.
 
 ## 4. Always-deny and fixed rows
 
-- [ ] 4.1 Implement the always-deny rows, the reason frames and the deny canary; the skip-checks row covers `git am -n`, `-n` inside a cluster and the accepted abbreviations of `--no-verify` per verb (wave-0 fixture tests/fixtures/live/git/git-hook-bypass.json).
-- [ ] 4.2 Implement the fixed ask rows: policy and home files, client lifecycle, nested clients, launch environment, hook-running variables, worktree removal, remote refs, thread resolve, outside code.
+- [x] 4.1 Implement the always-deny rows, the reason frames and the deny canary; the skip-checks row covers `git am -n`, `-n` inside a cluster and the accepted abbreviations of `--no-verify` per verb (wave-0 fixture tests/fixtures/live/git/git-hook-bypass.json).
+- [x] 4.2 Implement the fixed ask rows: policy and home files, client lifecycle, nested clients, launch environment, hook-running variables, worktree removal, remote refs, thread resolve, outside code. (The rows of `rows-ask.mjs` judge shell calls. The path forms of the policy row come from the protected-path matcher of 2.1 and the Edit and Write forms of the remote-refs row from `matchRemoteRefPath`, both through `decide.mjs`; the policy row here holds the `git config edit` forms.)
 
 ## 5. Leased refs, vanished state and preview gate
 
-- [ ] 5.1 Implement the leased ref-write row (with `git branch -C`, `--copy --force`, `--delete-merged` and `git symbolic-ref`; `git update-ref --stdin` asks) and its cases against fixture repositories.
-- [ ] 5.2 Implement the vanished-settings rule and the sentinel rules.
+- [x] 5.1 Implement the leased ref-write row (with `git branch -C`, `--copy --force`, `--delete-merged` and `git symbolic-ref`; `git update-ref --stdin` asks) and its cases against fixture repositories.
+- [x] 5.2 Implement the vanished-settings rule and the sentinel rules.
 - [x] 5.3 Write `preview-gate.mjs` and the gate cases for each preview kind.
 
 ## 6. Send class
 
-- [ ] 6.1 Write the neutral send-form data and the send-class cases for `git commit -m` and `-F`, `git tag -m`, `git push`, the network tools, the publish verbs and MCP. (open: the neutral data `send-forms.json` and its matcher `send-forms.mjs` are written and tested; the send-class cases through the decision function wait for `decide.mjs`.)
+- [x] 6.1 Write the neutral send-form data and the send-class cases for `git commit -m` and `-F`, `git tag -m`, `git push`, the network tools, the publish verbs and MCP.
 
 ## 7. Test matrix
 
 - [ ] 7.1 Write `tests/authority/oracle.json` and `tests/authority/expand.mjs`, with the import-rule test.
 - [ ] 7.2 Add the hardening cases C87, C88, C90, C91, C95, C96, C98, C99, C102, C103, C143, C144, C149, C155 to C157, C159, C160, C163, C180, C188, C191, C193, C194, C196, C199, C206, C210 to C212, C215, C224, C225, C227 to C230 and C232 to C239.
 - [ ] 7.3 Add the mutants M19, M21, M26 to M28, M30, M33, M39, M45, M47, M48, M50, M52, M61 to M63, M68, M75, M76, M81 to M85, M87, M91 to M97, M99 to M108, M110 to M117, M120 to M128, M130, M131, M133 to M136, M138 to M140, M142 to M145, M150, M155 and M160.
-- [ ] 7.4 Add the hook half of case C240 (D552): an Edit, a Write, a MultiEdit and a NotebookEdit of `~/.calmer.configured` on Claude, an `apply_patch` on Codex and an `edit` and a `write` on OMP are denied on every client, under every authority value, in a repository that is not set up and when the repo cannot be resolved, with the reason of copy item 69, and `echo x > ~/.calmer.configured` stays denied (C239); the same writes of `state/switch.json` are denied, while `cat ~/.calmer/state/switch.json` and `calmer config guard on` pass; mutant M160 fails the suite.
+- [ ] 7.4 Add the hook half of case C240 (D552): an Edit, a Write, a MultiEdit and a NotebookEdit of `~/.calmer.configured` on Claude, an `apply_patch` on Codex and an `edit` and a `write` on OMP are denied on every client, under every authority value, in a repository that is not set up and when the repo cannot be resolved, with the reason of copy item 69, and `echo x > ~/.calmer.configured` stays denied (C239); the same writes of `state/switch.json` are denied, while `cat ~/.calmer/state/switch.json` and `calmer config guard on` pass; mutant M160 fails the suite. Progress: `rows-file-tools.mjs` (row `sentinel-file-tool`, one row for the sentinel and the switch file) and the M160 mutants are written and tested; open: the `decide` wiring with the reason of copy item 69 and the C239 shell redirect leg.
 - [ ] 7.5 Open, owned by other changes (the rest of C240, see `core-seams` 4.6 items 4 to 6): `calmer config guard off|on` is in `commands/config.mjs`, which `config-registry` owns, but no task of that change lists the `guard` subcommand (nearest `config-registry` 2.1); `calmer secrets off` is `secrets-controls` 2.1; the hook's read of `state/switch.json` is `launcher-clients-fence` 1.4; this change owns only the deny of an agent write of the sentinel and the switch file (task 7.4).
 
 ## 8. Handoffs

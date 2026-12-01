@@ -115,7 +115,7 @@ A shell or interpreter (`node -e`, `python -c`, `ruby -e`, `perl -e`) whose argu
 - **THEN** it asks, while `ls && git status` passes
 
 ### Requirement: A call with a locked segment must be one simple command
-A call that holds a locked, push or send segment SHALL be one simple command. When it also groups (`&&`, `||`, `;`, `|`, `&`, a newline, a backslash-newline, `(`, `)`, `{`, `}`, a backtick, `$(`, `${` or a shell keyword such as `if`, `for`, `while` or `case`), it SHALL be denied on every client and for every authority value before any git process starts, with the fixed reason "run this as its own call".
+A call that holds a locked, push or send segment SHALL be one simple command. When it also groups (`&&`, `||`, `;`, `|`, `&`, a newline, a backslash-newline, `(`, `)`, a command-group `{` or `}` (a word of its own), a backtick, `$(`, `${` or a shell keyword such as `if`, `for`, `while` or `case`), it SHALL be denied on every client and for every authority value before any git process starts, with the fixed reason "run this as its own call".
 
 **Decisions**: D446, D718
 
@@ -128,6 +128,11 @@ A call that holds a locked, push or send segment SHALL be one simple command. Wh
 - **GIVEN** `git push origin feature; ls`, `ls | git push origin feature`, `( git push origin feature )`, `{ git push origin feature; }` and `$(git push origin feature)`
 - **WHEN** each is judged for a push, a send, a lock and a Calmer lock command
 - **THEN** each is denied with the fixed reason, while `ls && git status` passes
+
+#### Scenario: A brace expansion is not a group
+- **GIVEN** `git push origin feature-{a,b}` and `git push origin ~/.calm{e,x}r`
+- **WHEN** each is judged for grouping
+- **THEN** neither groups, while `{ git push origin feature; }` does
 
 ### Requirement: The segment test reads the text of the call
 "Holds a locked, push or send segment" SHALL mean that the call text matches a row pattern or a command word of fallback.json anywhere. The one-simple-command rule SHALL run on the call text and again on the text of each unwrapped wrapper (`sh -c`, `eval`, `$(…)`, a heredoc to a shell). A call that holds none of the three segment kinds SHALL be allowed as before.
