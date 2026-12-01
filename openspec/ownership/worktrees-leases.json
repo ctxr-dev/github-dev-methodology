@@ -17,6 +17,8 @@
     "plugins/calmer/skills/calmer/assets/registry/worktrees.json",
     "plugins/calmer/skills/calmer/assets/sinks/worktrees-leases.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/worktrees-leases.mjs",
+    "tests/worktrees",
+    "tests/fixtures/worktrees",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/worktrees-leases.mjs"
   ],
   "wave": 2,

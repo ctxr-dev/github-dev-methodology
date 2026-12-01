@@ -6,6 +6,8 @@
   "prefixes": [
     "tests/mutation",
     "tests/helpers/fake-model",
+    "package.json",
+    "tests/fixtures/mutation",
     "plugins/calmer/skills/calmer/assets/sinks/mutation-fake-model.json"
   ],
   "wave": 2,

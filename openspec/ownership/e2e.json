@@ -5,6 +5,12 @@
   "prefixes": [
     "e2e/run.mjs",
     "e2e/scenarios",
+    "e2e/live",
+    "e2e/clients",
+    "tests/e2e",
+    "tests/fixtures/e2e",
+    "tests/fixtures/fake-gh",
+    "package.json",
     "plugins/calmer/skills/calmer/assets/sinks/e2e.json"
   ],
   "wave": 4,

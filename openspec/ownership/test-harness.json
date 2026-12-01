@@ -3,7 +3,9 @@
     "testing/harness"
   ],
   "prefixes": [
-    "tests/helpers/fake-gh/index.mjs",
+    "tests/helpers/fake-gh",
+    "tests/fixtures/fake-gh",
+    "tests/harness",
     "tests/helpers/sandbox-env.mjs",
     "tests/helpers/sandbox-copy.mjs",
     "tests/helpers/footprint.mjs",

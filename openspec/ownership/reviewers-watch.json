@@ -14,6 +14,11 @@
     "plugins/calmer/skills/calmer/scripts/commands/pr-watch.mjs",
     "plugins/calmer/skills/calmer/assets/sinks/reviewers-watch.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/reviewers-watch.mjs",
+    "plugins/calmer/skills/calmer/assets/documents/reviewers-watch",
+    "tests/reviewers",
+    "tests/fixtures/reviewers",
+    "tests/helpers/fake-gh/handlers/request-reviews-by-login.mjs",
+    "tests/helpers/fake-gh/handlers/mark-ready.mjs",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/reviewers-watch.mjs"
   ],
   "wave": "3a",

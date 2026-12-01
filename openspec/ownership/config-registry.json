@@ -15,6 +15,9 @@
     "plugins/calmer/skills/calmer/assets/registry/provider.json",
     "plugins/calmer/skills/calmer/assets/sinks/config-registry.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/config-registry.mjs",
+    "tests/config",
+    "tests/fixtures/config",
+    "tests/fixtures/resolution",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/config-registry.mjs"
   ],
   "wave": 2,
