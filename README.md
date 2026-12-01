@@ -75,7 +75,7 @@ omp plugin install calmer@calmer
 
 For the command line, install the npm package with `npm i -g @ctxr/calmer`, or run it without an install with `npx @ctxr/calmer`. In this manual, `calmer` means that command.
 
-Add the marketplace first, then install the plugin. The address of the catalog names the tag, and the catalog at that tag pins the plugin to the same tag with the object form `{"source": "github", "repo": "ctxr-dev/calmer", "ref": "v2.0.0"}`, so OMP installs the tag and not `main`.
+Add the marketplace first, then install the plugin. The address of the catalog names the tag, and the catalog at that tag pins the plugin to the same tag with the object form `{"source": "git-subdir", "url": "https://github.com/ctxr-dev/calmer.git", "path": "plugins/calmer", "ref": "v2.0.0"}`, so OMP installs the tag and not `main`.
 
 An install without `marketplace add` falls back to the npm registry, which is not the tagged GitHub source. Restart your OMP session after the install.
 
@@ -163,6 +163,8 @@ Calmer can help you report a problem in Calmer itself, or send a fix. It asks yo
 ## The honest limit
 
 Calmer's locks are a guard rail, not a security boundary. They read the text of what your agent does and stop the ordinary ways of doing harm. What holds against an agent that gets past the hooks is on the server: a separate token for your agent, with no merge, admin or default-branch write, and the rulesets of your repositories. Read the limits below before you rely on a lock.
+
+What the rulesets hold against an agent that gets past the hooks: a change to your default branch needs a pull request, nobody can force-push to it or delete it, and nobody can move or delete a release tag. Calmer runs its own checks on your machine and not on GitHub, so a ruleset does not enforce them.
 
 ### What the locks cannot stop
 
