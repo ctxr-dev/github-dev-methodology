@@ -33,5 +33,6 @@ export function clientsLines(ports) {
   const problems = adapters.flatMap((adapter) => adapterProblems(ports.env, adapter));
   if (problems.length > 0) return problems;
   const names = listWords(adapters.map((adapter) => clientName(adapter.id)));
-  return [ok("clients", adapters.length === 0 ? "Clients: no client adapter is known to this run" : `Clients: ${names} ${adapters.length === 1 ? "is" : "are"} inside the range that Calmer tested`, adapters.map((adapter) => detailOf(ports.env, adapter)))];
+  if (adapters.length === 0) return [warn("clients", "Clients: this run was given no client adapter, so no client is checked")];
+  return [ok("clients", `Clients: ${names} ${adapters.length === 1 ? "is" : "are"} inside the range that Calmer tested`, adapters.map((adapter) => detailOf(ports.env, adapter)))];
 }

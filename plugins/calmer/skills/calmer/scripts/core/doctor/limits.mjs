@@ -13,6 +13,8 @@ const OMP_LIMITS = Object.freeze([
   "OMP: an eval cell runs shell commands that no tool_call event shows, and an extension that loads after Calmer (-e, config.yml) can change a call after Calmer allowed it. What holds against that is on the server: a token with no merge, admin or default-branch write, and rulesets.",
   "OMP: the output of omp with a project extensions list or disabledExtensions is not visible to the guard.",
 ]);
+const FOLDER_LIMIT = "A folder that a program changes for itself (make -C or npm --prefix) is not followed.";
+const folderClause = (name) => `${name}: its shell keeps its folder between calls while its hook is not told, so a cd below the session folder is not followed: a relative path is read against the folder where the session started, and the settings of the repository of that folder apply.`;
 const RUN_TIME_PARTS = "the git config files of state/git-config-files, the recorded paths of node, git, gh and ps, the catalog that catalogPath names on OMP and a client home that its variable moves";
 
 const canReplaceResult = (adapter) => {
@@ -51,6 +53,8 @@ export function limitLines(ports) {
     ...(hasOmp ? OMP_LIMITS : []),
     ...maskingLines(adapters),
     ...ANY_CLIENT,
+    FOLDER_LIMIT,
+    ...adapters.filter((adapter) => adapter.shellKeepsCwd === true && adapter.payloadCwdFollows !== true).map((adapter) => folderClause(clientName(adapter.id))),
     `Not covered while the hook is broken: the rows of the protected paths${rows.length > 0 ? ` (${rows.join(", ")})` : ""} and the part of the protected set that is read at run time: ${RUN_TIME_PARTS}.`,
   ];
   return [ok("limits", `Limits: ${details.length} things that no hook closes; calmer doctor --all lists them`, details)];
