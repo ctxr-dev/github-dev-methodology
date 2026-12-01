@@ -14,7 +14,14 @@ export const NODE_LOOKUP_SITE = Object.freeze({
   apply: rewriteOnce(/(export function accountFolder\(\) \{\n)  return userInfo\(\)\.homedir;\n/, (account) => `  return ${JSON.stringify(account)};\n`),
 });
 
-export const DEFAULT_SITES = Object.freeze([NODE_LOOKUP_SITE]);
+const shellQuoted = (text) => `'${text.replaceAll("'", "'\\''")}'`;
+
+export const LAUNCHER_LOOKUP_SITE = Object.freeze({
+  file: "plugins/calmer/skills/calmer/scripts/clients/launcher.sh",
+  apply: rewriteOnce(/(\n)eval "account=~\$user"\n/, (account) => `account=${shellQuoted(account)}\n`),
+});
+
+export const DEFAULT_SITES = Object.freeze([NODE_LOOKUP_SITE, LAUNCHER_LOOKUP_SITE]);
 
 function entryOf(path) {
   const stat = lstatSync(path);
