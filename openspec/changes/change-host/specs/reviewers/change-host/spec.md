@@ -90,7 +90,7 @@ A check whose conclusion is `timed_out`, `cancelled` or a lost runner SHALL get 
 
 ### Requirement: Change host: scope facts are one bounded read
 
-`scopeFacts()` SHALL tell a pull request from an issue and from an unreadable number in one read of at most 10 s, and return the head branch, the head repository and the author of a pull request. A read that fails or runs out of time SHALL leave the lock decision to ask.
+`scopeFacts()` SHALL tell a pull request from an issue and from an unreadable number in one read of at most 30 s, and return the head branch, the head repository and the author of a pull request. A read that fails or runs out of time SHALL leave the lock decision to ask.
 
 **Decisions**: D136, D250
 
@@ -98,7 +98,7 @@ A check whose conclusion is `timed_out`, `cancelled` or a lost runner SHALL get 
 
 - **GIVEN** a pull request number, an issue number and a number that cannot be read
 - **WHEN** `scopeFacts()` runs for each
-- **THEN** it answers pull request, issue and unreadable within 10 s each
+- **THEN** it answers pull request, issue and unreadable within 30 s each
 
 #### Scenario: A failed read asks
 

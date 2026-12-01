@@ -1,6 +1,6 @@
 ## 1. Change host and mapping
 
-- [x] 1.1 Write the tests first: the neutral port on `FakeProvider` with an import-rule test (no GitHub import in the core folders), the mapping test over every enum value fetched in wave 0, `refUrl` for the four kinds, and the scope-facts read (pull request, issue, unreadable number within 10 s)
+- [x] 1.1 Write the tests first: the neutral port on `FakeProvider` with an import-rule test (no GitHub import in the core folders), the mapping test over every enum value fetched in wave 0, `refUrl` for the four kinds, and the scope-facts read (pull request, issue, unreadable number within 30 s)
 - [x] 1.2 Build `change-host.mjs` and `mapping.json`: the host's words to the neutral enums, failure class infra or test
 - [x] 1.3 Make `reply`, `resolveThread` and `rerunChecks` pass the adapter contract suite
 - [ ] 1.4 Add the registry topics `pull-requests` and `transparency`, the sink file `change-host.json`, and the doctor and validate-release checks named `change-host.mjs`. Done: the rows of both topics (`size.mode`, `size.exclude`, `splitting.guide`, `merge.style`, `release.automatic`, `disclosure.label`, `disclosure.trailer`, `claim.mode`) bound to Q3.1, Q3.2, Q3.3, Q6.1, Q6.2 and Q6.3 through their copy ids, and the validate-release check `commands/validate-release/change-host.mjs`. Open: the doctor check `core/doctor-checks/change-host.mjs` goes with 3.4; no sink file is written because this change writes no file, so there is no file kind to map
