@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "signatures": [
+    { "surface": "*", "class": "network", "pattern": "ENOTFOUND|ECONNRESET|ETIMEDOUT|EAI_AGAIN|dial tcp|no such host|Could not resolve host" },
+    { "surface": "*", "class": "auth", "pattern": "HTTP 401|Bad credentials|gh auth login|requires authentication|not logged in" },
+    { "surface": "*", "class": "rate-limit", "pattern": "rate limit|secondary rate|abuse detection" },
+    { "surface": "git", "class": "user", "pattern": "not a git repository" },
+    { "surface": "gh", "class": "surface-changed", "pattern": "unknown flag|unknown command|unknown shorthand flag|accepts (at most|at least)? ?\\d+ arg" },
+    { "surface": "git", "class": "surface-changed", "pattern": "unknown option|is not a git command" },
+    { "surface": "claude", "class": "surface-changed", "pattern": "unknown option|unknown command" },
+    { "surface": "codex", "class": "surface-changed", "pattern": "unrecognized subcommand|unexpected argument" },
+    { "surface": "omp", "class": "surface-changed", "pattern": "unknown flag|Expected action to be one of" },
+    { "surface": "github", "class": "surface-changed", "code": "argumentLiteralsIncompatible" },
+    { "surface": "github", "class": "surface-changed", "code": "undefinedField" },
+    { "surface": "github", "class": "surface-changed", "code": "variableMismatch" },
+    { "surface": "github", "class": "surface-changed", "pattern": "Projects \\(classic\\) is being deprecated" },
+    { "surface": "github", "class": "surface-changed", "status": 410 },
+    { "surface": "github", "class": "surface-changed", "status": 400, "pattern": "is not a supported version" }
+  ]
+}

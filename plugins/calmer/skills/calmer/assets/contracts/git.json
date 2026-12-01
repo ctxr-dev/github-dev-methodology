@@ -1,0 +1,37 @@
+{
+  "v": 1,
+  "rows": [
+    {
+      "id": "git.version", "surface": "git", "kind": "exec", "tier": "session", "lock": false,
+      "run": ["git", "--version"],
+      "expect": { "exit": 0, "version": { "parse": "git version (\\d+\\.\\d+\\.\\d+)" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/core/worktrees/evidence.mjs"],
+      "changelog": "https://git-scm.com/docs/RelNotes",
+      "plain": { "what": "Calmer asked git which version it is.", "affects": "If git changed a lot, worktrees and branch checks could behave differently." }
+    },
+    {
+      "id": "git.worktree-add-options", "surface": "git", "kind": "exec", "tier": "doctor", "lock": false,
+      "run": ["git", "worktree", "add", "-h"],
+      "expect": { "has": ["--lock", "--reason", "--detach"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/core/worktrees/evidence.mjs"],
+      "changelog": "https://git-scm.com/docs/git-worktree",
+      "plain": { "what": "Calmer asked git how it adds a worktree.", "affects": "Calmer might not be able to make a new worktree for you." }
+    },
+    {
+      "id": "git.worktree-list-format", "surface": "git", "kind": "exec", "tier": "doctor", "lock": false, "needs": ["repo"],
+      "run": ["git", "worktree", "list", "--porcelain"],
+      "expect": { "exit": 0, "has": ["worktree "] },
+      "files": ["plugins/calmer/skills/calmer/scripts/core/worktrees/evidence.mjs"],
+      "changelog": "https://git-scm.com/docs/git-worktree",
+      "plain": { "what": "Calmer asked git to list the worktrees of this project.", "affects": "Calmer might not find your worktrees or might misjudge which are safe to remove." }
+    },
+    {
+      "id": "git.merge-tree-options", "surface": "git", "kind": "exec", "tier": "doctor", "lock": false,
+      "run": ["git", "merge-tree", "-h"],
+      "expect": { "has": ["--write-tree"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/core/worktrees/evidence.mjs", "plugins/calmer/skills/calmer/assets/guard/git-options.json"],
+      "changelog": "https://git-scm.com/docs/git-merge-tree",
+      "plain": { "what": "Calmer asked git how it tries a merge without changing anything.", "affects": "Calmer might not be able to tell whether a branch can be removed safely." }
+    }
+  ]
+}

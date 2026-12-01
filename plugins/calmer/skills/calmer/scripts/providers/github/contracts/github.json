@@ -1,0 +1,42 @@
+{
+  "v": 1,
+  "rows": [
+    {
+      "id": "github.rest-versions", "surface": "github", "kind": "rest", "tier": "session", "lock": true,
+      "rest": { "path": "versions" },
+      "expect": { "includes": ["{api_version}"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs"],
+      "changelog": "https://docs.github.com/en/rest/about-the-rest-api/api-versions",
+      "plain": { "what": "Calmer asked GitHub which versions of its direct interface it still offers.", "affects": "If GitHub dropped the version Calmer uses, its calls to GitHub could stop working." }
+    },
+    {
+      "id": "github.rest-rate-limit", "surface": "github", "kind": "rest", "tier": "doctor", "lock": false,
+      "rest": { "path": "rate_limit" },
+      "expect": { "json": { "resources.core.remaining": "*", "resources.graphql.remaining": "*" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs"],
+      "changelog": "https://docs.github.com/en/rest/rate-limit/rate-limit",
+      "plain": { "what": "Calmer asked GitHub how many requests it may still send.", "affects": "Calmer might not be able to pace its requests and could hit GitHub's limits." }
+    },
+    {
+      "id": "github.graphql-documents", "surface": "github", "kind": "schema", "tier": "session", "lock": true,
+      "schema": { "documents": "assets/documents" },
+      "files": ["plugins/calmer/skills/calmer/assets/documents"],
+      "changelog": "https://docs.github.com/en/graphql/overview/breaking-changes",
+      "plain": { "what": "Calmer sent GitHub every question it asks, without running any of them, to see whether GitHub still understands them.", "affects": "A question GitHub no longer understands would make that part of Calmer fail." }
+    },
+    {
+      "id": "github.graphql-merge-class", "surface": "github", "kind": "schema", "tier": "doctor", "lock": true,
+      "schema": { "mutations": { "watch": "merge|enqueue|CommitOnBranch|Refs?$", "accepted": [] } },
+      "files": ["plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs", "plugins/calmer/skills/calmer/scripts/providers/github/guard/operations.json"],
+      "changelog": "https://docs.github.com/en/graphql/overview/changelog",
+      "plain": { "what": "Calmer asked GitHub for the list of actions that can merge or move code.", "affects": "A new action Calmer does not know could change code without Calmer's lock noticing." }
+    },
+    {
+      "id": "github.graphql-deprecations", "surface": "github", "kind": "schema", "tier": "doctor", "lock": false,
+      "schema": { "deprecations": ["PullRequest", "Commit", "Issue", "Repository", "PullRequestReview", "PullRequestReviewThread", "CheckRun", "IssueType"] },
+      "files": ["plugins/calmer/skills/calmer/assets/documents"],
+      "changelog": "https://docs.github.com/en/graphql/overview/breaking-changes",
+      "plain": { "what": "Calmer asked GitHub which of the fields it reads are being retired.", "affects": "A retired field will stop working one day, so Calmer will need an update." }
+    }
+  ]
+}

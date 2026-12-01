@@ -1,0 +1,8 @@
+{
+  "v": 2,
+  "slice": "selfheal-drift",
+  "kinds": [
+    { "kind": "drift-state", "pattern": "state/drift.json", "mode": "machine" },
+    { "kind": "drift-report", "pattern": "drift/*.md", "mode": "document" }
+  ]
+}

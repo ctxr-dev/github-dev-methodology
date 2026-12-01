@@ -1,0 +1,199 @@
+const SCRIPTS = "plugins/calmer/skills/calmer/scripts";
+const DRIFT = `${SCRIPTS}/core/drift`;
+const CAP = `${DRIFT}/cap.mjs`;
+const STORE = `${DRIFT}/store.mjs`;
+const STATE = `${DRIFT}/state.mjs`;
+const EVALUATE = `${DRIFT}/evaluate.mjs`;
+const VERSION = `${DRIFT}/version.mjs`;
+const ALLOWLIST = `${DRIFT}/allowlist.mjs`;
+const EXEC_PROBE = `${DRIFT}/exec-probe.mjs`;
+const TIERS = `${DRIFT}/tiers.mjs`;
+const CLASSIFY = `${DRIFT}/classify.mjs`;
+const PAYLOAD = `${DRIFT}/hook-payload.mjs`;
+const NOTICE = `${DRIFT}/notice.mjs`;
+const REDACT = `${DRIFT}/redact.mjs`;
+const COMMAND = `${SCRIPTS}/commands/drift.mjs`;
+const CACHE_KEY = "const key = `${cwd ?? \"\"}\\u0000${argv.join(\"\\u0000\")}`;";
+const CACHE_KEY_WITHOUT_FOLDER = "const key = argv.join(\"\\u0000\");";
+
+const test = (name) => `tests/drift/${name}.test.mjs`;
+const swap = (file, find, replace) => ({ file, find, replace });
+const killer = (name, part) => ({ file: test(name), test: part });
+
+const LOWERS = killer("cap", "a broken lock for this client lowers scoped to ask and never raises or lowers the rest");
+const UNUSABLE = killer("cap", "a file that is missing, unreadable, corrupt or newer means capped until a check passes");
+const DELETED = killer("cap", "a deleted state file gains nothing: it caps exactly like a file with a broken lock");
+const NOT_A_LEVEL = killer("cap", "a value that is not a level is handed back unchanged");
+const RESOLVED = killer("cap", "a resolved group does not cap and a relapse caps again");
+const WARNING = killer("cap", "a warning on a lock row does not cap");
+const NOT_A_LOCK = killer("cap", "a broken row that is no lock never caps");
+const OTHER_CLIENT = killer("cap", "a broken lock of another client does not cap, a tool shared by all clients does");
+const DISMISSED = killer("cap", "dismissing or reporting never lifts the cap and only a passing check does");
+const DUE_WHEN_UNUSABLE = killer("cap", "a file that is not usable makes the next session check due");
+const ONCE_A_DAY = killer("cap", "the session check runs at most once in 24 hours");
+const BAD_DATE = killer("cap", "a date in the future or a date that is no date is not trusted");
+
+const NO_OVERWRITE = killer("store", "a corrupt, newer or unreadable file is never overwritten by a save");
+const NEWER_EXITS = killer("store", "doctor never rewrites a file from a newer Calmer and the error exits 6");
+const NO_REPAIR = killer("store", "a good or missing file needs no repair");
+
+const FORMAT = killer("state", "the state format is the on-disk version of the file seam");
+const READS_BACK = killer("state", "a file that holds a valid state reads back");
+const UNREADABLE = killer("state", "a path that cannot be read is unreadable and not missing");
+const LIFECYCLE = killer("state", "a group is resolved only when every failing check passes again, and a relapse reopens it");
+const ONE_GROUP = killer("state", "two failing checks of one tool and version make one group");
+const KEPT = killer("state", "only the newest groups are kept and unresolved ones are never dropped");
+const SORTED = killer("state", "broken groups sort before heads-ups");
+const NOTHING_RAN = killer("state", "a result that could not run changes nothing");
+const CUT = killer("state", "a long detail and a long output are cut before they are kept");
+const RESOLVES = killer("state", "a dismissed or reported group resolves when its checks pass");
+
+const FLOOR = killer("evaluate", "a version below its floor is a floor failure and nothing else");
+const NEWEST = killer("evaluate", "a version above the newest tested one is an untested failure and nothing else");
+const TOO_OLD = killer("evaluate", "only-too-old needs at least one failure and every failure to be a floor failure");
+const EACH_FAILURE = killer("evaluate", "a wrong exit code, a missing word and a forbidden word are each a failure");
+const BOTH_STREAMS = killer("evaluate", "words are searched in standard output and in standard error together");
+const NUMERIC = killer("version", "text that does not match, a capture that is not a number and a missing text give null");
+const BY_NUMBER = killer("version", "versions compare by number and not by text");
+const NOT_COMPARED = killer("version", "a part that is not a number is refused and never compared");
+
+const REFUSED = killer("allowlist", "a mutation, a token read, an extension stub, an installer, an unknown tool and a malformed command are refused");
+const SIXTEEN = killer("allowlist", "the allowlist has 16 lines, each with an id and a reason");
+const ONLY_GET = killer("allowlist", "only a GET to a plain path is a read");
+const PING_ONLY = killer("allowlist", "a mutation, a document that runs something else and a request with no operation named are refused");
+const NO_SMUGGLE = killer("exec-probe", "a value cannot smuggle an option into the command");
+
+const EIGHT = killer("exec-probe", "every spawn has an 8 second timeout and runs in the folder it is given");
+const NOT_LISTED = killer("exec-probe", "a command that is not on the allowlist is refused and nothing is spawned");
+const NEEDS_REPO = killer("exec-probe", "a check that needs a repository is not checked outside one");
+const PER_FOLDER = killer("exec-probe", "the same command in two folders is spawned twice");
+const SPAWNED_ONCE = killer("exec-probe", "one command that two rows share is spawned once when a cache is given");
+const TOO_OLD_ROW = killer("exec-probe", "a version below its floor is broken and marked too old");
+const UNTESTED_ROW = killer("exec-probe", "a version above the newest tested one is a warning and never broken");
+const FILLED = killer("exec-probe", "placeholders are filled from the values given and a missing value is not checked");
+
+const TIER_RANK = killer("tiers", "the session tier selects only the session rows that can run, and the doctor tier adds the rest");
+const THROWING_PROBE = killer("tiers", "a probe that throws is NOT CHECKED and the others still run");
+const UNRESOLVED_RUNS = killer("tiers", "an unresolved group makes its tool's rows run again");
+const VERSION_TRIGGER = killer("tiers", "a version that changed is a trigger: the doctor-tier rows of that tool run, not an alarm");
+const SLOW_ROWS = killer("tiers", "a version that did not change triggers nothing and slow rows never run in a session");
+const DATE_RECORDED = killer("tiers", "every row of the doctor tier is checked and the date is recorded");
+
+const OWN_TOOL = killer("classify", "the error text of one tool is only recognised for that tool");
+const STATUS_AND_CODE = killer("classify", "a status or a code must match as well as the text");
+const NOT_GUESSED = killer("classify", "anything unrecognised stays unknown and is not guessed");
+
+const MISSING_VALUE = killer("hook-payload", "an empty, null or non-existent value counts as missing, and zero does not");
+const DENIES = killer("hook-payload", "a message without cwd is a broken lock row and a denial");
+const KEYS_ONLY = killer("hook-payload", "the keys seen are listed in order, and values are never copied");
+const SHELL_ONLY = killer("hook-payload", "a shell call without a command is broken, and a call that is not a shell call needs none");
+
+const FIVE_HUNDRED = killer("notice", "a notice is at most 500 characters, whatever the plain text says");
+const OWN_WORDS = killer("notice", "a notice is built only from Calmer's own words and the row's plain text");
+const NOTICED_ONCE = killer("notice", "a group is noticed once, and a newer-client banner repeats at most once in 24 hours");
+const FORTY_LINES = killer("report", "a report keeps 40 lines, redacts the home path, the user name, emails and tokens, and carries the label");
+const TOKEN_SHAPES = killer("report", "the redactor handles every token shape, assignments and bearer values");
+const WHOLE_WORD = killer("report", "the user name is replaced only as a whole word, and a one-letter name is left alone");
+const CUT_REPORTED = killer("report", "lines are cut at the limit and the cut is reported");
+
+const NEWER_FILE = killer("command", "a state file from a newer Calmer exits 6 and is never rewritten");
+const REPORTED = killer("command", "a report is written, marked reported, and nothing else is sent");
+const BELOW_FLOOR = killer("command", "a group for a client below its floor offers no report");
+const SESSION_ONCE = killer("command", "a session check runs once in 24 hours and a second one in the same day does nothing");
+const DAMAGED = killer("command", "a corrupt state file is reported and left exactly as it was by every verb");
+
+export const rows = [
+  { id: "m201-cap-lowers-to-a-higher-level", mutant: "M201", defect: "the cap lowers scoped to a level above ask, so a broken lock raises the cap's result", killedBy: [LOWERS], edits: [swap(CAP, 'const LOWERED = "ask";', 'const LOWERED = "allow";')] },
+  { id: "m201-cap-raises-never-to-ask", mutant: "M201", defect: "the cap touches never, so it raises never to ask when the file is unusable", killedBy: [LOWERS, UNUSABLE], edits: [swap(CAP, 'if (authority !== "scoped") return authority;', 'if (authority === "ask") return authority;')] },
+  { id: "m201-cap-touches-a-value-that-is-no-level", mutant: "M201", defect: "the cap lowers a value that is no authority level instead of handing it back", killedBy: [NOT_A_LEVEL, UNUSABLE], edits: [swap(CAP, 'if (authority !== "scoped") return authority;', 'if (authority === "never") return authority;')] },
+  { id: "m201-missing-cap-file-is-no-cap", mutant: "M201", defect: "a missing, unreadable, corrupt or newer state file counts as no cap", killedBy: [UNUSABLE, DELETED], edits: [swap(CAP, 'if (loaded.status !== "ok") return LOWERED;', 'if (loaded.status !== "ok") return authority;')] },
+  { id: "m201-only-a-corrupt-file-caps", mutant: "M201", defect: "only a corrupt state file caps, and a missing, unreadable or newer one does not", killedBy: [UNUSABLE, DELETED], edits: [swap(CAP, 'if (loaded.status !== "ok") return LOWERED;', 'if (loaded.status === "corrupt") return LOWERED;')] },
+  { id: "m201-resolved-group-still-caps", mutant: "M201", defect: "a resolved group still caps, so a passing check never lifts the cap", killedBy: [RESOLVED], edits: [swap(CAP, 'group.status !== "resolved" && ', "")] },
+  { id: "m201-dismissed-group-stops-capping", mutant: "M201", defect: "a dismissed or reported group stops capping, so dismissing lifts the cap", killedBy: [DISMISSED], edits: [swap(CAP, 'group.status !== "resolved" && ', 'group.status === "open" && ')] },
+  { id: "m201-warning-caps", mutant: "M201", defect: "a warning on a lock row caps like a broken row", killedBy: [WARNING], edits: [swap(CAP, 'found.severity === "broken" && ids.has(id)', "ids.has(id)")] },
+  { id: "m201-any-broken-row-caps", mutant: "M201", defect: "a broken row that is no lock row caps", killedBy: [NOT_A_LOCK, killer("cap", "the lock rows of a client are the lock rows of that client and the shared ones")], edits: [swap(CAP, "found.lock === true && ", "")] },
+  { id: "m201-lock-of-another-client-caps", mutant: "M201", defect: "a broken lock row of another client caps this client", killedBy: [OTHER_CLIENT], edits: [swap(CAP, "(found.client === undefined || found.client === client)", "true")] },
+  { id: "m201-shared-lock-does-not-cap", mutant: "M201", defect: "a lock row of a tool that all clients share caps no client", killedBy: [OTHER_CLIENT], edits: [swap(CAP, "found.client === undefined || ", "")] },
+  { id: "m201-unusable-file-needs-no-check", mutant: "M201", defect: "an unusable state file does not make the next session check due", killedBy: [DUE_WHEN_UNUSABLE], edits: [swap(CAP, 'if (loaded.status !== "ok") return true;', 'if (loaded.status !== "ok") return false;')] },
+  { id: "m201-check-waits-two-days", mutant: "M201", defect: "the session check waits 48 hours and not 24", killedBy: [ONCE_A_DAY], edits: [swap(CAP, "const DAY_MS = 24 * 60 * 60 * 1000;", "const DAY_MS = 48 * 60 * 60 * 1000;")] },
+  { id: "m201-future-date-is-trusted", mutant: "M201", defect: "a recorded date in the future is trusted, so the check never becomes due", killedBy: [BAD_DATE], edits: [swap(CAP, "elapsed < 0 || ", "")] },
+  { id: "m201-date-that-is-no-date-is-trusted", mutant: "M201", defect: "a recorded date that is no date is trusted, so the check never becomes due", killedBy: [BAD_DATE], edits: [swap(CAP, "!Number.isFinite(elapsed) || ", "")] },
+
+  { id: "m202-save-overwrites-a-damaged-file", mutant: "M202", defect: "a save overwrites a corrupt, newer or unreadable state file", killedBy: [NO_OVERWRITE], edits: [swap(STORE, '  if (loaded.status !== "ok" && loaded.status !== "missing") return { saved: false, reason: loaded.status };\n', "")] },
+  { id: "m202-doctor-rewrites-a-newer-file", mutant: "M202", defect: "doctor repairs a state file that a newer Calmer wrote", killedBy: [NEWER_EXITS], edits: [swap(STORE, '  if (before.status === "newer") throw new IncompatibleFormat(`${path} was written by a newer calmer, so update calmer`);\n', "")] },
+  { id: "m202-doctor-repairs-a-good-file", mutant: "M202", defect: "doctor replaces a state file that is fine", killedBy: [NO_REPAIR], edits: [swap(STORE, '  if (before.status !== "corrupt") return { status: before.status, loaded: before };\n', "")] },
+
+  { id: "m203-state-format-is-not-the-file-format", mutant: "M203", defect: "the state format number differs from the on-disk version of the file seam", killedBy: [FORMAT], edits: [swap(STATE, "export const STATE_VERSION = 2;", "export const STATE_VERSION = 1;")] },
+  { id: "m203-same-format-reads-as-newer", mutant: "M203", defect: "a file of the current format reads as newer", killedBy: [READS_BACK], edits: [swap(STATE, "value.v > STATE_VERSION", "value.v >= STATE_VERSION")] },
+  { id: "m203-unreadable-reads-as-missing", mutant: "M203", defect: "a file that cannot be read reads as missing, so it gains a fresh start", killedBy: [UNREADABLE], edits: [swap(STATE, 'return error?.code === "ENOENT" ? { status: "missing" } : { status: "unreadable", error: error?.code ?? "unreadable" };', 'return { status: "missing" };')] },
+  { id: "m203-one-passing-row-resolves-a-group", mutant: "M203", defect: "a group is resolved when one of its failing rows passes", killedBy: [LIFECYCLE], edits: [swap(STATE, "if (Object.keys(group.rows).length === 0) Object.assign(", "if (Object.keys(group.rows).length >= 0) Object.assign(")] },
+  { id: "m203-passing-row-stays-in-its-group", mutant: "M203", defect: "a passing row stays in its group, so a group never resolves", killedBy: [LIFECYCLE, RESOLVES], edits: [swap(STATE, "    delete group.rows[result.row.id];\n", "")] },
+  { id: "m203-relapse-does-not-reopen", mutant: "M203", defect: "a failing row of a resolved group does not reopen it", killedBy: [LIFECYCLE], edits: [swap(STATE, 'const reopened = group.status === "resolved";', "const reopened = false;")] },
+  { id: "m203-group-per-row", mutant: "M203", defect: "every failing row makes its own group and not one per tool and version", killedBy: [ONE_GROUP], edits: [swap(STATE, "const id = `${result.row.surface}@${observed}`;", "const id = result.row.id;")] },
+  { id: "m203-unresolved-groups-dropped-first", mutant: "M203", defect: "the group limit drops unresolved groups and keeps the resolved ones", killedBy: [KEPT], edits: [swap(STATE, '.filter((id) => state.groups[id].status === "resolved")', '.filter((id) => state.groups[id].status !== "resolved")')] },
+  { id: "m203-no-group-limit", mutant: "M203", defect: "the number of kept groups is not limited", killedBy: [KEPT], edits: [swap(STATE, "export const MAX_GROUPS = 50;", "export const MAX_GROUPS = 5000;")] },
+  { id: "m203-warning-recorded-as-broken", mutant: "M203", defect: "a warning is recorded as broken, so it can cap and it sorts first", killedBy: [SORTED, WARNING], edits: [swap(STATE, '{ severity: result.status === "broken" ? "broken" : "warn",', '{ severity: "broken",')] },
+  { id: "m203-unrun-check-opens-a-group", mutant: "M203", defect: "a check that could not run is recorded as a finding", killedBy: [NOTHING_RAN], edits: [swap(STATE, 'else if (result.status === "broken" || result.status === "warn") events.push(', "else events.push(")] },
+  { id: "m203-detail-kept-whole", mutant: "M203", defect: "a long detail is kept whole in the state file", killedBy: [CUT], edits: [swap(STATE, 'clip(result.detail, DETAIL_LIMIT) ?? ""', 'result.detail ?? ""')] },
+
+  { id: "m204-floor-compare-inverted", mutant: "M204", defect: "a version above its floor is a floor failure and one below passes", killedBy: [FLOOR], edits: [swap(EVALUATE, "compareVersions(version, expect.version.min) < 0", "compareVersions(version, expect.version.min) > 0")] },
+  { id: "m204-newest-compare-inverted", mutant: "M204", defect: "a version below the newest tested one is untested and a newer one passes", killedBy: [NEWEST], edits: [swap(EVALUATE, "compareVersions(version, expect.version.max) > 0", "compareVersions(version, expect.version.max) < 0")] },
+  { id: "m204-no-failure-is-too-old", mutant: "M204", defect: "a result with no failure counts as only too old", killedBy: [TOO_OLD], edits: [swap(EVALUATE, "failures.length > 0 && failures.every((failure) => failure.code === \"floor\")", 'failures.every((failure) => failure.code === "floor")')] },
+  { id: "m204-wrong-exit-passes", mutant: "M204", defect: "a wrong exit code passes and the right one fails", killedBy: [EACH_FAILURE], edits: [swap(EVALUATE, "result.exit !== expect.exit", "result.exit === expect.exit")] },
+  { id: "m204-missing-word-passes", mutant: "M204", defect: "a missing word passes and a present one fails", killedBy: [EACH_FAILURE], edits: [swap(EVALUATE, ".filter((token) => !text.includes(token)).map((token) => fail(\"missing\"", '.filter((token) => text.includes(token)).map((token) => fail("missing"')] },
+  { id: "m204-standard-error-not-read", mutant: "M204", defect: "words are searched in standard output only", killedBy: [BOTH_STREAMS], edits: [swap(EVALUATE, "  const text = `${result.stdout}${result.stderr}`;\n  return [...checkExit", "  const text = `${result.stdout}`;\n  return [...checkExit")] },
+  { id: "m204-version-capture-not-numeric", mutant: "M204", defect: "a version capture that is not a number is accepted", killedBy: [NUMERIC], edits: [swap(VERSION, 'return typeof found === "string" && NUMERIC.test(found) ? found : null;', 'return typeof found === "string" ? found : null;')] },
+  { id: "m204-non-numeric-part-compared", mutant: "M204", defect: "a version part that is not a number is compared and not refused", killedBy: [NOT_COMPARED], edits: [swap(VERSION, '  if (!NUMERIC.test(text)) throw new TypeError(`calmer: "${text}" is not a version number`);\n', "")] },
+  { id: "m204-versions-compare-backwards", mutant: "M204", defect: "the version comparison returns the opposite order", killedBy: [BY_NUMBER], edits: [swap(VERSION, "if (diff !== 0) return Math.sign(diff);", "if (diff !== 0) return -Math.sign(diff);")] },
+
+  { id: "m205-allowlist-ignores-the-tool", mutant: "M205", defect: "the allowlist matches the arguments and not the tool, so another tool passes", killedBy: [REFUSED], edits: [swap(ALLOWLIST, "entry.tools?.includes(tool) === true && ", "")] },
+  { id: "m205-token-read-allowed", mutant: "M205", defect: "a line that reads the gh token is added to the allowlist", killedBy: [SIXTEEN, REFUSED], edits: [swap(ALLOWLIST, '  request("rest-get", "a REST GET to a plain path"),\n', '  line("gh-auth-token", "gh auth token", ["gh"], (args) => same(args, "auth", "token")),\n  request("rest-get", "a REST GET to a plain path"),\n')] },
+  { id: "m205-option-passes-as-an-operand", mutant: "M205", defect: "a value that starts with a dash is accepted as a plain operand", killedBy: [NO_SMUGGLE, REFUSED], edits: [swap(ALLOWLIST, '!value.startsWith("-") && ', "")] },
+  { id: "m205-rest-post-allowed", mutant: "M205", defect: "a REST call is a read whatever its method", killedBy: [ONLY_GET], edits: [swap(ALLOWLIST, 'if (typeof method !== "string" || method.toUpperCase() !== "GET") return refusal("only a GET is a read");', 'if (typeof method !== "string") return refusal("only a GET is a read");')] },
+  { id: "m205-rest-path-climbs-out", mutant: "M205", defect: "a REST path with a double dot is a plain path", killedBy: [ONLY_GET], edits: [swap(ALLOWLIST, '!path.includes("..") && ', "")] },
+  { id: "m205-ping-by-name-only", mutant: "M205", defect: "a document named Ping is a read without checking that it is the plain Ping", killedBy: [PING_ONLY], edits: [swap(ALLOWLIST, 'return PING_HEAD.test(bare) ? verdictFor("graphql-query") : refusal("the operation that runs is not the plain Ping");', 'return verdictFor("graphql-query");')] },
+  { id: "m205-one-introspection-field-is-enough", mutant: "M205", defect: "a document with one introspection field and other fields is a read", killedBy: [PING_ONLY], edits: [swap(ALLOWLIST, 'found.fields.every((name) => name === "__type" || name === "__schema")', 'found.fields.some((name) => name === "__type" || name === "__schema")')] },
+
+  { id: "m206-timeout-is-a-minute", mutant: "M206", defect: "a probe waits a minute and not 8 seconds", killedBy: [EIGHT], edits: [swap(EXEC_PROBE, "export const TIMEOUT_MS = 8000;", "export const TIMEOUT_MS = 60000;")] },
+  { id: "m206-refusal-ignored", mutant: "M206", defect: "a command that the allowlist refuses is run all the same", killedBy: [NOT_LISTED], edits: [swap(EXEC_PROBE, "  if (!verdict.allowed) return notChecked(`refused: ${verdict.why}`, { refused: true });\n", "")] },
+  { id: "m206-repo-check-runs-outside-a-repo", mutant: "M206", defect: "a check that needs a repository runs outside one", killedBy: [NEEDS_REPO], edits: [swap(EXEC_PROBE, '  if (needsRepo && vars.cwd === undefined) return notChecked("this folder is not inside a repository");\n', "")] },
+  { id: "m206-cache-ignores-the-folder", mutant: "M206", defect: "the spawn cache is keyed without the folder", killedBy: [PER_FOLDER], edits: [swap(EXEC_PROBE, CACHE_KEY, CACHE_KEY_WITHOUT_FOLDER)] },
+  { id: "m206-cache-never-hits", mutant: "M206", defect: "the spawn cache is written but never read", killedBy: [SPAWNED_ONCE], edits: [swap(EXEC_PROBE, "  if (cache?.has(key)) return cache.get(key);\n", "")] },
+  { id: "m206-too-old-is-a-warning", mutant: "M206", defect: "a client below its floor is a warning and not broken", killedBy: [TOO_OLD_ROW], edits: [swap(EXEC_PROBE, 'if (onlyTooOld(failures)) return { status: "broken", cause: "too-old"', 'if (onlyTooOld(failures)) return { status: "warn", cause: "too-old"')] },
+  { id: "m206-untested-is-broken", mutant: "M206", defect: "a client newer than the tested version is broken and not a warning", killedBy: [UNTESTED_ROW], edits: [swap(EXEC_PROBE, 'if (onlyUntested(failures)) return { status: "warn", cause: "untested"', 'if (onlyUntested(failures)) return { status: "broken", cause: "untested"')] },
+  { id: "m206-missing-value-runs-the-command", mutant: "M206", defect: "a placeholder with no value is run as written", killedBy: [FILLED], edits: [swap(EXEC_PROBE, "  if (missing !== undefined) return notChecked(`a value is missing for ${missing}`);\n", "")] },
+  { id: "m206-tier-rank-inverted", mutant: "M206", defect: "the session tier runs the rows of a higher tier and the doctor tier runs fewer", killedBy: [TIER_RANK], edits: [swap(TIERS, "RANK[row.tier] <= RANK[tier]", "RANK[row.tier] >= RANK[tier]")] },
+  { id: "m206-throwing-probe-stops-the-run", mutant: "M206", defect: "a probe that throws stops the whole check", killedBy: [THROWING_PROBE], edits: [swap(TIERS, '    return { status: "unknown", detail: "the check could not run" };', '    throw new Error("the check could not run");')] },
+  { id: "m206-open-group-does-not-trigger", mutant: "M206", defect: "a tool with an unresolved group is not checked again in a session", killedBy: [UNRESOLVED_RUNS], edits: [swap(TIERS, '  for (const group of Object.values(state.groups)) if (group.status !== "resolved") changed.add(group.surface);\n', "")] },
+  { id: "m206-version-change-is-no-trigger", mutant: "M206", defect: "a changed tool version does not trigger the detail rows of that tool", killedBy: [VERSION_TRIGGER], edits: [swap(TIERS, "result.version !== undefined && result.version !== state.versions[result.row.surface]", "false")] },
+  { id: "m206-slow-rows-run-in-a-session", mutant: "M206", defect: "a slow row runs in the session tier", killedBy: [SLOW_ROWS], edits: [swap(TIERS, "row.tier === \"doctor\" && row.slow !== true && ", 'row.tier === "doctor" && ')] },
+  { id: "m206-doctor-forgets-the-date", mutant: "M206", defect: "the doctor tier does not record the date of its check", killedBy: [DATE_RECORDED], edits: [swap(TIERS, 'tier: "doctor", now, dataDir, only });\n  state.session_checked_at = now;', 'tier: "doctor", now, dataDir, only });')] },
+
+  { id: "m207-error-text-of-any-tool", mutant: "M207", defect: "an error text of one tool is recognised for every tool", killedBy: [OWN_TOOL], edits: [swap(CLASSIFY, '(signature.surface === surface || signature.surface === "*") && ', "")] },
+  { id: "m207-status-ignored", mutant: "M207", defect: "a signature with a status matches whatever the status is", killedBy: [STATUS_AND_CODE], edits: [swap(CLASSIFY, "const statusOk = signature.status === undefined || signature.status === evidence.status;", "const statusOk = true;")] },
+  { id: "m207-code-ignored", mutant: "M207", defect: "a signature with a code matches whatever the code is", killedBy: [STATUS_AND_CODE], edits: [swap(CLASSIFY, "const codeOk = signature.code === undefined || signature.code === evidence.code;", "const codeOk = true;")] },
+  { id: "m207-unknown-text-is-a-changed-surface", mutant: "M207", defect: "a text that no signature knows is classed as a changed surface", killedBy: [NOT_GUESSED], edits: [swap(CLASSIFY, "return hit === undefined ? UNKNOWN_CLASS : hit.class;", 'return hit === undefined ? "surface-changed" : hit.class;')] },
+  { id: "m207-empty-value-counts-as-present", mutant: "M207", defect: "an empty string counts as a present hook value", killedBy: [MISSING_VALUE], edits: [swap(PAYLOAD, ' && value !== ""', "")] },
+  { id: "m207-broken-payload-is-allowed", mutant: "M207", defect: "a hook message that lacks cwd or command is allowed", killedBy: [DENIES], edits: [swap(PAYLOAD, '{ decision: "deny", reason: DENIAL_REASON }', '{ decision: "allow", reason: DENIAL_REASON }')] },
+  { id: "m207-payload-values-copied", mutant: "M207", defect: "the finding for a broken hook message copies its values and not only its key names", killedBy: [KEYS_ONLY], edits: [swap(PAYLOAD, 'Object.keys(payload).sort().join(", ")', "JSON.stringify(payload)")] },
+  { id: "m207-shell-keys-always-required", mutant: "M207", defect: "a call that is not a shell call needs a command too", killedBy: [SHELL_ONLY], edits: [swap(PAYLOAD, "shell ? (events[`${event}${SHELL_SUFFIX}`] ?? []) : []", "events[`${event}${SHELL_SUFFIX}`] ?? []")] },
+
+  { id: "m208-notice-limit-lifted", mutant: "M208", defect: "the notice limit is 5000 characters and not 500", killedBy: [FIVE_HUNDRED], edits: [swap(NOTICE, "export const NOTICE_LIMIT = 500;", "export const NOTICE_LIMIT = 5000;")] },
+  { id: "m208-long-notice-kept-whole", mutant: "M208", defect: "a notice that is too long is shown whole", killedBy: [FIVE_HUNDRED], edits: [swap(NOTICE, "return text.length <= NOTICE_LIMIT ? text : fill(copy.notice.short, vars);", "return text;")] },
+  { id: "m208-tool-output-in-the-notice", mutant: "M208", defect: "the notice says what the tool's own failure text says", killedBy: [OWN_WORDS], edits: [swap(NOTICE, "const what = fill(row?.plain.what ?? copy.runtime.what, vars);", "const what = fill(Object.values(group.rows)[0].detail, vars);")] },
+  { id: "m208-banner-repeats-every-session", mutant: "M208", defect: "the banner for a newer client repeats every session", killedBy: [NOTICED_ONCE], edits: [swap(NOTICE, "return isUntested(group) && Date.parse(now) - Date.parse(group.noticed_at) >= DAY_MS;", "return isUntested(group);")] },
+  { id: "m208-notice-repeats-for-ever", mutant: "M208", defect: "a group that was noticed is noticed again", killedBy: [NOTICED_ONCE], edits: [swap(NOTICE, "  if (group.noticed_at === undefined) return true;\n", "  return true;\n")] },
+  { id: "m208-report-keeps-400-lines", mutant: "M208", defect: "a report keeps 400 lines of tool output and not 40", killedBy: [FORTY_LINES], edits: [swap(REDACT, "export const LINE_LIMIT = 40;", "export const LINE_LIMIT = 400;")] },
+  { id: "m208-lines-not-cut", mutant: "M208", defect: "the line cut keeps every line", killedBy: [CUT_REPORTED, FORTY_LINES], edits: [swap(REDACT, "lines.slice(0, limit).join", "lines.join")] },
+  { id: "m208-tokens-not-redacted", mutant: "M208", defect: "known token shapes are not redacted", killedBy: [TOKEN_SHAPES, FORTY_LINES], edits: [swap(REDACT, '    .replace(TOKENS, "<token>")\n', "")] },
+  { id: "m208-emails-not-redacted", mutant: "M208", defect: "email addresses are not redacted", killedBy: [FORTY_LINES], edits: [swap(REDACT, '\n    .replace(EMAILS, "<email>");', ";")] },
+  { id: "m208-home-path-not-redacted", mutant: "M208", defect: "the home path is not replaced by a tilde", killedBy: [FORTY_LINES], edits: [swap(REDACT, '  if (typeof home === "string" && home.length > 1) out = out.replaceAll(home, "~");\n', "")] },
+  { id: "m208-user-name-inside-words", mutant: "M208", defect: "the user name is replaced inside other words", killedBy: [WHOLE_WORD], edits: [swap(REDACT, "(?<![A-Za-z0-9_])${escape(user)}(?![A-Za-z0-9_])", "${escape(user)}")] },
+  { id: "m208-one-letter-user-redacted", mutant: "M208", defect: "a one-letter user name is replaced everywhere", killedBy: [WHOLE_WORD], edits: [swap(REDACT, 'typeof user === "string" && user.length > 1', 'typeof user === "string" && user.length > 0')] },
+
+  { id: "m209-newer-file-exits-1", mutant: "M209", defect: "a state file from a newer Calmer exits with a general error and not 6", killedBy: [NEWER_FILE], edits: [swap(COMMAND, "return refusal(copy.newer, EXIT.incompatible);", "return refusal(copy.newer, EXIT.error);")] },
+  { id: "m209-report-leaves-the-group-open", mutant: "M209", defect: "a written report does not mark its group as reported", killedBy: [REPORTED], edits: [swap(COMMAND, '  setStatus(loaded.state, group.id, "reported", now);\n', "")] },
+  { id: "m209-floor-group-offers-a-report", mutant: "M209", defect: "a client below its floor is offered a report to send", killedBy: [BELOW_FLOOR], edits: [swap(COMMAND, "  if (!shown.offersReport) return { exit: EXIT.ok, lines: [shown.text], data: { id: group.id, written: false } };\n", "")] },
+  { id: "m209-session-check-runs-twice-a-day", mutant: "M209", defect: "a session check runs again within 24 hours", killedBy: [SESSION_ONCE], edits: [swap(COMMAND, '  if (args.includes("--session") && !sessionCheckDue(loaded, now)) return { exit: EXIT.ok, lines: [], data: { ran: false } };\n', "")] },
+  { id: "m209-damaged-file-reads-as-empty", mutant: "M209", defect: "a corrupt or unreadable state file reads as nothing changed", killedBy: [DAMAGED], edits: [swap(COMMAND, '  if (loaded.status === "corrupt" || loaded.status === "unreadable") return refusal(copy.damaged, EXIT.error);\n', "")] },
+];
