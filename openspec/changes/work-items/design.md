@@ -6,7 +6,7 @@ Section 9 of the plan and the decisions of the tracker area set this slice. It o
 
 - The skill's `plan` flow first runs a grill of at most five questions; answers become decision lines under the epic's `## Decision log`. Plan keys stay stable and are never renumbered.
 - The ledger in the plan-ledger folder of the repository's state is primary. The body marker `<!-- plan=<plan_id>:<key> -->` carries no Calmer name, because a remote shows issue bodies.
-- Preflight checks issue types and fields by owner type (organization or user), with the `type:epic` label as fallback.
+- Preflight checks issue types and fields by owner type (organization or user), with the `type:epic` label as fallback. The row `plan.epic_marker` (`label` or `type`, default `label`, bound by init question Q1.2) decides whether an Epic item may use that fallback: with `type` the plan is refused before any create when the owner has no Epic type, and the other types keep the fallback. Reading an issue accepts both marks.
 - Create with GraphQL `createIssue` (type, parent, labels, fields, project); then `addBlockedBy`, and iterations through `updateProjectV2ItemFieldValue`; read back and exit 1 on a mismatch.
 - An unknown-outcome create is resolved by one paginated listing of issues created by `author:@me` since the run started, matched client-side; markers from other authors are ignored.
 - `body_file` resolves inside the manifest folder; about 400 creations per hour.

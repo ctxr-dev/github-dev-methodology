@@ -148,6 +148,24 @@ Plan sync SHALL create a milestone only as the init answer allows: `never`, `pla
 - **WHEN** plan sync runs
 - **THEN** no milestone is created
 
+### Requirement: Plan sync: epics follow the epic marker setting
+
+Plan sync SHALL read `plan.epic_marker`, `label` (the default) or `type`. With `label` an Epic item gets the label `type:epic` when the owner has no Epic type. With `type` it is refused before any create when the owner has no Epic type, even if the label exists. Other types keep the label fallback.
+
+**Decisions**: D165
+
+#### Scenario: The marker is type and the owner has no Epic type
+
+- **GIVEN** the setting `type`, an owner without the Epic type and a repository that has the label `type:epic`
+- **WHEN** plan sync runs a plan with an Epic item
+- **THEN** it exits 1 with a refusal that names the setting and creates nothing
+
+#### Scenario: The marker is label
+
+- **GIVEN** no setting or the setting `label`, and an owner without the Epic type
+- **WHEN** plan sync runs a plan with an Epic item
+- **THEN** the epic is created with the label `type:epic` and no type
+
 ### Requirement: Plan sync: only the user's own marked issues are adopted
 
 Plan sync SHALL adopt an issue that carries a plan marker only when the user's login created it or the ledger lists it. A marker that another author planted in an issue body SHALL be ignored and listed as foreign.
