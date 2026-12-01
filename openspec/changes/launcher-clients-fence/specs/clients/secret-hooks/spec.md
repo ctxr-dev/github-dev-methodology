@@ -42,6 +42,22 @@ For a push the hook SHALL read the cleared record of exactly this push first and
 - **WHEN** the hook judges `git push`
 - **THEN** it allows the push without a new scan
 
+### Requirement: Secret hooks: a secret deny outranks a lock that only asks
+
+When a lock asks, the hook SHALL still run the write guard and the push scan, unless the `secrets` switch is active, and a deny of theirs SHALL be the answer, so that a yes to the lock's question cannot send a secret that the scan finds. A lock that denies SHALL stand and no secret hook SHALL run after it; an ask of the secret hooks SHALL NOT replace the lock's ask.
+
+**Decisions**: D305, D308
+
+#### Scenario: A push with a token while the lock asks
+- **GIVEN** a set-up repository, `permissions.push` at `ask` and a commit to push that adds a token
+- **WHEN** Claude or OMP judges `git push`
+- **THEN** the hook denies with the secret reason after it has written the block record, and does not ask the question of the lock
+
+#### Scenario: A lock that denies stands
+- **GIVEN** `permissions.push` at `never` and the same commit
+- **WHEN** the hook judges `git push`
+- **THEN** the answer is the deny of the lock with its own reason
+
 ### Requirement: Secret hooks: a push that cannot be checked is denied
 
 A push that the deadline cuts, in which one file's part of a commit's diff is over 10 MB, whose merge holds a combined part that prints `Binary files differ`, or that git cannot read SHALL be denied on every client, after the hook has written the push record, with the fixed reason that names `calmer secrets scan <id>`. The hook streams git's output and stops git as soon as a part passes the cap.

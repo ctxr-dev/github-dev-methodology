@@ -118,7 +118,7 @@ A commits a stub for each; C replaces the body and keeps the signature.
 - `core/fence/index.mjs`: `async judgeFence({ client, payload, call, ports })` resolves `{ d: "deny", r: string }` or `null`. A calls it on Claude and OMP only and not while the `guard` switch is active.
 - `clients/secret-hooks.mjs`:
   - `createOutbound({ client, ports })` returns the function that becomes `context.outbound` of `decide`, or `undefined`.
-  - `async judgeSecrets({ client, payload, call, ports })` resolves `{ d: "deny" | "ask", r: string }` or `null`: the write guard and the push scan. A calls `createOutbound` and `judgeSecrets` only while the `secrets` switch is not active, after `decide`.
+  - `async judgeSecrets({ client, payload, call, ports })` resolves `{ d: "deny" | "ask", r: string }` or `null`: the write guard and the push scan. A calls `createOutbound` and `judgeSecrets` only while the `secrets` switch is not active, after `decide`. When `decide` asks, A still calls `judgeSecrets` and a deny of it replaces the ask; an ask of it never replaces one, and when `decide` denies A calls it not at all.
   - `async maskResult({ client, event, payload, ports })` resolves `{ changed: boolean, value?: any }`: `value` is the masked `payload.tool_response` for Claude and `{content, details, isError}` for OMP. Codex and a Claude failed call resolve `{ changed: false }`. A turns `value` into the client's output object.
 
 A node-side answer is printed only after the seam has returned, so a block record that a seam writes before it returns exists before the answer line.
