@@ -1,17 +1,17 @@
 {
   "entries": [
-    { "path": ".agents/plugins/marketplace.json", "reason": "The Codex catalog names the v1 plugin until the release change renames it." },
-    { "path": ".claude-plugin/marketplace.json", "reason": "The Claude Code and OMP catalog names the v1 plugin until the release change renames it." },
     { "path": "AGENTS.md", "reason": "It still describes the v1 layout, and no change owns its rewrite yet." },
-    { "path": "CHANGELOG.md", "reason": "The release change writes the v2 changelog, and the v1 entries are dated records." },
+    { "path": "CHANGELOG.md", "reason": "The v2 changelog names the v1 plugin and its removal, and the v1 entries are dated records." },
     { "path": "README.md", "reason": "The docs-readme change rewrites it." },
     { "path": "changelog", "reason": "The older majors of the changelog are dated records." },
     { "path": "docs/decisions", "reason": "The decision ledger quotes the v1 names in dated records." },
+    { "path": "docs/dev/release.md", "reason": "The release runbook names the v1 plugin, marketplace and home as what the cleanup removes." },
     { "path": "openspec/changes", "reason": "OpenSpec changes and their archive name the v1 names as what is renamed, removed or searched for." },
     { "path": "openspec/ownership/rename-skeleton.json", "reason": "It lists the v1 plugin folder as a path prefix that this change removes." },
     { "path": "openspec/specs", "reason": "Archived specs name the v1 names as what is renamed, removed or searched for." },
     { "path": "tests/dev/omp-install.test.mjs", "reason": "It tests the removal of the v1 install from OMP." },
     { "path": "tests/fixtures/live", "reason": "The wave-0 client facts are dated records." },
+    { "path": "tests/release", "reason": "The release tests name the v1 plugin, marketplace and home as what the cleanup searches for." },
     { "path": "tests/repo-rules/v1-names.test.mjs", "reason": "It names the v1 strings that it searches for." },
     { "path": "tests/tools/dev/omp-install.mjs", "reason": "It removes the v1 install from OMP." }
   ]

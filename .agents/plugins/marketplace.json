@@ -1,14 +1,14 @@
 {
-  "name": "gdm",
+  "name": "calmer",
   "interface": {
-    "displayName": "github-dev-methodology"
+    "displayName": "Calmer"
   },
   "plugins": [
     {
-      "name": "github-dev-methodology",
+      "name": "calmer",
       "source": {
         "source": "local",
-        "path": "./plugins/github-dev-methodology"
+        "path": "./plugins/calmer"
       },
       "policy": {
         "installation": "AVAILABLE",

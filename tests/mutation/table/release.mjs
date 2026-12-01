@@ -1,0 +1,38 @@
+const README = "README.md";
+const VERSIONS = "tests/release/lib/versions.mjs";
+const CHANGELOG = "tests/release/lib/changelog.mjs";
+const INTEGRITY = "tests/release/lib/integrity.mjs";
+const LIMITS = "tests/release/lib/limits.mjs";
+const DONE = "tests/release/lib/done.mjs";
+const SHIPPED = "tests/release/lib/shipped.mjs";
+
+const VERSIONS_TEST = "tests/release/versions.test.mjs";
+const FILES_TEST = "tests/release/package-files.test.mjs";
+const INTEGRITY_TEST = "tests/release/integrity-list.test.mjs";
+const LIMITS_TEST = "tests/release/limits.test.mjs";
+const RUNBOOK_TEST = "tests/release/runbook.test.mjs";
+
+const swap = (file, find, replace) => ({ file, find, replace });
+const killer = (file, test) => ({ file, test });
+
+const CODEX_VERSION = killer(VERSIONS_TEST, "a version in plugins/calmer/.codex-plugin/plugin.json that differs from package.json is named");
+const CATALOG_VERSION = killer(VERSIONS_TEST, "a catalog entry with a version key is refused");
+const CATALOG_REF = killer(VERSIONS_TEST, "the Claude catalog must pin the plugin to the tag of the package version");
+const EMPTY_SECTION = killer(FILES_TEST, "an empty changelog section is refused even when the next section has text");
+const RECORD_NEEDS_LIST = killer(INTEGRITY_TEST, "a committed release record needs the integrity list too");
+const README_LIMITS = killer(LIMITS_TEST, "the README states every limit of the release");
+const SPLIT_FRAGMENTS = killer(LIMITS_TEST, "fragments that sit in different lines do not make one limit");
+const SEVENTEEN_ITEMS = killer(RUNBOOK_TEST, "a definition of done with 17 items is refused");
+const SCHEDULE = killer(FILES_TEST, "a workflow with a schedule trigger is refused, because the dataset refresh stays manual");
+
+export const rows = [
+  { id: "m250-the-codex-manifest-version-is-not-compared", mutant: "M250", defect: "the version check no longer compares the version of the Codex manifest with the package version", killedBy: [CODEX_VERSION], edits: [swap(VERSIONS, ", `${PLUGIN_DIR}/.codex-plugin/plugin.json`];", "];")] },
+  { id: "m251-a-catalog-entry-may-carry-a-version", mutant: "M251", defect: "the catalog check lets a plugin entry carry a version next to the version of the plugin manifest", killedBy: [CATALOG_VERSION], edits: [swap(VERSIONS, 'if (Object.hasOwn(entry, "version")) found.push(', "if (false) found.push(")] },
+  { id: "m252-the-catalog-ref-may-differ-from-the-tag", mutant: "M252", defect: "the check of the Claude catalog accepts a ref that is not the tag of the package version", killedBy: [CATALOG_REF], edits: [swap(VERSIONS, "ref: `v${version}` };", "ref: source?.ref };")] },
+  { id: "m253-an-empty-changelog-section-passes", mutant: "M253", defect: "the changelog check accepts a section of the package version that has no text", killedBy: [EMPTY_SECTION], edits: [swap(CHANGELOG, 'return body.some((line) => line.trim() !== "") ? [] :', "return true ? [] :")] },
+  { id: "m254-a-committed-record-needs-no-integrity-list", mutant: "M254", defect: "the integrity check accepts a committed release record with no integrity list", killedBy: [RECORD_NEEDS_LIST], edits: [swap(INTEGRITY, "if (!existsSync(join(root, LIST)) && !existsSync(join(root, RECORD))) return [];", "if (!existsSync(join(root, LIST))) return [];")] },
+  { id: "m255-the-readme-drops-the-pull-request-rule-limit", mutant: "M255", defect: "the README no longer says that a pull request rule does not stop an agent whose token may merge", killedBy: [README_LIMITS], edits: [swap(README, "A pull request rule on your default branch does not stop an agent whose token may merge", "A pull request rule on your default branch helps")] },
+  { id: "m255-one-fragment-of-a-limit-is-enough", mutant: "M255", defect: "the limit check accepts a README line that holds only one fragment of a limit", killedBy: [SPLIT_FRAGMENTS], edits: [swap(LIMITS, "lines.some((line) => fragments.every((fragment) => line.includes(fragment)))", "lines.some((line) => fragments.some((fragment) => line.includes(fragment)))")] },
+  { id: "m256-the-definition-of-done-may-have-17-items", mutant: "M256", defect: "the runbook check expects 17 items in the definition of done and not 18", killedBy: [SEVENTEEN_ITEMS], edits: [swap(DONE, '{ heading: "## Definition of done", count: 18 }', '{ heading: "## Definition of done", count: 17 }')] },
+  { id: "m257-a-scheduled-workflow-is-accepted", mutant: "M257", defect: "the not-shipped check accepts a workflow with a schedule trigger, which would open the dataset refresh on a timer", killedBy: [SCHEDULE], edits: [swap(SHIPPED, 'return SCHEDULE.test(readText(root, path) ?? "") ? [', "return false ? [")] },
+];

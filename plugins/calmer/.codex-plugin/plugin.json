@@ -1,6 +1,6 @@
 {
   "name": "calmer",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Makes parallel AI agent work calmer for Claude Code, Codex and OMP.",
   "author": {
     "name": "ctxr-dev"
