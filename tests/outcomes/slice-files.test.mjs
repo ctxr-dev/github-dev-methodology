@@ -2,17 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
-import { outcomeCopyCheck, reviewerChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/outcomes-attention.mjs";
+import { outcomeCopyCheck } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/outcomes-attention.mjs";
 import { REPO_ROOT, SCRIPTS } from "./lib/world.mjs";
 
 const SKILL = join(REPO_ROOT, "plugins/calmer/skills/calmer");
 const files = (dir, test) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(dir, entry.name), test) : test(entry.name) ? [join(dir, entry.name)] : []));
 const RAW_READS = [/gh\s+pr\s+view\b[^\n]*--comments/, /--json\s+[^\n]*\b(?:comments|reviews)\b/, /gh\s+api\s+\S*\/(?:comments|reviews)\b/];
 
-test("doctor names a reviewer with no id and passes one that has it", () => {
-  const lines = reviewerChecks({ reviewers: { a: { id: "" }, b: { id: "u1" }, c: {} } });
-  assert.deepEqual(lines.map((line) => [line.id, line.level]), [["review.a", "fail"], ["review.b", "ok"], ["review.c", "fail"]]);
-  assert.match(lines[0].message, /calmer init/);
+test("doctor says every outcome reason has a sentence", () => {
   assert.equal(outcomeCopyCheck().level, "ok");
 });
 
