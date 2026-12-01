@@ -60,5 +60,53 @@
     "per_reviewer": false,
     "yield": null,
     "copy": null
+  },
+  {
+    "id": "review.enabled",
+    "type": "boolean",
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": false,
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": false,
+    "copy": null
+  },
+  {
+    "id": "wip.review_queue",
+    "type": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "const": "off"
+        }
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": 5,
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
   }
 ]
