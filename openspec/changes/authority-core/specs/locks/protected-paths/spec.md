@@ -110,7 +110,7 @@ A shell segment SHALL be a write when its verb is `rm`, `rmdir`, `unlink`, `tras
 - **THEN** it asks, because the move removes a protected path
 
 ### Requirement: Every redirect that opens a file for writing is an output redirect
-Every operator that holds `>`, and `<>`, with or without a descriptor number (`>`, `>>`, `>|`, `&>`, `&>>`, `>&word`, zsh `>!` and `>>!`, `1<>`), SHALL be an output redirect. `>&` or `<&` followed by a digit or `-` SHALL NOT be one, and neither SHALL `>(`, which starts a process substitution. `>!` and `>>!` SHALL be operators of their own, and their write target SHALL be the word that follows the operator, glued to it or after a blank, and no argument of the command; a `!` that a blank separates from the `>` SHALL be a word of its own.
+Every operator that holds `>`, and `<>`, with or without a descriptor number (`>`, `>>`, `>|`, `&>`, `&>>`, `>&word`, zsh `>!` and `>>!`, `1<>`), SHALL be an output redirect. `>&` or `<&` followed by a digit or `-` SHALL NOT be one, and neither SHALL `>(`, which starts a process substitution.
 
 **Decisions**: D504, D515
 
@@ -123,6 +123,16 @@ Every operator that holds `>`, and `<>`, with or without a descriptor number (`>
 - **GIVEN** `echo x 2>&1` and `echo x >&2`
 - **WHEN** the calls are judged
 - **THEN** they pass
+
+### Requirement: A zsh clobber redirect writes the word that follows it
+`>!` and `>>!` SHALL be operators of their own, and their write target SHALL be the word that follows the operator, glued to it or after a blank, and no argument of the command. A `!` that a blank separates from the `>` SHALL be a word of its own.
+
+**Decisions**: D504, D515
+
+#### Scenario: The target is the next word and a bang that stands alone is a file name
+- **GIVEN** `echo x >! ~/.zshrc`, `echo x >!~/.zshrc` and `echo x > ! ~/.zshrc`
+- **WHEN** the calls are judged
+- **THEN** the first two ask as a write of the shell startup file, and the third passes, because its redirect target is the bang and the startup file is only an argument of a reader
 
 ### Requirement: A write argument that cannot be resolved asks
 A write argument that holds a variable other than the expanded ones, a glob, a backtick or a `cd` target that the hook cannot resolve SHALL ask. A glob that matches a protected entry SHALL be judged as that entry, and the strictest row that it matches wins.
