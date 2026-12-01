@@ -5,7 +5,7 @@ import { applyRound, previewRound, refOf } from "../core/outcomes/round-run.mjs"
 import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
 const USAGE = "calmer pr round <n> [--replies <file>] [--apply <preview-id>]";
-export const meta = { summary: "plan a review round, show every reply, and send it after one confirmation", usage: USAGE, canary: { args: ["--bogus"] } };
+export const meta = { description: "plan a review round, show every reply, and send it after one confirmation", surfaces: "none", needs: ["github"], usage: USAGE, canary: { args: ["--bogus"] } };
 
 const settingOf = (config, key, fallback) => {
   try {
