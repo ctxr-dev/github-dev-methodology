@@ -18,7 +18,8 @@
     "plugins/calmer/skills/calmer/assets/registry/permissions.json",
     "plugins/calmer/skills/calmer/assets/sinks/authority-core.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/authority-core.mjs",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/authority-core.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/authority-core.mjs",
+    "tests/mutation/table/authority-core.mjs"
   ],
   "wave": 2,
   "needs": [

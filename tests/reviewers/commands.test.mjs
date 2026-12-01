@@ -5,11 +5,18 @@ import { compileSchema } from "../../plugins/calmer/skills/calmer/scripts/core/d
 import * as request from "../../plugins/calmer/skills/calmer/scripts/commands/pr-request-reviews.mjs";
 import * as watch from "../../plugins/calmer/skills/calmer/scripts/commands/pr-watch.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
-import { person, requestedRow, snapshotOf } from "./lib/snapshots.mjs";
+import { OLD, bot, person, requestedRow, reviewRow, snapshotOf } from "./lib/snapshots.mjs";
 
 const identity = { host: "github.com", owner: "o", repo: "r" };
 const dana = { dana: { kind: "human", who: "dana", id: "id-dana", when: "always", rules: {} } };
 const eventSchema = compileSchema(JSON.parse(readFileSync(new URL("../fixtures/contracts/schemas/events.schema.json", import.meta.url), "utf8")));
+
+const patient = () => {
+  let sleeps = 0;
+  return async () => {
+    if ((sleeps += 1) > 500) throw new Error("the watch did not end");
+  };
+};
 
 function ctxOf({ snapshots, after, config = { "review.reviewers": dana }, extra = {} } = {}) {
   const provider = createFakeProvider();
@@ -18,7 +25,7 @@ function ctxOf({ snapshots, after, config = { "review.reviewers": dana }, extra 
   provider.changeHost.snapshot = async () => (log.length > 0 && after !== undefined ? after : snapshots[Math.min(at++, snapshots.length - 1)]);
   provider.changeHost.requestReviews = async (ref, wanted) => { log.push(wanted); return {}; };
   const output = [];
-  return { ctx: { changeHost: provider.changeHost, identity, config: (key) => config[key], sleep: async () => {}, random: () => 0.5, output: { line: async (text) => output.push(text) }, ...extra }, log, output, provider };
+  return { ctx: { changeHost: provider.changeHost, identity, runtime: { config: (key) => config[key] }, sleep: patient(), random: () => 0.5, output: { line: async (text) => output.push(text) }, ...extra }, log, output, provider };
 }
 
 test("both commands carry a summary and usage, and refuse missing, extra and unknown arguments with a usage exit", async () => {
@@ -57,9 +64,38 @@ test("a reviewer entry that overrides a fixed rule stops the command with exit 1
 });
 
 test("a failing config read means no reviewers and nothing is requested", async () => {
-  const world = ctxOf({ snapshots: [snapshotOf()], extra: { config: () => { throw new Error("no such key"); } } });
+  const world = ctxOf({ snapshots: [snapshotOf()], extra: { runtime: { config: () => { throw new Error("no such key"); } } } });
   const result = await request.run(["7"], world.ctx);
   assert.deepEqual([result.exit, world.log.length], [0, 0]);
+});
+
+test("request-reviews re-requests a reviewer whose review is out of date through the real planner, in the one requestReviews call", async () => {
+  const docsOnly = { dana: { ...dana.dana, when: { paths: ["docs/**"] } } };
+  const outOfDate = { reviews: [reviewRow(person("dana"), "changes_requested", OLD)], decision: "changes_requested", mergeState: "blocked" };
+  const world = ctxOf({ snapshots: [snapshotOf(outOfDate)], after: snapshotOf({ ...outOfDate, requested: [requestedRow(person("dana"))] }), config: { "review.reviewers": docsOnly } });
+  const result = await request.run(["7"], world.ctx);
+  assert.equal(result.exit, 0);
+  assert.deepEqual(world.log.map((wanted) => [wanted.userLogins, wanted.union]), [[["dana"], true]]);
+});
+
+test("a reviewer whose review is out of date is not re-requested once the review budget of the pull request is spent", async () => {
+  const outOfDate = { reviews: [reviewRow(person("dana"), "changes_requested", OLD)], decision: "changes_requested", mergeState: "blocked", history: { ciRedHeads: [], reviewRedHeads: ["h1", "h2", "h3", "h4"] } };
+  const docsOnly = { dana: { ...dana.dana, when: { paths: ["docs/**"] } } };
+  const world = ctxOf({ snapshots: [snapshotOf(outOfDate)], config: { "review.reviewers": docsOnly } });
+  const result = await request.run(["7"], world.ctx);
+  assert.deepEqual([result.exit, world.log.length], [0, 0]);
+});
+
+test("the reviewer map reaches the outcomes: a gate bot that did not answer in time is asked again, an advisory bot is not", async () => {
+  const robot = (rules) => ({ robot: { kind: "bot", who: "reviewer[bot]", id: "id-reviewer", when: "always", rules } });
+  const silent = snapshotOf({ requested: [requestedRow(bot("reviewer"))], decision: "review_required", mergeState: "blocked" });
+  const now = () => Date.parse("2026-12-01T09:25:00.000Z");
+  const gate = ctxOf({ snapshots: [silent], after: silent, config: { "review.reviewers": robot({ mode: "gate" }) }, extra: { now } });
+  assert.equal((await request.run(["7"], gate.ctx)).exit, 0);
+  assert.deepEqual(gate.log.map((wanted) => [wanted.userLogins, wanted.botLogins]), [[[], ["reviewer[bot]"]]]);
+  const advisory = ctxOf({ snapshots: [silent], after: silent, config: { "review.reviewers": robot({}) }, extra: { now } });
+  assert.equal((await request.run(["7"], advisory.ctx)).exit, 0);
+  assert.equal(advisory.log.length, 0);
 });
 
 test("pr watch prints events as frozen JSON lines, one per change, and exits with the attention exit", async () => {
@@ -85,9 +121,52 @@ test("pr watch in words shows the wait, and --bounded ends with exit 3 and the l
   assert.equal(world.output.at(-1), "still waiting: review_pending");
 });
 
-test("pr watch without an attention module reports it as an error, not a crash", async () => {
-  const world = ctxOf({ snapshots: [snapshotOf()] });
+const redCheck = { name: "test", required: true, state: "completed", result: "failure", attempt: 1, failureClass: null };
+const redCi = { ci: { state: "completed", result: "failure" }, checks: [redCheck] };
+
+test("pr watch without an injected attention runs the real attention: merged ends with exit 0 and a spent round budget with exit 4", async () => {
+  const merged = ctxOf({ snapshots: [snapshotOf({ queue: { state: "merged" } })] });
+  assert.equal((await watch.run(["7", "--events"], merged.ctx)).exit, 0);
+  assert.equal(JSON.parse(merged.output[0]).event, "merged");
+  const spent = ctxOf({ snapshots: [snapshotOf({ ...redCi, history: { ciRedHeads: ["h1", "h2", "h3"], reviewRedHeads: [] } })] });
+  assert.equal((await watch.run(["7", "--events"], spent.ctx)).exit, 4);
+  assert.equal(JSON.parse(spent.output[0]).reason, "round_cap_ci");
+});
+
+test("a red check is the user's turn without a lease, and the agent's turn with one, which keeps the watch polling", async () => {
+  const red = snapshotOf({ ...redCi, history: { ciRedHeads: ["h1"], reviewRedHeads: [] } });
+  const alone = ctxOf({ snapshots: [red] });
+  assert.deepEqual([(await watch.run(["7", "--events"], alone.ctx)).exit, JSON.parse(alone.output[0]).needs_you], [4, true]);
+  let time = Date.parse("2026-12-01T10:00:00.000Z");
+  const leased = ctxOf({ snapshots: [red], extra: { lease: { key: "ENG-12" }, now: () => time, sleep: async (ms) => { time += ms; } } });
+  const result = await watch.run(["7", "--events", "--bounded", "120"], leased.ctx);
+  assert.equal(result.exit, 3);
+  assert.equal(JSON.parse(leased.output[0]).needs_you, false);
+});
+
+test("the merge permission of the config is the authority of attention: scoped takes a small bot update, ask and never hand it to the user", async () => {
+  const bump = snapshotOf({ author: bot("dependabot"), headPushedAt: "2026-11-10T09:00:00.000Z", checks: [{ ...redCheck, result: "success" }] });
+  const policy = { timeout_min: 15, round_cap: { ci: 2, review: 3 }, scoped: { update: "patch" } };
+  for (const [merge, exit] of [["scoped", 0], ["ask", 4], ["never", 4]]) {
+    const world = ctxOf({ snapshots: [bump], config: { "permissions.merge": merge }, extra: { policy, now: () => Date.parse("2026-12-01T10:00:00.000Z") } });
+    assert.equal((await watch.run(["7"], world.ctx)).exit, exit, merge);
+  }
+});
+
+test("the configured reviewers reach attention: a requested reviewer who has not answered keeps the watch waiting", async () => {
+  const asked = snapshotOf({ requested: [requestedRow(person("dana"))], decision: "review_required", mergeState: "blocked" });
+  let time = Date.parse("2026-12-01T10:00:00.000Z");
+  const world = ctxOf({ snapshots: [asked], extra: { now: () => time, sleep: async (ms) => { time += ms; } } });
+  const result = await watch.run(["7", "--events", "--bounded", "120"], world.ctx);
+  assert.equal(result.exit, 3);
+  assert.equal(JSON.parse(world.output[0]).reason, "review_pending");
+});
+
+test("a reviewer map that fails validation stops pr watch with exit 1 before any poll", async () => {
+  const bad = { dana: { ...dana.dana, rules: { merge_style: "squash" } } };
+  const world = ctxOf({ snapshots: [snapshotOf()], config: { "review.reviewers": bad } });
   const result = await watch.run(["7"], world.ctx);
   assert.equal(result.exit, 1);
-  assert.match(result.lines[0], /attention module is not available/);
+  assert.match(result.lines[0], /"merge_style"/);
+  assert.equal(world.provider.calls.length, 0);
 });
