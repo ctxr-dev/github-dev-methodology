@@ -28,6 +28,14 @@ test("an MCP input is scanned for a token", async () => {
   assert.equal((await outbound({ class: "mcp", id: "mcp", name: "mcp__x__y", fields: { body: "plain" }, tiers: [1, 2] })).kind, "clean");
 });
 
+test("a masker that cannot be built is an error of the verdict function, which the engine turns into a deny", async () => {
+  const { home, ports } = hookEnv();
+  const broken = { ...ports, home, get masker() { throw new Error("no dataset"); } };
+  const outbound = createOutbound({ client: "claude", ports: broken });
+  assert.equal(typeof outbound, "function");
+  await assert.rejects(outbound(comment("plain")), /no dataset/);
+});
+
 test("a contextual hit asks on Claude and on OMP with a screen, and denies on OMP without one and on Codex with a saved record", async () => {
   const text = comment("password hunter2hunter2");
   const asked = (client, hasUI) => createOutbound({ client, ports: { ...hookEnv({ masker: contextualMasker }).ports, hasUI } })(text);

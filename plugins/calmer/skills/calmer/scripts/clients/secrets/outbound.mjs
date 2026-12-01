@@ -8,10 +8,10 @@ const callOf = (request) => (request.class === "mcp" ? { kind: "mcp", input: req
 const verdictOf = (answer) => (answer.decision === "allow" ? { kind: KINDS.allow } : { kind: KINDS[answer.decision], reason: answer.reason });
 
 export function createOutbound({ client, ports }) {
-  const kit = kitOf(ports);
-  if (kit === null) return undefined;
-  const cwd = typeof ports.cwd === "string" ? ports.cwd : process.cwd();
+  if (typeof ports?.home !== "string") return undefined;
   return async (request) => {
+    const kit = kitOf(ports);
+    const cwd = typeof ports.cwd === "string" ? ports.cwd : process.cwd();
     const answer = await decideOutbound({
       client, hasUi: ports.hasUI === true, call: callOf(request), env: kit.env, cwd, masker: kit.masker, texts: kit.texts,
       block: { home: kit.home, atomic: kit.atomic }, startedAt: kit.startedAt, now: kit.now, deadlineMs: kit.deadlineMs,
