@@ -22,6 +22,8 @@ const SCRIPTS = {
   "secrets:refresh": "node tests/tools/secrets/refresh.mjs",
   "validate:release": "node plugins/calmer/skills/calmer/scripts/calmer.mjs validate release",
   evals: "node evals/run.mjs",
+  "e2e:clients": "node e2e/clients/run.mjs",
+  "e2e:live": "node e2e/live/run.mjs",
 };
 
 const scriptFiles = () => Object.fromEntries(
