@@ -12,6 +12,7 @@ Only Calmer's own fixed dependencies are probed: `git`, `gh`, the three clients'
 - Lock-pattern rows probe `claude plugin --help`, `omp plugin --help` and `codex plugin --help`, and each client's nested-client flags.
 - The deny-form row is a `--version` row with no `lock`, using `testedUpTo`; a newer client is a drift group and `doctor` shows "locks untested on <client> <version>".
 - `secrets.pattern-data` is the first row of the fifth kind `data`: an in-process check, no spawn; age only warns (60 and 120 days).
+- The Codex tool-list row (`codex.tool-list`, kind `events`) compares a list that the caller of `driftCheck` passes as `tools`. No code in Calmer reads the tool list that Codex really runs, and the adapter's `tools` field is Calmer's own hook classification, not that list, so no caller passes one and the row is not checked until a caller does.
 
 ## Probes and tiers
 

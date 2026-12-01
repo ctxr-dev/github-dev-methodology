@@ -178,15 +178,15 @@ A drift report SHALL be filed upstream only through `calmer contribute --from-dr
 - **WHEN** no `contribute` step is run
 - **THEN** nothing is sent
 
-### Requirement: Drift: the README states the limit
+### Requirement: Drift: the stated limit is kept in assets/drift-copy and checked there
 
-The README SHALL state that probes catch about 1 in 5 changes before harm and 1 in 5 after the first failure, that about 3 in 5 are invisible to probes, and that locks, the hooks' inline fallback check and the evals do the real protecting.
+The stated limit SHALL be kept in `assets/drift-copy/limit.json`: that probes catch about 1 in 5 changes before harm and 1 in 5 after the first failure, that about 3 in 5 are invisible to probes, and that locks, the hooks' inline fallback check and the evals do the real protecting. The release check SHALL read that file. The README sentence that quotes it belongs to `docs-readme`.
 
 **Decisions**: D194
 
 #### Scenario: The sentence is present
 
-- **GIVEN** the README
+- **GIVEN** `assets/drift-copy/limit.json`
 - **WHEN** the release check reads it
 - **THEN** the stated limit is present
 

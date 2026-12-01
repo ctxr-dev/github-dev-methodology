@@ -1,9 +1,9 @@
 ## 1. Contracts table
 
 - [x] 1.1 Row schema, the loader, and the test that checks every row and every loaded GraphQL document
-- [x] 1.2 Rows in assets/contracts for git, the three clients (floors, lock patterns, deny form, the Codex tool list, `shellKeepsCwd` and `payloadCwdFollows`) and Calmer (`secrets.pattern-data`, kind `data`)
+- [x] 1.2 Rows in assets/contracts for git, the three clients (floors, lock patterns, deny form, the Codex tool list, which the caller of `driftCheck` passes as `tools`, `shellKeepsCwd` and `payloadCwdFollows`) and Calmer (`secrets.pattern-data`, kind `data`)
 - [x] 1.3 Probe allowlist with the refusal tests, the GraphQL Ping probe and schema introspection, 8 second timeout and NOT CHECKED
-- [ ] 1.4 Profile rule: no GitHub probe without a GitHub profile. Open: the rows and `githubDriftMembers({transport, skillDir})` exist, so no probe runs without the provider, but the wiring is owned by `core-seams`: `productionRegistry()` in scripts/bootstrap.mjs (or `githubHost.create` in providers/github/adapter.mjs) must pass `members: githubDriftMembers({transport, skillDir})`
+- [x] 1.4 Profile rule: no GitHub probe without a GitHub profile. `productionRegistry()` passes `members: githubDriftMembers({transport})` to the GitHub host, built on first use, and the hook builds probes only for a profile other than `branches-only`
 
 ## 2. Drift core
 
