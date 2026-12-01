@@ -1,0 +1,140 @@
+[
+  {
+    "id": "naming.branch",
+    "type": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "template",
+            "own"
+          ]
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": {
+      "mode": "template"
+    },
+    "requires": [],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": {
+      "mode": "own"
+    },
+    "copy": "Q3.4"
+  },
+  {
+    "id": "naming.title",
+    "type": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "template",
+            "own"
+          ]
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": {
+      "mode": "template"
+    },
+    "requires": [],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": {
+      "mode": "own"
+    },
+    "copy": "Q3.5"
+  },
+  {
+    "id": "naming.body",
+    "type": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "template",
+            "own"
+          ]
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": {
+      "mode": "template"
+    },
+    "requires": [],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": {
+      "mode": "own"
+    },
+    "copy": "Q3.6"
+  },
+  {
+    "id": "naming.key_pattern",
+    "type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "[A-Z][A-Z0-9]+-\\d+|#?\\d+",
+    "requires": [],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  }
+]
