@@ -1,36 +1,40 @@
 ## 1. Adapters and launcher
 
-- [ ] 1.1 Write the Claude, Codex and OMP adapters with `denyForm`, floors, result and failed-call events, `askTextMax`, `askLinesMax`, `questionLimits` (14 lines and 1099 characters on Claude and OMP), `shellKeepsCwd` and `payloadCwdFollows` (true on Claude, false on Codex and OMP), the Codex session id from the payload and `detect` that tests the OMP markers before `CLAUDECODE`, equal to the signed exit table.
-- [ ] 1.2 Write `launcher.sh --client <id>`: the configured check through the account database, the recorded node, the cleared variables, the line protocol, the watchdog and the stamps.
-- [ ] 1.3 Write node's hook IO: the one deadline, the input-size limit for PreToolUse only, the answer writer that imports `launcher-contract.mjs`, and the block record before the answer.
-- [ ] 1.4 Write the hook read of `state/switch.json` and the bare `calmer probe` proof.
-- [ ] 1.5 Launcher cases: every exit and shape of the table under `dash`, `bash` and the platform `sh`; a healthy call returns in under one second; no temporary file holds the payload; the wrapper reads at most 1 MB into a variable and drains standard input before it exits, also for a 60 MB payload under bash 3.2; not-configured cases with and without the early exit give equal decisions.
+- [x] 1.1 Write the Claude, Codex and OMP adapters with `denyForm`, floors, result and failed-call events, `askTextMax`, `askLinesMax`, `questionLimits` (14 lines and 1099 characters on Claude, 14 lines and 1000 characters on OMP), `shellKeepsCwd` and `payloadCwdFollows` (true on Claude, false on Codex and OMP), the Codex session id from the payload and `detect` that tests the OMP markers before `CLAUDECODE`, equal to the signed exit table.
+- [x] 1.2 Write `launcher.sh --client <id>`: the configured check through the account database, the recorded node, the cleared variables, the line protocol, the watchdog and the stamps.
+- [x] 1.3 Write node's hook IO: the one deadline, the input-size limit for PreToolUse only, the answer writer that imports `launcher-contract.mjs`, and the block record before the answer.
+- [x] 1.4 Write the hook read of `state/switch.json` and the bare `calmer probe` proof.
+- [x] 1.5 Launcher cases: every exit and shape of the table under `dash`, `bash` and the platform `sh`; a healthy call returns in under one second; no temporary file holds the payload; the wrapper reads at most 1 MB into a variable and drains standard input before it exits, also for a 60 MB payload under bash 3.2; not-configured cases with and without the early exit give equal decisions.
 
 ## 2. Wiring and fallback
 
-- [ ] 2.1 Write `hook-wiring.mjs` with `outputs[]`: the Claude hook file, the Codex hook file, `fallback.json` and `stage1.generated.mjs`, with the inline wrapper for each client's `denyForm`.
-- [ ] 2.2 Wrapper cases: a launcher that is missing, not executable, truncated or a syntax error denies only the fallback list and passes `ls`, `git status` and `npm test`; mid-word quotes and `\/` and `\u` escapes match; a shell payload over the 1 MB read cap is denied while the hook is broken and an Edit over the cap passes.
-- [ ] 2.3 Matcher test: no row, protected-path rule or MCP scan names `Read`, `Grep` or `Glob`.
-- [ ] 2.4 Wiring test: expand `${CLAUDE_PLUGIN_ROOT}` and `${PLUGIN_ROOT}`, run the script with the merge call `gh pr merge 1` (deny), delete the script, then run `ls` (passes) and a push of a feature branch (denied).
+- [x] 2.1 Write `hook-wiring.mjs` with `outputs[]`: the Claude hook file, the Codex hook file, `fallback.json` and `stage1.generated.mjs`, with the inline wrapper for each client's `denyForm`.
+- [x] 2.2 Wrapper cases: a launcher that is missing, not executable, truncated or a syntax error denies only the fallback list and passes `ls`, `git status` and `npm test`; mid-word quotes and `\/` and `\u` escapes match; a shell payload over the 1 MB read cap is denied while the hook is broken and an Edit over the cap passes.
+- [x] 2.3 Matcher test: no row, protected-path rule or MCP scan names `Read`, `Grep` or `Glob`.
+- [x] 2.4 Wiring test: expand `${CLAUDE_PLUGIN_ROOT}` and `${PLUGIN_ROOT}`, run the script with the merge call `gh pr merge 1` (deny), delete the script, then run `ls` (passes) and a push of a feature branch (denied).
 
 ## 3. OMP extension
 
-- [ ] 3.1 Write the extension with stage 1 first, stage 2 in its own `try`, every tool judged except the three read tools, `eval` and `github` extraction, and a masking worker from embedded source that replaces content, `details` and `isError`.
-- [ ] 3.2 Cases: a plugin directory deleted after load, a corrupted shard at start, an unparsable main extension (forced push denied, `ls` allowed), thrown errors, the shared stamp fixture against `launcher.sh`, and the two stated limits (an `eval` cell that starts a command, a later extension that rewrites an allowed call).
-- [ ] 3.3 The OMP surface installs from a clean export in a throwaway `HOME`.
+- [x] 3.1 Write the extension with stage 1 first, stage 2 in its own `try`, every tool judged except the three read tools, `eval` and `github` extraction, and a masking worker from embedded source that replaces content, `details` and `isError`.
+- [x] 3.2 Cases: a plugin directory deleted after load, a corrupted shard at start, an unparsable main extension (forced push denied, `ls` allowed), thrown errors, the shared stamp fixture against `launcher.sh`, and the two stated limits (an `eval` cell that starts a command, a later extension that rewrites an allowed call). The shared stamp fixture `tests/fixtures/launcher/stamps.json` runs against the extension in the OMP tests and against the real `launcher.sh` on each client in `tests/launcher/launcher-stamps.test.mjs`.
+- [x] 3.3 The OMP surface installs from a clean export in a throwaway `HOME`: `tests/launcher/omp-install.test.mjs` exports HEAD, installs the plugin into a throwaway OMP home, runs a session on a fake model and finds the `hook-pre.omp` and `hook-post.omp` stamps and no `hook-failed.omp`.
 
 ## 4. Write fence
 
-- [ ] 4.1 Write the fence module: scope, denied tools and targets, main-checkout test by git-dir and common-dir, each target's own toplevel, the session check.
-- [ ] 4.2 Fence cases for Claude and OMP, including a nested native worktree, a new file, a subagent of the same root session and another session's worktree.
+- [x] 4.1 Write the fence module: scope, denied tools and targets, main-checkout test by git-dir and common-dir, each target's own toplevel, the session check.
+- [x] 4.2 Fence cases for Claude and OMP, including a nested native worktree, a new file, a subagent of the same root session and another session's worktree.
 
 ## 5. Secret hooks
 
-- [ ] 5.1 Wire the outbound guard, the write guard and the push scan into the PreToolUse path.
-- [ ] 5.2 Wire the result handler to PostToolUse and OMP `tool_result` (content, `details`, `isError`), and to Claude `PostToolUseFailure` for the `post` stamp only, with its own 5 s `timeout` and no fallback; Codex has no failed-call event and masks no result.
-- [ ] 5.3 Cases: a seeded token in a tool result (Claude and OMP) and in an OMP failed call never reaches the model request; the Claude failed-call and Codex result limits are stated; a read-then-write-back is denied and an edit of a fixture that already holds a token passes; a 60 MB PreToolUse payload is never allowed; an early-exit fixture per client.
+- [x] 5.1 Wire the outbound guard, the write guard and the push scan into the PreToolUse path: `runHook` calls `judgeSecrets` before it returns the answer, unless the `secrets` switch is active.
+- [x] 5.2 Wire the result handler to PostToolUse and OMP `tool_result` (content, `details`, `isError`), and to Claude `PostToolUseFailure` for the `post` stamp only, with its own 5 s `timeout` and no fallback; Codex has no failed-call event and masks no result. `runHook` calls `maskResult` for a result and the launcher writes the `post` stamp; the generated wiring gives the result entries the 5 s `timeout`.
+- [ ] 5.3 Cases: a seeded token in a tool result (Claude and OMP) and in an OMP failed call never reaches the model request; the Claude failed-call and Codex result limits are stated; a read-then-write-back is denied and an edit of a fixture that already holds a token passes; a 60 MB PreToolUse payload is never allowed; an early-exit fixture per client. Done: the seeded result (Claude and OMP), the OMP failed call, the read-then-write-back and the edit next to a token run in `tests/launcher/secret-*.test.mjs` and `tests/launcher/hook-seams.test.mjs`; the 60 MB payload and the early-exit fixture per client run through the real launcher in `tests/launcher/launcher.test.mjs`. Open: the README and `doctor` statements of the Claude failed-call and Codex result limits and the proof that a seeded token never reaches a live model request (live clients), owned by `doctor` and the release docs.
 
 ## 6. Hardening cases and mutants
 
-- [ ] 6.1 Hardening cases C86, C92, C94, C97, C106, C137, C140, C161, C166, C192, C195, C201 and C241.
-- [ ] 6.2 Mutants M20, M31, M46, M49, M55, M141 and M156.
+- [x] 6.1 Hardening cases C86, C92, C94, C97, C106, C137, C140, C161, C166, C192, C195, C201 and C241: the cases are in `tests/launcher` (C86 in `hook-account.test.mjs`, the hook half of C192 in `hook-seams.test.mjs`). Open: the `calmer init` and `calmer doctor` half of C192 (no record written under a client ancestor), owned by `init-harness` and `doctor`.
+- [x] 6.2 Mutants M20, M31, M46, M49, M55, M141 and M156: `tests/mutation/table/launcher-clients-fence.mjs` holds 24 rows, and `node tests/mutation/run.mjs --only M20,M31,M46,M49,M55,M141,M156` kills every one of them with the named test of `tests/launcher`. Open: the `init` and `doctor` half of M46 (C192) and the `doctor` half of M31 (a missing proof counted as proved), owned by `init-harness` and `doctor`.
+
+## 7. Provider data from the composition root
+
+- [x] 7.1 Take the registry, the static guard patterns and the scope facts of a `scoped` lock decision from `bootstrap.mjs` in `clients/hook-providers.mjs`, delete `clients/registry.mjs`, drop the provider import from `clients/context.mjs`, add `provider.github.hosts` to the resolved state and give the scope read the time left before the hook deadline. Cases in `tests/launcher/hook-providers.test.mjs` and, through the real GitHub provider and transport with a fake `gh`, in `tests/launcher/hook-production.test.mjs`; the imports zone rule is green.

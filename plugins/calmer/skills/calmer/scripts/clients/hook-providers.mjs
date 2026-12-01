@@ -1,0 +1,35 @@
+import { productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../bootstrap.mjs";
+import { sharedAtomicOf } from "./probe.mjs";
+
+export const DEADLINE_MARGIN_MS = 300;
+
+const noFacts = async () => null;
+const sendableBy = (masker) => (masker === undefined ? undefined : (text, context) => masker.assertSendable(text, context));
+
+export function scopeBudgetMs({ startedAt, deadlineMs, now }) {
+  if (typeof startedAt !== "number" || typeof deadlineMs !== "number" || typeof now !== "function") return null;
+  return Math.max(0, startedAt + deadlineMs - now() - DEADLINE_MARGIN_MS);
+}
+
+function openScopeFacts({ providers, ports, state, env, identity }) {
+  const transport = productionTransport({ home: ports.home, host: identity.host, env, atomic: sharedAtomicOf(), exec: ports.exec, assertSendable: sendableBy(ports.masker) });
+  return scopeFactsOf({ registry: providers, identity, config: state.effective, transport }) ?? noFacts;
+}
+
+function scopeFactsReader({ providers, ports, state, env }) {
+  const identity = state.identity ?? null;
+  if (identity === null) return undefined;
+  let read;
+  return async (target) => {
+    read ??= openScopeFacts({ providers, ports, state, env, identity });
+    return read(target);
+  };
+}
+
+export async function providerPortsOf({ ports, state, env }) {
+  const providers = ports.providers ?? (await productionRegistry());
+  return {
+    patterns: ports.patterns ?? staticGuardPatterns(providers),
+    scopeFacts: ports.scopeFacts ?? scopeFactsReader({ providers, ports, state, env }),
+  };
+}

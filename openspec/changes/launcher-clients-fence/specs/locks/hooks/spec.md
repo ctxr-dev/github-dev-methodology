@@ -108,6 +108,33 @@ Node SHALL anchor one deadline of about 3 s at the start of its process and set 
 - **WHEN** the real wrapper and launcher run
 - **THEN** the call is asked (Codex: denied) inside the hook's `timeout` and never allowed
 
+### Requirement: Hook: provider data comes from the composition root
+
+The hook SHALL take the static guard patterns and the scope facts of a `scoped` lock decision from the production registry that `bootstrap.mjs` exports, and no file under `clients/` SHALL import a provider file. The hosts that a provider owns SHALL come from `provider.github.hosts` of the effective configuration.
+
+**Decisions**: D222, D036, D350
+
+#### Scenario: A scoped merge reads its scope facts once
+- **GIVEN** `permissions.merge` is `scoped` and a registry whose host entry owns the host of the repository
+- **WHEN** the hook judges `gh pr merge 5` with a match-head commit
+- **THEN** the provider is created once with one transport, and a pull request that holds the scope is allowed
+
+### Requirement: Hook: the scope read is lazy and ends before the deadline
+
+The hook SHALL create the provider only when a `scoped` decision asks for scope facts, with one transport that makes no call before the read. The read SHALL get a `maxWaitMs` that ends before the deadline of the hook, so that a slow read makes the lock ask with its own reason and not "too slow to check".
+
+**Decisions**: D222, D350
+
+#### Scenario: A call that no scoped lock judges builds no provider
+- **GIVEN** a registry and the call `ls`
+- **WHEN** the hook judges it
+- **THEN** no provider is created and no request is made
+
+#### Scenario: A slow read is dropped near the deadline
+- **GIVEN** a hook whose 3 s deadline is nearly spent and a scope read that takes longer than the time left minus 300 ms
+- **WHEN** a `scoped` merge asks for the scope facts
+- **THEN** the read is dropped and the lock asks, and the same read finishes when time is left
+
 ### Requirement: Launcher contract: one table for the exit codes and tokens
 
 The exit codes of the launcher (0, 2 with the `calmer:` line, 70, every other code as broken), the protocol tokens, `REASON_MAX` and the list of cleared variables SHALL live in launcher-contract.mjs only. Node's answer writer, hook-wiring.mjs and the `COMPATIBILITY.md` generator SHALL import it, and the launcher test SHALL run launcher.sh against every exit and shape of the table.
@@ -181,7 +208,7 @@ The OMP extension SHALL write the stamp and failure files by the same rules as t
 
 ### Requirement: Switch: the hook honours the switch file only inside its end time
 
-The hook SHALL read `state/switch.json`, `{"v": 1, "guard": <time or null>, "secrets": <time or null>}`, once per call, and honour a switch only while its end time lies in the future and not more than 24 hours ahead. A passed time, a time further ahead, a file that does not parse and an unknown key leave the switch off, so the locks stay on. A switch needs no restart.
+The hook SHALL read `state/switch.json`, `{"v": 2, "guard": {"until": <ISO time>}, "secrets": {"until": <ISO time>}}` with each switch key optional, once per call, and honour a switch only while its `until` time lies in the future and not more than 24 hours ahead. A passed time, a time further ahead, a file that does not parse, a file whose `v` is not 2 and an unknown key leave the switch off, so the locks stay on. A switch needs no restart.
 
 **Decisions**: D547, D739
 
