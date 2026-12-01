@@ -1,5 +1,5 @@
 query WorkItemsBlockers($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
-    issue(number: $number) { id number state blockedBy(first: 50) { nodes { number state } } }
+    issue(number: $number) { id number state blockedBy(first: 50) { nodes { number state } } assignees(first: 20) { nodes { login } } }
   }
 }

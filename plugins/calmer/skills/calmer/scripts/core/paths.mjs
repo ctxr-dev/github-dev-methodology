@@ -42,6 +42,7 @@ export function homeTree(home) {
     orgs: join(home, "orgs"),
     repos: join(home, "repos"),
     clones: join(home, "clones"),
+    contrib: join(home, "contrib"),
     leases: join(home, "leases"),
     worktrees: join(home, "worktrees"),
     state: join(home, "state"),

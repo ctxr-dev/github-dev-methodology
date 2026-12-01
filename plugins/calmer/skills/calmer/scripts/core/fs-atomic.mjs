@@ -1,13 +1,14 @@
 import { randomBytes } from "node:crypto";
 import {
-  closeSync, constants, fchmodSync, fstatSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync,
-  writeSync,
+  closeSync, constants, fchmodSync, fstatSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync,
+  rmdirSync, unlinkSync, writeSync,
 } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { FolderError, loadFolder } from "./data.mjs";
 import { currentMasker } from "./output.mjs";
 
 export const ON_DISK_VERSION = 2;
+const PROOF_FOLDER = Object.freeze(["contrib", "proof"]);
 export const MODES = Object.freeze(["document", "machine"]);
 export const FIELD_TYPES = Object.freeze(["id", "digest", "enum", "number", "path", "text"]);
 const REFUSING_TYPES = new Set(["id", "digest", "enum", "number", "path"]);
@@ -93,6 +94,32 @@ function removeQuietly(path) {
   } catch {
     return;
   }
+}
+
+const proofRefusal = (path, why) => new SinkError(`refuses to remove ${path}: ${why}`);
+
+function proofTarget(home, path) {
+  if (typeof home !== "string" || !isAbsolute(home)) throw new SinkError("a proof tree is removed under an absolute home");
+  if (typeof path !== "string" || !isAbsolute(path) || resolve(path) !== path) throw proofRefusal(path, "a proof tree is given by a clean absolute path");
+  const inside = relative(join(home, ...PROOF_FOLDER), path);
+  if (inside === "" || inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) throw proofRefusal(path, "it is not strictly inside the proof folder");
+  return inside;
+}
+
+export function removeProofTree(home, path) {
+  const inside = proofTarget(home, path);
+  let found;
+  try {
+    found = lstatSync(path);
+  } catch (error) {
+    if (error.code === "ENOENT") return { removed: false };
+    throw error;
+  }
+  if (found.isSymbolicLink()) throw proofRefusal(path, "it is a symlink");
+  if (!found.isDirectory()) throw proofRefusal(path, "it is not a folder");
+  if (realpathSync(path) !== join(realpathSync(home), ...PROOF_FOLDER, inside)) throw proofRefusal(path, "a symlink is on the way to it");
+  rmSync(path, { recursive: true, force: true });
+  return { removed: true };
 }
 
 function fsyncDir(dir) {
@@ -243,5 +270,17 @@ export function createFsAtomic({ sinks, masker, clock = Date.now }) {
     return { status: exclusiveCreate(destPath, bytes, mode).created ? "copied" : "exists" };
   }
 
-  return Object.freeze({ writeKind, readKind, displayKind, removeKind, createExclusive, copyFileKind });
+  function removeEmptyDirKind(kind, path) {
+    resolveKind(kind);
+    refuseSymlink(path);
+    try {
+      rmdirSync(path);
+    } catch (error) {
+      if (["ENOENT", "ENOTEMPTY", "EEXIST"].includes(error.code)) return { removed: false };
+      throw error;
+    }
+    return { removed: true };
+  }
+
+  return Object.freeze({ writeKind, readKind, displayKind, removeKind, removeEmptyDirKind, createExclusive, copyFileKind });
 }

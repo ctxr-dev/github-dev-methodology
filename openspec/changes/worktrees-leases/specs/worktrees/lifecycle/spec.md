@@ -102,6 +102,58 @@ The worktree code SHALL take PR-merged evidence and issue claims from optional p
 - **WHEN** the merged evidence of a branch is computed
 - **THEN** it comes from `git merge-tree` and no claim is made
 
+### Requirement: Work claims the tracker issue before it writes the lease
+
+When the profile has a work-item store and the key is an issue number, `work` SHALL claim that issue before it writes the lease or runs git. A refused claim SHALL stop `work` with exit 3 and leave no lease, no worktree and no assignee. When no client runs the command, the blocker rule is advisory.
+
+**Decisions**: D013, D036, D169
+
+#### Scenario: A blocked issue stops work
+- **GIVEN** a tracker issue with an open blocker
+- **WHEN** `work` runs with its number
+- **THEN** it exits 3 and names the blocker, and no lease, worktree or assignee exists
+
+#### Scenario: A human is warned, not stopped
+- **GIVEN** a tracker issue with an open blocker and a command that no client runs
+- **WHEN** `work` runs with its number
+- **THEN** a warning line names the blocker, the issue is claimed and `work` goes on
+
+#### Scenario: A free issue is claimed first
+- **GIVEN** a tracker issue without open blockers
+- **WHEN** `work` runs with its number
+- **THEN** the issue is assigned to the login before the lease record and the worktree exist
+
+#### Scenario: Git-only keys skip the claim
+- **GIVEN** a profile with no tracker, a key that is not an issue number, or `claim.mode` set to `none`
+- **WHEN** `work` runs
+- **THEN** the tracker is not called
+
+#### Scenario: A held key is not claimed again
+- **GIVEN** a key that the session already holds
+- **WHEN** `work` runs again
+- **THEN** the issue is not claimed a second time
+
+### Requirement: The claim mode decides what work does about another holder
+
+When the issue already has an assignee other than the login, `claim.mode` `warn` SHALL claim it and print one warning, and `stop` SHALL stop `work` with exit 4 before any write and name the holder. `work <key> --confirm` SHALL take the issue after the owner agreed.
+
+**Decisions**: D013, D036
+
+#### Scenario: Warn claims and warns
+- **GIVEN** `claim.mode` `warn` and an issue that another login holds
+- **WHEN** `work` runs with its number
+- **THEN** the issue is claimed too, one warning names the holder and `work` goes on
+
+#### Scenario: Stop asks first
+- **GIVEN** `claim.mode` `stop` and an issue that another login holds
+- **WHEN** `work` runs with its number
+- **THEN** it exits 4, names the holder, and no assignee, lease or worktree changes
+
+#### Scenario: Confirm takes it
+- **GIVEN** the stop refusal above
+- **WHEN** the owner agrees and `work` runs again with `--confirm`
+- **THEN** the issue is claimed, the warning names the holder and `work` goes on
+
 ### Requirement: The copy list copies and never links
 
 A new worktree SHALL receive the files of `worktrees.copy_list` and of a read-only `.worktreeinclude`. The copy SHALL be a copy and never a symlink, SHALL refuse `..`, SHALL never overwrite and SHALL copy `.env` only when it is listed. The setup command is not part of v2.0.0.
@@ -150,6 +202,39 @@ A worktree that carries the Calmer lock SHALL survive `git worktree prune` and e
 - **GIVEN** a client that has no runnable cleanup command
 - **WHEN** the sweep-survival test runs
 - **THEN** the result for that client is "not run"
+
+### Requirement: A repository rename moves its Calmer worktrees
+
+`moveRepositoryWork` SHALL move each registered worktree under the old identity's folder to the new identity's folder with `git worktree move -f -f`, which keeps the lock and its reason. It SHALL do so only when the lock reason is `calmer key=<key>` or there is no lock, and SHALL read the reason again right before each move.
+
+**Decisions**: D222, D062
+
+#### Scenario: A held lease and its locked worktree follow a rename
+- **GIVEN** a held work item whose worktree carries `calmer key=ABC-123`, and a repository renamed on its remote
+- **WHEN** `moveRepositoryWork` runs from the old to the new identity
+- **THEN** the worktree is under the new folder and still locked with the same reason
+
+### Requirement: A repository rename moves its lease chains
+
+`moveRepositoryWork` SHALL write each chain of the old identity under the new identity from the newest record to the oldest through the exclusive create seam, rewrite the `path` of each record under the old worktree folder, keep every other field, and then remove the old files and the empty folder. A stopped move SHALL run again to the same result.
+
+**Decisions**: D222, D305
+
+#### Scenario: A released chain follows its worktree
+- **GIVEN** a released work item with three records
+- **WHEN** `moveRepositoryWork` runs
+- **THEN** the new identity holds the same three files with the new path and the old chain folder is gone
+
+### Requirement: A repository move checks everything before it changes anything
+
+`moveRepositoryWork` SHALL exit 5 before any change when a worktree is locked with any other reason, when a chain head is `creating` or `pruning`, or when the new identity already holds a different chain for a key.
+
+**Decisions**: D222, D062
+
+#### Scenario: A worktree locked by someone else stops the whole move
+- **GIVEN** a worktree under the old folder locked with the reason `keep me`
+- **WHEN** `moveRepositoryWork` runs
+- **THEN** it exits 5 naming the path, and no worktree, no chain and no folder has changed
 
 ### Requirement: A name that starts with a dash is refused
 

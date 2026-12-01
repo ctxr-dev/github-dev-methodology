@@ -64,6 +64,42 @@ The replies file SHALL hold, per thread, a kind (`fixed` or `not_changed`) and o
 - **WHEN** the round is planned
 - **THEN** it stops, names the thread and the reason in plain words and writes no preview
 
+### Requirement: A round on a contribution runs the private-strings check over each reply
+
+A `pr round` on a pull request that a `contrib/<id>` record names, in the upstream repository, SHALL run the private-strings check over each composed reply as a text, before the preview is written and again before the question of the apply. A hit SHALL stop the round with the thread and the reason, never the string, write no preview and send nothing. A round on a pull request that no record names, or in any other repository, SHALL NOT run it.
+
+**Decisions**: D467
+
+#### Scenario: A reply with a private name stops the round
+
+- **GIVEN** a record naming pull request 7 of the upstream and a reply that holds the name of one of the user's repositories
+- **WHEN** `pr round 7` runs
+- **THEN** it stops, names the thread and says that the text holds the name of one of the user's repositories, writes no preview and sends nothing
+
+#### Scenario: A pull request that no record names is not checked
+
+- **GIVEN** the same reply and no record that names pull request 7
+- **WHEN** `pr round 7` runs
+- **THEN** the preview is written
+
+### Requirement: A check that cannot run and a record that appears later both stop the round
+
+A settings file or a record of git that cannot be read SHALL stop the round with the line that names `calmer doctor`, and no reply SHALL pass unchecked. A record that names the pull request after the preview was written SHALL stop the apply before the question.
+
+**Decisions**: D467
+
+#### Scenario: A record that appears after the preview is honoured
+
+- **GIVEN** a stored preview and a record that names the pull request since it was written
+- **WHEN** the apply runs
+- **THEN** it stops before the question and sends nothing
+
+#### Scenario: An unreadable settings file stops the round
+
+- **GIVEN** a record naming the pull request and a settings file that is not valid JSON
+- **WHEN** `pr round 7` runs
+- **THEN** it stops with the line that names `calmer doctor` and writes no preview
+
 ### Requirement: The reply line is plain text
 
 The line SHALL hold only letters, digits, spaces and punctuation of the classes of the shared text-class module, with the combining marks the filter allows. It refuses `<`, `>`, `[`, `]`, `\`, the backtick, `&#`, every other symbol and every emoji; runs of spaces become one, and a line that begins or ends with a space is refused, so preview, digest and posted bytes stay one text.

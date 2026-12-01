@@ -15,7 +15,7 @@ function build(ports) {
   const now = typeof ports.now === "function" ? ports.now : Date.now;
   const masker = ports.masker ?? createMasker({ dataDir: DATA_DIR, env, requireManifest: false });
   const atomic = createFsAtomic({ sinks: loadSinks(SINKS_DIR), masker });
-  return Object.freeze({ home: ports.home, env, now, masker, atomic, texts: readCopy(DATA_DIR), startedAt: ports.startedAt ?? now(), deadlineMs: ports.deadlineMs ?? DEFAULT_DEADLINE_MS });
+  return Object.freeze({ home: ports.home, env, exec: ports.exec, now, masker, atomic, texts: readCopy(DATA_DIR), startedAt: ports.startedAt ?? now(), deadlineMs: ports.deadlineMs ?? DEFAULT_DEADLINE_MS });
 }
 
 export function kitOf(ports) {

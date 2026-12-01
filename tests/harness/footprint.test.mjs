@@ -158,3 +158,9 @@ test("no Calmer code path puts refs/calmer into a push refspec, and the check ca
   ];
   assert.deepEqual(pushRefspecProblems(planted), ["a.mjs:1: a push refspec names refs/calmer", "b.mjs:1: a push refspec names refs/calmer"]);
 });
+
+test("the home allowlist knows the contrib directory that calmer contribute start creates", () => {
+  const home = "/h";
+  const listed = homeAllowlist(home, { ...homeTree(home), contrib: join(home, "contrib") });
+  assert.deepEqual(listed.find((entry) => entry.key === "contrib"), { key: "contrib", path: "contrib", exact: false });
+});

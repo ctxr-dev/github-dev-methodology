@@ -19,7 +19,7 @@ function git(cwd, ...args) {
 
 const thread = (id, author, extra = {}) => ({ id, author, resolved: false, outdated: false, lastAuthor: author, commenters: [author], severity: "top", ...extra });
 
-export function roundWorld(t, { texts = {}, runs = [{ runId: 101, name: "lint", state: "completed", result: "failure", attempt: 1, failureClass: "infra" }], resolvePerson = false } = {}) {
+export function roundWorld(t, { texts = {}, runs = [{ runId: 101, name: "lint", state: "completed", result: "failure", attempt: 1, failureClass: "infra" }], resolvePerson = false, origin = "https://github.com/o/r.git", slug = "o/r" } = {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "pr-round-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const home = join(dir, "home");
@@ -38,8 +38,8 @@ export function roundWorld(t, { texts = {}, runs = [{ runId: 101, name: "lint", 
   git(repo, "add", ".");
   git(repo, "commit", "-q", "-m", "second");
   const head = git(repo, "rev-parse", "HEAD");
-  git(repo, "remote", "add", "origin", "https://github.com/o/r.git");
-  const id = "github.com/o/r#" + PULL;
+  git(repo, "remote", "add", "origin", origin);
+  const id = "github.com/" + slug + "#" + PULL;
   const snapshot = {
     ...baseSnapshot(), id, headSha: head, mergeState: "blocked", review: { nodeId: "PR_node_7" },
     reviews: [{ author: PEOPLE.dana, state: "changes_requested", sha: OLD, at: "2026-12-01T08:00:00.000Z" }],

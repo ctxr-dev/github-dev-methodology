@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { homeTree, stateFile } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
 
 const HOME_FILES = new Set(["config", "secretsKey", "secretsAllow"]);
-const HOME_DIRECTORIES = new Set(["profiles", "orgs", "repos", "clones", "leases", "worktrees", "state", "drift", "previews"]);
+const HOME_DIRECTORIES = new Set(["profiles", "orgs", "repos", "clones", "contrib", "leases", "worktrees", "state", "drift", "previews"]);
 const REPO_ALLOWED = Object.freeze([/^\.git\/worktrees(\/|$)/, /^\.git\/refs\/calmer(\/|$)/, /^\.git\/objects(\/|$)/]);
 const TEMPLATE_DIRECTORIES = /^\.github(\/ISSUE_TEMPLATE)?$/;
 const TEMPLATE_FILES = /^\.github\/ISSUE_TEMPLATE\/[^/]+$/;
