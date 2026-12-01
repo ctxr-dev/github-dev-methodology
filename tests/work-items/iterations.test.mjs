@@ -226,3 +226,12 @@ test("the store sends the iteration documents through its own transport", async 
   assert.match(seen[0].document, /ProjectV2IterationField/);
   assert.deepEqual(seen[0].variables, { owner: "acme", number: 3, name: "Iteration", org: true });
 });
+
+test("the refusals that point to the maintenance command name calmer help --all", async () => {
+  const store = iterationStore();
+  const ctx = ctxFor(store);
+  const id = previewIdOf(await iterations.run(extend(2), ctx));
+  const unknown = await iterations.run(extend(2, "--apply", "0123456789abcdef"), ctx);
+  assert.match(unknown.lines.join("\n"), /run calmer iterations extend without --apply first .*calmer help --all/);
+  assert.ok(id.length > 0);
+});

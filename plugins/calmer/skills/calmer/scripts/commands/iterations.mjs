@@ -7,7 +7,7 @@ import { buildPreview, readStoredPreview, verifyApply, writePreview } from "../c
 import { runtimeOf } from "../core/worktrees/runtime.mjs";
 
 const USAGE = "calmer iterations extend --count N --project <project-url> [--field <name>] [--apply <preview-id>]";
-export const meta = { summary: "add iterations to a project field, after a preview and the owner's confirmation", usage: USAGE, canary: { args: [] } };
+export const meta = { description: "add iterations to a project field, after a preview and the owner's confirmation", surfaces: "none", needs: ["github"], usage: USAGE, canary: { args: [] } };
 
 const KIND = "iterations-extend";
 const DEFAULT_FIELD = "Iteration";
@@ -54,11 +54,11 @@ async function previewExtension({ found, plan, request, runtime, ctx }) {
 }
 
 function checkPreview({ stored, id, request, found, plan, runtime, ctx }) {
-  if (!PREVIEW_ID.test(id) || stored === null || stored.kind !== KIND) return `there is no iterations preview ${id}: run calmer iterations extend without --apply first`;
+  if (!PREVIEW_ID.test(id) || stored === null || stored.kind !== KIND) return `there is no iterations preview ${id}: run calmer iterations extend without --apply first (calmer help --all lists the maintenance commands)`;
   const verdict = verifyApply({ preview: stored, id, now: (runtime.now ?? Date.now)(), repo: repoId(ctx.identity), session: holderOf(runtime.session).holder, home: runtime.home });
   if (!verdict.ok) return verdict.message;
   if (stored.project !== request.project.url || stored.field !== request.field || stored.count !== request.count) return "the preview was made for another project, field or count: run the preview again";
-  if (stored.fieldId !== found.fieldId || !sameList(stored.added, plan.added)) return "the iterations changed after the preview: run calmer iterations extend again";
+  if (stored.fieldId !== found.fieldId || !sameList(stored.added, plan.added)) return "the iterations changed after the preview: run calmer iterations extend again (calmer help --all lists the maintenance commands)";
   return null;
 }
 

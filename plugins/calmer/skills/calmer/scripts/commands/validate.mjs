@@ -3,7 +3,7 @@ import { DEFAULT_FORM, FORMS } from "../core/acceptance/rules.mjs";
 import { EXIT } from "../core/output.mjs";
 
 const USAGE = "calmer validate issues [--touched 1,2] [--since <iso>] [--state open|all] | tree <issue> [--up] | labels [--fix]";
-export const meta = { summary: "check issues, the issue tree and the label set", usage: USAGE, canary: { args: [] } };
+export const meta = { description: "check issues, the issue tree and the label set", surfaces: "none", needs: ["github"], usage: USAGE, canary: { args: [] } };
 
 const refuse = (...lines) => ({ exit: EXIT.usage, lines, errors: lines.map((message) => ({ message })) });
 const lineOf = (item) => `${item.number === undefined ? "" : `#${item.number} `}${item.id} ${item.severity}: ${item.message} (fix: ${item.fix})`;
