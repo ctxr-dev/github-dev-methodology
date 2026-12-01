@@ -1,11 +1,11 @@
 import { graphqlHandler } from "../gql-handler.mjs";
-import { nodeId } from "../seed.mjs";
 
 export const operation = "repo-policy";
 
 const OPERATIONS = ["CtViewer", "CtRepoPolicy"];
 const LEVELS = [["admin", "ADMIN"], ["maintain", "MAINTAIN"], ["push", "WRITE"], ["triage", "TRIAGE"]];
 const DEFAULT_POLICY = Object.freeze({ pullRequestCreationPolicy: "ALL", hasPullRequestsEnabled: true, viewerCanCreateIssues: true, forkingAllowed: true, latestRelease: "v2.0.0" });
+const DEFAULT_TIP = "0123456789abcdef0123456789abcdef01234567";
 
 export const viewerPermission = (permissions = {}) => LEVELS.find(([key]) => permissions[key])?.[1] ?? "READ";
 
@@ -18,7 +18,7 @@ function repositoryOf(world, args) {
       nameWithOwner: `${args.owner}/${args.name}`, isArchived: record.archived, hasIssuesEnabled: record.has_issues,
       forkingAllowed: policy.forkingAllowed, viewerPermission: viewerPermission(record.permissions),
       pullRequestCreationPolicy: policy.pullRequestCreationPolicy, hasPullRequestsEnabled: policy.hasPullRequestsEnabled,
-      viewerCanCreateIssues: policy.viewerCanCreateIssues, defaultBranchRef: { name: record.default_branch },
+      viewerCanCreateIssues: policy.viewerCanCreateIssues, defaultBranchRef: { name: record.default_branch, target: { oid: record.tip ?? DEFAULT_TIP } },
       latestRelease: policy.latestRelease === null ? null : { tagName: policy.latestRelease },
     },
   };
@@ -27,7 +27,7 @@ function repositoryOf(world, args) {
 const graphql = graphqlHandler({
   operation, roots: ["viewer", "repository"],
   resolve(root, { world, args }) {
-    if (root === "viewer") return { value: { id: nodeId("User", world.viewer.id), login: world.viewer.login } };
+    if (root === "viewer") return { value: { login: world.viewer.login, databaseId: world.viewer.id } };
     return repositoryOf(world, args);
   },
 });

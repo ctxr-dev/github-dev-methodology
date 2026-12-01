@@ -10,6 +10,9 @@ query CtRepoPolicy($owner: String!, $name: String!) {
     viewerCanCreateIssues
     defaultBranchRef {
       name
+      target {
+        oid
+      }
     }
     latestRelease {
       tagName
