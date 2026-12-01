@@ -49,3 +49,7 @@
 - [x] 9.1 PreToolUse lowers every scoped lock through `capAuthority` over the saved check results (`clients/drift-cap.mjs`); a missing, corrupt or newer file caps, and the hook never moves or rewrites it
 - [x] 9.2 SessionStart runs the session tier at most once per 24 hours inside the hook time budget and adds the first open group's notice once (`clients/drift-session.mjs`)
 - [ ] 9.3 The hook-payload canary on every hook call (a payload without `cwd` or `tool_input.command` is a deny and a broken lock row). Open: `core/drift/hook-payload.mjs` exists but no hook calls it; the spec of `selfheal-drift` assigns it to the runtime tier, owned by `launcher-clients-fence`
+
+## 10. Contribution guard
+
+- [x] 10.1 Compose the outbound `extraCheck` from the `contrib/<id>` records and `checkPrivateStrings` (`clients/secrets/upstream-guard.mjs` and `records.mjs`; the kit now carries `exec`): a text to the upstream is denied with the private-strings stop under every permission value and reads no switch. The target comes from `-R`, `--repo`, `GH_REPO` (also inline), a URL, a REST path, an unmappable path or node id, and the `owner` and `repo` of a GitHub MCP call; a call with no target is decided by the remotes of the working directory; a heredoc on the sending command is read too. Case C222 in `tests/launcher/upstream-guard*.test.mjs`. Open: `records.mjs` reads the record folder itself until `core/contribute/record.mjs` (`listRecords`) lands on the integration branch; then it takes the list from there.
