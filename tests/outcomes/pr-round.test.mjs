@@ -48,13 +48,15 @@ test("apply sends every step in order after one confirmation and says how to und
   assert.deepEqual(world.sends(), ["changeHost.reply", "changeHost.reply", "changeHost.resolveThread", "changeHost.requestReviews", "changeHost.rerunChecks"]);
   assert.equal(found.lines.length, 5);
   for (const line of found.lines) assert.match(line, /^sent .* \(undo: .*\)$/);
+  const ref = { id: "github.com/o/r#7", host: "github.com", owner: "o", repo: "r", number: 7 };
+  const aimed = { ...ref, nodeId: "PR_node_7" };
   const request = world.provider.calls.find((call) => call.name === "changeHost.requestReviews");
-  assert.deepEqual(request.args, [{ id: "github.com/o/r#7", host: "github.com", owner: "o", repo: "r", number: 7, nodeId: "PR_node_7" }, { userLogins: ["dana"], botLogins: [], teamSlugs: [] }]);
+  assert.deepEqual(request.args, [aimed, { userLogins: ["dana"], botLogins: [], teamSlugs: [] }]);
   const named = (name) => world.provider.calls.find((call) => call.name === "changeHost." + name);
-  assert.deepEqual([named("reply").args.length, named("reply").args[0].threadId, named("reply").args[0].body.startsWith("Fixed in [")], [1, "T1", true]);
-  assert.deepEqual(named("resolveThread").args, [{ threadId: "B1" }]);
-  assert.deepEqual(named("rerunChecks").args, [{ runId: 101 }]);
-  assert.deepEqual(named("checks").args, [{ sha: world.head }]);
+  assert.deepEqual([named("reply").args.length, named("reply").args[0], named("reply").args[1], named("reply").args[2].startsWith("Fixed in [")], [3, aimed, "T1", true]);
+  assert.deepEqual(named("resolveThread").args, [aimed, "B1"]);
+  assert.deepEqual(named("rerunChecks").args, [aimed, [101]]);
+  assert.deepEqual(named("checks").args, [ref]);
 });
 
 test("a person thread is never closed, a bot thread only when outdated, a declined thread never", async (t) => {
@@ -132,7 +134,7 @@ test("good lines are accepted: spaces collapse, the thread author may be mention
   const world = roundWorld(t);
   const found = await preview(world, [{ thread: "T1", kind: "fixed", line: "The check   moved as @dana asked, see {pr 12} and {issue 3}" }]);
   assert.equal(found.exit, 0, found.lines.join("\n"));
-  assert.match(found.lines.join("\n"), /The check moved as @dana asked, see \[#12\]\(https:\/\/fake\.example\/fake\/pull\/12\) and \[#3\]\(https:\/\/fake\.example\/fake\/issue\/3\)/);
+  assert.match(found.lines.join("\n"), /The check moved as @dana asked, see \[#12\]\(https:\/\/fake\.example\/fake\/pr\/12\) and \[#3\]\(https:\/\/fake\.example\/fake\/issue\/3\)/);
 });
 
 test("a text that another Node folds differently fails the re-check and gets a new preview", async (t) => {
