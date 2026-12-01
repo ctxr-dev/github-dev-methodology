@@ -37,11 +37,9 @@ export function findCommand(commandsDir, words) {
   return null;
 }
 
-const describe = (meta) => meta?.description ?? meta?.summary;
-
 export async function loadCommand(file) {
   const loaded = await import(pathToFileURL(file).href);
-  if (typeof loaded.run !== "function" || typeof describe(loaded.meta) !== "string") throw new Error(`calmer: ${file} must export meta.description and run`);
+  if (typeof loaded.run !== "function" || typeof loaded.meta?.description !== "string") throw new Error(`calmer: ${file} must export meta.description and run`);
   return loaded;
 }
 
@@ -49,7 +47,7 @@ export async function listCommands(commandsDir) {
   if (!existsSync(commandsDir)) return [];
   const names = readdirSync(commandsDir, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".mjs")).map((entry) => entry.name.slice(0, -4)).sort();
   const rows = [];
-  for (const name of names) rows.push({ name: name.replaceAll("-", " "), description: describe((await loadCommand(join(commandsDir, `${name}.mjs`))).meta) });
+  for (const name of names) rows.push({ name: name.replaceAll("-", " "), description: (await loadCommand(join(commandsDir, `${name}.mjs`))).meta.description });
   return rows;
 }
 
@@ -89,7 +87,7 @@ async function dispatch({ parsed, commandsDir, output, makeContext }) {
   }
   const command = await loadCommand(found.file);
   if (parsed.flags.help) {
-    await output.line(`${found.name.replaceAll("-", " ")}: ${describe(command.meta)}`);
+    await output.line(`${found.name.replaceAll("-", " ")}: ${command.meta.description}`);
     if (command.meta.usage) await output.line(`usage: ${command.meta.usage}`);
     return EXIT.ok;
   }

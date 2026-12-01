@@ -18,7 +18,7 @@ function capture(masker) {
   return { out, err, output: createOutput({ out: (text) => out.push(text), err: (text) => err.push(text), masker }) };
 }
 
-const command = (summary, body) => `export const meta = { summary: ${JSON.stringify(summary)}, usage: "calmer x" };\nexport async function run(args, ctx) {\n${body}\n}\n`;
+const command = (description, body) => `export const meta = { description: ${JSON.stringify(description)}, usage: "calmer x" };\nexport async function run(args, ctx) {\n${body}\n}\n`;
 
 function commandsIn(t, files) {
   const dir = tmpDir(t, "cmds-");
@@ -131,4 +131,11 @@ test("the real entry point refuses to print without a masker and lists commands 
   }
   assert.equal(run("no-such-command").status, maskerLanded ? 2 : 1);
   assert.ok(COMMANDS_DIR.endsWith("scripts/commands"));
+});
+
+test("a command file that only has the retired meta.summary is refused", async (t) => {
+  const dir = commandsIn(t, { "old.mjs": 'export const meta = { summary: "old words" };\nexport async function run() { return 0; }\n' });
+  const io = capture();
+  assert.equal(await main(["old"], { commandsDir: dir, output: io.output, loadMasker: async () => seededMasker() }), 1);
+  assert.match(io.err.join(""), /must export meta\.description and run/);
 });
