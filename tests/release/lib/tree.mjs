@@ -31,7 +31,7 @@ export const manifest = (version) => json({ name: "calmer", version, description
 
 export function goodFiles(version = VERSION) {
   return {
-    "package.json": json({ name: "@ctxr/calmer", version, scripts: SCRIPTS }),
+    "package.json": json({ name: "@ctxr/calmer", version, files: ["plugins/calmer"], scripts: SCRIPTS }),
     "plugins/calmer/package.json": json({ name: "calmer", version }),
     "plugins/calmer/.claude-plugin/plugin.json": manifest(version),
     "plugins/calmer/.codex-plugin/plugin.json": manifest(version),

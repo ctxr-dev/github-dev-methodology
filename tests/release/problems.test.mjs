@@ -10,7 +10,7 @@ test("every release check passes on this repository", () => {
 
 test("each release check has its own name", () => {
   assert.equal(new Set(CHECKS.map(({ name }) => name)).size, CHECKS.length);
-  assert.deepEqual(CHECKS.map(({ name }) => name), ["versions", "catalogs", "package scripts", "changelog", "integrity list", "not shipped", "README limits", "runbook"]);
+  assert.deepEqual(CHECKS.map(({ name }) => name), ["versions", "catalogs", "package scripts", "package files", "changelog", "integrity list", "not shipped", "README limits", "runbook"]);
 });
 
 test("a problem is printed with the name of the check that found it", (t) => {

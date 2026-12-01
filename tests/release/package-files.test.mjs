@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { changelogProblems } from "./lib/changelog.mjs";
-import { scriptProblems } from "./lib/scripts.mjs";
+import { packageFilesProblems, scriptProblems } from "./lib/scripts.mjs";
 import { shippedProblems } from "./lib/shipped.mjs";
 import { VERSION, goodFiles, json, makeRoot } from "./lib/tree.mjs";
 
@@ -49,6 +49,27 @@ test("a script that runs a file that does not exist is named with the script and
   const root = makeRoot(t, packageWith({ ...GOOD_SCRIPTS, "e2e:live": "node e2e/live/run.mjs" }));
   assert.deepEqual(scriptProblems(root), ["package.json script e2e:live runs e2e/live/run.mjs, which does not exist"]);
 });
+
+const withFiles = (files) => ({ "package.json": json({ name: "@ctxr/calmer", version: VERSION, files, scripts: GOOD_SCRIPTS }) });
+
+test("a package.json that packs only the plugin folder has no files problem", (t) => {
+  assert.deepEqual(packageFilesProblems(makeRoot(t)), []);
+});
+
+test("a package.json with no files list is refused, because npm would pack tests, evals and fixtures", (t) => {
+  assert.deepEqual(packageFilesProblems(makeRoot(t, packageWith(GOOD_SCRIPTS))), ["package.json has no files list, so npm would pack tests, evals and fixtures"]);
+});
+
+test("a files list that leaves out the plugin folder is refused", (t) => {
+  assert.deepEqual(packageFilesProblems(makeRoot(t, withFiles(["LICENSE"]))), ["package.json files must list plugins/calmer"]);
+});
+
+for (const folder of ["tests", "evals", "e2e", "docs", "openspec", ".github"]) {
+  test(`a files list that names ${folder} is refused`, (t) => {
+    const root = makeRoot(t, withFiles(["plugins/calmer", `${folder}/x`]));
+    assert.deepEqual(packageFilesProblems(root), [`package.json files lists ${folder}/x, which must not ship`]);
+  });
+}
 
 test("a tree with only the two release workflows and no refused file has no shipped problem", (t) => {
   const root = makeRoot(t);
