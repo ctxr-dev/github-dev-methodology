@@ -19,6 +19,13 @@ Option reading follows git's parse-options: in a short cluster the first letter 
 
 Stated limits. The tokenizer reads words; it does not run a shell. Interpreter text (`node -e`, `python -c`, an interpreter reading stdin) and the text of an interpreter script are carried as text with `call: null` and are never parsed as a shell call; the decision module applies the spec rules to them (a locked token in interpreter text asks and never denies; a pattern hit in script text answers with its row's decision). A heredoc read by a program that is not a shell stays data. The specs say that `node .` passes unread and that a directory gets `unresolved-carrier`, which clash for `node .`: the unwrapper passes `.` and `..` unread and reports `unresolved-carrier` for any other operand that is not a readable regular file. A form that the specs do not cover is not read. Where git rejects an abbreviation that the matcher accepts (`git commit --no`), the matcher errs towards the lock.
 
+## Decision API
+
+- `context.refFacts(dirs)` returns the facts of the leased ref-write rows for the `-C` directories of the call (`tip(name)`, `resolve(name)`, `exists(ref)`, `pins()`, `isAncestor(older, newer)`, `leaseState(branch)`, `unpushed(branch)`, `branches()`) and throws when a fact cannot be read, which makes the rows ask; `gitRefFacts({git, cwd, leaseState})` in `ref-facts.mjs` builds it from git and throws on any git status except 0 and 1.
+- `context.settingsState` is `never-configured`, `configured` or `vanished`, from `loadSettingsState({account})` in `sentinel-state.mjs`; the rows of `rows-sentinel.mjs` act on `vanished` alone.
+- `context.lockClasses(unit)` returns the lock keys (`commit`, `push`, `pr`, `merge`, `auto_merge`) that the unit falls under, a push to the default branch counting as `merge`; the vanished rule calls it only in the vanished state.
+- `context.protectedVerdict`, when present and not `allow`, makes the vanished rule treat the call as one that touches a protected path.
+- A row result may carry `mapped: true` (the row has applied the client mapping itself: every deny, and the Codex deny of a vanished-state ask) or `action: <label>` (a bare ask that the generic client mapping turns into a deny where the client cannot ask).
 
 ## Context
 
