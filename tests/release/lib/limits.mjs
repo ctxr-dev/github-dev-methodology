@@ -24,6 +24,7 @@ export const LIMITS = [
   { id: "bot-new-commits", says: "a review bot that reviews only the new commits may skip an old finding", fragments: ["A review bot that reviews only the new commits"] },
   { id: "free-text", says: "free text outside a review round is checked for secrets and nothing else", fragments: ["A text that your agent writes freely outside a review round"] },
   { id: "codex-unmasked", says: "Codex output (shell, patch and MCP) is not masked", fragments: ["Codex hooks mask no result, so shell, patch and MCP output reaches the model as it is"] },
+  { id: "integrity-tripwire", says: "the integrity list is a tripwire for accidents and partial updates and not protection", fragments: ["lists the hash of every plugin file in `integrity.json`", "a tripwire for accidents and partial updates, not protection"] },
 ];
 
 export function limitProblems(root) {
