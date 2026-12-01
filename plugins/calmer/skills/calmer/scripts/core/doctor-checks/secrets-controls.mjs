@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { readSwitches } from "../switch.mjs";
 import { liveEntries, loadKey } from "../secrets/allow.mjs";
 import { ageInDays, fill, readCopy, readManifest } from "../secrets/status.mjs";
@@ -31,4 +32,10 @@ export function secretsCheck({ home, atomic, dataDir, now = Date.now(), read = r
   }
   const level = found.level === "ok" && !(keyMissing && entries.length > 0) && !guard.active ? "ok" : "warn";
   return { id: "secrets", level, loud: found.level === "loud", message: lines.join("\n"), lines };
+}
+
+export function doctorChecks(ports) {
+  if (ports.home === null) return [];
+  const found = secretsCheck({ home: ports.home, atomic: ports.atomic, dataDir: join(ports.assetsDir, "data", "secrets"), now: ports.now, read: ports.read });
+  return { id: found.id, level: found.level, message: found.lines.join("; "), details: found.lines };
 }
