@@ -76,3 +76,5 @@ export function statusContextSplitChecks({ root, accountHome = null }) {
   const listed = rules.slice(0, MAX_LISTED).map((message) => ({ id: "size-rule", level: "ok", message }));
   return rules.length > MAX_LISTED ? [...listed, { id: "size-rule", level: "ok", message: `and ${rules.length - MAX_LISTED} more rules that are not listed here` }] : listed;
 }
+
+export const doctorChecks = (ports) => statusContextSplitChecks({ root: ports.repoRoot ?? ports.cwd, accountHome: ports.account ?? null });

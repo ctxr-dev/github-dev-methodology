@@ -22,8 +22,9 @@ function lookupOf(kit, changeHost) {
 }
 
 export function pullServices({ ctx, kit, identity, wanted }) {
+  if (!wanted) return { services: {}, warnings: [] };
   const changeHost = ctx.profile === "branches-only" ? null : (ctx.changeHost ?? null);
-  if (changeHost === null || !wanted) return { services: {}, warnings: [] };
+  if (changeHost === null) return { services: {}, warnings: [] };
   const lookup = lookupOf(kit, changeHost);
   if (lookup === null) return { services: {}, warnings: [NO_PULL_SOURCE] };
   const { judge, problems } = judgeOf(ctx, kit.now());

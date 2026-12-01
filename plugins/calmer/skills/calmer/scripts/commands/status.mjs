@@ -7,7 +7,7 @@ import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs"
 import { listWorktrees } from "../core/worktrees/git.mjs";
 
 const USAGE = "calmer status";
-export const meta = { summary: "show which work needs you, which waits, which an agent holds and which is done", usage: USAGE, canary: { args: ["--bogus"] } };
+export const meta = { description: "show which work needs you, which waits and which an agent holds", surfaces: ["claude", "omp", "codex"], needs: [], usage: USAGE, canary: { args: ["--bogus"] } };
 
 export async function run(args, ctx) {
   const parsed = parseArgs(args, {});

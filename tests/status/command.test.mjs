@@ -173,8 +173,8 @@ test("bad usage exits 2 and a folder outside a repository exits 2", async (t) =>
   assert.match(outside.lines[0], /not inside the work tree/);
 });
 
-test("the command file declares its summary, usage and a canary that the dispatcher can probe", () => {
-  assert.equal(typeof meta.summary, "string");
+test("the command file declares its description, usage and a canary that the dispatcher can probe", () => {
+  assert.equal(typeof meta.description, "string");
   assert.match(meta.usage, /^calmer status/);
   assert.ok(Array.isArray(meta.canary.args));
   assert.ok(existsSync(join(SCRIPTS, "commands/status.mjs")));
