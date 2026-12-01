@@ -4,7 +4,7 @@ import { EXIT } from "../output.mjs";
 import { liveCategories } from "./categories.mjs";
 import { askedOverlaps, gateRegular } from "./overlap.mjs";
 import { pages } from "./pages.mjs";
-import { RANK, bindingOf, displayValue, emitQuestion, isLive, overriddenHere } from "./questions.mjs";
+import { RANK, bindingOf, displayValue, emitQuestion, holdsBinding, isLive, overriddenHere } from "./questions.mjs";
 import { placeLine } from "./state.mjs";
 
 const PLACE_NAMES = Object.freeze({ global: "your defaults", org: "organization", repo: "project" });
@@ -18,9 +18,8 @@ export function listedCategories(state) {
 }
 
 function markOf(bindings, state) {
-  const keys = bindings.flatMap((binding) => binding.keys);
   if (bindings.some((binding) => overriddenHere(binding, state))) return "overridden here";
-  const holders = state.layers.filter((layer) => RANK[layerKind(layer)] < RANK[state.scope] && keys.some((key) => Object.hasOwn(layer.set ?? {}, key)));
+  const holders = state.layers.filter((layer) => RANK[layerKind(layer)] < RANK[state.scope] && bindings.some((binding) => holdsBinding(layer, binding)));
   holders.sort((left, right) => RANK[layerKind(right)] - RANK[layerKind(left)]);
   return holders.length === 0 ? "inherited from Calmer's defaults" : `inherited from ${PLACE_NAMES[layerKind(holders[0])]}`;
 }
