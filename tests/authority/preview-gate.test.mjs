@@ -87,7 +87,7 @@ test("a contribution shows the exact title and body before the counts", async ()
 test("the golden ask of an authority change shows both keys with their old and new values", async () => {
   const preview = await make("config-change");
   const result = await run(preview);
-  assert.match(result.text, /permissions.merge: ask → scoped; permissions.push: ask → never/);
+  assert.ok(result.text.startsWith("Change these settings? permissions.merge: ask → scoped; permissions.push: ask → never Preview " + preview.id));
   assert.equal(result.authorityChange, true);
   const edited = structuredClone(preview);
   edited.touches[0].to = "ask";
@@ -96,12 +96,19 @@ test("the golden ask of an authority change shows both keys with their old and n
   assert.equal((await run(lowering)).authorityChange, true);
 });
 
-test("the ask of a cleanup lists each path and each branch", async () => {
-  const result = await run(await make("cleanup"));
-  assert.ok(result.text.includes("remove " + HOME + "/worktrees/github.com/o/r/fix/1"));
-  assert.ok(result.text.includes("delete branch fix/1"));
-  assert.ok(result.text.includes("delete branch fix/2"));
+test("the ask of a cleanup lists each path and each branch under one question", async () => {
+  const preview = await make("cleanup");
+  const result = await run(preview);
+  assert.ok(result.text.startsWith("Remove these? " + HOME + "/worktrees/github.com/o/r/fix/1; fix/1; fix/2 Preview " + preview.id));
   assert.equal(result.authorityChange, false);
+});
+
+test("a change that the question cannot name in full is refused, never asked", async () => {
+  refused(await run(await make("cleanup", {}, { touches: [{ type: "path", ref: HOME + "/worktrees/a" }, { type: "remote", ref: "origin/fix/1" }] })), "unshown");
+  refused(await run(await make("cleanup", { branches: [] }, { touches: [] })), "unshown");
+  refused(await run(await make("config-change", {}, { touches: [] })), "unshown");
+  const mixed = await run(await make("config-change", {}, { touches: [{ type: "config", ref: "permissions.merge", from: "ask", to: "never" }, { type: "path", ref: HOME + "/worktrees/b" }] }));
+  assert.ok(mixed.text.startsWith("Change these settings? permissions.merge: ask → never Remove these? " + HOME + "/worktrees/b Preview "));
 });
 
 test("text that the masker changes, that the masker cannot judge or that hides a character is refused, and another language passes", async () => {

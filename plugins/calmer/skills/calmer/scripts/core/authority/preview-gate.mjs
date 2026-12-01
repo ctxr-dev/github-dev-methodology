@@ -34,6 +34,7 @@ export async function gatePreview({ id, readPreview, mask, now = Date.now(), rep
   const verdict = verify({ preview, id, now, repo, session, home, ...(resolveHome === undefined ? {} : { resolveHome }) });
   if (!verdict.ok) return refuse(verdict.reason);
   const question = buildQuestion(preview);
+  if (question === null) return refuse("unshown");
   const hit = await firstHit(question.parts, mask);
   if (hit !== null) return refuse(hit);
   const shown = { text: question.text, chars: question.text.length, lines: countLines(question.text), kind: preview.kind, id: preview.id };

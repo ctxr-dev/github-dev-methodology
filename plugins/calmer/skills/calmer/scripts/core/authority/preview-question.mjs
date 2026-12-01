@@ -1,5 +1,3 @@
-import { askSentence } from "../preview.mjs";
-
 export const LINE_COLUMNS = 80;
 
 export const countLines = (text) => text.split("\n").reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / LINE_COLUMNS)), 0);
@@ -23,10 +21,18 @@ function contributionQuestion(preview) {
   };
 }
 
+const settingParts = (preview) => preview.touches.filter((touch) => touch.type === "config").map((touch) => touch.ref + ": " + touch.from + " → " + touch.to);
+const removalParts = (preview) => [...preview.touches.filter((touch) => touch.type === "path").map((touch) => touch.ref), ...(preview.branches ?? [])];
+const touchedText = (preview) => [...preview.touches.flatMap((touch) => [touch.ref, touch.from, touch.to].filter((part) => typeof part === "string")), ...(preview.branches ?? [])];
+
 function changeQuestion(preview) {
-  const touched = preview.touches.flatMap((touch) => [touch.ref, touch.from, touch.to].filter((part) => typeof part === "string"));
-  const listed = askSentence(preview) || preview.touches.map((touch) => touch.type + " " + touch.ref).join("; ");
-  return { parts: [...touched, ...(preview.branches ?? [])], text: "Apply this change? " + listed + ". " + tail(preview) };
+  const settings = settingParts(preview);
+  const removals = removalParts(preview);
+  if (preview.touches.some((touch) => touch.type === "remote") || settings.length + removals.length === 0) return null;
+  const asked = [];
+  if (settings.length > 0) asked.push("Change these settings? " + settings.join("; "));
+  if (removals.length > 0) asked.push("Remove these? " + removals.join("; "));
+  return { parts: touchedText(preview), text: asked.join(" ") + " " + tail(preview) };
 }
 
 const BUILDERS = { "pr-round": roundQuestion, "contribute-send": contributionQuestion };
