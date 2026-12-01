@@ -1,0 +1,73 @@
+[
+  {
+    "id": "disclosure.label",
+    "type": {
+      "enum": [
+        "hidden",
+        "label"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "hidden",
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "transparency",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "disclosure.trailer",
+    "type": {
+      "enum": [
+        "tool",
+        "assisted-by"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "tool",
+    "requires": [],
+    "since": 1,
+    "category": "transparency",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "claim.mode",
+    "type": {
+      "enum": [
+        "warn",
+        "stop",
+        "none"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "warn",
+    "requires": [
+      "work-items"
+    ],
+    "since": 1,
+    "category": "transparency",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  }
+]

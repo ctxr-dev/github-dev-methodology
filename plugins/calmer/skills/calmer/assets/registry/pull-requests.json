@@ -1,0 +1,121 @@
+[
+  {
+    "id": "size.mode",
+    "type": {
+      "enum": [
+        "advisory",
+        "strict",
+        "none"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "advisory",
+    "requires": [],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "size.exclude",
+    "type": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "maxItems": 50
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": [],
+    "requires": [],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "splitting.guide",
+    "type": {
+      "enum": [
+        "on",
+        "off"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "on",
+    "requires": [],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "merge.style",
+    "type": {
+      "enum": [
+        "squash",
+        "rebase",
+        "merge"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "squash",
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "release.automatic",
+    "type": {
+      "enum": [
+        "off",
+        "on"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "off",
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  }
+]
