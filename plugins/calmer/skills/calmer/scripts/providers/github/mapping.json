@@ -2,18 +2,21 @@
   "v": 1,
   "botSuffix": "[bot]",
   "actorKinds": { "User": "human", "Bot": "bot", "Mannequin": "unknown", "Organization": "unknown", "EnterpriseUserAccount": "human" },
-  "attempt": { "from": "run_attempt", "to": "attempt" },
+  "attempt": { "from": "runAttempt", "to": "attempt" },
+  "rules": { "COPILOT_CODE_REVIEW": "copilot_code_review" },
+  "writePermissions": ["write", "maintain", "admin"],
   "failure": { "lostRunner": ["runner lost communication", "runner has received a shutdown signal", "the runner was lost", "lost communication with the server"] },
   "enums": {
     "MergeStateStatus": { "to": "mergeState", "values": { "BEHIND": "behind", "BLOCKED": "blocked", "CLEAN": "clean", "DIRTY": "conflicts", "DRAFT": "draft", "HAS_HOOKS": "clean", "UNKNOWN": "unknown", "UNSTABLE": "unstable" } },
     "PullRequestReviewState": { "to": "reviewState", "values": { "APPROVED": "approved", "CHANGES_REQUESTED": "changes_requested", "COMMENTED": "commented", "DISMISSED": "dismissed", "PENDING": "pending" } },
     "PullRequestReviewDecision": { "to": "decision", "absent": "none", "values": { "APPROVED": "approved", "CHANGES_REQUESTED": "changes_requested", "REVIEW_REQUIRED": "review_required" } },
     "CheckStatusState": { "to": "checkState", "values": { "COMPLETED": "completed", "IN_PROGRESS": "running", "PENDING": "queued", "QUEUED": "queued", "REQUESTED": "queued", "WAITING": "queued" } },
-    "CheckConclusionState": { "to": "checkResult", "values": { "ACTION_REQUIRED": "needs_action", "CANCELLED": "cancelled", "FAILURE": "failure", "NEUTRAL": "neutral", "SKIPPED": "skipped", "STALE": "skipped", "STARTUP_FAILURE": "failure", "SUCCESS": "success", "TIMED_OUT": "timed_out" } },
+    "CheckConclusionState": { "to": "checkResult", "values": { "ACTION_REQUIRED": "needs_action", "CANCELLED": "cancelled", "FAILURE": "failure", "NEUTRAL": "neutral", "SKIPPED": "skipped", "STALE": "failure", "STARTUP_FAILURE": "failure", "SUCCESS": "success", "TIMED_OUT": "timed_out" } },
     "StatusState/state": { "to": "checkState", "values": { "ERROR": "completed", "EXPECTED": "queued", "FAILURE": "completed", "PENDING": "running", "SUCCESS": "completed" } },
     "StatusState/result": { "to": "checkResult", "values": { "ERROR": "failure", "EXPECTED": null, "FAILURE": "failure", "PENDING": null, "SUCCESS": "success" } },
     "CommentAuthorAssociation": { "to": "association", "values": { "COLLABORATOR": "collaborator", "CONTRIBUTOR": "contributor", "FIRST_TIMER": "first_time", "FIRST_TIME_CONTRIBUTOR": "first_time", "MANNEQUIN": "none", "MEMBER": "member", "NONE": "none", "OWNER": "owner" } },
     "RepositoryPermission": { "to": "viewerPermission", "values": { "ADMIN": "write", "MAINTAIN": "write", "MODERATE": "read", "READ": "read", "TRIAGE": "read", "TRIAGE_PLUS": "read", "WRITE": "write" } },
-    "MergeQueueEntryState": { "to": "queueState", "values": { "AWAITING_CHECKS": "awaiting_checks", "LOCKED": "locked", "MERGEABLE": "mergeable", "QUEUED": "queued", "UNMERGEABLE": "unmergeable" } }
+    "MergeQueueEntryState": { "to": "queueState", "values": { "AWAITING_CHECKS": "awaiting_checks", "LOCKED": "locked", "MERGEABLE": "mergeable", "QUEUED": "queued", "UNMERGEABLE": "unmergeable" } },
+    "PullRequestState": { "to": "pullState", "values": { "CLOSED": "closed", "MERGED": "merged", "OPEN": "open" } }
   }
 }
