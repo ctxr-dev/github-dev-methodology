@@ -1,8 +1,9 @@
 import { spawn, spawnSync } from "node:child_process";
+import { HANG_GUARD_MS } from "./sandbox.mjs";
 
 export const HAS_OMP = spawnSync("omp", ["--version"], { encoding: "utf8" }).status === 0;
 
-export function runAsync(command, args, { cwd, env, timeoutMs = 60_000 }) {
+export function runAsync(command, args, { cwd, env, timeoutMs = HANG_GUARD_MS }) {
   return new Promise((resolve) => {
     const child = spawn(command, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "";

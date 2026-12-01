@@ -9,11 +9,12 @@ import { ompRecipe, writeRecipeFiles } from "../helpers/fake-model/recipes.mjs";
 import { startFakeModel } from "../helpers/fake-model/server.mjs";
 import { scripted } from "../helpers/fake-model/turns.mjs";
 import { HAS_OMP, runAsync } from "./lib/omp-run.mjs";
+import { HANG_GUARD_MS } from "./lib/sandbox.mjs";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const CATALOG = { name: "calmer-test", owner: { name: "test" }, plugins: [{ name: "calmer", source: "./plugins/calmer", description: "install proof", category: "development" }] };
 
-const omp = (recipe, args) => spawnSync(recipe.command, args, { cwd: recipe.cwd, env: recipe.env, encoding: "utf8", timeout: 60_000 });
+const omp = (recipe, args) => spawnSync(recipe.command, args, { cwd: recipe.cwd, env: recipe.env, encoding: "utf8", timeout: HANG_GUARD_MS });
 
 test("the OMP surface installs from a clean export in a throwaway home and its extension runs from the installed copy", { skip: !HAS_OMP && "omp is not installed" }, async (t) => {
   const exported = exportCommit({ cwd: REPO, commit: "HEAD" });
