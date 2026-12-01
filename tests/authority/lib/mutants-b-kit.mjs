@@ -27,11 +27,11 @@ const NO_SCRIPT = () => ({ kind: "unreadable" });
 export async function stage(mutation) {
   const root = mkdtempSync(join(tmpdir(), "mutant-b-"));
   cpSync(SKILL, root, { recursive: true });
-  if (mutation !== null) {
-    const path = join(root, mutation.file.startsWith("assets/") ? "" : AUTHORITY, mutation.file);
+  for (const edit of mutation === null ? [] : [mutation].flat()) {
+    const path = join(root, edit.file.startsWith("assets/") ? "" : AUTHORITY, edit.file);
     const source = readFileSync(path, "utf8");
-    assert.equal(source.includes(mutation.from), true, `the mutated text is gone from ${mutation.file}: ${mutation.from}`);
-    writeFileSync(path, mutation.all === true ? source.replaceAll(mutation.from, mutation.to) : source.replace(mutation.from, mutation.to));
+    assert.equal(source.includes(edit.from), true, `the mutated text is gone from ${edit.file}: ${edit.from}`);
+    writeFileSync(path, edit.all === true ? source.replaceAll(edit.from, edit.to) : source.replace(edit.from, edit.to));
   }
   const load = (name) => import(pathToFileURL(join(root, AUTHORITY, name)).href);
   const { protectedVerdict } = await load("protected.mjs");
@@ -66,19 +66,22 @@ export async function decideOutcome(api, call, extra = {}) {
 }
 
 export async function failures(api, probes) {
+  if (typeof probes === "function") return probes(api);
   const found = [];
   for (const probe of probes) {
     const run = probe.level === "decide" ? decideOutcome : protectedOutcome;
     const got = await run(api, probe.call, probe.extra ?? {});
     const ruleMissing = probe.rule !== undefined && !got.rules.includes(probe.rule);
-    if (got.decision !== probe.expect || ruleMissing) found.push(`${probe.call.text ?? probe.call}: wanted ${probe.expect} ${probe.rule ?? ""}, got ${got.decision} ${got.rules.join(",")}`);
+    const ruleSeen = probe.notRule !== undefined && got.rules.includes(probe.notRule);
+    if ((probe.expect !== null && got.decision !== probe.expect) || ruleMissing || ruleSeen) found.push(`${probe.call.text ?? probe.call}: wanted ${probe.expect} ${probe.rule ?? ""}, got ${got.decision} ${got.rules.join(",")}`);
   }
   return found;
 }
 
-const at = (level, expect, calls, extra, rule) => calls.map((call) => ({ level, expect, call, extra, rule }));
+const at = (level, expect, calls, extra, rule, notRule) => calls.map((call) => ({ level, expect, call, extra, rule, notRule }));
 export const protectedProbes = (expect, calls, extra, rule) => at("protected", expect, calls, extra, rule);
 export const decideProbes = (expect, calls, extra, rule) => at("decide", expect, calls, extra, rule);
+export const withoutRule = (level, calls, notRule, extra) => at(level, null, calls, extra, undefined, notRule);
 
 export function runMutants(testFn, groups, mutants) {
   testFn("the unmutated modules pass the killing cases of every mutant here", async () => {
