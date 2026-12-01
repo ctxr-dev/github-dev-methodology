@@ -1,0 +1,20 @@
+{
+  "id": "pr-only",
+  "name": "Pull requests only",
+  "levels": [],
+  "optionalLevels": [],
+  "acceptedDepths": [],
+  "parents": {},
+  "types": [],
+  "sizes": null,
+  "iteration": "none",
+  "milestones": "never",
+  "tracker": "other",
+  "uses": [
+    "change-host"
+  ],
+  "flags": {},
+  "inertReasons": {
+    "default": "this profile keeps tasks in an external tracker"
+  }
+}

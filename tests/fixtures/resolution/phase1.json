@@ -1,0 +1,188 @@
+{
+  "cases": [
+    {
+      "name": "a fresh machine resolves the structural defaults",
+      "key": "profile",
+      "layers": [],
+      "expect": {
+        "value": "branches-only",
+        "source": "default"
+      }
+    },
+    {
+      "name": "tracker kind defaults to none",
+      "key": "tracker.kind",
+      "layers": [],
+      "expect": {
+        "value": "none",
+        "source": "default"
+      }
+    },
+    {
+      "name": "hosts default to github.com only",
+      "key": "provider.github.hosts",
+      "layers": [],
+      "expect": {
+        "value": [
+          "github.com"
+        ],
+        "source": "default"
+      }
+    },
+    {
+      "name": "active defaults to false",
+      "key": "active",
+      "layers": [],
+      "expect": {
+        "value": false,
+        "source": "default"
+      }
+    },
+    {
+      "name": "the repository layer wins over the global layer",
+      "key": "profile",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "profile": "flow"
+          }
+        },
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {
+            "profile": "scrum"
+          }
+        }
+      ],
+      "expect": {
+        "value": "scrum",
+        "source": "repo"
+      }
+    },
+    {
+      "name": "the organization layer wins over the global layer",
+      "key": "tracker.kind",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "tracker.kind": "other"
+          }
+        },
+        {
+          "v": 2,
+          "scope": "org:github.com/acme",
+          "set": {
+            "tracker.kind": "github"
+          }
+        }
+      ],
+      "expect": {
+        "value": "github",
+        "source": "org"
+      }
+    },
+    {
+      "name": "layers given in any order resolve by rank",
+      "key": "profile",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {
+            "profile": "scrum"
+          }
+        },
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "profile": "flow"
+          }
+        }
+      ],
+      "expect": {
+        "value": "scrum",
+        "source": "repo"
+      }
+    },
+    {
+      "name": "an array replaces whole",
+      "key": "provider.github.hosts",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "provider.github.hosts": [
+              "ghe.example.com",
+              "github.com"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "value": [
+          "ghe.example.com",
+          "github.com"
+        ],
+        "source": "global"
+      }
+    },
+    {
+      "name": "a key set on a layer its row does not list is ignored",
+      "key": "active",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "active": true
+          }
+        }
+      ],
+      "expect": {
+        "value": false,
+        "source": "default"
+      }
+    },
+    {
+      "name": "active set on the repository layer",
+      "key": "active",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {
+            "active": true
+          }
+        }
+      ],
+      "expect": {
+        "value": true,
+        "source": "repo"
+      }
+    },
+    {
+      "name": "phase 1 applies no requires gate and names no profile default",
+      "key": "tracker.kind",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "tracker.kind": "github"
+          }
+        }
+      ],
+      "expect": {
+        "value": "github",
+        "source": "global"
+      }
+    }
+  ]
+}

@@ -1,0 +1,310 @@
+[
+  {
+    "id": "profile",
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "branches-only",
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "tracker.kind",
+    "type": {
+      "enum": [
+        "none",
+        "github",
+        "other"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "none",
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "tracker.hint",
+    "type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": null,
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null,
+    "sessionContext": true
+  },
+  {
+    "id": "provider.github.hosts",
+    "type": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "layers": [
+      "global"
+    ],
+    "default": [
+      "github.com"
+    ],
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "active",
+    "type": "boolean",
+    "layers": [
+      "repo"
+    ],
+    "default": false,
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "review.enabled",
+    "type": "boolean",
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": false,
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": true,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "worktrees.enabled",
+    "type": "boolean",
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": true,
+    "requires": [],
+    "since": 1,
+    "category": "worktrees",
+    "profile_derived": true,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "reviewers",
+    "type": "object",
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": {},
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "permissions.merge",
+    "type": {
+      "enum": [
+        "ask",
+        "scoped",
+        "never"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "ask",
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "permissions.auto_merge",
+    "type": {
+      "enum": [
+        "ask",
+        "scoped",
+        "never"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "ask",
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "permissions.push",
+    "type": {
+      "enum": [
+        "ask",
+        "scoped",
+        "never"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "ask",
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "permissions.pr",
+    "type": {
+      "enum": [
+        "ask",
+        "scoped",
+        "never"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "ask",
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "permissions.commit",
+    "type": {
+      "enum": [
+        "ask",
+        "scoped",
+        "never"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "ask",
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "size.limit",
+    "type": "integer",
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": 400,
+    "requires": [],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "naming.pattern",
+    "type": "string",
+    "layers": [
+      "global",
+      "org"
+    ],
+    "default": "{type}/{key}",
+    "requires": [],
+    "since": 1,
+    "category": "pull-requests",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  }
+]

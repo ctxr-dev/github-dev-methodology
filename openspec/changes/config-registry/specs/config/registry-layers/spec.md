@@ -18,9 +18,15 @@ A registry key row SHALL be `{id, type, layers, default, requires, since, catego
 
 ### Requirement: The registry loads through one folder loader
 
-The registry loader SHALL read the registry folder through `loadFolder` and SHALL reject a duplicate id. The folder SHALL hold key rows only, so the loader has no skip list.
+The registry loader SHALL read the registry folder through `loadFolder` and SHALL reject a duplicate id. The key-row files SHALL sit at the top level of the folder. Its `copy/` subfolder holds the copy files of the init slice, which are not key rows, and the loader SHALL leave them out of the rows because `loadFolder` reads every folder below the one it is given.
 
 **Decisions**: D432, D311
+
+#### Scenario: Copy files are not key rows
+
+- **GIVEN** a registry folder with a topic file and a file under `copy/`
+- **WHEN** the registry is loaded
+- **THEN** the rows come from the topic file only and the copy file does not fail the row check
 
 #### Scenario: A duplicate id
 
@@ -30,7 +36,7 @@ The registry loader SHALL read the registry folder through `loadFolder` and SHAL
 
 ### Requirement: Registry files belong to their consuming slice
 
-Topic files `assets/registry/<topic>.json` SHALL belong to the slice that consumes them, and the copy files `assets/registry/copy/<question-group>.json` SHALL belong to the init slice, one file per question group and never one per topic. Only the owning prefixes SHALL be written by hand, in owners.json.
+Topic files `assets/registry/<topic>.json` SHALL belong to the slice that consumes them, and the copy files `assets/registry/copy/<question-group>.json` SHALL belong to the init slice, one file per question group and never one per topic. The owning prefixes SHALL be written by hand only in the ownership files under `openspec/ownership`, and the catalog reads them.
 
 **Decisions**: D311, D646
 
@@ -42,7 +48,7 @@ Topic files `assets/registry/<topic>.json` SHALL belong to the slice that consum
 
 ### Requirement: Resolution is one pure function
 
-`resolve(layers, registry, facts)` SHALL return `{value, source, inert?}` and SHALL be one pure function, frozen in the spec with golden tables in `tests/fixtures/resolution/`. Every command, `init` and the hooks SHALL call it, and the golden rows SHALL cover both phases and the global-only mode.
+`resolve(layers, registry, facts, key)` SHALL return `{value, source}` for one key and SHALL be one pure function, with golden tables in `tests/fixtures/resolution/`. Layers are ranked by their scope stamp: `global`, `org:<host>/<owner>` or `repo:<host>/<owner>/<repo>`. Absent `facts` means phase 1, a facts object means phase 2 and `{mode: "global-only"}` means the global-only mode. Every command, `init` and the hooks SHALL call it, and the golden rows SHALL cover all three.
 
 **Decisions**: D222, D128
 
@@ -76,6 +82,18 @@ Phase 2, with `facts = {profile, capabilities, clients}`, SHALL resolve every ot
 - **WHEN** phase 2 resolves `review.enabled`
 - **THEN** it is inert with the reason "this profile does not use reviews"
 
+### Requirement: An inert result is safe to ignore
+
+An inert result SHALL carry `inert: true`, a `reason` and the built-in default as its value with source `default`, and `ignored: {value, source}` when a layer set the key. The reason SHALL come from the profile's `inertReasons` for the key's category, then its `default` reason, then `needs <capability>`.
+
+**Decisions**: D222, D169
+
+#### Scenario: A consumer that ignores the flag
+
+- **GIVEN** an inert key that a layer set to true
+- **WHEN** a consumer reads only its value
+- **THEN** it reads the built-in default and the ignored setting stays in `ignored`
+
 ### Requirement: Objects merge by entry and null is a tombstone
 
 Objects SHALL merge by entry, and a `null` entry SHALL be a tombstone that drops an inherited entry, such as one reviewer or one naming field. Scalars and arrays SHALL replace whole. "Inherit again" SHALL delete the entry or the tombstone, one entry at a time.
@@ -96,7 +114,7 @@ Objects SHALL merge by entry, and a `null` entry SHALL be a tombstone that drops
 
 ### Requirement: A repository that is not set up resolves in global-only mode
 
-For a repository that is not set up, the same function SHALL run over `layers=[global]` with no built-in defaults and no gate. The hook SHALL accept a result only when its `source` is `global` and the key is a lock key, and SHALL read `scoped` as `ask`. The hook path SHALL run phase 1 and this mode only, so it never builds a provider and never touches the network.
+For a repository that is not set up, the same function SHALL run over `layers=[global]` with no built-in defaults and no gate, and a key with no global entry SHALL resolve to source `none` with no value. The hook SHALL accept a result only when its `source` is `global` and the key is a lock key, and SHALL read `scoped` as `ask`. The hook path SHALL run phase 1 and this mode only, so it never builds a provider and never touches the network.
 
 **Decisions**: D208, D233, D222
 
@@ -129,3 +147,15 @@ The key catalog, a generated reference and not a spec, SHALL be generated from t
 - **GIVEN** a registry row added without regenerating the catalog
 - **WHEN** the generator test runs
 - **THEN** it fails on the difference
+
+### Requirement: The key catalog sits in a folder of this change
+
+The catalog SHALL be committed at `tests/fixtures/config/keys-catalog.md`, because `references/` belongs to the skill-surfaces change. Its owner column SHALL be read from the ownership files under `openspec/ownership`, and a topic file that no ownership file names SHALL be listed as `unowned`.
+
+**Decisions**: D222, D311
+
+#### Scenario: A topic file with no owner
+
+- **GIVEN** a registry topic file that no ownership file names
+- **WHEN** the catalog is generated
+- **THEN** its rows are listed with the owner `unowned`

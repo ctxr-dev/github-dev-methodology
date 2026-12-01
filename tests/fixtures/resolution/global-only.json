@@ -1,0 +1,147 @@
+{
+  "cases": [
+    {
+      "name": "no global entry resolves to nothing",
+      "key": "permissions.merge",
+      "layers": [],
+      "expect": {
+        "source": "none"
+      },
+      "facts": {
+        "mode": "global-only"
+      }
+    },
+    {
+      "name": "a built-in default is not a global entry",
+      "key": "permissions.merge",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "org:github.com/acme",
+          "set": {
+            "permissions.merge": "never"
+          }
+        },
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {
+            "permissions.merge": "never"
+          }
+        }
+      ],
+      "expect": {
+        "source": "none"
+      },
+      "facts": {
+        "mode": "global-only"
+      }
+    },
+    {
+      "name": "a global entry is read as written",
+      "key": "permissions.merge",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "permissions.merge": "never"
+          }
+        }
+      ],
+      "expect": {
+        "value": "never",
+        "source": "global"
+      },
+      "facts": {
+        "mode": "global-only"
+      }
+    },
+    {
+      "name": "a scoped global entry is returned as scoped for the hook to read as ask",
+      "key": "permissions.merge",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "permissions.merge": "scoped"
+          }
+        },
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {
+            "permissions.merge": "never"
+          }
+        }
+      ],
+      "expect": {
+        "value": "scoped",
+        "source": "global"
+      },
+      "facts": {
+        "mode": "global-only"
+      }
+    },
+    {
+      "name": "global-only mode applies no gate",
+      "key": "review.enabled",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "review.enabled": true
+          }
+        }
+      ],
+      "expect": {
+        "value": true,
+        "source": "global"
+      },
+      "facts": {
+        "mode": "global-only"
+      }
+    },
+    {
+      "name": "a global key whose row does not list the global layer resolves to nothing",
+      "key": "active",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "active": true
+          }
+        }
+      ],
+      "expect": {
+        "source": "none"
+      },
+      "facts": {
+        "mode": "global-only"
+      }
+    },
+    {
+      "name": "a key that is not in the registry is read as written",
+      "key": "permissions.unlisted",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "permissions.unlisted": "never"
+          }
+        }
+      ],
+      "expect": {
+        "value": "never",
+        "source": "global"
+      },
+      "facts": {
+        "mode": "global-only"
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "branches-only",
+  "name": "Branches and worktrees only",
+  "levels": [],
+  "optionalLevels": [],
+  "acceptedDepths": [],
+  "parents": {},
+  "types": [],
+  "sizes": null,
+  "iteration": "none",
+  "milestones": "never",
+  "tracker": "none",
+  "uses": [],
+  "flags": {},
+  "inertReasons": {
+    "review": "this profile does not use reviews",
+    "default": "this profile does not use issues or pull requests"
+  }
+}
