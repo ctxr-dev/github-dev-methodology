@@ -1,0 +1,35 @@
+import { buildSessionContext } from "../core/context/session.mjs";
+import { readProof } from "./probe.mjs";
+import { resolveState } from "./state.mjs";
+
+const SWITCH_TO_BANNER = Object.freeze({ guard: "locks", secrets: "secrets" });
+export const PROBE_LINE = "Run calmer probe once in this session: Calmer's hook must deny it, and that denial proves that this client obeys the locks.";
+
+function bannerSwitches(switches) {
+  return Object.entries(SWITCH_TO_BANNER).filter(([kind]) => switches[kind].active).map(([kind, name]) => ({ kind: name, until: Date.parse(switches[kind].until) }));
+}
+
+export function sessionText({ client, adapter, payload, env, ports }) {
+  const state = resolveState({ home: ports.home, cwd: payload.cwd ?? null, ports });
+  const version = adapter.version(env, ports);
+  const known = readProof({ home: ports.home, client });
+  const proved = known !== null && version !== null && known.version === version;
+  const built = buildSessionContext({
+    active: state.setUp,
+    effective: state.effective,
+    registry: state.registry,
+    switches: bannerSwitches(ports.switches),
+    env,
+    account: ports.account,
+    client: version === null ? null : { id: client, version, testedUpTo: adapter.facts.testedUpTo },
+    now: ports.now(),
+  });
+  if (built.text === "") return "";
+  return proved ? built.text : `${built.text}\n${PROBE_LINE}`;
+}
+
+export function sessionOut({ client, adapter, payload, env, ports }) {
+  const text = sessionText({ client, adapter, payload, env, ports });
+  if (text === "") return {};
+  return client === "omp" ? { additionalContext: text } : { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } };
+}
