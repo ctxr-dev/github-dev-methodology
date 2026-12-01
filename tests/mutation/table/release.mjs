@@ -7,6 +7,7 @@ const DONE = "tests/release/lib/done.mjs";
 const SHIPPED = "tests/release/lib/shipped.mjs";
 const SCRIPTS = "tests/release/lib/scripts.mjs";
 const PATHS = "tests/release/lib/paths.mjs";
+const DOCS_PIN = "tests/release/lib/docs-pin.mjs";
 
 const VERSIONS_TEST = "tests/release/versions.test.mjs";
 const FILES_TEST = "tests/release/package-files.test.mjs";
@@ -14,6 +15,7 @@ const INTEGRITY_TEST = "tests/release/integrity-list.test.mjs";
 const LIMITS_TEST = "tests/release/limits.test.mjs";
 const RUNBOOK_TEST = "tests/release/runbook.test.mjs";
 const PATHS_TEST = "tests/release/paths.test.mjs";
+const DOCS_PIN_TEST = "tests/release/docs-pin.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -32,6 +34,8 @@ const TESTS_FOLDER = killer(FILES_TEST, "a files list that names tests is refuse
 const HOOK_SCRIPT = killer(PATHS_TEST, "a hook command that runs a script the plugin lacks is named");
 const OMP_EXTENSION = killer(PATHS_TEST, "an OMP extension file that does not exist is named");
 const EMPTY_HOOKS = killer(PATHS_TEST, "a hook file with no command that runs a plugin file is refused");
+const PIN_SOURCE = killer(DOCS_PIN_TEST, "pages that show the github form for a plugin that lives in a folder are named, key by key");
+const PIN_REF = killer(DOCS_PIN_TEST, "a page that shows another tag than the catalog is named");
 
 export const rows = [
   { id: "m250-the-codex-manifest-version-is-not-compared", mutant: "M250", defect: "the version check no longer compares the version of the Codex manifest with the package version", killedBy: [CODEX_VERSION], edits: [swap(VERSIONS, ", `${PLUGIN_DIR}/.codex-plugin/plugin.json`];", "];")] },
@@ -46,6 +50,8 @@ export const rows = [
   { id: "m259-a-missing-hook-script-passes", mutant: "M259", defect: "the path check accepts a hook command that runs a script the plugin does not hold", killedBy: [HOOK_SCRIPT], edits: [swap(PATHS, ".filter((target) => !insidePlugin(root, target))", ".filter(() => false)")] },
   { id: "m259-a-missing-omp-extension-passes", mutant: "M259", defect: "the path check accepts an OMP extension file that the plugin does not hold", killedBy: [OMP_EXTENSION], edits: [swap(PATHS, ".filter((file) => !insidePlugin(root, withoutDot(file)))", ".filter(() => false)")] },
   { id: "m259-a-hook-file-with-no-command-passes", mutant: "M259", defect: "the path check accepts a hook file in which no command runs a file of the plugin", killedBy: [EMPTY_HOOKS], edits: [swap(PATHS, "if (named.length === 0) return [", "if (false) return [")] },
+  { id: "m252-the-docs-may-show-another-source-kind", mutant: "M252", defect: "the docs pin check accepts pages that show another source kind than the catalog, such as github for a plugin in a folder", killedBy: [PIN_SOURCE], edits: [swap(DOCS_PIN, ".filter((pair) => !text.includes(pair))", ".filter((pair) => !text.includes(pair) && pair.startsWith('\"ref\"'))")] },
+  { id: "m252-the-docs-may-show-another-tag", mutant: "M252", defect: "the docs pin check accepts a page that shows another tag than the ref of the catalog", killedBy: [PIN_REF], edits: [swap(DOCS_PIN, "Object.entries(source).map(", "Object.entries(source).filter(([key]) => key !== 'ref').map(")] },
   { id: "m258-a-package-without-a-files-list-passes", mutant: "M258", defect: "the files check accepts a package.json with no files list, so npm would pack the tests, the evals and the fixtures", killedBy: [NO_FILES_LIST], edits: [swap(SCRIPTS, 'return ["package.json has no files list, so npm would pack tests, evals and fixtures"];', "return [];")] },
   { id: "m258-the-tests-folder-may-be-packed", mutant: "M258", defect: "the files check lets the tests folder into the files list of the package", killedBy: [TESTS_FOLDER], edits: [swap(SCRIPTS, 'const NEVER_SHIPPED = ["tests", "evals", "e2e", "docs", "openspec", ".github"];', 'const NEVER_SHIPPED = ["evals", "e2e", "docs", "openspec", ".github"];')] },
 ];
