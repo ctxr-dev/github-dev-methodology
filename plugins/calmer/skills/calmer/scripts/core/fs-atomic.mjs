@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
   closeSync, constants, fchmodSync, fstatSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync,
-  unlinkSync, writeSync,
+  rmdirSync, unlinkSync, writeSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { FolderError, loadFolder } from "./data.mjs";
@@ -270,5 +270,17 @@ export function createFsAtomic({ sinks, masker, clock = Date.now }) {
     return { status: exclusiveCreate(destPath, bytes, mode).created ? "copied" : "exists" };
   }
 
-  return Object.freeze({ writeKind, readKind, displayKind, removeKind, createExclusive, copyFileKind });
+  function removeEmptyDirKind(kind, path) {
+    resolveKind(kind);
+    refuseSymlink(path);
+    try {
+      rmdirSync(path);
+    } catch (error) {
+      if (["ENOENT", "ENOTEMPTY", "EEXIST"].includes(error.code)) return { removed: false };
+      throw error;
+    }
+    return { removed: true };
+  }
+
+  return Object.freeze({ writeKind, readKind, displayKind, removeKind, removeEmptyDirKind, createExclusive, copyFileKind });
 }

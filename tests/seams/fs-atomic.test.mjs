@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { FolderError } from "../../plugins/calmer/skills/calmer/scripts/core/data.mjs";
@@ -178,4 +178,24 @@ test("copyFileKind copies raw bytes once, keeps the mode and refuses symlinks", 
   assert.throws(() => atomic.copyFileKind("record", source, destLink), SinkError);
   assert.equal(existsSync(join(root, "elsewhere.json")), false);
   assert.throws(() => atomic.copyFileKind("unknown", source, join(root, "records", "y.json")), SinkError);
+});
+
+test("removeEmptyDirKind removes only an empty folder and refuses symlinks and unmapped kinds", (t) => {
+  const { root, atomic } = setup(t);
+  const empty = join(root, "records", "empty");
+  mkdirSync(empty, { recursive: true });
+  assert.deepEqual(atomic.removeEmptyDirKind("record", empty), { removed: true });
+  assert.equal(existsSync(empty), false);
+  assert.deepEqual(atomic.removeEmptyDirKind("record", empty), { removed: false });
+  const full = join(root, "records", "full");
+  writeFiles(full, { "a.json": "{}" });
+  assert.deepEqual(atomic.removeEmptyDirKind("record", full), { removed: false });
+  assert.deepEqual(readdirSync(full), ["a.json"]);
+  const target = join(root, "elsewhere");
+  mkdirSync(target);
+  const link = join(root, "records", "link");
+  symlinkSync(target, link);
+  assert.throws(() => atomic.removeEmptyDirKind("record", link), SinkError);
+  assert.equal(existsSync(target), true);
+  assert.throws(() => atomic.removeEmptyDirKind("unknown", empty), SinkError);
 });
