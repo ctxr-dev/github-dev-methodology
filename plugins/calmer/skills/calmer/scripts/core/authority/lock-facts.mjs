@@ -55,3 +55,8 @@ export function pushDestination(command, facts) {
   if (destinations.some((name) => name === null)) return none;
   return { resolved: true, isDefault: destinations.some((name) => name === facts.defaultBranch) };
 }
+
+export async function pushesToDefault(hit, context) {
+  const destination = pushDestination(hit.command, await gitFactsOf(hit.command, context));
+  return destination.resolved && destination.isDefault;
+}

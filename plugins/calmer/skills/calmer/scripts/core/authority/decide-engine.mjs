@@ -1,8 +1,9 @@
+import { classifier } from "./decide-classify.mjs";
 import { askFinding, interpreterFindings, unresolvedFindings } from "./decide-unresolved.mjs";
 import { groupingForms } from "./grouping.mjs";
 import { lockHits } from "./lock-classify.mjs";
 import { askOutcome } from "./lock-matrix.mjs";
-import { ACTIONS, terminalReason } from "./lock-reasons.mjs";
+import { terminalReason } from "./lock-reasons.mjs";
 import { capReason, denyReason, withClosing } from "./reason-text.mjs";
 import { mcpFindings, sendFindings, sendSegments } from "./send-class.mjs";
 import { strictest } from "./severity.mjs";
@@ -71,17 +72,6 @@ async function protectedOf(call, context) {
 const protectedReason = (hit) => (hit.decision === "deny" ? denyReason(hit.rule, "This call", "it touches a protected file") : `${hit.rule}: Touch a protected file? It holds settings that Calmer guards. Continue?`);
 
 const protectedFindings = (hits) => hits.map((hit) => ({ ...hit, reason: hit.reason ?? protectedReason(hit), unit: hit.unit ?? null }));
-
-function classifier(context, hits) {
-  const cache = new Map();
-  return (unit) => {
-    if (!cache.has(unit.id)) {
-      const keys = new Set(lockHits(unit, context).map((entry) => ACTIONS[entry.action].key));
-      cache.set(unit.id, { locks: [...keys], protectedPath: hits.some((hit) => hit.unit === undefined || hit.unit === null || hit.unit === unit.id) });
-    }
-    return cache.get(unit.id);
-  };
-}
 
 function holdsOf(unit, context) {
   if (unit.call === null) return { holds: false, commit: false };
