@@ -18,7 +18,7 @@ text-classes.mjs SHALL be the one module that loads the class table and exposes 
 
 ### Requirement: The class table is generated data and never a Unicode property escape
 
-The class table SHALL be the data file `plugins/calmer/skills/calmer/assets/data/unicode-classes.json`, generated once from the pinned Unicode version by `tests/tools/gen/unicode-classes.mjs`; the module SHALL read it and no file SHALL use `\p{…}`. The repo rule SHALL find no `\p{…}` in text-classes.mjs, posted-text.mjs or refname.mjs where they exist, and SHALL fail when text-classes.mjs does not exist.
+The class table SHALL be the data file `plugins/calmer/skills/calmer/assets/data/unicode/unicode-classes.json`, generated once from the pinned Unicode version by `tests/tools/gen/unicode-classes.mjs`; the module SHALL read it and no file SHALL use `\p{…}`. The repo rule SHALL find no `\p{…}` in text-classes.mjs, posted-text.mjs or refname.mjs where they exist, and SHALL fail when text-classes.mjs does not exist.
 
 **Decisions**: D373, D396, D407
 
