@@ -85,7 +85,7 @@ export async function outcomesOf(decide, probes) {
   for (const probe of probes) {
     for (const client of probe.client === undefined ? ["claude"] : [probe.client]) {
       const { ok, shown } = await judgeProbe(decide, probe, client);
-      if (!ok) failures.push(`${client} ${JSON.stringify(probe.permissions ?? "ask")}: ${JSON.stringify(probe.call ?? probe.text)} gave ${shown}`);
+      if (!ok) failures.push(`${client} ${JSON.stringify(probe.permissions ?? "ask")}: ${JSON.stringify(probe.text ?? probe.call)} gave ${shown}`);
     }
   }
   return failures;
