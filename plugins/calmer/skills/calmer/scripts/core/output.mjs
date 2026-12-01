@@ -103,11 +103,50 @@ export function createOutput({ out = (text) => writeFully(1, text), err = (text)
 
 export const WITHHELD = "calmer: unexpected error (details withheld: the masker is not available)";
 
+const always = (exit) => () => exit;
+const ownExit = (error) => (Number.isInteger(error.exitCode) ? error.exitCode : EXIT.error);
+const configExit = (error) => (error.kind === "usage" ? EXIT.usage : error.kind === "conflict" ? EXIT.conflict : EXIT.error);
+
+export const USER_FACING_ERRORS = Object.freeze({
+  ConfigError: configExit,
+  ExecRefused: always(EXIT.error),
+  SinkError: always(EXIT.error),
+  IncompatibleFormat: ownExit,
+  FilesystemRefused: always(EXIT.error),
+  LeaseError: (error) => (Number.isInteger(error.exit) ? error.exit : EXIT.error),
+  NamingError: always(EXIT.usage),
+  ManifestError: always(EXIT.usage),
+  MaskerMissingError: always(EXIT.error),
+  ProfileError: always(EXIT.error),
+  ResolveError: always(EXIT.error),
+  RateLimited: ownExit,
+  StoreUnavailable: ownExit,
+  RequestFailed: ownExit,
+  AllowError: always(EXIT.usage),
+  SendRefused: always(EXIT.error),
+  SwitchRefused: always(EXIT.usage),
+  UnmappedValue: always(EXIT.error),
+  MergeRefused: always(EXIT.error),
+  ReviewRequestError: always(EXIT.error),
+  SnapshotLimitError: always(EXIT.error),
+});
+
+const PREFIX = "calmer: ";
+
+function userFacingFailure(value) {
+  const exitOf = value instanceof Error && Object.hasOwn(USER_FACING_ERRORS, value.name) ? USER_FACING_ERRORS[value.name] : undefined;
+  if (exitOf === undefined) return null;
+  const message = value.message.startsWith(PREFIX) ? value.message : `${PREFIX}${value.message}`;
+  return { message, exit: exitOf(value) };
+}
+
 export async function printThrown(value, output) {
-  const detail = value instanceof Error ? (value.stack ?? value.message) : String(value);
+  const known = userFacingFailure(value);
+  const line = known === null ? `${PREFIX}unexpected error: ${value instanceof Error ? (value.stack ?? value.message) : String(value)}` : known.message;
   try {
-    await output.errorLine(`calmer: unexpected error: ${detail}`);
+    await output.errorLine(line);
   } catch {
     output.fixedError(WITHHELD);
   }
+  return known === null ? EXIT.error : known.exit;
 }

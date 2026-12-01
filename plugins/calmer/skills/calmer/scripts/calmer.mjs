@@ -37,9 +37,11 @@ export function findCommand(commandsDir, words) {
   return null;
 }
 
+const describe = (meta) => meta?.description ?? meta?.summary;
+
 export async function loadCommand(file) {
   const loaded = await import(pathToFileURL(file).href);
-  if (typeof loaded.run !== "function" || typeof loaded.meta?.summary !== "string") throw new Error(`calmer: ${file} must export meta.summary and run`);
+  if (typeof loaded.run !== "function" || typeof describe(loaded.meta) !== "string") throw new Error(`calmer: ${file} must export meta.description and run`);
   return loaded;
 }
 
@@ -47,7 +49,7 @@ export async function listCommands(commandsDir) {
   if (!existsSync(commandsDir)) return [];
   const names = readdirSync(commandsDir, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".mjs")).map((entry) => entry.name.slice(0, -4)).sort();
   const rows = [];
-  for (const name of names) rows.push({ name: name.replaceAll("-", " "), summary: (await loadCommand(join(commandsDir, `${name}.mjs`))).meta.summary });
+  for (const name of names) rows.push({ name: name.replaceAll("-", " "), description: describe((await loadCommand(join(commandsDir, `${name}.mjs`))).meta) });
   return rows;
 }
 
@@ -74,7 +76,7 @@ async function finish(result, flags, output) {
 
 async function printHelp(commandsDir, output, exit) {
   await output.line("usage: calmer <command> [arguments] [--json]");
-  for (const row of await listCommands(commandsDir)) await output.line(`  ${row.name}: ${row.summary}`);
+  for (const row of await listCommands(commandsDir)) await output.line(`  ${row.name}: ${row.description}`);
   return exit;
 }
 
@@ -87,7 +89,7 @@ async function dispatch({ parsed, commandsDir, output, makeContext }) {
   }
   const command = await loadCommand(found.file);
   if (parsed.flags.help) {
-    await output.line(`${found.name.replaceAll("-", " ")}: ${command.meta.summary}`);
+    await output.line(`${found.name.replaceAll("-", " ")}: ${describe(command.meta)}`);
     if (command.meta.usage) await output.line(`usage: ${command.meta.usage}`);
     return EXIT.ok;
   }
@@ -102,14 +104,13 @@ export async function main(argv, { commandsDir = COMMANDS_DIR, output = createOu
     if (masker !== null) installMasker(masker);
     return await dispatch({ parsed: parseArgv(argv), commandsDir, output, makeContext });
   } catch (error) {
-    await printThrown(error, output);
-    return EXIT.error;
+    return await printThrown(error, output);
   }
 }
 
 export function installCrashHandlers({ proc = process, output }) {
   const report = (error) => {
-    printThrown(error, output).finally(() => proc.exit(EXIT.error));
+    printThrown(error, output).then((exit) => proc.exit(exit));
   };
   proc.on("uncaughtException", report);
   proc.on("unhandledRejection", report);
