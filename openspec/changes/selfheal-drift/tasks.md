@@ -22,4 +22,4 @@
 
 - [x] 4.1 Ported 107 tests plus the 29 GitHub document, REST, schema and classifier cases
 - [x] 4.2 Doctor check and release check for selfheal-drift, and the sink file
-- [ ] 4.3 The stated limit for the README. Open: the text is in assets/drift-copy/limit.json and a release check reads it there; the README sentence is owned by `docs-readme`
+- [x] 4.3 The stated limit for the README. Done: the text is in assets/drift-copy/limit.json, a release check reads it there, and the README carries the sentence (docs-readme, PR #123); `tests/docs/lib/limits.mjs` (`driftLimitProblems`) fails the docs guard when the README sentence drifts from the file.
