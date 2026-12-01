@@ -30,14 +30,14 @@ function loginShim(dir, fakeBin, login) {
   return path;
 }
 
-export function composeWorld(t, { configured = true, record = true, layer = SOLO, layerText = null, origin = ORIGIN, host = "github.com", extraEnv = {}, registry } = {}) {
+export function composeWorld(t, { configured = true, record = true, layer = SOLO, layerText = null, origin = ORIGIN, host = "github.com", extraEnv = {}, registry, repos = ["acme/widgets"], assertSendable = async () => {} } = {}) {
   const base = tmpDir(t, "compose-");
   const account = join(base, "account");
   const home = join(account, ".calmer");
   const repo = join(base, "repo");
   const plain = join(base, "plain");
   const shimDir = join(base, "shim");
-  const fake = createFakeGh(t, { world: seedWorld({ viewer: { login: "meshin-dev" }, repos: ["acme/widgets"] }) });
+  const fake = createFakeGh(t, { world: seedWorld({ viewer: { login: "meshin-dev" }, repos }) });
   const env = { PATH: SAFE_PATH, ...GIT_ENV, ...fake.env, ...extraEnv };
   const layerPath = join(home, "repos", host, "acme", "widgets", "config.json");
   for (const dir of [repo, plain, shimDir]) mkdirSync(dir, { recursive: true });
@@ -59,7 +59,7 @@ export function composeWorld(t, { configured = true, record = true, layer = SOLO
     const output = createOutput({ out: (text) => written.out.push(text), err: (text) => written.err.push(text), masker: seededMasker() });
     return { output, written };
   };
-  const seams = (cwd) => ({ account, env, cwd, assertSendable: async () => {}, ...(registry === undefined ? {} : { registry }) });
+  const seams = (cwd) => ({ account, env, cwd, assertSendable, ...(registry === undefined ? {} : { registry }) });
   const context = async (cwd = repo) => productionContext(seams(cwd))({ output: captured().output, flags: { json: false, help: false }, args: [] });
   async function inProcess(argv, { cwd = repo } = {}) {
     const { output, written } = captured();

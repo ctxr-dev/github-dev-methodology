@@ -94,7 +94,7 @@ export async function productionRegistry() {
   return Object.freeze([driftingHost, githubIssues]);
 }
 
-export function lazyTransport(build) {
+function lazyPort(build, methods) {
   let pending = null;
   const ready = () => {
     pending ??= Promise.resolve().then(build).catch((error) => {
@@ -103,11 +103,12 @@ export function lazyTransport(build) {
     });
     return pending;
   };
-  return Object.freeze({
-    graphql: async (...args) => (await ready()).graphql(...args),
-    rest: async (...args) => (await ready()).rest(...args),
-  });
+  return Object.fromEntries(methods.map((name) => [name, async (...args) => (await ready())[name](...args)]));
 }
+
+export const lazyTransport = (build) => Object.freeze(lazyPort(build, ["graphql", "rest"]));
+
+export const lazyUpstream = (build) => Object.freeze({ target: UPSTREAM_TARGET, ...lazyPort(build, UPSTREAM_METHODS) });
 
 function ghLogin(exec, host) {
   const hostArgs = host === "github.com" ? [] : ["--hostname", host];
@@ -129,13 +130,18 @@ export function productionTransport({ home, host, env = process.env, atomic, exe
   });
 }
 
-export const UNAVAILABLE_UPSTREAM = "calmer: contributing a change upstream is not available in this build";
+const [UPSTREAM_HOST] = UPSTREAM_TARGET.split("/");
+const NOT_SET_UP = "calmer: calmer is not set up on this machine: run calmer init";
 
-export function unavailableUpstream() {
-  const refuse = async () => {
-    throw new Error(UNAVAILABLE_UPSTREAM);
-  };
-  return Object.freeze(Object.fromEntries(UPSTREAM_METHODS.map((name) => [name, refuse])));
+export function productionUpstream({ home, env = process.env, atomic, exec, assertSendable }) {
+  return lazyUpstream(async () => {
+    const root = home();
+    if (root === null) throw new Error(NOT_SET_UP);
+    const { createGithubUpstream } = await import("./providers/github/upstream.mjs");
+    const runner = exec();
+    const transport = productionTransport({ home: root, host: UPSTREAM_HOST, env, atomic: atomic(), exec: runner, assertSendable });
+    return createGithubUpstream({ transport, exec: runner });
+  });
 }
 
 const notSetUp = (identity) => ({ identity, profile: BRANCHES_ONLY, tracker: null, facts: {} });
@@ -188,7 +194,7 @@ function configReaderOf({ parts, layers, rows, profile, structural, context }) {
   return (key) => (Object.hasOwn(structural, key) ? structural[key] : parts.resolve(layers, rows, facts(), key).value);
 }
 
-function composeRepository({ parts, home, identity, view, env, exec, assertSendable }) {
+function composeRepository({ parts, home, identity, view, env, exec, assertSendable, upstream }) {
   const layers = home === null ? [] : parts.readLayers({ home, identity, atomic: view.atomic, registry: view.registry });
   const active = identity !== null && parts.isActive(layers.find((layer) => parts.layerKind(layer) === "repo"));
   const applying = active ? layers : globalLayers(layers, parts);
@@ -200,7 +206,7 @@ function composeRepository({ parts, home, identity, view, env, exec, assertSenda
   const config = configReaderOf({ parts, layers: applying, rows, profile, structural, context: () => context });
   const permissionOf = transport === null ? null : parts.permissionReader(transport, identity);
   const contextPack = (request) => parts.createContextPack({ config, workItems: context.workItems, permissionOf })(request);
-  context = buildContext({ resolution, config: structural, registry: parts.registry, upstreamFactory: unavailableUpstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env), contextPack, transport });
+  context = buildContext({ resolution, config: structural, registry: parts.registry, upstreamFactory: () => upstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env), contextPack, transport });
   return { built: context, config };
 }
 
@@ -217,8 +223,9 @@ function composition({ seams, env, cwd, parts }) {
       return undefined;
     }
   };
-  const repository = settled(() => composeRepository({ parts, home: home(), identity: home() === null ? null : identityRead(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable }));
-  return { account, identity, repository };
+  const upstream = productionUpstream({ home, env, atomic: () => view().atomic, exec, assertSendable: seams.assertSendable });
+  const repository = settled(() => composeRepository({ parts, home: home(), identity: home() === null ? null : identityRead(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable, upstream }));
+  return { account, identity, repository, upstream };
 }
 
 function evidenceOf(repository) {
@@ -234,8 +241,8 @@ export function productionContext(seams = {}) {
     const parts = await loadParts(seams);
     const env = seams.env ?? process.env;
     const cwd = seams.cwd ?? process.cwd();
-    const standalone = buildContext({ resolution: notSetUp(null), registry: [], upstreamFactory: unavailableUpstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env) });
-    const { account, identity, repository } = composition({ seams, env, cwd, parts });
+    const { account, identity, repository, upstream } = composition({ seams, env, cwd, parts });
+    const standalone = buildContext({ resolution: notSetUp(null), registry: [], upstreamFactory: () => upstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env) });
     const fixed = (value) => ({ value, enumerable: false });
     const lazy = (read) => ({ get: read, enumerable: false });
     const fromRepository = (name) => lazy(() => repository().built[name]);
@@ -246,7 +253,7 @@ export function productionContext(seams = {}) {
       identity: lazy(identity),
       facts: fixed(standalone.facts),
       contextPack: fixed(packFor),
-      upstream: fixed(standalone.upstream),
+      upstream: fixed(upstream),
       clients: fixed(standalone.clients),
       client: fixed(standalone.client),
       config: fixed(configKey),
