@@ -21,8 +21,8 @@
 
 ## 4. Always-deny and fixed rows
 
-- [ ] 4.1 Implement the always-deny rows, the reason frames and the deny canary; the skip-checks row covers `git am -n`, `-n` inside a cluster and the accepted abbreviations of `--no-verify` per verb (wave-0 fixture tests/fixtures/live/git/git-hook-bypass.json).
-- [ ] 4.2 Implement the fixed ask rows: policy and home files, client lifecycle, nested clients, launch environment, hook-running variables, worktree removal, remote refs, thread resolve, outside code.
+- [x] 4.1 Implement the always-deny rows, the reason frames and the deny canary; the skip-checks row covers `git am -n`, `-n` inside a cluster and the accepted abbreviations of `--no-verify` per verb (wave-0 fixture tests/fixtures/live/git/git-hook-bypass.json).
+- [x] 4.2 Implement the fixed ask rows: policy and home files, client lifecycle, nested clients, launch environment, hook-running variables, worktree removal, remote refs, thread resolve, outside code. (The rows of `rows-ask.mjs` judge shell calls. The path forms of the policy row come from the protected-path matcher of 2.1 and the Edit and Write forms of the remote-refs row from `matchRemoteRefPath`, both through `decide.mjs`; the policy row here holds the `git config edit` forms.)
 
 ## 5. Leased refs, vanished state and preview gate
 
