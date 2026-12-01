@@ -11,6 +11,8 @@ import { MIN_NODE, nodeAtLeast } from "../gate/verify.mjs";
 export const DEV_COMMAND = "npm run dev:bootstrap";
 const TOOLS = ["git", "gh"];
 const DEV_TOOLS = ["openspec", "skills"];
+const CONTRIBUTOR_TOOLS = ["openspec"];
+const ASK_FIRST = "ask the user, and only after a yes run";
 const USAGE = "usage: node tests/tools/dev/bootstrap.mjs [--check]";
 const GH_BUFFER = 8 * 1024 * 1024;
 const GH_TIMEOUT_MS = 30_000;
@@ -156,12 +158,13 @@ function installedFromLock({ cwd, dir, tool }) {
   return isExecutable(join(dir, "node_modules", ".bin", tool)) && existsSync(installedLock) && readFileSync(installedLock).equals(readFileSync(lockOf(cwd, tool)));
 }
 
-function toolProblems({ cwd, env }) {
+function toolProblems({ cwd, env, contributor }) {
   const tools = join(repoStateDir(cwd, accountHome(env)), "tools");
-  return DEV_TOOLS
+  const ask = contributor ? `${ASK_FIRST} ` : "";
+  return (contributor ? CONTRIBUTOR_TOOLS : DEV_TOOLS)
     .filter((tool) => existsSync(lockOf(cwd, tool)))
     .filter((tool) => !installedFromLock({ cwd, dir: join(tools, tool), tool }))
-    .map((tool) => `${tool} is not the copy installed from the lockfile: ${installCommand(tool, join(tools, tool))}`);
+    .map((tool) => `${tool} is not the copy installed from the lockfile: ${ask}${installCommand(tool, join(tools, tool))}`);
 }
 
 export function bootstrapProblems({ cwd, env = process.env, nodeVersion = process.versions.node, gh = spawnGh }) {
@@ -170,8 +173,9 @@ export function bootstrapProblems({ cwd, env = process.env, nodeVersion = proces
   if (hooksPath === "" || resolve(cwd, hooksPath) !== join(cwd, ".githooks")) problems.push("core.hooksPath is not .githooks: run npm install, which sets it");
   if (!isExecutable(join(cwd, ".githooks", "pre-push"))) problems.push(".githooks/pre-push is not executable");
   if (!nodeAtLeast(nodeVersion)) problems.push(`Node ${nodeVersion} is below ${MIN_NODE}`);
-  problems.push(...toolProblems({ cwd, env }));
-  if (!inContributorClone(cwd, env)) problems.push(...tokenProblems({ cwd, env, gh }));
+  const contributor = inContributorClone(cwd, env);
+  problems.push(...toolProblems({ cwd, env, contributor }));
+  if (!contributor) problems.push(...tokenProblems({ cwd, env, gh }));
   return problems;
 }
 
