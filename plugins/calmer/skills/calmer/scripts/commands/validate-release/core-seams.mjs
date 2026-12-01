@@ -41,6 +41,16 @@ function checkMaskingContract(value) {
   return problems;
 }
 
+function checkTextClasses(value) {
+  const problems = same("text-class exports", value?.exports, ["classify"]);
+  problems.push(...same("refused classes", value?.refusedClasses, ["Cc", "Cf", "Zl", "Zp", "Co", "Cn"]));
+  problems.push(...same("joiners", value?.joiners, ["U+200C", "U+200D"]));
+  if (value?.combiningMarksMax !== 4) problems.push("combiningMarksMax must be 4");
+  if (value?.allowedSpace !== "U+0020") problems.push("allowedSpace must be U+0020");
+  if (value?.escapeForm !== "\\u<4 lowercase hex digits>") problems.push("escapeForm must be \\u<4 lowercase hex digits>");
+  return problems;
+}
+
 const checkExecStream = (value) => [
   ...(String(value?.signature).includes("onChunk") && String(value?.signature).includes("signal") ? [] : ["the signature must name onChunk and signal"]),
   ...same("execStream result keys", value?.result, ["status", "stopped"]),
@@ -59,6 +69,7 @@ export const CONTRACT_VALIDATORS = Object.freeze({
   events: checkEvent,
   upstream: checkUpstreamFixture,
   "masking-contract": checkMaskingContract,
+  "text-classes-contract": checkTextClasses,
   "exec-stream": checkExecStream,
 });
 

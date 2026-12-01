@@ -1,0 +1,21 @@
+{
+  "v": 2,
+  "id": "446284adc2877523",
+  "kind": "config-change",
+  "digest": "446284adc2877523b4eb05fcc45ea82ba24ca83ca260007779beff5b1950aa58",
+  "touches": [
+    {
+      "type": "config",
+      "ref": "permissions.merge",
+      "from": "ask",
+      "to": "scoped"
+    }
+  ],
+  "created_at": "2026-12-01T10:00:00.000Z",
+  "expires_at": "2026-12-01T10:30:00.000Z",
+  "bound": {
+    "repo": "github.com/o/r",
+    "session": "sess-1",
+    "home": "/home/golden/.calmer"
+  }
+}

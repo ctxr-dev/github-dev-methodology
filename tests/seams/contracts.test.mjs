@@ -22,7 +22,7 @@ test("every frozen payload of this change has a schema validator and a golden th
   assert.deepEqual(validateContracts(REPO_ROOT), []);
   const index = JSON.parse(readFileSync(join(REPO_ROOT, FIXTURES, "index.json"), "utf8"));
   const names = index.payloads.map((payload) => payload.name);
-  for (const required of ["enums", "reasons", "person", "snapshot", "envelope-ok", "envelope-failure", "events-seed", "upstream", "masking-contract", "exec-stream", "preview-config", "preview-pr-round", "preview-contribute-send", "preview-cleanup"]) {
+  for (const required of ["enums", "reasons", "person", "snapshot", "envelope-ok", "envelope-failure", "events-seed", "upstream", "masking-contract", "text-classes-contract", "exec-stream", "preview-config", "preview-pr-round", "preview-contribute-send", "preview-cleanup"]) {
     assert.ok(names.includes(required), required);
   }
   for (const payload of index.payloads) assert.ok(payload.validator in CONTRACT_VALIDATORS, payload.name);

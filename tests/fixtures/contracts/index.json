@@ -69,6 +69,11 @@
       "name": "preview-cleanup",
       "validator": "preview",
       "golden": "preview-cleanup.json"
+    },
+    {
+      "name": "text-classes-contract",
+      "validator": "text-classes-contract",
+      "golden": "text-classes-contract.json"
     }
   ]
 }

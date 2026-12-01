@@ -54,6 +54,7 @@ Every JSON file carries `"v": 2`. A file with a newer `v` is refused with exit 6
 | `preview-pr-round` | preview | `tests/fixtures/contracts/preview-pr-round.json` |
 | `preview-contribute-send` | preview | `tests/fixtures/contracts/preview-contribute-send.json` |
 | `preview-cleanup` | preview | `tests/fixtures/contracts/preview-cleanup.json` |
+| `text-classes-contract` | text-classes-contract | `tests/fixtures/contracts/text-classes-contract.json` |
 
 ## Launcher exit table
 
