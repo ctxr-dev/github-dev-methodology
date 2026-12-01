@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { runTests } from "./lib/run-tests.mjs";
+import { tmpDir, writeTree } from "./helpers.mjs";
+
+const PASSING = 'import { test } from "node:test";\ntest("passes", () => {});\ntest("also passes", () => {});\n';
+const FAILING = 'import { test } from "node:test";\nimport assert from "node:assert/strict";\ntest("fails", () => assert.equal(1, 2));\ntest("passes", () => {});\n';
+const CRASHING = 'throw new Error("load boom");\n';
+
+test("the junit report of the files is read: passes, a failing test and a file that crashed", async (t) => {
+  const dir = writeTree(tmpDir(t), { "a.test.mjs": PASSING, "b.test.mjs": FAILING, "c.test.mjs": CRASHING });
+  const run = await runTests({ dir, files: ["a.test.mjs", "b.test.mjs", "c.test.mjs"], env: { PATH: process.env.PATH }, timeoutMs: 60000 });
+  assert.equal(run.timedOut, false);
+  assert.equal(run.hasReport, true);
+  assert.notEqual(run.status, 0);
+  const labels = (file) => run.cases.filter((item) => item.file === join(dir, file) && !item.fileLevel).map((item) => `${item.label}:${item.failed}`);
+  assert.deepEqual(labels("a.test.mjs"), ["passes:false", "also passes:false"]);
+  assert.deepEqual(labels("b.test.mjs"), ["fails:true", "passes:false"]);
+  assert.deepEqual(run.cases.filter((item) => item.fileLevel && item.failed).map((item) => item.file), [join(dir, "c.test.mjs")]);
+});
+
+test("a clean run exits 0, and the report path, the test context and the real home never reach the child", async (t) => {
+  const probe = [
+    'import { test } from "node:test";',
+    'import assert from "node:assert/strict";',
+    'import { existsSync } from "node:fs";',
+    'test("the child sees none of the parent test variables and a home that exists and is not the real one", () => {',
+    '  assert.equal(process.env.GATE_REPORT, undefined);',
+    '  assert.equal(process.env.GIT_DIR, undefined);',
+    '  assert.equal(process.env.NODE_TEST_CONTEXT === undefined || process.env.NODE_TEST_CONTEXT === "child-v8", true);',
+    '  assert.notEqual(process.env.HOME, process.env.REAL_HOME);',
+    '  assert.equal(existsSync(process.env.HOME), true);',
+    "});",
+    "",
+  ].join("\n");
+  const dir = writeTree(tmpDir(t), { "probe.test.mjs": probe });
+  const env = { PATH: process.env.PATH, GATE_REPORT: "/somewhere/report.json", GIT_DIR: "/x", NODE_TEST_CONTEXT: "child-v8", REAL_HOME: process.env.HOME ?? "/real" };
+  const run = await runTests({ dir, files: ["probe.test.mjs"], env, timeoutMs: 60000 });
+  assert.equal(run.status, 0, run.output);
+  assert.equal(run.cases.length, 1);
+  assert.equal(run.cases[0].failed, false);
+});
+
+test("a run that does not finish in time is stopped with its whole process group and reports a timeout", async (t) => {
+  const hang = [
+    'import { writeFileSync } from "node:fs";',
+    'import { spawn } from "node:child_process";',
+    'import { test } from "node:test";',
+    'test("hangs", async () => {',
+    '  const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });',
+    '  writeFileSync("pids.txt", `${process.pid} ${child.pid}`);',
+    "  await new Promise(() => {});",
+    "});",
+    "",
+  ].join("\n");
+  const dir = writeTree(tmpDir(t), { "hang.test.mjs": hang });
+  const started = Date.now();
+  const run = await runTests({ dir, files: ["hang.test.mjs"], env: { PATH: process.env.PATH }, timeoutMs: 2500 });
+  assert.equal(run.timedOut, true);
+  assert.ok(Date.now() - started < 20000);
+  assert.equal(existsSync(join(dir, "pids.txt")), true);
+  for (const pid of readFileSync(join(dir, "pids.txt"), "utf8").split(" ").map(Number)) {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.throws(() => process.kill(pid, 0), (error) => error.code === "ESRCH", `process ${pid} is gone`);
+  }
+});
+
+test("a missing test file is a run with no report cases and the output says why", async (t) => {
+  const dir = writeTree(tmpDir(t), { "a.test.mjs": PASSING });
+  const run = await runTests({ dir, files: ["gone.test.mjs"], env: { PATH: process.env.PATH }, timeoutMs: 60000 });
+  assert.notEqual(run.status, 0);
+  assert.equal(run.cases.some((item) => !item.failed), false);
+  assert.match(run.output, /gone\.test\.mjs/);
+});

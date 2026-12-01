@@ -1,0 +1,10 @@
+mutation report: 6 rows, 3 plan mutants
+killed    m2-boundary   M2   tests/guard.test.mjs: the guard refuses ten
+killed    m2-label      M2   tests/guard.test.mjs: labels a negative number
+SURVIVED  m2-moved      M2   tests/guard.test.mjs: "labels zero as ok" ran in 1 test and none failed
+BROKEN    m10-no-parse  M10  src/guard.mjs no longer parses: SyntaxError: Unexpected token
+killed    m10-second    M10  tests/guard.test.mjs: the guard allows nine
+BROKEN    m31-hang      M31  timed out
+by plan mutant: M2 2 of 3 killed, M10 1 of 2 killed, M31 0 of 1 killed
+killed 3, survived 1, broken 2
+FAILED: 1 survived, 2 broken
