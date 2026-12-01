@@ -9,6 +9,7 @@ export function settingsOf(config = {}, data = reviewData()) {
     draftFirst: config.draftFirst ?? "wait",
     requestLimit: data.requestLimit,
     settleSeconds: config.settleSeconds ?? data.settleSeconds,
+    perPersonCap: config.perPersonCap ?? data.limits?.perPerson,
     nativeBotRules: data.nativeBotRules,
   };
 }

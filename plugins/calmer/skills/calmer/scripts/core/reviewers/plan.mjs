@@ -1,5 +1,6 @@
 import { matchesGlob } from "./glob.mjs";
 import { matchPerson, matchTeam, noIdLine } from "./people.mjs";
+import { waitingOf } from "./waiting.mjs";
 
 export const NATIVE_ONLY = "native only";
 export const DRAFT_NOTE = "this pull request is a draft, so nobody is requested";
@@ -35,9 +36,10 @@ function decide(entry, { snapshot, seen, settings, review }) {
   if (entry.kind !== "team" && sameId(entry, snapshot.author)) return { skip: `reviewer "${entry.name}" is the author` };
   if (alreadyAsked(entry, seen)) return { skip: `reviewer "${entry.name}" is already asked or has reviewed this head` };
   if (entry.kind === "bot" && nativeRuleOn(entry, settings, review)) return { skip: `reviewer "${entry.name}" is asked by a native rule` };
-  if (entry.when === "always") return { take: true };
-  if (entry.when === "fallback") return { later: true };
-  return pathsAnswer(entry, review);
+  const waiting = waitingOf(entry, review, settings);
+  if (entry.when === "fallback") return waiting === null ? { later: true } : { skip: `${waiting}, so the backup reviewer is skipped` };
+  const verdict = entry.when === "always" ? { take: true } : pathsAnswer(entry, review);
+  return verdict.take && waiting !== null ? { ...verdict, warn: waiting } : verdict;
 }
 
 function quiet(snapshot, settings) {
@@ -50,10 +52,13 @@ function sorted(reviewers, context) {
   const taken = [];
   const later = [];
   const skipped = [];
+  const warned = new Map();
   for (const entry of reviewers) {
     const verdict = decide(entry, context);
-    if (verdict.take) taken.push(entry);
-    else if (verdict.later) later.push(entry);
+    if (verdict.take) {
+      taken.push(entry);
+      if (verdict.warn !== undefined) warned.set(entry, verdict.warn);
+    } else if (verdict.later) later.push(entry);
     else skipped.push({ name: entry.name, why: verdict.skip });
   }
   const nobody = !somebodyPresent(context.snapshot, context.seen) && taken.length === 0;
@@ -61,7 +66,7 @@ function sorted(reviewers, context) {
     if (nobody) taken.push(entry);
     else skipped.push({ name: entry.name, why: `reviewer "${entry.name}" is a fallback and somebody is already present` });
   }
-  return { taken: withoutRepeats(taken), skipped };
+  return { taken: withoutRepeats(taken), skipped, warned };
 }
 
 function limited(taken, room) {
@@ -79,16 +84,17 @@ export function planRequests({ snapshot, reviewers, settings }) {
   if (stopped !== null) return { ...empty, ...stopped };
   const review = snapshot.review ?? {};
   const seen = sightings(snapshot);
-  const { taken, skipped } = sorted(reviewers, { snapshot, seen, settings, review });
+  const { taken, skipped, warned } = sorted(reviewers, { snapshot, seen, settings, review });
   const pending = snapshot.requested.length + (review.requestedTeams ?? []).length;
   const { keptPeople, keptTeams, dropped } = limited(taken, Math.max(0, settings.requestLimit - pending));
+  const warnings = [...keptPeople, ...keptTeams].filter((entry) => warned.has(entry)).map((entry) => warned.get(entry));
   return {
     ...empty,
     userLogins: keptPeople.filter((entry) => entry.kind === "human").map((entry) => entry.who),
     botLogins: keptPeople.filter((entry) => entry.kind === "bot").map((entry) => entry.who),
     teamSlugs: keptTeams.map((entry) => entry.who),
     skipped: [...skipped, ...dropped.map((entry) => ({ name: entry.name, why: `reviewer "${entry.name}" does not fit in the ${settings.requestLimit} pending requests that GitHub allows` }))],
-    notes: snapshot.draft && settings.draftFirst === "warn" ? [DRAFT_WARNING] : [],
+    notes: [...warnings, ...(snapshot.draft && settings.draftFirst === "warn" ? [DRAFT_WARNING] : [])],
   };
 }
 

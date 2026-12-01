@@ -261,3 +261,21 @@ The AI review of a bot reviewer SHALL be advisory (never blocks), a gate (blocks
 - **GIVEN** a gate bot that has not reviewed
 - **WHEN** the verdict is read
 - **THEN** it is unknown and not clean
+
+### Requirement: Scheme A: the per-person limit warns and skips only backup reviewers
+
+The request planner SHALL read the row `review.per_person_cap` (a whole number of at least 1 or `off`, default 5). A human reviewer asked every time or for matching files who already has that many reviews waiting (`review.loads`, by lowercase login) SHALL still be requested, with a warning line. A backup reviewer over the limit SHALL be skipped with a reason. Teams and bots SHALL NOT be counted, and `off` SHALL turn the check off.
+
+**Decisions**: D132
+
+#### Scenario: A reviewer over the limit is still asked
+
+- **GIVEN** the limit 5 and a reviewer asked every time who already has 5 reviews waiting
+- **WHEN** `pr request-reviews` plans the requests
+- **THEN** the reviewer is requested and the output says the reviewer already has 5 reviews waiting and the limit is 5
+
+#### Scenario: A backup reviewer over the limit is skipped
+
+- **GIVEN** the limit 5 and a backup reviewer who already has 5 reviews waiting, and nobody else present
+- **WHEN** `pr request-reviews` plans the requests
+- **THEN** nobody is requested and the skipped list gives the limit as the reason

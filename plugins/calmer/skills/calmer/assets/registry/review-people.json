@@ -108,5 +108,34 @@
     "per_reviewer": false,
     "yield": null,
     "copy": null
+  },
+  {
+    "id": "review.per_person_cap",
+    "type": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "const": "off"
+        }
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": 5,
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
   }
 ]
