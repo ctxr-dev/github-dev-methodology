@@ -13,9 +13,9 @@
 - [ ] 2.3 Implement the evidence bundle as a typed allowlist, with DR's redactor and `assertSendable` and no pattern list of its own
 - [ ] 2.4 Implement the managed clone, the noreply identity in the clone's local config, the worktree, the lease and the contributor mode of `bootstrap:check`
 - [ ] 2.5 Implement the red and green proof on clean exports and the draft with a "Not run here" line
-- [ ] 2.6 Implement the private-strings check with its inputs from the account database and the recorded git, and one implementation for `send`, `pr round` and the outbound scan
-- [ ] 2.7 Implement the per-commit identity, signing, date and trailer checks with the amend commands that name the worktree
-- [ ] 2.8 Implement the preview and `--apply` through the shared preview with the `contribute-send` kind, the digest inputs and `bound.home`
+- [x] 2.6 Implement the private-strings check with its inputs from the account database and the recorded git, and one implementation for `send`, `pr round` and the outbound scan
+- [x] 2.7 Implement the per-commit identity, signing, date and trailer checks with the amend commands that name the worktree
+- [x] 2.8 Implement the preview and `--apply` through the shared preview with the `contribute-send` kind, the digest inputs and `bound.home`
 - [ ] 2.9 Implement `commands/contribute.mjs`: `contribute`, `start`, `send`, `--from-drift`, `--distinct` and the single apply form
 
 ## 3. Texts and templates
