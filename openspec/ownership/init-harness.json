@@ -18,7 +18,8 @@
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/init-harness.mjs",
     "tests/init",
     "tests/fixtures/init",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/init-harness.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/init-harness.mjs",
+    "tests/mutation/table/init-harness.mjs"
   ],
   "wave": 2,
   "needs": [

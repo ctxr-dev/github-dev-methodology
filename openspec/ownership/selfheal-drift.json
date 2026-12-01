@@ -14,7 +14,8 @@
     "plugins/calmer/skills/calmer/scripts/providers/github/contracts",
     "tests/drift",
     "tests/fixtures/drift",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/selfheal-drift.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/selfheal-drift.mjs",
+    "tests/mutation/table/selfheal-drift.mjs"
   ],
   "wave": "3b",
   "needs": [

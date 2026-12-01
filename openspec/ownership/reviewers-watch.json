@@ -19,7 +19,8 @@
     "tests/fixtures/reviewers",
     "tests/helpers/fake-gh/handlers/request-reviews-by-login.mjs",
     "tests/helpers/fake-gh/handlers/mark-ready.mjs",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/reviewers-watch.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/reviewers-watch.mjs",
+    "tests/mutation/table/reviewers-watch.mjs"
   ],
   "wave": "3a",
   "needs": [
