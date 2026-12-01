@@ -107,7 +107,7 @@ async function scan(args, deps) {
   const cwd = ctx.cwd ?? process.cwd();
   const root = ctx.root ?? exec.run("git", ["rev-parse", "--show-toplevel"], { cwd }).stdout.trim();
   const repo = ctx.repo ?? repoId(identityOf({ root, originUrl: exec.run("git", ["config", "--get", "remote.origin.url"], { cwd }).stdout.trim() }));
-  const done = await scanById({ id: args[1], exec, cwd, masker: ctx.masker ?? currentMasker(), home, atomic, root, repo, texts, allow: ctx.allow ?? null, now });
+  const done = await scanById({ id: args[1], exec, cwd, masker: ctx.masker ?? currentMasker(), home, atomic, root, repo, texts, allow: ctx.allow, now });
   return { exit: done.exit === 0 ? EXIT.ok : EXIT.error, lines: done.lines, data: done.data };
 }
 
