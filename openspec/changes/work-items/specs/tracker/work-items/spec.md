@@ -180,7 +180,7 @@ With the tracker `other`, the readiness advisory SHALL run on the text of `--bri
 
 ### Requirement: Validate: sizes follow the active profile
 
-Sizes SHALL follow the active profile: children target 10, warn at 25 and fail at 90 counting closed ones; an epic at most 6 weeks, a feature 2 weeks and a task 1 week and one pull request; at 90 a successor epic is linked with Relates-to; the `flow` profile SHALL accept 2 or 3 levels.
+Sizes SHALL follow the active profile: children target 10, warn at 25 and fail at 90 counting closed ones; at 90 a successor epic is linked with Relates-to; the `flow` profile SHALL accept 2 or 3 levels. An epic at most 6 weeks, a feature 2 weeks and a task 1 week and one pull request are limits for the author and are not measured, because the work-item model holds no duration.
 
 **Decisions**: D009, D010, D011, D043
 
