@@ -1,20 +1,9 @@
-import { readFileSync, statSync } from "node:fs";
 import { protectedVerdict, loadProtectedFacts } from "../core/authority/protected.mjs";
+import { readRegularFile } from "./hook-files.mjs";
 import { scopeBudgetMs } from "./hook-providers.mjs";
+import { repositoryHoldsPin } from "./hook-repo.mjs";
 import { createOutbound } from "./secret-hooks.mjs";
 import { resolveState } from "./state.mjs";
-
-const MAX_SCRIPT_BYTES = 1024 * 1024;
-
-export function readRegularFile(path) {
-  try {
-    const stat = statSync(path);
-    if (!stat.isFile() || stat.size > MAX_SCRIPT_BYTES) return { kind: "unreadable" };
-    return { kind: "file", text: readFileSync(path, "utf8") };
-  } catch {
-    return { kind: "unreadable" };
-  }
-}
 
 function patternsOf(ports) {
   if (!Array.isArray(ports.patterns)) throw new Error("calmer: the hook needs the guard patterns of the provider registry");
@@ -33,6 +22,8 @@ export function buildDecideContext({ client, call, ports, env, secretsOn, state 
     markers: ports.markers ?? [],
     lease: ports.lease ?? null,
     cwd: call.cwd,
+    calmerRepo: repositoryHoldsPin(call.cwd),
+    readFile: readRegularFile,
     calmerScript: ports.script,
     protectedFacts,
     protectedVerdict,

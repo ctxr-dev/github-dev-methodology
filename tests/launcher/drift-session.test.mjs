@@ -19,9 +19,17 @@ const ROWS = loadRows(join(ASSETS_DIR, "contracts")).filter((row) => ["claude.ve
 const GOOD = { claude: "2.1.200 (Claude Code)\n", git: "git version 2.50.0\n" };
 const answer = (stdout, status = 0) => ({ status, stdout, stderr: "", error: null, signal: null });
 
+const RECORD_STEP = new Set(["var", "config"]);
+
 function fakeExec(outputs = GOOD) {
   const calls = [];
-  return { calls, run: (tool, args, options) => (calls.push({ tool, args, options }), outputs[tool] instanceof Object ? outputs[tool] : answer(outputs[tool])) };
+  const recordCalls = [];
+  const run = (tool, args, options) => {
+    if (tool === "git" && RECORD_STEP.has(args[0])) return recordCalls.push({ tool, args, options }), answer("", 1);
+    calls.push({ tool, args, options });
+    return outputs[tool] instanceof Object ? outputs[tool] : answer(outputs[tool]);
+  };
+  return { calls, recordCalls, run };
 }
 
 async function setUp(t, { state = "missing" } = {}) {

@@ -31,10 +31,12 @@ function fromForms(segment, command) {
   return commandFormsOf(command).filter((form) => form.gate !== true).map((form) => hit(form.action, form.id, segment, command, { form: mergeForm(command, form.action) }));
 }
 
+const closesByState = (row, api) => api !== null && row.form === "rest" && row.step === "edit" && api.fields.some((field) => field.name === "state" && field.value.toLowerCase() === "closed");
+
 function fromPatterns(segment, command, patterns) {
   const { api, rows } = hostRowsOf(command, patterns);
   return rows.filter((row) => actionOf(row) !== null).map((row) => {
-    const action = actionOf(row);
+    const action = closesByState(row, api) ? "pr-close" : actionOf(row);
     return hit(action, row.id, segment, command, { api, step: row.issue === true ? "issue" : null, form: api === null ? mergeForm(command, action) : "other" });
   });
 }

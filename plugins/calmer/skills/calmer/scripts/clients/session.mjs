@@ -3,6 +3,7 @@ import { checkRulesPath, rulesPath } from "../core/init/codex-rules.mjs";
 import { guideLines } from "../core/size/guide.mjs";
 import { driftLines } from "./drift-session.mjs";
 import { readProof } from "./probe.mjs";
+import { refreshGitConfigRecord } from "./session-record.mjs";
 import { resolveState } from "./state.mjs";
 
 const SWITCH_TO_BANNER = Object.freeze({ guard: "locks", secrets: "secrets" });
@@ -25,6 +26,7 @@ function codexRulesOf({ client, env, ports }) {
 
 export async function sessionText({ client, adapter, payload, env, ports }) {
   const state = resolveState({ home: ports.home, cwd: payload.cwd ?? null, ports });
+  await refreshGitConfigRecord({ ports, state, cwd: payload.cwd });
   const version = adapter.version(env, ports);
   const known = readProof({ home: ports.home, client });
   const proved = known !== null && version !== null && known.version === version;

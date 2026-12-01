@@ -33,6 +33,14 @@ function mergeScope(facts) {
   return yes(`head ${String(pull.headSha).slice(0, 7)}, ${plural(pull.checksSucceeded)}, reviews: ${verdicts(pull.reviews)}`);
 }
 
-const SCOPES = Object.freeze({ commit: commitScope, push: pushScope, merge: mergeScope, "auto-merge": mergeScope });
+function createScope(facts) {
+  const { create, leasedBranch } = facts ?? {};
+  const git = create?.git;
+  if (typeof leasedBranch !== "string" || create?.foreign !== false || typeof git?.defaultBranch !== "string") return NO;
+  const own = git.leased === true && git.branch === leasedBranch && leasedBranch !== git.defaultBranch;
+  return own && (create.head === null || create.head === leasedBranch) ? yes("on the branch Calmer made for this task") : NO;
+}
+
+const SCOPES = Object.freeze({ commit: commitScope, push: pushScope, merge: mergeScope, "auto-merge": mergeScope, "pr-create": createScope });
 
 export const scopeVerdict = (action, facts) => (SCOPES[action] ?? pullScope)(facts);
