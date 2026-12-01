@@ -1,4 +1,5 @@
 import { attention } from "../attention.mjs";
+import { capabilityOf } from "../ports.mjs";
 import { configOf, reviewInputsOf } from "../reviewers/context.mjs";
 import { parsePullArgument } from "../reviewers/pull-ref.mjs";
 
@@ -15,15 +16,21 @@ function judgeOf(ctx, now) {
   return { judge: (snapshot, lease) => attention({ snapshot, reviewers: inputs.reviewers, policy: inputs.policy, authority: inputs.authority, lease, now, pollState: { unknownReads: 0 } }), problems: [] };
 }
 
+function lookupOf(kit, changeHost) {
+  if (typeof kit.evidence?.pullFor === "function") return (query) => kit.evidence.pullFor(query);
+  return capabilityOf({ changeHost }, "changeHost.pullFor") === undefined ? null : (query) => changeHost.pullFor(query);
+}
+
 export function pullServices({ ctx, kit, identity, wanted }) {
   const changeHost = ctx.profile === "branches-only" ? null : (ctx.changeHost ?? null);
   if (changeHost === null || !wanted) return { services: {}, warnings: [] };
-  if (typeof kit.evidence?.pullFor !== "function") return { services: {}, warnings: [NO_PULL_SOURCE] };
+  const lookup = lookupOf(kit, changeHost);
+  if (lookup === null) return { services: {}, warnings: [NO_PULL_SOURCE] };
   const { judge, problems } = judgeOf(ctx, kit.now());
   const services = {
     pullFor: async (entry) => {
       if (entry.branch === null) return null;
-      const pull = await kit.evidence.pullFor({ branch: entry.branch, tip: entry.tip });
+      const pull = await lookup({ branch: entry.branch, tip: entry.tip });
       if (pull === null || pull === undefined) return null;
       const ref = refOf(pull, identity);
       if (ref === null) throw new Error("the host gave a pull request with no usable number");
