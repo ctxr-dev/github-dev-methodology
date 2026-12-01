@@ -1,0 +1,101 @@
+[
+  {
+    "id": "acceptance.form",
+    "type": {
+      "enum": [
+        "scenarios-commands",
+        "commands",
+        "scenarios"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "scenarios-commands",
+    "requires": [
+      "work-items"
+    ],
+    "since": 1,
+    "category": "task-quality",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": "Q2.1"
+  },
+  {
+    "id": "readiness.mode",
+    "type": {
+      "enum": [
+        "warn",
+        "block",
+        "ask"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "warn",
+    "requires": [
+      "work-items"
+    ],
+    "since": 1,
+    "category": "task-quality",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": "Q2.2"
+  },
+  {
+    "id": "issue_forms.generate",
+    "type": {
+      "enum": [
+        "no",
+        "yes"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "no",
+    "requires": [
+      "work-items"
+    ],
+    "since": 1,
+    "category": "task-quality",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": "Q2.3"
+  },
+  {
+    "id": "plan.milestone",
+    "type": {
+      "enum": [
+        "never",
+        "planned",
+        "any"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "never",
+    "requires": [
+      "work-items"
+    ],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": "Q1.3"
+  }
+]
