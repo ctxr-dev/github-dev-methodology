@@ -33,6 +33,8 @@ function without(wanted, snapshot) {
   return Object.fromEntries(GROUPS.map((group) => [group, wanted[group].filter((name) => name.toLowerCase() !== author)]));
 }
 
+const aimed = (ref, snapshot) => ({ ...ref, nodeId: snapshot.review?.nodeId });
+
 async function markReady({ changeHost, ref, dryRun, lines }) {
   if (dryRun) lines.push("dry run: would mark the pull request ready");
   else {
@@ -46,7 +48,7 @@ export async function runRequestReviews({ changeHost, ref, reviewers, settings, 
   const lines = [];
   let snapshot = await changeHost.snapshot(ref);
   const justReadied = ready && snapshot.draft;
-  if (justReadied) await markReady({ changeHost, ref, dryRun, lines });
+  if (justReadied) await markReady({ changeHost, ref: aimed(ref, snapshot), dryRun, lines });
   const wait = settleMillis({ snapshot, settings, justReadied, now });
   if (wait > 0) await sleep(wait);
   snapshot = justReadied && dryRun ? { ...snapshot, draft: false } : await changeHost.snapshot(ref);
@@ -57,7 +59,7 @@ export async function runRequestReviews({ changeHost, ref, reviewers, settings, 
   for (const skipped of plan.skipped) lines.push(skipped.why);
   if (namesOf(wanted).length === 0) return { exit: 0, lines: [...lines, "nothing to request"], data: { wrote: justReadied && !dryRun, requested: wanted } };
   if (dryRun) return { exit: 0, lines: [...lines, `dry run: would request ${namesOf(wanted).join(", ")}`], data: { wrote: false, requested: wanted } };
-  const result = await changeHost.requestReviews(ref, { ...wanted, union: true });
+  const result = await changeHost.requestReviews(aimed(ref, snapshot), { ...wanted, union: true });
   if (result?.unavailable) return { exit: 0, lines: [...lines, `unavailable: ${result.reason}`], data: { wrote: true, requested: none() } };
   const missing = missingAfter(wanted, await changeHost.snapshot(ref));
   lines.push(`requested ${namesOf(wanted).join(", ")}`, ...missing.map((name) => `${IGNORED}: ${name}`));

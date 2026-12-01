@@ -43,7 +43,7 @@ export function snapshotOver(fake, { viewerPermission = "write", assignees = [],
       viewerPermission, draft: pull.draft,
       requested: pull.requested.filter((row) => row.kind !== "Team").map((row) => requestedRow(personOf(row), row.at)),
       review: {
-        readyAt: pull.readyAt, assignees, codeowners, rules,
+        nodeId: PR, readyAt: pull.readyAt, assignees, codeowners, rules,
         requestedTeams: pull.requested.filter((row) => row.kind === "Team").map((row) => teamOf(row.login)),
         asked: pull.asked.map((row) => askedRow(KINDS[row.kind], row.id, row.login, row.at)),
       },
@@ -59,7 +59,7 @@ export function reviewWorld(t, { pull = {}, teams = {}, users = USERS, host = {}
   });
   const fake = createFakeGh(t, { world });
   const graphql = graphqlOver(fake);
-  const changeHost = { snapshot: snapshotOver(fake, host), requestReviews: (ref, wanted) => requestReviews(graphql, PR, wanted) };
+  const changeHost = { snapshot: snapshotOver(fake, host), requestReviews: (ref, wanted) => requestReviews(graphql, ref.nodeId, wanted) };
   const advance = async (ms) => fake.update((current) => { current.clock.now = new Date(Date.parse(current.clock.now) + ms).toISOString(); });
   const mutations = () => fake.calls().filter((entry) => entry.graphql?.roots?.includes("requestReviewsByLogin"));
   const pullNow = () => fake.world().reviewRequests[PR];

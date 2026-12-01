@@ -13,7 +13,7 @@ test("a built snapshot satisfies the frozen snapshot contract and carries the re
   const snapshot = build();
   assert.deepEqual(checkSnapshot(snapshot), []);
   assert.deepEqual([snapshot.id, snapshot.headSha, snapshot.viewerPermission, snapshot.draft, snapshot.mergeState, snapshot.decision, snapshot.queue], ["github.com/o/r#7", HEAD, "write", false, "clean", "none", null]);
-  assert.deepEqual(snapshot.review, { readyAt: null, asked: [], assignees: [], requestedTeams: [], paths: ["src/a.js"], pathsComplete: true, codeowners: null, rules: [] });
+  assert.deepEqual(snapshot.review, { nodeId: "PR_1", readyAt: null, asked: [], assignees: [], requestedTeams: [], paths: ["src/a.js"], pathsComplete: true, codeowners: null, rules: [] });
 });
 
 test("the query is one string that names the fields the snapshot reads", () => {

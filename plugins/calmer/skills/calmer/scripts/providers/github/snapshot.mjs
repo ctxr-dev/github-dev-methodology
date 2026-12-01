@@ -165,7 +165,7 @@ export function buildSnapshot(repository, { ref, mapping, permissions = new Map(
     queue: queue ? { position: queue.position, state: mapped(mapping.queueState, queue.state, String(queue.state).toLowerCase()) } : null,
     history: historyOf(pull, ctx, reviews), author: personOf(pull.author, pull.authorAssociation, ctx), updatedAt: pull.updatedAt,
     review: {
-      readyAt: timeline.readyAt, asked: timeline.asked, assignees: nodes(pull.assignees).map((actor) => personOf(actor, "NONE", ctx)),
+      nodeId: pull.id, readyAt: timeline.readyAt, asked: timeline.asked, assignees: nodes(pull.assignees).map((actor) => personOf(actor, "NONE", ctx)),
       requestedTeams: pending.requestedTeams, paths, pathsComplete: pull.files?.pageInfo?.hasNextPage !== true,
       codeowners: codeownersOf(base, paths), rules: nodes(base?.rules).map((rule) => mapping.rules?.[rule.type]).filter(Boolean),
     },

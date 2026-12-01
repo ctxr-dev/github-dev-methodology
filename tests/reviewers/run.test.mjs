@@ -6,7 +6,7 @@ import { SETTINGS, askedRow, entryOf, person, requestedRow, snapshotOf, teamEntr
 
 function world({ before, after = before, readings, onWrite = () => ({}) }) {
   const provider = createFakeProvider({ snapshots: { "github.com/o/r#7": before } });
-  const log = { writes: [], slept: [] };
+  const log = { writes: [], slept: [], refs: [] };
   let reads = 0;
   provider.changeHost.snapshot = async () => {
     const found = readings?.[reads] ?? (log.writes.length > 0 ? after : before);
@@ -15,6 +15,7 @@ function world({ before, after = before, readings, onWrite = () => ({}) }) {
   };
   provider.changeHost.requestReviews = async (ref, wanted) => {
     log.writes.push(wanted);
+    log.refs.push(ref);
     return onWrite(wanted, log);
   };
   const sleep = async (ms) => log.slept.push(ms);
@@ -111,4 +112,12 @@ test("a re-request from planRerequests joins the gap in the one requestReviews c
   await run(w, { planRerequests });
   assert.equal(w.log.writes.length, 1);
   assert.deepEqual(w.log.writes[0].userLogins, ["dana", "kim"]);
+});
+
+test("the node id that the snapshot carries rides on the ref of the ready request and of the gap request", async () => {
+  const ready = snapshotOf({ draft: true });
+  const w = world({ before: ready, readings: [ready, snapshotOf(), snapshotOf({ requested: [requestedRow(person("dana"))] })] });
+  await run(w, { ready: true });
+  assert.deepEqual(w.log.refs.map((ref) => ref.nodeId), ["PR_1", "PR_1"]);
+  assert.equal(w.log.refs[0].id, "github.com/o/r#7");
 });

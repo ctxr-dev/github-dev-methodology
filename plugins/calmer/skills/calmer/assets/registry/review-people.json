@@ -1,0 +1,64 @@
+[
+  {
+    "id": "review.reviewers",
+    "type": "object",
+    "layers": [
+      "org",
+      "repo"
+    ],
+    "default": {},
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "review.draft_first",
+    "type": {
+      "enum": [
+        "wait",
+        "warn",
+        "none"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "wait",
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "review.settle_seconds",
+    "type": "integer",
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": 20,
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  }
+]

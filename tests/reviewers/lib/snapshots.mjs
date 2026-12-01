@@ -24,7 +24,7 @@ export function snapshotOf({ review = {}, ...overrides } = {}) {
     history: { ciRedHeads: [], reviewRedHeads: [] },
     author: person("octo", { association: "owner" }),
     updatedAt: "2026-12-01T09:31:00.000Z",
-    review: { readyAt: null, asked: [], assignees: [], requestedTeams: [], paths: ["src/a.js"], pathsComplete: true, codeowners: null, rules: [], ...review },
+    review: { nodeId: "PR_1", readyAt: null, asked: [], assignees: [], requestedTeams: [], paths: ["src/a.js"], pathsComplete: true, codeowners: null, rules: [], ...review },
     ...overrides,
   };
 }
