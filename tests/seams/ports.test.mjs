@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
-  CLIENT_FACTS, NEUTRAL_ENUMS, REVIEW_REASONS, capabilityOf, checkClientAdapter, checkPerson, checkProvider, checkSnapshot, checkUpstream,
+  CLIENT_FACTS, NEUTRAL_ENUMS, CHANGE_HOST_METHODS, CHANGE_HOST_TOOLS, REVIEW_REASONS, WORK_ITEM_METHODS, WORK_ITEM_TOOLS, capabilityOf, checkClientAdapter, checkPerson, checkProvider, checkSnapshot, checkUpstream,
   createClientAdapter, providerCapabilities,
 } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { createFakeClient } from "../helpers/fake-client.mjs";
@@ -78,6 +78,41 @@ test("a provider with an unknown member or a non-function member fails the shape
   assert.match(checkProvider({ ...provider, changeHost: { ...provider.changeHost, teleport: () => 1 } }).join("\n"), /changeHost\.teleport is not a known member/);
   assert.match(checkProvider({ ...provider, probes: "no" }).join("\n"), /provider\.probes must be a function/);
   assert.match(checkProvider({ id: "" }).join("\n"), /provider\.id/);
+});
+
+test("a work-item store may carry the plan, label, validate and iteration tools, and a member on neither list is still refused", () => {
+  const methods = Object.fromEntries(WORK_ITEM_METHODS.map((name) => [name, () => {}]));
+  const tools = Object.fromEntries(WORK_ITEM_TOOLS.map((name) => [name, () => {}]));
+  assert.deepEqual(checkProvider({ id: "store", workItems: { ...methods, ...tools } }), []);
+  assert.deepEqual(checkProvider({ id: "store", workItems: { syncPlan: () => {} } }), []);
+  assert.deepEqual(checkProvider({ id: "store", workItems: { ...methods, bogus: () => {} } }), ["provider.workItems.bogus is not a known member"]);
+  assert.deepEqual(checkProvider({ id: "store", workItems: { ...methods, validateIssues: "yes" } }), ["provider.workItems.validateIssues must be a function"]);
+  assert.deepEqual(checkProvider({ id: "host", changeHost: { syncPlan: () => {} } }), ["provider.changeHost.syncPlan is not a known member"]);
+});
+
+test("a change host may carry readText, a work-item store may not, and the required list holds no tool", () => {
+  assert.deepEqual(checkProvider({ id: "host", changeHost: { readText: () => "" } }), []);
+  assert.deepEqual(checkProvider({ id: "host", changeHost: { readText: "text" } }), ["provider.changeHost.readText must be a function"]);
+  assert.deepEqual(checkProvider({ id: "store", workItems: { readText: () => "" } }), ["provider.workItems.readText is not a known member"]);
+  assert.deepEqual(checkProvider({ id: "host", changeHost: { snapshot: () => ({}), teleport: () => 1 } }), ["provider.changeHost.teleport is not a known member"]);
+  assert.deepEqual([...CHANGE_HOST_TOOLS], ["readText"]);
+  assert.ok(Object.isFrozen(CHANGE_HOST_TOOLS));
+  assert.deepEqual(CHANGE_HOST_METHODS.filter((name) => CHANGE_HOST_TOOLS.includes(name)), []);
+});
+
+test("the fake provider reads a canned text through readText and stays a valid provider", async () => {
+  const provider = createFakeProvider({ texts: { c1: "a comment body" } });
+  assert.deepEqual(checkProvider(provider), []);
+  assert.equal(await capabilityOf(provider, "changeHost.readText")({ id: "c1" }), "a comment body");
+  assert.equal(await provider.changeHost.readText("missing"), "");
+  assert.equal(capabilityOf(createFakeProvider({ offers: { changeHost: false, workItems: true } }), "changeHost.readText"), undefined);
+});
+
+test("the tool list is frozen, repeats no method and names no change-host member", () => {
+  assert.ok(Object.isFrozen(WORK_ITEM_TOOLS));
+  assert.equal(new Set(WORK_ITEM_TOOLS).size, WORK_ITEM_TOOLS.length);
+  assert.deepEqual(WORK_ITEM_TOOLS.filter((name) => WORK_ITEM_METHODS.includes(name)), []);
+  assert.deepEqual(providerCapabilities({ workItems: { syncPlan: () => {} } }), new Set(["work-items"]));
 });
 
 runProviderContract("the fake provider with both stores", () => createFakeProvider({ patterns: ["gh pr merge"] }));

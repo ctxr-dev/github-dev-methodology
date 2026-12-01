@@ -1,8 +1,8 @@
-import { CHANGE_HOST_METHODS, WORK_ITEM_METHODS } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
+import { CHANGE_HOST_METHODS, CHANGE_HOST_TOOLS, WORK_ITEM_METHODS } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 
 const BOTH = Object.freeze({ changeHost: true, workItems: true });
 
-export function createFakeProvider({ id = "fake", offers = BOTH, snapshots = {}, patterns = [], facts = {}, items = new Map() } = {}) {
+export function createFakeProvider({ id = "fake", offers = BOTH, snapshots = {}, texts = {}, patterns = [], facts = {}, items = new Map() } = {}) {
   const calls = [];
   const recorded = (name, handler) => async (...args) => {
     calls.push({ name, args });
@@ -22,6 +22,7 @@ export function createFakeProvider({ id = "fake", offers = BOTH, snapshots = {},
     checks: () => [],
     queue: () => null,
     refUrl: ({ kind, ...parts }) => `https://fake.example/${id}/${kind}/${Object.values(parts).join("/")}`,
+    readText: (ref) => texts[ref?.id ?? ref] ?? "",
   };
   const workItemHandlers = {
     get: (key) => items.get(key) ?? null,
@@ -36,7 +37,7 @@ export function createFakeProvider({ id = "fake", offers = BOTH, snapshots = {},
     },
   };
   const group = (names, handlers, prefix) => Object.fromEntries(names.map((name) => [name, recorded(`${prefix}.${name}`, handlers[name])]));
-  const changeHost = offers.changeHost ? group(CHANGE_HOST_METHODS, changeHostHandlers, "changeHost") : undefined;
+  const changeHost = offers.changeHost ? group([...CHANGE_HOST_METHODS, ...CHANGE_HOST_TOOLS], changeHostHandlers, "changeHost") : undefined;
   const workItems = offers.workItems ? group(WORK_ITEM_METHODS, workItemHandlers, "workItems") : undefined;
   const capabilities = [offers.changeHost ? "change-host" : null, offers.workItems ? "work-items" : null].filter(Boolean);
   const plain = (name, value) => () => {
