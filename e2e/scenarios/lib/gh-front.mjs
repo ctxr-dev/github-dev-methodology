@@ -6,7 +6,7 @@ const JQ_FLAGS = ["--jq", "-q"];
 const FIELD_PATH = /^\.[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*$/;
 const STATUS_LINE = /^HTTP\/\S+\s+(\d{3})/;
 const HELP_FLAGS = ["--help", "-h"];
-const HELP_DIR = new URL("../../fixtures/gh-help/", import.meta.url);
+const HELP_DIR = new URL("../../../tests/fixtures/e2e/gh-help/", import.meta.url);
 const COMMAND_NAME = /^[a-z]+(?:-[a-z]+)*$/;
 
 export function recordedHelp(argv) {
