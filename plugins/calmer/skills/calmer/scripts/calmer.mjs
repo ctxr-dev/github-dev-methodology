@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { productionContext } from "./bootstrap.mjs";
 import { EXIT, EXIT_MEANINGS, createOutput, envelope, installMasker, printThrown } from "./core/output.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -91,7 +92,8 @@ async function dispatch({ parsed, commandsDir, output, makeContext }) {
     return EXIT.ok;
   }
   const args = parsed.args.slice(found.used);
-  return finish(await command.run(args, makeContext({ output, flags: parsed.flags, args })), parsed.flags, output);
+  const ctx = await makeContext({ output, flags: parsed.flags, args });
+  return finish(await command.run(args, ctx), parsed.flags, output);
 }
 
 export async function main(argv, { commandsDir = COMMANDS_DIR, output = createOutput(), loadMasker = loadDefaultMasker, makeContext = (base) => base } = {}) {
@@ -122,5 +124,5 @@ const startedHere = process.argv[1] !== undefined && realpathSync(process.argv[1
 if (startedHere) {
   const output = createOutput();
   installCrashHandlers({ output });
-  process.exitCode = await main(process.argv.slice(2), { output });
+  process.exitCode = await main(process.argv.slice(2), { output, makeContext: productionContext() });
 }

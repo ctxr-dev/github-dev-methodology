@@ -3,6 +3,7 @@
 - [x] 1.1 Write `core/status/*` with the five groups, the row fields and the one-line healthy repo, taking `state` and `needs_you` from `attention`.
 - [x] 1.2 Write `commands/status.mjs` with the `--json` envelope and the waits in words.
 - [x] 1.3 Pass the frozen status schema and the golden fixtures.
+- [x] 1.4 Find the pull request of a branch through `changeHost.pullFor` when the runtime gives no evidence source.
 
 ## 2. Context pack (slice S, wave 3b)
 
