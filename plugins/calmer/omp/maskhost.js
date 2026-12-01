@@ -1,7 +1,7 @@
 import { Worker } from "node:worker_threads";
 import { withDeadline } from "./deadline.js";
 
-export const START_DEADLINE_MS = 8000;
+export const START_DEADLINE_MS = 30000;
 
 export const WORKER_SOURCE = `
 const { parentPort, workerData } = require("node:worker_threads");

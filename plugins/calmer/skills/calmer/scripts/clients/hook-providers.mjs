@@ -1,7 +1,7 @@
 import { BRANCHES_ONLY, hostsOf, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../bootstrap.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
-export const DEADLINE_MARGIN_MS = 300;
+export const DEADLINE_MARGIN_MS = 1000;
 
 const noFacts = async () => null;
 const sendableBy = (masker) => (masker === undefined ? undefined : (text, context) => masker.assertSendable(text, context));
