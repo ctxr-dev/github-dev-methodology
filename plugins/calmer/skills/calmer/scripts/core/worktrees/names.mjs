@@ -1,6 +1,7 @@
 export const LOCK_WORD = "calmer";
 export const lockReasonOf = (key) => `${LOCK_WORD} key=${key}`;
 export const isCalmerLock = (reason) => typeof reason === "string" && reason.startsWith(LOCK_WORD);
+export const branchLabel = (branch) => branch ?? "(detached)";
 
 const BAD_CHARACTERS = /[\0-\x20\x7f~^:?*[\\]/;
 

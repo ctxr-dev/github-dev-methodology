@@ -37,7 +37,7 @@ async function repairPruning(kit, dir, chain, result) {
     result.actions.push(`${head.key}: a prune that never got past the pin was undone and the worktree is locked again`);
     return;
   }
-  const pin = listPins(kit.git, kit.repository.root, head.branch).at(-1) ?? null;
+  const pin = head.branch === null ? null : (listPins(kit.git, kit.repository.root, head.branch).at(-1) ?? null);
   const tip = tipOf(kit, head.branch);
   if (pin === null) {
     result.alerts.push(`${head.key}: ${VANISHED}`);

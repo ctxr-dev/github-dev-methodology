@@ -8,6 +8,7 @@ import { listAll } from "../../plugins/calmer/skills/calmer/scripts/core/worktre
 import { work, release } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/work.mjs";
 import { run as runWork } from "../../plugins/calmer/skills/calmer/scripts/commands/work.mjs";
 import { run as runCleanup } from "../../plugins/calmer/skills/calmer/scripts/commands/cleanup.mjs";
+import { tmpDir } from "../seams/lib/tmp.mjs";
 import { git as sh, makeEnv, publish, SESSION_A, SESSION_B } from "./lib/env.mjs";
 
 const worktreeOf = (env, key) => env.kit().chains.read(env.kit().chains.dirOf(env.kit().repository.identity, key));
@@ -175,9 +176,9 @@ test("a client-native worktree is listed as foreign and never leased", async (t)
   assert.deepEqual(table.foreign.filter((row) => row.registered).map((row) => row.owner), ["claude"]);
 });
 
-test("the commands print usage without a runtime and refuse the retired flag", async () => {
+test("the commands print usage without a runtime and refuse the retired flag", async (t) => {
   const output = { line: async () => {}, lines: async () => {}, errorLine: async () => {}, json: async () => {} };
-  assert.equal((await runWork([], { output })).exit, 2);
+  assert.equal((await runWork([], { output, accountHome: tmpDir(t, "nohome-") })).exit, 2);
   assert.equal((await runCleanup(["--all-merged"], { output })).exit, 2);
   assert.equal((await runCleanup(["--only", "everything"], { output })).exit, 2);
 });

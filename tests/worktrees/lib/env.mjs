@@ -38,7 +38,7 @@ export function makeEnv(t, { origin = "https://github.com/acme/widgets.git" } = 
   if (origin !== null) git(repo, "remote", "set-url", "origin", origin);
   const clock = { now: Date.parse("2026-12-01T06:00:00Z") };
   const runtime = (session = SESSION_A, extra = {}) => ({
-    home, cwd: repo, env: {}, exec, atomic, masker, session, now: () => clock.now, accountHome: join(base, "account"), config: () => [], ...extra,
+    home, cwd: repo, env: {}, exec, atomic, masker, session, now: () => clock.now, accountHome: join(base, "account"), config: (key) => (key === "worktrees.copy_list" ? [] : undefined), ...extra,
   });
   return { base, home, repo, bare, exec, atomic, masker, clock, runtime, kit: (session, extra) => createKit(runtime(session, extra)) };
 }

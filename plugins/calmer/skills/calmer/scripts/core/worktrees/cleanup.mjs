@@ -95,7 +95,7 @@ export async function pruneOne(kit, row) {
   const dir = chains.dirOf(repo.identity, row.key);
   const head = chains.read(dir).head;
   if (head === null || head.epoch !== row.leaseEpoch) return { status: "skipped", reason: "its lease changed" };
-  const pruning = newRecord(stateRecord(kit, head, { state: "pruning" }));
+  const pruning = newRecord(stateRecord(kit, head, { state: "pruning", branch: row.branch }));
   if (!(await chains.append(dir, { head, record: pruning })).ok) return { status: "skipped", reason: "adopt or work took the lease first" };
   const tip = git.text(repo.root, ["rev-parse", "--verify", "--quiet", `refs/heads/${row.branch}`]);
   if (tip !== row.headSha) return restore(kit, dir, pruning, head, "the branch tip moved");
