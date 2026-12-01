@@ -1,0 +1,38 @@
+import { dirname, join } from "node:path";
+import { worktreesDir } from "../paths.mjs";
+
+const real = (text) => String(text ?? "").replace(/\/+$/, "");
+const inside = (path, root) => real(path) === real(root) || real(path).startsWith(`${real(root)}/`);
+
+export function worktreeOverrideCheck(repository) {
+  if (repository?.worktreeOriginDiffers !== true) return { id: "worktree-origin", level: "ok", message: "this worktree reads the same origin as the common config" };
+  return { id: "worktree-origin", level: "warn", message: "this worktree overrides remote.origin.url through extensions.worktreeConfig, so it differs from the common config" };
+}
+
+export function clientRootChecks({ home, env = {}, ompBase = null, codexRoot = null }) {
+  const calmer = join(home, "worktrees");
+  const sources = [["OMP_WORKTREE_DIR", env.OMP_WORKTREE_DIR], ["worktree.base", ompBase], ["the Codex worktree root", codexRoot]];
+  const found = sources.filter(([, value]) => typeof value === "string" && value !== "" && (inside(value, calmer) || inside(calmer, value)));
+  if (found.length === 0) return [{ id: "client-roots", level: "ok", message: "no client worktree root points at the Calmer root" }];
+  return found.map(([name, value]) => ({ id: "client-roots", level: "warn", message: `${name} is ${value}, which is the Calmer worktrees root or holds it: OMP clear deletes unknown folders there as orphans` }));
+}
+
+export function snippetsFor({ home, identity }) {
+  const dir = worktreesDir(home, identity);
+  return {
+    dir,
+    claude: JSON.stringify({ permissions: { additionalDirectories: [dir] } }),
+    codex: `writable_roots = [${JSON.stringify(dir)}]`,
+  };
+}
+
+export function worktreesLeasesChecks(context) {
+  const checks = [worktreeOverrideCheck(context.repository), ...clientRootChecks(context)];
+  if (context.identity !== undefined) {
+    const snippets = snippetsFor(context);
+    checks.push({ id: "client-snippets", level: "info", message: `Claude additionalDirectories entry: ${snippets.claude}; Codex line: ${snippets.codex}` });
+  }
+  return checks;
+}
+
+export const worktreesRootOf = (home) => dirname(join(home, "worktrees", "x"));

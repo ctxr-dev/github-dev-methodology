@@ -1,0 +1,8 @@
+{
+  "v": 2,
+  "roots": [
+    { "owner": "claude", "base": "repo", "path": ".claude/worktrees" },
+    { "owner": "codex", "base": "codex-home", "path": "worktrees" },
+    { "owner": "omp", "base": "home", "path": ".omp/wt" }
+  ]
+}
