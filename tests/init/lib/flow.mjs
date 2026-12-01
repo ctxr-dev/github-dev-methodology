@@ -43,6 +43,11 @@ export function withRows(registry, ...extra) {
   return Object.freeze({ rows, files: new Map(), digest: "fixture" });
 }
 
+export function withoutRows(registry, ...ids) {
+  const rows = new Map([...registry.rows].filter(([id]) => !ids.includes(id)));
+  return Object.freeze({ rows, files: new Map(), digest: "fixture" });
+}
+
 export function world(t, { identity = null, registry = realRegistry(), facts = {}, sentinel = true, extra = {} } = {}) {
   const account = realpathSync(mkdtempSync(join(tmpdir(), "calmer-init-")));
   t.after(() => rmSync(account, { recursive: true, force: true }));
