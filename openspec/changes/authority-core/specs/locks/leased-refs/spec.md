@@ -55,7 +55,7 @@ For every leased branch that the command would delete, move or overwrite, the ro
 - **THEN** it passes without a question
 
 ### Requirement: A pin is an exact ref for the exact tip, and a fetch needs one
-A pin SHALL be a ref `refs/calmer/pruned/<branch>/<UTC>-<sha7>` whose value is the tip, found by two local reads within 10 s. A pin of an older tip SHALL NOT count, and a pin of `a` SHALL NOT be a pin of `a/b`. Ancestry SHALL be tested with `git merge-base --is-ancestor`; a fetch has no value before it runs, so it needs the pin.
+A pin SHALL be a ref `refs/calmer/pruned/<branch>/<UTC>-<sha7>` whose value is the tip, found by two local reads within 30 s. A pin of an older tip SHALL NOT count, and a pin of `a` SHALL NOT be a pin of `a/b`. Ancestry SHALL be tested with `git merge-base --is-ancestor`; a fetch has no value before it runs, so it needs the pin.
 
 **Decisions**: D285, D119
 
