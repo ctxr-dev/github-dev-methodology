@@ -1,0 +1,14 @@
+{
+  "v": 2,
+  "slice": "authority-core",
+  "kinds": [
+    {
+      "kind": "git-config-files",
+      "pattern": "state/git-config-files",
+      "mode": "machine",
+      "fields": {
+        "files[]": "path"
+      }
+    }
+  ]
+}

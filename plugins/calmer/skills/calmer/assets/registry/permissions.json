@@ -1,0 +1,134 @@
+[
+  {
+    "id": "permissions.commit",
+    "type": {
+      "enum": [
+        "ask",
+        "scoped",
+        "never"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "ask",
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": "Q5.1"
+  },
+  {
+    "id": "permissions.push",
+    "type": {
+      "enum": [
+        "ask",
+        "scoped",
+        "never"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "ask",
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": "Q5.2"
+  },
+  {
+    "id": "permissions.pr",
+    "type": {
+      "enum": [
+        "ask",
+        "scoped",
+        "never"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "ask",
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": "Q5.7"
+  },
+  {
+    "id": "permissions.merge",
+    "type": {
+      "enum": [
+        "ask",
+        "scoped",
+        "never"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "ask",
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": "Q5.3"
+  },
+  {
+    "id": "permissions.auto_merge",
+    "type": {
+      "enum": [
+        "ask",
+        "scoped",
+        "never"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "ask",
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": "Q5.4"
+  },
+  {
+    "id": "permissions.resolve_person_threads",
+    "type": "boolean",
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": false,
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": "Q5.8"
+  }
+]
