@@ -48,7 +48,7 @@ const outcomeOfHits = (hits) => (hits.some((hit) => hit.decision === "deny") ? "
 
 export async function protectedOutcome(api, call, extra = {}) {
   const { hits } = await api.protectedVerdict(call, protectedContext(extra));
-  return { decision: outcomeOfHits(hits), rules: hits.map((hit) => hit.rule) };
+  return { decision: outcomeOfHits(hits), rules: hits.flatMap((hit) => [hit.rule, ...(hit.ids ?? []).map((id) => `${hit.rule}:${id}`)]) };
 }
 
 export async function decideOutcome(api, call, extra = {}) {
@@ -73,7 +73,7 @@ export async function failures(api, probes) {
     const got = await run(api, probe.call, probe.extra ?? {}).catch((error) => ({ decision: `threw ${error.message}`, rules: [] }));
     const ruleMissing = probe.rule !== undefined && !got.rules.includes(probe.rule);
     const ruleSeen = probe.notRule !== undefined && got.rules.includes(probe.notRule);
-    if ((probe.expect !== null && got.decision !== probe.expect) || ruleMissing || ruleSeen) found.push(`${probe.call.text ?? probe.call}: wanted ${probe.expect} ${probe.rule ?? ""}, got ${got.decision} ${got.rules.join(",")}`);
+    if ((probe.expect !== null && got.decision !== probe.expect) || ruleMissing || ruleSeen) found.push(`${typeof probe.call === "string" ? probe.call : JSON.stringify(probe.call)}: wanted ${probe.expect} ${probe.rule ?? ""}, got ${got.decision} ${got.rules.join(",")}`);
   }
   return found;
 }
@@ -104,7 +104,9 @@ async function failuresOf(probes) {
 export async function assertKilled(label, mutation, probes) {
   const api = await stage(mutation);
   try {
-    assert.equal((await failures(api, probes)).length > 0, true, `no probe noticed the mutant: ${label}`);
+    const seen = await failures(api, probes);
+    if (process.env.MUTANT_TRACE) console.log(`TRACE ${label} :: ${seen.length} :: ${seen[0]}`);
+    assert.equal(seen.length > 0, true, `no probe noticed the mutant: ${label}`);
   } finally {
     api.cleanup();
   }
