@@ -1,9 +1,10 @@
 ## 1. Tokenizer and unwrapper
 
-- [ ] 1.1 Write the tokenizer: quotes, leading `VAR=` words, message-flag values, short-option clusters, option prefixes of any length from `git-options.json`, the one-simple-command rule and the segment test; read the legacy `git config` form with its options after the key and value (skip them) and compare keys in lowercase.
+- [ ] 1.1 Write the tokenizer: quotes, leading `VAR=` words, message-flag values, short-option clusters, option prefixes of any length from `git-options.json`, the one-simple-command rule and the segment test; read the legacy `git config` form with its options after the key and value (skip them) and compare keys in lowercase. (open: the lexer `core/authority/lexer.mjs` and its scan helpers `scan.mjs` are written and tested; the segments, leading variables, message-flag values, clusters, prefix matching, the grouping rule and the segment test are not.)
 - [ ] 1.2 Write the unwrapper: wrappers to depth 8, process substitutions, heredoc consumers, `gh` and `git` aliases, unknown first words, variable command words, script operands and unreadable words.
-- [ ] 1.3 Write `tests/tools/gen/git-options.mjs` and generate `git-options.json`: read the options with `git <verb> --git-completion-helper-all` (the plain helper omits options), never read the exit code of `-h` (0 on git 2.56.1, 129 on Apple git 2.54.0), and record the git version; add the option-prefix mutants, including the one- and two-character prefixes of wave-0 fixture tests/fixtures/live/git/git-options-2.56.1.json.
+- [x] 1.3 Write `tests/tools/gen/git-options.mjs` and generate `git-options.json`: read the options with `git <verb> --git-completion-helper-all` (the plain helper omits options), never read the exit code of `-h` (0 on git 2.56.1, 129 on Apple git 2.54.0), and record the git version.
 - [ ] 1.4 Add the tokenizer and unwrapping cases: heredoc consumers, flag-value skips, option-prefix and command-line forms.
+- [ ] 1.5 Add the option-prefix mutants, including the one- and two-character prefixes of wave-0 fixture tests/fixtures/live/git/git-options-2.56.1.json. (open: they need the prefix matcher of task 1.1, which is not written.)
 
 ## 2. Protected paths
 
@@ -38,6 +39,8 @@
 - [ ] 7.1 Write `tests/authority/oracle.json` and `tests/authority/expand.mjs`, with the import-rule test.
 - [ ] 7.2 Add the hardening cases C87, C88, C90, C91, C95, C96, C98, C99, C102, C103, C143, C144, C149, C155 to C157, C159, C160, C163, C180, C188, C191, C193, C194, C196, C199, C206, C210 to C212, C215, C224, C225, C227 to C230 and C232 to C239.
 - [ ] 7.3 Add the mutants M19, M21, M26 to M28, M30, M33, M39, M45, M47, M48, M50, M52, M61 to M63, M68, M75, M76, M81 to M85, M87, M91 to M97, M99 to M108, M110 to M117, M120 to M128, M130, M131, M133 to M136, M138 to M140, M142 to M145, M150, M155 and M160.
+- [ ] 7.4 Add the hook half of case C240 (D552): an Edit, a Write, a MultiEdit and a NotebookEdit of `~/.calmer.configured` on Claude, an `apply_patch` on Codex and an `edit` and a `write` on OMP are denied on every client, under every authority value, in a repository that is not set up and when the repo cannot be resolved, with the reason of copy item 69, and `echo x > ~/.calmer.configured` stays denied (C239); the same writes of `state/switch.json` are denied, while `cat ~/.calmer/state/switch.json` and `calmer config guard on` pass; mutant M160 fails the suite.
+- [ ] 7.5 Open, owned by other changes (the rest of C240, see `core-seams` 4.6 items 4 to 6): `calmer config guard off|on` is in `commands/config.mjs`, which `config-registry` owns, but no task of that change lists the `guard` subcommand (nearest `config-registry` 2.1); `calmer secrets off` is `secrets-controls` 2.1; the hook's read of `state/switch.json` is `launcher-clients-fence` 1.4; this change owns only the deny of an agent write of the sentinel and the switch file (task 7.4).
 
 ## 8. Handoffs
 
