@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -23,6 +23,7 @@ const MUTANTS = [
   { name: "a relative path is read against the account", from: "isAbsolute(context.cwd) ? context.cwd : account", to: "false ? context.cwd : account" },
   { name: "a tilde is not expanded", from: 'path.startsWith("~/") ? join(account, path.slice(2)) : path', to: "path" },
   { name: "the realpath of the context is ignored", from: "context.realpath ?? realpathSync.native", to: "realpathSync.native" },
+  { name: "a null from the realpath is read as a path", from: "current = realpath(next) ?? next;", to: "current = realpath(next);" },
   { name: "the row needs a repository that is set up", from: 'if (typeof unit.path !== "string" || unit.path === "") return false;', to: 'if (typeof unit.path !== "string" || unit.path === "" || context.repo == null) return false;' },
 ];
 
@@ -55,7 +56,13 @@ function surveyFailures(row, { root, account, calmerHome }) {
   const failures = [];
   const context = { account, calmerHome, cwd: join(account, "work") };
   const expect = (label, tool, path, expected, ctx = context) => {
-    if ((row.match({ tool, path }, ctx) !== null) !== expected) failures.push(label);
+    let outcome;
+    try {
+      outcome = row.match({ tool, path }, ctx) !== null;
+    } catch {
+      outcome = "threw";
+    }
+    if (outcome !== expected) failures.push(label);
   };
   for (const tool of ["Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch", "edit", "write"]) {
     expect(`${tool} sentinel`, tool, join(account, ".calmer.configured"), true);
@@ -69,6 +76,7 @@ function surveyFailures(row, { root, account, calmerHome }) {
   expect("case of the switch file", "Write", join(calmerHome, "State", "Switch.JSON"), true, { ...context, realpath: (path) => path });
   expect("no repository", "Write", join(account, ".calmer.configured"), true, { ...context, repo: null, authority: "never" });
   expect("injected realpath", "Write", join(account, "work", "alias"), true, { ...context, realpath: (path) => (path.endsWith("alias") ? join(account, ".calmer.configured") : path) });
+  expect("null realpath", "Write", `${account}/work/missing/../../.calmer.configured`, true, { ...context, realpath: (path) => (existsSync(path) ? realpathSync.native(path) : null) });
   expect("reader", "Read", join(account, ".calmer.configured"), false);
   expect("near miss", "Write", join(account, ".calmer.configured.bak"), false);
   expect("other file", "Write", join(calmerHome, "config.json"), false);

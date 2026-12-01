@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -101,6 +101,15 @@ test("the realpath of the context is the one that is asked, and a failing one le
   assert.equal(asked.includes(join(account, "work", "alias")), true);
   assert.equal(hit("Write", join(account, "work", "other"), { ...context, realpath }), false);
   assert.equal(hit("Write", sentinel, { ...context, realpath }), true);
+});
+
+test("a realpath that answers null for a path that does not exist leaves the literal path", () => {
+  const nullForMissing = (path) => (existsSync(path) ? realpathSync.native(path) : null);
+  const ctx = { ...context, realpath: nullForMissing };
+  assert.equal(hit("Write", sentinel, ctx), true);
+  assert.equal(hit("Write", join(account, "work", "sentinel-link"), ctx), true);
+  assert.equal(hit("Write", join(account, "work", "missing", "x.txt"), ctx), false);
+  assert.equal(hit("Write", `${account}/work/missing/../../.calmer.configured`, ctx), true);
 });
 
 test("the row answers null for a pass and a deny with the closing line for a hit", () => {

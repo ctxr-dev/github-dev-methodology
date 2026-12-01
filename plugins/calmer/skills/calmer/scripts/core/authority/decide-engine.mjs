@@ -158,17 +158,18 @@ async function judgeFile(rows, call, context, protectedResult) {
 
 const JUDGES = { shell: judgeShell, mcp: (rows, call, context) => mcpFindings(call, context), file: judgeFile };
 
-export function createDecider(modules) {
+export function createDecider(modules, withDefaults = (context) => context) {
   const rows = flattenRows(modules);
   return async function decide(rawCall, rawContext) {
-    const context = requireContext(rawContext);
+    const asked = requireContext(rawContext);
     try {
       const call = normalizeCall(rawCall);
+      const context = withDefaults(asked);
       const protectedResult = await protectedOf(call, context);
       const found = await JUDGES[call.kind](rows, call, context, protectedResult);
       return finalize([...found, ...protectedFindings(protectedResult.hits)], context);
     } catch {
-      return finalize([failure()], context);
+      return finalize([failure()], asked);
     }
   };
 }
