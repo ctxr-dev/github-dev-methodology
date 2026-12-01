@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { arch, platform, release } from "node:os";
 
 const VERSION = /(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.]+)?)/;
-const PROBE_TIMEOUT_MS = 10_000;
+const PROBE_TIMEOUT_MS = 60_000;
 
 export const parseVersion = (text) => VERSION.exec(String(text ?? ""))?.[1] ?? null;
 
