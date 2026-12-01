@@ -2,8 +2,6 @@ export const CLIENTS = Object.freeze(["claude", "omp", "codex"]);
 
 export const NO_SURFACE = Object.freeze(["drift", "secrets", "config guard"]);
 
-export const CLI_ONLY_FILES = Object.freeze(["adopt", "help", "iterations", "naming", "probe", "secrets", "stack-status", "validate", "validate-release", "worktrees"]);
-
 export const ARGS_TOKEN = "{args}";
 
 const ARGS = ARGS_TOKEN;

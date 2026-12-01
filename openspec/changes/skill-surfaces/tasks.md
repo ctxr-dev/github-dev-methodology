@@ -5,8 +5,8 @@
 - [x] 1.3 Test that every one of the ten user commands, `split` and `contribute` has its three surfaces, that every Codex thin skill sits in `plugins/calmer/skills/` and none in a second skills folder, and that `drift`, `secrets` and `config guard` have none.
 - [x] 1.4 Implement tiered help: the quick reference lists the everyday commands and `calmer help --all` lists the maintenance commands.
 - [ ] 1.5 Register `plugins/calmer/commands/omp.json` as OMP extension commands (`/calmer-<cmd>`) and give `/calmer-init` the native form dialog guarded by `ctx.hasUI`, with a numbered list without a UI. Open: both need `plugins/calmer/omp/extension.js`, owned by launcher-clients-fence.
-- [ ] 1.6 Make the error messages that point to a maintenance command name `calmer help --all`. Open: the messages sit in the command files, owned by their own changes.
-- [ ] 1.7 Add `description`, `surfaces` and `needs` to the `meta` of the existing command files and drop the named CLI-only exemption of the surface check (`CLI_ONLY_FILES` in `tests/surfaces/lib/surface-table.mjs`). Open: the command files are owned by their own changes.
+- [ ] 1.6 Make the error messages that point to a maintenance command name `calmer help --all`. Done for the two refusals of `calmer iterations extend`. Open: approved copy, changed only through the wave-4 approved-copy review (the deny sentences of `calmer-word` and `secrets-allow` in `core/authority/sentences.mjs` and the switched-off banner of `core/context/session.mjs` and `core/config/cmd-guard.mjs`, which the reason cap and the copy gate pin).
+- [x] 1.7 Add `description`, `surfaces` and `needs` to the `meta` of the existing command files and drop the named CLI-only exemption of the surface check (`CLI_ONLY_FILES` in `tests/surfaces/lib/surface-table.mjs`).
 
 ## 2. Skill
 

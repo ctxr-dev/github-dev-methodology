@@ -19,13 +19,10 @@ export const MAINTENANCE = Object.freeze([
   "iterations extend", "stack status", "secrets allow", "secrets off", "secrets scan", "validate release",
 ]);
 
-const metaWords = (key) => new RegExp(`export const meta = \\{[^}]*?\\b${key}:\\s*"((?:[^"\\\\]|\\\\.)*)"`);
-const DESCRIPTION = metaWords("description");
-const SUMMARY = metaWords("summary");
+const DESCRIPTION = /export const meta = \{[^}]*?\bdescription:\s*"((?:[^"\\]|\\.)*)"/;
 
-function summaryOf(file) {
-  const text = readFileSync(file, "utf8");
-  const found = DESCRIPTION.exec(text) ?? SUMMARY.exec(text);
+function descriptionOf(file) {
+  const found = DESCRIPTION.exec(readFileSync(file, "utf8"));
   return found === null ? "" : JSON.parse(`"${found[1]}"`);
 }
 
@@ -42,7 +39,7 @@ async function rowsOf(forms, commandsDir) {
   const rows = [];
   for (const form of forms) {
     const file = fileOf(commandsDir, form);
-    if (file !== null) rows.push(`  calmer ${form}: ${summaryOf(file)}`);
+    if (file !== null) rows.push(`  calmer ${form}: ${descriptionOf(file)}`);
   }
   return rows;
 }

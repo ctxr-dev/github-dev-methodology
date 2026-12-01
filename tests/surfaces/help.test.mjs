@@ -20,7 +20,7 @@ async function run(argv) {
 
 function commandsFolder(t, names) {
   const dir = tmpDir(t, "help-commands-");
-  for (const name of names) writeFileSync(join(dir, `${name}.mjs`), `export const meta = { summary: "summary of ${name}" };\nexport async function run() { return 0; }\n`);
+  for (const name of names) writeFileSync(join(dir, `${name}.mjs`), `export const meta = { description: "words of ${name}" };\nexport async function run() { return 0; }\n`);
   return dir;
 }
 
@@ -34,8 +34,8 @@ test("default help lists the everyday commands that exist and no maintenance com
   const dir = commandsFolder(t, ["init", "pr-check", "worktrees", "stack-status"]);
   const lines = await helpLines({ commandsDir: dir, all: false });
   const text = lines.join("\n");
-  assert.match(text, /calmer init: summary of init/);
-  assert.match(text, /calmer pr check: summary of pr-check/);
+  assert.match(text, /calmer init: words of init/);
+  assert.match(text, /calmer pr check: words of pr-check/);
   assert.doesNotMatch(text, /worktrees|stack status/);
   assert.match(text, /calmer help --all/);
 });
@@ -45,8 +45,8 @@ test("help --all adds the maintenance commands under their own heading", async (
   const lines = await helpLines({ commandsDir: dir, all: true });
   const text = lines.join("\n");
   assert.match(text, /Maintenance commands/);
-  assert.match(text, /calmer worktrees add: summary of worktrees/);
-  assert.match(text, /calmer stack status: summary of stack-status/);
+  assert.match(text, /calmer worktrees add: words of worktrees/);
+  assert.match(text, /calmer stack status: words of stack-status/);
   assert.ok(text.indexOf("calmer init") < text.indexOf("Maintenance commands"));
 });
 

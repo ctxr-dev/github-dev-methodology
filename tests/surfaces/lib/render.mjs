@@ -15,7 +15,7 @@ export function sentence(text) {
 const needsGithub = (needs, fallback) => (needs === undefined ? fallback : Array.isArray(needs) ? needs.includes("github") : needs === "github");
 
 export function resolveSurface(entry, meta = {}) {
-  const words = meta.description ?? entry.description ?? meta.summary;
+  const words = meta.description ?? entry.description;
   const github = needsGithub(meta.needs, entry.github);
   const description = `${sentence(words)}${github ? " Needs the GitHub tracker." : ""}`;
   return { name: entry.name, description, hint: entry.hint, github, explicit: entry.explicit, steps: entry.steps };
