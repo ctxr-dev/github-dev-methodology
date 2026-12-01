@@ -18,7 +18,7 @@ The GitHub side of a contribution and the locks around it: the Upstream port, th
 
 ### Requirement: The GitHub side is one provider file with a frozen contract
 
-The GitHub adapter of the port SHALL live in `plugins/calmer/skills/calmer/scripts/providers/github/upstream.mjs` with the contract `plugins/calmer/skills/calmer/scripts/providers/github/contracts/contribute.json`, and its GraphQL in `assets/documents/ct-*.graphql`. It SHALL use REST `POST /repos/{o}/{r}/forks` and `POST …/pulls` through the request layer, and plain `git push` to a `fork` remote.
+The GitHub adapter of the port SHALL live in `plugins/calmer/skills/calmer/scripts/providers/github/upstream.mjs` with the contract `plugins/calmer/skills/calmer/scripts/providers/github/contracts/contribute.json`, and its GraphQL in `assets/documents/contribute-fix-back/ct-*.graphql`. It SHALL use REST `POST /repos/{o}/{r}/forks` and `POST …/pulls` through the request layer, and plain `git push` to a `fork` remote.
 
 **Decisions**: D296, D311
 

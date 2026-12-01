@@ -41,7 +41,7 @@ export function upstreamWorld(t, { contrib = {}, policy = {}, extraRepos = [], t
   const transport = createTransport({ exec, scheduler, assertSendable: async () => {} });
   const sleeps = [];
   const upstream = createGithubUpstream({ transport, exec, sleep: async (ms) => void sleeps.push(ms), readyAttempts, readyDelayMs: 5 });
-  return { fake, exec, runs, sleeps, upstream, gitCalls: () => exec.calls.filter((call) => call.tool === "git") };
+  return { fake, exec, runs, sleeps, transport, upstream, gitCalls: () => exec.calls.filter((call) => call.tool === "git") };
 }
 
 function git(cwd, ...args) {

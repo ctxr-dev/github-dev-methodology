@@ -124,8 +124,8 @@ test("a push that git refuses for another reason says so in one line", async (t)
 test("a branch, a sha or a folder that could change the command is a type error with no call", async (t) => {
   const { upstream, clone, sha, gitCalls } = await readyFork(t);
   const before = gitCalls().length;
-  for (const branch of ["--upload-pack=x", "a b", "x..y", "a:b", "+x", "x/", "x.lock", "", "/x", "x//y"]) await assert.rejects(upstream.push({ dir: clone, branch, sha }), TypeError, branch);
-  for (const bad of ["abc", "g".repeat(40), `${sha};x`, "-n"]) await assert.rejects(upstream.push({ dir: clone, branch: BRANCH, sha: bad }), TypeError, bad);
+  for (const branch of ["--upload-pack=x", "--force", "-f", "-x", "a b", "x..y", "a:b", "+x", "x/", "x.lock", "", "/x", "x//y"]) await assert.rejects(upstream.push({ dir: clone, branch, sha }), TypeError, branch);
+  for (const bad of ["abc", sha.slice(0, 7), sha.slice(0, 39), `${sha}0`, "g".repeat(40), `${sha};x`, "-n"]) await assert.rejects(upstream.push({ dir: clone, branch: BRANCH, sha: bad }), TypeError, bad);
   for (const dir of ["", "relative/dir", "--git-dir=x"]) await assert.rejects(upstream.push({ dir, branch: BRANCH, sha }), TypeError, dir);
   assert.equal(gitCalls().length, before);
 });

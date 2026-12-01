@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "rows": [
+    {
+      "id": "github.contribute-repository", "surface": "github", "kind": "rest", "tier": "doctor", "lock": false,
+      "rest": { "path": "repos/ctxr-dev/calmer" },
+      "expect": { "json": { "full_name": "ctxr-dev/calmer", "default_branch": "*", "fork": "*" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/providers/github/upstream.mjs"],
+      "changelog": "https://docs.github.com/en/rest/repos/repos",
+      "plain": { "what": "Calmer asked GitHub for the page of the Calmer project, the place where it sends fixes.", "affects": "If the project moved or its page changed, Calmer could not tell where to send a fix or whether your own copy of it is ready." }
+    },
+    {
+      "id": "github.contribute-issue", "surface": "github", "kind": "rest", "tier": "doctor", "lock": false,
+      "rest": { "path": "repos/ctxr-dev/calmer/issues/1" },
+      "expect": { "json": { "number": 1, "title": "*", "body": "*", "state": "*", "html_url": "*" } },
+      "files": ["plugins/calmer/skills/calmer/scripts/providers/github/upstream.mjs"],
+      "changelog": "https://docs.github.com/en/rest/issues/issues",
+      "plain": { "what": "Calmer asked GitHub for the first report of the Calmer project, to see that a report still has the parts Calmer reads back.", "affects": "If a report changed, Calmer could not check that your report or your fix arrived exactly once." }
+    }
+  ]
+}
