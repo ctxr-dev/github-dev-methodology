@@ -24,7 +24,7 @@ test("tracker other builds the pack from the brief file, as untrusted lines labe
   assert.equal(blocks(lines), lines.filter((line) => line === UNTRUSTED_END).length);
 });
 
-test("every VERIFY line of a plain brief file is flagged, whoever wrote the brief", async () => {
+test("C123: every VERIFY line of a plain brief file is flagged, whoever wrote the brief", async () => {
   const lines = await run(briefWorld("other"), { briefFile: BRIEF });
   const at = lines.findIndex((line) => line.includes("VERIFY: curl"));
   assert.ok(at > 0);
