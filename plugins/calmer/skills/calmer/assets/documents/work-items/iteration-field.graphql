@@ -1,0 +1,25 @@
+query IterationField($owner: String!, $number: Int!, $name: String!, $org: Boolean!) {
+  organization(login: $owner) @include(if: $org) {
+    projectV2(number: $number) { ...IterationProject }
+  }
+  user(login: $owner) @skip(if: $org) {
+    projectV2(number: $number) { ...IterationProject }
+  }
+}
+
+fragment IterationProject on ProjectV2 {
+  id
+  field(name: $name) {
+    __typename
+    ... on ProjectV2IterationField {
+      id
+      name
+      configuration {
+        duration
+        startDay
+        iterations { id title startDate duration }
+        completedIterations { id title startDate duration }
+      }
+    }
+  }
+}

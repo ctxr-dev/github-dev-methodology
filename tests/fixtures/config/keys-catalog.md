@@ -6,7 +6,9 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 
 | id | type | layers | default | requires | category | owner |
 | --- | --- | --- | --- | --- | --- | --- |
+| `acceptance.form` | `{"enum":["scenarios-commands","commands","scenarios"]}` | global, org, repo | `"scenarios-commands"` | work-items | task-quality | work-items |
 | `active` | `boolean` | repo | `false` | - | work-structure | config-registry |
+| `issue_forms.generate` | `{"enum":["no","yes"]}` | global, org, repo | `"no"` | work-items | task-quality | work-items |
 | `naming.body` | `{"type":"object","properties":{"mode":{"enum":["template","own"]},"template":{"type":"string","maxLength":4000}},"required":["mode"],"additionalProperties":false}` | global, org, repo | `{"mode":"template"}` | - | pull-requests | naming-engine |
 | `naming.branch` | `{"type":"object","properties":{"mode":{"enum":["template","own"]},"template":{"type":"string","maxLength":4000}},"required":["mode"],"additionalProperties":false}` | global, org, repo | `{"mode":"template"}` | - | pull-requests | naming-engine |
 | `naming.key_pattern` | `{"type":"string","minLength":1,"maxLength":200}` | global, org, repo | `"[A-Z][A-Z0-9]+-\\d+\|#?\\d+"` | - | pull-requests | naming-engine |
@@ -17,8 +19,10 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `permissions.pr` | `{"enum":["ask","scoped","never"]}` | global, org, repo | `"ask"` | - | permissions | authority-core |
 | `permissions.push` | `{"enum":["ask","scoped","never"]}` | global, org, repo | `"ask"` | - | permissions | authority-core |
 | `permissions.resolve_person_threads` | `boolean` | global, org, repo | `false` | - | permissions | authority-core |
+| `plan.milestone` | `{"enum":["never","planned","any"]}` | global, org, repo | `"never"` | work-items | work-structure | work-items |
 | `profile` | `{"type":"string","pattern":"^[a-z][a-z0-9-]*$"}` | global, org, repo | `"branches-only"` | - | work-structure | config-registry |
 | `provider.github.hosts` | `{"type":"array","items":{"type":"string"},"minItems":1}` | global | `["github.com"]` | - | work-structure | config-registry |
+| `readiness.mode` | `{"enum":["warn","block","ask"]}` | global, org, repo | `"warn"` | work-items | task-quality | work-items |
 | `review.draft_first` | `{"enum":["wait","warn","none"]}` | global, org, repo | `"wait"` | change-host | review | reviewers-watch |
 | `review.reviewers` | `object` | org, repo | `{}` | change-host | review | reviewers-watch |
 | `review.settle_seconds` | `integer` | global, org, repo | `20` | change-host | review | reviewers-watch |

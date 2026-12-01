@@ -138,7 +138,7 @@ Plan sync SHALL keep to about 400 creations per hour, through the write pacer.
 
 ### Requirement: Plan sync: a milestone is created only as the init answer allows
 
-Plan sync SHALL create a milestone only as the init answer allows: never, when the plan names a release, or always.
+Plan sync SHALL create a milestone only as the init answer allows: `never`, `planned` (when the plan names a release) or `any`.
 
 **Decisions**: D048
 

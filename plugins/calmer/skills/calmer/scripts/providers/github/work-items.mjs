@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { RequestFailed } from "../../core/request/errors.mjs";
 import { claimIssue } from "./claims.mjs";
+import { readIterationField, writeIterations } from "./iterations.mjs";
 import { applyFixes, checkLabels } from "./labels.mjs";
 import { syncPlan } from "./plan-sync.mjs";
 import { treeFindings, upChain, validateIssues } from "./validate.mjs";
@@ -123,13 +124,18 @@ export function withTools(store) {
   return Object.freeze({
     ...store,
     syncPlan: (options) => syncPlan({ store, ...options }),
-    validate: Object.freeze({ issues: validateIssues, tree: treeFindings, up: upChain, labels: checkLabels, applyFixes: (fixes) => applyFixes(store, fixes) }),
+    validateIssues,
+    validateTree: treeFindings,
+    validateUp: upChain,
+    validateLabels: checkLabels,
+    fixLabels: (fixes) => applyFixes(store, fixes),
   });
 }
 
 export function createWorkItems({ transport, identity, login = null }) {
   const scope = { owner: identity.owner, repo: identity.repo };
-  const claimKit = { query: (name, variables) => gql(transport, name, variables), rest: (method, path, options) => transport.rest(method, path, options), scope };
+  const query = (name, variables) => gql(transport, name, variables);
+  const claimKit = { query, rest: (method, path, options) => transport.rest(method, path, options), scope };
   return withTools({
     get: async (number) => {
       const found = await readback(transport, { ...scope, number: Number(number) });
@@ -146,6 +152,8 @@ export function createWorkItems({ transport, identity, login = null }) {
     labels: () => listLabels(transport, scope),
     createLabel: (label) => transport.rest("POST", `repos/${scope.owner}/${scope.repo}/labels`, { body: label }),
     archiveLabel: (name, archived) => transport.rest("PATCH", `repos/${scope.owner}/${scope.repo}/labels/${encodeURIComponent(name)}`, { body: archived }),
+    iterationField: (input) => readIterationField(query, input),
+    updateIterations: (input) => writeIterations(query, input),
   });
 }
 
