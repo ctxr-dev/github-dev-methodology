@@ -2,7 +2,6 @@
   {
     "id": "permissions.commit",
     "type": {
-      "type": "string",
       "enum": [
         "ask",
         "scoped",
@@ -17,7 +16,7 @@
     "default": "ask",
     "requires": [],
     "since": 1,
-    "category": "safety",
+    "category": "permissions",
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
@@ -26,7 +25,6 @@
   {
     "id": "permissions.push",
     "type": {
-      "type": "string",
       "enum": [
         "ask",
         "scoped",
@@ -41,7 +39,7 @@
     "default": "ask",
     "requires": [],
     "since": 1,
-    "category": "safety",
+    "category": "permissions",
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
@@ -50,7 +48,6 @@
   {
     "id": "permissions.pr",
     "type": {
-      "type": "string",
       "enum": [
         "ask",
         "scoped",
@@ -65,7 +62,7 @@
     "default": "ask",
     "requires": [],
     "since": 1,
-    "category": "safety",
+    "category": "permissions",
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
@@ -74,7 +71,6 @@
   {
     "id": "permissions.merge",
     "type": {
-      "type": "string",
       "enum": [
         "ask",
         "scoped",
@@ -89,7 +85,7 @@
     "default": "ask",
     "requires": [],
     "since": 1,
-    "category": "safety",
+    "category": "permissions",
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
@@ -98,7 +94,6 @@
   {
     "id": "permissions.auto_merge",
     "type": {
-      "type": "string",
       "enum": [
         "ask",
         "scoped",
@@ -113,7 +108,7 @@
     "default": "ask",
     "requires": [],
     "since": 1,
-    "category": "safety",
+    "category": "permissions",
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
@@ -130,7 +125,7 @@
     "default": false,
     "requires": [],
     "since": 1,
-    "category": "safety",
+    "category": "permissions",
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,

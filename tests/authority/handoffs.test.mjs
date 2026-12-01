@@ -43,7 +43,7 @@ test("the registry file holds the five lock keys and the thread key with no othe
     assert.deepEqual(Object.keys(row), ["id", "type", "layers", "default", "requires", "since", "category", "profile_derived", "per_reviewer", "yield", "copy"], row.id);
     assert.deepEqual(row.layers, ["global", "org", "repo"], row.id);
     assert.equal(row.since, 1);
-    assert.equal(row.category, "safety");
+    assert.equal(row.category, "permissions");
   }
 });
 
