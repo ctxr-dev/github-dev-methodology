@@ -203,6 +203,39 @@ A worktree that carries the Calmer lock SHALL survive `git worktree prune` and e
 - **WHEN** the sweep-survival test runs
 - **THEN** the result for that client is "not run"
 
+### Requirement: A repository rename moves its Calmer worktrees
+
+`moveRepositoryWork` SHALL move each registered worktree under the old identity's folder to the new identity's folder with `git worktree move -f -f`, which keeps the lock and its reason. It SHALL do so only when the lock reason is `calmer key=<key>` or there is no lock, and SHALL read the reason again right before each move.
+
+**Decisions**: D222, D062
+
+#### Scenario: A held lease and its locked worktree follow a rename
+- **GIVEN** a held work item whose worktree carries `calmer key=ABC-123`, and a repository renamed on its remote
+- **WHEN** `moveRepositoryWork` runs from the old to the new identity
+- **THEN** the worktree is under the new folder and still locked with the same reason
+
+### Requirement: A repository rename moves its lease chains
+
+`moveRepositoryWork` SHALL write each chain of the old identity under the new identity from the newest record to the oldest through the exclusive create seam, rewrite the `path` of each record under the old worktree folder, keep every other field, and then remove the old files and the empty folder. A stopped move SHALL run again to the same result.
+
+**Decisions**: D222, D305
+
+#### Scenario: A released chain follows its worktree
+- **GIVEN** a released work item with three records
+- **WHEN** `moveRepositoryWork` runs
+- **THEN** the new identity holds the same three files with the new path and the old chain folder is gone
+
+### Requirement: A repository move checks everything before it changes anything
+
+`moveRepositoryWork` SHALL exit 5 before any change when a worktree is locked with any other reason, when a chain head is `creating` or `pruning`, or when the new identity already holds a different chain for a key.
+
+**Decisions**: D222, D062
+
+#### Scenario: A worktree locked by someone else stops the whole move
+- **GIVEN** a worktree under the old folder locked with the reason `keep me`
+- **WHEN** `moveRepositoryWork` runs
+- **THEN** it exits 5 naming the path, and no worktree, no chain and no folder has changed
+
 ### Requirement: A name that starts with a dash is refused
 
 A branch or worktree name that starts with `-` SHALL be refused by refname.mjs, and every git call that takes a name SHALL pass `--` or `--end-of-options` before it.
