@@ -15,8 +15,8 @@
 
 ## 3. OMP extension
 
-- [ ] 3.1 Write the extension with stage 1 first, stage 2 in its own `try`, every tool judged except the three read tools, `eval` and `github` extraction, and a masking worker from embedded source that replaces content, `details` and `isError`.
-- [ ] 3.2 Cases: a plugin directory deleted after load, a corrupted shard at start, an unparsable main extension (forced push denied, `ls` allowed), thrown errors, the shared stamp fixture against `launcher.sh`, and the two stated limits (an `eval` cell that starts a command, a later extension that rewrites an allowed call).
+- [x] 3.1 Write the extension with stage 1 first, stage 2 in its own `try`, every tool judged except the three read tools, `eval` and `github` extraction, and a masking worker from embedded source that replaces content, `details` and `isError`.
+- [ ] 3.2 Cases: a plugin directory deleted after load, a corrupted shard at start, an unparsable main extension (forced push denied, `ls` allowed), thrown errors, the shared stamp fixture against `launcher.sh`, and the two stated limits (an `eval` cell that starts a command, a later extension that rewrites an allowed call). Done: every case except the shared stamp fixture against `launcher.sh`; `tests/fixtures/launcher/stamps.json` is ready and the extension side passes. Open: run that fixture against `launcher.sh`, owned by the launcher-clients-fence slice that writes `launcher.sh`.
 - [ ] 3.3 The OMP surface installs from a clean export in a throwaway `HOME`.
 
 ## 4. Write fence

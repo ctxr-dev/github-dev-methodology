@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "pattern": "^\\d+\\n?$",
+  "cases": [
+    { "id": "S1", "name": "an allow writes pre and nothing else", "steps": [{ "event": "pre", "answer": { "d": "allow" } }], "expect": { "hook-pre": "number", "hook-doctor": "absent", "hook-post": "absent", "hook-failed": "absent" } },
+    { "id": "S2", "name": "a deny writes no pre", "steps": [{ "event": "pre", "answer": { "d": "deny", "r": "locked" } }], "expect": { "hook-pre": "absent", "hook-doctor": "absent", "hook-post": "absent", "hook-failed": "absent" } },
+    { "id": "S3", "name": "an ask writes no pre", "steps": [{ "event": "pre", "answer": { "d": "ask", "r": "needs the owner" } }], "expect": { "hook-pre": "absent", "hook-doctor": "absent", "hook-post": "absent", "hook-failed": "absent" } },
+    { "id": "S4", "name": "a doctor allow writes the doctor stamp instead of pre", "steps": [{ "event": "pre", "answer": { "d": "allow", "k": "doctor" } }], "expect": { "hook-pre": "absent", "hook-doctor": "number", "hook-post": "absent", "hook-failed": "absent" } },
+    { "id": "S5", "name": "a result writes post", "steps": [{ "event": "post" }], "expect": { "hook-pre": "absent", "hook-doctor": "absent", "hook-post": "number", "hook-failed": "absent" } },
+    { "id": "S6", "name": "a failed call writes post as well, so a pre never stands alone", "steps": [{ "event": "pre", "answer": { "d": "allow" } }, { "event": "post", "isError": true }], "expect": { "hook-pre": "number", "hook-doctor": "absent", "hook-post": "number", "hook-failed": "absent" } },
+    { "id": "S7", "name": "a hook failure writes the failure file and no pre", "steps": [{ "event": "pre", "failure": true }], "expect": { "hook-pre": "absent", "hook-doctor": "absent", "hook-post": "absent", "hook-failed": "number" } },
+    { "id": "S8", "name": "a later failure overwrites the failure file", "steps": [{ "event": "pre", "failure": true }, { "pause": 1100 }, { "event": "pre", "failure": true }], "expect": { "hook-pre": "absent", "hook-doctor": "absent", "hook-post": "absent", "hook-failed": "number" }, "later": "hook-failed" }
+  ]
+}
