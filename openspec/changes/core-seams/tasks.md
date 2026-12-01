@@ -19,6 +19,7 @@
 - [x] 2.7 Write `calmer.mjs` (the dispatcher with the crash handlers) and the generator runner `cli.mjs` with `compat.mjs` and the generated COMPATIBILITY.md.
 - [x] 2.8 Commit the forever fixture of a complete v2 home and the approved copy fixture.
 - [x] 2.9 Add `shellSyntax(path)` to `exec.mjs` for the doctor, and put `core/doctor/discover.mjs` on the computed-import list of the sink rule; make the computed-import check stateless.
+- [x] 2.10 Add `nodeTest(dir)` to `exec.mjs` and `removeProofTree(home, path)` to `fs-atomic.mjs` for the contribute proof, each fixed and confined to `<home>/contrib/`, with a test per refusal.
 
 ## 3. Sinks
 

@@ -104,7 +104,7 @@ The worktree code SHALL take PR-merged evidence and issue claims from optional p
 
 ### Requirement: Work claims the tracker issue before it writes the lease
 
-When the profile has a work-item store and the key is an issue number, `work` SHALL claim that issue before it writes the lease or runs git. A refused claim SHALL stop `work` with exit 3 and leave no lease, no worktree and no assignee.
+When the profile has a work-item store and the key is an issue number, `work` SHALL claim that issue before it writes the lease or runs git. A refused claim SHALL stop `work` with exit 3 and leave no lease, no worktree and no assignee. When no client runs the command, the blocker rule is advisory.
 
 **Decisions**: D013, D036, D169
 
@@ -112,6 +112,11 @@ When the profile has a work-item store and the key is an issue number, `work` SH
 - **GIVEN** a tracker issue with an open blocker
 - **WHEN** `work` runs with its number
 - **THEN** it exits 3 and names the blocker, and no lease, worktree or assignee exists
+
+#### Scenario: A human is warned, not stopped
+- **GIVEN** a tracker issue with an open blocker and a command that no client runs
+- **WHEN** `work` runs with its number
+- **THEN** a warning line names the blocker, the issue is claimed and `work` goes on
 
 #### Scenario: A free issue is claimed first
 - **GIVEN** a tracker issue without open blockers
@@ -127,6 +132,27 @@ When the profile has a work-item store and the key is an issue number, `work` SH
 - **GIVEN** a key that the session already holds
 - **WHEN** `work` runs again
 - **THEN** the issue is not claimed a second time
+
+### Requirement: The claim mode decides what work does about another holder
+
+When the issue already has an assignee other than the login, `claim.mode` `warn` SHALL claim it and print one warning, and `stop` SHALL stop `work` with exit 4 before any write and name the holder. `work <key> --confirm` SHALL take the issue after the owner agreed.
+
+**Decisions**: D013, D036
+
+#### Scenario: Warn claims and warns
+- **GIVEN** `claim.mode` `warn` and an issue that another login holds
+- **WHEN** `work` runs with its number
+- **THEN** the issue is claimed too, one warning names the holder and `work` goes on
+
+#### Scenario: Stop asks first
+- **GIVEN** `claim.mode` `stop` and an issue that another login holds
+- **WHEN** `work` runs with its number
+- **THEN** it exits 4, names the holder, and no assignee, lease or worktree changes
+
+#### Scenario: Confirm takes it
+- **GIVEN** the stop refusal above
+- **WHEN** the owner agrees and `work` runs again with `--confirm`
+- **THEN** the issue is claimed, the warning names the holder and `work` goes on
 
 ### Requirement: The copy list copies and never links
 

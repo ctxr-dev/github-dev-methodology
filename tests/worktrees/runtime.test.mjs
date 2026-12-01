@@ -69,3 +69,19 @@ test("a work key is checked with the pattern of the context before anything is o
   assert.equal(keyOf("77", { runtime: { keyPattern: "[0-9]+" } }).key, "77");
   assert.equal(keyOf(undefined, {}).failure.exit, 2);
 });
+
+test("the tracker claim is made as a human only when the context detected no client", async () => {
+  const seen = [];
+  const store = { claim: async (number, options) => { seen.push([number, options.actor]); return { ok: true, lines: [] }; } };
+  for (const client of [null, { id: "claude" }, undefined]) {
+    const { runtime } = runtimeOf({ accountHome: "/nowhere", home: "/tmp/calmer-actor-home", exec: fakeExec(), atomic: {}, client, profile: "solo", workItems: store });
+    await runtime.claims.claim(7);
+  }
+  assert.deepEqual(seen, [[7, "human"], [7, "agent"], [7, "agent"]]);
+});
+
+test("a branches-only profile has no claim to make", async () => {
+  const store = { claim: async () => assert.fail("the tracker must not be called") };
+  const { runtime } = runtimeOf({ home: "/tmp/calmer-actor-home", exec: fakeExec(), atomic: {}, client: null, profile: "branches-only", workItems: store });
+  assert.equal(await runtime.claims.claim(7), null);
+});

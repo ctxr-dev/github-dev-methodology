@@ -1,6 +1,7 @@
 import { createInterface } from "node:readline";
 import { isatty } from "node:tty";
 import { EXIT } from "../core/output.mjs";
+import { replyCheckOf } from "../core/outcomes/contribution.mjs";
 import { applyRound, previewRound, refOf } from "../core/outcomes/round-run.mjs";
 import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
@@ -36,6 +37,7 @@ function envOf(kit, ctx, pull) {
     policy: ctx.policy ?? { timeout_min: timeouts.bot ?? 15, round_cap: settingOf(kit.config, "review.round_cap", { ci: 2, review: 3 }) },
     resolvePersonThreads: settingOf(kit.config, "permissions.resolve_person_threads", false) === true,
     assertSendable: ctx.assertSendable,
+    replyCheck: replyCheckOf({ kit, pull, who: ctx.who }),
     isTerminal: ctx.isTerminal ?? (isatty(0) && isatty(1)),
     output: ctx.output,
     prompt: ctx.prompt ?? askLine(ctx.output),
