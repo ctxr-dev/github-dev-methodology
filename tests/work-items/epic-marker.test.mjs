@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { createFakeStore, memoryLedger, planOf } from "./lib/fake-store.mjs";
@@ -10,6 +11,7 @@ const { parseManifest } = await load("core/acceptance/plan-manifest.mjs");
 const { createFsAtomic, loadSinks } = await load("core/fs-atomic.mjs");
 const { withTools } = await load("providers/github/work-items.mjs");
 const plan = await load("commands/plan.mjs");
+const { loadRegistry } = await load("core/registry/load.mjs");
 
 const item = (key, extra = {}) => ({ key, title: `Title ${key}`, ...extra });
 const manifestOf = (items) => parseManifest(JSON.stringify(planOf(items)), tempDir());
@@ -68,4 +70,12 @@ test("the plan command reads plan.epic_marker from the configuration and default
   assert.deepEqual(fallback.issues[0].labels, ["type:epic"]);
   const labelled = createFakeStore({ types: ["Task"] });
   assert.equal((await plan.run(["sync", path], commandCtx(labelled, "label"))).exit, 0);
+});
+
+test("the row plan.epic_marker lists the option ids of init question Q1.2 and defaults to the marked one", () => {
+  const row = loadRegistry(join(SKILL, "assets", "registry")).rows.get("plan.epic_marker");
+  const question = JSON.parse(readFileSync(join(SKILL, "assets", "registry", "copy", "q1-work-split.json"), "utf8"))["Q1.2"];
+  assert.deepEqual(row.type.enum, question.options.map((option) => option.id).filter((id) => id !== "inherit"));
+  assert.equal(row.default, question.options.find((option) => option.default === true).id);
+  assert.deepEqual([row.category, row.requires, row.layers, row.yield, row.copy], ["work-structure", ["work-items"], ["global", "org", "repo"], null, null]);
 });
