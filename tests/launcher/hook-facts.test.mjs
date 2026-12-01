@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GATE_REASON } from "../../plugins/calmer/skills/calmer/scripts/core/authority/preview-gate.mjs";
+import { UPSTREAM_ID } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
+import { release } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/work.mjs";
+import { SEND_KIND } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/preview.mjs";
+import { CONTRIBUTION_KIND } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-gate.mjs";
 import { recordingHost } from "./lib/scoped-home.mjs";
-import { ASK_ANSWER, CLIENTS, SESSION_B, allLocks, countingExec, hookWorld, judge, sh, storePreview } from "./lib/hook-world.mjs";
+import { ASK_ANSWER, CLIENTS, SESSION_A, SESSION_B, allLocks, countingExec, hookWorld, judge, sh, storePreview } from "./lib/hook-world.mjs";
+import { SEND_STORED_FIELDS } from "../authority/lib/preview-kit.mjs";
 
 const ruleOf = (answer) => /^([a-z-]+):/.exec(answer.r ?? "")?.[1] ?? null;
 const OWN_PULL = Object.freeze({ kind: "pull-request", headBranch: "feat/x", headRepo: "acme/widgets", baseRepo: "acme/widgets", author: "me", viewer: "me", defaultBranch: "main", headSha: "abc1234def5678", update: null, waitMet: false, checksSucceeded: 1, reviews: [] });
 const TERMINAL = /Codex cannot show a question here/;
+const SECRETS_OFF = Object.freeze({ guard: Object.freeze({ active: false, until: null }), secrets: Object.freeze({ active: true, until: "2099-01-01T00:00:00.000Z" }) });
+const CONTRIBUTION = Object.freeze({ kind: "contribute-send", repo: UPSTREAM_ID, touches: [{ type: "remote", ref: "push calmer-fix/x" }], extra: { ...SEND_STORED_FIELDS, title: "Fix a typo", body: "One word.", commits: ["abc1234 fix a typo"], diffStat: "1 file changed", redaction: { masked: 0 }, writes: ["push calmer-fix/x"] } });
 
 const OUTSIDE = Object.freeze({
   "the main checkout": (world) => ({ cwd: world.main }),
@@ -14,7 +21,8 @@ const OUTSIDE = Object.freeze({
   "a payload without a session id": () => ({ session: { id: undefined } }),
   "a detached head": (world) => (sh(world.worktree, "checkout", "-q", "--detach"), {}),
   "the default branch": (world) => (sh(world.main, "switch", "-q", "-c", "park"), sh(world.worktree, "checkout", "-q", "main"), {}),
-  "a repository with no known default branch": (world) => (sh(world.main, "remote", "set-head", "origin", "-d"), {}),
+  "a repository with no known default branch": (world) => (sh(world.main, "remote", "set-head", "origin", "-d"), sh(world.main, "update-ref", "-d", "refs/remotes/origin/main"), {}),
+  "a default branch that only the guess of a name could find": (world) => (sh(world.main, "remote", "set-head", "origin", "-d"), {}),
 });
 
 for (const { client, session } of CLIENTS) {
@@ -33,10 +41,24 @@ for (const { client, session } of CLIENTS) {
     });
   }
 
+  test(`a scoped commit after the lease was released is held back on ${client}`, async (t) => {
+    const world = await hookWorld(t, { session });
+    assert.equal((await release(world.env.kit(session), { key: "ABC-1" })).exit, 0);
+    const answer = await judge(world, client, "git commit -m x");
+    assert.equal(answer.d, ASK_ANSWER[client], answer.r);
+  });
+
   test(`a commit aimed at the main checkout by -C is held back on ${client}`, async (t) => {
     const world = await hookWorld(t, { session });
     const answer = await judge(world, client, `git -C ${world.main} commit -m x`);
     assert.equal(answer.d, ASK_ANSWER[client], answer.r);
+  });
+
+  test(`a commit aimed at a folder that git cannot read is held back on ${client}`, async (t) => {
+    const world = await hookWorld(t, { session });
+    const answer = await judge(world, client, `git -C ${world.worktree}/missing commit -m x`);
+    assert.equal(answer.d, ASK_ANSWER[client], answer.r);
+    assert.equal(ruleOf(answer), "lock-commit");
   });
 
   test(`a scoped push to a branch that is not the default branch is allowed on ${client}, a push to the default branch is not`, async (t) => {
@@ -87,8 +109,7 @@ for (const { client, session } of CLIENTS) {
     for (const id of ["0123456789abcdef", "not-an-id"]) {
       const answer = await judge(world, client, `calmer cleanup --apply ${id}`);
       assert.equal(answer.d, "deny", answer.r);
-      assert.equal(ruleOf(answer), "preview-gate");
-      assert.ok(answer.r.startsWith(`preview-gate: ${GATE_REASON}`), answer.r);
+      assert.ok(answer.r.startsWith(GATE_REASON), answer.r);
     }
   });
 
@@ -107,15 +128,44 @@ for (const { client, session } of CLIENTS) {
       const preview = await storePreview(world, { session: session.id, ...patch });
       const answer = await judge(world, client, `calmer cleanup --apply ${preview.id}`);
       assert.equal(answer.d, "deny", answer.r);
-      assert.equal(ruleOf(answer), "preview-gate");
+      assert.ok(answer.r.startsWith(GATE_REASON), answer.r);
     }
+  });
+
+  test(`a contribution preview is bound to the upstream repository and is asked, not refused, on ${client}`, async (t) => {
+    const world = await hookWorld(t, { session });
+    const preview = await storePreview(world, { session: session.id, ...CONTRIBUTION });
+    const answer = await judge(world, client, `calmer contribute send --apply ${preview.id}`);
+    assert.equal(answer.d, ASK_ANSWER[client], answer.r);
+    assert.ok(!answer.r.startsWith(GATE_REASON), answer.r);
   });
 
   test(`a spent deadline leaves no time for a git read, so a scoped commit asks on ${client}`, async (t) => {
     const world = await hookWorld(t, { session });
-    const ports = { startedAt: world.env.clock.now - 10_000, deadlineMs: 3000 };
+    const ports = { startedAt: world.env.clock.now - 10_000, deadlineMs: 3000, switches: SECRETS_OFF };
     const answer = await judge(world, client, "git commit -m x", { ports });
     assert.equal(answer.d, ASK_ANSWER[client], answer.r);
+    assert.equal(ruleOf(answer), "lock-commit");
+  });
+
+  test(`a git read that times out leaves a scoped commit asking on ${client}`, async (t) => {
+    const world = await hookWorld(t, { session });
+    const slow = Object.freeze({ ...world.env.exec, run: (tool, args, options) => (args.includes("--symbolic-full-name") ? { status: null, signal: "SIGTERM", stdout: "", stderr: "", error: new Error("spawnSync git ETIMEDOUT") } : world.env.exec.run(tool, args, options)) });
+    const answer = await judge(world, client, "git commit -m x", { ports: { exec: slow } });
+    assert.equal(answer.d, ASK_ANSWER[client], answer.r);
+    assert.equal(ruleOf(answer), "lock-commit");
+  });
+
+  test(`every git read of the facts is bounded by a time limit and runs without hooks on ${client}`, async (t) => {
+    const world = await hookWorld(t, { session });
+    const counted = countingExec(world.env.exec);
+    assert.deepEqual(await judge(world, client, "git commit -m x", { ports: { exec: counted.exec } }), { d: "allow" });
+    const reads = counted.calls.filter(({ args }) => args.includes("--symbolic-full-name") || args.includes("--is-inside-work-tree") || args.includes("symbolic-ref"));
+    assert.ok(reads.length > 0);
+    for (const { args, options } of reads) {
+      assert.ok(args.includes("core.fsmonitor=false"), args.join(" "));
+      assert.ok(options.timeout > 0 && options.timeout <= 10_000, String(options.timeout));
+    }
   });
 }
 
@@ -131,4 +181,32 @@ test("facts that the caller hands in are used as given", async (t) => {
   const world = await hookWorld(t, { permissions: allLocks("scoped") });
   const gitFacts = () => ({ branch: "feat/y", defaultBranch: "main", leased: true, detached: false });
   assert.deepEqual(await judge(world, "claude", "git commit -m x", { cwd: world.main, ports: { gitFacts } }), { d: "allow" });
+});
+
+test("the lease of a session that never leased a worktree gives no scope", async (t) => {
+  const world = await hookWorld(t, { session: SESSION_A });
+  const answer = await judge(world, "claude", "git commit -m x", { session: { ...SESSION_B, client: "claude" } });
+  assert.equal(answer.d, "ask", answer.r);
+});
+
+test("the kind that the hook binds to the upstream repository is the kind of a contribution preview", () => {
+  assert.equal(CONTRIBUTION_KIND, SEND_KIND);
+});
+
+test("a branch that another session leased is protected from branch -D", async (t) => {
+  const world = await hookWorld(t);
+  await world.env.lease(SESSION_B, "ABC-2", "feat/y");
+  const answer = await judge(world, "claude", "git branch -D feat/y");
+  assert.equal(answer.d, "deny", answer.r);
+  assert.equal(ruleOf(answer), "leased-ref-write");
+});
+
+test("a released lease keeps its branch protected while a commit is on no remote, and lets it go after", async (t) => {
+  const world = await hookWorld(t);
+  assert.equal((await release(world.env.kit(SESSION_A), { key: "ABC-1" })).exit, 0);
+  assert.deepEqual(await judge(world, "claude", "git branch -D feat/x"), { d: "allow" });
+  sh(world.worktree, "commit", "-q", "--allow-empty", "-m", "local work");
+  const answer = await judge(world, "claude", "git branch -D feat/x");
+  assert.equal(answer.d, "deny", answer.r);
+  assert.equal(ruleOf(answer), "leased-ref-write");
 });
