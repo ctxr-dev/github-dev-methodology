@@ -1,0 +1,123 @@
+const SECRETS = "plugins/calmer/skills/calmer/scripts/core/secrets";
+const COMMAND = "plugins/calmer/skills/calmer/scripts/commands/secrets.mjs";
+const SHARD = "plugins/calmer/skills/calmer/assets/data/secrets/shards/v0.jsonl";
+const PUSHSCAN = `${SECRETS}/pushscan.mjs`;
+const PUSHRANGE = `${SECRETS}/pushrange.mjs`;
+const SCANRECORD = `${SECRETS}/scanrecord.mjs`;
+const OUTBOUND = `${SECRETS}/outbound.mjs`;
+const TOOLRESULT = `${SECRETS}/toolresult.mjs`;
+const ALLOW = `${SECRETS}/allow.mjs`;
+
+const DATA_TEST = "tests/repo-rules/secrets-data.test.mjs";
+const REDOS_TEST = "tests/secrets/controls/dataset-redos.test.mjs";
+const FLOORS_TEST = "tests/secrets/floors.test.mjs";
+const ALLOWLIST_TEST = "tests/secrets/allowlist.test.mjs";
+const COMMAND_TEST = "tests/secrets/controls/secrets-command.test.mjs";
+const PUSHSCAN_TEST = "tests/secrets/pushscan.test.mjs";
+const MERGE_TEST = "tests/secrets/controls/push-merge.test.mjs";
+const UNREADABLE_TEST = "tests/secrets/controls/push-unreadable.test.mjs";
+const EPOCH_TEST = "tests/secrets/controls/push-epoch.test.mjs";
+const REMOTE_TEST = "tests/secrets/controls/push-remote-status.test.mjs";
+const SCANRECORD_TEST = "tests/secrets/scanrecord.test.mjs";
+const OUTBOUND_TEST = "tests/secrets/outbound.test.mjs";
+const TOOLRESULT_TEST = "tests/secrets/toolresult.test.mjs";
+const RESULT_KEY_TEST = "tests/secrets/controls/result-key.test.mjs";
+
+const swap = (file, find, replace) => ({ file, find, replace });
+const killer = (file, test) => ({ file, test });
+
+const DIGEST_PIN = killer(DATA_TEST, "the shipped v0 dataset digest and rule count are pinned by a fixture");
+const OWN_EXAMPLES = killer(FLOORS_TEST, "every rule of the dataset hits its own examples in the profile it belongs to");
+const NO_REDOS = killer(REDOS_TEST, "no regex of the shipped dataset hangs on the sweep inputs");
+const NEEDS_TERMINAL = killer(COMMAND_TEST, "allow refuses without a terminal, under a client, and for an unknown or push-record id");
+const NO_PLAIN_VALUE = killer(ALLOWLIST_TEST, "a block record holds the salted HMAC and never the value");
+const TEXT_FILES = killer(PUSHSCAN_TEST, "a token in a -diff file, in a NUL file, in CRLF text and in the first commit of a bare-URL push is found");
+const UNREADABLE_SHALLOW = killer(PUSHSCAN_TEST, "an unknown id, another repository and a shallow push are refused or denied");
+const UNREADABLE_READS = killer(UNREADABLE_TEST, "a push whose range, diff or message read fails or is stopped is denied as unreadable and never read as clean");
+const EPOCH_PARTS = killer(EPOCH_TEST, "the epoch of a push is made of the plugin version, the digest of the secrets tree, the dataset, the exact values and the allowlist");
+const REMOTE_STATUS = killer(REMOTE_TEST, "a named remote that is not recorded is read with the bare-URL range, and a recorded one only for what it lacks");
+const MERGE_BINARY = killer(MERGE_TEST, "a binary file that a merge commit changes is denied on the push and read again by scan by id");
+const TREE_EPOCH = killer(SCANRECORD_TEST, "the epoch changes with an edit anywhere under core/secrets and ignores the folder");
+const PART_EPOCH = killer(SCANRECORD_TEST, "each part of the epoch changes it, in any engine order");
+const CHANGED_URL = killer(SCANRECORD_TEST, "a changed URL, a missing entry and a bad MAC get the bare-URL rule");
+const SEEDED_RESULT = killer(TOOLRESULT_TEST, "a seeded token in any string is masked while keys, other values and array lengths stay");
+const UNKNOWN_SHAPE = killer(TOOLRESULT_TEST, "an unknown shape is masked everywhere and recorded by masked key names only");
+const KEYED_LEAF = killer(RESULT_KEY_TEST, "a leaf is scanned together with its key");
+const FILE_OPERAND = killer(OUTBOUND_TEST, "a file operand is read under 1 MB and a larger one is denied as too large");
+const CARRIER_ASKS = killer(OUTBOUND_TEST, "an unresolved carrier asks with its own reason");
+const DECIDING_FIELD = killer(OUTBOUND_TEST, "an unreadable gh api query or deciding field is denied and names no part of the query");
+
+const DIFF_LINE = 'const DIFF = ["diff-tree", "-r", "-p", "--root", "-c", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];';
+const RANGE_READ = "  if (found.status !== 0) return { ok: false, commits: [] };";
+const SHALLOW_FLAG = "    shallow: range.shallow === true,";
+const SHALLOW_GUARD = "  if (!resolved.ok || resolved.shallow) return refuse(deps, resolved, \"pushUnreadable\", now);";
+const DIFF_STATUS = "    if (read.status !== 0 || read.stopped) return { ...outcome, unreadable: true };";
+const MESSAGE_STATUS = "    if (message.status !== 0 || message.stopped) return { ...outcome, unreadable: true };";
+const MERGE_GATE = "      if (part.combined && part.binary) {";
+const BINARY_MARK = "      if (/^Binary files(?: .*)? differ$/.test(text)) part.binary = true;";
+const TREE_DIGEST = "    treeDigest: secretsTreeDigest(),";
+const SUBFOLDER = "    if (entry.isDirectory()) found.push(...filesUnder(full, list));";
+const EPOCH_DIGEST = "  return digestOf([version, treeDigest, datasetDigest ?? \"\", exactDigest, allowDigest, sorted(engines)]);";
+const URL_COMPARE = "  return entry.urlId === urlId ? \"known\" : \"changed\";";
+const KNOWN_REMOTE = "  const known = resolved.target.kind !== \"named\" || remoteStatus({ home: deps.home, atomic: deps.atomic, key, repo: deps.repo, name: resolved.remote, urlId: resolved.urlIdentity }) === \"known\";";
+const BLOCK_WRITE = "{ v: ON_DISK_VERSION, id, rule: hit.rule, repo: hit.repo, file: hit.file, salt, mac, preview: hit.preview, at }";
+const TERMINAL_GUARD = "  if (!isTerminal) return refusal(\"calmer: secrets allow needs a terminal on standard input and output\");";
+const WALK_OBJECT = "  return walkObject(value, ctx);";
+const KEY_PREFIX = "  const prefix = key === null ? \"\" : `${key}: `;";
+const UNKNOWN_KEY = "    if (!KNOWN_KEYS.has(name)) ctx.unknownKeys.add(shown);";
+const FILE_OPERANDS = "  const fileOperands = sub === \"gist\" && verb === \"create\" ? operands : sub === \"release\" && [\"create\", \"upload\"].includes(verb) ? operands.slice(1) : [];";
+const ARCHIVE_CHECK = "  if (SIGNATURES.some((signature) => signature.every((byte, at) => bytes[at] === byte))) return { unresolved: \"a compressed file\" };\n";
+const DECIDING_SET = "const DECIDING = new Set([\"query\", \"event\", \"enforcement\"]);";
+const DECIDING_DENY = "    if (send.deciding) return answer(\"deny\", texts.decidingField, ctx);";
+
+const EVIL_RULE = '{"id":"x/evil","source":"github-docs","tier":1,"literals":["evil_"],"regex":"(a+)+@@@","flags":"","examples":[["evil_","SEEDaaaa"]],"prefix":"evil_"}\n';
+const FIRST_RULE = '{"id":"github/pat-classic",';
+const FIRST_LITERALS = '"literals":["ghp_"],"regex":"\\\\bghp_[A-Za-z0-9]{36,}\\\\b"';
+const FIRST_ID = '"id":"github/pat-classic"';
+
+export const rows = [
+  { id: "m2-shard-byte-flipped", mutant: "M2", defect: "one byte of the shipped dataset is flipped", killedBy: [DIGEST_PIN], edits: [swap(SHARD, FIRST_ID, '"id":"github/pat-classiC"')] },
+  { id: "m2-shard-deleted", mutant: "M2", defect: "the shipped shard file is deleted", killedBy: [DIGEST_PIN], edits: [{ file: SHARD, remove: true }] },
+
+  { id: "m6-catastrophic-regex-added", mutant: "M6", defect: "a catastrophic regex is added to the shipped dataset", killedBy: [NO_REDOS], edits: [swap(SHARD, FIRST_RULE, `${EVIL_RULE}${FIRST_RULE}`)] },
+
+  { id: "m7-rule-literal-removed", mutant: "M7", defect: "the literal of the first rule is removed, so the rule can never fire", killedBy: [OWN_EXAMPLES], edits: [swap(SHARD, FIRST_LITERALS, FIRST_LITERALS.replace('["ghp_"]', "[]"))] },
+
+  { id: "m8-allow-works-without-a-terminal", mutant: "M8", defect: "secrets allow works without a terminal", killedBy: [NEEDS_TERMINAL], edits: [swap(COMMAND, TERMINAL_GUARD, TERMINAL_GUARD.replace("!isTerminal", "isTerminal === undefined"))] },
+  { id: "m8-allowlist-stores-the-plain-value", mutant: "M8", defect: "the block record stores the plain value next to its MAC", killedBy: [NO_PLAIN_VALUE], edits: [swap(ALLOW, BLOCK_WRITE, BLOCK_WRITE.replace("mac,", "mac, value: hit.value,"))] },
+
+  { id: "m13-push-diff-drops-text", mutant: "M13", defect: "the diff command of the push scan drops --text, so a -diff or NUL file reads as binary", killedBy: [TEXT_FILES], edits: [swap(PUSHSCAN, DIFF_LINE, DIFF_LINE.replace(', "--text"', ""))] },
+
+  { id: "m15-epoch-tree-digest-is-a-constant", mutant: "M15", defect: "the tree part of the scan epoch is a typed constant", killedBy: [EPOCH_PARTS], edits: [swap(PUSHSCAN, TREE_DIGEST, '    treeDigest: "constant",')] },
+  { id: "m15-epoch-tree-digest-skips-subfolders", mutant: "M15", defect: "the tree digest leaves out every file in a subfolder of core/secrets", killedBy: [TREE_EPOCH], edits: [swap(SCANRECORD, SUBFOLDER, "    if (entry.isDirectory()) continue;")] },
+  { id: "m15-epoch-leaves-out-the-dataset-digest", mutant: "M15", defect: "the scan epoch leaves out the dataset digest of the loader", killedBy: [PART_EPOCH], edits: [swap(SCANRECORD, EPOCH_DIGEST, EPOCH_DIGEST.replace('datasetDigest ?? "", ', ""))] },
+  { id: "m15-epoch-is-a-constant", mutant: "M15", defect: "the scan epoch is a typed constant", killedBy: [PART_EPOCH], edits: [swap(SCANRECORD, EPOCH_DIGEST, '  return "constant";')] },
+
+  { id: "m17-range-failure-is-a-clean-read", mutant: "M17", defect: "a non-zero exit of git rev-list reads as an empty range", killedBy: [UNREADABLE_READS], edits: [swap(PUSHRANGE, RANGE_READ, "  if (found.status !== 0) return { ok: true, commits: [], shallow: false };")] },
+  { id: "m17-shallow-boundary-is-clean", mutant: "M17", defect: "a commit on the shallow boundary does not mark the range as shallow", killedBy: [UNREADABLE_SHALLOW], edits: [swap(PUSHRANGE, SHALLOW_FLAG, "    shallow: false,")] },
+  { id: "m17-shallow-range-is-scanned", mutant: "M17", defect: "the push check scans a shallow range instead of refusing it", killedBy: [UNREADABLE_SHALLOW], edits: [swap(PUSHSCAN, SHALLOW_GUARD, SHALLOW_GUARD.replace(" || resolved.shallow", ""))] },
+  { id: "m17-diff-tree-exit-is-clean", mutant: "M17", defect: "a non-zero exit of git diff-tree reads as a clean commit", killedBy: [UNREADABLE_READS], edits: [swap(PUSHSCAN, DIFF_STATUS, "    if (read.stopped) return { ...outcome, unreadable: true };")] },
+  { id: "m17-killed-git-is-clean", mutant: "M17", defect: "a git diff-tree that is stopped before its end reads as a clean commit", killedBy: [UNREADABLE_READS], edits: [swap(PUSHSCAN, DIFF_STATUS, "    if (read.status !== 0) return { ...outcome, unreadable: true };")] },
+  { id: "m17-message-read-failure-is-clean", mutant: "M17", defect: "a failed read of the commit message reads as a clean message", killedBy: [UNREADABLE_READS], edits: [swap(PUSHSCAN, MESSAGE_STATUS, "    if (message.stopped) return { ...outcome, unreadable: true };")] },
+
+  { id: "m18-combined-binary-part-is-no-content", mutant: "M18", defect: "a combined part that prints Binary files differ is taken as no content", killedBy: [MERGE_BINARY], edits: [swap(PUSHSCAN, MERGE_GATE, "      if (false) {")] },
+  { id: "m18-binary-line-is-not-noticed", mutant: "M18", defect: "the reader does not notice the Binary files differ line", killedBy: [MERGE_BINARY], edits: [swap(PUSHSCAN, BINARY_MARK, "      if (false) part.binary = true;")] },
+
+  { id: "m22-result-objects-are-not-walked", mutant: "M22", defect: "result masking handles only the top-level string and returns every object as it is", killedBy: [SEEDED_RESULT], edits: [swap(TOOLRESULT, WALK_OBJECT, "  return value;")] },
+  { id: "m22-unknown-shape-is-dropped", mutant: "M22", defect: "a key that the walker does not know is dropped from the result and not masked", killedBy: [UNKNOWN_SHAPE], edits: [swap(TOOLRESULT, "    out[uniqueName(out, shown)] = await walk(item, ctx, name);", "    if (KNOWN_KEYS.has(name)) out[uniqueName(out, shown)] = await walk(item, ctx, name);")] },
+
+  { id: "m32-url-change-is-not-noticed", mutant: "M32", defect: "the URL-change check compares no stored identity of the remote", killedBy: [CHANGED_URL], edits: [swap(SCANRECORD, URL_COMPARE, '  return "known";')] },
+  { id: "m32-known-remote-skips-the-status", mutant: "M32", defect: "a named remote is always known, so the bare-URL widening never runs", killedBy: [REMOTE_STATUS], edits: [swap(PUSHSCAN, KNOWN_REMOTE, "  const known = true;")] },
+
+  { id: "m34-release-file-operand-is-not-read", mutant: "M34", defect: "a file operand of gh release create or gh gist create is not read", killedBy: [FILE_OPERAND], edits: [swap(OUTBOUND, FILE_OPERANDS, "  const fileOperands = [];")] },
+  { id: "m34-archive-passes-as-clean", mutant: "M34", defect: "an archive that a send names is read as text and passes as clean", killedBy: [CARRIER_ASKS], edits: [swap(OUTBOUND, ARCHIVE_CHECK, "")] },
+
+  { id: "m43-result-leaf-is-scanned-without-its-key", mutant: "M43", defect: "a result leaf is scanned without its key", killedBy: [KEYED_LEAF], edits: [swap(TOOLRESULT, KEY_PREFIX, '  const prefix = "";')] },
+  { id: "m43-key-names-are-recorded-as-they-are", mutant: "M43", defect: "an unknown key name is recorded as it is and not as its masked form", killedBy: [UNKNOWN_SHAPE], edits: [swap(TOOLRESULT, UNKNOWN_KEY, "    if (!KNOWN_KEYS.has(name)) ctx.unknownKeys.add(name);")] },
+
+  { id: "m77-unreadable-query-is-not-deciding", mutant: "M77", defect: "a gh api call with a query that cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["event", "enforcement"]);')] },
+  { id: "m77-unreadable-query-is-asked", mutant: "M77", defect: "a gh api call with a query that cannot be read is asked and not denied", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_DENY, '    if (send.deciding) return answer("ask", texts.decidingField, ctx);')] },
+
+  { id: "m86-unreadable-event-is-not-deciding", mutant: "M86", defect: "a gh api write whose event cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "enforcement"]);')] },
+  { id: "m86-unreadable-enforcement-is-not-deciding", mutant: "M86", defect: "a gh api write whose enforcement cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "event"]);')] },
+];

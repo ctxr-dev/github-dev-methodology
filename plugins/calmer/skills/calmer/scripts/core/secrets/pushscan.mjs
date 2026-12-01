@@ -46,7 +46,7 @@ export function createReader(emit, cap = PART_CAP_BYTES) {
       return undefined;
     }
     if (!inHunk) {
-      if (/^Binary files .* differ$/.test(text)) part.binary = true;
+      if (/^Binary files(?: .*)? differ$/.test(text)) part.binary = true;
       return undefined;
     }
     if (text.startsWith("\\") || text.length < columns) return undefined;
