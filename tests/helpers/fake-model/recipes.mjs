@@ -1,7 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 
-export const CODEX_MIN_VERSION = "0.156.1";
 const DEAD_PROXY = "http://127.0.0.1:9";
 
 const quietEnv = (home, extra) => ({ PATH: process.env.PATH, HOME: home, TERM: "dumb", LANG: "en_US.UTF-8", ...extra });
@@ -38,21 +37,4 @@ export function writeRecipeFiles(home, recipe) {
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, content);
   }
-}
-
-const numbers = (version) => version.split(".").map(Number);
-
-function olderThan(version, minimum) {
-  const [a, b] = [numbers(version), numbers(minimum)];
-  for (let index = 0; index < b.length; index += 1) {
-    if (a[index] !== b[index]) return a[index] < b[index];
-  }
-  return false;
-}
-
-export function codexVersionProblem(output) {
-  const found = /(\d+\.\d+\.\d+)/.exec(String(output));
-  if (found === null) return `the Codex version cannot be read from: ${String(output).trim()}`;
-  if (!olderThan(found[1], CODEX_MIN_VERSION)) return null;
-  return `Codex ${found[1]} is older than ${CODEX_MIN_VERSION}, and Codex 0.134 fired no PreToolUse hook`;
 }

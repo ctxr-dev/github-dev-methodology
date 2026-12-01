@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { CODEX_MIN_VERSION, claudeRecipe, codexRecipe, codexVersionProblem, ompRecipe, writeRecipeFiles } from "./recipes.mjs";
+import { claudeRecipe, codexRecipe, ompRecipe, writeRecipeFiles } from "./recipes.mjs";
 import { tmpDir } from "../../mutation/helpers.mjs";
 
 const PLACES = { home: "/tmp/proof-home", project: "/tmp/proof-home/proj", baseUrl: "http://127.0.0.1:4321" };
@@ -68,14 +68,7 @@ test("the files of a recipe are written below the home and nowhere else", (t) =>
   assert.throws(() => writeRecipeFiles(home, { files: { "/abs.txt": "x" } }), /stays inside the home/);
 });
 
-test("Codex older than 0.156.1 is refused because it fired no PreToolUse hook, and an unreadable version is refused too", () => {
-  assert.equal(CODEX_MIN_VERSION, "0.156.1");
-  assert.equal(codexVersionProblem("codex-cli 0.156.1"), null);
-  assert.equal(codexVersionProblem("codex-cli 0.157.0\n"), null);
-  assert.equal(codexVersionProblem("codex-cli 1.0.0"), null);
-  assert.equal(codexVersionProblem("codex-cli 0.134.0"), "Codex 0.134.0 is older than 0.156.1, and Codex 0.134 fired no PreToolUse hook");
-  assert.equal(codexVersionProblem("codex-cli 0.156.0").includes("older than 0.156.1"), true);
-  assert.equal(codexVersionProblem("codex-cli 0.99.9").includes("older than 0.156.1"), true);
-  assert.equal(codexVersionProblem("something else"), "the Codex version cannot be read from: something else");
-  assert.equal(codexVersionProblem(""), "the Codex version cannot be read from: ");
+test("the Codex proof has no version floor: the module exports the three recipes and the file writer and no version gate", async () => {
+  const surface = await import("./recipes.mjs");
+  assert.deepEqual(Object.keys(surface).sort(), ["claudeRecipe", "codexRecipe", "ompRecipe", "writeRecipeFiles"]);
 });

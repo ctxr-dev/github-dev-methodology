@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MARKER, shellCall, shellScript } from "./smoke.mjs";
+import { MARKER, NOTES, shellCall, shellScript } from "./smoke.mjs";
 import { startFakeModel } from "./server.mjs";
 
 test("the shell call is chosen from the tools the client offers, with the input shape of that tool", () => {
@@ -23,4 +23,12 @@ test("the smoke script asks for the marker on the first turn and ends on the sec
   const second = await post("/v1/responses", { model: "m", stream: false, tools: [{ name: "shell" }], input: [] });
   assert.deepEqual(second.output.map((item) => item.type), ["message"]);
   assert.equal(second.output[0].content[0].text, "done");
+});
+
+test("the note of each client says the smoke proves the wire only, and the Codex note names the trust in /hooks and no version", () => {
+  assert.deepEqual(Object.keys(NOTES), ["claude", "omp", "codex"]);
+  for (const note of Object.values(NOTES)) assert.match(note, /^the smoke proves the wire and the tool round trip only: /);
+  assert.match(NOTES.codex, /plugin hooks trusted in \/hooks/);
+  assert.match(NOTES.codex, /skipped without a message/);
+  for (const note of Object.values(NOTES)) assert.doesNotMatch(note, /\d+\.\d+\.\d+|older than|version/);
 });

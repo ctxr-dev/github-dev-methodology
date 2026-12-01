@@ -20,7 +20,7 @@ About 50 lines of `node:http` per API: Anthropic messages for Claude and OMP, Op
 - OMP: `PI_CODING_AGENT_DIR=<tmp>` with a `models.yml` provider, `omp -p --mode json --no-session --model stub/stub-model -e <extension>`.
 - Per client it proves: deny and ask reach the model as errors, the SessionStart context length and key lines, and the canary stamp.
 - It records what `ask` does under Claude `bypassPermissions` and `-p`, OMP without a UI and Codex `exec` (the wave-0 spike).
-- Codex 0.134 fired no PreToolUse hook in four setups, so the Codex proof runs on 0.156.1 or later after the owner's upgrade and gates the release.
+- The Codex proof is a hook that fires on Codex with its plugin hooks trusted in `/hooks`, with no Codex version floor. Codex skips a hook that has no trust record without a message, so the proof names a missing trust as its reason; a hook that does not fire on trusted hooks fails the run and gates the release.
 - It records every request body. A test asserts that a seeded token in a tool result never reaches it on Claude and OMP (a tier-1 token and a contextual-only one, because node runs on every result). On Codex the record states whether it did; that is the stated limit and never a green.
 
 ## Risks

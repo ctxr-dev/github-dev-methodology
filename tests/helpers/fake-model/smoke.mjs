@@ -3,13 +3,19 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { claudeRecipe, codexRecipe, codexVersionProblem, ompRecipe, writeRecipeFiles } from "./recipes.mjs";
+import { claudeRecipe, codexRecipe, ompRecipe, writeRecipeFiles } from "./recipes.mjs";
 import { startFakeModel } from "./server.mjs";
 import { scripted } from "./turns.mjs";
 
 export const MARKER = "ran-bash-smoke";
 const TIMEOUT_MS = 120000;
 const RECIPES = { claude: claudeRecipe, omp: ompRecipe, codex: codexRecipe };
+const WIRE_ONLY = "the smoke proves the wire and the tool round trip only";
+export const NOTES = Object.freeze({
+  claude: `${WIRE_ONLY}: no plugin hook is loaded`,
+  omp: `${WIRE_ONLY}: no extension is loaded`,
+  codex: `${WIRE_ONLY}: a Codex hook fires only with the plugin hooks trusted in /hooks, and an untrusted hook is skipped without a message`,
+});
 const SHELL_CALLS = [
   { names: ["Bash"], input: () => ({ command: `echo ${MARKER}`, description: "echo the marker" }) },
   { names: ["bash"], input: () => ({ command: `echo ${MARKER}` }) },
@@ -82,9 +88,8 @@ if (process.argv[1] !== undefined && pathToFileURL(process.argv[1]).href === imp
   let failed = 0;
   for (const client of clients) {
     const result = RECIPES[client] === undefined ? { client, ok: false, tail: "unknown client" } : await smokeClient(client);
-    const versionNote = client === "codex" ? codexVersionProblem(result.version ?? "") : null;
     if (!result.ok) failed += 1;
-    process.stdout.write(`${JSON.stringify({ ...result, versionNote })}\n`);
+    process.stdout.write(`${JSON.stringify({ ...result, note: NOTES[client] ?? null })}\n`);
   }
   process.exitCode = failed === 0 ? 0 : 1;
 }
