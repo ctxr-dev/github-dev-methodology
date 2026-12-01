@@ -16,6 +16,11 @@ export function skewVersion(file, version) {
   return text;
 }
 
+export function backdate(file, field, hours) {
+  const document = JSON.parse(readFileSync(file, "utf8"));
+  writeFileSync(file, `${JSON.stringify({ ...document, [field]: new Date(Date.now() - hours * 3_600_000).toISOString() }, null, 2)}\n`);
+}
+
 export function renamedKey(snapshot, from, to) {
   const { [from]: kept, ...rest } = snapshot;
   return { ...rest, [to]: kept };
