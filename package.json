@@ -1,10 +1,13 @@
 {
   "name": "@ctxr/calmer",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "type": "module",
   "bin": {
     "calmer": "plugins/calmer/skills/calmer/scripts/calmer.mjs"
   },
+  "files": [
+    "plugins/calmer"
+  ],
   "publishConfig": {
     "access": "public",
     "provenance": true
@@ -16,6 +19,7 @@
     "test": "node --test \"tests/**/*.test.mjs\"",
     "check": "node tests/tools/gate/check.mjs",
     "check:outside": "node tests/tools/gate/check-outside.mjs",
+    "evals": "node evals/run.mjs",
     "mutate": "node tests/mutation/run.mjs",
     "fake-model:smoke": "node tests/helpers/fake-model/smoke.mjs",
     "record": "node tests/tools/gate/record.mjs",
@@ -26,6 +30,7 @@
     "gen": "node tests/tools/gen/cli.mjs",
     "secrets:refresh": "node tests/tools/secrets/refresh.mjs",
     "dev:bootstrap": "node tests/tools/dev/bootstrap.mjs",
+    "dev:omp": "node tests/tools/dev/omp-install.mjs",
     "bootstrap:check": "node tests/tools/dev/bootstrap.mjs --check",
     "validate:release": "node plugins/calmer/skills/calmer/scripts/calmer.mjs validate release",
     "prepare": "git config core.hooksPath .githooks"

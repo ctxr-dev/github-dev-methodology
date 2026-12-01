@@ -4,6 +4,46 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-01
+
+### Changed
+
+- **Breaking: the project is now Calmer.** The plugin is `calmer@calmer`, the npm package is `@ctxr/calmer`, the command is `calmer` and the repository is `ctxr-dev/calmer`. The old plugin `github-dev-methodology@gdm`, its marketplace `gdm` and its command `gdm` are gone. Calmer does not read the old settings, so run `calmer init` to answer the setup questions again.
+- **Breaking: install from the tag.** Every client installs the plugin from the GitHub tag `v2.0.0`, so that the plugin and the npm package run the same code. Codex sets `auto_update = false` and a pinned `ref`, and OMP uses the object-form pin that names the tag. An update is a step that you take: add the marketplace again at the new tag.
+- **Breaking: where Calmer keeps its files.** Calmer keeps its files in `~/.calmer` and one line in `~/.calmer.configured`. The old home `~/.github-dev-methodology`, the folder `.github-dev-methodology/` in a repository and the marked block in `AGENTS.md` are not used any more. Calmer writes nothing into your repositories, except the issue templates after your explicit yes. The README lists every place where Calmer writes.
+- **Breaking: working copies.** Each task gets its own working copy under your Calmer home. You start it with `calmer work`, list it with `calmer worktrees list` and remove it with `calmer cleanup`. Calmer keeps a lease for each working copy, so one agent does not take the task of another.
+- **Breaking: merging.** The merge authority setting (`human`, `scoped` and `autonomous`) and the command `gdm pr can-merge` are replaced by locks. A lock reads what your agent is about to do, and it allows the action, asks you or refuses it. `calmer merge` is the guarded merge command. The README states what the locks cannot stop.
+
+### Added
+
+- `calmer init` asks the setup questions in layers: your defaults, your organization and your project.
+- `calmer doctor` checks the install, the hooks and the locks of each client, and `calmer status` shows where the work stands.
+- `calmer pr round` sends a round of review replies.
+- Secret masking: Calmer masks secrets in tool results before the model reads them on Claude Code and OMP. Codex masks no result, and the README says so.
+- `calmer contribute start` and `calmer contribute send` help you report a problem in Calmer itself, or send a fix. Nothing is sent without your yes.
+
+### Removed
+
+- The command `gdm` and every command of it, the v1 settings in `.github-dev-methodology/config.json` and the hooks of v1.
+
+### Upgrading from v1
+
+Install v2 first and run `calmer doctor`. Then remove v1, so that no repository is ever left without a guard.
+
+1. Remove the old plugin from each client, in your own terminal:
+
+   ```bash
+   claude plugin uninstall github-dev-methodology@gdm
+   claude plugin marketplace remove gdm
+   codex plugin remove github-dev-methodology@gdm
+   codex plugin marketplace remove gdm
+   omp plugin uninstall github-dev-methodology@gdm
+   omp plugin marketplace remove gdm
+   ```
+
+2. In each repository that used v1, delete the folder `.github-dev-methodology/` and the block between `<!-- gdm:start -->` and `<!-- gdm:end -->` in `AGENTS.md`, then run `calmer init`.
+3. Take over a working copy that v1 made with `calmer adopt`. Delete the old home `~/.github-dev-methodology` only when no working copy is left in it.
+
 ## [1.0.1] - 2026-11-21
 
 ### Fixed
@@ -49,5 +89,7 @@ All notable changes to this project are documented in this file. The format foll
 - `pr watch` waits up to `review.max_hours` by default. The v0 script did not wait.
 - Tree validation reads all pages of sub-issues, counts depth correctly, and fails on depth, orphans, cycles and parent and child asymmetry.
 
-[Unreleased]: https://github.com/ctxr-dev/github-dev-methodology/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/ctxr-dev/calmer/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/ctxr-dev/calmer/releases/tag/v2.0.0
+[1.0.1]: https://github.com/ctxr-dev/github-dev-methodology/releases/tag/v1.0.1
 [1.0.0]: https://github.com/ctxr-dev/github-dev-methodology/releases/tag/v1.0.0

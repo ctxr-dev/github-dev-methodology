@@ -1,20 +1,25 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "gdm",
+  "name": "calmer",
   "owner": {
     "name": "ctxr-dev"
   },
   "metadata": {
-    "description": "github-dev-methodology"
+    "description": "Makes parallel AI agent work calmer for Claude Code, Codex and OMP."
   },
   "plugins": [
     {
-      "name": "github-dev-methodology",
-      "source": "./plugins/github-dev-methodology",
-      "description": "GitHub Issues + Projects workflow for AI agents: PR loop, issue schema, plan-to-issues, worktrees, stacked PRs, merge authority.",
+      "name": "calmer",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/ctxr-dev/calmer.git",
+        "path": "plugins/calmer",
+        "ref": "v2.0.0"
+      },
+      "description": "Makes parallel AI agent work calmer for Claude Code, Codex and OMP.",
       "category": "development",
       "license": "MIT",
-      "homepage": "https://github.com/ctxr-dev/github-dev-methodology"
+      "homepage": "https://github.com/ctxr-dev/calmer"
     }
   ]
 }
