@@ -100,6 +100,12 @@ test("a change host may carry readText, a work-item store may not, and the requi
   assert.deepEqual(CHANGE_HOST_METHODS.filter((name) => CHANGE_HOST_TOOLS.includes(name)), []);
 });
 
+test("comments is a work-item tool and a change host may not carry it", () => {
+  assert.deepEqual(checkProvider({ id: "store", workItems: { comments: () => [] } }), []);
+  assert.deepEqual(checkProvider({ id: "host", changeHost: { comments: () => [] } }), ["provider.changeHost.comments is not a known member"]);
+  assert.deepEqual(checkProvider({ id: "store", workItems: { comments: "no" } }), ["provider.workItems.comments must be a function"]);
+});
+
 test("pullFor is a change host tool and a work-item store may not carry it", () => {
   assert.deepEqual(checkProvider({ id: "host", changeHost: { pullFor: () => null } }), []);
   assert.deepEqual(checkProvider({ id: "store", workItems: { pullFor: () => null } }), ["provider.workItems.pullFor is not a known member"]);
