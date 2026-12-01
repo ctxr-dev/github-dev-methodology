@@ -58,7 +58,7 @@ function assetProblems(root) {
   if (template.split(PLACEHOLDER).length !== 2) return [`${ASSET} must hold the ${PLACEHOLDER} placeholder exactly once`];
   const problems = [];
   const bare = renderCodexRules({ global: undefined, scriptPath: SCRIPT, template });
-  if (bare.rules.length !== 2 || bare.hasMergeRules) problems.push("a file rendered with no global answer must hold only the two allowlist rules");
+  if (bare.rules.length !== 4 || bare.hasMergeRules) problems.push("a file rendered with no global answer must hold only the allowlist and contribution send rules");
   const sinks = loadSinks(join(root, SKILL, "assets/sinks"));
   const sink = sinks.kinds.get("codex-rules");
   if (sink === undefined || sink.mode !== "document" || sink.pattern !== ".codex/rules/calmer.rules") problems.push("the sink kind codex-rules must map .codex/rules/calmer.rules as a document");

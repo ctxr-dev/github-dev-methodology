@@ -11,14 +11,17 @@ const render = (global, extra = {}) => renderCodexRules({ global, scriptPath: SC
 const ids = (rendered) => rendered.rules.map((rule) => rule.id);
 const decisions = (rendered) => Object.fromEntries(rendered.rules.map((rule) => [rule.id, rule.decision]));
 const ALLOWLIST = ["secrets-allow", "secrets-allow-long"];
+const CONTRIBUTE = ["contribute-send", "contribute-send-long"];
+const ALWAYS = [...ALLOWLIST, ...CONTRIBUTE];
+const ALWAYS_DECISIONS = Object.fromEntries(ALWAYS.map((id) => [id, "forbidden"]));
 const MERGE = ["merge-gh", "merge-stack", "merge-calmer", "merge-calmer-long"];
 
-test("no global entry gives the allowlist rule in its short and long forms and nothing else", () => {
+test("no global entry gives the allowlist rule and the contribution send rule, each in its short and long forms, and nothing else", () => {
   for (const global of [undefined, null, {}]) {
     const rendered = render(global);
-    assert.deepEqual(ids(rendered), ALLOWLIST);
+    assert.deepEqual(ids(rendered), ALWAYS);
     assert.equal(rendered.hasMergeRules, false);
-    assert.deepEqual(decisions(rendered), { "secrets-allow": "forbidden", "secrets-allow-long": "forbidden" });
+    assert.deepEqual(decisions(rendered), ALWAYS_DECISIONS);
     assert.ok(!rendered.text.includes('"gh"'));
   }
 });
@@ -27,33 +30,33 @@ test("a global merge or auto-merge entry of any value gives the merge rules and 
   for (const key of ["permissions.merge", "permissions.auto_merge"]) {
     for (const value of ["scoped", "ask", "never", "autonomous"]) {
       const rendered = render({ [key]: value });
-      assert.deepEqual(ids(rendered), [...ALLOWLIST, ...MERGE], `${key}=${value}`);
-      assert.deepEqual(decisions(rendered), { "secrets-allow": "forbidden", "secrets-allow-long": "forbidden", "merge-gh": "forbidden", "merge-stack": "forbidden", "merge-calmer": "prompt", "merge-calmer-long": "prompt" });
+      assert.deepEqual(ids(rendered), [...ALWAYS, ...MERGE], `${key}=${value}`);
+      assert.deepEqual(decisions(rendered), { ...ALWAYS_DECISIONS, "merge-gh": "forbidden", "merge-stack": "forbidden", "merge-calmer": "prompt", "merge-calmer-long": "prompt" });
       assert.equal(rendered.hasMergeRules, true);
     }
   }
-  assert.deepEqual(ids(render({ "permissions.merge": null, "permissions.auto_merge": undefined })), ALLOWLIST);
+  assert.deepEqual(ids(render({ "permissions.merge": null, "permissions.auto_merge": undefined })), ALWAYS);
 });
 
 test("a global push, pull request or commit of scoped or ask gives no rule", () => {
-  for (const key of ["permissions.commit", "permissions.push", "permissions.pr"]) for (const value of ["scoped", "ask", "autonomous", "NEVER", "Never", ""]) assert.deepEqual(ids(render({ [key]: value })), ALLOWLIST, `${key}=${value}`);
+  for (const key of ["permissions.commit", "permissions.push", "permissions.pr"]) for (const value of ["scoped", "ask", "autonomous", "NEVER", "Never", ""]) assert.deepEqual(ids(render({ [key]: value })), ALWAYS, `${key}=${value}`);
 });
 
 test("a global never gives the forbidden rules for that action only", () => {
-  assert.deepEqual(ids(render({ "permissions.commit": "never" })), [...ALLOWLIST, "commit-never"]);
-  assert.deepEqual(ids(render({ "permissions.push": "never" })), [...ALLOWLIST, "push-never"]);
+  assert.deepEqual(ids(render({ "permissions.commit": "never" })), [...ALWAYS, "commit-never"]);
+  assert.deepEqual(ids(render({ "permissions.push": "never" })), [...ALWAYS, "push-never"]);
   const pr = render({ "permissions.pr": "never" });
-  assert.equal(pr.rules.length, ALLOWLIST.length + 7);
-  assert.deepEqual(pr.rules.slice(ALLOWLIST.length).map((rule) => rule.id), [...PR_STEPS.map((step) => `pr-${step}-never`), "pr-rerun-never"]);
+  assert.equal(pr.rules.length, ALWAYS.length + 7);
+  assert.deepEqual(pr.rules.slice(ALWAYS.length).map((rule) => rule.id), [...PR_STEPS.map((step) => `pr-${step}-never`), "pr-rerun-never"]);
   assert.ok(pr.rules.every((rule) => rule.decision === "forbidden"));
   assert.deepEqual(PR_STEPS, ["create", "ready", "comment", "review", "edit", "close"]);
   const everything = render({ "permissions.commit": "never", "permissions.push": "never", "permissions.pr": "never", "permissions.merge": "scoped" });
-  assert.equal(everything.rules.length, 2 + 4 + 1 + 1 + 7);
+  assert.equal(everything.rules.length, 4 + 4 + 1 + 1 + 7);
 });
 
 test("a project never gives no rule, because only the global entries reach the file", () => {
   const layers = { global: {}, repo: { "permissions.commit": "never", "permissions.push": "never", "permissions.pr": "never", "permissions.merge": "never" } };
-  assert.deepEqual(ids(render(layers.global)), ALLOWLIST);
+  assert.deepEqual(ids(render(layers.global)), ALWAYS);
   assert.ok(!render(layers.global).text.includes('"commit"'));
 });
 
@@ -210,4 +213,35 @@ test("the real Codex parser accepts the file for an install with no global entry
   writeFileSync(rules, render({}).text);
   assert.equal(decide(rules, dir, ["calmer", "secrets", "allow", "7f3a"]), "forbidden");
   for (const argv of [["gh", "pr", "merge", "5"], ["git", "push", "origin"], ["calmer", "merge", "5"]]) assert.equal(decide(rules, dir, argv), undefined, argv.join(" "));
+});
+
+test("the rules file holds a forbidden prefix rule for calmer contribute send --apply in its short and long forms", () => {
+  const rendered = render({});
+  const found = rendered.rules.filter((rule) => rule.id.startsWith("contribute-send"));
+  assert.deepEqual(found.map((rule) => [rule.id, rule.decision]), [["contribute-send", "forbidden"], ["contribute-send-long", "forbidden"]]);
+  assert.ok(rendered.text.includes('pattern = ["calmer", "contribute", "send", "--apply"]'));
+  assert.ok(rendered.text.includes(`pattern = ["node", "${SCRIPT}", "contribute", "send", "--apply"]`));
+});
+
+test("no rule forbids the preview, the start or the issue-only forms of contribute", () => {
+  const patterns = render({ "permissions.merge": "scoped", "permissions.commit": "never", "permissions.push": "never", "permissions.pr": "never" }).rules.filter((rule) => rule.id.startsWith("contribute")).map((rule) => rule.pattern.join(" "));
+  assert.deepEqual(patterns, ["calmer contribute send --apply", `node ${SCRIPT} contribute send --apply`]);
+});
+
+const codexForContribute = spawnSync("codex", ["--version"], { encoding: "utf8" });
+
+test("the real Codex parser forbids only contribute send --apply", { skip: codexForContribute.status === 0 ? false : "the codex program is not installed" }, (t) => {
+  const dir = tmpDir(t);
+  const rules = join(dir, "calmer.rules");
+  writeFileSync(rules, render({}).text);
+  const cases = [
+    [["calmer", "contribute", "send", "--apply", "7f3a"], "forbidden"],
+    [["node", SCRIPT, "contribute", "send", "--apply", "7f3a"], "forbidden"],
+    [["calmer", "contribute", "send"], undefined],
+    [["calmer", "contribute", "send", "--issue-only"], undefined],
+    [["calmer", "contribute", "start"], undefined],
+    [["calmer", "contribute"], undefined],
+    [["node", SCRIPT, "contribute", "send"], undefined],
+  ];
+  for (const [argv, expected] of cases) assert.equal(decide(rules, dir, argv), expected, argv.join(" "));
 });
