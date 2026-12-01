@@ -1,6 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { usageFailure } from "../core/worktrees/command.mjs";
 
 const COMMANDS_DIR = dirname(fileURLToPath(import.meta.url));
@@ -19,7 +19,12 @@ export const MAINTENANCE = Object.freeze([
   "iterations extend", "stack status", "secrets allow", "secrets off", "secrets scan", "validate release",
 ]);
 
-const summaryOf = async (file) => (await import(pathToFileURL(file).href)).meta.summary;
+const SUMMARY = /export const meta = \{[^}]*?\bsummary:\s*"((?:[^"\\]|\\.)*)"/;
+
+function summaryOf(file) {
+  const found = SUMMARY.exec(readFileSync(file, "utf8"));
+  return found === null ? "" : JSON.parse(`"${found[1]}"`);
+}
 
 function fileOf(commandsDir, form) {
   const words = form.split(" ").filter((word) => !word.startsWith("-"));
@@ -34,7 +39,7 @@ async function rowsOf(forms, commandsDir) {
   const rows = [];
   for (const form of forms) {
     const file = fileOf(commandsDir, form);
-    if (file !== null) rows.push(`  calmer ${form}: ${await summaryOf(file)}`);
+    if (file !== null) rows.push(`  calmer ${form}: ${summaryOf(file)}`);
   }
   return rows;
 }
