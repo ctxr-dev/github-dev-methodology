@@ -32,9 +32,17 @@ function world({ config = {}, snapshot = {}, pull = {}, queue = [{ state: "merge
 
 const refused = (reason) => Object.assign(new Error(`calmer: ${reason}`), { name: "MergeRefused", reason });
 
-test("every command carries a summary and a usage and refuses missing, extra and unknown arguments with a usage exit", async () => {
-  for (const [command, needsPull] of [[merge, true], [stackStatus, true], [prCheck, false]]) {
-    assert.equal(typeof command.meta.summary, "string");
+const ALL = ["claude", "omp", "codex"];
+
+test("every command carries its meta and a usage and refuses missing, extra and unknown arguments with a usage exit", async () => {
+  const commands = [
+    [merge, true, { description: "merge one pull request that is ready, and print what the merge was based on", surfaces: ALL, needs: ["github"] }],
+    [stackStatus, true, { description: "show the stack a pull request belongs to, without changing anything", surfaces: "none", needs: ["github"] }],
+    [prCheck, false, { description: "check the size, the title and the disclosure of your change or of a pull request", surfaces: "none", needs: [] }],
+  ];
+  for (const [command, needsPull, expected] of commands) {
+    assert.deepEqual([command.meta.description, command.meta.surfaces, command.meta.needs], [expected.description, expected.surfaces, expected.needs]);
+    assert.equal(command.meta.summary, undefined);
     assert.match(command.meta.usage, /^calmer /);
     const bad = needsPull ? [[], ["1", "2"], ["1", "--nope"], ["not-a-pr"]] : [["1", "2"], ["--nope"], ["not-a-pr"]];
     for (const args of bad) assert.equal((await command.run(args, world().ctx)).exit, 2, `${command.meta.usage}: ${args.join(" ")}`);

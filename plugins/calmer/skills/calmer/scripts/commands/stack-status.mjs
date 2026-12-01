@@ -11,7 +11,7 @@ export function stackLines(read, number) {
 }
 
 const USAGE = "calmer stack status <pr> [--json]";
-export const meta = { summary: "show the stack a pull request belongs to, without changing anything", usage: USAGE, canary: { args: ["--bogus"] } };
+export const meta = { description: "show the stack a pull request belongs to, without changing anything", surfaces: "none", needs: ["github"], usage: USAGE, canary: { args: ["--bogus"] } };
 
 export async function run(args, ctx) {
   const parsed = parseArgs(args, { switches: ["--json"] });
