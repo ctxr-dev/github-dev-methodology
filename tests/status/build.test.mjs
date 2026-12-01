@@ -5,6 +5,7 @@ import { load, readJson } from "./lib/paths.mjs";
 
 const { buildStatus, withPullState } = await load("core/status/build.mjs");
 const { attention } = await load("core/attention.mjs");
+const { envelope } = await load("core/output.mjs");
 const golden = readJson("tests/fixtures/contracts/status.json");
 
 const lease = (key, created) => ({ key, state: "held", created_at: created });
@@ -29,6 +30,7 @@ test("a repo with one row in each group builds the golden data of the frozen con
   const built = await buildStatus({ repo: "o/r", owned: [entry(11), entry(12), entry(13), entry(14)], foreign: [{ path: "/work/o-r/other", branch: null }], services: stubServices() });
   assert.deepEqual(built.data, golden.data);
   assert.deepEqual(built.warnings, []);
+  assert.deepEqual(envelope({ ok: true, data: built.data, warnings: built.warnings, errors: [] }), golden);
 });
 
 const realJudge = (overrides = {}) => (snapshot, held) => attention({ snapshot, reviewers: { dana: REVIEWERS.dana }, policy: POLICY, authority: "ask", lease: held, now: VERDICT_NOW, ...overrides });

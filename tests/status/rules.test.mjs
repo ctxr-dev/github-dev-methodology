@@ -7,6 +7,8 @@ import { SCRIPTS } from "./lib/paths.mjs";
 const FILES = [
   join(SCRIPTS, "core/context/pack.mjs"),
   join(SCRIPTS, "commands/status.mjs"),
+  join(SCRIPTS, "commands/split.mjs"),
+  join(SCRIPTS, "core/doctor-checks/status-context-split.mjs"),
   ...readdirSync(join(SCRIPTS, "core/status")).map((name) => join(SCRIPTS, "core/status", name)),
 ];
 const READ_ONLY = [/node:child_process/, /\.\.\/exec\.mjs/, /fs-atomic/, /\bwriteFile(?:Sync)?\b/, /\bappendFile(?:Sync)?\b/, /\bmkdir(?:Sync)?\b/, /\brename(?:Sync)?\b/, /\bunlink(?:Sync)?\b/, /\brm(?:Sync)?\(/, /\bcreateWriteStream\b/];

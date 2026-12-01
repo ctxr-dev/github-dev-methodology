@@ -9,6 +9,7 @@ import { load, readJson, SCRIPTS } from "./lib/paths.mjs";
 const { run: runStatus, meta } = await load("commands/status.mjs");
 const { run: runWork } = await load("commands/work.mjs");
 const { compileSchema } = await load("core/data.mjs");
+const { main } = await import(join(SCRIPTS, "calmer.mjs"));
 
 const schema = compileSchema(readJson("tests/fixtures/contracts/schemas/status.schema.json"));
 const output = { line: async () => {}, lines: async () => {}, errorLine: async () => {}, json: async () => {} };
@@ -178,4 +179,19 @@ test("the command file declares its summary, usage and a canary that the dispatc
   assert.ok(Array.isArray(meta.canary.args));
   assert.ok(existsSync(join(SCRIPTS, "commands/status.mjs")));
   assert.ok(mkdirSync);
+});
+
+test("through the dispatcher, status --json prints the stable envelope with the five groups and exits 0", async (t) => {
+  const env = makeEnv(t);
+  await claim(env, "ABC-1", "feat/abc-one");
+  const printed = [];
+  const capture = { line: async () => {}, lines: async () => {}, errorLine: async () => {}, json: async (value) => printed.push(value) };
+  const exit = await main(["status", "--json"], { output: capture, loadMasker: async () => null, makeContext: (base) => ({ ...base, runtime: env.runtime() }) });
+  assert.equal(exit, 0);
+  assert.equal(printed.length, 1);
+  assert.deepEqual(Object.keys(printed[0]).sort(), ["data", "errors", "ok", "proto", "warnings"]);
+  assert.deepEqual([printed[0].proto, printed[0].ok, printed[0].errors, printed[0].warnings], [1, true, [], []]);
+  assert.deepEqual(Object.keys(printed[0].data), GROUP_KEYS);
+  assert.deepEqual(schema(printed[0]), []);
+  assert.deepEqual(printed[0].data.holds_lease.map((row) => row.key), ["ABC-1"]);
 });
