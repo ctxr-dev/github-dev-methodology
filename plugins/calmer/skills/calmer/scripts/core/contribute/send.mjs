@@ -1,3 +1,4 @@
+import { fill } from "../drift/copy.mjs";
 import { EXIT } from "../output.mjs";
 import { lintContribution, renderIssue, renderPull } from "./body.mjs";
 import { readCheckRecord, recordBlock } from "./check-record.mjs";
@@ -54,8 +55,15 @@ async function storePreview({ deps, pre, facts, worktree }) {
   return made.ok ? { ok: true, preview: made.preview, lines: made.lines } : { ok: false, lines: made.lines };
 }
 
-const nextLine = (id) => `next: show the preview to the user exactly as printed, and only after a yes run: calmer contribute send --apply ${id}`;
-const sent = (pre, made, mode) => ({ exit: EXIT.ok, lines: [...pre.lines, ...made.lines, nextLine(made.preview.id)], data: { stage: "preview", mode, previewId: made.preview.id } });
+const nextLine = (id) => `next: only after a yes to every question above, run: calmer contribute send --apply ${id}`;
+
+function questionLines({ deps, pre, facts }) {
+  const { texts } = deps.copy;
+  const own = facts.mode === "pull" && pre.viewer.fork.state === "missing" ? [`ask the user: ${fill(texts["CT-OWN-COPY"], { login: pre.viewer.login })}`] : [];
+  return [...own, `ask the user: ${fill(texts["CT-SEND"], { title: facts.title, body: facts.body, n: facts.paths.length })}`];
+}
+
+const sent = ({ deps, pre, made, facts }) => ({ exit: EXIT.ok, lines: [...pre.lines, ...made.lines, ...questionLines({ deps, pre, facts }), nextLine(made.preview.id)], data: { stage: "preview", mode: facts.mode, previewId: made.preview.id } });
 
 async function previewIssue({ deps, pre, key, text }) {
   if (pre.policy.issues !== "open") return stop([...pre.lines, "calmer: issues are closed to outsiders, so there is nothing to send"], { stage: "issues-closed" });
@@ -67,7 +75,7 @@ async function previewIssue({ deps, pre, key, text }) {
   if (problems.length > 0) return fail(...problems);
   const facts = { mode: "issue", title: rendered.title, body: rendered.body, branch: null, baseTip: null, headSha: null, forkLogin: pre.viewer.login, forkExists: null, draft: null, commits: [], diffStat: "", diff: "", paths: [], redaction: { masked: 0 } };
   const made = await storePreview({ deps, pre, facts, worktree: null });
-  return made.ok ? sent(pre, made, "issue") : fail(...made.lines);
+  return made.ok ? sent({ deps, pre, made, facts }) : fail(...made.lines);
 }
 
 function refusedFix({ pre, proof, decision }) {
@@ -100,7 +108,7 @@ async function previewPull({ deps, pre, key, text }) {
   const made = await storePreview({ deps, pre, facts, worktree: record.worktree });
   if (!made.ok) return fail(...made.lines);
   await writeRecord({ atomic: deps.atomic, home: deps.home, record: { ...record, state: "previewed", mode: "pull", updated_at: new Date(deps.now()).toISOString() } });
-  return sent(pre, made, "pull");
+  return sent({ deps, pre, made, facts });
 }
 
 export async function previewSend({ deps, key, issueOnly, text }) {

@@ -155,3 +155,15 @@ test("issues closed to outsiders stop an issue preview", async (t) => {
   assert.equal(result.exit, 3);
   assert.equal(world.fake.stored.size, 0);
 });
+
+test("a preview with no fork asks the approved fork question, then the approved send question with the real file count", async (t) => {
+  const world = sendWorld(t);
+  await world.start();
+  world.commitFix();
+  const made = await previewSend({ deps: world.deps, key: "FIX-1", issueOnly: false, text: PULL_TEXT });
+  const { texts } = world.deps.copy;
+  assert.ok(made.lines.includes(`ask the user: ${texts["CT-OWN-COPY"].replace("{login}", "alice")}`));
+  const send = made.lines.find((line) => line.startsWith("ask the user: This is exactly what will be posted under your name: "));
+  assert.ok(send.endsWith("(2 files). 1 Send 2 Edit first 3 Cancel"), send);
+  assert.ok(made.lines.indexOf(send) > made.lines.findIndex((line) => line.includes("a fork")));
+});

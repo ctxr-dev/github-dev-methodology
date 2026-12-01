@@ -15,7 +15,7 @@ function toolVersion(exec, tool) {
   }
 }
 
-function manifestVersion(path) {
+export function manifestVersion(path) {
   try {
     return JSON.parse(readFileSync(path, "utf8")).version ?? null;
   } catch {

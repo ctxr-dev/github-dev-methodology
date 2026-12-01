@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { loadTemplates } from "../../../plugins/calmer/skills/calmer/scripts/core/contribute/body.mjs";
 import { UPSTREAM_URL, readRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
 import { startContribution } from "../../../plugins/calmer/skills/calmer/scripts/core/contribute/start.mjs";
+import { loadCopy } from "../../../plugins/calmer/skills/calmer/scripts/core/drift/copy.mjs";
 import { createExec } from "../../../plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 import { createGit } from "../../../plugins/calmer/skills/calmer/scripts/core/worktrees/git.mjs";
 import { writeFiles } from "../../seams/lib/tmp.mjs";
@@ -35,7 +36,7 @@ export function sendWorld(t, { upstream: upstreamOptions = {}, blocked = null } 
     assertSendable: async () => {}, now: () => world.clock.now, who: { home: "/Users/pat", user: "patricia" }, hide: ["private-app", "acme"],
     upstream, installed: "1.0.1", manifestPath: join(SKILL, "..", "..", ".claude-plugin", "plugin.json"), client: { id: "claude" },
     checks: fake.checks, templates: loadTemplates(join(SKILL, "assets", "contribute")), tempRoot: scratch, kit: world.kit(SESSION_A),
-    isTerminal: false, clientAncestor: () => null, detectedClient: null, prompt: async (text) => { terminal.asked.push(text); return terminal.answer; },
+    copy: loadCopy(join(SKILL, "assets", "contribute")), isTerminal: false, prompt: async (text) => { terminal.asked.push(text); return terminal.answer; },
   };
   const start = (key = "FIX-1") => startContribution({ deps, key, clonePath: null, source: SOURCE });
   const record = (key = "FIX-1") => readRecord({ home: world.home, id: key });
