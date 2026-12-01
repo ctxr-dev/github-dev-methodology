@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { integrityLines } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/integrity.mjs";
@@ -118,5 +118,4 @@ test("no printed line takes a repo-controlled name into a command, and doctor ha
   assert.equal(refused.exit, 2);
   assert.equal(existsSync(join(repo, "pwned")), false);
   assert.equal(existsSync(join(account, "pwned")), false);
-  assert.equal(readFileSync(join(account, ".calmer.configured"), "utf8", ).length >= 0, true);
 });

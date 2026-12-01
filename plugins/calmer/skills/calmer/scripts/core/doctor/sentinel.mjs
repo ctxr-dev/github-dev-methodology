@@ -18,7 +18,8 @@ export function sentinelLines(ports) {
   if (found.state === "missing") return [(homeHoldsSettings(defaultHome(ports.account)) ? fail : warn)("sentinel", NOT_FROM_CLIENT)];
   const settings = loadSettingsState({ account: ports.account });
   if (settings.state === SETTINGS_STATE.vanished) return [fail("settings.vanished", vanishedText(ports.isTerminal))];
-  return [ok("sentinel", `Calmer keeps its settings in ${found.home}.`)];
+  const inDefault = found.home === defaultHome(ports.account);
+  return [ok("sentinel", `Calmer keeps its settings in ${found.home}${inDefault ? "" : " instead of ~/.calmer"}.`)];
 }
 
 export function switchLines(ports) {
