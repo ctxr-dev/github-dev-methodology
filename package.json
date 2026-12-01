@@ -22,6 +22,7 @@
     "openspec:check": "node tests/tools/openspec/cli.mjs check",
     "openspec:regen": "node tests/tools/openspec/regen.mjs",
     "gen": "node tests/tools/gen/cli.mjs",
+    "secrets:refresh": "node tests/tools/secrets/refresh.mjs",
     "dev:bootstrap": "node tests/tools/dev/bootstrap.mjs",
     "bootstrap:check": "node tests/tools/dev/bootstrap.mjs --check",
     "validate:release": "node plugins/calmer/skills/calmer/scripts/calmer.mjs validate release",
