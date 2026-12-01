@@ -29,7 +29,8 @@ function timelineOf(pull, asked) {
 
 function contextOf(check) {
   if (check.kind === "StatusContext") return { __typename: "StatusContext", context: check.name, state: check.state, isRequired: check.required === true };
-  return { __typename: "CheckRun", name: check.name, status: check.status, conclusion: check.conclusion ?? null, isRequired: check.required === true, checkSuite: { workflowRun: { runAttempt: check.attempt ?? 1 } } };
+  const workflowRun = { runAttempt: check.attempt ?? 1, databaseId: check.runId ?? null };
+  return { __typename: "CheckRun", name: check.name, status: check.status, conclusion: check.conclusion ?? null, summary: check.summary ?? "", isRequired: check.required === true, checkSuite: { workflowRun } };
 }
 
 function commitOf(commit, withContexts) {
@@ -70,8 +71,10 @@ function pullSource(world, pull) {
 const matchesSnapshot = (request) => request.kind === "graphql" && request.graphql.operation === "Snapshot";
 const matchesLoad = (request) => request.kind === "graphql" && request.graphql.operation === "ReviewLoad";
 const matchesLookup = (request) => request.kind === "rest" && request.method === "GET" && (matchPath(USER, request.path) !== null || matchPath(TEAM, request.path) !== null);
+const matchesChecks = (request) => request.kind === "graphql" && request.graphql.operation === null && request.graphql.query.includes("commits(last: 1)") && request.graphql.query.includes("statusCheckRollup");
+const matchesPermission = (request) => request.kind === "rest" && request.method === "GET" && matchPath(PERMISSION, request.path) !== null;
 
-export const match = (request) => matchesSnapshot(request) || matchesLoad(request) || matchesLookup(request) || (request.kind === "rest" && request.method === "GET" && matchPath(PERMISSION, request.path) !== null);
+export const match = (request) => matchesSnapshot(request) || matchesLoad(request) || matchesLookup(request) || matchesChecks(request) || matchesPermission(request);
 
 function snapshotResponse(request, world) {
   const { owner, name, number } = request.graphql.variables;
@@ -85,6 +88,15 @@ function snapshotResponse(request, world) {
 function loadResponse(request, world) {
   const login = /review-requested:(\S+)/.exec(request.graphql.variables.search ?? "")?.[1] ?? "";
   return jsonResponse(200, { data: { search: { issueCount: store(world).loads[login] ?? 0 } } });
+}
+
+function checksResponse(request, world) {
+  const { owner, name, number } = request.graphql.variables;
+  const pull = store(world).pulls[keyOf(`${owner}/${name}`, number)];
+  if (pull === undefined) return jsonResponse(200, { data: { repository: { pullRequest: null } } });
+  const head = pull.commits.at(-1);
+  const rollup = head.checks === undefined ? null : { contexts: { pageInfo: NO_PAGE, nodes: head.checks.map(contextOf) } };
+  return jsonResponse(200, { data: { repository: { pullRequest: { commits: nodes([{ commit: { statusCheckRollup: rollup } }]) } } } });
 }
 
 function lookupResponse(request, world) {
@@ -107,6 +119,7 @@ function permissionResponse(request, world) {
 export function handle(request, world) {
   if (matchesSnapshot(request)) return snapshotResponse(request, world);
   if (matchesLoad(request)) return loadResponse(request, world);
+  if (matchesChecks(request)) return checksResponse(request, world);
   if (matchesLookup(request)) return lookupResponse(request, world);
   return permissionResponse(request, world);
 }

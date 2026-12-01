@@ -26,7 +26,7 @@ export function pullWorld(t) {
     reviewDirectory: DIRECTORY,
     reviewRequests: {},
     threads: {},
-    e2ePulls: { pulls: {}, collaborators: { dana: "write", kim: "write", owen: "write", asa: "write" }, loads: {} },
+    e2ePulls: { pulls: {}, collaborators: { dana: "write", kim: "write", owen: "write", asa: "write", "fake-user": "admin" }, loads: {} },
   };
   return createWorld(t, { handlers: ["e2e-pulls"], seed });
 }

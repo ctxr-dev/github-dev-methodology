@@ -20,7 +20,7 @@ export function explained(world, key, cwd) {
 }
 
 export function previewId(result) {
-  const match = /--apply ([0-9a-f]{16})/.exec(result.stdout);
+  const match = /(?:--apply |\*\*Preview )([0-9a-f]{16})/.exec(result.stdout);
   assert.ok(match, `no preview id in:\n${result.stdout}`);
   return match[1];
 }
