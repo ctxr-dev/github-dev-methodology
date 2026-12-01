@@ -86,6 +86,8 @@ Every command SHALL end with one of eight exit codes, 0 to 7, frozen in COMPATIB
 
 The dispatcher SHALL print an error that escapes a command as the single line `calmer: <message>`, with no stack and the exit code of its class, when its class is in the user-facing table of `core/output.mjs`. Every other error SHALL keep `calmer: unexpected error:` with the stack and exit 1. A repo-rule test SHALL fail when an error class of the scripts is in neither the table nor the named internal list.
 
+**Decisions**: D080, D663
+
 #### Scenario: A corrupt layer reaches the dispatcher
 
 - **GIVEN** a repository layer that is not valid JSON
