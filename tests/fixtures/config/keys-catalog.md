@@ -11,6 +11,12 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `naming.branch` | `{"type":"object","properties":{"mode":{"enum":["template","own"]},"template":{"type":"string","maxLength":4000}},"required":["mode"],"additionalProperties":false}` | global, org, repo | `{"mode":"template"}` | - | pull-requests | naming-engine |
 | `naming.key_pattern` | `{"type":"string","minLength":1,"maxLength":200}` | global, org, repo | `"[A-Z][A-Z0-9]+-\\d+\|#?\\d+"` | - | pull-requests | naming-engine |
 | `naming.title` | `{"type":"object","properties":{"mode":{"enum":["template","own"]},"template":{"type":"string","maxLength":4000}},"required":["mode"],"additionalProperties":false}` | global, org, repo | `{"mode":"template"}` | - | pull-requests | naming-engine |
+| `permissions.auto_merge` | `{"enum":["ask","scoped","never"]}` | global, org, repo | `"ask"` | - | permissions | authority-core |
+| `permissions.commit` | `{"enum":["ask","scoped","never"]}` | global, org, repo | `"ask"` | - | permissions | authority-core |
+| `permissions.merge` | `{"enum":["ask","scoped","never"]}` | global, org, repo | `"ask"` | - | permissions | authority-core |
+| `permissions.pr` | `{"enum":["ask","scoped","never"]}` | global, org, repo | `"ask"` | - | permissions | authority-core |
+| `permissions.push` | `{"enum":["ask","scoped","never"]}` | global, org, repo | `"ask"` | - | permissions | authority-core |
+| `permissions.resolve_person_threads` | `boolean` | global, org, repo | `false` | - | permissions | authority-core |
 | `profile` | `{"type":"string","pattern":"^[a-z][a-z0-9-]*$"}` | global, org, repo | `"branches-only"` | - | work-structure | config-registry |
 | `provider.github.hosts` | `{"type":"array","items":{"type":"string"},"minItems":1}` | global | `["github.com"]` | - | work-structure | config-registry |
 | `tracker.hint` | `{"type":["string","null"],"maxLength":200}` | global, org, repo | `null` | - | work-structure | config-registry |
