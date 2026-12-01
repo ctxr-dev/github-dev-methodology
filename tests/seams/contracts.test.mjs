@@ -115,3 +115,9 @@ test("a schema that is missing, one that cannot be read, an unlisted schema file
   assert.ok(problems.includes("orphan.schema.json is in tests/fixtures/contracts/schemas but not listed in index.json"));
   assert.ok(problems.includes("plain: needs a schema or a validator"));
 });
+
+test("the text-classes contract names the table and the generator that exist in the tree", () => {
+  const contract = JSON.parse(readFileSync(join(REPO_ROOT, FIXTURES, "text-classes-contract.json"), "utf8"));
+  assert.equal(contract.table, "plugins/calmer/skills/calmer/assets/data/unicode/unicode-classes.json");
+  for (const path of [contract.table, contract.generator]) assert.ok(existsSync(join(REPO_ROOT, path)), path);
+});

@@ -21,6 +21,6 @@
     "U+200D"
   ],
   "escapeForm": "\\u<4 lowercase hex digits>",
-  "table": "plugins/calmer/skills/calmer/assets/data/unicode-classes.json",
+  "table": "plugins/calmer/skills/calmer/assets/data/unicode/unicode-classes.json",
   "generator": "tests/tools/gen/unicode-classes.mjs"
 }
