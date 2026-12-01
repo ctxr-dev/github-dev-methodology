@@ -21,7 +21,8 @@
     "plugins/calmer/skills/calmer/scripts/core/outcomes.mjs",
     "tests/outcomes",
     "tests/fixtures/outcomes",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/outcomes-attention.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/outcomes-attention.mjs",
+    "tests/mutation/table/outcomes-attention.mjs"
   ],
   "wave": "3a",
   "needs": [

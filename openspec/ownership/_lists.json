@@ -401,6 +401,12 @@
       "from": "process-tooling",
       "to": "evals",
       "after": "process-tooling"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/assets/guard/fallback.json",
+      "from": "authority-core",
+      "to": "launcher-clients-fence",
+      "after": "authority-core"
     }
   ],
   "ownerMerge": [

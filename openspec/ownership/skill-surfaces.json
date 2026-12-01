@@ -26,7 +26,8 @@
     "plugins/calmer/skills/calmer/scripts/commands/help.mjs",
     "plugins/calmer/skills/calmer/scripts/core/prose-claims",
     "tests/surfaces",
-    "tests/fixtures/surfaces"
+    "tests/fixtures/surfaces",
+    "tests/mutation/table/skill-surfaces.mjs"
   ],
   "wave": "3b",
   "needs": [
