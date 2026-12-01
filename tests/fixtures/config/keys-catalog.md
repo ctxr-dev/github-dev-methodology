@@ -19,6 +19,9 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `permissions.resolve_person_threads` | `boolean` | global, org, repo | `false` | - | permissions | authority-core |
 | `profile` | `{"type":"string","pattern":"^[a-z][a-z0-9-]*$"}` | global, org, repo | `"branches-only"` | - | work-structure | config-registry |
 | `provider.github.hosts` | `{"type":"array","items":{"type":"string"},"minItems":1}` | global | `["github.com"]` | - | work-structure | config-registry |
+| `review.draft_first` | `{"enum":["wait","warn","none"]}` | global, org, repo | `"wait"` | change-host | review | reviewers-watch |
+| `review.reviewers` | `object` | org, repo | `{}` | change-host | review | reviewers-watch |
+| `review.settle_seconds` | `integer` | global, org, repo | `20` | change-host | review | reviewers-watch |
 | `tracker.hint` | `{"type":["string","null"],"maxLength":200}` | global, org, repo | `null` | - | work-structure | config-registry |
 | `tracker.kind` | `{"enum":["none","github","other"]}` | global, org, repo | `"none"` | - | work-structure | config-registry |
 | `worktrees.copy_list` | `{"type":"array","items":{"type":"string"}}` | global, org, repo | `[]` | - | worktrees | worktrees-leases |

@@ -1,0 +1,123 @@
+{
+  "personKind": {
+    "User": "human",
+    "Bot": "bot",
+    "Mannequin": "unknown"
+  },
+  "association": {
+    "OWNER": "owner",
+    "MEMBER": "member",
+    "COLLABORATOR": "collaborator",
+    "CONTRIBUTOR": "contributor",
+    "FIRST_TIME_CONTRIBUTOR": "first_time",
+    "FIRST_TIMER": "first_time",
+    "NONE": "none"
+  },
+  "reviewState": {
+    "APPROVED": "approved",
+    "CHANGES_REQUESTED": "changes_requested",
+    "COMMENTED": "commented",
+    "DISMISSED": "dismissed",
+    "PENDING": "pending"
+  },
+  "decision": {
+    "APPROVED": "approved",
+    "CHANGES_REQUESTED": "changes_requested",
+    "REVIEW_REQUIRED": "review_required"
+  },
+  "mergeState": {
+    "CLEAN": "clean",
+    "BLOCKED": "blocked",
+    "BEHIND": "behind",
+    "DIRTY": "conflicts",
+    "DRAFT": "draft",
+    "UNSTABLE": "unstable",
+    "UNKNOWN": "unknown",
+    "HAS_HOOKS": "clean"
+  },
+  "viewerPermission": {
+    "WRITE": "write",
+    "MAINTAIN": "write",
+    "ADMIN": "write",
+    "TRIAGE": "read",
+    "READ": "read"
+  },
+  "checkState": {
+    "QUEUED": "queued",
+    "WAITING": "queued",
+    "PENDING": "queued",
+    "REQUESTED": "queued",
+    "IN_PROGRESS": "running",
+    "COMPLETED": "completed"
+  },
+  "checkResult": {
+    "SUCCESS": "success",
+    "FAILURE": "failure",
+    "NEUTRAL": "neutral",
+    "CANCELLED": "cancelled",
+    "SKIPPED": "skipped",
+    "TIMED_OUT": "timed_out",
+    "ACTION_REQUIRED": "needs_action",
+    "STARTUP_FAILURE": "failure",
+    "STALE": "failure"
+  },
+  "rollup": {
+    "SUCCESS": {
+      "state": "completed",
+      "result": "success"
+    },
+    "FAILURE": {
+      "state": "completed",
+      "result": "failure"
+    },
+    "ERROR": {
+      "state": "completed",
+      "result": "failure"
+    },
+    "PENDING": {
+      "state": "running",
+      "result": null
+    },
+    "EXPECTED": {
+      "state": "queued",
+      "result": null
+    }
+  },
+  "statusContext": {
+    "SUCCESS": {
+      "state": "completed",
+      "result": "success"
+    },
+    "FAILURE": {
+      "state": "completed",
+      "result": "failure"
+    },
+    "ERROR": {
+      "state": "completed",
+      "result": "failure"
+    },
+    "PENDING": {
+      "state": "running",
+      "result": null
+    },
+    "EXPECTED": {
+      "state": "queued",
+      "result": null
+    }
+  },
+  "queueState": {
+    "QUEUED": "queued",
+    "AWAITING_CHECKS": "awaiting_checks",
+    "MERGEABLE": "mergeable",
+    "UNMERGEABLE": "unmergeable",
+    "LOCKED": "locked"
+  },
+  "rules": {
+    "COPILOT_CODE_REVIEW": "copilot_code_review"
+  },
+  "writePermissions": [
+    "write",
+    "maintain",
+    "admin"
+  ]
+}
