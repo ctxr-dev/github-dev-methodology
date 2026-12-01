@@ -130,6 +130,18 @@ fs-atomic.mjs SHALL refuse a symlink as the target of a write.
 - **WHEN** the seam writes
 - **THEN** it refuses and writes nothing
 
+### Requirement: fs-atomic creates a file exactly once
+
+`createExclusive(kind, path, bytes)` SHALL write the raw bytes to a 0600 temporary file and link it to the target, so the file appears complete or not at all. When the target exists it SHALL return `{created: false}` and keep the existing file; the caller reads the winner. It SHALL refuse an unmapped kind and a symlink target.
+
+**Decisions**: D305, D311
+
+#### Scenario: Two first records race
+
+- **GIVEN** a target file that one caller already created
+- **WHEN** a second caller creates it with other bytes
+- **THEN** it gets `{created: false}` and the file keeps the first bytes with mode 0600
+
 ### Requirement: Crash handlers print through the masker
 
 The dispatcher SHALL install `uncaughtException` and `unhandledRejection` handlers that print through the masker, so that a thrown value that holds a token never reaches the terminal.

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { closeSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from "node:fs";
+import { closeSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { FolderError, loadFolder } from "./data.mjs";
 import { currentMasker } from "./output.mjs";
@@ -92,29 +92,57 @@ function removeQuietly(path) {
   }
 }
 
-function atomicWrite(path, text) {
-  const dir = dirname(path);
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const temp = join(dir, `.${basename(path)}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`);
-  try {
-    const fd = openSync(temp, "wx", 0o600);
-    try {
-      writeSync(fd, text);
-      fsyncSync(fd);
-    } finally {
-      closeSync(fd);
-    }
-    renameSync(temp, path);
-  } catch (error) {
-    removeQuietly(temp);
-    throw error;
-  }
+function fsyncDir(dir) {
   const dirFd = openSync(dir, "r");
   try {
     fsyncSync(dirFd);
   } finally {
     closeSync(dirFd);
   }
+}
+
+function writeTemp(path, data) {
+  const dir = dirname(path);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const temp = join(dir, `.${basename(path)}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`);
+  try {
+    const fd = openSync(temp, "wx", 0o600);
+    try {
+      writeSync(fd, data);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+  } catch (error) {
+    removeQuietly(temp);
+    throw error;
+  }
+  return temp;
+}
+
+function atomicWrite(path, text) {
+  const temp = writeTemp(path, text);
+  try {
+    renameSync(temp, path);
+  } catch (error) {
+    removeQuietly(temp);
+    throw error;
+  }
+  fsyncDir(dirname(path));
+}
+
+function exclusiveCreate(path, bytes) {
+  const temp = writeTemp(path, bytes);
+  try {
+    linkSync(temp, path);
+  } catch (error) {
+    if (error.code === "EEXIST") return { created: false };
+    throw error;
+  } finally {
+    removeQuietly(temp);
+  }
+  fsyncDir(dirname(path));
+  return { created: true };
 }
 
 export function createFsAtomic({ sinks, masker, clock = Date.now }) {
@@ -183,5 +211,11 @@ export function createFsAtomic({ sinks, masker, clock = Date.now }) {
     removeQuietly(path);
   }
 
-  return Object.freeze({ writeKind, readKind, displayKind, removeKind });
+  function createExclusive(kind, path, bytes) {
+    resolveKind(kind);
+    refuseSymlink(path);
+    return exclusiveCreate(path, bytes);
+  }
+
+  return Object.freeze({ writeKind, readKind, displayKind, removeKind, createExclusive });
 }
