@@ -18,7 +18,7 @@
   "Q3.5.1": { "category": "pull-requests", "key": "naming.title", "via": "naming", "text": true, "parent": "Q3.5", "after": { "question": "Q3.5", "options": ["custom"] } },
   "Q3.6": { "category": "pull-requests", "key": "naming.body", "via": "naming", "followUp": { "custom": "Q3.6.1" } },
   "Q3.6.1": { "category": "pull-requests", "key": "naming.body", "via": "naming", "text": true, "parent": "Q3.6", "after": { "question": "Q3.6", "options": ["custom"] } },
-  "Q3.7": { "category": "pull-requests", "key": null, "after": { "question": "Q3.1", "not": ["off"] } },
+  "Q3.7": { "category": "pull-requests", "key": "splitting.guide", "values": { "yes": "on", "no": "off" }, "after": { "question": "Q3.1", "not": ["off"] } },
   "Q4.1": { "category": "review", "key": null, "requires": ["change-host"] },
   "Q4.2": { "category": "review", "key": null, "requires": ["change-host"], "after": { "question": "Q4.1", "options": ["reviewers"] } },
   "Q4.3": { "category": "review", "key": null, "requires": ["change-host"], "after": { "question": "Q4.1", "options": ["reviewers"] } },

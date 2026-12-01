@@ -11,11 +11,46 @@ async function onFlow(t) {
   return w;
 }
 
-test("every structure key names a registry row, and every row that names its question is bound by that key", () => {
+test("every structure key names a registry row, and a row that names its question agrees with a question that names the row", () => {
   const rows = realRegistry().rows;
-  const questions = [...copy().questions.values()];
-  for (const question of questions.filter((entry) => entry.key !== null && entry.key !== undefined)) assert.ok(rows.has(question.key), `${question.id} names ${question.key}`);
-  for (const row of [...rows.values()].filter((entry) => entry.copy !== null)) assert.equal(copy().questions.get(row.copy)?.key, row.id, `${row.id} names ${row.copy}`);
+  const { questions } = copy();
+  for (const question of [...questions.values()].filter((entry) => entry.key !== null && entry.key !== undefined)) assert.ok(rows.has(question.key), `${question.id} names ${question.key}`);
+  for (const row of [...rows.values()].filter((entry) => entry.copy !== null)) {
+    const question = questions.get(row.copy);
+    assert.ok(question !== undefined, `${row.id} names ${row.copy}`);
+    if (question.key !== null && question.key !== undefined) assert.equal(question.key, row.id, `${row.id} names ${row.copy}`);
+  }
+});
+
+test("the structure binds the rows that work-items and change-host added", () => {
+  const bound = { "Q1.3": "plan.milestone", "Q2.1": "acceptance.form", "Q2.2": "readiness.mode", "Q2.3": "issue_forms.generate", "Q3.7": "splitting.guide" };
+  for (const [id, key] of Object.entries(bound)) assert.equal(copy().questions.get(id).key, key, id);
+  assert.deepEqual(copy().questions.get("Q3.7").values, { yes: "on", no: "off" });
+});
+
+test("Q3.7 writes splitting.guide through the yes and no ids, and inherit deletes the key", async (t) => {
+  const w = world(t, { identity: REPO });
+  assert.equal((await firstOf(w, "pull-requests", "Q3.7")).options[0].text, "Use Calmer's default: Yes, guide");
+  assert.equal((await w.run(["--answers", w.answer(["Q3.7", "no"])])).exit, 0);
+  assert.equal(w.layer("repo").set["splitting.guide"], "off");
+  assert.equal((await w.run(["--answers", w.answer(["Q3.7", "yes"])])).exit, 0);
+  assert.equal(w.layer("repo").set["splitting.guide"], "on");
+  assert.equal((await w.run(["--answers", w.answer(["Q3.7", "on"])])).exit, 2);
+  await w.run(["--answers", w.answer(["Q3.7", "inherit"])]);
+  assert.equal(Object.hasOwn(w.layer("repo").set, "splitting.guide"), false);
+});
+
+test("the first option of Q3.7 names the answer of the place above, not the stored word", async (t) => {
+  const w = world(t, { identity: REPO });
+  await w.run(["--layer", "global", "--answers", w.answer(["Q3.7", "no"])]);
+  assert.equal((await firstOf(w, "pull-requests", "Q3.7")).options[0].text, "Keep what your defaults use: No, I have my own way");
+});
+
+test("Q3.7 is not asked once the size limit is off", async (t) => {
+  const w = world(t, { identity: REPO });
+  assert.equal((await w.run(["--answers", w.answer(["Q3.1", "off"], ["Q3.7", "no"])])).exit, 2);
+  assert.equal((await w.run(["--answers", w.answer(["Q3.1", "block"], ["Q3.7", "no"])])).exit, 0);
+  assert.deepEqual(w.layer("repo").set, { "size.mode": "block", "splitting.guide": "off" });
 });
 
 test("the milestone and task-quality questions write the rows that work-items added", async (t) => {
