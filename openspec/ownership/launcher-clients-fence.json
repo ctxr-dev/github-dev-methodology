@@ -14,6 +14,9 @@
     "plugins/calmer/skills/calmer/scripts/core/fence",
     "plugins/calmer/skills/calmer/assets/sinks/launcher-clients-fence.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/launcher-clients-fence.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/probe.mjs",
+    "tests/launcher",
+    "tests/fixtures/launcher",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/launcher-clients-fence.mjs"
   ],
   "wave": "3a",

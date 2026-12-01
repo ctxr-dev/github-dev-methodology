@@ -173,6 +173,234 @@
       "from": "process-tooling",
       "to": "core-seams",
       "after": "process-tooling"
+    },
+    {
+      "path": "package.json",
+      "from": "process-tooling",
+      "to": "mutation-fake-model",
+      "after": "process-tooling"
+    },
+    {
+      "path": "package.json",
+      "from": "rename-skeleton",
+      "to": "mutation-fake-model",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "package.json",
+      "from": "core-seams",
+      "to": "mutation-fake-model",
+      "after": "core-seams"
+    },
+    {
+      "path": "package.json",
+      "from": "process-tooling",
+      "to": "e2e",
+      "after": "process-tooling"
+    },
+    {
+      "path": "package.json",
+      "from": "rename-skeleton",
+      "to": "e2e",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "package.json",
+      "from": "core-seams",
+      "to": "e2e",
+      "after": "core-seams"
+    },
+    {
+      "path": "package.json",
+      "from": "mutation-fake-model",
+      "to": "e2e",
+      "after": "mutation-fake-model"
+    },
+    {
+      "path": "package.json",
+      "from": "process-tooling",
+      "to": "release",
+      "after": "process-tooling"
+    },
+    {
+      "path": "package.json",
+      "from": "core-seams",
+      "to": "release",
+      "after": "core-seams"
+    },
+    {
+      "path": "package.json",
+      "from": "mutation-fake-model",
+      "to": "release",
+      "after": "mutation-fake-model"
+    },
+    {
+      "path": "package.json",
+      "from": "e2e",
+      "to": "release",
+      "after": "e2e"
+    },
+    {
+      "path": "tests/fixtures/resolution",
+      "from": "core-seams",
+      "to": "config-registry",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/tools/classify-operations.mjs",
+      "from": "w0-a",
+      "to": "change-host",
+      "after": "w0-a"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/merge-queue-entry.mjs",
+      "from": "test-harness",
+      "to": "change-host",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/stacks.mjs",
+      "from": "test-harness",
+      "to": "change-host",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/thread-reply.mjs",
+      "from": "test-harness",
+      "to": "change-host",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/thread-resolve.mjs",
+      "from": "test-harness",
+      "to": "change-host",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/rerun-failed-jobs.mjs",
+      "from": "test-harness",
+      "to": "change-host",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/request-reviews-by-login.mjs",
+      "from": "test-harness",
+      "to": "reviewers-watch",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/mark-ready.mjs",
+      "from": "test-harness",
+      "to": "reviewers-watch",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/create-issue.mjs",
+      "from": "test-harness",
+      "to": "work-items",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/add-blocked-by.mjs",
+      "from": "test-harness",
+      "to": "work-items",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/forks.mjs",
+      "from": "test-harness",
+      "to": "contribute-fix-back",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/pulls-cross.mjs",
+      "from": "test-harness",
+      "to": "contribute-fix-back",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/search.mjs",
+      "from": "test-harness",
+      "to": "contribute-fix-back",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/repo-policy.mjs",
+      "from": "test-harness",
+      "to": "contribute-fix-back",
+      "after": "test-harness"
+    },
+    {
+      "path": "tests/fixtures/fake-gh",
+      "from": "test-harness",
+      "to": "e2e",
+      "after": "test-harness"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/providers/github/contracts/contribute.json",
+      "from": "selfheal-drift",
+      "to": "contribute-fix-back",
+      "after": "selfheal-drift"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/authority/patterns-git.mjs",
+      "from": "authority-core",
+      "to": "contribute-fix-back",
+      "after": "authority-core"
+    },
+    {
+      "path": "tests/authority/oracle.json",
+      "from": "authority-core",
+      "to": "contribute-fix-back",
+      "after": "authority-core"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/providers/github/guard/patterns.mjs",
+      "from": "change-host",
+      "to": "contribute-fix-back",
+      "after": "change-host"
+    },
+    {
+      "path": "tests/tools/dev/bootstrap.mjs",
+      "from": "process-tooling",
+      "to": "contribute-fix-back",
+      "after": "process-tooling"
+    },
+    {
+      "path": "plugins/calmer/package.json",
+      "from": "rename-skeleton",
+      "to": "release",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/.claude-plugin/plugin.json",
+      "from": "rename-skeleton",
+      "to": "release",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "plugins/calmer/.codex-plugin/plugin.json",
+      "from": "rename-skeleton",
+      "to": "release",
+      "after": "rename-skeleton"
+    },
+    {
+      "path": "docs/dev/release.md",
+      "from": "docs-readme",
+      "to": "release",
+      "after": "docs-readme"
+    },
+    {
+      "path": "tests/repo-rules/v1-names-allowlist.json",
+      "from": "docs-readme",
+      "to": "release",
+      "after": "docs-readme"
+    },
+    {
+      "path": ".gitignore",
+      "from": "process-tooling",
+      "to": "evals",
+      "after": "process-tooling"
     }
   ],
   "ownerMerge": [

@@ -14,6 +14,9 @@
     "docs/dev/release.md",
     "docs/dev/adr",
     "tests/fixtures/copy/approved.md",
+    "tests/docs",
+    "tests/fixtures/docs",
+    "tests/repo-rules/v1-names-allowlist.json",
     "plugins/calmer/skills/calmer/assets/sinks/docs-readme.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/docs-readme.mjs",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/docs-readme.mjs"

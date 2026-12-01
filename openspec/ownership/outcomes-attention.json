@@ -18,6 +18,9 @@
     "tests/tools/lint-posted-text.mjs",
     "plugins/calmer/skills/calmer/assets/sinks/outcomes-attention.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/outcomes-attention.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/outcomes.mjs",
+    "tests/outcomes",
+    "tests/fixtures/outcomes",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/outcomes-attention.mjs"
   ],
   "wave": "3a",

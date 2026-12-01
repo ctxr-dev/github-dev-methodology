@@ -11,7 +11,22 @@
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/skill-surfaces.mjs",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/skill-surfaces.mjs",
     "plugins/calmer/commands",
-    "plugins/calmer/codex/skills"
+    "plugins/calmer/skills/calmer-init",
+    "plugins/calmer/skills/calmer-status",
+    "plugins/calmer/skills/calmer-work",
+    "plugins/calmer/skills/calmer-plan",
+    "plugins/calmer/skills/calmer-pr",
+    "plugins/calmer/skills/calmer-merge",
+    "plugins/calmer/skills/calmer-release",
+    "plugins/calmer/skills/calmer-config",
+    "plugins/calmer/skills/calmer-cleanup",
+    "plugins/calmer/skills/calmer-doctor",
+    "plugins/calmer/skills/calmer-split",
+    "plugins/calmer/skills/calmer-contribute",
+    "plugins/calmer/skills/calmer/scripts/commands/help.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/prose-claims",
+    "tests/surfaces",
+    "tests/fixtures/surfaces"
   ],
   "wave": "3b",
   "needs": [

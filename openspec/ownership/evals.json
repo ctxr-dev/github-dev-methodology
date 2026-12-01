@@ -7,6 +7,9 @@
     "evals/graders",
     "evals/run.mjs",
     "evals/raw",
+    ".gitignore",
+    "tests/evals",
+    "tests/fixtures/evals",
     "plugins/calmer/skills/calmer/assets/sinks/evals.json",
     "evals/records"
   ],

@@ -9,6 +9,8 @@
     "plugins/calmer/skills/calmer/assets/registry/naming.json",
     "plugins/calmer/skills/calmer/assets/sinks/naming-engine.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/naming-engine.mjs",
+    "tests/naming",
+    "tests/fixtures/naming",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/naming-engine.mjs"
   ],
   "wave": 2,
