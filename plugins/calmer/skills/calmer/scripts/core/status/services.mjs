@@ -16,8 +16,9 @@ function judgeOf(ctx, now) {
 }
 
 export function pullServices({ ctx, kit, identity, wanted }) {
+  if (!wanted) return { services: {}, warnings: [] };
   const changeHost = ctx.profile === "branches-only" ? null : (ctx.changeHost ?? null);
-  if (changeHost === null || !wanted) return { services: {}, warnings: [] };
+  if (changeHost === null) return { services: {}, warnings: [] };
   if (typeof kit.evidence?.pullFor !== "function") return { services: {}, warnings: [NO_PULL_SOURCE] };
   const { judge, problems } = judgeOf(ctx, kit.now());
   const services = {

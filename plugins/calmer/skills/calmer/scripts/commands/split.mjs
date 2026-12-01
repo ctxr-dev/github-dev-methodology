@@ -8,7 +8,7 @@ import { escapeRefused } from "../core/text-classes.mjs";
 import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
 const USAGE = "calmer split <task-file> [--per <scenarios>]";
-export const meta = { summary: "print a slice plan from the scenarios of a task file, only when you ask for it", usage: USAGE, canary: { args: ["--bogus"] } };
+export const meta = { description: "print a plan that splits a big change into pull requests that fit the size limit", surfaces: ["claude", "omp", "codex"], needs: [], usage: USAGE, canary: { args: ["--bogus"] } };
 
 const SOURCE = "task file";
 const OWN_RULES = "If you or your repository have a rule of your own for splitting, follow it instead of this plan.";
