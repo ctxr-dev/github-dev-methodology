@@ -24,7 +24,7 @@ The init menu is how a user chooses which Calmer settings to override at one lay
 
 ### Requirement: The menu lists only categories that have a live question
 
-`calmer init --menu --json` SHALL list only the categories that have at least one live question for the active profile, each marked "overridden here" or "inherited from <place>" with its effective value; 5 categories SHALL be live on `branches-only` and 7 on `pr-only` and on the GitHub layouts, and a test SHALL pin the live categories of every built-in profile.
+`calmer init --menu --json` SHALL list only the categories that have at least one live question for the active profile, each marked "overridden here" or "inherited from <place>" with its effective value; once every category has registry rows, 5 categories SHALL be live on `branches-only`, 6 on `pr-only` (task quality needs work items) and 7 on the GitHub layouts, and a test SHALL pin the live categories of every built-in profile.
 
 **Decisions**: D130, D202
 
@@ -192,7 +192,7 @@ When the user adds a reviewer in the loop "Add another reviewer?" (kinds human, 
 
 ### Requirement: The menu has seven categories with stable ids
 
-The menu SHALL have seven categories, Q1 work structure, Q2 task quality, Q3 pull requests, Q4 review, Q5 permissions and safety, Q6 transparency and Q7 worktrees; the ids Q1 to Q7 SHALL stay stable, the menu SHALL list no category 8, and the approved copy and the registry SHALL hold no metrics text.
+The menu SHALL have seven categories, Q1 work structure, Q2 task quality, Q3 pull requests, Q4 review, Q5 permissions and safety, Q6 transparency and Q7 worktrees; the ids Q1 to Q7 SHALL stay stable, the menu SHALL list no category 8, and the registry copy SHALL hold no metrics text (the approved copy file still holds the retired Q8.1 text until the owner removes it).
 
 **Decisions**: D130, D641
 

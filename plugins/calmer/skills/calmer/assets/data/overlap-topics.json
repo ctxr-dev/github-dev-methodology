@@ -1,0 +1,73 @@
+{
+  "v": 1,
+  "topics": [
+    {
+      "id": "branch-names",
+      "category": "pull-requests",
+      "yields": { "key": "naming.branch", "yourRule": { "mode": "own" }, "calmer": { "mode": "template" } },
+      "patterns": [
+        "branch(?:es)?\\s+(?:names?|naming|prefix(?:es)?|format|pattern|convention)",
+        "(?:name|call|prefix)\\s+(?:your\\s+|the\\s+)?branch(?:es)?\\b"
+      ]
+    },
+    {
+      "id": "pr-titles",
+      "category": "pull-requests",
+      "yields": { "key": "naming.title", "yourRule": { "mode": "own" }, "calmer": { "mode": "template" } },
+      "patterns": [
+        "(?:pull[- ]request|\\bPR)\\s+titles?",
+        "\\btitles?\\b.{0,40}\\b(?:conventional|semantic)\\b"
+      ]
+    },
+    {
+      "id": "pr-descriptions",
+      "category": "pull-requests",
+      "yields": { "key": "naming.body", "yourRule": { "mode": "own" }, "calmer": { "mode": "template" } },
+      "patterns": [
+        "(?:pull[- ]request|\\bPR)\\s+(?:descriptions?|bod(?:y|ies)|templates?)",
+        "\\bdescri(?:be|ption)\\b.{0,40}\\b(?:pull[- ]request|PR)\\b"
+      ]
+    },
+    {
+      "id": "commit-format",
+      "category": "pull-requests",
+      "yields": null,
+      "patterns": [
+        "\\bcommit\\s+(?:messages?|format|style|convention)",
+        "\\bconventional\\s+commits?\\b"
+      ]
+    },
+    {
+      "id": "pr-splitting",
+      "category": "pull-requests",
+      "yields": { "key": "splitting.guide", "yourRule": "off", "calmer": "on" },
+      "patterns": [
+        "\\b(?:small|smaller|focused|atomic)\\s+(?:pull[- ]requests?|PRs?|changes?)\\b|\\bsplit\\b.{0,30}\\b(?:pull[- ]requests?|PRs?|changes?)\\b"
+      ]
+    },
+    {
+      "id": "review",
+      "category": "review",
+      "yields": { "key": "review.enabled", "yourRule": false, "calmer": true },
+      "patterns": [
+        "\\b(?:code\\s+)?review(?:s|ers?)?\\b.{0,40}\\b(?:required|must|should|request|approv\\w*)\\b"
+      ]
+    },
+    {
+      "id": "worktrees",
+      "category": "work-copies",
+      "yields": null,
+      "patterns": [
+        "\\bworktrees?\\b"
+      ]
+    },
+    {
+      "id": "merging",
+      "category": "permissions",
+      "yields": null,
+      "patterns": [
+        "\\b(?:squash|rebase)\\s+(?:and\\s+)?merg\\w*|\\bmerge\\s+(?:strategy|method|queue|commits?)\\b|\\bnever\\s+merge\\b"
+      ]
+    }
+  ]
+}

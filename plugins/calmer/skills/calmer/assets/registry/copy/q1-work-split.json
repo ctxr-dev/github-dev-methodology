@@ -1,0 +1,73 @@
+{
+  "Q1.1": {
+    "short": "Work layout",
+    "question": "How should big jobs be split into smaller tasks?",
+    "why": "This sets the levels of tasks and which rules apply, such as task size. You can switch later. Old tasks stay unchanged unless you ask.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Branches and worktrees","text":"see \"The first option of every question\"."},
+      {"id":"branches-only","label":"Branches and worktrees only","text":"No tasks and no reviews. Calmer handles separate work copies, branches, pull request names and your safety locks. It reads and writes nothing on GitHub. Pick a task layout below if you want Calmer to manage tasks.","default":true,"short":"Branches and worktrees"},
+      {"id":"flow","label":"Flexible task tree","text":"An optional top level, the epic, is a big task made of smaller ones. Below it come features or bug fixes, then small tasks. No sprints or release dates are required."},
+      {"id":"scrum","label":"Two-week sprints","text":"Same levels, plus sprints: fixed time slots, usually two weeks. A task needs a sprint before work starts. Needs a GitHub Project, a planning board. Calmer adds more sprints only when you confirm."},
+      {"id":"initiative-roadmap","label":"Roadmap with initiatives","text":"Adds a top level above epics: an initiative, a long-term goal planned in three-month blocks. Needs a GitHub Project (a planning board). The blocks need regular updating."},
+      {"id":"oss-tracking","label":"Proposal tracking","text":"One tracking task per proposal, with a checklist of stages and links to the pull requests that do the work. Common in open-source projects. A person closes it at the last stage."},
+      {"id":"solo","label":"Flat task list","text":"Only small tasks, each one pull request and at most a week. No epics, no levels. Switch to the flexible tree if a task needs more than one pull request."},
+      {"id":"pr-only","label":"Pull requests only","text":"Your tasks live in another tool, such as Jira or Linear. Calmer manages no GitHub tasks. Your agent reads the task with your own tools and gives Calmer its task key. Calmer handles branches, pull requests and separate work copies."}
+    ]
+  },
+  "Q1.4": {
+    "short": "Tracker",
+    "question": "Do you keep your tasks in a tracker, a tool that lists the work to do?",
+    "why": "Agents do better work when a branch is tied to a task. Examples of trackers are GitHub Issues, Jira and Linear. Your agent reads the task with your own tools, in the way you would. Calmer itself never writes to your tracker, and it never logs in for you. If your login has expired, the agent stops and asks you to log in again.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: No tracker","text":"see \"The first option of every question\"."},
+      {"id":"none","label":"No tracker","text":"You have no task list, or you do not want Calmer to know about it. Branches and separate work copies work as usual. A task code is used only if you give one.","default":true},
+      {"id":"github","label":"GitHub Issues","text":"Your tasks are GitHub issues. The agent reads them with your own GitHub tools, such as the gh command, and gives Calmer the task number. Calmer itself reads and writes no tasks unless you also pick a task layout in the layout question."},
+      {"id":"other","label":"Another tracker","text":"Jira, Linear or any other tool. You describe it next. The agent learns your tool from its help and documentation, then gives Calmer only the task key, which is the task's code such as ABC-123, and the task text if that helps. The agent only reads from the tracker, unless your own rules say otherwise."}
+    ]
+  },
+  "Q1.4.1": {
+    "short": "Tracker hint",
+    "question": "How does your agent reach it? For example: Jira Cloud at acme.atlassian.net, using acli",
+    "why": "Calmer shows this sentence to the agent at the start of each session, so the agent picks the right tool and the right site. It is only text: Calmer does not run it or check it. Do not type passwords or tokens. You may leave it empty.",
+    "options": [
+    ]
+  },
+  "Q1.2": {
+    "short": "Epic label",
+    "question": "Your organization has no \"Epic\" task type. How should epics, the big tasks, be marked?",
+    "why": "GitHub lets an organization define task types, such as Bug and Feature. Without an Epic type, Calmer needs another way to tell big tasks from small ones.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Epic label","text":"see \"The first option of every question\"."},
+      {"id":"label","label":"Epic label","text":"Calmer marks big tasks with a label named type:epic. No admin rights needed. Labels can be changed or removed by accident. Calmer's health check keeps suggesting the real type.","default":true},
+      {"id":"type","label":"Epic type","text":"An organization owner adds an Epic type in GitHub's settings. Calmer never changes organization settings itself. Cleanest result, but it needs admin rights and may take time."}
+    ]
+  },
+  "Q1.3": {
+    "short": "Milestones",
+    "question": "May agents create milestones, which are named targets for a release, such as v2.0?",
+    "why": "A milestone groups the tasks of one release in one project. Agents that create too many leave clutter behind.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Never","text":"see \"The first option of every question\"."},
+      {"id":"never","label":"Never","text":"You create milestones by hand. Agents can still put a task into a milestone that already exists.","default":true},
+      {"id":"planned","label":"Only for planned releases","text":"When a plan you approved names a release, such as v2.0, the agent creates that milestone. It creates no other milestones."},
+      {"id":"any","label":"Whenever needed","text":"Agents create milestones whenever they think it helps. Fast, but you may find extra or oddly named milestones to clean up later."}
+    ]
+  },
+  "Q1.5": {
+    "short": "GitHub hosts",
+    "question": "Which addresses are GitHub for you?",
+    "why": "Calmer treats github.com as GitHub. Some companies run their own copy of GitHub at another address, such as github.acme.com. Calmer turns its GitHub features on, and watches merges and pushes, only at addresses on this list. At any other address the project is treated as a plain git server: branches and separate work copies still work, GitHub features stay off. Calmer checks what a new address can do and tells you what is missing.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: github.com","text":"see \"The first option of every question\". Shown in its \"Use Calmer's default\" form because no place exists above your defaults."},
+      {"id":"github-com","label":"github.com","text":"Only github.com is GitHub. Every other address is a plain git server.","default":true},
+      {"id":"add","label":"Add my company's GitHub address","text":"github.com stays on the list. You type the extra address next."}
+    ]
+  },
+  "Q1.5.1": {
+    "short": "Host address",
+    "question": "What is the address? Type it without https://, such as github.acme.com. Separate several addresses with commas.",
+    "why": "Calmer compares this text with the address of each project's remote. A typo means Calmer treats your company's projects as plain git projects.",
+    "options": [
+    ]
+  }
+}

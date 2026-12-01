@@ -32,13 +32,13 @@ The scan SHALL look for the topics branch names, pull request titles and descrip
 
 - **GIVEN** the overlap data
 - **WHEN** the yields are read
-- **THEN** branch names, titles and descriptions give `naming.branch.mode`, `naming.title.mode` and `naming.body.mode` (`own`), pull request splitting gives `splitting.guide` (off), and review gives Q4.1 "automatic checks only"
+- **THEN** branch names, titles and descriptions give `naming.branch`, `naming.title` and `naming.body` with `mode` set to `own`, pull request splitting gives `splitting.guide` (off), and review gives Q4.1 "automatic checks only"
 
 #### Scenario: A branch-naming rule is found
 
 - **GIVEN** a user rule file that sets a branch name format
 - **WHEN** the user answers "your rule" in the Pull requests category
-- **THEN** `naming.branch.mode` is `own` at that layer
+- **THEN** `naming.branch` has `mode` set to `own` at that layer
 
 #### Scenario: Review yields only the requests
 

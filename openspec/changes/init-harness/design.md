@@ -41,6 +41,47 @@ The context is at most 8,000 characters (Claude spills above 10,000, Codex above
 
 Written by init only after the yes (Q5.6) and re-rendered by `config set` when a global `permissions.*` entry changes. Merge rules follow any global merge or auto-merge entry; the allowlist command is always forbidden; commit, push and pull request rules come only from a global `never`; a prefix rule cannot express a scope, so Balanced and Solo work on Codex through the hook and are labelled best-effort until the canary is green. A separate test renders the file for every answer set.
 
+## Scan and rules API
+
+The init command calls these exports. Every function is pure or takes its ports as arguments, and none of them prompts. Paths are absolute. `account` is the home found through the account database, never `$HOME`.
+
+### Harness scan (`scripts/core/harness-scan`)
+
+- `loadTopics(path?)` returns the frozen topic list `{ id, category, yields, patterns, matchers }` and throws when the data is damaged; `topicProblems(value)` returns the problems as text. `category` is an init category id from `CATEGORIES`. `yields` is `null` or `{ key, yourRule, calmer }`.
+- `scanHarness({ account, repoRoot = null, skillFiles = [], reader = createReader(), topics = loadTopics() })` returns `{ files, skipped, hits, exclusions }`. `skillFiles` holds the SKILL.md paths of installed plugins. A hit is `{ topic, path, line, quote }` and the quote is filtered by `filterSessionText`. A file is read at most once, even when two allowlisted names reach it.
+- `overlapQuestions({ result, topics, selected, roots })` returns one question per yielding topic that has a hit and whose category id is in `selected`: `{ id: "overlap.<topic>", category, topic, key, title, text, why, quotes, options: [{ id: "yours", default: true }, { id: "calmer" }] }`. `roots` is `{ account, repoRoot }` and only shortens paths for display. A quote list holds at most three entries.
+- `overlapWrites(topics, answers)` takes `{ [topicId]: "yours" | "calmer" }` and returns `{ [registryKey]: value }` for the caller to write at the layer being edited. It throws a `RangeError` for a topic that never asks or an option id that does not exist.
+- `scanLines({ result, topics, roots, answeredKeys = [], all = false })` returns the doctor lines `{ id, level, message }`: the "found none in N files" line, one line per overlap, and with `all` the table and the exclusions.
+
+For `naming.*` the `calmer` value is the row default. For `review.enabled` (`false` for your rule, `true` for Calmer) and `splitting.guide` (`"off"` and `"on"`) the registry rows are not on this base, so the data file carries the values and the release check compares `yourRule` with the row `yield` once the row exists.
+
+### Session context (`scripts/core/context/session.mjs`)
+
+- `buildSessionContext({ active, effective, registry, switches, splitting, env, account, client, guard, codexRules, now })` returns `{ text, length, truncated }`. An `active` other than `true` returns an empty text. `effective` maps registry keys to resolved values, `switches` is `[{ kind: "locks" | "secrets", until }]` with `until` in milliseconds, `client` is `{ id, version, testedUpTo }`, `codexRules` is the result of `checkRulesPath` and `guard` is `{ hookSwitches, gitVariables, gitPrefixes }`. The default `guard` is embedded; the hook passes the authority data when `authority-core` is merged.
+- `launchEnvironmentLines({ env, account, guard })` returns the banner lines for launch variables and a moved client home. `isNewerVersion(version, tested)` compares three numeric parts.
+
+### Closing line (`scripts/core/init/token-line.mjs`)
+
+- `tokenLine({ mergeScoped })` returns the one-line recommendation of a separate agent token, never a question. `mergeIsScoped(answers)` is true when a merge key is `scoped`. `tokenClassOf(prefix)` and `tokenClassLine(prefix)` take the prefix class only and never print the token.
+
+### Codex rules (`scripts/core/init/codex-rules.mjs`)
+
+- `renderCodexRules({ global, scriptPath, versionlessPath, template })` returns `{ text, rules, hasMergeRules }`. `global` holds the global-layer entries only, as `{ "permissions.push": "never" }`; a project entry never reaches it. `versionlessPath` is the plugin path without the version folder where the client offers one and wins over `scriptPath`.
+- `planCodexRules({ account, env, global, scriptPath, versionlessPath })` returns `{ path, folderExists, action: "create" | "update" | "unchanged", text, current, hasMergeRules, rules }` for the preview. The path is under `CODEX_HOME` when that is absolute, else `<account>/.codex/rules/calmer.rules`.
+- `writeCodexRules({ plan, atomic, confirmed })` writes through the `codex-rules` sink kind and returns `{ status, path }` with `status` one of `no-codex-folder`, `not-confirmed`, `unchanged`, `created`, `updated`. `confirmed` must be `true`, which is the yes at Q5.6 after the preview.
+- `refreshCodexRules({ account, env, global, scriptPath, versionlessPath, atomic })` re-renders a file that exists and returns `{ status: "absent" }` for a file that does not, so a declined file is never created.
+- `checkRulesPath({ text, scriptPath, versionlessPath })` returns `{ state: "match" | "differs" | "unknown", written, running }`. `codexRulesLines({ present, text, scriptPath, versionlessPath, canaryGreen })` returns the doctor lines: the apply-everywhere line, the merge line when merge rules exist, a red line for a path that differs and the best-effort label until the canary is green. The caller passes it only for a Codex install.
+
+### Doctor and release checks
+
+- `initHarnessChecks({ scan, topics, roots, answeredKeys, all, codexRules, env, account, guard, tokenPrefix })` returns the doctor lines of this slice; each part is skipped when its input is missing. `validate release` runs four checks of `commands/validate-release/init-harness.mjs`: the topics against the registry and the categories, the asset and the `codex-rules` sink, every copy line against the approved copy file, and the hook-switch names against the banner.
+
+### Wiring that stays open
+
+- The init command (`commands/init.mjs`) calls the scan, the overlap questions and writes, `planCodexRules` and `writeCodexRules`, and prints `tokenLine`.
+- `config set` must call `refreshCodexRules` when a global `permissions.*` entry changes. `scripts/core/config/cmd-set.mjs` belongs to `config-registry`, outside this change's prefixes, so the call is not wired here.
+- The SessionStart hook must call `buildSessionContext`, and `doctor` must call `initHarnessChecks`. Both callers belong to changes that are not merged on this base.
+
 ## Risks
 
 - The home choice is a trust anchor: a planted `CALMER_HOME` would carry planted settings, which is why the terminal init refuses and asks.
