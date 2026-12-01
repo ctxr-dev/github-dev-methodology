@@ -39,5 +39,6 @@ test("the OMP surface installs from a clean export in a throwaway home and its e
   const run = await runAsync(recipe.command, recipe.args, { cwd: recipe.cwd, env: recipe.env });
   assert.equal(run.status, 0, run.stderr);
   const state = join(home, ".calmer", "state");
-  assert.ok(existsSync(join(state, "hook-pre.omp")) || existsSync(join(state, "hook-failed.omp")), "the installed extension ran and left its stamp");
+  for (const name of ["hook-pre.omp", "hook-post.omp"]) assert.ok(existsSync(join(state, name)), `the installed extension judged and masked: ${name}`);
+  assert.equal(existsSync(join(state, "hook-failed.omp")), false, "the installed extension loaded without a failure");
 });
