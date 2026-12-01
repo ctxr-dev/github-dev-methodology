@@ -87,3 +87,20 @@ test("in a real OMP a later extension that rewrites an allowed call changes what
   assert.equal(live.run.status, 0, live.run.stderr);
   assert.equal(existsSync(marker), true);
 });
+
+test("in a real OMP an unparsable stage 2 leaves a forced push denied, ls allowed and the failure recorded", { skip: SKIP }, async (t) => {
+  const tree = makeTree(t);
+  writeFileSync(join(tree.dir, "omp/stage2.js"), "export const broken = {{{;\n");
+  const seen = [];
+  const turns = [
+    bash("git push --force origin feature"),
+    (context) => (seen.push(context.toolResults[0].text), bash("ls")),
+    (context) => (seen.push(context.toolResults[0].text), { text: "done" }),
+  ];
+  const live = await runOmp(t, { turns, extensions: [join(tree.dir, "omp/extension.js")] });
+  assert.equal(live.run.status, 0, live.run.stderr);
+  assert.match(seen[0], /hook is broken/);
+  assert.match(seen[1], /present\.txt/);
+  assert.ok(existsSync(join(live.state, "hook-failed.omp")));
+  assert.equal(existsSync(join(live.state, "hook-pre.omp")), false);
+});
