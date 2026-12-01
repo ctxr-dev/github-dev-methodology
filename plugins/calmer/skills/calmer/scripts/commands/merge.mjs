@@ -8,7 +8,7 @@ import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 import { runtimeOf } from "../core/worktrees/runtime.mjs";
 
 const USAGE = "calmer merge <pr> [--json]";
-export const meta = { summary: "merge one pull request that is ready, and print what the merge was based on", usage: USAGE, canary: { args: ["--bogus"] } };
+export const meta = { description: "merge one pull request that is ready, and print what the merge was based on", surfaces: ["claude", "omp", "codex"], needs: ["github"], usage: USAGE, canary: { args: ["--bogus"] } };
 
 export const POLL_MS = 5000;
 export const WAIT_MS = 300000;

@@ -10,7 +10,7 @@ import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 import { runtimeOf } from "../core/worktrees/runtime.mjs";
 
 const USAGE = "calmer pr check [<pr>] [--json]";
-export const meta = { summary: "check the size, the title and the disclosure of your change or of a pull request", usage: USAGE, canary: { args: ["--bogus"] } };
+export const meta = { description: "check the size, the title and the disclosure of your change or of a pull request", surfaces: "none", needs: [], usage: USAGE, canary: { args: ["--bogus"] } };
 
 const failure = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
 
