@@ -2,7 +2,7 @@ import { commandAllowed } from "./allowlist.mjs";
 import { describeFailures, evaluate, onlyTooOld, onlyUntested } from "./evaluate.mjs";
 import { parseVersion } from "./version.mjs";
 
-export const TIMEOUT_MS = 8000;
+export const TIMEOUT_MS = 60_000;
 const PLACEHOLDER = /\{([a-z_]+)\}/g;
 const UNFILLED = /\{[a-z_]+\}/;
 

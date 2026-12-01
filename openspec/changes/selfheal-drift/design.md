@@ -16,7 +16,7 @@ Only Calmer's own fixed dependencies are probed: `git`, `gh`, the three clients'
 
 ## Probes and tiers
 
-- Probes are read-only behind a 16-line allowlist; refused: `gh auth token`, `gh auth status`, every mutation, any hidden `gh` extension stub. GraphQL: one request with `query Ping` plus every shipped document, `operationName: Ping`; introspection for `isDeprecated` and for merge-class mutations (regex `merge|enqueue|CommitOnBranch|Refs?$`). Timeout 8 seconds; timeout or a missing tool is NOT CHECKED. Cost about 2 of 5,000 points per hour through the scheduler.
+- Probes are read-only behind a 16-line allowlist; refused: `gh auth token`, `gh auth status`, every mutation, any hidden `gh` extension stub. GraphQL: one request with `query Ping` plus every shipped document, `operationName: Ping`; introspection for `isDeprecated` and for merge-class mutations (regex `merge|enqueue|CommitOnBranch|Refs?$`). Timeout 60 seconds, a ceiling and not a cost: a slow machine meets it later, and speed is measured by the performance gate; timeout or a missing tool is NOT CHECKED. Cost about 2 of 5,000 points per hour through the scheduler.
 - Session tier: at most once per 24 hours, `--version` rows plus two GitHub checks, about 2 seconds. Doctor tier: every row, about 6 seconds. Runtime tier: the hook-payload canary on every hook call; failures classified against 15 verified error texts; only "surface changed" triggers a probe.
 - Probes come from `provider.probes()`; the default profile runs no GitHub probe.
 

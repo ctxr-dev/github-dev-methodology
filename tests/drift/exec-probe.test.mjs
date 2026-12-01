@@ -68,10 +68,10 @@ test("a command that is not on the allowlist is refused and nothing is spawned",
   assert.deepEqual(exec.calls, []);
 });
 
-test("every spawn has an 8 second timeout and runs in the folder it is given", () => {
+test("every spawn has a 60 second ceiling and runs in the folder it is given", () => {
   const { exec } = run(row({ run: ["git", "worktree", "list", "--porcelain"], needs: ["repo"], expect: {} }), { "git worktree list --porcelain": { stdout: "worktree /r" } }, { cwd: "/repo" });
-  assert.equal(TIMEOUT_MS, 8000);
-  assert.deepEqual(exec.calls[0].options, { timeout: 8000, cwd: "/repo" });
+  assert.equal(TIMEOUT_MS, 60_000);
+  assert.deepEqual(exec.calls[0].options, { timeout: TIMEOUT_MS, cwd: "/repo" });
 });
 
 test("a check that needs a repository is not checked outside one", () => {
