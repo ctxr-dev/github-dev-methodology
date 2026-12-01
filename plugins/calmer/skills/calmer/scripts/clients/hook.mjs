@@ -7,6 +7,7 @@ import { judgeFence } from "../core/fence/index.mjs";
 import { ADAPTERS } from "./detect.mjs";
 import { engineCalls, normalizeCall } from "./call.mjs";
 import { buildDecideContext } from "./context.mjs";
+import { providerPortsOf } from "./hook-providers.mjs";
 import { isBareCall, recordProof } from "./probe.mjs";
 import { REASONS } from "./reasons.mjs";
 import { resultOut } from "./result.mjs";
@@ -61,6 +62,7 @@ async function preToolUse({ client, adapter, payload, env, ports }) {
   const state = ports.switches.guard.active === true ? null : resolveState({ home: ports.home, cwd: call.cwd, ports });
   if (state !== null) {
     ports.config = state.effective;
+    Object.assign(ports, await providerPortsOf({ ports, state, env }));
     const locked = await judgeLocks({ client, call, ports, env, state });
     if (locked !== null) return locked;
     const fenced = client === "codex" ? null : await judgeFence({ client, payload, call, ports });

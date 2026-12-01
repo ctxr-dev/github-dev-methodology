@@ -108,6 +108,22 @@ Node SHALL anchor one deadline of about 3 s at the start of its process and set 
 - **WHEN** the real wrapper and launcher run
 - **THEN** the call is asked (Codex: denied) inside the hook's `timeout` and never allowed
 
+### Requirement: Hook: provider data comes from the composition root
+
+The hook SHALL take the static guard patterns from the production registry that `bootstrap.mjs` exports, and the scope facts of a `scoped` lock decision from the provider that owns the host of the repository, and no file under `clients/` SHALL import a provider file. The hook SHALL create that provider only when a `scoped` decision asks for scope facts, with one transport that makes no call before the read, and SHALL pass a `maxWaitMs` that ends before the deadline of the hook, so that a slow read makes the lock ask with its own reason and not "too slow to check". The hosts that a provider owns SHALL come from `provider.github.hosts` of the effective configuration.
+
+**Decisions**: D222, D036, D350
+
+#### Scenario: A scoped merge reads its scope facts once
+- **GIVEN** `permissions.merge` is `scoped` and a registry whose host entry owns the host of the repository
+- **WHEN** the hook judges `gh pr merge 5` with a match-head commit
+- **THEN** the provider is created once with one transport, its scope facts are read with a `maxWaitMs` below the hook deadline, and a pull request that holds the scope is allowed
+
+#### Scenario: A call that no scoped lock judges builds no provider
+- **GIVEN** a registry and the call `ls`
+- **WHEN** the hook judges it
+- **THEN** no provider is created and no request is made
+
 ### Requirement: Launcher contract: one table for the exit codes and tokens
 
 The exit codes of the launcher (0, 2 with the `calmer:` line, 70, every other code as broken), the protocol tokens, `REASON_MAX` and the list of cleared variables SHALL live in launcher-contract.mjs only. Node's answer writer, hook-wiring.mjs and the `COMPATIBILITY.md` generator SHALL import it, and the launcher test SHALL run launcher.sh against every exit and shape of the table.

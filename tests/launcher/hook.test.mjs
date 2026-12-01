@@ -8,7 +8,6 @@ import { ADAPTERS, detectClient } from "../../plugins/calmer/skills/calmer/scrip
 import { normalizeCall } from "../../plugins/calmer/skills/calmer/scripts/clients/call.mjs";
 import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
 import { oversizeAnswer, argsOf, judgeWithin } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-process.mjs";
-import { productionRegistry } from "../../plugins/calmer/skills/calmer/scripts/clients/registry.mjs";
 import { hookSwitches } from "../../plugins/calmer/skills/calmer/scripts/clients/switches.mjs";
 import { REASON_MAX } from "../../plugins/calmer/skills/calmer/scripts/core/launcher-contract.mjs";
 import { CLIENT_FACTS } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
@@ -131,16 +130,6 @@ test("an input over the limit asks, Codex denies, and the read tools pass; a lat
   assert.equal(oversizeAnswer("claude", head("Read")).d, "allow");
   assert.equal((await judgeWithin(new Promise(() => {}), Date.now() + 20, { d: "ask" })).d, "ask");
   assert.deepEqual(argsOf(["--client", "omp", "--event", "pre"]), { client: "omp", event: "PreToolUse" });
-});
-
-test("the production registry binds the change host and the work-items store to one transport", () => {
-  const transport = Object.freeze({ id: "t" });
-  const [host, store] = productionRegistry({ transport });
-  assert.equal(host.id, "github");
-  assert.equal(store.id, "github-issues");
-  assert.throws(() => productionRegistry({}), /transport/);
-  const made = store.create({ identity: { host: "github.com", owner: "o", repo: "r" } });
-  assert.equal(made.id, "github-issues");
 });
 
 test("the account folder comes from the account database and not from HOME (C94)", async () => {

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { GITHUB_HOSTS_KEY } from "../bootstrap.mjs";
 import { ASSETS_DIR } from "../core/config/context.mjs";
 import { isActive } from "../core/config/activation.mjs";
 import { identityFeed } from "../core/config/identity-feed.mjs";
@@ -52,6 +53,6 @@ export function resolveState({ home, cwd, ports }) {
     permissions[lock] = found.value;
     effective[`permissions.${lock}`] = found.value;
   }
-  if (rowsOf(registry).has(FENCE_KEY)) effective[FENCE_KEY] = resolve(layers, registry, facts, FENCE_KEY).value;
+  for (const key of [FENCE_KEY, GITHUB_HOSTS_KEY]) if (rowsOf(registry).has(key)) effective[key] = resolve(layers, registry, facts, key).value;
   return { setUp: true, permissions, effective, layers, identity, registry };
 }
