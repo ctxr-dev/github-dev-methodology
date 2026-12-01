@@ -80,10 +80,18 @@ export function scopeFactsOf({ registry, identity, config = {}, transport }) {
   return entry === null ? null : (entry.create({ identity, config, transport }).scopeFacts ?? null);
 }
 
+function lazyDriftMembers(githubDriftMembers, transport) {
+  let built = null;
+  const members = () => (built ??= githubDriftMembers({ transport }));
+  return Object.freeze({ contracts: () => members().contracts(), probes: () => members().probes() });
+}
+
 export async function productionRegistry() {
   const { githubHost } = await import("./providers/github/adapter.mjs");
+  const { githubDriftMembers } = await import("./providers/github/contracts/index.mjs");
   const { githubIssues } = await import("./providers/github/work-items.mjs");
-  return Object.freeze([githubHost, githubIssues]);
+  const driftingHost = Object.freeze({ ...githubHost, create: (options) => githubHost.create({ ...options, members: lazyDriftMembers(githubDriftMembers, options.transport) }) });
+  return Object.freeze([driftingHost, githubIssues]);
 }
 
 export function lazyTransport(build) {
