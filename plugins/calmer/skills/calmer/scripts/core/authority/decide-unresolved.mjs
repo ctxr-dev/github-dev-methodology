@@ -21,6 +21,7 @@ const RULES = {
 export const unresolvedFindings = (entries, context) => entries.flatMap((entry) => (RULES[entry.code] ?? (() => []))(entry, context));
 
 export function interpreterFindings(unit, context) {
-  if (unit.kind !== "interpreter-text" || typeof unit.text !== "string" || !holdsLockedToken(unit.text, context.patterns)) return [];
+  const plain = unit.kind === "interpreter-text" || (unit.kind === "script-text" && unit.flavor === "interpreter");
+  if (!plain || typeof unit.text !== "string" || !holdsLockedToken(unit.text, context.patterns)) return [];
   return [question("interpreter-text", "run script text that Calmer cannot read", "Run this script text", "It holds a command that Calmer locks, and Calmer cannot read script text, so it asks instead of guessing", unit.id)];
 }

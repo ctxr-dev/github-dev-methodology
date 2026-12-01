@@ -1,5 +1,5 @@
 const SPECS = {
-  env: { values: "uCS", longValues: ["unset", "chdir", "split-string", "argv0", "block-signal", "default-signal", "ignore-signal"], numeric: false, dirShort: "C", dirLong: ["chdir"] },
+  env: { values: "uCSP", longValues: ["unset", "chdir", "split-string", "argv0", "block-signal", "default-signal", "ignore-signal"], numeric: false, dirShort: "C", dirLong: ["chdir"] },
   command: { values: "", longValues: [], numeric: false },
   builtin: { values: "", longValues: [], numeric: false },
   exec: { values: "a", longValues: [], numeric: false },

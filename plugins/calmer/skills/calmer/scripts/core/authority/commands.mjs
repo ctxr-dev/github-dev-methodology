@@ -165,7 +165,7 @@ const childrenOf = (parent, gh) => [...gh.known].filter((path) => path.includes(
 
 export function candidateVerbs(command, tables) {
   const word = command.tool === "git" ? command.verbWord : command.tool === "gh" ? command.unknownVerb ?? command.verbWord : null;
-  if (word === null || !word.unreadable) return [];
+  if (word === null || !(word.unreadable || word.quotedVariable)) return [];
   const regex = new RegExp(`^${[...maskedValue(word)].map((char) => (char === DYNAMIC ? ".*" : escaped(char))).join("")}$`);
   const pool = command.tool === "git" ? [...tables.git.verbs.keys(), ...tables.git.builtins] : childrenOf(command.unknownVerb === null ? command.path.slice(0, -1).join(" ") : command.canonical, tables.gh);
   return [...new Set(pool)].filter((name) => regex.test(name));
