@@ -9,6 +9,8 @@ const SWITCH_TEST = "tests/seams/switch.test.mjs";
 const INTEGRITY_TEST = "tests/seams/integrity.test.mjs";
 const EXEC_GAP = "tests/mutation/gaps/exec.test.mjs";
 const SWITCH_GAP = "tests/mutation/gaps/switch.test.mjs";
+const BOOTSTRAP = "plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+const COMPOSE_DRIFT_TEST = "tests/seams/compose-drift.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -74,4 +76,7 @@ export const rows = [
   { id: "m157-for-zero-accepted", mutant: "M157", defect: "the duration parser accepts a duration of zero", killedBy: [killer(SWITCH_TEST, "durations are minutes or hours, at most 24 hours")], edits: [swap(SWITCH, DURATION_GUARD, 'if (milliseconds > MAX_AHEAD_MS) throw new SwitchRefused("a switch lasts at most 24 hours");')] },
   { id: "m157-for-24-hours-refused", mutant: "M157", defect: "the duration parser refuses exactly 24 hours", killedBy: [killer(SWITCH_TEST, "durations are minutes or hours, at most 24 hours"), killer(SWITCH_GAP, "a duration of exactly 24 hours is accepted")], edits: [swap(SWITCH, DURATION_GUARD, 'if (milliseconds <= 0 || milliseconds >= MAX_AHEAD_MS) throw new SwitchRefused("a switch lasts at most 24 hours");')] },
   { id: "m157-off-replaces-the-other-switch", mutant: "M157", defect: "turning one switch off drops the other switch", killedBy: [killer(SWITCH_TEST, "the writer turns a switch off until an end time")], edits: [swap(SWITCH, '  const next = { v: ON_DISK_VERSION, ...(current.status === "ok" ? current.value : {}) };', "  const next = { v: ON_DISK_VERSION };")] },
+  { id: "m260-host-gets-no-drift-members", mutant: "M260", defect: "the production GitHub host is created without the drift members, so its provider has no lock rows and no probes", killedBy: [killer(COMPOSE_DRIFT_TEST, "the production GitHub host gives its provider the drift rows and probes")], edits: [swap(BOOTSTRAP, "members: lazyDriftMembers(githubDriftMembers, options.transport) })", "})")] },
+  { id: "m260-context-returns-no-probes", mutant: "M260", defect: "the composed context returns no probe for a project on GitHub", killedBy: [killer(COMPOSE_DRIFT_TEST, "a project on GitHub composes the GitHub drift probes and makes no gh call")], edits: [swap(BOOTSTRAP, "probes: () => (hostProvider === null ? [] : hostProvider.probes()),", "probes: () => [],")] },
+  { id: "m260-contracts-are-empty", mutant: "M260", defect: "the production host's provider returns no lock rows although its members have them", killedBy: [killer(COMPOSE_DRIFT_TEST, "the production GitHub host gives its provider the drift rows and probes")], edits: [swap(BOOTSTRAP, "contracts: () => members().contracts(), probes: () => members().probes()", "contracts: () => [], probes: () => members().probes()")] },
 ];
