@@ -26,3 +26,4 @@
 
 - [ ] 4.1 Plan, validate and claim tests on the fake `gh` handlers. Open: the tests run on an in-memory transport that serves the real GraphQL documents and on the two new fake-gh handlers (create-issue, add-blocked-by); a run through the fake `gh` binary needs the repository, search and labels handlers of test-harness and contribute-fix-back to serve the preflight, marker-search and label shapes
 - [x] 4.2 Doctor check, release check and sink file for work-items
+- [x] 4.3 Return the assignees of the issue as read before the claim from `claimIssue` (the `blockers` document asks for `assignees(first: 20)`), the holders (assignees other than the login), and refuse a held issue before any write when the caller passes `stopIfHeld`, so the worktrees change can act on another holder. The fake transport serves assignees; the e2e handler does not, and the result then holds empty lists.
