@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { afterEach, test } from "node:test";
 import { main } from "../../plugins/calmer/skills/calmer/scripts/calmer.mjs";
 import { CHECKS_DIR, discoverNames } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/discover.mjs";
-import { LEGACY } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/legacy.mjs";
 import { createExec } from "../../plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 import { checkEnvelope, createOutput, resetMasker } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { seededMasker } from "../seams/lib/masker.mjs";
@@ -36,16 +35,15 @@ async function run(args, ctx) {
   return { exit, out, err, text: out.join("") };
 }
 
-test("every file of the checks folder is served by its own doctorChecks or by a bridge entry", async () => {
+test("every file of the checks folder is served by its own doctorChecks", async () => {
   const names = discoverNames();
   assert.ok(names.includes("doctor"));
   const unserved = [];
   for (const name of names) {
     const loaded = await import(`${CHECKS_DIR}/${name}.mjs`);
-    if (typeof loaded.doctorChecks !== "function" && typeof LEGACY[name] !== "function") unserved.push(name);
+    if (typeof loaded.doctorChecks !== "function") unserved.push(name);
   }
   assert.deepEqual(unserved, []);
-  assert.deepEqual(Object.keys(LEGACY).filter((name) => !names.includes(name)), []);
 });
 
 test("a healthy set up machine prints plain lines, a table only for yellow rows, and exits 0", async (t) => {
@@ -116,7 +114,7 @@ test("a machine that was never set up reads yellow and not red", async (t) => {
   assert.equal(readdirSync(account).includes(".calmer.configured"), false);
 });
 
-test("the two checks files that predate the contract are served by the bridge and are not red", async (t) => {
+test("the two checks files that were the first to move are not red", async (t) => {
   const { ctx } = machine(t);
   const { exit, out } = await run(["--json"], ctx);
   assert.equal(exit, 0, out.join(""));

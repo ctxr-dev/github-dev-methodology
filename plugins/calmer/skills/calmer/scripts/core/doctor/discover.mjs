@@ -1,7 +1,6 @@
 import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { LEGACY } from "./legacy.mjs";
 import { fail, normalizeLines } from "./lines.mjs";
 
 export const CHECKS_DIR = join(dirname(fileURLToPath(import.meta.url)), "../doctor-checks");
@@ -23,19 +22,18 @@ function unmetReason(needs, ports) {
   return found.active ? null : (found.reason ?? `needs ${needs.join(", ")}`);
 }
 
-async function loadCheck(dir, name, bridge) {
+async function loadCheck(dir, name) {
   const loaded = await import(pathToFileURL(join(dir, `${name}.mjs`)).href);
-  if (typeof loaded.doctorChecks === "function") return { run: loaded.doctorChecks, needs: needsOf(loaded, name) };
-  if (typeof bridge[name] !== "function") throw new Error(`it exports no doctorChecks and has no bridge entry`);
-  return { run: (ports) => bridge[name](ports, loaded), needs: [] };
+  if (typeof loaded.doctorChecks !== "function") throw new Error("it exports no doctorChecks");
+  return { run: loaded.doctorChecks, needs: needsOf(loaded, name) };
 }
 
-export async function runChecks({ dir = CHECKS_DIR, ports, bridge = LEGACY }) {
+export async function runChecks({ dir = CHECKS_DIR, ports }) {
   const lines = [];
   const skipped = [];
   for (const name of discoverNames(dir)) {
     try {
-      const check = await loadCheck(dir, name, bridge);
+      const check = await loadCheck(dir, name);
       const reason = unmetReason(check.needs, ports);
       if (reason !== null) skipped.push({ name, reason });
       else lines.push(...normalizeLines(await check.run(ports), name));

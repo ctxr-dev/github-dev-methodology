@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { LEGACY } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/legacy.mjs";
 import { worktreesDir } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
 import { CHECKS_DIR } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/discover.mjs";
 import { doctorWorld } from "./lib/world.mjs";
@@ -20,7 +19,7 @@ test("worktrees outside the working folder print the exact Claude and Codex entr
   writeFileSync(codexFile, "model = 'x'\n");
   const before = [readFileSync(claudeFile, "utf8"), readFileSync(codexFile, "utf8")];
   const dir = worktreesDir(world.home, IDENTITY);
-  const lines = LEGACY["worktrees-leases"](world.ports, await import(`${CHECKS_DIR}/worktrees-leases.mjs`));
+  const lines = (await import(`${CHECKS_DIR}/worktrees-leases.mjs`)).doctorChecks(world.ports);
   const snippet = lines.find((line) => line.id === "client-snippets");
   assert.ok(snippet, JSON.stringify(lines));
   assert.ok(snippet.message.includes(JSON.stringify({ permissions: { additionalDirectories: [dir] } })));
