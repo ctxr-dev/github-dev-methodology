@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { parseRemote } from "../identity.mjs";
+import { parseRemote, repoId } from "../identity.mjs";
 import { safeSegment } from "../paths.mjs";
 import { UPSTREAM_TARGET } from "../ports.mjs";
 
@@ -11,6 +11,7 @@ export const TEXT_KIND = "contribute-text";
 export const RECORD_VERSION = 2;
 export const UPSTREAM = Object.freeze(parseRemote(`https://${UPSTREAM_TARGET}`));
 export const UPSTREAM_SLUG = `${UPSTREAM.owner}/${UPSTREAM.repo}`;
+export const UPSTREAM_ID = repoId(UPSTREAM);
 export const UPSTREAM_URL = `https://${UPSTREAM_TARGET}.git`;
 const FIX_KEY = /^FIX-(\d+)$/;
 
@@ -54,10 +55,11 @@ export function listRecords({ home }) {
 }
 
 export const readProof = ({ home, id }) => readObject(proofFile(home, id));
+export const readBundle = ({ home, id }) => readObject(bundleFile(home, id));
 
 export const writeRecord = ({ atomic, home, record }) => atomic.writeKind(RECORD_KIND, recordFile(home, record.id), record);
 export const writeBundle = ({ atomic, home, id, bundle }) => atomic.writeKind(BUNDLE_KIND, bundleFile(home, id), bundle);
-export const writeProof = ({ atomic, home, id, proof }) => atomic.writeKind(PROOF_KIND, proofFile(home, id), proof);
+export const writeProof = ({ atomic, home, id, proof }) => atomic.writeKind(PROOF_KIND, proofFile(home, id), { v: RECORD_VERSION, ...proof });
 export const storedTextFile = (home, id) => join(contribDir(home, id), "text.json");
 export const readStoredText = ({ home, id }) => readObject(storedTextFile(home, id));
 export const writeStoredText = ({ atomic, home, id, text }) => atomic.writeKind(TEXT_KIND, storedTextFile(home, id), { v: RECORD_VERSION, ...text });
