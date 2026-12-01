@@ -5,6 +5,7 @@
 - [x] 1.3 Write the `contribute` fixture that runs from a repository with no origin, from another host and from `branches-only`, and pass it before the ports freeze.
 - [x] 1.4 Freeze each client's `denyForm`, events, `askTextMax`, `askLinesMax` and `testedUpTo` in its adapter from the signed wave-0 exit table, and add the repo-rule test that compares them.
 - [x] 1.5 Write `bootstrap.mjs` (the composition root) and the identity suite for the module paths it uses.
+- [x] 1.6 Export the production registry, the lazily built transport and the scope-facts read from `bootstrap.mjs`, and pass the one transport to every entry in `buildContext`, so that no client or command imports a provider file.
 
 ## 2. Output, preview, contracts
 
