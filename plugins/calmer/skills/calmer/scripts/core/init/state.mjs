@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { githubFeatures } from "../config/identity-feed.mjs";
 import { readLayers, usageError } from "../config/layers.mjs";
 import { layered } from "../registry/resolve.mjs";
 import { rowsOf } from "../registry/rows.mjs";
+import { codexFolder } from "./codex-inputs.mjs";
+import { harnessScanner } from "./overlap.mjs";
 
 export const LAYERS = Object.freeze(["global", "org", "repo"]);
 const FALLBACK_PROFILE = "branches-only";
@@ -22,8 +23,8 @@ export function initState(env, { scope, copy }) {
   const effective = (key, fallback) => (rows.has(key) ? layered(layers, rows.get(key)).value : fallback);
   const profile = env.profiles.get(effective("profile", FALLBACK_PROFILE)) ?? env.profiles.get(FALLBACK_PROFILE);
   const onGithub = env.identity == null || githubFeatures(env.identity, effective("provider.github.hosts", ["github.com"]));
-  const facts = { "codex-folder": existsSync(join(env.account, ".codex")), ...env.facts };
-  return { registry: env.registry, copy, layers, scope, identity: env.identity, profile, capabilities: onGithub ? [...profile.uses] : [], facts, home: env.home };
+  const facts = { "codex-folder": existsSync(codexFolder(env)), ...env.facts };
+  return { registry: env.registry, copy, layers, scope, identity: env.identity, profile, capabilities: onGithub ? [...profile.uses] : [], facts, home: env.home, harness: harnessScanner(env) };
 }
 
 export function placeLine(state) {

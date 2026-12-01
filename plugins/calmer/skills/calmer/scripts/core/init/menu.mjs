@@ -2,6 +2,7 @@ import { usageError } from "../config/layers.mjs";
 import { layerKind, layered } from "../registry/resolve.mjs";
 import { EXIT } from "../output.mjs";
 import { liveCategories } from "./categories.mjs";
+import { askedOverlaps, gateRegular } from "./overlap.mjs";
 import { pages } from "./pages.mjs";
 import { RANK, bindingOf, displayValue, emitQuestion, isLive, overriddenHere } from "./questions.mjs";
 import { placeLine } from "./state.mjs";
@@ -27,7 +28,7 @@ function markOf(bindings, state) {
 function summary(category, state) {
   const questions = liveQuestions(state).filter((question) => question.category === category.id && question.text !== true);
   const bindings = questions.map((question) => bindingOf(state.registry, question));
-  const first = questions.find((question) => question.options.length > 0);
+  const first = questions.find((question) => question.options.length > 0 && bindingOf(state.registry, question).keys.length > 0);
   const value = first === undefined ? "" : displayValue(first, bindingOf(state.registry, first), state.layers);
   return { id: category.id, title: category.title, mark: markOf(bindings, state), value, overridden: bindings.some((binding) => overriddenHere(binding, state)) };
 }
@@ -52,7 +53,9 @@ export function questionsResult(state, categoriesArg) {
   const listed = new Set(listedCategories(state).map((category) => category.id));
   const unknown = ids.filter((id) => !listed.has(id));
   if (unknown.length > 0) throw usageError(`not a category here: ${unknown.join(", ")} (use ${[...listed].join(", ")})`);
-  const questions = liveQuestions(state).filter((question) => ids.includes(question.category)).map((question) => emitQuestion(question, state));
+  const overlaps = ids.length === 0 ? [] : askedOverlaps(state, ids);
+  const regular = liveQuestions(state).filter((question) => ids.includes(question.category)).map((question) => gateRegular(emitQuestion(question, state), question, overlaps, state));
+  const questions = [...overlaps, ...regular];
   const warnings = requested.includes("keep") && ids.length > 0 ? [KEEP_IGNORED] : [];
   return { exit: EXIT.ok, lines: [...warnings, ...questions.flatMap(questionLines)], warnings, data: { questions } };
 }

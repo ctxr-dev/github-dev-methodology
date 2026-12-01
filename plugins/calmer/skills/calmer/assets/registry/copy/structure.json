@@ -38,7 +38,7 @@
   "Q5.4": { "category": "permissions", "key": "permissions.auto_merge", "after": { "question": "Q5.0", "options": ["own-mix"] } },
   "Q5.8": { "category": "permissions", "key": "permissions.resolve_person_threads", "requires": ["change-host"], "values": { "bots": false, "people": true }, "after": { "question": "Q5.7", "not": ["never"] } },
   "Q5.5": { "category": "permissions", "key": null },
-  "Q5.6": { "category": "permissions", "key": null, "fact": "codex-folder" },
+  "Q5.6": { "category": "permissions", "key": null, "via": "codex-rules", "fact": "codex-folder" },
   "Q6.1": { "category": "transparency", "key": null, "requires": ["change-host"] },
   "Q6.2": { "category": "transparency", "key": null },
   "Q6.3": { "category": "transparency", "key": null, "requires": ["work-items"] },

@@ -7,6 +7,8 @@ import { layerKind, layered } from "../registry/resolve.mjs";
 import { rowsOf } from "../registry/rows.mjs";
 import { ANSWERS_SHAPE, planAnswers } from "./answers.mjs";
 import { NOTHING_WRITTEN } from "./home.mjs";
+import { RULES_CHANGED, planRules, rulesLine, rulesNote, rulesPending, rulesPreview, rulesTouch, sameRules, writeRules } from "./rules-step.mjs";
+import { closingLine } from "./token-line.mjs";
 
 export const NOTHING_CHANGED = "Nothing was changed.";
 export const LOCKS_REMOVED = "This removes all your locks in this repo.";
@@ -28,17 +30,19 @@ async function commitWrites(env, scope, writes) {
 
 const touchOf = (write, state) => ({ type: "config", ref: write.key, from: show(layered(state.layers, rowsOf(state.registry).get(write.key)).value), to: write.op === "unset" ? "inherit again" : show(write.value) });
 
-async function pendingResult(env, { kind, scope, writes, touches }, note) {
-  const preview = await buildPreview({ kind, touches, extra: { scope, writes }, repo: repoLabel(env), session: env.session, home: env.home, now: env.now, mask: env.mask });
+async function pendingResult(env, { kind, scope, writes, touches, extra = {} }, note) {
+  const preview = await buildPreview({ kind, touches, extra: { scope, writes, ...extra }, repo: repoLabel(env), session: env.session, home: env.home, now: env.now, mask: env.mask });
   await writePreview({ atomic: env.atomic, home: env.home, preview });
-  const lines = [...note, askSentence(preview), afterAgree(preview.id)];
+  const lines = [...note, askSentence(preview), afterAgree(preview.id)].filter((line) => line !== "");
   return { exit: EXIT.needsUser, lines: await Promise.all(lines.map(async (line) => String(await env.mask(line)))), data: { preview } };
 }
 
-function savedResult(state, writes) {
+function savedResult(state, writes, rules) {
   const texts = state.copy.menu.texts;
-  const lines = writes.length === 0 ? [state.scope === "repo" ? texts["NONE-PROJECT"] : texts["NONE-DEFAULTS"]] : [`Saved ${writes.length} choice${writes.length === 1 ? "" : "s"} in ${state.scope === "global" ? "your defaults" : state.scope === "org" ? "the organization" : "this project"}.`];
-  return { exit: EXIT.ok, lines, data: { layer: state.scope, writes: writes.map(({ key, op }) => ({ key, op })) } };
+  const saved = writes.length === 0 ? [state.scope === "repo" ? texts["NONE-PROJECT"] : texts["NONE-DEFAULTS"]] : [`Saved ${writes.length} choice${writes.length === 1 ? "" : "s"} in ${state.scope === "global" ? "your defaults" : state.scope === "org" ? "the organization" : "this project"}.`];
+  const current = rules !== null && rules.folderExists ? [rulesLine({ status: "unchanged", path: rules.path })] : [];
+  const closing = closingLine(writes);
+  return { exit: EXIT.ok, lines: [...saved, ...current, closing], data: { layer: state.scope, writes: writes.map(({ key, op }) => ({ key, op })), closing } };
 }
 
 export async function answersResult(text, env, state) {
@@ -50,12 +54,15 @@ export async function answersResult(text, env, state) {
   }
   const plan = planAnswers(state, document);
   if (plan.problems.length > 0) return refusal(EXIT.usage, [...plan.problems, NOTHING_WRITTEN]);
-  if (plan.writes.some((write) => isAuthorityWrite(write, env.registry))) {
-    const touches = plan.writes.map((write) => touchOf(write, state));
-    return pendingResult(env, { kind: "init-apply", scope: state.scope, writes: plan.writes, touches }, []);
+  const rules = plan.rules === true ? planRules(env, state.scope, plan.writes) : null;
+  const fileWanted = rulesPending(rules);
+  if (plan.writes.some((write) => isAuthorityWrite(write, env.registry)) || fileWanted) {
+    const touches = [...plan.writes.map((write) => touchOf(write, state)), ...(fileWanted ? [rulesTouch(rules)] : [])];
+    const extra = fileWanted ? { codexRules: rulesPreview(rules) } : {};
+    return pendingResult(env, { kind: "init-apply", scope: state.scope, writes: plan.writes, touches, extra }, fileWanted ? rulesNote(rules) : []);
   }
   await commitWrites(env, state.scope, plan.writes);
-  return savedResult(state, plan.writes);
+  return savedResult(state, plan.writes, rules);
 }
 
 export async function declineResult(env, state) {
@@ -69,6 +76,29 @@ export async function declineResult(env, state) {
   return pendingResult(env, { kind: "init-decline", scope: "repo", writes: [], touches }, [LOCKS_REMOVED]);
 }
 
+function appliedResult(stored, written, closing) {
+  const sentence = askSentence(stored);
+  const lines = [...(sentence === "" ? [] : [`Applied: ${sentence}`]), ...(written === null ? [] : [rulesLine(written)]), ...(closing === null ? [] : [closing])];
+  return { exit: EXIT.ok, lines, data: { applied: stored.touches, ...(written === null ? {} : { codexRules: written }), ...(closing === null ? {} : { closing }) } };
+}
+
+async function applyInit(stored, env) {
+  const rules = stored.codexRules === undefined ? null : planRules(env, stored.scope, stored.writes);
+  if (rules !== null && !sameRules(rules, stored.codexRules)) return refusal(EXIT.error, [RULES_CHANGED]);
+  await commitWrites(env, stored.scope, stored.writes);
+  const written = rules === null ? null : await writeRules(env, rules);
+  return appliedResult(stored, written, closingLine(stored.writes));
+}
+
+async function applyKind(stored, env) {
+  if (stored.kind === "init-decline") {
+    await setKey({ ...env, scope: "repo", key: "active", value: false });
+    return appliedResult(stored, null, null);
+  }
+  if (stored.kind === "init-apply") return applyInit(stored, env);
+  return refusal(EXIT.error, ["calmer: this preview is not an init change"]);
+}
+
 export async function applyStored(id, env) {
   let stored = null;
   try {
@@ -79,9 +109,7 @@ export async function applyStored(id, env) {
   if (stored === null) return refusal(EXIT.error, [`calmer: there is no preview with the id ${id}`]);
   const verdict = verifyApply({ preview: stored, id, now: env.now, repo: repoLabel(env), session: env.session, home: env.home });
   if (!verdict.ok) return refusal(EXIT.error, [verdict.message]);
-  if (stored.kind === "init-decline") await setKey({ ...env, scope: "repo", key: "active", value: false });
-  else if (stored.kind === "init-apply") await commitWrites(env, stored.scope, stored.writes);
-  else return refusal(EXIT.error, ["calmer: this preview is not an init change"]);
-  env.atomic.removeKind("preview", previewFile(env.home, id));
-  return { exit: EXIT.ok, lines: [`Applied: ${askSentence(stored)}`], data: { applied: stored.touches } };
+  const result = await applyKind(stored, env);
+  if (result.exit === EXIT.ok) env.atomic.removeKind("preview", previewFile(env.home, id));
+  return result;
 }

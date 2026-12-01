@@ -77,7 +77,8 @@ async function prepare(ctx) {
   const lines = home.status === "written" || home.status === "migrated" ? [`Calmer keeps its settings in ${home.home}.`] : [];
   const records = isTerminal && ancestor === null ? await recordTools({ home: home.home, env, atomic, ...ctx.recordOptions }) : { lines: [] };
   const context = configContext({ ...ctx, home: home.home, atomic });
-  return { lines, warnings: records.lines, env: { ...context, account, facts: ctx.facts ?? {} } };
+  const inputs = { account, facts: ctx.facts ?? {}, processEnv: env, scriptPath: ctx.scriptPath, template: ctx.template, repoRoot: ctx.repoRoot, skillFiles: ctx.skillFiles ?? [] };
+  return { lines, warnings: records.lines, env: { ...context, ...inputs } };
 }
 
 async function act(parsed, env) {
