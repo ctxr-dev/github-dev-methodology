@@ -18,6 +18,8 @@
   "scripts": {
     "test": "node --test \"tests/**/*.test.mjs\"",
     "e2e": "node e2e/run.mjs",
+    "e2e:clients": "node e2e/clients/run.mjs",
+    "e2e:live": "node e2e/live/run.mjs",
     "check": "node tests/tools/gate/check.mjs",
     "check:outside": "node tests/tools/gate/check-outside.mjs",
     "evals": "node evals/run.mjs",
