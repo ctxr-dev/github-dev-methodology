@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { NEEDS_YOU } from "../config/cmd-guard.mjs";
+import { privateStringsReason } from "../contribute/private-strings.mjs";
 import { EXIT, currentMasker } from "../output.mjs";
 import { buildPreview, readStoredPreview, verifyApply, writePreview } from "../preview.mjs";
 import { composeReply } from "./reply.mjs";
@@ -10,6 +11,19 @@ export const MAX_REPLIES = 200;
 export const CONFIRM = "Send this review round? Type y to send it, or anything else to send nothing:";
 
 const fail = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
+
+function privateProblems(env, composed) {
+  if (env.replyCheck === null || env.replyCheck === undefined) return [];
+  try {
+    return composed.flatMap(({ thread, text }) => {
+      const result = env.replyCheck(text);
+      return result.ok ? [] : ["Thread " + thread + ": " + privateStringsReason(result)];
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("calmer: ")) return [error.message];
+    throw error;
+  }
+}
 
 export const refOf = (kit, pull) => ({ id: kit.repository.id + "#" + pull, ...kit.repository.identity, number: pull });
 
@@ -75,6 +89,7 @@ export async function previewRound(env, repliesPath) {
     if (made.ok) composed.push({ thread: entry.thread, kind: entry.kind, text: made.text });
     else problems.push(...made.problems);
   }
+  problems.push(...privateProblems(env, composed));
   if (problems.length > 0) return fail(...problems);
   return shown(await writeRound(env, { snapshot, runs, composed }));
 }
@@ -96,6 +111,8 @@ export async function applyRound(env, id) {
   if (preview.pull !== env.pull) return fail("calmer: preview " + id + " is for pull request " + preview.pull + ", not " + env.pull);
   const state = await readState(env);
   const composed = composedFrom(preview).map((item) => ({ ...item, text: item.text.normalize("NFC") }));
+  const stopped = privateProblems(env, composed);
+  if (stopped.length > 0) return fail(...stopped);
   const done = doneSteps(preview.steps, { ...state, login: env.login });
   const fresh = roundFacts({ snapshot: state.snapshot, repo: kit.repository.id, pull: env.pull, composed, runs: state.runs, reviewers: env.reviewers, policy: env.policy, now: kit.now(), resolvePersonThreads: env.resolvePersonThreads });
   const problems = drift({ preview, fresh: fresh.facts, done });
