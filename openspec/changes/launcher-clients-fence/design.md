@@ -50,6 +50,8 @@ Deny forms (`ClientAdapter.denyForm`): `exit2` (exit 2 and `calmer: <reason>` fi
 
 One number per file in `state/`, written by a temporary file and a rename: `hook-pre.<client>` after an `allow`, `hook-doctor.<client>` instead for an exact `calmer doctor` call, `hook-post.<client>` for result and failed-call entries. A failed write never changes a decision. `doctor` reads them (see the `doctor` change). One fixture of stamp and failure-file cases runs against `launcher.sh` and against the OMP extension.
 
+The payload canary runs in `clients/hook-payload.mjs` on every Claude and Codex PreToolUse call, after the probe check and while the guard switch is off. It reads the `<client>.hook-payload` row of `assets/contracts` narrowed to `cwd` and `tool_input.command`, the two keys without which no lock can tell where or what a command runs. A missing key denies with the canary reason and writes a broken row to the saved check results, so the cap of every scoped lock of that client follows; a failed write never changes the decision. The OMP extension has no canary.
+
 ## Switch and home
 
 The hook reads `state/switch.json` (`{v: 2, guard: {until}, secrets: {until}}`, each key optional, as `core/switch.mjs` reads it) once per call and honours a switch only while its `until` time is in the future and at most 24 hours ahead; any other state, a `v` other than 2 and an unknown key included, leaves the locks on. No environment variable moves the home or turns a lock off. The home comes from the sentinel only.

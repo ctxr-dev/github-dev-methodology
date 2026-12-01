@@ -31,6 +31,23 @@ const HOSTILE_ENV = killer(SEAMS_TEST, "a hook honours no CALMER_GUARD, CALMER_S
 const SWITCH_ON_DISK = killer(SEAMS_TEST, "a switch file on disk pauses the fence through runHook, and an expired one does not (C241, M141)");
 const SECRETS_ENV = killer(SEAMS_TEST, "a result is masked although the environment says CALMER_SECRETS=off or CALMER_GUARD=off (C238, M141)");
 const THROWING_LOOKUP = killer(ACCOUNT_TEST, "a hook process whose account lookup throws exits with an error, prints no answer and never reads HOME (C86, M156)");
+const DRIFT_CAP_TEST = "tests/launcher/drift-cap.test.mjs";
+const DRIFT_SESSION_TEST = "tests/launcher/drift-session.test.mjs";
+const PAYLOAD_TEST = "tests/launcher/hook-payload.test.mjs";
+const CLIENTS_DIR = `${SCRIPTS}/clients`;
+const DRIFT_CAP = `${CLIENTS_DIR}/drift-cap.mjs`;
+const DRIFT_SESSION = `${CLIENTS_DIR}/drift-session.mjs`;
+const HOOK_PAYLOAD = `${CLIENTS_DIR}/hook-payload.mjs`;
+
+const CAPS_A_BROKEN_LOCK = killer(DRIFT_CAP_TEST, "a broken lock row of the client caps a scoped merge to ask, and a dismissed or reported group still caps");
+const ASKS_UNTIL_FIRST_CHECK = killer(DRIFT_SESSION_TEST, "a scoped merge asks until the first session check has passed and is allowed after it");
+const ONE_CHECK_A_DAY = killer(DRIFT_SESSION_TEST, "a second session within a day runs no check, and one a day later runs it again");
+const NOTICE_ONCE = killer(DRIFT_SESSION_TEST, "a changed tool gets one short notice with the three choices and the two commands, then none");
+const CHECK_THAT_BREAKS = killer(DRIFT_SESSION_TEST, "a check that breaks still returns the session context with one plain line");
+const CANARY_NO_CWD = killer(PAYLOAD_TEST, "payload without cwd is denied with the canary reason and breaks the hook-payload row");
+const CANARY_NO_COMMAND = killer(PAYLOAD_TEST, "shell payload without tool_input.command is denied with the canary reason and breaks the row");
+const CANARY_NO_SESSION = killer(PAYLOAD_TEST, "payload without session_id is not denied by the canary");
+const CANARY_GUARD_OFF = killer(PAYLOAD_TEST, "with the guard switch on");
 
 const NODE_RUN = '  "$node" "$here/hook-process.mjs" --client "$client" --event "$event" <&3 2>/dev/null &';
 const NODE_RECORD_CHECKS = 'case $node in /*) ;; *) broken ;; esac\n[ -f "$node" ] && [ -x "$node" ] || broken';
@@ -82,4 +99,16 @@ export const rows = [
   { id: "m156-launcher-finds-the-sentinel-through-home", mutant: "M156", defect: "the launcher looks for the sentinel in the folder that HOME names and not in the account folder", killedBy: [SENTINEL_HOME], edits: [swap(LAUNCHER, SENTINEL_PATH, 'sentinel="${HOME:-$account}/.calmer.configured"')] },
   { id: "m156-account-folder-comes-from-home", mutant: "M156", defect: "the account folder of a hook comes from HOME and not from the account database", killedBy: [ACCOUNT_FOLDER, THROWING_LOOKUP], edits: [swap(PATHS, ACCOUNT_LOOKUP, "  return process.env.HOME ?? userInfo().homedir;")] },
   { id: "m156-account-folder-falls-back-to-home-when-the-lookup-throws", mutant: "M156", defect: "the account folder falls back to HOME when the account database lookup throws", killedBy: [THROWING_LOOKUP], edits: [swap(PATHS, ACCOUNT_LOOKUP, "  try {\n    return userInfo().homedir;\n  } catch {\n    return process.env.HOME;\n  }")] },
+  { id: "m261-hook-applies-no-cap", mutant: "M261", defect: "the PreToolUse hook judges the locks with the state as the settings read it and never caps a scoped lock by the saved drift results", killedBy: [CAPS_A_BROKEN_LOCK, ASKS_UNTIL_FIRST_CHECK], edits: [swap(HOOK, "await cappedState({ state: read, client, ports, env })", "read")] },
+  { id: "m261-cap-takes-no-lock-row", mutant: "M261", defect: "the cap lowers nothing: a scoped lock stays scoped whatever the saved results say", killedBy: [CAPS_A_BROKEN_LOCK, ASKS_UNTIL_FIRST_CHECK], edits: [swap(DRIFT_CAP, "capAuthority({ authority, loaded, rows, client })", "authority")] },
+  { id: "m261-cap-does-not-name-the-client", mutant: "M261", defect: "the cap does not pass the client of the call to capAuthority, so no broken lock row matches the client and nothing is capped", killedBy: [CAPS_A_BROKEN_LOCK], edits: [swap(DRIFT_CAP, "capAuthority({ authority, loaded, rows, client })", "capAuthority({ authority, loaded, rows })")] },
+  { id: "m262-session-check-runs-every-session", mutant: "M262", defect: "the session check runs on every session start and not once in 24 hours", killedBy: [ONE_CHECK_A_DAY], edits: [swap(DRIFT_SESSION, "if (!sessionCheckDue(loaded, now))", "if (false)")] },
+  { id: "m262-notice-is-never-marked", mutant: "M262", defect: "a notice that was shown is not marked as shown, so it comes back in every session", killedBy: [NOTICE_ONCE], edits: [swap(DRIFT_SESSION, "if (pending !== null) markNoticed(current, pending.group.id, now);", "")] },
+  { id: "m262-failed-check-says-nothing", mutant: "M262", defect: "a session check that throws adds no line, so the user is never told to run calmer doctor", killedBy: [CHECK_THAT_BREAKS], edits: [swap(DRIFT_SESSION, "return [CHECK_FAILED];", "return [];")] },
+  { id: "m263-hook-skips-the-canary", mutant: "M263", defect: "the PreToolUse hook never calls the hook-payload canary, so a payload without cwd or command is judged as if it were whole", killedBy: [CANARY_NO_CWD, CANARY_NO_COMMAND], edits: [swap(HOOK, "  const malformed = await payloadVerdict({ client, call, payload, ports });\n  if (malformed !== null) return malformed;\n", "")] },
+  { id: "m263-canary-lets-a-missing-cwd-pass", mutant: "M263", defect: "the canary does not check cwd, so a payload without the folder of the call is judged by the locks", killedBy: [CANARY_NO_CWD], edits: [swap(HOOK_PAYLOAD, '["cwd", "tool_input.command"]', '["tool_input.command"]')] },
+  { id: "m263-canary-lets-a-missing-command-pass", mutant: "M263", defect: "the canary does not check tool_input.command, so a shell payload without its command is judged by the locks", killedBy: [CANARY_NO_COMMAND], edits: [swap(HOOK_PAYLOAD, '["cwd", "tool_input.command"]', '["cwd"]')] },
+  { id: "m263-canary-denies-a-whole-payload", mutant: "M263", defect: "the canary reads every key of the contract row, so a payload without a session id, which the lease check answers, is denied by the canary", killedBy: [CANARY_NO_SESSION], edits: [swap(HOOK_PAYLOAD, "narrowed(rows, client)", "rows")] },
+  { id: "m263-canary-writes-no-broken-row", mutant: "M263", defect: "the canary denies but leaves no broken hook-payload row, so the scoped locks of the client are not capped", killedBy: [CANARY_NO_CWD, CANARY_NO_COMMAND], edits: [swap(HOOK_PAYLOAD, "await recordBroken({ finding, ports }).catch(() => undefined);", "")] },
+  { id: "m263-canary-ignores-the-guard-switch", mutant: "M263", defect: "the canary denies and records while the guard switch is on", killedBy: [CANARY_GUARD_OFF], edits: [swap(HOOK_PAYLOAD, "if (ports.switches.guard.active === true) return null;", "")] },
 ];
