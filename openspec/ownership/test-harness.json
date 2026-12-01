@@ -10,7 +10,8 @@
     "tests/helpers/sandbox-copy.mjs",
     "tests/helpers/footprint.mjs",
     "tests/helpers/live-guard.mjs",
-    "plugins/calmer/skills/calmer/assets/sinks/test-harness.json"
+    "plugins/calmer/skills/calmer/assets/sinks/test-harness.json",
+    "tests/mutation/table/test-harness.mjs"
   ],
   "wave": 2,
   "needs": [

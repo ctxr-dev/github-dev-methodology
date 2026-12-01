@@ -22,7 +22,8 @@
     "tests/fixtures/work-items",
     "tests/helpers/fake-gh/handlers/create-issue.mjs",
     "tests/helpers/fake-gh/handlers/add-blocked-by.mjs",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/work-items.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/work-items.mjs",
+    "tests/mutation/table/work-items.mjs"
   ],
   "wave": "3a",
   "needs": [
