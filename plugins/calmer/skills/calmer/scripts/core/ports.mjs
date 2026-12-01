@@ -5,11 +5,13 @@ export const NEUTRAL_ENUMS = lock({
   personKind: names("human", "bot", "app", "unknown"),
   association: names("owner", "member", "collaborator", "contributor", "first_time", "none"),
   reviewState: names("approved", "changes_requested", "commented", "dismissed", "pending"),
-  checkState: names("queued", "running", "completed"),
+  checkState: names("queued", "running", "completed", "missing"),
   checkResult: names("success", "failure", "neutral", "cancelled", "skipped", "timed_out", "needs_action"),
   failureClass: names("infra", "test"),
-  mergeState: names("clean", "blocked", "behind", "conflicting", "draft", "unstable", "unknown"),
+  mergeState: names("clean", "blocked", "behind", "conflicts", "draft", "unstable", "unknown"),
   decision: names("approved", "changes_requested", "review_required", "none"),
+  viewerPermission: names("write", "read"),
+  severity: names("top", "lower"),
 });
 
 export const REVIEW_REASONS = names(
@@ -19,7 +21,7 @@ export const REVIEW_REASONS = names(
 );
 
 export const SNAPSHOT_KEYS = names(
-  "id", "headSha", "headPushedAt", "draft", "ci", "checks", "reviews", "threads", "requested", "decision", "mergeState",
+  "id", "headSha", "headPushedAt", "viewerPermission", "draft", "ci", "checks", "reviews", "threads", "requested", "decision", "mergeState",
   "queue", "history", "author", "updatedAt",
 );
 export const PERSON_KEYS = names("id", "login", "kind", "association", "writeAccess");
@@ -65,22 +67,38 @@ const choice = (list) => ({ ok: (value) => oneOf(list, value), say: mustBe(list)
 const orNull = (rule) => ({ ok: (value) => value === null || rule.ok(value), say: `null or ${rule.say}` });
 const person = (where) => (item) => checkPerson(item, where);
 
+const whole = { ok: Number.isInteger, say: "an integer" };
+
+function checkThread(item, where) {
+  return [
+    ...checkFields(item, where, { id: text, resolved: flag, outdated: flag, severity: choice(NEUTRAL_ENUMS.severity) }),
+    ...person(`${where}.author`)(item?.author),
+    ...person(`${where}.lastAuthor`)(item?.lastAuthor),
+    ...checkList(item?.commenters, `${where}.commenters`, (commenter, at) => checkPerson(commenter, at)),
+  ];
+}
+
+function checkHistory(history) {
+  if (!isObject(history)) return ["snapshot.history must be an object"];
+  return ["ciRedHeads", "reviewRedHeads"].flatMap((key) => checkList(history[key], `snapshot.history.${key}`, (head, where) => (isText(head) ? [] : [`${where} must be a non-empty string`])));
+}
+
 export function checkSnapshot(snapshot) {
   if (!isObject(snapshot)) return ["a snapshot must be an object"];
   const missing = SNAPSHOT_KEYS.filter((key) => !(key in snapshot));
   const problems = missing.map((key) => `${key} is missing`);
   const present = (key, found) => (key in snapshot ? found : []);
   problems.push(...present("id", checkFields(snapshot, "snapshot", { id: text }).filter(() => !isText(snapshot.id))));
-  for (const [key, rule] of [["headSha", text], ["headPushedAt", time], ["draft", flag], ["updatedAt", time], ["decision", choice(NEUTRAL_ENUMS.decision)], ["mergeState", choice(NEUTRAL_ENUMS.mergeState)]]) {
+  for (const [key, rule] of [["headSha", text], ["headPushedAt", time], ["viewerPermission", choice(NEUTRAL_ENUMS.viewerPermission)], ["draft", flag], ["updatedAt", time], ["decision", choice(NEUTRAL_ENUMS.decision)], ["mergeState", choice(NEUTRAL_ENUMS.mergeState)]]) {
     if (key in snapshot && !rule.ok(snapshot[key])) problems.push(`snapshot.${key} must be ${rule.say}`);
   }
   if ("ci" in snapshot) problems.push(...checkFields(snapshot.ci, "snapshot.ci", { state: choice(NEUTRAL_ENUMS.checkState), result: orNull(choice(NEUTRAL_ENUMS.checkResult)) }));
-  if ("checks" in snapshot) problems.push(...checkList(snapshot.checks, "snapshot.checks", (item, where) => checkFields(item, where, { name: text, state: choice(NEUTRAL_ENUMS.checkState), result: orNull(choice(NEUTRAL_ENUMS.checkResult)), failureClass: orNull(choice(NEUTRAL_ENUMS.failureClass)) })));
-  if ("reviews" in snapshot) problems.push(...checkList(snapshot.reviews, "snapshot.reviews", (item, where) => [...checkFields(item, where, { state: choice(NEUTRAL_ENUMS.reviewState), at: time, headSha: text }), ...person(`${where}.who`)(item?.who)]));
-  if ("threads" in snapshot) problems.push(...checkList(snapshot.threads, "snapshot.threads", (item, where) => [...checkFields(item, where, { id: text, resolved: flag, outdated: flag }), ...person(`${where}.firstAuthor`)(item?.firstAuthor), ...person(`${where}.lastAuthor`)(item?.lastAuthor)]));
-  if ("requested" in snapshot) problems.push(...checkList(snapshot.requested, "snapshot.requested", (item, where) => checkPerson(item, where)));
+  if ("checks" in snapshot) problems.push(...checkList(snapshot.checks, "snapshot.checks", (item, where) => checkFields(item, where, { name: text, required: flag, state: choice(NEUTRAL_ENUMS.checkState), result: orNull(choice(NEUTRAL_ENUMS.checkResult)), attempt: orNull(whole), failureClass: orNull(choice(NEUTRAL_ENUMS.failureClass)) })));
+  if ("reviews" in snapshot) problems.push(...checkList(snapshot.reviews, "snapshot.reviews", (item, where) => [...checkFields(item, where, { state: choice(NEUTRAL_ENUMS.reviewState), at: time, sha: text }), ...person(`${where}.author`)(item?.author)]));
+  if ("threads" in snapshot) problems.push(...checkList(snapshot.threads, "snapshot.threads", checkThread));
+  if ("requested" in snapshot) problems.push(...checkList(snapshot.requested, "snapshot.requested", (item, where) => [...checkFields(item, where, { at: time }), ...person(`${where}.who`)(item?.who)]));
   if ("queue" in snapshot && snapshot.queue !== null) problems.push(...checkFields(snapshot.queue, "snapshot.queue", { position: { ok: Number.isInteger, say: "an integer" }, state: text }));
-  if ("history" in snapshot) problems.push(...checkList(snapshot.history, "snapshot.history", (item, where) => [...checkFields(item, where, { event: text, at: time }), ...(item?.who === null ? [] : person(`${where}.who`)(item?.who))]));
+  if ("history" in snapshot) problems.push(...checkHistory(snapshot.history));
   if ("author" in snapshot) problems.push(...checkPerson(snapshot.author, "snapshot.author"));
   return problems;
 }

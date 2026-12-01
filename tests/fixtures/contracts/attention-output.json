@@ -1,0 +1,31 @@
+{
+  "verdict": "you",
+  "event": "ci",
+  "reason": "check_action_required",
+  "needs_you": true,
+  "since": "2026-12-01T09:31:00.000Z",
+  "who": [
+    {
+      "id": "u1",
+      "login": "octo",
+      "kind": "human",
+      "association": "owner",
+      "writeAccess": true
+    }
+  ],
+  "outcomes": [
+    {
+      "reviewer": "ci",
+      "kind": "check",
+      "state": "red_blocking",
+      "reason": "check_action_required"
+    },
+    {
+      "reviewer": "review-bot",
+      "kind": "bot",
+      "state": "red_advisory",
+      "reason": null
+    }
+  ],
+  "exit": 4
+}

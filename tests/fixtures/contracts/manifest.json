@@ -1,0 +1,108 @@
+{
+  "v": 2,
+  "generatedAt": "2026-11-20T10:00:00.000Z",
+  "ruleCount": 1010,
+  "datasetSha256": "b277fd623676a525c29b9eb155afc8c9010681814ceafb2d7627f47b9a232576",
+  "requiredSources": [
+    "betterleaks",
+    "gitleaks",
+    "kingfisher",
+    "titus",
+    "nosey-parker",
+    "trivy",
+    "secretlint",
+    "veles",
+    "credsweeper",
+    "security-utilities"
+  ],
+  "sources": [
+    {
+      "name": "betterleaks",
+      "spdx": "MIT",
+      "ref": "8d4801cccae43c8a77b39747426d6e3dcecbe51d",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 150,
+      "sha256": "e140b0abf29d8a84946785e0bdd356d970b88615f5b8c23f4f273ceba65a85b0"
+    },
+    {
+      "name": "gitleaks",
+      "spdx": "MIT",
+      "ref": "68509eb9ca1e8d3aae49226580dc9c439721db4e",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 140,
+      "sha256": "64779122d976ffe1d48a88dae0b7843d024948506c4bc54f9d1046c78e7ecada"
+    },
+    {
+      "name": "kingfisher",
+      "spdx": "Apache-2.0",
+      "ref": "4aeed1160186ec257424885c8decf9d4ca338969",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 130,
+      "sha256": "4502810294902f9708cd3e9dd643b71b7550109b04a3e4bf198d2fa2f87b3ec8"
+    },
+    {
+      "name": "titus",
+      "spdx": "Apache-2.0",
+      "ref": "8fd293cc76d45179b2ae5a11ba5b7fda3b5289b0",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 120,
+      "sha256": "eccf56505ddfb40a41f55c3c72182b4c7e2a0387723cb62f7868020b697f12a6"
+    },
+    {
+      "name": "nosey-parker",
+      "spdx": "Apache-2.0",
+      "ref": "4cf144907e573148e9e00204896ef64738b01fbb",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 110,
+      "sha256": "02c55b66b1d02e6d593acd7df6cdd137436d5327632884d161f84e3d05c5a8a1"
+    },
+    {
+      "name": "trivy",
+      "spdx": "Apache-2.0",
+      "ref": "af6eb424c99d850174157d1df6ef85dab0a7fc1e",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 100,
+      "sha256": "4edff5a2fce9601b9eef257eb417cf7d84308d5893ddb29f92feeeed926b68b3"
+    },
+    {
+      "name": "secretlint",
+      "spdx": "MIT",
+      "ref": "947066b8918a5157fff402c62522de100a76feb9",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 60,
+      "sha256": "139b7339c6fc25265457f6bcde1188f0123b911a82a9038224b44794f63c551d"
+    },
+    {
+      "name": "veles",
+      "spdx": "Apache-2.0",
+      "ref": "f82f1fdf5a63e3721c821eaec239d02d74cc753c",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 50,
+      "sha256": "1808a4cb024eee27370d20578c42bf9e56a809d65ddd4961533f4869f65af2e5"
+    },
+    {
+      "name": "credsweeper",
+      "spdx": "MIT",
+      "ref": "aa533f55ea752828f671c84bf65475e677d88633",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 40,
+      "sha256": "943b5c769835ba42423cab12666d2691445b8afcca991adf028b97711952f0a3"
+    },
+    {
+      "name": "security-utilities",
+      "spdx": "MIT",
+      "ref": "f979c532abc013f1cfe27289ee0ede3147898bf5",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 50,
+      "sha256": "c989804259aefca67d45d0f61f36e525561fd60049ef7d1b8dc4561c1ed427c1"
+    },
+    {
+      "name": "calmer",
+      "spdx": "MIT",
+      "ref": "afd408376ceba033e8f3f9c3ab1855d76779ab39",
+      "retrievedAt": "2026-11-19T12:00:00.000Z",
+      "rules": 60,
+      "sha256": "8b404849ca0e2926de6ca94e097529d04d0b87a230bcd1d37a7a6a14a50a2625"
+    }
+  ]
+}

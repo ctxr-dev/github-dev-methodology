@@ -2,6 +2,7 @@
   "id": "github.com/o/r#7",
   "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "headPushedAt": "2026-12-01T09:00:00.000Z",
+  "viewerPermission": "write",
   "draft": false,
   "ci": {
     "state": "completed",
@@ -10,15 +11,24 @@
   "checks": [
     {
       "name": "test",
+      "required": true,
       "state": "completed",
       "result": "success",
-      "failureClass": null,
-      "runId": "101"
+      "attempt": 1,
+      "failureClass": null
+    },
+    {
+      "name": "lint",
+      "required": true,
+      "state": "missing",
+      "result": null,
+      "attempt": null,
+      "failureClass": null
     }
   ],
   "reviews": [
     {
-      "who": {
+      "author": {
         "id": "b1",
         "login": "reviewer[bot]",
         "kind": "bot",
@@ -26,56 +36,69 @@
         "writeAccess": false
       },
       "state": "approved",
-      "at": "2026-12-01T09:30:00.000Z",
-      "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "at": "2026-12-01T09:30:00.000Z"
     }
   ],
   "threads": [
     {
       "id": "T1",
-      "resolved": false,
-      "outdated": false,
-      "firstAuthor": {
+      "author": {
         "id": "b1",
         "login": "reviewer[bot]",
         "kind": "bot",
         "association": "none",
         "writeAccess": false
       },
+      "resolved": false,
+      "outdated": false,
       "lastAuthor": {
         "id": "u1",
         "login": "octo",
         "kind": "human",
         "association": "owner",
         "writeAccess": true
-      }
+      },
+      "commenters": [
+        {
+          "id": "b1",
+          "login": "reviewer[bot]",
+          "kind": "bot",
+          "association": "none",
+          "writeAccess": false
+        },
+        {
+          "id": "u1",
+          "login": "octo",
+          "kind": "human",
+          "association": "owner",
+          "writeAccess": true
+        }
+      ],
+      "severity": "lower"
     }
   ],
   "requested": [
     {
-      "id": "b1",
-      "login": "reviewer[bot]",
-      "kind": "bot",
-      "association": "none",
-      "writeAccess": false
+      "who": {
+        "id": "b1",
+        "login": "reviewer[bot]",
+        "kind": "bot",
+        "association": "none",
+        "writeAccess": false
+      },
+      "at": "2026-12-01T09:05:00.000Z"
     }
   ],
   "decision": "approved",
   "mergeState": "clean",
   "queue": null,
-  "history": [
-    {
-      "event": "head_pushed",
-      "at": "2026-12-01T09:00:00.000Z",
-      "who": {
-        "id": "u1",
-        "login": "octo",
-        "kind": "human",
-        "association": "owner",
-        "writeAccess": true
-      }
-    }
-  ],
+  "history": {
+    "ciRedHeads": [
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "reviewRedHeads": []
+  },
   "author": {
     "id": "u1",
     "login": "octo",

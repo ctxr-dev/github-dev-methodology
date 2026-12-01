@@ -1,3 +1,7 @@
-{"proto":1,"event":"state","pr":"github.com/o/r#7","verdict":"wait","reason":"ci_running","needs_you":false,"exit":3,"at":"2026-12-01T10:00:00.000Z"}
-{"proto":1,"event":"state","pr":"github.com/o/r#7","verdict":"you","reason":"changes_requested","needs_you":true,"exit":4,"at":"2026-12-01T10:05:00.000Z"}
-{"proto":1,"event":"state","pr":"github.com/o/r#7","verdict":"ready","reason":"all_green","needs_you":true,"exit":0,"at":"2026-12-01T10:30:00.000Z"}
+{"proto":1,"ts":"2026-12-01T09:05:00.000Z","repo":"o/r","pr":7,"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","event":"ci","needs_you":false,"reason":"ci_running"}
+{"proto":1,"ts":"2026-12-01T09:10:00.000Z","repo":"o/r","pr":7,"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","event":"review","needs_you":false,"reason":"review_pending"}
+{"proto":1,"ts":"2026-12-01T09:20:00.000Z","repo":"o/r","pr":7,"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","event":"ready","needs_you":true,"reason":"all_green"}
+{"proto":1,"ts":"2026-12-01T09:21:00.000Z","repo":"o/r","pr":7,"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","event":"queue","needs_you":false,"reason":"queued"}
+{"proto":1,"ts":"2026-12-01T09:30:00.000Z","repo":"o/r","pr":7,"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","event":"merged","needs_you":false,"reason":"merged"}
+{"proto":1,"ts":"2026-12-01T09:31:00.000Z","repo":"o/r","pr":7,"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","event":"closed","needs_you":false,"reason":"closed"}
+{"proto":1,"ts":"2026-12-01T09:40:00.000Z","repo":"o/r","pr":7,"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","event":"handoff","needs_you":true,"reason":"round_cap_ci"}

@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { main } from "../../calmer.mjs";
-import { FolderError } from "../../core/data.mjs";
+import { FolderError, compileSchema } from "../../core/data.mjs";
 import { loadSinks } from "../../core/fs-atomic.mjs";
 import { checkEnvelope, createOutput } from "../../core/output.mjs";
 import { CLIENT_FACTS, NEUTRAL_ENUMS, REVIEW_REASONS, UPSTREAM_METHODS, UPSTREAM_TARGET, checkPerson, checkSnapshot } from "../../core/ports.mjs";
@@ -10,6 +10,7 @@ import { checkPreview, previewDigest } from "../../core/preview.mjs";
 
 const SKILL = "plugins/calmer/skills/calmer";
 const FIXTURES = "tests/fixtures/contracts";
+const SCHEMAS = "schemas";
 const MASK_EXAMPLE = /^[A-Za-z0-9_-]{1,8}\*{4}\.\.\.\(\d+\)$/;
 const same = (name, have, want) => (JSON.stringify(have) === JSON.stringify(want) ? [] : [`${name} differs from the frozen list`]);
 
@@ -20,16 +21,6 @@ function checkEnums(value) {
 
 function checkReasons(value) {
   return [...(value?.count === 23 ? [] : ["count must be 23"]), ...same("reasons", value?.values, REVIEW_REASONS)];
-}
-
-function checkEvent(line) {
-  const problems = [];
-  if (line?.proto !== 1) problems.push("proto must be 1");
-  for (const key of ["event", "pr", "verdict", "reason", "at"]) if (typeof line?.[key] !== "string" || line[key] === "") problems.push(`${key} must be a non-empty string`);
-  if (typeof line?.needs_you !== "boolean") problems.push("needs_you must be a boolean");
-  if (!Number.isInteger(line?.exit)) problems.push("exit must be an integer");
-  if (REVIEW_REASONS.length === 23 && typeof line?.reason === "string" && !REVIEW_REASONS.includes(line.reason)) problems.push(`reason ${line.reason} is not in the frozen enum`);
-  return problems;
 }
 
 function checkMaskingContract(value) {
@@ -58,6 +49,9 @@ const checkExecStream = (value) => [
 
 const checkUpstreamFixture = (value) => [...same("upstream methods", value?.methods, UPSTREAM_METHODS), ...(value?.target === UPSTREAM_TARGET ? [] : ["upstream target differs"])];
 const checkPreviewFixture = (value) => [...checkPreview(value), ...(previewDigest(value) === value?.digest ? [] : ["the digest does not match the content"])];
+const checkAttentionInput = (value) => checkSnapshot(value?.snapshot);
+const checkAttentionOutput = (value) => (Array.isArray(value?.who) ? value.who.flatMap((who, at) => checkPerson(who, `who[${at}]`)) : []);
+const checkPlanRerequests = (value) => checkSnapshot(value?.example?.snapshot);
 
 export const CONTRACT_VALIDATORS = Object.freeze({
   envelope: checkEnvelope,
@@ -66,33 +60,67 @@ export const CONTRACT_VALIDATORS = Object.freeze({
   enums: checkEnums,
   reasons: checkReasons,
   preview: checkPreviewFixture,
-  events: checkEvent,
+  "attention-input": checkAttentionInput,
+  "attention-output": checkAttentionOutput,
+  "plan-rerequests": checkPlanRerequests,
   upstream: checkUpstreamFixture,
   "masking-contract": checkMaskingContract,
   "text-classes-contract": checkTextClasses,
   "exec-stream": checkExecStream,
 });
 
+const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
+
 function valuesOf(file, golden) {
   const text = readFileSync(file, "utf8");
   return golden.endsWith(".jsonl") ? text.split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [JSON.parse(text)];
 }
 
+function unlisted(dir, listed, where) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name !== "index.json" && !listed.has(entry.name)).map((entry) => `${entry.name} is in ${where} but not listed in index.json`);
+}
+
+function checkersOf(folder, payload, problems) {
+  const checkers = [];
+  if (payload.schema !== undefined) {
+    const file = join(folder, SCHEMAS, payload.schema);
+    try {
+      checkers.push(compileSchema(readJson(file)));
+    } catch (error) {
+      problems.push(existsSync(file) ? `${payload.name}: the schema ${payload.schema} is not valid: ${error.message}` : `${payload.name}: the schema ${payload.schema} is missing`);
+    }
+  }
+  if (payload.validator !== undefined) {
+    if (Object.hasOwn(CONTRACT_VALIDATORS, payload.validator)) checkers.push(CONTRACT_VALIDATORS[payload.validator]);
+    else problems.push(`${payload.name}: no validator named ${payload.validator}`);
+  }
+  if (payload.schema === undefined && payload.validator === undefined) problems.push(`${payload.name}: needs a schema or a validator`);
+  return checkers;
+}
+
+function goldenProblems(folder, payload, checkers) {
+  const file = join(folder, payload.golden);
+  if (!existsSync(file)) return [`${payload.name}: the golden ${payload.golden} is missing`];
+  let values;
+  try {
+    values = valuesOf(file, payload.golden);
+  } catch {
+    return [`${payload.name}: the golden ${payload.golden} is not valid JSON`];
+  }
+  return values.flatMap((value, at) => checkers.flatMap((check) => check(value)).map((problem) => `${payload.name}${values.length > 1 ? `:${at + 1}` : ""}: ${problem}`));
+}
+
 export function validateContracts(root) {
   const folder = join(root, FIXTURES);
-  const index = JSON.parse(readFileSync(join(folder, "index.json"), "utf8"));
-  const problems = [];
-  const listed = new Set(index.payloads.map((payload) => payload.golden));
-  for (const entry of readdirSync(folder, { withFileTypes: true })) if (entry.isFile() && entry.name !== "index.json" && !listed.has(entry.name)) problems.push(`${entry.name} is in ${FIXTURES} but not listed in index.json`);
+  const index = readJson(join(folder, "index.json"));
+  const problems = [
+    ...unlisted(folder, new Set(index.payloads.map((payload) => payload.golden)), FIXTURES),
+    ...unlisted(join(folder, SCHEMAS), new Set(index.payloads.map((payload) => payload.schema)), `${FIXTURES}/${SCHEMAS}`),
+  ];
   for (const payload of index.payloads) {
-    const validator = CONTRACT_VALIDATORS[payload.validator];
-    const file = join(folder, payload.golden);
-    if (validator === undefined) problems.push(`${payload.name}: no validator named ${payload.validator}`);
-    else if (!existsSync(file)) problems.push(`${payload.name}: the golden ${payload.golden} is missing`);
-    else {
-      const values = valuesOf(file, payload.golden);
-      values.forEach((value, at) => validator(value).forEach((problem) => problems.push(`${payload.name}${values.length > 1 ? `:${at + 1}` : ""}: ${problem}`)));
-    }
+    const checkers = checkersOf(folder, payload, problems);
+    problems.push(...goldenProblems(folder, payload, checkers));
   }
   return problems;
 }

@@ -11,7 +11,7 @@ const table = (header, rows) => [`| ${header.join(" | ")} |`, `| ${header.map(()
 
 function contractRows(root) {
   const index = JSON.parse(readFileSync(join(root, "tests/fixtures/contracts/index.json"), "utf8"));
-  return index.payloads.map((payload) => [`\`${payload.name}\``, payload.validator, `\`tests/fixtures/contracts/${payload.golden}\``]);
+  return index.payloads.map((payload) => [`\`${payload.name}\``, payload.schema === undefined ? "-" : `\`tests/fixtures/contracts/schemas/${payload.schema}\``, payload.validator ?? "-", `\`tests/fixtures/contracts/${payload.golden}\``]);
 }
 
 export async function generate(root) {
@@ -34,7 +34,7 @@ export async function generate(root) {
     "## On-disk format",
     `Every JSON file carries \`"v": ${ON_DISK_VERSION}\`. A file with a newer \`v\` is refused with exit 6 and left unchanged. A malformed machine file is moved aside as \`<name>.corrupt-<time>\` and never deleted. Writes are atomic: a temporary file, an fsync, a rename, an fsync of the folder.`,
     "## Frozen payloads",
-    table(["name", "validator", "golden fixture"], contractRows(root)),
+    table(["name", "schema file", "validator", "golden fixture"], contractRows(root)),
     "## Launcher exit table",
     table(["exit code", "meaning"], LAUNCHER_TABLE.map((row) => [row.code, row.meaning])),
     `A fixed reason text is at most ${REASON_MAX} characters. The launcher clears: ${CLEARED_VARIABLES.map((name) => `\`${name}\``).join(", ")}.`,

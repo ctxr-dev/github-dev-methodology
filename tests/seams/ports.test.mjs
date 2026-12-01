@@ -41,6 +41,30 @@ test("a snapshot value outside a neutral enum is named, and unknown extra keys a
   assert.match(problems.join("\n"), /snapshot\.checks\[0\]\.result must be null or one of/);
 });
 
+test("the snapshot carries every addition the specs freeze and each broken one is named", () => {
+  const snapshot = golden("snapshot.json");
+  assert.deepEqual([...NEUTRAL_ENUMS.viewerPermission], ["write", "read"]);
+  assert.deepEqual([...NEUTRAL_ENUMS.severity], ["top", "lower"]);
+  assert.ok(NEUTRAL_ENUMS.checkState.includes("missing"));
+  assert.ok(NEUTRAL_ENUMS.mergeState.includes("conflicts") && !NEUTRAL_ENUMS.mergeState.includes("conflicting"));
+  assert.ok(snapshot.checks.some((row) => row.state === "missing"));
+  const named = (change) => checkSnapshot({ ...snapshot, ...change }).join("\n");
+  const { viewerPermission, ...noPermission } = snapshot;
+  assert.deepEqual(checkSnapshot(noPermission), ["viewerPermission is missing"]);
+  assert.match(named({ viewerPermission: "admin" }), /snapshot\.viewerPermission must be one of write, read/);
+  assert.match(named({ mergeState: "conflicting" }), /snapshot\.mergeState must be one of/);
+  assert.match(named({ history: [] }), /snapshot\.history must be an object/);
+  assert.match(named({ history: { ciRedHeads: [], reviewRedHeads: "x" } }), /snapshot\.history\.reviewRedHeads must be an array/);
+  assert.match(named({ checks: [{ ...snapshot.checks[0], required: "yes" }] }), /snapshot\.checks\[0\]\.required must be a boolean/);
+  assert.match(named({ checks: [{ ...snapshot.checks[0], attempt: "1" }] }), /snapshot\.checks\[0\]\.attempt must be null or an integer/);
+  assert.match(named({ checks: [{ ...snapshot.checks[0], state: "pending" }] }), /snapshot\.checks\[0\]\.state must be one of queued, running, completed, missing/);
+  assert.match(named({ reviews: [{ ...snapshot.reviews[0], author: undefined }] }), /snapshot\.reviews\[0\]\.author must be an object/);
+  assert.match(named({ threads: [{ ...snapshot.threads[0], severity: "high" }] }), /snapshot\.threads\[0\]\.severity must be one of top, lower/);
+  assert.match(named({ threads: [{ ...snapshot.threads[0], commenters: [{ ...snapshot.author, kind: undefined }] }] }), /snapshot\.threads\[0\]\.commenters\[0\]\.kind must be one of/);
+  assert.match(named({ requested: [{ who: snapshot.author }] }), /snapshot\.requested\[0\]\.at must be a timestamp/);
+  assert.match(named({ requested: [snapshot.author] }), /snapshot\.requested\[0\]\.who must be an object/);
+});
+
 test("a provider with workItems and no changeHost reads changeHost.merge as absent and makes no host call", () => {
   const provider = createFakeProvider({ offers: { changeHost: false, workItems: true } });
   assert.equal(capabilityOf(provider, "changeHost.merge"), undefined);

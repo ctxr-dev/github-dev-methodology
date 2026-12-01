@@ -23,7 +23,8 @@
   "checkState": [
     "queued",
     "running",
-    "completed"
+    "completed",
+    "missing"
   ],
   "checkResult": [
     "success",
@@ -42,7 +43,7 @@
     "clean",
     "blocked",
     "behind",
-    "conflicting",
+    "conflicts",
     "draft",
     "unstable",
     "unknown"
@@ -52,5 +53,13 @@
     "changes_requested",
     "review_required",
     "none"
+  ],
+  "viewerPermission": [
+    "write",
+    "read"
+  ],
+  "severity": [
+    "top",
+    "lower"
   ]
 }

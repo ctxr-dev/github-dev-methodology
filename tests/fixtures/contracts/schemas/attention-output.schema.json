@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The result of attention()",
+  "type": "object",
+  "required": [
+    "verdict",
+    "event",
+    "reason",
+    "needs_you",
+    "since",
+    "who",
+    "outcomes",
+    "exit"
+  ],
+  "properties": {
+    "verdict": {
+      "enum": [
+        "ready",
+        "agent",
+        "you",
+        "waiting",
+        "done"
+      ]
+    },
+    "event": {
+      "enum": [
+        "ci",
+        "review",
+        "ready",
+        "queue",
+        "merged",
+        "closed",
+        "handoff"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "all_green",
+        "scoped_wait",
+        "ci_running",
+        "ci_red",
+        "check_action_required",
+        "review_pending",
+        "changes_requested",
+        "approval_stale",
+        "review_skipped",
+        "reviewer_timeout",
+        "reviewer_unavailable",
+        "approval_required",
+        "blocked_by_rules",
+        "conflicts",
+        "behind_base",
+        "draft",
+        "queued",
+        "left_queue",
+        "round_cap_ci",
+        "round_cap_review",
+        "merged",
+        "closed",
+        "maintainers"
+      ]
+    },
+    "needs_you": {
+      "type": "boolean"
+    },
+    "since": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "who": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/outcome"
+      }
+    },
+    "exit": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7
+    }
+  },
+  "$defs": {
+    "outcome": {
+      "type": "object",
+      "required": [
+        "reviewer",
+        "kind",
+        "state",
+        "reason"
+      ],
+      "properties": {
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "human",
+            "team",
+            "bot",
+            "check"
+          ]
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "green",
+            "red_blocking",
+            "red_advisory",
+            "stale",
+            "unavailable",
+            "timed_out"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "all_green",
+            "scoped_wait",
+            "ci_running",
+            "ci_red",
+            "check_action_required",
+            "review_pending",
+            "changes_requested",
+            "approval_stale",
+            "review_skipped",
+            "reviewer_timeout",
+            "reviewer_unavailable",
+            "approval_required",
+            "blocked_by_rules",
+            "conflicts",
+            "behind_base",
+            "draft",
+            "queued",
+            "left_queue",
+            "round_cap_ci",
+            "round_cap_review",
+            "merged",
+            "closed",
+            "maintainers",
+            null
+          ]
+        }
+      }
+    }
+  }
+}

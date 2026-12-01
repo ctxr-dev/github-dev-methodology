@@ -32,7 +32,7 @@
     },
     {
       "name": "events-seed",
-      "validator": "events",
+      "schema": "events.schema.json",
       "golden": "events-seed.jsonl"
     },
     {
@@ -74,6 +74,73 @@
       "name": "text-classes-contract",
       "validator": "text-classes-contract",
       "golden": "text-classes-contract.json"
+    },
+    {
+      "name": "status",
+      "validator": "envelope",
+      "schema": "status.schema.json",
+      "golden": "status.json"
+    },
+    {
+      "name": "init-menu",
+      "validator": "envelope",
+      "schema": "init-menu.schema.json",
+      "golden": "init-menu.json"
+    },
+    {
+      "name": "init-questions",
+      "validator": "envelope",
+      "schema": "init-questions.schema.json",
+      "golden": "init-questions.json"
+    },
+    {
+      "name": "init-answers",
+      "schema": "init-answers.schema.json",
+      "golden": "init-answers.json"
+    },
+    {
+      "name": "doctor",
+      "validator": "envelope",
+      "schema": "doctor.schema.json",
+      "golden": "doctor.json"
+    },
+    {
+      "name": "manifest",
+      "schema": "manifest.schema.json",
+      "golden": "manifest.json"
+    },
+    {
+      "name": "secrets-allow",
+      "schema": "secrets-allow.schema.json",
+      "golden": "secrets-allow.json"
+    },
+    {
+      "name": "scan-block-record",
+      "schema": "block-record.schema.json",
+      "golden": "block-record.json"
+    },
+    {
+      "name": "scan-push-record",
+      "schema": "push-record.schema.json",
+      "golden": "push-record.json"
+    },
+    {
+      "name": "attention-input",
+      "validator": "attention-input",
+      "schema": "attention-input.schema.json",
+      "golden": "attention-input.json"
+    },
+    {
+      "name": "attention-output",
+      "validator": "attention-output",
+      "schema": "attention-output.schema.json",
+      "golden": "attention-output.json"
+    },
+    {
+      "name": "plan-rerequests",
+      "validator": "plan-rerequests",
+      "schema": "plan-rerequests.schema.json",
+      "golden": "plan-rerequests.json"
     }
   ]
 }

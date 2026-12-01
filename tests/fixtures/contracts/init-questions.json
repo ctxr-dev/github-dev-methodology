@@ -1,0 +1,33 @@
+{
+  "proto": 1,
+  "ok": true,
+  "data": {
+    "questions": [
+      {
+        "id": "Q1.1",
+        "category": "work-split",
+        "text": "How should big jobs be split into smaller tasks?",
+        "options": [
+          {
+            "id": "inherit",
+            "text": "Use Calmer's default: Branches and worktrees"
+          },
+          {
+            "id": "branches-only",
+            "text": "Branches and worktrees only"
+          },
+          {
+            "id": "flow",
+            "text": "Flexible task tree"
+          },
+          {
+            "id": "scrum",
+            "text": "Two-week sprints"
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "errors": []
+}

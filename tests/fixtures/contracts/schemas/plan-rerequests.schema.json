@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "planRerequests(snapshot, outcomes, policy)",
+  "type": "object",
+  "required": [
+    "signature",
+    "arguments",
+    "example"
+  ],
+  "properties": {
+    "signature": {
+      "const": "planRerequests(snapshot, outcomes, policy)"
+    },
+    "arguments": {
+      "const": [
+        "snapshot",
+        "outcomes",
+        "policy"
+      ]
+    },
+    "example": {
+      "type": "object",
+      "required": [
+        "snapshot",
+        "outcomes",
+        "policy",
+        "result"
+      ],
+      "properties": {
+        "snapshot": {
+          "type": "object"
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outcome"
+          }
+        },
+        "policy": {
+          "type": "object"
+        },
+        "result": {
+          "type": "object",
+          "required": [
+            "userLogins",
+            "botLogins",
+            "teamSlugs"
+          ],
+          "properties": {
+            "userLogins": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "botLogins": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "teamSlugs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "outcome": {
+      "type": "object",
+      "required": [
+        "reviewer",
+        "kind",
+        "state",
+        "reason"
+      ],
+      "properties": {
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "human",
+            "team",
+            "bot",
+            "check"
+          ]
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "green",
+            "red_blocking",
+            "red_advisory",
+            "stale",
+            "unavailable",
+            "timed_out"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "all_green",
+            "scoped_wait",
+            "ci_running",
+            "ci_red",
+            "check_action_required",
+            "review_pending",
+            "changes_requested",
+            "approval_stale",
+            "review_skipped",
+            "reviewer_timeout",
+            "reviewer_unavailable",
+            "approval_required",
+            "blocked_by_rules",
+            "conflicts",
+            "behind_base",
+            "draft",
+            "queued",
+            "left_queue",
+            "round_cap_ci",
+            "round_cap_review",
+            "merged",
+            "closed",
+            "maintainers",
+            null
+          ]
+        }
+      }
+    }
+  }
+}

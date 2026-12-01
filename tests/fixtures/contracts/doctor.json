@@ -1,0 +1,25 @@
+{
+  "proto": 1,
+  "ok": true,
+  "data": {
+    "checks": [
+      {
+        "id": "hooks",
+        "level": "ok",
+        "message": "Hooks: ok on Claude"
+      },
+      {
+        "id": "filesystem",
+        "level": "warn",
+        "message": "/Users/dev/Dropbox/.calmer is inside dropbox, so a lease file there is not safe"
+      },
+      {
+        "id": "node-path",
+        "level": "fail",
+        "message": "The node on the PATH is /opt/node/bin/node but Calmer recorded /usr/local/bin/node"
+      }
+    ]
+  },
+  "warnings": [],
+  "errors": []
+}

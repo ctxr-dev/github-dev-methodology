@@ -38,23 +38,35 @@ Every JSON file carries `"v": 2`. A file with a newer `v` is refused with exit 6
 
 ## Frozen payloads
 
-| name | validator | golden fixture |
-| --- | --- | --- |
-| `enums` | enums | `tests/fixtures/contracts/enums.json` |
-| `reasons` | reasons | `tests/fixtures/contracts/reasons.json` |
-| `person` | person | `tests/fixtures/contracts/person.json` |
-| `snapshot` | snapshot | `tests/fixtures/contracts/snapshot.json` |
-| `envelope-ok` | envelope | `tests/fixtures/contracts/envelope-ok.json` |
-| `envelope-failure` | envelope | `tests/fixtures/contracts/envelope-failure.json` |
-| `events-seed` | events | `tests/fixtures/contracts/events-seed.jsonl` |
-| `upstream` | upstream | `tests/fixtures/contracts/upstream.json` |
-| `masking-contract` | masking-contract | `tests/fixtures/contracts/masking-contract.json` |
-| `exec-stream` | exec-stream | `tests/fixtures/contracts/exec-stream.json` |
-| `preview-config` | preview | `tests/fixtures/contracts/preview-config.json` |
-| `preview-pr-round` | preview | `tests/fixtures/contracts/preview-pr-round.json` |
-| `preview-contribute-send` | preview | `tests/fixtures/contracts/preview-contribute-send.json` |
-| `preview-cleanup` | preview | `tests/fixtures/contracts/preview-cleanup.json` |
-| `text-classes-contract` | text-classes-contract | `tests/fixtures/contracts/text-classes-contract.json` |
+| name | schema file | validator | golden fixture |
+| --- | --- | --- | --- |
+| `enums` | - | enums | `tests/fixtures/contracts/enums.json` |
+| `reasons` | - | reasons | `tests/fixtures/contracts/reasons.json` |
+| `person` | - | person | `tests/fixtures/contracts/person.json` |
+| `snapshot` | - | snapshot | `tests/fixtures/contracts/snapshot.json` |
+| `envelope-ok` | - | envelope | `tests/fixtures/contracts/envelope-ok.json` |
+| `envelope-failure` | - | envelope | `tests/fixtures/contracts/envelope-failure.json` |
+| `events-seed` | `tests/fixtures/contracts/schemas/events.schema.json` | - | `tests/fixtures/contracts/events-seed.jsonl` |
+| `upstream` | - | upstream | `tests/fixtures/contracts/upstream.json` |
+| `masking-contract` | - | masking-contract | `tests/fixtures/contracts/masking-contract.json` |
+| `exec-stream` | - | exec-stream | `tests/fixtures/contracts/exec-stream.json` |
+| `preview-config` | - | preview | `tests/fixtures/contracts/preview-config.json` |
+| `preview-pr-round` | - | preview | `tests/fixtures/contracts/preview-pr-round.json` |
+| `preview-contribute-send` | - | preview | `tests/fixtures/contracts/preview-contribute-send.json` |
+| `preview-cleanup` | - | preview | `tests/fixtures/contracts/preview-cleanup.json` |
+| `text-classes-contract` | - | text-classes-contract | `tests/fixtures/contracts/text-classes-contract.json` |
+| `status` | `tests/fixtures/contracts/schemas/status.schema.json` | envelope | `tests/fixtures/contracts/status.json` |
+| `init-menu` | `tests/fixtures/contracts/schemas/init-menu.schema.json` | envelope | `tests/fixtures/contracts/init-menu.json` |
+| `init-questions` | `tests/fixtures/contracts/schemas/init-questions.schema.json` | envelope | `tests/fixtures/contracts/init-questions.json` |
+| `init-answers` | `tests/fixtures/contracts/schemas/init-answers.schema.json` | - | `tests/fixtures/contracts/init-answers.json` |
+| `doctor` | `tests/fixtures/contracts/schemas/doctor.schema.json` | envelope | `tests/fixtures/contracts/doctor.json` |
+| `manifest` | `tests/fixtures/contracts/schemas/manifest.schema.json` | - | `tests/fixtures/contracts/manifest.json` |
+| `secrets-allow` | `tests/fixtures/contracts/schemas/secrets-allow.schema.json` | - | `tests/fixtures/contracts/secrets-allow.json` |
+| `scan-block-record` | `tests/fixtures/contracts/schemas/block-record.schema.json` | - | `tests/fixtures/contracts/block-record.json` |
+| `scan-push-record` | `tests/fixtures/contracts/schemas/push-record.schema.json` | - | `tests/fixtures/contracts/push-record.json` |
+| `attention-input` | `tests/fixtures/contracts/schemas/attention-input.schema.json` | attention-input | `tests/fixtures/contracts/attention-input.json` |
+| `attention-output` | `tests/fixtures/contracts/schemas/attention-output.schema.json` | attention-output | `tests/fixtures/contracts/attention-output.json` |
+| `plan-rerequests` | `tests/fixtures/contracts/schemas/plan-rerequests.schema.json` | plan-rerequests | `tests/fixtures/contracts/plan-rerequests.json` |
 
 ## Launcher exit table
 
