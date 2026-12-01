@@ -42,12 +42,12 @@ test("a package.json with every required script and no dangling file has no scri
 test("a required script that is missing is named", (t) => {
   const root = makeRoot(t, packageWith({ test: "node --test", check: GOOD_SCRIPTS.check }));
   const problems = scriptProblems(root);
-  for (const name of ["evals", "mutate", "record", "merge", "secrets:refresh", "validate:release", "openspec:check"]) assert.ok(problems.includes(`package.json has no ${name} script`), name);
+  for (const name of ["evals", "mutate", "record", "merge", "secrets:refresh", "validate:release", "openspec:check", "e2e:clients", "e2e:live"]) assert.ok(problems.includes(`package.json has no ${name} script`), name);
 });
 
 test("a script that runs a file that does not exist is named with the script and the file", (t) => {
-  const root = makeRoot(t, packageWith({ ...GOOD_SCRIPTS, "e2e:live": "node e2e/live/run.mjs" }));
-  assert.deepEqual(scriptProblems(root), ["package.json script e2e:live runs e2e/live/run.mjs, which does not exist"]);
+  const root = makeRoot(t, packageWith({ ...GOOD_SCRIPTS, "e2e:ghost": "node e2e/ghost/run.mjs" }));
+  assert.deepEqual(scriptProblems(root), ["package.json script e2e:ghost runs e2e/ghost/run.mjs, which does not exist"]);
 });
 
 const withFiles = (files) => ({ "package.json": json({ name: "@ctxr/calmer", version: VERSION, files, scripts: GOOD_SCRIPTS }) });
