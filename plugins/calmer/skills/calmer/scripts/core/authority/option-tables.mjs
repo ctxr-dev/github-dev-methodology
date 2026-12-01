@@ -35,9 +35,11 @@ export function compileGh(json) {
     commands.set(path, compileCommand(entry.options, entry.aliases));
     for (const alias of entry.aliases) aliasPaths.set(alias, path);
   }
-  const known = new Set([...commands.keys(), ...aliasPaths.keys()].flatMap(prefixes));
+  const every = [...commands.keys(), ...aliasPaths.keys()];
+  const known = new Set(every.flatMap(prefixes));
   known.add("help");
-  return { tool: "gh", version: json.gh, commands, aliasPaths, known };
+  const groups = new Set(every.flatMap((path) => prefixes(path).slice(0, -1)));
+  return { tool: "gh", version: json.gh, commands, aliasPaths, known, groups };
 }
 
 let shipped = null;

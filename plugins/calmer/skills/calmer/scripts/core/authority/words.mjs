@@ -189,3 +189,9 @@ export function programName(word) {
   return { word, name: tail, dynamic: tail.includes(DYNAMIC_MARK) };
 }
 
+
+export const DYNAMIC = DYNAMIC_MARK;
+
+export function maskedValue(word) {
+  return word.parts.map(maskedPart).join("");
+}

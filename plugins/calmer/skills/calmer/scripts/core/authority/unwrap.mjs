@@ -1,0 +1,160 @@
+import { isShellName, readInterpreter, readShell } from "./interpreters.mjs";
+import { shippedTables } from "./option-tables.mjs";
+import { nestedSubstitutions } from "./scan.mjs";
+import { wordsOf } from "./segments.mjs";
+import { tokenize } from "./tokenize.mjs";
+import { WRAPPERS, unwrapWords } from "./wrappers.mjs";
+
+export const MAX_DEPTH = 8;
+export const MAX_SCRIPT_BYTES = 1048576;
+
+const rawOf = (words) => words.map((word) => word.raw).join(" ");
+const joined = (...pieces) => pieces.filter((piece) => piece !== "").join(" ");
+const plainText = (kind, flavor) => kind === "interpreter-text" || (kind === "script-text" && flavor === "interpreter");
+
+export function parseAliasListing(listing, tool) {
+  const aliases = new Map();
+  for (const line of String(listing).split("\n")) {
+    const match = tool === "git" ? /^alias\.(\S+)\s+(.*)$/.exec(line) : /^(\S+?):?\s+(.+)$/.exec(line);
+    if (match !== null) aliases.set(match[1].toLowerCase(), match[2].trim().replace(/^'(.*)'$/s, (_, inner) => inner.replace(/''/g, "'")));
+  }
+  return aliases;
+}
+
+function expandGhAlias(expansion, args) {
+  const used = new Set();
+  const replaced = expansion.replace(/\$(\d+)/g, (_, digits) => {
+    const index = Number(digits) - 1;
+    used.add(index);
+    return args[index]?.raw ?? "";
+  });
+  return joined(replaced, rawOf(args.filter((_, index) => !used.has(index))));
+}
+
+function record(state, entry, call) {
+  const unit = { id: state.units.length, depth: entry.depth, via: entry.via, parent: entry.parent, kind: entry.kind, text: entry.text, call, wrapper: entry.wrapper ?? null, source: entry.source ?? null, flavor: entry.flavor ?? null };
+  state.units.push(unit);
+  return unit;
+}
+
+function unresolved(state, unit, code, detail, conditional = false) {
+  state.unresolved.push({ code, unit: unit.id, depth: unit.depth, via: unit.via, detail, conditional });
+}
+
+const child = (unit, kind, via, text, extra = {}) => ({ kind, via, text, depth: unit.depth + 1, parent: unit.id, ...extra });
+
+function stdinOf(segment, inherited) {
+  const heredoc = segment.redirects.find((redirect) => redirect.heredoc !== null && (redirect.fd === null || redirect.fd === "0"));
+  if (heredoc !== undefined) return { kind: "heredoc", text: heredoc.heredoc.body };
+  const here = segment.redirects.find((redirect) => redirect.op === "<<<" && redirect.target !== null);
+  if (here !== undefined) return { kind: "herestring", text: here.target.value };
+  return inherited;
+}
+
+function visit(state, entry) {
+  if (entry.depth > MAX_DEPTH) {
+    unresolved(state, { id: entry.parent, depth: entry.depth, via: entry.via }, "depth-exceeded", entry.text);
+    return;
+  }
+  const plain = plainText(entry.kind, entry.flavor);
+  const call = plain ? null : tokenize(entry.text, state.tables);
+  const unit = record(state, entry, call);
+  if (call === null) return;
+  if (call.unbalanced) unresolved(state, unit, "unparsable", entry.text, true);
+  for (const segment of call.segments) visitSegment(state, unit, segment, entry.stdin ?? null);
+}
+
+function visitSub(state, unit, sub) {
+  if (sub.kind === "arith") {
+    for (const nested of nestedSubstitutions(sub.text)) visitSub(state, unit, nested);
+    return;
+  }
+  visit(state, child(unit, "inner", sub.kind, sub.text));
+}
+
+function visitSegment(state, unit, segment, inherited) {
+  if (segment.variableCommand) unresolved(state, unit, "variable-command", segment.program.word.raw);
+  for (const word of wordsOf(segment)) for (const sub of word.subs) visitSub(state, unit, sub);
+  if (segment.program === null || segment.program.dynamic) return;
+  const name = segment.program.name;
+  const stdin = stdinOf(segment, inherited);
+  for (const command of segment.commands) resolveAlias(state, unit, command);
+  if (WRAPPERS.has(name)) visitWrapper(state, unit, segment, name, stdin);
+  else if (isShellName(name)) visitShell(state, unit, segment, name, stdin);
+  else if (readInterpreter(name, []) !== null && !segment.commands.some((command) => command.tool === "calmer")) visitInterpreter(state, unit, segment, name, stdin);
+}
+
+function visitWrapper(state, unit, segment, name, stdin) {
+  if (name === "eval") {
+    const text = segment.words.slice(1).map((word) => word.value).join(" ");
+    if (text !== "") visit(state, child(unit, "inner", "eval", text, { wrapper: { name, options: [] }, stdin }));
+    return;
+  }
+  const out = unwrapWords(name, segment.words);
+  const wrapper = { name, options: out.options };
+  if (out.split !== null) visit(state, child(unit, "inner", `${name} -S`, joined(out.split.text, rawOf(out.inner)), { wrapper, stdin }));
+  else if (out.inner.length > 0) visit(state, child(unit, "inner", name, rawOf(out.inner), { wrapper, stdin }));
+}
+
+function visitShell(state, unit, segment, name, stdin) {
+  const read = readShell(segment.words.slice(1));
+  if (read.command) {
+    if (read.text !== null) visit(state, child(unit, "inner", `${name} -c`, read.text.value, { stdin }));
+  } else if (read.stdin) {
+    if (stdin !== null) visit(state, child(unit, "inner", `${name} stdin`, stdin.text));
+  } else if (read.script !== null) visitScript(state, unit, read.script, "shell", name);
+}
+
+function visitInterpreter(state, unit, segment, name, stdin) {
+  const read = readInterpreter(name, segment.words.slice(1));
+  if (read.evalText !== null) visit(state, child(unit, "interpreter-text", `${name} ${read.evalFlag}`, read.evalText.text));
+  else if (read.testRunner || read.module !== null) return;
+  else if (read.script !== null) visitScript(state, unit, read.script, "interpreter", name);
+  else if (read.stdin && stdin !== null) visit(state, child(unit, "interpreter-text", `${name} stdin`, stdin.text));
+}
+
+function visitScript(state, unit, word, flavor, name) {
+  if (word.flags.glob || word.value === "." || word.value === "..") return;
+  if (word.expands || word.quotedVariable) {
+    unresolved(state, unit, "unresolved-carrier", word.raw);
+    return;
+  }
+  const read = state.ports.readScript?.(word.value, state.ports.cwd ?? null) ?? { kind: "unreadable" };
+  if (read.kind !== "file" || Buffer.byteLength(read.text) > MAX_SCRIPT_BYTES) {
+    unresolved(state, unit, "unresolved-carrier", word.value);
+    return;
+  }
+  visit(state, child(unit, "script-text", `${name} ${word.value}`, read.text, { flavor, source: word.value }));
+}
+
+function resolveAlias(state, unit, command) {
+  if (command.speculative) return;
+  if (command.tool === "git" && command.verb !== null && !command.verbUnreadable && !command.builtin && !command.known) resolveGitAlias(state, unit, command);
+  if (command.tool === "gh" && command.topLevelUnknown && !command.unknownVerb.unreadable) resolveGhAlias(state, unit, command);
+}
+
+function resolveGitAlias(state, unit, command) {
+  const listing = state.ports.readGitAliases?.(command.global.dirs.map((word) => word.value)) ?? null;
+  if (listing === null) return unresolved(state, unit, "unresolved-alias", command.verb);
+  const expansion = parseAliasListing(listing, "git").get(command.verb.toLowerCase());
+  if (expansion === undefined) return unresolved(state, unit, "unknown-git-verb", command.verb);
+  const args = rawOf(command.args);
+  if (expansion.startsWith("!")) return visit(state, child(unit, "inner", "git alias !", joined(expansion.slice(1), args)));
+  return visit(state, child(unit, "inner", "git alias", joined("git", rawOf(command.global.words), expansion, args)));
+}
+
+function resolveGhAlias(state, unit, command) {
+  const listing = state.ports.readGhAliases?.() ?? null;
+  if (listing === null) return unresolved(state, unit, "unresolved-alias", command.unknownVerb.value);
+  const expansion = parseAliasListing(listing, "gh").get(command.unknownVerb.value);
+  if (expansion === undefined) return unresolved(state, unit, "gh-extension", command.unknownVerb.value);
+  const rest = command.args.filter((word) => word !== command.unknownVerb);
+  if (expansion.startsWith("!")) return visit(state, child(unit, "inner", "gh alias !", joined(expansion.slice(1), rawOf(rest))));
+  return visit(state, child(unit, "inner", "gh alias", joined("gh", expandGhAlias(expansion, rest))));
+}
+
+export function unwrap(text, ports = {}, tables = shippedTables()) {
+  const state = { units: [], unresolved: [], ports, tables };
+  visit(state, { text, kind: "call", via: "call", depth: 0, parent: null });
+  return { units: state.units, unresolved: state.unresolved };
+}

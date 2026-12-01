@@ -1,0 +1,72 @@
+const SPECS = {
+  env: { values: "uCS", longValues: ["unset", "chdir", "split-string", "argv0", "block-signal", "default-signal", "ignore-signal"], numeric: false },
+  command: { values: "", longValues: [], numeric: false },
+  builtin: { values: "", longValues: [], numeric: false },
+  exec: { values: "a", longValues: [], numeric: false },
+  time: { values: "fo", longValues: ["format", "output"], numeric: false },
+  timeout: { values: "sk", longValues: ["signal", "kill-after"], numeric: false },
+  nohup: { values: "", longValues: [], numeric: false },
+  nice: { values: "n", longValues: ["adjustment"], numeric: true },
+  sudo: { values: "CDgpRrTtUu", longValues: ["user", "group", "host", "prompt", "chdir", "close-from", "role", "type", "command-timeout", "other-user", "chroot"], numeric: false },
+  xargs: { values: "IJnLPsdEaRS", longValues: ["max-args", "max-procs", "delimiter", "arg-file", "max-chars", "max-lines", "process-slot-var"], numeric: false },
+};
+
+export const WRAPPERS = new Set([...Object.keys(SPECS), "eval", "launchctl"]);
+
+const asSplit = (word, text) => ({ text, dynamic: word.expands || word.quotedVariable });
+
+function readLong(args, i, spec, found) {
+  const word = args[i];
+  const text = word.value;
+  const attached = text.includes("=");
+  const name = text.slice(2).split("=")[0];
+  const takesNext = !attached && spec.longValues.includes(name);
+  if (name === "split-string") {
+    const valueWord = attached ? word : args[i + 1] ?? null;
+    if (valueWord !== null) found.split = asSplit(valueWord, attached ? text.slice(text.indexOf("=") + 1) : valueWord.value);
+  }
+  return takesNext ? 2 : 1;
+}
+
+function readShortCluster(args, i, spec, found) {
+  const word = args[i];
+  const text = word.value;
+  for (let j = 1; j < text.length; j += 1) {
+    if (!spec.values.includes(text[j])) continue;
+    const attached = text.slice(j + 1);
+    if (text[j] === "S") {
+      const valueWord = attached !== "" ? word : args[i + 1] ?? null;
+      if (valueWord !== null) found.split = asSplit(valueWord, attached !== "" ? attached : valueWord.value);
+    }
+    return attached === "" ? 2 : 1;
+  }
+  return 1;
+}
+
+function scan(args, spec) {
+  const found = { options: [], split: null };
+  let i = 0;
+  while (i < args.length && found.split === null) {
+    const text = args[i].value;
+    if (text === "--") {
+      i += 1;
+      break;
+    }
+    if (!text.startsWith("-") || text === "-") break;
+    found.options.push(text);
+    if (text.startsWith("--")) i += readLong(args, i, spec, found);
+    else if (spec.numeric && /^-\d+$/.test(text)) i += 1;
+    else i += readShortCluster(args, i, spec, found);
+  }
+  return { index: Math.min(i, args.length), ...found };
+}
+
+export function unwrapWords(name, words) {
+  const args = words.slice(1);
+  if (name === "launchctl") return { inner: args[0]?.value === "asuser" ? args.slice(2) : [], options: [], split: null };
+  const { index, options, split } = scan(args, SPECS[name]);
+  let inner = args.slice(index);
+  if (name === "timeout") inner = inner.slice(1);
+  if (name === "command" && options.some((option) => /^-[a-zA-Z]*[vV]/.test(option))) inner = [];
+  return { inner, options, split };
+}

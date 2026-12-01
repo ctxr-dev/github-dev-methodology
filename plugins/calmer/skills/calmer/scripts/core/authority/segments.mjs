@@ -3,6 +3,7 @@ import { programName } from "./words.mjs";
 const BOUNDARIES = new Set(["|", "|&", "&&", "||", ";", ";;", "&", "\n", "(", ")"]);
 const REDIRECTS = new Set(["<", ">", ">>", "<<", "<<-", "<<<", "<&", ">&", "&>", "&>>", ">|", "<>"]);
 const PREFIX_WORDS = new Set(["!", "{", "if", "then", "elif", "else", "while", "until", "do"]);
+const LITERAL_COMMANDS = new Set(["[", "[[", "]]", "}", "{", "!"]);
 const ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)(\+?)=/;
 const EXPORTERS = new Set(["export", "declare", "typeset"]);
 
@@ -13,6 +14,11 @@ export function assignmentOf(word, origin) {
   const match = word.type === "word" ? ASSIGNMENT.exec(word.raw) : null;
   if (match === null) return null;
   return { name: match[1], value: word.value.slice(match[0].length), append: match[2] === "+", word, origin, raw: word.raw };
+}
+
+function programOf(word) {
+  if (isPlain(word) && LITERAL_COMMANDS.has(word.value)) return { word, name: word.value, dynamic: false };
+  return programName(word);
 }
 
 function exportsVariables(words) {
@@ -98,7 +104,7 @@ function build(group, index, heredocs) {
     words: outcome.words,
     exports: outcome.exports,
     redirects,
-    program: outcome.words.length === 0 ? null : programName(outcome.words[0]),
+    program: outcome.words.length === 0 ? null : programOf(outcome.words[0]),
   };
 }
 
