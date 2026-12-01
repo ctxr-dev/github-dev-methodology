@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { loadRows } from "../drift/contracts.mjs";
 import { fill, loadCopy } from "../drift/copy.mjs";
 import { describeGroup } from "../drift/notice.mjs";
@@ -30,4 +30,10 @@ export async function driftCheck({ home, skillDir, now, exec, probes = [], vars 
   const text = [...groups.map((group) => describeGroup(group, table, copy).text), ...changedTools, ...skipped, ...(unusable ? [copy.damaged] : [])];
   const level = broken || unusable || text.length > 0 ? "warn" : "ok";
   return { id: "drift", level, loud: broken || unusable, message: text.length === 0 ? copy.list.empty : text.join("\n"), lines: text, state: done.state };
+}
+
+export async function doctorChecks(ports) {
+  if (ports.home === null) return [];
+  const found = await driftCheck({ home: ports.home, skillDir: dirname(ports.assetsDir), now: new Date(ports.now).toISOString(), exec: ports.exec, atomic: ports.atomic, probes: ports.probes?.() ?? [], vars: { cwd: ports.cwd }, ...(ports.tools === undefined ? {} : { tools: ports.tools }) });
+  return { id: found.id, level: found.level, message: found.lines[0] ?? found.message, ...(found.lines.length > 1 ? { details: found.lines } : {}) };
 }
