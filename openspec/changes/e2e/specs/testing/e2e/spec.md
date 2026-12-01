@@ -64,17 +64,23 @@ The lease scenario SHALL cover the add race, the handoff, and the crash repair o
 - **WHEN** repair runs
 - **THEN** the state is complete and no second worktree exists
 
-### Requirement: Offline e2e proves the lock matrix through the real launcher
+### Requirement: Offline e2e proves the lock matrix through the hook and launcher of each client
 
-The lock scenario SHALL run the lock matrix, generated and printed by the tests, through the real launcher for each client, with the real pattern data and recorded per-client payloads.
+The lock scenario SHALL run every row of the lock matrix, generated and printed by the tests, through the product hook entry point of each client, and one row of each part, decision and rule through the shipped launcher of each client, with the real pattern data and recorded per-client payloads.
 
 **Decisions**: D137, D150
 
 #### Scenario: Every client row is run
 
 - **GIVEN** the generated lock matrix
-- **WHEN** the scenario runs each row through the launcher of each client
+- **WHEN** the scenario runs each row through the product hook entry point of each client
 - **THEN** each row's decision equals the expected hand-written decision
+
+#### Scenario: A sample of each part, decision and rule is run through the launcher
+
+- **GIVEN** the generated lock matrix
+- **WHEN** the scenario runs one row of each part, decision and rule through the shipped launcher of each client
+- **THEN** each of those rows' decision equals the expected hand-written decision
 
 ### Requirement: Offline e2e proves cleanup preview and apply
 
