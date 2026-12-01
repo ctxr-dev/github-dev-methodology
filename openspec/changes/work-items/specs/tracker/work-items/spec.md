@@ -244,6 +244,18 @@ Claiming an issue that has open blockers SHALL be refused by the CLI; toward hum
 - **WHEN** an agent claims it
 - **THEN** the claim is refused and names the blocker
 
+#### Scenario: The claim reports who holds the issue
+
+- **GIVEN** an issue that already has an assignee
+- **WHEN** an agent claims it
+- **THEN** the result lists the assignees that the issue had before the claim
+
+#### Scenario: The claim can stop on another holder
+
+- **GIVEN** an issue that another login already holds
+- **WHEN** the claim is made with the stop option
+- **THEN** it is refused as held, names the holders and writes nothing
+
 ### Requirement: Iterations: extended only by explicit command
 
 Iterations SHALL grow only through `iterations extend --count N`, which SHALL show a preview and need the owner's confirmation.

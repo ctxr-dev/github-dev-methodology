@@ -15,6 +15,7 @@ export function createFakeTransport({ ownerKind = "Organization", types = ["Epic
     id: issue.id, number: issue.number, url: issue.url, title: issue.title, state: "OPEN", body: issue.body, updatedAt: "2026-01-01T00:00:00Z", authorAssociation: "OWNER",
     author: { login: issue.author }, issueType: issue.typeName === null ? null : { name: issue.typeName }, parent: issue.parentId === null ? null : { number: issues.find((entry) => entry.id === issue.parentId).number },
     labels: { nodes: issue.labelNames.map((name) => ({ name })) }, blockedBy: { nodes: issue.blockedBy.map((id) => ({ number: issues.find((entry) => entry.id === id).number, state: "OPEN" })) },
+    assignees: { nodes: (issue.assignees ?? []).map((login) => ({ login })) },
     issueFieldValues: { nodes: issue.fieldValues.map((value) => ({ __typename: "IssueFieldTextValue", tv: value.textValue, field: { name: fields.find((field) => field.id === value.fieldId).name } })) },
   });
   const handlers = {
