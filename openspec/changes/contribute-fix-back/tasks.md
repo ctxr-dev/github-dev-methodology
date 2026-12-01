@@ -22,7 +22,7 @@
 
 - [x] 3.1 Add the rule set `contribution` data, the pull request, issue and copy texts in `assets/contribute`, and the six copy texts for the approved fixture
 - [x] 3.2 Write `.github/PULL_REQUEST_TEMPLATE.md` and `.github/ISSUE_TEMPLATE/{bug.yml,config.yml}` and lint them with the same rules
-- [ ] 3.3 Write the `## Contribute` section of `SKILL.md`, `references/contributing.md` (at most 120 lines) and the `meta` of the command
+- [x] 3.3 Write the `## Contribute` section of `SKILL.md`, `references/contributing.md` (at most 120 lines) and the `meta` of the command. Done: the section is nine lines of `SKILL.md` and `references/contributing.md` is 60 lines; `tests/contribute/skill-section.test.mjs` passes ("the reference stays within its cap", "the Contribute section of SKILL.md is about ten lines", "the section carries the six rules of the flow", "the reference names the three forms and the apply rule", "the reference uses the approved copy asset and never a copy of its words") and `tests/contribute/surfaces.test.mjs` passes ("the command meta declares all three surfaces and the description of the generated files", with the three slash and skill surfaces naming the same three forms); verified on the tree of `feat/v2` at `ea91953`.
 
 ## 4. Locks and hooks
 
