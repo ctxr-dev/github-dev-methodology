@@ -18,6 +18,7 @@
 - [x] 3.1 Write the extension with stage 1 first, stage 2 in its own `try`, every tool judged except the three read tools, `eval` and `github` extraction, and a masking worker from embedded source that replaces content, `details` and `isError`.
 - [x] 3.2 Cases: a plugin directory deleted after load, a corrupted shard at start, an unparsable main extension (forced push denied, `ls` allowed), thrown errors, the shared stamp fixture against `launcher.sh`, and the two stated limits (an `eval` cell that starts a command, a later extension that rewrites an allowed call). The shared stamp fixture `tests/fixtures/launcher/stamps.json` runs against the extension in the OMP tests and against the real `launcher.sh` on each client in `tests/launcher/launcher-stamps.test.mjs`.
 - [x] 3.3 The OMP surface installs from a clean export in a throwaway `HOME`: `tests/launcher/omp-install.test.mjs` exports HEAD, installs the plugin into a throwaway OMP home, runs a session on a fake model and finds the `hook-pre.omp` and `hook-post.omp` stamps and no `hook-failed.omp`.
+- [x] 3.4 Register the generated `commands/omp.json` entries as OMP slash commands in the extension (`omp/slash.js`, loaded beside the hooks so a failure there never costs the stage-1 denials): each `calmer-<cmd>` sends its prompt with `{args}` replaced, and `calmer-init` opens the native form dialog only behind `ctx.hasUI` and a `formDialog` function, else sends the prompt with a numbered-list line; `tests/launcher/omp-slash.test.mjs` runs it on the OMP extension test kit. The field shape of the form is not measured live (the fixture only shows an empty form accepted).
 
 ## 4. Write fence
 
@@ -38,3 +39,7 @@
 ## 7. Provider data from the composition root
 
 - [x] 7.1 Take the registry, the static guard patterns and the scope facts of a `scoped` lock decision from `bootstrap.mjs` in `clients/hook-providers.mjs`, delete `clients/registry.mjs`, drop the provider import from `clients/context.mjs`, add `provider.github.hosts` to the resolved state and give the scope read the time left before the hook deadline. Cases in `tests/launcher/hook-providers.test.mjs` and, through the real GitHub provider and transport with a fake `gh`, in `tests/launcher/hook-production.test.mjs`; the imports zone rule is green.
+
+## 8. Session context lines
+
+- [x] 8.1 Feed the SessionStart context its `splitting` lines (`guideLines` of the resolved `splitting.guide`, none when `off`) and, on Codex only, the `codexRules` path comparison of the rules file in the account's Codex folder against the running plugin; `tests/launcher/session-lines.test.mjs` runs `runHook` SessionStart on a throwaway home for all three clients.
