@@ -1,7 +1,7 @@
 import { noIdLine } from "../reviewers/people.mjs";
 import { withReviewerIds } from "./reviewer-map.mjs";
 
-const READ_TIMEOUT_MS = 20_000;
+const READ_TIMEOUT_MS = 120_000;
 const DEFAULT_HOSTS = Object.freeze([undefined, "github.com", "local"]);
 const NO_ID_ANSWERS = Object.freeze(["", "null"]);
 

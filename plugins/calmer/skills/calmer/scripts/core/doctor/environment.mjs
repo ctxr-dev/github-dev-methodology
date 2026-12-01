@@ -23,7 +23,7 @@ export function launchLines(ports) {
 
 export function tokenPrefixOf(ports) {
   try {
-    const result = ports.exec.run("gh", ["auth", "token"], { cwd: ports.cwd, timeout: 10_000 });
+    const result = ports.exec.run("gh", ["auth", "token"], { cwd: ports.cwd, timeout: 60_000 });
     return result.status === 0 ? String(result.stdout).trim().slice(0, PREFIX_LENGTH) : "";
   } catch {
     return "";

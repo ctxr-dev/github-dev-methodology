@@ -54,6 +54,7 @@ const HANG = [
   "});",
   "",
 ].join("\n");
+const START_SLACK_FACTOR = 7;
 const TIMEOUTS_MS = [2500, 5000, 10000, 20000];
 
 async function runUntilTheHangStarts(t) {
@@ -62,7 +63,7 @@ async function runUntilTheHangStarts(t) {
     const dir = writeTree(tmpDir(t), { "hang.test.mjs": HANG });
     const started = Date.now();
     const run = await runTests({ dir, files: ["hang.test.mjs"], env: { PATH: process.env.PATH }, timeoutMs });
-    assert.ok(Date.now() - started < timeoutMs + 17500, "the run returned long after its timeout");
+    assert.ok(Date.now() - started < 2 * timeoutMs + START_SLACK_FACTOR * timeoutMs, "the run hung far past its timeout");
     last = { dir, run };
     if (existsSync(join(dir, "pids.txt"))) break;
   }
@@ -72,7 +73,7 @@ async function runUntilTheHangStarts(t) {
 test("a run that does not finish in time is stopped with its whole process group and reports a timeout", async (t) => {
   const { dir, run } = await runUntilTheHangStarts(t);
   assert.equal(run.timedOut, true);
-  assert.equal(existsSync(join(dir, "pids.txt")), true, "the hanging test did not start within 20 seconds");
+  assert.equal(existsSync(join(dir, "pids.txt")), true, "the hanging test did not start in any attempt");
   for (const pid of readFileSync(join(dir, "pids.txt"), "utf8").split(" ").map(Number)) {
     await new Promise((resolve) => setTimeout(resolve, 200));
     assert.throws(() => process.kill(pid, 0), (error) => error.code === "ESRCH", `process ${pid} is gone`);

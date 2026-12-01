@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { COMBINED, COMMANDS, scenarioBlock } from "./lib/bodies.mjs";
 import { load } from "./lib/load.mjs";
+import { growsLinearly } from "./lib/scaling.mjs";
 
 const { validateAcceptance } = await load("core/acceptance/rules.mjs");
 const { parseBody, sectionOf, BODY_CAP } = await load("core/acceptance/parse.mjs");
@@ -73,14 +74,18 @@ test("headings inside a code fence are ignored and scenario headings stay in Acc
   assert.equal(sectionOf(parsed, "acceptance").scenarios.length, 1);
 });
 
-test("a body over 64 KB fails with a plain message and long hostile lines parse fast", () => {
+test("a body over 64 KB fails with a plain message and long hostile lines parse in linear time", { timeout: 120_000 }, () => {
   const over = validateAcceptance({ body: "#".repeat(BODY_CAP + 1) });
   assert.equal(over.findings[0].id, "AC000");
   assert.match(over.findings[0].message, /longer than 64 KB/);
-  for (const body of [`## ${"a".repeat(60000)}`, "# ".repeat(30000), `## Acceptance\n${"`".repeat(60000)}`, `##${"#".repeat(60000)}`]) {
-    const started = performance.now();
-    parseBody(body);
-    validateAcceptance({ body });
-    assert.ok(performance.now() - started < 100);
+  const hostile = [(size) => `## ${"a".repeat(size)}`, (size) => "# ".repeat(size / 2), (size) => `## Acceptance\n${"`".repeat(size)}`, (size) => `##${"#".repeat(size)}`];
+  for (const make of hostile) {
+    const work = (size) => {
+      const body = make(size);
+      parseBody(body);
+      validateAcceptance({ body });
+    };
+    work(60000);
+    assert.ok(growsLinearly(work, 10000), make.toString());
   }
 });

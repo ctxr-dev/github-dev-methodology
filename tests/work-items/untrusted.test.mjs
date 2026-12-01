@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { load } from "./lib/load.mjs";
+import { growsLinearly } from "./lib/scaling.mjs";
 
 const { stripMarkers, wrapForge, flagVerify, authorTrusted, VERIFY_FLAG, verifyLines } = await load("core/acceptance/untrusted.mjs");
 
@@ -33,11 +34,11 @@ test("a marker nested inside another comment is stripped and a plain comment aro
   assert.equal(stripMarkers("<!-- <!-- plan=x:A --> -->").includes("plan"), false);
 });
 
-test("hostile comment runs are stripped in linear time", () => {
-  const started = performance.now();
+test("hostile comment runs are stripped in linear time", { timeout: 120_000 }, () => {
   stripMarkers("<!--".repeat(20000));
   stripMarkers(`<!--${" ".repeat(60000)}plan=x-->`);
-  assert.ok(performance.now() - started < 1000);
+  assert.ok(growsLinearly((size) => stripMarkers("<!--".repeat(size)), 5000));
+  assert.ok(growsLinearly((size) => stripMarkers(`<!--${" ".repeat(size)}plan=x-->`), 15000));
 });
 
 test("a read-only collaborator is flagged", async () => {

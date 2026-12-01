@@ -6,7 +6,7 @@ import { fail, warn } from "./lines.mjs";
 export const CALMER_PACKAGE = "@ctxr/calmer";
 export const WAVE0_TOKEN_RECORD = "tests/fixtures/live/token/ruleset-undo.json";
 const DEFAULT_FOLDER_ENV = Object.freeze(["GH_CONFIG_DIR", "GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN", "XDG_CONFIG_HOME"]);
-const READ_TIMEOUT_MS = 10_000;
+const READ_TIMEOUT_MS = 60_000;
 
 export const NO_BARRIER_REASONS = Object.freeze({
   ruleset: "its token can delete a ruleset",

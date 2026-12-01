@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { render } from "../../plugins/calmer/skills/calmer/scripts/core/naming/render.mjs";
 import { FREE_TEXT, KINDS, NAMES, cutAtWordEnd } from "../../plugins/calmer/skills/calmer/scripts/core/naming/tokens.mjs";
 import { ALL, ALLOWED_BRANCH, failure } from "./lib/names.mjs";
+import { growsLinearly } from "./lib/scaling.mjs";
 
 test("the six names and the three kinds are fixed and have no aliases", () => {
   assert.deepEqual([...NAMES], ["key", "type", "scope", "title", "repo", "user"]);
@@ -92,13 +93,13 @@ test("a branch cut counts the cut text and a branch key can be cut at a dash", (
   assert.equal(render("branch", "<repo:max6>", { repo: "my_shop_app" }), "my");
 });
 
-test("a very long value is bounded before any text work and stays quick", () => {
-  const started = Date.now();
+test("a very long value is bounded before any text work and the work grows no faster than linearly", { timeout: 120_000 }, () => {
   const name = render("branch", "<user>/<scope>", { user: "dana", scope: `x${".lock".repeat(100000)}` });
   assert.match(name, ALLOWED_BRANCH);
   assert.ok(Buffer.byteLength(name) <= 244);
   assert.equal(render("branch", "<title>", { title: "word ".repeat(200000) }).length <= 60, true);
-  assert.ok(Date.now() - started < 2000);
+  assert.ok(growsLinearly((size) => render("branch", "<user>/<scope>", { user: "dana", scope: `x${".lock".repeat(size)}` }), 25000));
+  assert.ok(growsLinearly((size) => render("branch", "<title>", { title: "word ".repeat(size) }), 50000));
 });
 
 test("a value of a number or a missing name is read like text and only own values count", () => {

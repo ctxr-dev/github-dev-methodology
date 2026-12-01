@@ -90,7 +90,7 @@ On Codex `ask` SHALL become deny with the reason "Calmer: <action> needs your ye
 - **THEN** it asks, and with `never` it is denied
 
 ### Requirement: Scope facts come from one bounded provider call
-Scope facts for merges and pull request steps SHALL come from one provider call with `maxWaitMs` at most 10 s, and any failure SHALL mean `ask`. For a pull request step the facts are the head branch, the head repository and the author.
+Scope facts for merges and pull request steps SHALL come from one provider call with `maxWaitMs` at most 30 s, and any failure SHALL mean `ask`. For a pull request step the facts are the head branch, the head repository and the author.
 
 **Decisions**: D137, D250
 
@@ -170,7 +170,7 @@ The pull request row (`permissions.pr`, one answer) SHALL match every write to a
 - **THEN** the first two pass and the third asks with the step named
 
 ### Requirement: A gh issue number is read only when a pull request lock applies
-`gh issue comment`, `edit`, `close`, `reopen`, `lock` and `unlock` SHALL be a pull request step when the number is a pull request or cannot be read, by one read of at most 10 s that runs only when a pull request lock applies. A number that cannot be read SHALL count as a pull request.
+`gh issue comment`, `edit`, `close`, `reopen`, `lock` and `unlock` SHALL be a pull request step when the number is a pull request or cannot be read, by one read of at most 30 s that runs only when a pull request lock applies. A number that cannot be read SHALL count as a pull request.
 
 **Decisions**: D250, D582
 
