@@ -286,8 +286,8 @@ The validator SHALL read at most 64 KB of an issue body with a linear scan and n
 
 **Decisions**: D452
 
-#### Scenario: Attacker text parses fast
+#### Scenario: Attacker text parses in linear time
 
 - **GIVEN** a 1 MB body of `#` and spaces and a heading line of 100,000 characters
 - **WHEN** the validator parses them
-- **THEN** each parse ends in under 100 ms and the body over the cap fails with a plain message
+- **THEN** the parse time grows no faster than linearly with the length of the text, a time limit is a ceiling and not a cost, and the body over the cap fails with a plain message
