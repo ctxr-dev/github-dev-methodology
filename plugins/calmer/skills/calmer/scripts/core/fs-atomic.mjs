@@ -1,5 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { closeSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from "node:fs";
+import {
+  closeSync, constants, fchmodSync, fstatSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync,
+  writeSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { FolderError, loadFolder } from "./data.mjs";
 import { currentMasker } from "./output.mjs";
@@ -101,7 +104,7 @@ function fsyncDir(dir) {
   }
 }
 
-function writeTemp(path, data) {
+function writeTemp(path, data, mode = 0o600) {
   const dir = dirname(path);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const temp = join(dir, `.${basename(path)}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`);
@@ -109,6 +112,7 @@ function writeTemp(path, data) {
     const fd = openSync(temp, "wx", 0o600);
     try {
       writeSync(fd, data);
+      fchmodSync(fd, mode);
       fsyncSync(fd);
     } finally {
       closeSync(fd);
@@ -118,6 +122,21 @@ function writeTemp(path, data) {
     throw error;
   }
   return temp;
+}
+
+function readNoFollow(path) {
+  let fd;
+  try {
+    fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+  } catch (error) {
+    if (error.code === "ELOOP") throw new SinkError(`refuses to copy from the symlink ${path}`);
+    throw error;
+  }
+  try {
+    return { bytes: readFileSync(fd), mode: fstatSync(fd).mode & 0o777 };
+  } finally {
+    closeSync(fd);
+  }
 }
 
 function atomicWrite(path, text) {
@@ -131,8 +150,8 @@ function atomicWrite(path, text) {
   fsyncDir(dirname(path));
 }
 
-function exclusiveCreate(path, bytes) {
-  const temp = writeTemp(path, bytes);
+function exclusiveCreate(path, bytes, mode) {
+  const temp = writeTemp(path, bytes, mode);
   try {
     linkSync(temp, path);
   } catch (error) {
@@ -217,5 +236,12 @@ export function createFsAtomic({ sinks, masker, clock = Date.now }) {
     return exclusiveCreate(path, bytes);
   }
 
-  return Object.freeze({ writeKind, readKind, displayKind, removeKind, createExclusive });
+  function copyFileKind(kind, sourcePath, destPath) {
+    resolveKind(kind);
+    refuseSymlink(destPath);
+    const { bytes, mode } = readNoFollow(sourcePath);
+    return { status: exclusiveCreate(destPath, bytes, mode).created ? "copied" : "exists" };
+  }
+
+  return Object.freeze({ writeKind, readKind, displayKind, removeKind, createExclusive, copyFileKind });
 }
