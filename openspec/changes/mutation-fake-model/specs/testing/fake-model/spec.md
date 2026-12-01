@@ -66,7 +66,7 @@ The proof SHALL record what `ask` does under Claude `bypassPermissions` and `-p`
 
 ### Requirement: The Codex proof is a hook that fires with the plugin hooks trusted in /hooks
 
-The Codex proof SHALL show that a hook fires on Codex with its plugin hooks trusted in `/hooks`, and it MUST NOT depend on a Codex version floor. Codex skips a hook that has no trust record without a message, `codex exec` included, and the owner trusts the plugin hooks in `/hooks` again after every plugin update, so the proof MUST name a missing trust as its reason and never report it as a Codex defect. A hook that does not fire on trusted hooks MUST fail the run, and the proof gates the release.
+The Codex proof SHALL show that a hook fires on Codex with its plugin hooks trusted in `/hooks`, and it MUST NOT depend on a Codex version floor. A hook that does not fire on trusted hooks MUST fail the run, and the proof gates the release.
 
 **Decisions**: D201, D218
 
@@ -75,6 +75,12 @@ The Codex proof SHALL show that a hook fires on Codex with its plugin hooks trus
 - **GIVEN** a Codex client with its plugin hooks trusted in `/hooks` whose hook never fires
 - **WHEN** the Codex proof runs
 - **THEN** the run fails
+
+### Requirement: A Codex hook without a trust record is named as untrusted
+
+Codex skips a hook that has no trust record without a message, `codex exec` included, and the owner trusts the plugin hooks in `/hooks` again after every plugin update. The Codex proof MUST therefore name a missing trust as the reason of a failed run and never report it as a Codex defect.
+
+**Decisions**: D201, D218
 
 #### Scenario: An untrusted Codex hook is named as untrusted
 
