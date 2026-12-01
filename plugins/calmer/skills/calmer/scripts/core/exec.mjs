@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { accessSync, constants, readFileSync, realpathSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, delimiter, isAbsolute, sep } from "node:path";
+import { basename, delimiter, isAbsolute, join, sep } from "node:path";
 import { toolPathsFile } from "./paths.mjs";
 
 export const ALLOWED_TOOLS = Object.freeze(["git", "gh", "ps"]);
@@ -12,6 +12,8 @@ const MAX_DEPTH = 64;
 const MAX_BUFFER = 64 * 1024 * 1024;
 const SYNTAX_TIMEOUT_MS = 10_000;
 const SYNTAX_FALLBACK = "the shell found a syntax error";
+const NODE_TEST_TIMEOUT_MS = 10 * 60 * 1000;
+const CONTRIB_FOLDER = "contrib";
 
 export class ExecRefused extends Error {
   constructor(message) {
@@ -71,6 +73,20 @@ function checkedScript(path) {
   return path;
 }
 
+function checkedTestFolder(home, dir) {
+  if (typeof dir !== "string" || !isAbsolute(dir)) throw new ExecRefused("a test run is given by an absolute folder path");
+  const root = real(join(real(home), CONTRIB_FOLDER));
+  let folder;
+  try {
+    folder = realpathSync(dir);
+    if (!statSync(folder).isDirectory()) throw new Error("not a folder");
+  } catch {
+    throw new ExecRefused(`${dir} is not a folder, so there are no tests to run`);
+  }
+  if (folder === root || !below(folder, root)) throw new ExecRefused(`${dir} is not inside ${root}, so no tests run there`);
+  return folder;
+}
+
 export function createExec({ home, roots = [], env = process.env, read = readFileSync, spawnSyncImpl = spawnSync, spawnImpl = spawn } = {}) {
   const binary = (tool) => recordedBinary(home, tool, read);
   const childEnv = (overlay = {}) => ({ ...env, ...overlay, PATH: cleanPath(overlay.PATH ?? env.PATH, { roots: [...roots, tmpdir()] }) });
@@ -112,6 +128,16 @@ export function createExec({ home, roots = [], env = process.env, read = readFil
     });
   }
 
+  function nodeTest(dir) {
+    const folder = checkedTestFolder(home, dir);
+    const contribRoot = join(real(home), CONTRIB_FOLDER);
+    const result = spawnSyncImpl(process.execPath, ["--test"], {
+      cwd: folder, timeout: NODE_TEST_TIMEOUT_MS, env: { PATH: cleanPath(env.PATH, { roots: [tmpdir(), contribRoot] }), HOME: folder }, encoding: "utf8", maxBuffer: MAX_BUFFER, stdio: ["ignore", "pipe", "pipe"],
+    });
+    const output = `${result.stdout ?? ""}${result.stderr ?? ""}${result.error ? `${result.error.message}\n` : ""}`;
+    return { ok: result.status === 0 && !result.error, code: result.status ?? null, output };
+  }
+
   function shellSyntax(path) {
     const script = checkedScript(path);
     const result = spawnSyncImpl(SHELL, ["-n", script], {
@@ -146,5 +172,5 @@ export function createExec({ home, roots = [], env = process.env, read = readFil
     return null;
   }
 
-  return Object.freeze({ run, execStream, clientAncestor, binary, shellSyntax });
+  return Object.freeze({ run, execStream, clientAncestor, binary, shellSyntax, nodeTest });
 }

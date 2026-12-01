@@ -15,6 +15,7 @@ const HOME_NOTES = Object.freeze({
   orgs: "the settings of an organization, the second place",
   repos: "the settings of a project, the third place",
   clones: "the managed clone of the Calmer project, only after your yes to contribute start",
+  contrib: "the bundle, record and proof of each contribution, only after your yes to contribute start",
   leases: "which agent holds which task",
   worktrees: "the separate working copy of each task",
   drift: "reports about tools that Calmer relies on",

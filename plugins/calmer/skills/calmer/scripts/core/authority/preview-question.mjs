@@ -1,3 +1,5 @@
+import { contributionQuestion } from "./contribution-question.mjs";
+
 export const LINE_COLUMNS = 80;
 
 export const countLines = (text) => text.split("\n").reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / LINE_COLUMNS)), 0);
@@ -11,14 +13,6 @@ function roundQuestion(preview) {
   const replies = preview.replies.map((reply, at) => (at + 1) + ". " + reply);
   const counts = preview.replies.length + " replies, " + closing(preview) + " threads closed, " + preview.reviewers.length + " reviewers asked again, " + preview.failedRuns.length + " checks run again.";
   return { parts: preview.replies, text: [...replies, "Send this review round to GitHub? " + counts + " " + tail(preview)].join("\n") };
-}
-
-function contributionQuestion(preview) {
-  const sends = preview.commits.length + " commits (" + preview.diffStat + "), " + preview.writes.join(" and ") + ", " + (preview.redaction?.masked ?? 0) + " values masked.";
-  return {
-    parts: [preview.title, preview.body, ...preview.commits, preview.diffStat, ...preview.writes],
-    text: ["Title: " + preview.title, preview.body, "Send this contribution? " + sends + " " + tail(preview)].join("\n"),
-  };
 }
 
 const settingParts = (preview) => preview.touches.filter((touch) => touch.type === "config").map((touch) => touch.ref + ": " + touch.from + " → " + touch.to);
@@ -35,7 +29,7 @@ function changeQuestion(preview) {
   return { parts: touchedText(preview), text: asked.join(" ") + " " + tail(preview) };
 }
 
-const BUILDERS = { "pr-round": roundQuestion, "contribute-send": contributionQuestion };
+const BUILDERS = { "pr-round": roundQuestion, "contribute-send": (preview) => contributionQuestion(preview, tail) };
 
 export const buildQuestion = (preview) => (BUILDERS[preview.kind] ?? changeQuestion)(preview);
 

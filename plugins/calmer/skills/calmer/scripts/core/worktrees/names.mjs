@@ -1,5 +1,6 @@
 export const LOCK_WORD = "calmer";
 export const lockReasonOf = (key) => `${LOCK_WORD} key=${key}`;
+export const isOwnLock = (reason) => typeof reason === "string" && reason.startsWith(`${LOCK_WORD} key=`);
 export const isCalmerLock = (reason) => typeof reason === "string" && reason.startsWith(LOCK_WORD);
 export const branchLabel = (branch) => branch ?? "(detached)";
 

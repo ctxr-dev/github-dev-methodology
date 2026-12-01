@@ -4,6 +4,7 @@ import { PREVIEW_TTL_MS, buildPreview } from "../../plugins/calmer/skills/calmer
 import { GATE_REASON, gatePreview } from "../../plugins/calmer/skills/calmer/scripts/core/authority/preview-gate.mjs";
 import { rows } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-lock.mjs";
 import { contextOf, decisionOf, findingsOf, withPermissions } from "./lib/decide-kit.mjs";
+import { SEND_STORED_FIELDS } from "./lib/preview-kit.mjs";
 
 const T0 = Date.parse("2026-12-01T10:00:00.000Z");
 const REPO = "github.com/o/r";
@@ -15,7 +16,7 @@ const OWN = { kind: "pull-request", headBranch: "feat/x", headRepo: "o/r", baseR
 const ROUND = { repo: REPO, pull: 7, headSha: "a".repeat(40), threads: [{ id: "T1", state: "unresolved" }], replies: ["Fixed in abc1234", "Not changed: the line is correct"], reviewers: ["reviewer[bot]"], failedRuns: ["101"], steps: ["reply T1", "resolve T2", "re-request reviewer[bot]"] };
 const SPECS = {
   "pr-round": { touches: [{ type: "remote", ref: "reply to thread T1" }], extra: ROUND },
-  "contribute-send": { touches: [{ type: "remote", ref: "push calmer-fix/x" }], extra: { title: "Fix a typo", body: "One word.", commits: ["abc1234 fix a typo"], diffStat: "1 file changed", redaction: { masked: 0 }, writes: ["push calmer-fix/x"] } },
+  "contribute-send": { touches: [{ type: "remote", ref: "push calmer-fix/x" }], extra: { ...SEND_STORED_FIELDS, title: "Fix a typo", body: "One word.", commits: ["abc1234 fix a typo"], diffStat: "1 file changed", redaction: { masked: 0 }, writes: ["push calmer-fix/x"] } },
   cleanup: { touches: [{ type: "path", ref: `${HOME}/worktrees/github.com/o/r/fix/1` }], extra: { branches: ["fix/1"] } },
   "config-change": { touches: [{ type: "config", ref: "permissions.merge", from: "ask", to: "scoped" }], extra: {} },
 };

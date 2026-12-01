@@ -35,6 +35,7 @@ test("the home tree lists the folders and files of the home", () => {
   const tree = homeTree("/h");
   assert.equal(tree.config, "/h/config.json");
   assert.equal(tree.previews, "/h/previews");
+  assert.equal(tree.contrib, "/h/contrib");
   assert.equal(tree.secretsKey, "/h/secrets.key");
   assert.equal(stateFile("/h", "scan", "push"), "/h/state/scan/push");
   assert.equal(switchFile("/h"), "/h/state/switch.json");

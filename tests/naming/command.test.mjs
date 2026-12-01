@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { meta, run } from "../../plugins/calmer/skills/calmer/scripts/commands/naming.mjs";
 import { gitRefCheck } from "../../plugins/calmer/skills/calmer/scripts/core/naming/check.mjs";
+import { KINDS } from "../../plugins/calmer/skills/calmer/scripts/core/naming/tokens.mjs";
 import { EXIT } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { SCRIPTS_DIR } from "../seams/lib/tmp.mjs";
 import { realGit } from "./lib/names.mjs";
@@ -72,4 +73,13 @@ test("the dispatcher finds and runs the command", () => {
   const result = spawnSync(process.execPath, [join(SCRIPTS_DIR, "calmer.mjs"), "naming", "render", "branch", ...VALUES], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /feat\/ABC-123-handle-empty-password-at-login/);
+});
+
+test("a refusal prints its reason as a line, through the dispatcher and in the result", async () => {
+  const refused = await run(["check", "branch", "--option", "custom", "--template", "<ticket>-<title>"], ctx);
+  assert.deepEqual(refused.lines, [refused.errors[0].message]);
+  assert.deepEqual((await run(["check", "foo"], ctx)).lines, [`name one of: ${KINDS.join(", ")}`]);
+  const result = spawnSync(process.execPath, [join(SCRIPTS_DIR, "calmer.mjs"), "naming", "check", "branch", "--option", "custom", "--template", "<ticket>-<title>"], { encoding: "utf8" });
+  assert.equal(result.status, EXIT.error);
+  assert.match(`${result.stdout}${result.stderr}`, /unknown name: ticket/);
 });
