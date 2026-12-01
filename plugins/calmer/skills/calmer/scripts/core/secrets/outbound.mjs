@@ -250,7 +250,7 @@ export async function decideOutbound({ client, hasUi = false, call, env = {}, cw
       if (found?.kind === "deny") return answer("deny", found.reason, ctx);
       if (found?.kind === "ask") unresolved ??= found;
       if (extraCheck !== null) {
-        const extra = await extraCheck({ text: piece, words: send.words, env });
+        const extra = await extraCheck({ text: piece, words: send.words, env, call });
         if (extra?.denied === true) return answer("deny", extra.reason, ctx);
       }
     }

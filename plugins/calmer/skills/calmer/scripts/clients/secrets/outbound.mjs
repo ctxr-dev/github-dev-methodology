@@ -14,7 +14,7 @@ export function createOutbound({ client, ports }) {
     const cwd = typeof ports.cwd === "string" ? ports.cwd : process.cwd();
     const answer = await decideOutbound({
       client, hasUi: ports.hasUI === true, call: callOf(request), env: kit.env, cwd, masker: kit.masker, texts: kit.texts,
-      block: { home: kit.home, atomic: kit.atomic }, startedAt: kit.startedAt, now: kit.now, deadlineMs: kit.deadlineMs,
+      block: { home: kit.home, atomic: kit.atomic }, startedAt: kit.startedAt, now: kit.now, deadlineMs: kit.deadlineMs, extraCheck: typeof ports.extraCheck === "function" ? ports.extraCheck : null,
     });
     return verdictOf(answer);
   };

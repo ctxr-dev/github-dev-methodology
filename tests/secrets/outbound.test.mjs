@@ -142,3 +142,11 @@ test("an allowlisted value is still a hit in any send that is not a push, and th
   const extra = await decide('gh pr comment 5 --body "private-name"', { extraCheck: async () => ({ denied: true, reason: "a private string" }) });
   assert.equal(extra.reason, "a private string");
 });
+
+test("the extra check gets the call, so it can read the owner and repo fields of an MCP write tool", async () => {
+  const seen = [];
+  const extraCheck = async (given) => (seen.push(given.call), { denied: true, reason: "a private string" });
+  const result = await decideOutbound({ client: "claude", call: { kind: "mcp", input: { owner: "ctxr-dev", repo: "calmer", body: "private-name" } }, masker: real, texts, extraCheck });
+  assert.equal(result.reason, "a private string");
+  assert.deepEqual(seen, [{ kind: "mcp", input: { owner: "ctxr-dev", repo: "calmer", body: "private-name" } }]);
+});
