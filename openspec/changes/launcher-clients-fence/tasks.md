@@ -49,7 +49,7 @@
 
 - [x] 9.1 PreToolUse lowers every scoped lock through `capAuthority` over the saved check results (`clients/drift-cap.mjs`); a missing, corrupt or newer file caps, and the hook never moves or rewrites it
 - [x] 9.2 SessionStart runs the session tier at most once per 24 hours inside the hook time budget and adds the first open group's notice once (`clients/drift-session.mjs`)
-- [ ] 9.3 The hook-payload canary on every hook call (a payload without `cwd` or `tool_input.command` is a deny and a broken lock row). Open: `core/drift/hook-payload.mjs` exists but no hook calls it; the spec of `selfheal-drift` assigns it to the runtime tier, owned by `launcher-clients-fence`
+- [x] 9.3 The hook-payload canary on every PreToolUse call (a payload without `cwd` or, for a shell tool, `tool_input.command` is a deny with the canary reason and a broken `<client>.hook-payload` row in the saved check results, which caps the scoped locks of that client). Done in `clients/hook-payload.mjs`, called by `clients/hook.mjs` after the probe check on Claude and Codex, and off while the guard switch is on (`tests/launcher/hook-payload.test.mjs`). Limits: the canary reads only `cwd` and `tool_input.command` of the row, because a missing `session_id` already asks through the lease check; the other keys of the row (`hook_event_name`, `session_id`, `tool_name`, `tool_input`) are checked by the doctor tier only; the OMP extension builds its own payload and has no canary; PostToolUse and SessionStart have none.
 
 ## 10. Contribution guard
 

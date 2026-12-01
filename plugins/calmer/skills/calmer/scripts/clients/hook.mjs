@@ -9,6 +9,7 @@ import { engineCalls, normalizeCall } from "./call.mjs";
 import { buildDecideContext } from "./context.mjs";
 import { cappedState } from "./drift-cap.mjs";
 import { hookFactPorts } from "./hook-facts.mjs";
+import { payloadVerdict } from "./hook-payload.mjs";
 import { providerPortsOf } from "./hook-providers.mjs";
 import { isBareCall, recordProof } from "./probe.mjs";
 import { REASONS } from "./reasons.mjs";
@@ -67,6 +68,8 @@ async function denyProbe({ client, adapter, call, payload, env, ports }) {
 async function preToolUse({ client, adapter, payload, env, ports }) {
   const call = normalizeCall(adapter, payload, env);
   if (isBareCall(call.text, "probe", ports.script)) return denyProbe({ client, adapter, call, payload, env, ports });
+  const malformed = await payloadVerdict({ client, call, payload, ports });
+  if (malformed !== null) return malformed;
   const read = ports.switches.guard.active === true ? null : resolveState({ home: ports.home, cwd: call.cwd, ports });
   const state = read === null ? null : await cappedState({ state: read, client, ports, env });
   if (state !== null) {
