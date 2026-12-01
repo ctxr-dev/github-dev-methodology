@@ -1,0 +1,26 @@
+{
+  "change": "amend-gate-outside",
+  "openspec": "1.14.1",
+  "time": "2026-12-01T22:42:39.547Z",
+  "delta": "c75e006bb39c3dd6d3f6765aeed14725ecf62ee961ff542dd274365b61a3e05e",
+  "base": "31290cfefa9ab53a7472df6e79e84463a537bfc27da3a70a432c530d949fc5cd",
+  "checks": [
+    "tree",
+    "tasks",
+    "delta-lint",
+    "fingerprint",
+    "disjoint",
+    "refs",
+    "ledger",
+    "receipts",
+    "order",
+    "validate",
+    "specs"
+  ],
+  "before": {
+    "specs/process/local-gate/spec.md": "c5df7a8772b564d58d848442ce3bf0585b1affc6e0580f0d17675d1084ad9bcf"
+  },
+  "after": {
+    "specs/process/local-gate/spec.md": "4108d4c16e9ca75ea96f3f369d3cb871038a057084bed4a737d7abc8566f894a"
+  }
+}
