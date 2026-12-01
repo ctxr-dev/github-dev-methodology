@@ -9,6 +9,7 @@ const GIT = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
 export const NOREPLY = "424242+patricia-pat@users.noreply.github.com";
 export const OFFSET_DATE = "2026-12-01T10:00:00+0200";
 export const UTC_DATE = "2026-12-01T10:00:00+0000";
+export const DISCLOSURE = "Assisted-by: claude:opus";
 const FIXED_DATES = { GIT_AUTHOR_DATE: UTC_DATE, GIT_COMMITTER_DATE: UTC_DATE };
 
 export function sandbox(t, label = "w") {
@@ -64,7 +65,7 @@ export function contribution(t, options = {}) {
   const base = git(clone, ["rev-parse", "HEAD"]);
   const worktree = join(sandbox(t, "wt"), "fix");
   git(clone, ["worktree", "add", "-q", "-b", "fix/x", worktree]);
-  const commit = ({ file = "a.txt", text = "a\n", message = "fix: a thing", env = {} } = {}) => {
+  const commit = ({ file = "a.txt", text = "a\n", message = `fix: a thing\n\n${DISCLOSURE}`, env = {} } = {}) => {
     put(join(worktree, file), text);
     git(worktree, ["add", "-A"]);
     git(worktree, ["commit", "-q", "-m", message], { ...FIXED_DATES, ...env });

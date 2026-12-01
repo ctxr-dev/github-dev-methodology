@@ -27,11 +27,11 @@ const asked = (value) => /^[^-\s]\S*$/.test(String(value));
 
 export function amendCommand({ failures, worktree }) {
   if (!failures.some((failure) => MECHANICAL.includes(failure))) return null;
-  const quiet = failures.includes("date") || failures.includes("signing");
+  const utc = failures.includes("date") || failures.includes("signing");
   const words = ["git", "-C", quoted(worktree), "commit", "--amend", "--reset-author"];
-  if (quiet) words.push("--no-edit");
+  if (utc) words.push("--no-edit");
   if (failures.includes("signing")) words.push("--no-gpg-sign");
-  return `${failures.includes("date") ? "TZ=UTC " : ""}${words.join(" ")}`;
+  return `${utc ? "TZ=UTC " : ""}${words.join(" ")}`;
 }
 
 function trailerProblem(line, noreply) {
@@ -64,7 +64,7 @@ function linesOf({ sha, failures, fix }, at) {
   return [...own, ...(fix === null ? [] : [`Fix it with: ${fix}`]), ...older, ...byHand];
 }
 
-export function judgeCommits({ commits, noreply, worktree, requireAssistedBy = false }) {
+export function judgeCommits({ commits, noreply, worktree, requireAssistedBy = true }) {
   if (typeof noreply !== "string" || noreply === "") throw new Error("calmer: the commit check needs the noreply identity");
   const judged = commits.map((commit) => {
     const failures = failuresOf(commit, { noreply, requireAssistedBy });
@@ -97,6 +97,6 @@ function readCommits(ports) {
   return commits;
 }
 
-export function checkCommits({ exec, env, who, worktree, base, head, noreply, requireAssistedBy = false }) {
+export function checkCommits({ exec, env, who, worktree, base, head, noreply, requireAssistedBy = true }) {
   return judgeCommits({ commits: readCommits({ exec, env, who, worktree, base, head }), noreply, worktree, requireAssistedBy });
 }

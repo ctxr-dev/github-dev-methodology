@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
 import { FAILURES, amendCommand, checkCommits, judgeCommits } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/commit-checks.mjs";
-import { NOREPLY, OFFSET_DATE, contribution, execFor, git, sandbox } from "./lib/checks-world.mjs";
+import { DISCLOSURE, NOREPLY, OFFSET_DATE, contribution, execFor, git, sandbox } from "./lib/checks-world.mjs";
 
 const offset = { GIT_AUTHOR_DATE: OFFSET_DATE, GIT_COMMITTER_DATE: OFFSET_DATE };
 const failuresOf = (result) => result.commits.map((commit) => commit.failures);
@@ -11,7 +11,7 @@ function signedCommit(c) {
   const tree = git(c.worktree, ["rev-parse", "HEAD^{tree}"]);
   const parent = git(c.worktree, ["rev-parse", "HEAD"]);
   const stamp = `${NOREPLY} <${NOREPLY}> 1796119200 +0000`;
-  const body = `tree ${tree}\nparent ${parent}\nauthor ${stamp}\ncommitter ${stamp}\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n abcdef\n -----END PGP SIGNATURE-----\n\nfix: signed\n`;
+  const body = `tree ${tree}\nparent ${parent}\nauthor ${stamp}\ncommitter ${stamp}\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n abcdef\n -----END PGP SIGNATURE-----\n\nfix: signed\n\n${DISCLOSURE}\n`;
   const sha = git(c.worktree, ["hash-object", "-t", "commit", "-w", "--stdin"], {}, body);
   git(c.worktree, ["update-ref", "HEAD", sha]);
   return sha;
@@ -76,12 +76,12 @@ test("a commit with a signature header fails the signing check even when gpg can
   signedCommit(c);
   const result = checkCommits(c.check());
   assert.deepEqual(failuresOf(result), [["signing"], []]);
-  assert.equal(result.commits[0].fix, `git -C ${c.worktree} commit --amend --reset-author --no-edit --no-gpg-sign`);
+  assert.equal(result.commits[0].fix, `TZ=UTC git -C ${c.worktree} commit --amend --reset-author --no-edit --no-gpg-sign`);
   assert.equal(amendCommand({ failures: ["signing", "date"], worktree: "/w" }), "TZ=UTC git -C /w commit --amend --reset-author --no-edit --no-gpg-sign");
 });
 
 test("a signature status other than N fails every time", () => {
-  const commit = { sha: "a".repeat(40), authorName: NOREPLY, authorEmail: NOREPLY, committerName: NOREPLY, committerEmail: NOREPLY, authorDate: "1 +0000", committerDate: "1 +0000", parents: "b", trailers: "", message: "fix: x\n" };
+  const commit = { sha: "a".repeat(40), authorName: NOREPLY, authorEmail: NOREPLY, committerName: NOREPLY, committerEmail: NOREPLY, authorDate: "1 +0000", committerDate: "1 +0000", parents: "b", trailers: DISCLOSURE, message: `fix: x\n\n${DISCLOSURE}\n` };
   for (const signature of ["G", "B", "U", "X", "Y", "R", "E", ""]) assert.deepEqual(judgeCommits({ commits: [{ ...commit, signature }], noreply: NOREPLY, worktree: "/w" }).commits[0].failures, ["signing"], signature);
   assert.equal(judgeCommits({ commits: [{ ...commit, signature: "N" }], noreply: NOREPLY, worktree: "/w" }).ok, true);
   assert.deepEqual(judgeCommits({ commits: [{ ...commit, signature: "N", signed: true }], noreply: NOREPLY, worktree: "/w" }).commits[0].failures, ["signing"]);
@@ -96,22 +96,22 @@ test("only Assisted-by and Co-authored-by with a noreply address are allowed as 
     for (const message of list) {
       const c = contribution(t);
       c.commit({ message });
-      assert.deepEqual(failuresOf(checkCommits(c.check())), [verdict === "ok" ? [] : ["trailer"]], message);
+      assert.deepEqual(failuresOf(checkCommits(c.check({ requireAssistedBy: false }))), [verdict === "ok" ? [] : ["trailer"]], message);
     }
   }
 });
 
 test("a Signed-off-by line outside the trailer block is refused as well", (t) => {
   const c = contribution(t);
-  c.commit({ message: "fix: a\n\nSigned-off-by: Agent <agent@example.com>\n\nMore text after it." });
+  c.commit({ message: `fix: a\n\nSigned-off-by: Agent <agent@example.com>\n\nMore text after it.\n\n${DISCLOSURE}` });
   assert.deepEqual(failuresOf(checkCommits(c.check())), [["trailer"]]);
 });
 
-test("a missing Assisted-by trailer is a disclosure failure only when it is asked for, and a merge is exempt", (t) => {
+test("a missing Assisted-by trailer is a disclosure failure by default and a merge is exempt", (t) => {
   const c = contribution(t);
   c.commit({ message: "fix: plain" });
-  assert.deepEqual(failuresOf(checkCommits(c.check())), [[]]);
-  const asked = checkCommits(c.check({ requireAssistedBy: true }));
+  assert.deepEqual(failuresOf(checkCommits(c.check({ requireAssistedBy: false }))), [[]]);
+  const asked = checkCommits(c.check());
   assert.deepEqual(failuresOf(asked), [["disclosure"]]);
   assert.equal(asked.commits[0].fix, null);
   assert.match(asked.lines.join("\n"), /has no Assisted-by trailer/);
@@ -122,7 +122,7 @@ test("a missing Assisted-by trailer is a disclosure failure only when it is aske
   d.commit({ file: "b.txt", message: "fix: two\n\nAssisted-by: claude:opus" });
   git(d.worktree, ["checkout", "-q", "fix/x"]);
   git(d.worktree, ["merge", "-q", "--no-ff", "side", "-m", "merge side"]);
-  assert.deepEqual(failuresOf(checkCommits(d.check({ requireAssistedBy: true }))), [[], [], []]);
+  assert.deepEqual(failuresOf(checkCommits(d.check())), [[], [], []]);
 });
 
 test("only the commits of base..head are judged, and an empty range is a failure", (t) => {
@@ -135,7 +135,7 @@ test("only the commits of base..head are judged, and an empty range is a failure
 test("an older failing commit is named with the note that the amend line changes the latest commit only", (t) => {
   const c = contribution(t);
   const old = c.commit({ file: "a.txt", env: { GIT_AUTHOR_EMAIL: "real.person@acme.test" } });
-  c.commit({ file: "b.txt", message: "fix: b" });
+  c.commit({ file: "b.txt", message: `fix: b\n\n${DISCLOSURE}` });
   const result = checkCommits(c.check());
   assert.deepEqual(failuresOf(result), [[], ["identity"]]);
   assert.equal(result.commits[1].sha, old);
