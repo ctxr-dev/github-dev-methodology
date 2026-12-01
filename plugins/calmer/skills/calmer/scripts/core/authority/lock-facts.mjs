@@ -15,7 +15,7 @@ export function targetOf(hit) {
   return { repo, number: number === undefined ? null : Number(number), selector: number === undefined ? operands[0] ?? null : null };
 }
 
-export const SCOPE_WAIT_MS = 10_000;
+export const SCOPE_WAIT_MS = 30_000;
 
 function attempt(read, limit = null) {
   return new Promise((resolve) => {

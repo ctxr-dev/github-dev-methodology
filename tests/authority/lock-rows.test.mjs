@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { unwrap } from "../../plugins/calmer/skills/calmer/scripts/core/authority/unwrap.mjs";
 import { checkGitPatterns, commandFormsOf, gitPatterns, npmFormsOf } from "../../plugins/calmer/skills/calmer/scripts/core/authority/patterns-git.mjs";
 import { checkPatterns } from "../../plugins/calmer/skills/calmer/scripts/core/authority/gh-operations.mjs";
+import { SCOPE_WAIT_MS } from "../../plugins/calmer/skills/calmer/scripts/core/authority/lock-facts.mjs";
 import { rows } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-lock.mjs";
 import { PERMISSIONS, STUB_PATTERNS, contextOf, decisionOf, findingsOf, ports, withPermissions } from "./lib/decide-kit.mjs";
 
@@ -150,20 +151,27 @@ test("the merge target comes from the command: -R, GH_REPO and a pull request UR
   await decide("GH_REPO=a/b gh pr merge 5", context);
   await decide("gh pr merge https://github.com/c/d/pull/9", context);
   await decide("gh pr merge 6", context);
-  const bounded = (target) => ({ ...target, maxWaitMs: 10000 });
+  const bounded = (target) => ({ ...target, maxWaitMs: SCOPE_WAIT_MS });
   assert.deepEqual(seen, [bounded({ repo: "a/b", number: 5, selector: null }), bounded({ repo: "a/b", number: 5, selector: null }), bounded({ repo: "c/d", number: 9, selector: null }), bounded({ repo: null, number: 6, selector: null })]);
 });
 
-test("the scope facts call carries a wait of at most ten seconds, and a provider that never answers is an ask", async () => {
+test("the scope facts call carries a wait of at most the scope ceiling, and a provider that never answers or answers late is an ask", async () => {
   const seen = [];
   const read = (extra) => contextOf({ permissions: only("merge", "scoped"), scopeFacts: (target) => { seen.push(target.maxWaitMs); return BOT; }, ...extra });
   const text = "gh pr merge 5 --match-head-commit abc1234def5678";
   await decide(text, read({}));
   await decide(text, read({ maxWaitMs: 2500 }));
   await decide(text, read({ maxWaitMs: 60000 }));
-  assert.deepEqual(seen, [10000, 2500, 10000]);
+  assert.deepEqual(seen, [SCOPE_WAIT_MS, 2500, SCOPE_WAIT_MS]);
+  assert.equal(SCOPE_WAIT_MS, 30_000);
   assert.equal(await decide(text, contextOf({ permissions: only("merge", "scoped"), maxWaitMs: 20, scopeFacts: () => new Promise(() => {}) })), "ask");
-  assert.equal(await decide(text, contextOf({ permissions: only("merge", "scoped"), maxWaitMs: 20, scopeFacts: () => new Promise((resolve) => setTimeout(() => resolve(BOT), 200)) })), "ask");
+  let answerLate = () => {};
+  const late = new Promise((resolve) => {
+    answerLate = () => resolve(BOT);
+  });
+  assert.equal(await decide(text, contextOf({ permissions: only("merge", "scoped"), maxWaitMs: 20, scopeFacts: () => late })), "ask");
+  answerLate();
+  assert.equal(await decide(text, contextOf({ permissions: only("merge", "scoped"), maxWaitMs: 20, scopeFacts: () => late })), "allow");
 });
 
 test("the pull request row covers every write step and passes reads", async () => {
