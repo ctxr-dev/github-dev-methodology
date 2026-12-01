@@ -14,7 +14,7 @@
 - [x] 2.4 Test that the copy equals the export apart from the lookup sites and fails on a third changed file
 - [x] 2.5 Test that on the host only the lookup's answer is checked (C94; the node lookup half)
 - [ ] 2.6 Install the sandbox copy for each client that a test starts: open because the client starts belong to `launcher-clients-fence` and `e2e`
-- [ ] 2.7 Add the launcher home-lookup site to `DEFAULT_SITES` and test the launcher half of the lookup answer (M156): open because `plugins/calmer/skills/calmer/scripts/clients/launcher.sh` does not exist yet and belongs to `launcher-clients-fence`; the builder already takes extra sites and records an absent one
+- [x] 2.7 Add the launcher home-lookup site to `DEFAULT_SITES` and test the launcher half of the lookup answer (M156). Done: `LAUNCHER_LOOKUP_SITE` in `tests/helpers/sandbox-copy.mjs` rewrites the single `eval "account=~$user"` line of `plugins/calmer/skills/calmer/scripts/clients/launcher.sh` to the sandbox account folder; `tests/harness/sandbox-copy.test.mjs` covers the build, the fail-closed shape check and a real launcher run under a hostile `HOME` and `CALMER_HOME`; rows `m156-sandbox-copy-*` in `tests/mutation/table/test-harness.mjs` are killed by `node tests/mutation/run.mjs --only M156`.
 
 ## 3. Footprint
 
