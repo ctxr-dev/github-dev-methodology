@@ -50,7 +50,7 @@ When the gate holds, the hook SHALL re-read the text of the preview file, check 
 - **THEN** each is refused, while a reply in another language passes
 
 ### Requirement: The question shows the text first and the counts and digest last
-The native question for `calmer pr round … --apply <id>` SHALL show every reply of the round in full and then the counts and the digest. The question for `calmer contribute send … --apply <id>` SHALL show the exact title and body and then the counts and the digest, so that a cut can never remove the text that the person approves. Only the sanitized preview text is shown, and the reason frame holds nothing of the call.
+The native question for `calmer pr round … --apply <id>` SHALL show every reply of the round in full and then the counts and the digest. The question for `calmer contribute send … --apply <id>` SHALL show the exact title and body, then the counts and the digest, then the diff, every commit message, every changed path and the branch name, so that a cut can never remove the text that the person approves. Only the sanitized preview text is shown, and the reason frame holds nothing of the call.
 
 **Decisions**: D442, D353, D701
 
@@ -58,6 +58,11 @@ The native question for `calmer pr round … --apply <id>` SHALL show every repl
 - **GIVEN** a round preview with several replies
 - **WHEN** the hook builds the question
 - **THEN** every reply is in the asked text, before the counts and the digest
+
+#### Scenario: A contribution is shown whole or sent to the terminal
+- **GIVEN** a contribution preview, one whose diff or commit message holds a hidden character, and one whose whole text is over the limits of the client
+- **WHEN** the hook builds the question
+- **THEN** the first is asked with the title and body first and then the counts, the digest, the diff, every message, every path and the branch, and the others are denied with the reason of copy item 35 and never cut
 
 ### Requirement: A question is never longer than the client's limits
 A question SHALL never be longer than the client's `askTextMax` characters or `askLinesMax` lines (the lines at 80 columns by 24 rows, counting one line for each 80 characters of a line of text). A preview that does not fit SHALL be denied on every client with the reason of copy item 35, and no question SHALL be asked. The sanitized text is shown in full up to these limits and is not cut by the 400-character cap of the fixed wording.

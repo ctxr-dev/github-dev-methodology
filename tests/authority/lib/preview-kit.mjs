@@ -12,10 +12,11 @@ const identity = (text) => text;
 const keep = (home) => home;
 
 export const ROUND = Object.freeze({ repo: PREVIEW_REPO, pull: 7, headSha: "a".repeat(40), threads: [{ id: "T1", state: "unresolved" }], replies: ["Fixed in abc1234", "Not changed: the line is correct"], reviewers: ["reviewer[bot]"], failedRuns: ["101"], steps: ["reply T1", "resolve T2", "re-request reviewer[bot]"] });
+export const SEND_STORED_FIELDS = Object.freeze({ mode: "issue", branch: null, baseTip: null, headSha: null, forkLogin: null, forkExists: false, draft: false, shas: [], messages: [], diff: "", paths: [] });
 
 const SPECS = {
   "pr-round": { touches: [{ type: "remote", ref: "reply to thread T1" }], extra: ROUND },
-  "contribute-send": { touches: [{ type: "remote", ref: "push calmer-fix/x" }], extra: { title: "Fix a typo", body: "One word.", commits: ["abc1234 fix a typo"], diffStat: "1 file changed", redaction: { masked: 0 }, writes: ["push calmer-fix/x"] } },
+  "contribute-send": { touches: [{ type: "remote", ref: "push calmer-fix/x" }], extra: { ...SEND_STORED_FIELDS, title: "Fix a typo", body: "One word.", commits: ["abc1234 fix a typo"], diffStat: "1 file changed", redaction: { masked: 0 }, writes: ["push calmer-fix/x"] } },
   cleanup: { touches: [{ type: "path", ref: `${PREVIEW_HOME}/worktrees/github.com/o/r/fix/1` }], extra: { branches: ["fix/1"] } },
   "config-change": { touches: [{ type: "config", ref: "permissions.merge", from: "ask", to: "scoped" }], extra: {} },
 };

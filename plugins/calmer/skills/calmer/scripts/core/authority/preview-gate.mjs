@@ -38,6 +38,6 @@ export async function gatePreview({ id, readPreview, mask, now = Date.now(), rep
   const hit = await firstHit(question.parts, mask);
   if (hit !== null) return refuse(hit);
   const shown = { text: question.text, chars: question.text.length, lines: countLines(question.text), kind: preview.kind, id: preview.id };
-  if (!fits(question.text, limits)) return { decision: "deny", rule: "preview-too-long", reason: tooLongSentence(preview), cause: "too-long", ...shown };
+  if (question.terminalOnly === true || !fits(question.text, limits)) return { decision: "deny", rule: "preview-too-long", reason: tooLongSentence(preview), cause: "too-long", ...shown };
   return { decision: "ask", rule: "apply-ask", reason: question.text, authorityChange: isAuthorityChange(preview), command: commandOf(preview), ...shown };
 }

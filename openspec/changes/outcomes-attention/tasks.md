@@ -28,5 +28,5 @@
 
 ## 5. Contribution rounds
 
-- [x] 5.1 Run the private-strings check over each composed reply of `pr round` when a `contrib/<id>` record names the pull request in the upstream repository: `core/outcomes/contribution.mjs` builds the check, `core/outcomes/round-run.mjs` stops the preview and the apply with the thread and the reason before anything is written or asked, and no record means no check. Case C217 in `tests/outcomes/pr-round-contribute.test.mjs`. Open: `core/outcomes/contribution.mjs` reads the record folder itself until `core/contribute/record.mjs` (`listRecords`) lands on the integration branch; then it takes the list from there.
+- [x] 5.1 Run the private-strings check over each composed reply of `pr round` when a `contrib/<id>` record names the pull request in the upstream repository: `core/outcomes/contribution.mjs` builds the check, `core/outcomes/round-run.mjs` stops the preview and the apply with the thread and the reason before anything is written or asked, and no record means no check. Case C217 in `tests/outcomes/pr-round-contribute.test.mjs`. The record list comes from `listRecords` in `core/contribute/record.mjs`.
 - [x] 5.2 Cover the `maintainers` verdict for a read-only viewer in all three of its paths: ready, blocked and an unknown merge state after the third read (three golden cases beside the two that were there).
