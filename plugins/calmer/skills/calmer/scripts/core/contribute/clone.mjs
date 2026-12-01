@@ -4,19 +4,17 @@ import { LAYER_KIND, emptyLayer, layerPath } from "../config/layers.mjs";
 import { parseRemote } from "../identity.mjs";
 import { UPSTREAM, UPSTREAM_SLUG, UPSTREAM_URL, cloneDir } from "./record.mjs";
 
-export const NOREPLY_HOST = "users.noreply.github.com";
 export const NO_PUSH_URL = "calmer-never-pushes-to-the-upstream";
 export const CONTRIBUTION_PROFILE = "oss-tracking";
 const CLONE_TIMEOUT_MS = 300_000;
 const NO_PROMPT = Object.freeze({ GIT_TERMINAL_PROMPT: "0" });
-const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+const NOREPLY = /^\d+\+[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})@users\.noreply\.github\.com$/;
 const DIGITS = /^\d+$/;
 const first = (text) => String(text ?? "").trim().split("\n")[0];
 
-export function noreplyAddress({ id, login }) {
-  if (!DIGITS.test(String(id))) throw new Error("calmer: the GitHub account id is not numeric, so no noreply address can be made");
-  if (!LOGIN.test(String(login))) throw new Error("calmer: the GitHub login does not look like a login, so no noreply address can be made");
-  return `${id}+${login}@${NOREPLY_HOST}`;
+export function assertNoreply(address) {
+  if (!NOREPLY.test(String(address))) throw new Error("calmer: the GitHub account has no valid noreply address of the form <id>+<login>@users.noreply.github.com");
+  return address;
 }
 
 export const contributionBranch = (key) => (DIGITS.test(key) ? `fix/issue-${key}` : `fix/${key.toLowerCase()}`);
@@ -33,8 +31,8 @@ function cloneProblem(git, path) {
   return isUpstream(git.text(path, ["config", "--get", "remote.origin.url"])) ? null : `the origin of ${path} is not ${UPSTREAM_SLUG}`;
 }
 
-function configure(git, path, viewer) {
-  const address = noreplyAddress(viewer);
+function configure(git, path, noreply) {
+  const address = assertNoreply(noreply);
   const settings = [["user.name", address], ["user.email", address], ["commit.gpgsign", "false"], ["tag.gpgsign", "false"], ["remote.origin.pushurl", NO_PUSH_URL]];
   for (const [key, value] of settings) {
     const done = git.run(path, ["config", "--local", "--replace-all", key, value]);
@@ -44,20 +42,20 @@ function configure(git, path, viewer) {
 
 const isEmptyFolder = (path) => existsSync(path) && readdirSync(path).length === 0;
 
-export function prepareClone({ git, home, viewer, clonePath = null }) {
+export function prepareClone({ git, home, noreply, clonePath = null }) {
   const path = clonePath ?? cloneDir(home);
   const present = existsSync(path) && !isEmptyFolder(path);
   if (present || clonePath !== null) {
     const problem = cloneProblem(git, path);
     if (problem !== null) return { ok: false, reason: problem };
-    configure(git, path, viewer);
+    configure(git, path, noreply);
     return { ok: true, path, created: false };
   }
-  noreplyAddress(viewer);
+  assertNoreply(noreply);
   mkdirSync(dirname(path), { recursive: true });
   const made = git.run(dirname(path), ["clone", "--origin", "origin", "--", UPSTREAM_URL, path], { timeout: CLONE_TIMEOUT_MS, env: NO_PROMPT });
   if (made.status !== 0) return { ok: false, reason: `git could not clone ${UPSTREAM_SLUG}: ${first(made.stderr)}` };
-  configure(git, path, viewer);
+  configure(git, path, noreply);
   return { ok: true, path, created: true };
 }
 

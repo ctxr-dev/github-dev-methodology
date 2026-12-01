@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { createExec } from "../../plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 import { UPSTREAM_URL, cloneDir } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
-import { contributionBranch, ensureRepoLayer, noreplyAddress, prepareClone } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/clone.mjs";
+import { contributionBranch, ensureRepoLayer, assertNoreply, prepareClone } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/clone.mjs";
 import { createGit } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/git.mjs";
 import { git as plainGit, makeEnv } from "../worktrees/lib/env.mjs";
 
-const VIEWER = Object.freeze({ id: 7, login: "alice" });
+const NOREPLY = "7+alice@users.noreply.github.com";
 const USER_REPO = "https://github.com/acme/private-app.git";
 
 function setUp(t) {
@@ -23,12 +23,11 @@ function setUp(t) {
 const configOf = (path, key) => plainGit(path, "config", "--local", "--get", key);
 
 test("the noreply address is id plus login at the GitHub noreply host", () => {
-  assert.equal(noreplyAddress(VIEWER), "7+alice@users.noreply.github.com");
+  assert.equal(assertNoreply(NOREPLY), NOREPLY);
 });
 
 test("an account id that is not a number is refused", () => {
-  assert.throws(() => noreplyAddress({ id: "MDQ6VXNlcjE=", login: "alice" }), /numeric/);
-  assert.throws(() => noreplyAddress({ id: 7, login: "bad login" }), /login/);
+  for (const bad of ["alice@example.com", "MDQ6VXNlcjE=+alice@users.noreply.github.com", "7+bad login@users.noreply.github.com", "7+alice@users.noreply.github.com\nx"]) assert.throws(() => assertNoreply(bad), /noreply/);
 });
 
 test("the branch of a contribution follows its key", () => {
@@ -38,7 +37,7 @@ test("the branch of a contribution follows its key", () => {
 
 test("a managed clone is a normal clone with the upstream as a read-only origin and the noreply identity", (t) => {
   const { home, git } = setUp(t);
-  const made = prepareClone({ git, home, viewer: VIEWER });
+  const made = prepareClone({ git, home, noreply: NOREPLY });
   assert.deepEqual({ ok: made.ok, created: made.created, path: made.path }, { ok: true, created: true, path: cloneDir(home) });
   assert.equal(plainGit(made.path, "rev-parse", "--is-bare-repository"), "false");
   assert.equal(configOf(made.path, "remote.origin.url"), UPSTREAM_URL);
@@ -52,8 +51,8 @@ test("a managed clone is a normal clone with the upstream as a read-only origin 
 
 test("a second start reuses the clone and keeps one identity", (t) => {
   const { home, git } = setUp(t);
-  prepareClone({ git, home, viewer: VIEWER });
-  const again = prepareClone({ git, home, viewer: VIEWER });
+  prepareClone({ git, home, noreply: NOREPLY });
+  const again = prepareClone({ git, home, noreply: NOREPLY });
   assert.equal(again.created, false);
   assert.equal(plainGit(again.path, "config", "--local", "--get-all", "user.email").split("\n").length, 1);
 });
@@ -61,7 +60,7 @@ test("a second start reuses the clone and keeps one identity", (t) => {
 test("the session repository is never touched by a start", (t) => {
   const { home, git, repo } = setUp(t);
   const before = readFileSync(join(repo, ".git", "config"), "utf8");
-  prepareClone({ git, home, viewer: VIEWER });
+  prepareClone({ git, home, noreply: NOREPLY });
   assert.equal(readFileSync(join(repo, ".git", "config"), "utf8"), before);
 });
 
@@ -69,7 +68,7 @@ test("a clone path whose origin is the upstream is used as it is", (t) => {
   const { home, git, base, exec } = setUp(t);
   const own = join(base, "my-clone");
   assert.equal(exec.run("git", ["clone", "-q", UPSTREAM_URL, own], { cwd: base }).status, 0);
-  const exact = prepareClone({ git, home, viewer: VIEWER, clonePath: own });
+  const exact = prepareClone({ git, home, noreply: NOREPLY, clonePath: own });
   assert.deepEqual({ ok: exact.ok, created: exact.created, path: exact.path }, { ok: true, created: false, path: own });
   assert.equal(configOf(own, "user.email"), "7+alice@users.noreply.github.com");
   assert.equal(existsSync(cloneDir(home)), false);
@@ -78,7 +77,7 @@ test("a clone path whose origin is the upstream is used as it is", (t) => {
 test("a clone path with another origin is refused and nothing is written", (t) => {
   const { home, git, repo } = setUp(t);
   const before = readFileSync(join(repo, ".git", "config"), "utf8");
-  const refused = prepareClone({ git, home, viewer: VIEWER, clonePath: repo });
+  const refused = prepareClone({ git, home, noreply: NOREPLY, clonePath: repo });
   assert.equal(refused.ok, false);
   assert.match(refused.reason, /origin/);
   assert.equal(readFileSync(join(repo, ".git", "config"), "utf8"), before);
@@ -89,15 +88,15 @@ test("a clone path that is not a clone is refused", (t) => {
   const { home, git, base } = setUp(t);
   const empty = join(base, "empty");
   mkdirSync(empty);
-  assert.equal(prepareClone({ git, home, viewer: VIEWER, clonePath: empty }).ok, false);
-  assert.equal(prepareClone({ git, home, viewer: VIEWER, clonePath: join(base, "missing") }).ok, false);
+  assert.equal(prepareClone({ git, home, noreply: NOREPLY, clonePath: empty }).ok, false);
+  assert.equal(prepareClone({ git, home, noreply: NOREPLY, clonePath: join(base, "missing") }).ok, false);
 });
 
 test("a folder at the default place that is not the upstream clone is refused", (t) => {
   const { home, git } = setUp(t);
   mkdirSync(cloneDir(home), { recursive: true });
   writeFileSync(join(cloneDir(home), "note.txt"), "mine");
-  const refused = prepareClone({ git, home, viewer: VIEWER });
+  const refused = prepareClone({ git, home, noreply: NOREPLY });
   assert.equal(refused.ok, false);
   assert.equal(readFileSync(join(cloneDir(home), "note.txt"), "utf8"), "mine");
 });
