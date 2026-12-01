@@ -1,0 +1,12 @@
+{
+  "v": 2,
+  "slice": "request-layer",
+  "kinds": [
+    {
+      "kind": "ratelimit-dir",
+      "pattern": "state/*/*/.created",
+      "mode": "machine",
+      "fields": {}
+    }
+  ]
+}

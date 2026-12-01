@@ -66,15 +66,21 @@ The scheduler SHALL sleep in slices of at most 60 seconds, and a hook-path calle
 
 ### Requirement: Scheduler: writes are paced
 
-The write pacer SHALL admit a burst of 40 writes and then one write every 8 seconds; with `--fast` for one run the spacing SHALL be a flat 1 second.
+The write pacer SHALL admit a burst of 40 writes and then one write every 8 seconds, and two writes SHALL never be closer than 1 second; with `--fast` for one run the spacing SHALL be a flat 1 second.
 
 **Decisions**: D079
 
 #### Scenario: The burst ends at 40
 
-- **GIVEN** an empty pacer
+- **GIVEN** an empty pacer with no minimum spacing
 - **WHEN** 41 writes are requested at once
 - **THEN** 40 pass at once and the 41st waits 8 seconds
+
+#### Scenario: Writes are one second apart
+
+- **GIVEN** an empty pacer at its default spacing
+- **WHEN** 3 writes are requested at once
+- **THEN** they are granted 1 second apart
 
 #### Scenario: Fast spaces writes by one second
 
