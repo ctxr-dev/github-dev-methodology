@@ -5,9 +5,11 @@ import { afterEach, test } from "node:test";
 import { main } from "../../plugins/calmer/skills/calmer/scripts/calmer.mjs";
 import { CHECKS_DIR, discoverNames } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/discover.mjs";
 import { LEGACY } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/legacy.mjs";
+import { createExec } from "../../plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 import { checkEnvelope, createOutput, resetMasker } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { seededMasker } from "../seams/lib/masker.mjs";
 import { tmpDir } from "../seams/lib/tmp.mjs";
+import { shellSyntax } from "./lib/shell.mjs";
 import { NOW, claude, codex, omp } from "./lib/world.mjs";
 
 afterEach(() => resetMasker());
@@ -21,11 +23,16 @@ function machine(t, extra = {}) {
   return { account, home, ctx: { account, cwd: account, env: { PATH: "/usr/bin:/bin" }, clients: new Map([["claude", claude], ["codex", codex], ["omp", omp]]), isTerminal: false, ancestor: null, now: NOW, ...extra } };
 }
 
+function withLocalSyntax(context) {
+  const exec = context.exec ?? createExec({ home: null, env: context.env });
+  return { ...context, exec: { ...exec, shellSyntax } };
+}
+
 async function run(args, ctx) {
   const out = [];
   const err = [];
   const output = createOutput({ out: (text) => out.push(text), err: (text) => err.push(text), masker: seededMasker() });
-  const exit = await main(["doctor", ...args], { output, loadMasker: async () => seededMasker(), makeContext: (base) => ({ ...base, ...ctx }) });
+  const exit = await main(["doctor", ...args], { output, loadMasker: async () => seededMasker(), makeContext: (base) => withLocalSyntax({ ...base, ...ctx }) });
   return { exit, out, err, text: out.join("") };
 }
 
@@ -107,4 +114,16 @@ test("a machine that was never set up reads yellow and not red", async (t) => {
   assert.match(text, /Calmer is not set up on this machine yet/);
   assert.match(text, /^Hooks: not configured/m);
   assert.equal(readdirSync(account).includes(".calmer.configured"), false);
+});
+
+test("the two checks files that predate the contract are served by the bridge and are not red", async (t) => {
+  const { ctx } = machine(t);
+  const { exit, out } = await run(["--json"], ctx);
+  assert.equal(exit, 0, out.join(""));
+  const checks = JSON.parse(out.join("")).data.checks;
+  for (const id of ["skill-surfaces", "size-rule"]) {
+    const found = checks.filter((entry) => entry.id === id);
+    assert.ok(found.length > 0, `${id} is missing`);
+    assert.ok(found.every((entry) => entry.level !== "fail"), JSON.stringify(found));
+  }
 });

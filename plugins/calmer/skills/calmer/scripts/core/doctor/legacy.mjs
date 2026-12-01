@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { isActive } from "../config/activation.mjs";
 import { scanHarness } from "../harness-scan/scan.mjs";
 import { loadTopics } from "../harness-scan/topics.mjs";
@@ -97,6 +97,14 @@ function workItems(ports, loaded) {
   return asLines(loaded.workItemsChecks({ trackerKind: ports.resolution?.tracker?.kind ?? null, workItems: ports.workItems ?? null }));
 }
 
+function skillSurfaces(ports, loaded) {
+  return asLines(loaded.skillSurfacesChecks({ skillDir: dirname(ports.assetsDir) }));
+}
+
+function statusContextSplit(ports, loaded) {
+  return asLines(loaded.statusContextSplitChecks({ root: ports.repoRoot ?? ports.cwd, accountHome: ports.account ?? null }));
+}
+
 function originOverride(ports) {
   if (!gitWorks(ports.exec)) return undefined;
   const found = ports.exec.run("git", ["config", "--show-origin", "--get", "remote.origin.url"], { cwd: ports.cwd });
@@ -118,6 +126,8 @@ export const LEGACY = Object.freeze({
   "outcomes-attention": withHome(outcomes),
   "request-layer": withHome(requestLayer),
   "secrets-controls": withHome(secrets),
+  "skill-surfaces": skillSurfaces,
+  "status-context-split": statusContextSplit,
   "work-items": workItems,
   "worktrees-leases": withHome(worktrees),
 });
