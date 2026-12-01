@@ -55,7 +55,7 @@ export function createReader(emit, cap = PART_CAP_BYTES) {
     if (NO_CONTENT.test(content)) return undefined;
     if (/^\++$/.test(marks)) {
       part.added.push({ line, text: content });
-      part.bytes += content.length + 1;
+      part.bytes += text.length + 1;
       if (part.bytes > cap) overflow = true;
     }
     if (!marks.includes("-")) line += 1;
@@ -243,9 +243,9 @@ export async function scanById({ id, exec, cwd, masker, home, atomic, root, repo
   if (record.repo !== repo) return { exit: 1, lines: [texts.scanOtherRepo] };
   if (record.epoch !== (await computeEpoch({ home, atomic, masker, root, engines, now }))) return { exit: 1, lines: [texts.scanOtherEpoch] };
   const target = record.remote === "(url)" ? { kind: "url" } : { kind: "named", name: record.remote };
-  const listed = git(exec, cwd, record.remote === "(url)" ? ["rev-list", "--parents", ...record.tips] : ["rev-list", "--parents", ...record.tips, "--not", `--remotes=${record.remote}`]);
-  if (listed.status !== 0 || target === null) return { exit: 1, lines: [texts.scanUnreadable] };
-  const commits = String(listed.stdout).split("\n").filter(Boolean).map((row) => ({ id: row.split(" ")[0] }));
+  const listed = listRange({ exec, cwd, target, tips: record.tips, mirror: false });
+  if (!listed.ok || listed.shallow) return { exit: 1, lines: [texts.scanUnreadable] };
+  const commits = listed.commits;
   const ctx = { exec, cwd, masker, allow: allowOf({ allow, home, now }), repo, cap: Infinity, rereadMerges: true, deadline: null };
   const outcome = await scanRange(ctx, commits);
   if (outcome.unreadable || outcome.tooLarge || outcome.binaryMerge) return { exit: 1, lines: [texts.scanUnreadable] };
