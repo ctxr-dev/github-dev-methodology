@@ -64,17 +64,30 @@ The lease scenario SHALL cover the add race, the handoff, and the crash repair o
 - **WHEN** repair runs
 - **THEN** the state is complete and no second worktree exists
 
-### Requirement: Offline e2e proves the lock matrix through the real launcher
+### Requirement: Offline e2e proves the lock matrix through the hook and launcher of each client
 
-The lock scenario SHALL run the lock matrix, generated and printed by the tests, through the real launcher for each client, with the real pattern data and recorded per-client payloads.
+The lock scenario SHALL run every row of the lock matrix, generated and printed by the tests, through the product hook entry point of each client, and one row of each part, decision and rule through the shipped launcher of each client, with the real pattern data and recorded per-client payloads, after the session start of each client.
 
 **Decisions**: D137, D150
+
+#### Scenario: The session start comes before the first row
+
+- **GIVEN** the world of a client that is a healthy machine: its offline gh answers the probes of the drift contract as the real gh does, and it has a git config file that git reads
+- **WHEN** the scenario fires the session start event of the client through its shipped launcher, or through its real extension on OMP, before the first row
+- **THEN** the record of git config files lists the git config file of the world before any row is run
+- **AND** the drift state holds no open group, so that no drift caps a scoped lock
 
 #### Scenario: Every client row is run
 
 - **GIVEN** the generated lock matrix
-- **WHEN** the scenario runs each row through the launcher of each client
+- **WHEN** the scenario runs each row through the product hook entry point of each client
 - **THEN** each row's decision equals the expected hand-written decision
+
+#### Scenario: A sample of each part, decision and rule is run through the launcher
+
+- **GIVEN** the generated lock matrix
+- **WHEN** the scenario runs one row of each part, decision and rule through the shipped launcher of each client
+- **THEN** each of those rows' decision equals the expected hand-written decision
 
 ### Requirement: Offline e2e proves cleanup preview and apply
 

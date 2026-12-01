@@ -8,19 +8,22 @@ const OMP_HOST = fileURLToPath(new URL("./omp-host.mjs", import.meta.url));
 export const CLIENTS = Object.freeze(["claude", "codex", "omp"]);
 export const TERMINAL = /run the same command yourself in a terminal/i;
 
-const WIRING = Object.freeze({ claude: { file: "hooks.json", root: "CLAUDE_PLUGIN_ROOT" }, codex: { file: "codex-hooks.json", root: "PLUGIN_ROOT" } });
+export const WIRING = Object.freeze({ claude: { file: "hooks.json", root: "CLAUDE_PLUGIN_ROOT" }, codex: { file: "codex-hooks.json", root: "PLUGIN_ROOT" } });
 
 const PAYLOADS = Object.freeze({
   claude: ({ cwd }) => ({ session_id: "e2e-claude", transcript_path: "/tmp/e2e-none.jsonl", cwd, permission_mode: "default", hook_event_name: "PreToolUse", tool_use_id: "toolu_e2e" }),
   codex: ({ cwd }) => ({ session_id: "e2e-codex", turn_id: "turn-1", transcript_path: null, cwd, hook_event_name: "PreToolUse", model: "e2e", tool_use_id: "call_e2e" }),
 });
 
-function shippedHook(world, client) {
+function shippedCommand(world, client, event, matched) {
   const { file } = WIRING[client];
-  const group = JSON.parse(readFileSync(join(world.product.plugin, "hooks", file), "utf8")).hooks.PreToolUse[0];
-  assert.ok(new RegExp(group.matcher).test("Bash"), `the ${client} PreToolUse matcher ${group.matcher} does not match the Bash tool`);
+  const group = JSON.parse(readFileSync(join(world.product.plugin, "hooks", file), "utf8")).hooks[event][0];
+  assert.ok(new RegExp(group.matcher).test(matched), `the ${client} ${event} matcher ${group.matcher} does not match ${matched}`);
   return group.hooks[0].command;
 }
+
+export const shippedHook = (world, client) => shippedCommand(world, client, "PreToolUse", "Bash");
+export const shippedSessionHook = (world, client) => shippedCommand(world, client, "SessionStart", "startup");
 
 function decisionOf(client, result) {
   assert.equal(result.status, 0, `the ${client} hook exited ${result.status}\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);

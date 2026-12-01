@@ -12,6 +12,8 @@ export const recordedKeys = () => ({
   claude: [...claudeHead(RECORDED("claude").results.toolNameOffset.note), "tool_name", "tool_input", "tool_use_id"],
   codex: RECORDED("codex").results.payload.keysByEvent.PreToolUse,
   omp: RECORDED("omp").results.payload.eventKeys.filter((key) => !key.includes(" ")),
+  claudeSessionStart: RECORDED("claude").results.sessionAndProcess.sessionStartPayloadKeys,
+  codexSessionStart: RECORDED("codex").results.payload.keysByEvent.SessionStart,
 });
 
 export function claudePayload({ command, cwd, session, callId }) {
@@ -23,3 +25,11 @@ export function codexPayload({ command, cwd, session, callId }) {
 }
 
 export const ompEvent = ({ command, callId }) => ({ type: "tool_call", toolName: "bash", toolCallId: callId, input: { command } });
+
+export function claudeSessionStart({ cwd, session }) {
+  return { session_id: session, transcript_path: join(cwd, ".claude", "session-start.jsonl"), cwd, hook_event_name: "SessionStart", source: "startup" };
+}
+
+export function codexSessionStart({ cwd, session }) {
+  return { session_id: session, transcript_path: join(cwd, ".codex", "session-start.jsonl"), cwd, hook_event_name: "SessionStart", model: "gpt-5", permission_mode: "bypassPermissions", source: "startup" };
+}

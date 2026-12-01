@@ -1,6 +1,7 @@
 import { graphqlHandler } from "../../../../tests/helpers/fake-gh/gql-handler.mjs";
 
 export const operation = "e2e-scope";
+export const ANY_NUMBER = "*";
 
 const NAME = "ChangeHostScope";
 const DAY_MS = 86_400_000;
@@ -16,8 +17,8 @@ function pullNode(pull) {
   return {
     __typename: "PullRequest",
     headRefName: pull.headRef, headRefOid: pull.headSha, title: pull.title,
-    headRepository: { nameWithOwner: pull.slug }, baseRepository: { nameWithOwner: pull.slug },
-    author: { __typename: "Bot", login: pull.authorLogin },
+    headRepository: { nameWithOwner: pull.headSlug ?? pull.slug }, baseRepository: { nameWithOwner: pull.slug },
+    author: { __typename: pull.authorType ?? "Bot", login: pull.authorLogin },
     commits: { nodes: [{ commit: { message: pull.commitMessage, committedDate: pushed, pushedDate: pushed, statusCheckRollup: { contexts: { nodes: pull.checks.map((check) => ({ __typename: "CheckRun", name: check.name, conclusion: check.conclusion, isRequired: check.required })) } } } }] },
     timelineItems: { nodes: [] },
     reviews: { nodes: pull.reviews.map((review) => ({ author: { login: review.login }, state: review.state })) },
@@ -32,7 +33,7 @@ const graphql = graphqlHandler({
     const slug = `${args.owner}/${args.name}`;
     const record = world.repos?.[slug];
     if (record === undefined) return { error: { type: "NOT_FOUND", message: `Could not resolve to a Repository with the name '${slug}'.` } };
-    const pull = store(world)[slug]?.[request.graphql.variables.number];
+    const pull = store(world)[slug]?.[request.graphql.variables.number] ?? store(world)[slug]?.[ANY_NUMBER];
     const found = pull === undefined ? null : pullNode({ ...pull, slug });
     return { value: { defaultBranchRef: { name: record.default_branch }, issueOrPullRequest: found } };
   },

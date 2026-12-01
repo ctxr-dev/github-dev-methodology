@@ -1,10 +1,20 @@
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { runFakeGh } from "../../../tests/helpers/fake-gh/cli.mjs";
 import { CALL_ENV } from "./dispatch-stamp.mjs";
 
 const JQ_FLAGS = ["--jq", "-q"];
 const FIELD_PATH = /^\.[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*$/;
 const STATUS_LINE = /^HTTP\/\S+\s+(\d{3})/;
+const HELP_FLAGS = ["--help", "-h"];
+const HELP_DIR = new URL("../../../tests/fixtures/e2e/gh-help/", import.meta.url);
+const COMMAND_NAME = /^[a-z]+(?:-[a-z]+)*$/;
+
+export function recordedHelp(argv) {
+  if (!argv.some((arg) => HELP_FLAGS.includes(arg))) return null;
+  const name = argv.filter((arg) => !arg.startsWith("-")).join("-");
+  const path = new URL(`${name}.txt`, HELP_DIR);
+  return COMMAND_NAME.test(name) && existsSync(path) ? readFileSync(path, "utf8") : null;
+}
 
 export function splitJq(argv) {
   const rest = [];
@@ -48,6 +58,8 @@ function record(path, entry) {
 
 export async function runFront({ argv, env, cwd, stdin, readFile }) {
   const { rest, expression } = splitJq(argv);
+  const help = recordedHelp(rest);
+  if (help !== null) return { stdout: help, stderr: "", exit: 0 };
   const started = Date.now();
   const handlersDir = env.FAKE_GH_HANDLERS ?? new URL("../../../tests/helpers/fake-gh/handlers/", import.meta.url).pathname;
   const result = await runFakeGh({ argv: rest, env, cwd, stdin, readFile, handlersDir });
