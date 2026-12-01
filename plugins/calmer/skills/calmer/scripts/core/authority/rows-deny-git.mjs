@@ -1,3 +1,4 @@
+import { contributionPush } from "./contribute-push.mjs";
 import { shippedGuardData } from "./guard-shipped.mjs";
 import { shippedTables } from "./option-tables.mjs";
 import { deny } from "./reasons.mjs";
@@ -81,6 +82,6 @@ export const rows = [
   },
   {
     id: "plain-push",
-    match: (unit, context) => (carriesOwnGitSettings(unit, context) ? deny("plain-push") : null),
+    match: (unit, context) => contributionPush(unit, context) ?? (carriesOwnGitSettings(unit, context) ? deny("plain-push") : null),
   },
 ];
