@@ -1,5 +1,6 @@
 import { DEFAULT_GITHUB_HOSTS, GITHUB_HOSTS_KEY } from "../../bootstrap.mjs";
 import { createChangeHost } from "./change-host.mjs";
+import { createGovernance } from "./governance.mjs";
 import { guardPatterns } from "./guard/index.mjs";
 import { createScopeFacts } from "./guard/scope-facts.mjs";
 
@@ -11,7 +12,7 @@ export function createGithubProvider({ identity, transport, severityMap = {}, me
     id: "github",
     capabilities: Object.freeze(["change-host"]),
     changeHost: Object.freeze(createChangeHost({ transport, identity, severityMap, now })),
-    governance: Object.freeze({}),
+    governance: createGovernance({ transport, identity }),
     probes: none,
     contracts: none,
     ...members,
