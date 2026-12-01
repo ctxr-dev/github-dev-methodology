@@ -1,6 +1,7 @@
 import { EXIT } from "../output.mjs";
 import { DEFAULT_KEY_PATTERN, parseKey } from "../work-key.mjs";
 import { createKit } from "./kit.mjs";
+import { runtimeOf } from "./runtime.mjs";
 
 export function parseArgs(args, { values = [], switches = [] }) {
   const options = {};
@@ -20,14 +21,16 @@ export function parseArgs(args, { values = [], switches = [] }) {
 
 export const usageFailure = (...lines) => ({ exit: EXIT.usage, lines, errors: lines.map((message) => ({ message })) });
 
-export function openKit(ctx, usage) {
-  if (ctx?.runtime === undefined) return { failure: usageFailure(`usage: ${usage}`) };
-  const kit = createKit(ctx.runtime);
+export function openKit(ctx) {
+  const built = runtimeOf(ctx);
+  if (built.failure !== undefined) return { failure: built.failure };
+  const kit = createKit(built.runtime);
   if (kit.repository === null) return { failure: usageFailure("calmer: this folder is not inside the work tree of a repository") };
   return { kit };
 }
 
-export function keyOf(raw, kit) {
-  const parsed = raw === undefined ? null : parseKey(raw, kit.keyPattern ?? DEFAULT_KEY_PATTERN);
+export function keyOf(raw, ctx) {
+  const pattern = ctx?.keyPattern ?? ctx?.runtime?.keyPattern ?? DEFAULT_KEY_PATTERN;
+  const parsed = raw === undefined ? null : parseKey(raw, pattern);
   return parsed === null ? { failure: usageFailure(`calmer: "${raw ?? ""}" is not a work key`) } : { key: parsed.key };
 }

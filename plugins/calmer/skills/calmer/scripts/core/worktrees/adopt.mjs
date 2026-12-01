@@ -36,7 +36,7 @@ export function decide({ head, holder, tracked, pull, login, assignee }) {
 function findTree(kit, key, head, trees, path) {
   if (head !== null) return trees.find((item) => real(item.path) === real(head.path)) ?? null;
   if (path !== null) return trees.find((item) => real(item.path) === real(path)) ?? null;
-  return trees.find((item) => item.branch !== null && keyFromBranch(item.branch)?.key === key) ?? null;
+  return trees.find((item) => item.branch !== null && keyFromBranch(item.branch, kit.keyPattern)?.key === key) ?? null;
 }
 
 export async function adopt(kit, { key, epoch = null, confirm = false, path = null }) {

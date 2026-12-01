@@ -9,9 +9,9 @@ export async function run(args, ctx) {
   if (parsed.problems.length > 0) return usageFailure(...parsed.problems, `usage: ${USAGE}`);
   const epoch = parsed.options.epoch === undefined ? null : Number(parsed.options.epoch);
   if (epoch !== null && !Number.isInteger(epoch)) return usageFailure("calmer: --epoch needs a whole number");
-  const opened = openKit(ctx, USAGE);
-  if (opened.failure) return opened.failure;
-  const named = keyOf(parsed.positional[0], opened.kit);
+  const named = keyOf(parsed.positional[0], ctx);
   if (named.failure) return named.failure;
+  const opened = openKit(ctx);
+  if (opened.failure) return opened.failure;
   return adopt(opened.kit, { key: named.key, epoch, confirm: parsed.options.confirm === true, path: parsed.options.path ?? null });
 }
