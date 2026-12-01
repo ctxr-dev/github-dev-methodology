@@ -43,7 +43,7 @@
     {"action": "update-branch", "label": "update the branch of a pull request", "effect": "This changes the branch of a pull request on GitHub", "scope": "own-pull", "key": "push", "forms": [
       {"call": "gh pr update-branch 5"},
       {"call": "gh api -X PUT repos/o/r/pulls/5/update-branch", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}},
-      {"call": "gh api graphql -f query='mutation { updatePullRequestBranch(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}, "inScope": {"rule": "ask-gh-api-write"}}
+      {"call": "gh api graphql -f query='mutation { updatePullRequestBranch(input: {}) { clientMutationId } }'", "values": ["ask", "scoped-out", "never"]}
     ]},
     {"action": "merge", "label": "merge", "effect": "This merges a pull request on GitHub", "scope": "bot-pull", "forms": [
       {"call": "gh pr merge 5 --match-head-commit abc1234def5678"},
@@ -61,8 +61,8 @@
       {"call": "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'", "decisions": {"scoped-in": "ask"}}
     ]},
     {"action": "pr-create", "label": "open a pull request", "effect": "This opens a pull request on GitHub under your name", "scope": "own-pull", "key": "pr", "forms": [
-      {"call": "gh pr create -t x -b y"},
-      {"call": "gh pr create --fill"}
+      {"call": "gh pr create -t x -b y", "outCall": "gh pr create -t x -b y --head other"},
+      {"call": "gh pr create --fill", "outCall": "gh pr create --fill --head other"}
     ]},
     {"action": "pr-ready", "label": "mark a pull request ready or back to draft", "effect": "This changes whether reviewers are asked to look at a pull request", "scope": "own-pull", "key": "pr", "forms": [
       {"call": "gh pr ready 5"},

@@ -92,7 +92,7 @@ export function refWorld({ tips = { "feat/x": TIP }, leases = { "feat/x": "activ
 const SCOPES = Object.freeze({
   git: { in: { gitFacts: leasedFacts() }, out: { gitFacts: leasedFacts({ branch: "main" }) } },
   push: { in: { gitFacts: leasedFacts() }, out: { gitFacts: leasedFacts() } },
-  "own-pull": { in: { scopeFacts: () => ownPull() }, out: { scopeFacts: () => ownPull({ headRepo: "fork/r" }) } },
+  "own-pull": { in: { gitFacts: leasedFacts(), scopeFacts: () => ownPull() }, out: { gitFacts: leasedFacts(), scopeFacts: () => ownPull({ headRepo: "fork/r" }) } },
   "bot-pull": { in: { scopeFacts: () => botPull() }, out: { scopeFacts: () => botPull({ author: "someone" }) } },
 });
 
