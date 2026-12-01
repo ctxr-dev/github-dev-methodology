@@ -10,7 +10,7 @@
 
 - [x] 2.1 Write `output.mjs` and the envelope schema; write the golden fixtures for every frozen payload, with the hand-written seed events golden.
 - [x] 2.2 Write `preview.mjs` with the generic fields, `bound.home` in the digest, `touches[]` with `from` and `to`, and the `pr-round` and `contribute-send` kinds.
-- [ ] 2.3 Write `data.mjs` (`loadFolder`) and move the ownership loader of wave -1 to it.
+- [x] 2.3 Write `data.mjs` (`loadFolder`) for the product loaders (sinks, registry, posted text, secrets dataset). The ownership loader of the gate, `tests/tools/openspec/lib/ownership.mjs`, stays a separate parser, because the gate tooling runs from a copy of the base tip and must not import product code; a test keeps it so.
 - [x] 2.4 Write `launcher-contract.mjs` with the exit codes, the tokens and `REASON_MAX`.
 - [x] 2.5 Write `exec.mjs` with the recorded `git`, `gh` and `ps`, the PATH rule, `execStream` and `clientAncestor()`, and the switch file reader `core/switch.mjs` with its writer rules.
 - [x] 2.6 Write `paths.mjs`, `identity.mjs` and `work-key.mjs`.
@@ -27,7 +27,8 @@
 ## 4. Repo rules, release files and checks
 
 - [x] 4.1 Write the repo rules (runner, import, size, comment, sink and exit-table rules) except the two that belong to the masker slice.
-- [ ] 4.2 Write `release.yml`, `publish.yml`, `integrity.mjs` and its test: the release tool reads the rulesets and the tarball file list, and checks the `main` ruleset rule (a pull-request rule, no force-push, no deletion, no required status check).
+- [x] 4.2 Write `release.yml` (tag-triggered and read-only: it verifies the tag and creates no release), `publish.yml` (started by hand, trusted publishing), `integrity.mjs` and the tests of the three. The release tool reads the rulesets and the tarball file list and checks the `main` ruleset rule (a pull-request rule, no force-push, no deletion, no required status check) and the `v*` tag ruleset; it also writes and checks `plugins/calmer/integrity.json`, verifies the release record against the tree of the tag, and compares a packed tarball with the matrix record.
 - [x] 4.3 Write `evals/BARS.md`, the root files and the owner-merge list entries for the seams.
 - [x] 4.4 Make `validate release` assert every schema against its fixtures and against the real output of its command.
-- [ ] 4.5 Run the identity suite, the wave-1 gate cases and the hardening cases C109, C133, C135, C136, C151, C158, C184 and C240 with the mutants M25, M29, M79, M149 and M157.
+- [x] 4.5 Run the identity suite and the hardening cases that fall inside this slice, each with a mutation proof of its own file: C109 and C158 (`exec.mjs`), C151 (the symlink refusal of `fs-atomic.mjs`), C133, C135, C136 and C184 (the release files and `integrity.mjs`), and the switch writer part of C240 (`switch.mjs`), with the parts of the mutants M25, M29, M79, M149 and M157 that name these files.
+- [ ] 4.6 Open, owned by other changes: the mutant runs through the runner and the mutant table (`mutation-fake-model` 1.1 and 1.3); the `ps` record from a terminal of M149 (`init-harness` 4.3, `doctor` 1.4) and C192 (`launcher-clients-fence` 6.1); the commands `config guard off|on` and `secrets off` and the hook half of C240 (no change lists C240 in its tasks: `authority-core` 7.2 and `launcher-clients-fence` 6.1 are the nearest); the `tarball` entry with its `files` list in the matrix record (`release` 1.2); and `gh release create --verify-tag` after reading both rulesets with `integrity.mjs --rulesets` (`release` 3.3).

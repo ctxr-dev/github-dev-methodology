@@ -144,7 +144,7 @@ The request-layer store contract (BUSY versus corrupt, rename-aside recovery, ga
 
 ### Requirement: One folder loader reads every data folder
 
-`loadFolder(dir, {schema})` in data.mjs SHALL read every `*.json` and `*.jsonl` file under `dir` in path order, check a `.json` file as a whole and a `.jsonl` file line by line against `schema`, and return `{entries, digest}`, the entries and a digest over the bytes read. A file or line that does not match SHALL be an error naming the file and line. The ownership, sinks, registry, posted-text and secrets-dataset loaders SHALL call it and add only their own rules.
+`loadFolder(dir, {schema})` in data.mjs SHALL read every `*.json` and `*.jsonl` file under `dir` in path order, check a `.json` file as a whole and a `.jsonl` file line by line against `schema`, and return `{entries, digest}`, the entries and a digest over the bytes read. A file or line that does not match SHALL be an error naming the file and line. The sinks, registry, posted-text and secrets-dataset loaders of the product SHALL call it and add only their own rules.
 
 **Decisions**: D432, D421
 
@@ -159,6 +159,24 @@ The request-layer store contract (BUSY versus corrupt, rename-aside recovery, ga
 - **GIVEN** a `.jsonl` file whose third line breaks the schema
 - **WHEN** the folder is loaded
 - **THEN** the error names the file and line 3
+
+### Requirement: The gate keeps its own ownership loader
+
+The OpenSpec gate SHALL keep its ownership loader, `tests/tools/openspec/lib/ownership.mjs`, as a parser of its own. The gate tooling runs from a copy of the base tip that holds only the prefixes of `process-tooling`, so no file of the gate tooling SHALL import product code, and the ownership loader SHALL NOT call `loadFolder`.
+
+**Decisions**: D432, D421
+
+#### Scenario: The gate tooling imports no product code
+
+- **GIVEN** the tool files under the `tests/tools` prefixes of `process-tooling`
+- **WHEN** the import rule reads their relative imports
+- **THEN** none of them reaches a file outside those prefixes
+
+#### Scenario: The ownership loader does not call loadFolder
+
+- **GIVEN** the source of `tests/tools/openspec/lib/ownership.mjs`
+- **WHEN** the import rule reads it
+- **THEN** it holds no import of `data.mjs`
 
 ### Requirement: exec.mjs is the one runner of local processes
 
