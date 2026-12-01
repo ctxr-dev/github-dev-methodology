@@ -213,6 +213,14 @@ function composition({ seams, env, cwd, parts }) {
   return { account, identity, repository };
 }
 
+function evidenceOf(repository) {
+  const pullFor = async (query) => {
+    const changeHost = repository().built.changeHost;
+    return typeof changeHost?.pullFor === "function" ? changeHost.pullFor(query) : null;
+  };
+  return Object.freeze({ pullFor });
+}
+
 export function productionContext(seams = {}) {
   return async (base) => {
     const parts = await loadParts(seams);
@@ -237,6 +245,7 @@ export function productionContext(seams = {}) {
       resolution: fromRepository("resolution"),
       profile: fromRepository("profile"),
       changeHost: fromRepository("changeHost"),
+      evidence: fixed(evidenceOf(repository)),
       workItems: fromRepository("workItems"),
       providerOff: fromRepository("providerOff"),
       probes: fromRepository("probes"),
