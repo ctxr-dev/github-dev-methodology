@@ -104,7 +104,7 @@ The worktree code SHALL take PR-merged evidence and issue claims from optional p
 
 ### Requirement: Work claims the tracker issue before it writes the lease
 
-When the profile has a work-item store and the key is an issue number, `work` SHALL claim that issue before it writes the lease or runs git. A refused claim SHALL stop `work` with exit 3 and leave no lease, no worktree and no assignee.
+When the profile has a work-item store and the key is an issue number, `work` SHALL claim that issue before it writes the lease or runs git. A refused claim SHALL stop `work` with exit 3 and leave no lease, no worktree and no assignee. When no client runs the command, the blocker rule is advisory.
 
 **Decisions**: D013, D036, D169
 
@@ -112,6 +112,11 @@ When the profile has a work-item store and the key is an issue number, `work` SH
 - **GIVEN** a tracker issue with an open blocker
 - **WHEN** `work` runs with its number
 - **THEN** it exits 3 and names the blocker, and no lease, worktree or assignee exists
+
+#### Scenario: A human is warned, not stopped
+- **GIVEN** a tracker issue with an open blocker and a command that no client runs
+- **WHEN** `work` runs with its number
+- **THEN** a warning line names the blocker, the issue is claimed and `work` goes on
 
 #### Scenario: A free issue is claimed first
 - **GIVEN** a tracker issue without open blockers

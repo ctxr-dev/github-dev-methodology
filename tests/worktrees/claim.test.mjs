@@ -91,3 +91,22 @@ test("the lease is written only after the claim answered, and a refused claim wr
   assert.deepEqual([refused.exit, refused.lines], [3, ["claim refused: #8 is blocked by open #5"]]);
   assert.equal(existsSync(refusing.chains.dirOf(refusing.repository.identity, "8")), false);
 });
+
+test("with no client around, a blocked claim is only advisory: the blocker is printed and work goes on", async (t) => {
+  const w = claimWorld(t, { human: true });
+  const result = await w.inProcess(["work", "3"]);
+  assert.equal(result.exit, 0, said(result));
+  assert.match(said(result), /advisory: #3 is blocked by open #2/);
+  assert.deepEqual(w.assignees(3), ["meshin-dev"]);
+  assert.equal(existsSync(leaseDir(w, "3")), true);
+  assert.equal(existsSync(worktreeOf(w, "3")), true);
+});
+
+test("every client that the environment names is an agent, so its blocked claim is refused", async (t) => {
+  for (const clientEnv of [{ CLAUDECODE: "1" }, { CODEX_THREAD_ID: "x-1" }, { PI_SESSION_ID: "o-1" }]) {
+    const w = claimWorld(t, { clientEnv });
+    const result = await w.inProcess(["work", "3"]);
+    assert.equal(result.exit, 3, `${JSON.stringify(clientEnv)}: ${said(result)}`);
+    assert.deepEqual(w.assignees(3), []);
+  }
+});

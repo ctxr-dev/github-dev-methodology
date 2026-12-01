@@ -40,11 +40,13 @@ function configFeed(ctx, seams) {
   return (key) => (Object.hasOwn(given, key) ? given[key] : resolved(key));
 }
 
+const actorOf = (ctx) => (ctx.client === null ? "human" : "agent");
+
 function trackerClaims(ctx) {
   return Object.freeze({
     claim: async (number) => {
       const store = ctx.profile === "branches-only" ? null : ctx.workItems;
-      return store === null || store === undefined ? null : store.claim(number);
+      return store === null || store === undefined ? null : store.claim(number, { actor: actorOf(ctx) });
     },
   });
 }
