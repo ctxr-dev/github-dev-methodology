@@ -226,6 +226,24 @@ The per-person cap of 5 pull requests and the one limit "how many agent PRs may 
 - **WHEN** `work` starts another
 - **THEN** it warns and asks once and does not refuse
 
+### Requirement: Scheme A: the review switch and the waiting limit are registry rows
+
+The registry topic `review-people` SHALL hold `review.enabled`, a boolean that is off by default, and `wip.review_queue`, a whole number of at least 1 or the word `off`, 5 by default. Both rows SHALL live on the global, organization and repository layers and need a change host. `review.enabled` SHALL switch only Calmer's own review requests, and `wip.review_queue` SHALL be the one limit of agent pull requests that wait for you.
+
+**Decisions**: D123, D131, D161
+
+#### Scenario: Nothing answered
+
+- **GIVEN** no layer sets either key
+- **WHEN** the defaults are read
+- **THEN** `review.enabled` is false and `wip.review_queue` is 5
+
+#### Scenario: A value that is not a limit
+
+- **GIVEN** a request to set `wip.review_queue` to 0 or to "none"
+- **WHEN** the value is validated
+- **THEN** it is refused, and 7 and "off" are accepted
+
 ### Requirement: Scheme A: AI review has three modes
 
 The AI review of a bot reviewer SHALL be advisory (never blocks), a gate (blocks on unresolved top-severity findings; an override needs the native confirmation and is logged) or approvals-count (pinned to the sha and dropped on a new commit). A missing verdict SHALL be unknown and never clean. An explicit session instruction SHALL override the mode.
