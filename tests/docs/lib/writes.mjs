@@ -67,11 +67,12 @@ export function writesTable(tree) {
   const problems = footprintProblems();
   if (problems.length > 0) throw new Error(problems.join("; "));
   const entries = homeEntries(tree);
-  const folders = entries.filter((entry) => !entry.exact).map((entry) => code(entry.name)).join(", ");
-  const files = entries.filter((entry) => entry.exact).map((entry) => code(entry.name)).join(" and ");
-  const state = homeStateFiles(SAMPLE_HOME).map((path) => code(path.split("/").pop())).join(", ");
+  const listed = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+  const folders = listed(entries.filter((entry) => !entry.exact).map((entry) => code(entry.name)));
+  const files = listed(entries.filter((entry) => entry.exact).map((entry) => code(entry.name)));
+  const state = listed(homeStateFiles(SAMPLE_HOME).map((path) => code(path.split("/").pop())));
   const rows = [
-    ["Your Calmer home, `~/.calmer` unless you chose another folder", `The folders ${folders} and the files ${files}. The folder \`state/\` holds ${state}. The managed clone and the bundles of a contribution appear only after an explicit yes at \`contribute start\`.`, "From the first `calmer init` or `calmer config set`."],
+    ["Your Calmer home, `~/.calmer` unless you chose another folder", `The folders ${folders}, and the files ${files}. The folder \`state/\` holds ${state}. The managed clone and the bundles of a contribution appear only after an explicit yes at \`contribute start\`.`, "From the first `calmer init` or `calmer config set`."],
     ["The sentinel, `~/.calmer.configured`", "One line with the path of your Calmer home. It holds no secret.", "`calmer init` writes it, in a terminal, once."],
     ["The `.git` folder of your repository", "Worktree metadata, the lock reason of a worktree and local-only refs under `refs/calmer/pruned/*`. Calmer never pushes these refs.", "`calmer work` and `calmer cleanup`."],
     ["The files of your repository", "Nothing, except the issue templates in `.github/ISSUE_TEMPLATE/*` after an explicit yes at question Q2.3. If you answered no, no file is written in your repositories.", "`calmer init`, after your yes."],

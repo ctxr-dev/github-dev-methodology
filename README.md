@@ -139,7 +139,7 @@ This table lists every place where Calmer writes. The test `tests/harness/footpr
 
 | Where | What Calmer writes | Which command, and when |
 |---|---|---|
-| Your Calmer home, `~/.calmer` unless you chose another folder | The folders `profiles/`, `orgs/`, `repos/`, `clones/`, `leases/`, `worktrees/`, `state/`, `drift/`, `previews/` and the files `config.json` and `secrets.key` and `secrets-allow.json`. The folder `state/` holds `switch.json`, `tool-paths`, `node-path`. The managed clone and the bundles of a contribution appear only after an explicit yes at `contribute start`. | From the first `calmer init` or `calmer config set`. |
+| Your Calmer home, `~/.calmer` unless you chose another folder | The folders `profiles/`, `orgs/`, `repos/`, `clones/`, `leases/`, `worktrees/`, `state/`, `drift/` and `previews/`, and the files `config.json`, `secrets.key` and `secrets-allow.json`. The folder `state/` holds `switch.json`, `tool-paths` and `node-path`. The managed clone and the bundles of a contribution appear only after an explicit yes at `contribute start`. | From the first `calmer init` or `calmer config set`. |
 | The sentinel, `~/.calmer.configured` | One line with the path of your Calmer home. It holds no secret. | `calmer init` writes it, in a terminal, once. |
 | The `.git` folder of your repository | Worktree metadata, the lock reason of a worktree and local-only refs under `refs/calmer/pruned/*`. Calmer never pushes these refs. | `calmer work` and `calmer cleanup`. |
 | The files of your repository | Nothing, except the issue templates in `.github/ISSUE_TEMPLATE/*` after an explicit yes at question Q2.3. If you answered no, no file is written in your repositories. | `calmer init`, after your yes. |
