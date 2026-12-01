@@ -166,6 +166,18 @@ Each adapter SHALL hold `denyForm`, the result and failed-call events, whether e
 - **WHEN** `bootstrap` builds `ctx`
 - **THEN** `ctx` holds the GitHub change host and no GitHub work-item store
 
+### Requirement: The composition root exports the production registry and hands one transport to it
+
+`bootstrap` SHALL export the production registry, whose two entries are the GitHub change host and the GitHub work-item store, and `buildContext` SHALL hand one transport to every entry it creates, so that no client and no command imports a provider file. The transport SHALL be built on its first call and not before.
+
+**Decisions**: D222, D036
+
+#### Scenario: One transport serves both entries
+
+- **GIVEN** a change host entry, a work-item store entry and one transport that has made no call
+- **WHEN** `bootstrap` builds `ctx`
+- **THEN** both entries were created with that same transport and with the identity of the repo, and no process has run
+
 ### Requirement: Registry keys gate on capability names
 
 A registry key SHALL carry `requires` in capability names: `change-host`, `work-items`, `merge-methods>1` and client facts such as `codex`. A key whose requirement fails SHALL resolve to inert with a reason and its question SHALL be skipped. With no capability in use there SHALL be no probe, so on `branches-only` no GitHub probe runs.
@@ -186,7 +198,7 @@ A registry key SHALL carry `requires` in capability names: `change-host`, `work-
 
 ### Requirement: The hook path builds no provider
 
-The hook path SHALL need phase 1 of `resolve` and the static pattern data only. It SHALL never build a provider and never touch the network.
+The hook path SHALL need phase 1 of `resolve` and the static pattern data only. It SHALL never build a provider and never touch the network, except for the scope facts of a lock decision under `scoped`: that one bounded read SHALL build the provider of the host of the repo from the production registry, with a transport that is built on its first call.
 
 **Decisions**: D222, D208
 
@@ -195,6 +207,12 @@ The hook path SHALL need phase 1 of `resolve` and the static pattern data only. 
 - **GIVEN** a hook call on a configured repo with the network blocked
 - **WHEN** the hook decides
 - **THEN** it answers from phase 1 and the pattern data
+
+#### Scenario: The scope facts build the provider of the host once
+
+- **GIVEN** a registry whose host entry owns `github.com` and a hook call in a repo on that host
+- **WHEN** the lock decision reads the scope facts
+- **THEN** the provider of that entry is created once with the one transport, and a repo on an unlisted host gets no scope facts
 
 ### Requirement: The adapter contract suite runs per provider
 
