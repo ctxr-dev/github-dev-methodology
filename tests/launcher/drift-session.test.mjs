@@ -3,7 +3,8 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { CHECK_FAILED, FALLBACK_BUDGET_MS, answerLine, boundedExec } from "../../plugins/calmer/skills/calmer/scripts/clients/drift-session.mjs";
-import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
+import { DEFAULT_DEADLINE_MS, runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
+import { DEADLINE_MARGIN_MS } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-providers.mjs";
 import { hookSwitches } from "../../plugins/calmer/skills/calmer/scripts/clients/switches.mjs";
 import { ASSETS_DIR } from "../../plugins/calmer/skills/calmer/scripts/core/config/context.mjs";
 import { loadRows } from "../../plugins/calmer/skills/calmer/scripts/core/drift/contracts.mjs";
@@ -80,10 +81,19 @@ test("the notice never carries the output of the failing tool", async (t) => {
 
 test("a session with no time left runs nothing, saves nothing and still returns the session context", async (t) => {
   const home = await setUp(t);
-  const { text, exec } = await session(home, { over: { startedAt: NOW - 3000, deadlineMs: 3000 } });
+  const { text, exec } = await session(home, { over: { startedAt: NOW - DEFAULT_DEADLINE_MS, deadlineMs: DEFAULT_DEADLINE_MS } });
   assert.equal(exec.calls.length, 0);
   assert.equal(existsSync(driftStatePath(home)), false);
   assert.match(text, /Calmer/);
+});
+
+test("inside a hook the drift probes get the time that is left before the hook deadline minus a margin, not the fixed fallback", async (t) => {
+  const home = await setUp(t);
+  const elapsedMs = 5000;
+  const left = DEFAULT_DEADLINE_MS - elapsedMs - DEADLINE_MARGIN_MS;
+  const { exec } = await session(home, { over: { startedAt: NOW - elapsedMs } });
+  assert.ok(exec.calls.length > 0);
+  for (const { options } of exec.calls) assert.ok(options.timeout <= left && options.timeout > FALLBACK_BUDGET_MS, `a probe got ${options.timeout} ms of ${left} ms`);
 });
 
 test("a corrupt or a newer state file is left alone and no check runs", async (t) => {
@@ -122,7 +132,6 @@ test("the bounded exec hands every spawn the time that is left and refuses once 
   assert.equal(bounded.run("git", [], {}).error.code, "ETIMEDOUT");
   assert.equal(bounded.wasCut(), true);
   assert.equal(seen.length, 2);
-  assert.ok(FALLBACK_BUDGET_MS < 3000);
 });
 
 test("a scoped merge asks until the first session check has passed and is allowed after it", async (t) => {
