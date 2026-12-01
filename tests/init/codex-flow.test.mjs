@@ -54,7 +54,7 @@ test("the yes at Q5.6 shows a preview with the path and writes nothing until --a
   assert.match(text(preview), /calmer init --apply [0-9a-f]{16}/);
   assert.deepEqual(preview.data.preview.touches, [{ type: "path", ref: rulesFile(w) }]);
   assert.equal(preview.data.preview.codexRules.action, "create");
-  assert.deepEqual(preview.data.preview.codexRules.rules.map((rule) => rule.decision), ["forbidden", "forbidden"]);
+  assert.deepEqual(preview.data.preview.codexRules.rules.map((rule) => rule.decision), ["forbidden", "forbidden", "forbidden", "forbidden"]);
   assert.equal(existsSync(rulesFile(w)), false);
   assert.equal(existsSync(join(w.account, ".codex", "rules")), false);
   assert.equal(w.layer("repo"), undefined);
