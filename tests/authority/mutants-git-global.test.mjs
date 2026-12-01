@@ -131,7 +131,7 @@ const cases = {
 };
 
 const mutants = [
-  { id: "M33", name: "the plain-push row is removed", cases: ["C163"], edits: [swap("rows-deny-git.mjs", 'match: (unit, context) => (carriesOwnGitSettings(unit, context) ? deny("plain-push") : null),', "match: () => null,")] },
+  { id: "M33", name: "the plain-push row is removed", cases: ["C163"], edits: [swap("rows-deny-git.mjs", 'match: (unit, context) => contributionPush(unit, context) ?? (carriesOwnGitSettings(unit, context) ? deny("plain-push") : null),', "match: () => null,")] },
   { id: "M33", name: "the plain-push row ignores the redirecting options", cases: ["C163"], edits: [swap("rows-deny-git.mjs", 'const PUSH_REDIRECTS = new Set(["repo", "receive-pack", "exec"]);', "const PUSH_REDIRECTS = new Set([]);")] },
   { id: "M33", name: "the plain-push row ignores the GIT_ words", cases: ["C163"], edits: [swap("rows-deny-git.mjs", "const GIT_WORD = /^GIT_/;", "const GIT_WORD = /^$/;")] },
   { id: "M33", name: "the plain-push row ignores one redirecting option", cases: ["C163"], edits: [swap("rows-deny-git.mjs", '"repo", "receive-pack", "exec"', '"repo", "receive-pack"')] },
