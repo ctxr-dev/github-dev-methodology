@@ -21,8 +21,8 @@
 
 ## 4. Write fence
 
-- [ ] 4.1 Write the fence module: scope, denied tools and targets, main-checkout test by git-dir and common-dir, each target's own toplevel, the session check.
-- [ ] 4.2 Fence cases for Claude and OMP, including a nested native worktree, a new file, a subagent of the same root session and another session's worktree.
+- [x] 4.1 Write the fence module: scope, denied tools and targets, main-checkout test by git-dir and common-dir, each target's own toplevel, the session check.
+- [x] 4.2 Fence cases for Claude and OMP, including a nested native worktree, a new file, a subagent of the same root session and another session's worktree.
 
 ## 5. Secret hooks
 
