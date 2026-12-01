@@ -6,6 +6,7 @@ export const DENY_SENTENCES = Object.freeze({
   "empty-commit": "an empty commit has no changes. It is often used to restart automatic checks, which uses shared test time and hides why they failed.",
   "git-option": GIT_GLOBAL,
   "git-env-word": GIT_GLOBAL,
+  "plain-push": "run a plain git push: a push with its own git settings cannot be checked.",
   "review-approve": "approving or dismissing a review says that a person has checked the work, and an agent is not that person.",
   "comment-edit": "this would change or delete a comment that is already on GitHub. Others may have read it, and the record of the discussion would change.",
   barrier: "Calmer does not let an agent approve a deployment or remove or switch off a ruleset or a branch protection. Do it yourself in the GitHub settings in your browser.",

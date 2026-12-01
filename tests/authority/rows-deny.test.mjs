@@ -4,7 +4,7 @@ import { TERMINAL_LINE } from "../../plugins/calmer/skills/calmer/scripts/core/a
 import { rows } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-deny.mjs";
 import { assertFrame, hitBy, judge, rulesOf } from "./rows-judge.mjs";
 
-const EXPECTED_IDS = ["force-push", "skip-checks", "empty-commit", "git-option", "git-env-word", "review-approve", "comment-edit", "barrier", "api-unreadable", "calmer-word", "secrets-allow", "deny-canary"];
+const EXPECTED_IDS = ["force-push", "skip-checks", "empty-commit", "git-option", "git-env-word", "plain-push", "review-approve", "comment-edit", "barrier", "api-unreadable", "calmer-word", "secrets-allow", "deny-canary"];
 
 const ONE_PER_ROW = {
   "force-push": "git push --force origin feature",
@@ -12,6 +12,7 @@ const ONE_PER_ROW = {
   "empty-commit": "git commit --allow-empty -m x",
   "git-option": "git -c core.hooksPath=/dev/null commit -m x",
   "git-env-word": "HOME=/tmp/h git commit -m x",
+  "plain-push": "git push --repo=https://example.test/x.git",
   "review-approve": "gh pr review 5 --approve",
   "comment-edit": "gh pr comment 5 --edit-last",
   barrier: "gh api -X DELETE repos/o/r/rulesets/7",
@@ -23,7 +24,7 @@ const ONE_PER_ROW = {
 
 const SCOPED = { config: { permissions: { commit: "scoped", push: "scoped", pr: "scoped", merge: "scoped", auto_merge: "scoped" } }, client: "claude" };
 
-test("the always-deny rows are the twelve rows of the spec with unique ids", () => {
+test("the always-deny rows are the twelve rows of the always-deny spec and the plain-push row of the tokenizer spec, with unique ids", () => {
   assert.deepEqual(rows.map((row) => row.id), EXPECTED_IDS);
   for (const row of rows) assert.equal(typeof row.match, "function");
 });

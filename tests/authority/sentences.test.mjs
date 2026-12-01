@@ -9,7 +9,7 @@ test("the tables are frozen and name no rule twice", () => {
   assert.ok(Object.isFrozen(DENY_SENTENCES) && Object.isFrozen(ASK_SENTENCES) && Object.isFrozen(ASK_ACTIONS));
   const denied = new Set(Object.keys(DENY_SENTENCES));
   for (const rule of Object.keys(ASK_SENTENCES)) assert.ok(!denied.has(rule), rule);
-  assert.equal(Object.keys(DENY_SENTENCES).length, 12);
+  assert.equal(Object.keys(DENY_SENTENCES).length, 13);
   assert.equal(Object.keys(ASK_SENTENCES).length, 9);
   assert.equal(Object.keys(ASK_ACTIONS).length, 9);
 });
