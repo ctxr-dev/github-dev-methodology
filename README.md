@@ -75,7 +75,7 @@ omp plugin install calmer@calmer
 
 For the command line, install the npm package with `npm i -g @ctxr/calmer`, or run it without an install with `npx @ctxr/calmer`. In this manual, `calmer` means that command.
 
-Add the marketplace first, then install the plugin. The address of the catalog names the tag, and the catalog at that tag pins the plugin to the same tag with the object form `{"source": "github", "repo": "ctxr-dev/calmer", "ref": "v2.0.0"}`, so OMP installs the tag and not `main`.
+Add the marketplace first, then install the plugin. The address of the catalog names the tag, and the catalog at that tag pins the plugin to the same tag with the object form `{"source": "git-subdir", "url": "https://github.com/ctxr-dev/calmer.git", "path": "plugins/calmer", "ref": "v2.0.0"}`, so OMP installs the tag and not `main`.
 
 An install without `marketplace add` falls back to the npm registry, which is not the tagged GitHub source. Restart your OMP session after the install.
 
