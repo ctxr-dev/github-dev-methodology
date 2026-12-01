@@ -1,10 +1,10 @@
 ## 1. Tokenizer and unwrapper
 
-- [ ] 1.1 Write the tokenizer: quotes, leading `VAR=` words, message-flag values, short-option clusters, option prefixes of any length from `git-options.json`, the one-simple-command rule and the segment test; read the legacy `git config` form with its options after the key and value (skip them) and compare keys in lowercase. (open: the lexer `core/authority/lexer.mjs` and its scan helpers `scan.mjs` are written and tested; the segments, leading variables, message-flag values, clusters, prefix matching, the grouping rule and the segment test are not.)
-- [ ] 1.2 Write the unwrapper: wrappers to depth 8, process substitutions, heredoc consumers, `gh` and `git` aliases, unknown first words, variable command words, script operands and unreadable words.
+- [x] 1.1 Write the tokenizer: quotes, leading `VAR=` words, message-flag values, short-option clusters, option prefixes of any length from `git-options.json`, the one-simple-command rule and the segment test; read the legacy `git config` form with its options after the key and value (skip them) and compare keys in lowercase.
+- [x] 1.2 Write the unwrapper: wrappers to depth 8, process substitutions, heredoc consumers, `gh` and `git` aliases, unknown first words, variable command words, script operands and unreadable words.
 - [x] 1.3 Write `tests/tools/gen/git-options.mjs` and generate `git-options.json`: read the options with `git <verb> --git-completion-helper-all` (the plain helper omits options), never read the exit code of `-h` (0 on git 2.56.1, 129 on Apple git 2.54.0), and record the git version.
-- [ ] 1.4 Add the tokenizer and unwrapping cases: heredoc consumers, flag-value skips, option-prefix and command-line forms.
-- [ ] 1.5 Add the option-prefix mutants, including the one- and two-character prefixes of wave-0 fixture tests/fixtures/live/git/git-options-2.56.1.json. (open: they need the prefix matcher of task 1.1, which is not written.)
+- [x] 1.4 Add the tokenizer and unwrapping cases: heredoc consumers, flag-value skips, option-prefix and command-line forms.
+- [x] 1.5 Add the option-prefix mutants, including the one- and two-character prefixes of wave-0 fixture tests/fixtures/live/git/git-options-2.56.1.json.
 
 ## 2. Protected paths
 
