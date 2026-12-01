@@ -5,7 +5,7 @@ import { tmpDir, writeFiles } from "../seams/lib/tmp.mjs";
 
 const check = (body) => `export async function doctorChecks(ports) {\n${body}\n}\n`;
 const checksDir = (t, files) => writeFiles(tmpDir(t, "doctor-run-"), files);
-const ctxFor = (dir, extra = {}) => ({ checksDir: dir, bridge: {}, home: null, account: "/nowhere", env: {}, cwd: "/nowhere", clients: new Map(), isTerminal: false, ancestor: null, ...extra });
+const ctxFor = (dir, extra = {}) => ({ checksDir: dir, home: null, account: "/nowhere", env: {}, cwd: "/nowhere", clients: new Map(), isTerminal: false, ancestor: null, ...extra });
 
 test("calmer doctor prints the healthy lines, exits 0 and hands --json the checks", async (t) => {
   const dir = checksDir(t, { "a.mjs": check('return [{ id: "a", level: "ok", message: "A: fine", details: ["more"] }, { id: "b", level: "warn", message: "B: careful" }];') });

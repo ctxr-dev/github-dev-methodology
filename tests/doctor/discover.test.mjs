@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { discoverNames, runChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/discover.mjs";
 import { tmpDir, writeFiles } from "../seams/lib/tmp.mjs";
+import { DOCTOR_DIR } from "./lib/paths.mjs";
 
 const check = (body) => `export async function doctorChecks(ports) {\n${body}\n}\n`;
 const folder = (t, files) => writeFiles(tmpDir(t, "doctor-discover-"), files);
-const run = (dir, ports = {}, extra = {}) => runChecks({ dir, ports, bridge: {}, ...extra });
+const run = (dir, ports = {}) => runChecks({ dir, ports });
 
 test("every file of the checks folder is found by its name, in name order, with no list to edit", async (t) => {
   const dir = folder(t, {
@@ -23,7 +26,7 @@ test("a check that has nothing to say returns nothing and adds no line", async (
   assert.deepEqual((await run(dir)).lines, []);
 });
 
-test("a file with no doctorChecks and no bridge entry is a red line that names the file", async (t) => {
+test("a file with no doctorChecks is a red line that names the file", async (t) => {
   const dir = folder(t, { "c-none.mjs": "export const other = 1;\n", "d-ok.mjs": check('return { id: "d", level: "ok", message: "fine" };') });
   const { lines } = await run(dir);
   assert.equal(lines.length, 2);
@@ -31,18 +34,6 @@ test("a file with no doctorChecks and no bridge entry is a red line that names t
   assert.equal(lines[0].level, "fail");
   assert.match(lines[0].message, /c-none.*doctorChecks/);
   assert.equal(lines[1].level, "ok");
-});
-
-test("a bridge entry serves a file that exports no doctorChecks, and the module reaches it", async (t) => {
-  const dir = folder(t, { "old.mjs": "export const oldCheck = (ports) => ({ id: 'old', level: 'ok', message: `old ${ports.x}` });\n" });
-  const { lines } = await run(dir, { x: 7 }, { bridge: { old: (ports, loaded) => loaded.oldCheck(ports) } });
-  assert.deepEqual(lines, [{ id: "old", level: "ok", message: "old 7" }]);
-});
-
-test("a file that exports doctorChecks wins over its bridge entry", async (t) => {
-  const dir = folder(t, { "new.mjs": check('return { id: "new", level: "ok", message: "own" };') });
-  const { lines } = await run(dir, {}, { bridge: { new: () => ({ id: "bridge", level: "fail", message: "never" }) } });
-  assert.deepEqual(lines.map((line) => line.id), ["new"]);
 });
 
 test("a check that throws is one red line and the others still run", async (t) => {
@@ -97,4 +88,8 @@ test("a malformed doctorNeeds is a red line and the check does not run", async (
   assert.equal(lines.length, 1);
   assert.equal(lines[0].level, "fail");
   assert.match(lines[0].message, /doctorNeeds/);
+});
+
+test("the temporary bridge for the checks that predate the contract is gone", () => {
+  assert.equal(existsSync(join(DOCTOR_DIR, "legacy.mjs")), false);
 });

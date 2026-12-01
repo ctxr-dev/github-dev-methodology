@@ -1,7 +1,9 @@
 import { DOCTOR_USAGE, runDoctor } from "../core/doctor/run.mjs";
 
 export const meta = {
-  summary: "check the hooks, the clients, the records and the settings, and say what to fix",
+  description: "check that Calmer works on this machine and say what to fix",
+  surfaces: ["claude", "omp", "codex"],
+  needs: [],
   usage: DOCTOR_USAGE,
   canary: { args: ["--bogus"] },
 };
