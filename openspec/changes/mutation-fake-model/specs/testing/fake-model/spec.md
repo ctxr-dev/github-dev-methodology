@@ -64,17 +64,29 @@ The proof SHALL record what `ask` does under Claude `bypassPermissions` and `-p`
 - **WHEN** the proof runs
 - **THEN** the result of each setting is written to the record
 
-### Requirement: The Codex proof runs on a client that fires the hook
+### Requirement: The Codex proof is a hook that fires with the plugin hooks trusted in /hooks
 
-The Codex proof SHALL run on Codex 0.156.1 or later, because Codex 0.134 fired no PreToolUse hook in four setups; a hook that cannot be proven MUST fail the run, and the proof gates the release.
+The Codex proof SHALL show that a hook fires on Codex with its plugin hooks trusted in `/hooks`, and it MUST NOT depend on a Codex version floor. A hook that does not fire on trusted hooks MUST fail the run, and the proof gates the release.
 
-**Decisions**: D181, D218
+**Decisions**: D201, D218
 
 #### Scenario: An unproven Codex hook fails
 
-- **GIVEN** a Codex client whose hook never fires
+- **GIVEN** a Codex client with its plugin hooks trusted in `/hooks` whose hook never fires
 - **WHEN** the Codex proof runs
 - **THEN** the run fails
+
+### Requirement: A Codex hook without a trust record is named as untrusted
+
+Codex skips a hook that has no trust record without a message, `codex exec` included, and the owner trusts the plugin hooks in `/hooks` again after every plugin update. The Codex proof MUST therefore name a missing trust as the reason of a failed run and never report it as a Codex defect.
+
+**Decisions**: D201, D218
+
+#### Scenario: An untrusted Codex hook is named as untrusted
+
+- **GIVEN** a Codex client whose plugin hooks have no trust record
+- **WHEN** the Codex proof runs
+- **THEN** the run fails with the missing trust as its reason and asks the owner to trust the plugin hooks in `/hooks`
 
 ### Requirement: Request bodies are recorded and a seeded token never reaches the model
 

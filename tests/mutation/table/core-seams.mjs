@@ -1,0 +1,77 @@
+const PUBLISH = ".github/workflows/publish.yml";
+const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
+const SWITCH = "plugins/calmer/skills/calmer/scripts/core/switch.mjs";
+const INTEGRITY = "tests/tools/release/integrity.mjs";
+
+const PUBLISH_TEST = "tests/seams/publish-workflow.test.mjs";
+const EXEC_TEST = "tests/seams/exec.test.mjs";
+const SWITCH_TEST = "tests/seams/switch.test.mjs";
+const INTEGRITY_TEST = "tests/seams/integrity.test.mjs";
+const EXEC_GAP = "tests/mutation/gaps/exec.test.mjs";
+const SWITCH_GAP = "tests/mutation/gaps/switch.test.mjs";
+
+const swap = (file, find, replace) => ({ file, find, replace });
+const killer = (file, test) => ({ file, test });
+
+const NO_TOKEN = killer(PUBLISH_TEST, "C135: no workflow of the repository holds a token");
+const TAG_FIRST = killer(PUBLISH_TEST, "C135: the tag input is checked by the first step");
+const TAG_ONCE = killer(PUBLISH_TEST, "C135: the tag reaches the job through one environment variable");
+
+const CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1";
+const SETUP_NODE = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1";
+const TAG_STEP = [
+  "      - name: Check the tag",
+  "        run: |",
+  '          [[ "$TAG" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || { echo "the tag input must be a plain version tag such as v2.0.0"; exit 1; }',
+  "",
+].join("\n");
+
+const BINARY = "  const binary = (tool) => recordedBinary(home, tool, read);";
+const PS_CATCH = ["        row = processRow(pid);", "      } catch {", "        return UNKNOWN_CLIENT;"].join("\n");
+const psCatch = (pattern) => ["        row = processRow(pid);", "      } catch (error) {", `        return ${pattern}.test(error.message) ? null : UNKNOWN_CLIENT;`].join("\n");
+
+const RULE_LINES = {
+  pull_request: '  { type: "pull_request", wanted: true, say: "the main ruleset has no pull-request rule" },\n',
+  non_fast_forward: '  { type: "non_fast_forward", wanted: true, say: "the main ruleset lets a force-push through: it has no non_fast_forward rule" },\n',
+  deletion: '  { type: "deletion", wanted: true, say: "the main ruleset lets a deletion through: it has no deletion rule" },\n',
+};
+const STATUS_RULE = '{ type: "required_status_checks", wanted: false,';
+
+const DURATION_GUARD = 'if (milliseconds <= 0 || milliseconds > MAX_AHEAD_MS) throw new SwitchRefused("a switch lasts at most 24 hours");';
+
+export const rows = [
+  { id: "m25-token-in-the-job-environment", mutant: "M25", defect: "publish.yml sets NODE_AUTH_TOKEN from a secret in the job environment", killedBy: [NO_TOKEN], edits: [swap(PUBLISH, "      TAG: ${{ inputs.tag }}", "      TAG: ${{ inputs.tag }}\n      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}")] },
+  { id: "m25-secret-passed-to-setup-node", mutant: "M25", defect: "publish.yml passes a secret to setup-node as a token", killedBy: [NO_TOKEN], edits: [swap(PUBLISH, "          registry-url: https://registry.npmjs.org", "          registry-url: https://registry.npmjs.org\n          token: ${{ secrets.NPM_TOKEN }}")] },
+  { id: "m25-checkout-pinned-to-a-tag", mutant: "M25", defect: "publish.yml uses actions/checkout at a movable tag, not a full SHA", killedBy: [NO_TOKEN], edits: [swap(PUBLISH, CHECKOUT, "actions/checkout@v4")] },
+  { id: "m25-setup-node-pinned-to-a-short-sha", mutant: "M25", defect: "publish.yml uses actions/setup-node at a short SHA, not a full one", killedBy: [NO_TOKEN], edits: [swap(PUBLISH, SETUP_NODE, "actions/setup-node@949feb2")] },
+  { id: "m25-setup-node-pinned-to-a-branch", mutant: "M25", defect: "publish.yml uses actions/setup-node at a branch", killedBy: [NO_TOKEN], edits: [swap(PUBLISH, SETUP_NODE, "actions/setup-node@main")] },
+  { id: "m25-tag-check-removed", mutant: "M25", defect: "publish.yml no longer checks the tag input in its first step", killedBy: [TAG_FIRST], edits: [swap(PUBLISH, TAG_STEP, "")] },
+  { id: "m25-tag-check-unanchored", mutant: "M25", defect: "the tag check of publish.yml has no end anchor, so a tag with a command after the version passes", killedBy: [TAG_FIRST], edits: [swap(PUBLISH, "^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]", "^v[0-9]+\\.[0-9]+\\.[0-9]+ ]]")] },
+  { id: "m25-checkout-ref-is-the-raw-input", mutant: "M25", defect: "the checkout of publish.yml reads inputs.tag directly and not the checked variable", killedBy: [TAG_ONCE], edits: [swap(PUBLISH, "          ref: refs/tags/${{ env.TAG }}", "          ref: refs/tags/${{ inputs.tag }}")] },
+  { id: "m25-tag-input-written-into-a-script", mutant: "M25", defect: "a script step of publish.yml has inputs.tag written into its text", killedBy: [TAG_ONCE], edits: [swap(PUBLISH, 'test "v${version}" = "${TAG}"', 'test "v${version}" = "${{ inputs.tag }}"')] },
+
+  { id: "m29-git-found-through-path", mutant: "M29", defect: "exec.mjs runs the git that PATH finds and not the recorded one", killedBy: [killer(EXEC_TEST, "a git planted in a bin folder below the repo is never run, the recorded git is")], edits: [swap(EXEC, BINARY, '  const binary = (tool) => (tool === "git" ? "git" : recordedBinary(home, tool, read));')] },
+  { id: "m29-gh-found-through-path", mutant: "M29", defect: "exec.mjs runs the gh that PATH finds and not the recorded one", killedBy: [killer(EXEC_TEST, "a missing, unreadable or non-executable record makes the seam refuse")], edits: [swap(EXEC, BINARY, '  const binary = (tool) => (tool === "gh" ? "gh" : recordedBinary(home, tool, read));')] },
+  { id: "m29-missing-record-falls-back-to-path", mutant: "M29", defect: "exec.mjs falls back to the program name, and so to PATH, when no record can be read", killedBy: [killer(EXEC_TEST, "a missing, unreadable or non-executable record makes the seam refuse")], edits: [swap(EXEC, "    throw new ExecRefused(`there is no readable record of ${tool}: run calmer doctor`);", "    return tool;")] },
+  { id: "m29-relative-record-accepted", mutant: "M29", defect: "exec.mjs accepts a relative path in the record, which a spawn then looks up through PATH", killedBy: [killer(EXEC_TEST, "M29: a relative record is refused")], edits: [swap(EXEC, 'if (typeof path !== "string" || !isAbsolute(path)) throw', 'if (typeof path !== "string") throw')] },
+  { id: "m29-directory-accepted-as-a-program", mutant: "M29", defect: "exec.mjs no longer checks that the recorded program is a file", killedBy: [killer(EXEC_TEST, "M29: a directory recorded for a program is refused")], edits: [swap(EXEC, '    if (!statSync(path).isFile()) throw new Error("not a file");\n', "")] },
+  { id: "m29-cleanpath-keeps-relative-entries", mutant: "M29", defect: "cleanPath keeps the relative entries of PATH", killedBy: [killer(EXEC_TEST, "cleanPath drops relative entries")], edits: [swap(EXEC, ".filter((entry) => isAbsolute(entry) && !barred.some(", ".filter((entry) => !barred.some(")] },
+
+  { id: "m79-asks-for-a-required-status-check", mutant: "M79", defect: "the release step asks the main ruleset for a required status check", killedBy: [killer(INTEGRITY_TEST, "M79: the main ruleset is refused when it asks for a required status check")], edits: [swap(INTEGRITY, STATUS_RULE, '{ type: "required_status_checks", wanted: true,')] },
+  { id: "m79-accepts-no-pull-request-rule", mutant: "M79", defect: "the release step accepts a main ruleset with no pull-request rule", killedBy: [killer(INTEGRITY_TEST, "M79: the main ruleset is refused with no pull-request rule")], edits: [swap(INTEGRITY, RULE_LINES.pull_request, "")] },
+  { id: "m79-accepts-a-force-push", mutant: "M79", defect: "the release step accepts a main ruleset that lets a force-push through", killedBy: [killer(INTEGRITY_TEST, "M79: the main ruleset is refused with no pull-request rule")], edits: [swap(INTEGRITY, RULE_LINES.non_fast_forward, "")] },
+  { id: "m79-accepts-a-deletion", mutant: "M79", defect: "the release step accepts a main ruleset that lets a deletion through", killedBy: [killer(INTEGRITY_TEST, "M79: the main ruleset is refused with no pull-request rule")], edits: [swap(INTEGRITY, RULE_LINES.deletion, "")] },
+
+  { id: "m149-ps-found-through-path", mutant: "M149", defect: "clientAncestor runs the ps that PATH finds and not the recorded one", killedBy: [killer(EXEC_TEST, "clientAncestor walks the ancestors with the recorded ps")], edits: [swap(EXEC, BINARY, '  const binary = (tool) => (tool === "ps" ? "ps" : recordedBinary(home, tool, read));')] },
+  { id: "m149-no-ps-entry-counts-as-no-client", mutant: "M149", defect: "a record with no ps entry counts as no client above", killedBy: [killer(EXEC_TEST, "a failed ps is the safe side"), killer(EXEC_GAP, "a record that lists git and gh and has no ps entry")], edits: [swap(EXEC, PS_CATCH, psCatch("/there is no recorded/"))] },
+  { id: "m149-unreadable-record-counts-as-no-client", mutant: "M149", defect: "an unreadable record counts as no client above", killedBy: [killer(EXEC_TEST, "a failed ps is the safe side")], edits: [swap(EXEC, PS_CATCH, psCatch("/no readable record/"))] },
+  { id: "m149-non-executable-ps-counts-as-no-client", mutant: "M149", defect: "a ps entry that is not executable counts as no client above", killedBy: [killer(EXEC_TEST, "a failed ps is the safe side")], edits: [swap(EXEC, PS_CATCH, psCatch("/missing or not executable/"))] },
+
+  { id: "m157-off-runs-under-a-client", mutant: "M157", defect: "the switch writer runs under a client ancestor", killedBy: [killer(SWITCH_TEST, "the writer refuses under a client")], edits: [swap(SWITCH, '  if (ancestor !== null) throw new SwitchRefused("this command refuses to run under a client: run it in your own terminal");\n', "")] },
+  { id: "m157-unknown-ancestor-counts-as-no-client", mutant: "M157", defect: "the switch writer treats an unknown ancestor as no client", killedBy: [killer(SWITCH_TEST, "the writer refuses under a client")], edits: [swap(SWITCH, "  if (ancestor !== null) throw", '  if (ancestor !== null && ancestor !== "unknown") throw')] },
+  { id: "m157-off-writes-no-end-time", mutant: "M157", defect: "the switch writer writes a switch with no end time", killedBy: [killer(SWITCH_TEST, "the writer turns a switch off until an end time")], edits: [swap(SWITCH, '  if (action === "off") next[kind] = { until: new Date(now + parseDuration(duration)).toISOString() };', '  if (action === "off") next[kind] = {};')] },
+  { id: "m157-for-above-24-hours-accepted", mutant: "M157", defect: "the duration parser accepts a duration above 24 hours", killedBy: [killer(SWITCH_TEST, "durations are minutes or hours, at most 24 hours")], edits: [swap(SWITCH, DURATION_GUARD, 'if (milliseconds <= 0) throw new SwitchRefused("a switch lasts at most 24 hours");')] },
+  { id: "m157-for-zero-accepted", mutant: "M157", defect: "the duration parser accepts a duration of zero", killedBy: [killer(SWITCH_TEST, "durations are minutes or hours, at most 24 hours")], edits: [swap(SWITCH, DURATION_GUARD, 'if (milliseconds > MAX_AHEAD_MS) throw new SwitchRefused("a switch lasts at most 24 hours");')] },
+  { id: "m157-for-24-hours-refused", mutant: "M157", defect: "the duration parser refuses exactly 24 hours", killedBy: [killer(SWITCH_TEST, "durations are minutes or hours, at most 24 hours"), killer(SWITCH_GAP, "a duration of exactly 24 hours is accepted")], edits: [swap(SWITCH, DURATION_GUARD, 'if (milliseconds <= 0 || milliseconds >= MAX_AHEAD_MS) throw new SwitchRefused("a switch lasts at most 24 hours");')] },
+  { id: "m157-off-replaces-the-other-switch", mutant: "M157", defect: "turning one switch off drops the other switch", killedBy: [killer(SWITCH_TEST, "the writer turns a switch off until an end time")], edits: [swap(SWITCH, '  const next = { v: ON_DISK_VERSION, ...(current.status === "ok" ? current.value : {}) };', "  const next = { v: ON_DISK_VERSION };")] },
+];

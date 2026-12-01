@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileProblems, loadTable, mutantCount, rowProblems, tableProblems } from "./lib/table.mjs";
+import { tmpDir, writeTree } from "./helpers.mjs";
+
+const good = (extra = {}) => ({
+  id: "m1-identity",
+  mutant: "M1",
+  defect: "mask returns its input unchanged",
+  killedBy: [{ file: "tests/a.test.mjs", test: "masks" }],
+  edits: [{ file: "src/a.mjs", find: "return x;", replace: "return y;" }],
+  ...extra,
+});
+
+const asModule = (rows) => `export const rows = ${JSON.stringify(rows)};\n`;
+
+test("a well-formed row has no problem", () => {
+  assert.deepEqual(rowProblems(good()), []);
+});
+
+test("every field of a row is checked and each wrong one is named", () => {
+  const cases = [
+    [{ id: "Bad Id" }, /id/],
+    [{ id: "" }, /id/],
+    [{ mutant: "m1" }, /mutant/],
+    [{ mutant: "M0" }, /mutant/],
+    [{ mutant: undefined }, /mutant/],
+    [{ defect: "" }, /defect/],
+    [{ defect: 5 }, /defect/],
+    [{ killedBy: [] }, /killedBy/],
+    [{ killedBy: "tests/a.test.mjs" }, /killedBy/],
+    [{ killedBy: [{ file: "tests/a.test.mjs", test: "" }] }, /killedBy/],
+    [{ killedBy: [{ file: "../a.test.mjs", test: "x" }] }, /killedBy/],
+    [{ killedBy: [{ file: "/abs/a.test.mjs", test: "x" }] }, /killedBy/],
+    [{ killedBy: [{ file: "tests/a.txt", test: "x" }] }, /killedBy/],
+    [{ edits: [] }, /edits/],
+    [{ edits: [{ file: "a.mjs", find: "", replace: "x" }] }, /edits/],
+    [{ extra: true }, /unknown key "extra"/],
+  ];
+  for (const [change, expected] of cases) {
+    const problems = rowProblems(good(change), "row");
+    assert.ok(problems.length > 0, JSON.stringify(change));
+    assert.match(problems.join("\n"), expected, JSON.stringify(change));
+  }
+  assert.ok(rowProblems(null).length > 0);
+  assert.ok(rowProblems([]).length > 0);
+});
+
+test("two rows with one id are refused and the id is named", () => {
+  assert.deepEqual(tableProblems([good(), good({ mutant: "M2" })]), ['the id "m1-identity" is used by two rows']);
+  assert.deepEqual(tableProblems([good(), good({ id: "m1-other" })]), []);
+});
+
+test("a table that holds no row is refused", () => {
+  assert.deepEqual(tableProblems([]), ["the table holds no mutant, so a pass would prove nothing"]);
+});
+
+test("the count of plan mutants is the number of different ids, not of rows", () => {
+  assert.equal(mutantCount([good(), good({ id: "a" }), good({ id: "b", mutant: "M7" })]), 2);
+  assert.equal(mutantCount([]), 0);
+});
+
+test("the table files are loaded in name order, each row knows its family, and a file that is wrong is named", async (t) => {
+  const dir = tmpDir(t);
+  mkdirSync(join(dir, "nested"));
+  writeFileSync(join(dir, "b-family.mjs"), asModule([good({ id: "b-one" })]));
+  writeFileSync(join(dir, "a-family.mjs"), asModule([good({ id: "a-one" }), good({ id: "a-two", mutant: "M2" })]));
+  writeFileSync(join(dir, "notes.txt"), "not a table");
+  const { rows, problems } = await loadTable(dir);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(rows.map((row) => [row.family, row.id]), [["a-family", "a-one"], ["a-family", "a-two"], ["b-family", "b-one"]]);
+
+  const broken = tmpDir(t);
+  writeFileSync(join(broken, "no-rows.mjs"), "export const other = [];\n");
+  writeFileSync(join(broken, "throws.mjs"), 'throw new Error("load boom");\n');
+  writeFileSync(join(broken, "wrong.mjs"), asModule([good({ killedBy: [] })]));
+  writeFileSync(join(broken, "twin-a.mjs"), asModule([good({ id: "same" })]));
+  writeFileSync(join(broken, "twin-b.mjs"), asModule([good({ id: "same" })]));
+  const found = await loadTable(broken);
+  assert.match(found.problems.join("\n"), /no-rows\.mjs: it must export an array named rows/);
+  assert.match(found.problems.join("\n"), /throws\.mjs: .*load boom/);
+  assert.match(found.problems.join("\n"), /wrong\.mjs row m1-identity: killedBy/);
+  assert.match(found.problems.join("\n"), /the id "same" is used by two rows/);
+});
+
+test("a folder with no table file and a folder that is missing are refused", async (t) => {
+  assert.deepEqual((await loadTable(tmpDir(t))).problems, ["the table holds no mutant, so a pass would prove nothing"]);
+  assert.match((await loadTable(join(tmpDir(t), "missing"))).problems[0], /the table folder .* does not exist/);
+});
+
+test("the files that a row names must exist in the tree", (t) => {
+  const dir = writeTree(tmpDir(t), { "tests/a.test.mjs": "x\n", "src/a.mjs": "y\n" });
+  assert.deepEqual(fileProblems(good(), dir), []);
+  assert.deepEqual(fileProblems(good({ killedBy: [{ file: "tests/gone.test.mjs", test: "masks" }] }), dir), ["tests/gone.test.mjs does not exist"]);
+});

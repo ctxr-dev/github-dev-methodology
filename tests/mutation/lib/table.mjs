@@ -1,0 +1,79 @@
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { editProblems } from "./edits.mjs";
+
+export const NO_ROWS = "the table holds no mutant, so a pass would prove nothing";
+const MUTANT_ID = /^M[1-9]\d*$/;
+const ROW_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const TEST_FILE = /^(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.mjs$/;
+const KEYS = new Set(["id", "mutant", "defect", "killedBy", "edits"]);
+
+const isText = (value) => typeof value === "string" && value !== "";
+const insideTree = (path) => isText(path) && TEST_FILE.test(path) && !path.split("/").some((part) => part === "..");
+
+function killerProblems(killedBy) {
+  if (!Array.isArray(killedBy) || killedBy.length === 0) return ["killedBy must list at least one named test"];
+  const bad = killedBy.some((entry) => typeof entry !== "object" || entry === null || !insideTree(entry.file) || !isText(entry.test));
+  return bad ? ["killedBy must hold entries of a test file inside the tree and a part of a test name"] : [];
+}
+
+function editListProblems(edits) {
+  if (!Array.isArray(edits) || edits.length === 0) return ["edits must list at least one edit"];
+  return edits.flatMap((edit) => editProblems(edit).map((problem) => `edits: ${problem}`));
+}
+
+export function rowProblems(row, where = "row") {
+  if (typeof row !== "object" || row === null || Array.isArray(row)) return [`${where} must be an object`];
+  const found = [];
+  if (!ROW_ID.test(row.id ?? "")) found.push("id must be lower-case words joined by dashes");
+  if (!MUTANT_ID.test(row.mutant ?? "")) found.push("mutant must be the plan id, such as M29");
+  if (!isText(row.defect)) found.push("defect must say what is broken");
+  found.push(...killerProblems(row.killedBy), ...editListProblems(row.edits));
+  for (const key of Object.keys(row)) if (!KEYS.has(key)) found.push(`unknown key "${key}"`);
+  return found.map((problem) => `${where}: ${problem}`);
+}
+
+export function tableProblems(rows) {
+  if (rows.length === 0) return [NO_ROWS];
+  const seen = new Set();
+  const twice = new Set();
+  for (const row of rows) {
+    if (seen.has(row.id)) twice.add(row.id);
+    seen.add(row.id);
+  }
+  return [...twice].map((id) => `the id "${id}" is used by two rows`);
+}
+
+export const mutantCount = (rows) => new Set(rows.map((row) => row.mutant)).size;
+
+export function fileProblems(row, dir) {
+  return row.killedBy.filter((entry) => !existsSync(join(dir, entry.file))).map((entry) => `${entry.file} does not exist`);
+}
+
+async function readFamily(dir, name) {
+  const family = name.slice(0, -".mjs".length);
+  let loaded;
+  try {
+    loaded = await import(pathToFileURL(join(dir, name)).href);
+  } catch (error) {
+    return { rows: [], problems: [`${name}: ${error.message}`] };
+  }
+  if (!Array.isArray(loaded.rows)) return { rows: [], problems: [`${name}: it must export an array named rows`] };
+  const problems = loaded.rows.flatMap((row) => rowProblems(row, `${name} row ${row?.id ?? "?"}`));
+  return { rows: problems.length > 0 ? [] : loaded.rows.map((row) => ({ ...row, family })), problems };
+}
+
+export async function loadTable(dir) {
+  if (!existsSync(dir)) return { rows: [], problems: [`the table folder ${dir} does not exist`] };
+  const names = readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".mjs")).map((entry) => entry.name).sort();
+  const rows = [];
+  const problems = [];
+  for (const name of names) {
+    const family = await readFamily(dir, name);
+    rows.push(...family.rows);
+    problems.push(...family.problems);
+  }
+  problems.push(...tableProblems(rows));
+  return { rows, problems };
+}
