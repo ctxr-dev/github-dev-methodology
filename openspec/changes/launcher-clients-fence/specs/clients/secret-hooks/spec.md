@@ -171,3 +171,24 @@ The README and `doctor` SHALL state that a client keeps an unmasked copy of a la
 - **GIVEN** a Claude Bash output that the client cut and saved in full (wave-0 fixture tests/fixtures/live/clients/claude-masking.json)
 - **WHEN** a secret lies in the cut part
 - **THEN** the full copy on disk holds it, the model sees it only through a masked Read result, and the README and `doctor` have stated that limit
+
+### Requirement: Secret hooks: a text to the upstream of a contribution is checked for private strings
+
+A text that a Bash or MCP call sends to the upstream repository while a `contrib/<id>` record exists SHALL be checked for private strings, and a hit SHALL be denied under every permission value on every client without reading the switch. The target is read from `-R`, `--repo`, `GH_REPO`, a URL, a REST path or the `owner` and `repo` of an MCP call; a target that cannot be mapped counts as the upstream, and a call with no target is judged by the remotes of the working directory.
+
+**Decisions**: D729, D472
+
+#### Scenario: A private name in a comment to the upstream is denied
+- **GIVEN** a `contrib/<id>` record and `gh issue comment 7 -R ctxr-dev/calmer` with a body that holds the name of one of the user's repositories
+- **WHEN** the call reaches PreToolUse under `ask`, `scoped` or `never`
+- **THEN** it is denied, and the reason names no string
+
+#### Scenario: A text to another repository is not checked
+- **GIVEN** the same record and the same body sent with `-R` to a repository of the user
+- **WHEN** the call reaches PreToolUse
+- **THEN** this check does not stop it
+
+#### Scenario: Without a record nothing is checked
+- **GIVEN** no `contrib/<id>` record
+- **WHEN** the same call reaches PreToolUse
+- **THEN** this check does not stop it
