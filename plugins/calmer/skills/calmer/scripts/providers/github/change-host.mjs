@@ -1,4 +1,9 @@
 import { readFileSync } from "node:fs";
+import { createMerge } from "./merge.mjs";
+import { createQueueRead } from "./merge-queue.mjs";
+import { requestReviews } from "./review-requests.mjs";
+import { readSnapshot } from "./snapshot.mjs";
+import { createStackRead } from "./stack-status.mjs";
 
 const freeze = (value) => {
   if (value !== null && typeof value === "object") for (const inner of Object.values(value)) freeze(inner);
@@ -77,7 +82,7 @@ export function createRefUrl({ host, owner, repo }) {
     switch (ref?.kind) {
       case "commit": return `${base}/commit/${sha(ref.sha)}`;
       case "file": return `${base}/blob/${sha(ref.sha)}/${encodePath(ref.path)}#L${number(ref.line)}`;
-      case "pull": return `${base}/pull/${number(ref.number)}`;
+      case "pr": return `${base}/pull/${number(ref.number)}`;
       case "issue": return `${base}/issues/${number(ref.number)}`;
       default: throw new TypeError(`calmer: refUrl does not know the kind ${JSON.stringify(ref?.kind)}`);
     }
@@ -86,35 +91,148 @@ export function createRefUrl({ host, owner, repo }) {
 
 const REPLY = "mutation($input: AddPullRequestReviewThreadReplyInput!){addPullRequestReviewThreadReply(input: $input){comment{id url}}}";
 const RESOLVE = "mutation($input: ResolveReviewThreadInput!){resolveReviewThread(input: $input){thread{id isResolved}}}";
+const NODE_ID = "query($owner: String!, $name: String!, $number: Int!){repository(owner: $owner, name: $name){pullRequest(number: $number){id}}}";
+const CHECKS = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
+        __typename
+        ... on CheckRun { name status conclusion summary isRequired(pullRequestNumber: $number) checkSuite { workflowRun { databaseId runAttempt } } }
+        ... on StatusContext { context state isRequired(pullRequestNumber: $number) }
+      } } } } } }
+    }
+  }
+}`;
+const PULL = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      title body baseRefName
+      labels(first: 50) { nodes { name } }
+      files(first: 100) { pageInfo { hasNextPage } nodes { path additions deletions } }
+      commits(first: 100) { pageInfo { hasNextPage } nodes { commit { oid message } } }
+    }
+  }
+}`;
+
 const text = (value, what) => {
   if (typeof value !== "string" || value.trim() === "") throw new TypeError(`calmer: ${what} must be a non-empty string`);
   return value;
 };
 
-export function createChangeHost({ transport, identity, parts = {} }) {
-  const repoPath = `repos/${identity.owner}/${identity.repo}`;
+const NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
+const HOST = /^[A-Za-z0-9][A-Za-z0-9.-]*$/;
+const REF_ID = /^([^/#\s]+)\/([^/#\s]+)\/([^/#\s]+)#(\d+)$/;
+
+export function snapshotTables(source = mapping) {
+  const words = (group) => source.enums[group].values;
+  const state = words("StatusState/state");
+  const result = words("StatusState/result");
+  const status = Object.fromEntries(Object.keys(state).map((key) => [key, { state: state[key], result: result[key] }]));
+  return freeze({
+    personKind: source.actorKinds,
+    association: words("CommentAuthorAssociation"),
+    reviewState: words("PullRequestReviewState"),
+    decision: words("PullRequestReviewDecision"),
+    mergeState: words("MergeStateStatus"),
+    viewerPermission: words("RepositoryPermission"),
+    checkState: words("CheckStatusState"),
+    checkResult: words("CheckConclusionState"),
+    queueState: words("MergeQueueEntryState"),
+    rollup: status,
+    statusContext: status,
+    rules: source.rules,
+    writePermissions: source.writePermissions,
+  });
+}
+
+export function targetOf(ref, identity) {
+  const number = typeof ref === "number" ? ref : Number(ref?.number);
+  if (!whole(number)) throw new TypeError("calmer: a pull request reference needs a whole number");
+  const parsed = REF_ID.exec(String(ref?.id ?? ""));
+  if (ref?.id !== undefined && parsed === null) throw new TypeError("calmer: a pull request reference id reads host/owner/repo#number");
+  const given = [ref?.host, ref?.owner, ref?.repo];
+  const fallback = [identity.host, identity.owner, identity.repo];
+  const from = parsed !== null ? parsed.slice(1, 4) : given.every((part) => part === undefined) ? fallback : given.map((part, at) => part ?? fallback[at]);
+  const [host, owner, repo] = [from[0].toLowerCase(), from[1], from[2]];
+  if (!HOST.test(host) || !NAME.test(owner) || !NAME.test(repo)) throw new TypeError("calmer: a pull request reference names a host, an owner and a repository in plain words");
+  if (host !== String(identity.host).toLowerCase()) throw new TypeError(`calmer: this change host serves ${identity.host} only, not ${host}`);
+  return Object.freeze({ id: `${host}/${owner}/${repo}#${number}`, host, owner, repo, number });
+}
+
+const runIdOf = (node) => {
+  const id = node.checkSuite?.workflowRun?.databaseId;
+  return Number.isInteger(id) ? String(id) : null;
+};
+
+const flat = (node) => (node.__typename === "CheckRun" ? { ...node, runAttempt: node.checkSuite?.workflowRun?.runAttempt } : node);
+
+function pullOf(raw) {
+  return Object.freeze({
+    title: raw.title,
+    body: raw.body ?? "",
+    base: raw.baseRefName,
+    labels: Object.freeze(raw.labels.nodes.map((label) => label.name)),
+    files: Object.freeze(raw.files.nodes.map((file) => Object.freeze({ path: file.path, additions: file.additions, deletions: file.deletions }))),
+    filesComplete: raw.files.pageInfo.hasNextPage !== true,
+    commits: Object.freeze(raw.commits.nodes.map((node) => Object.freeze({ sha: node.commit.oid, message: node.commit.message }))),
+    commitsComplete: raw.commits.pageInfo.hasNextPage !== true,
+  });
+}
+
+export function createChangeHost({ transport, identity, severityMap = {}, seen = new Map(), now = Date.now }) {
+  const tables = snapshotTables();
+  const graphql = async (query, variables) => (await transport.graphql(query, variables)).body.data;
+  const get = async (path) => (await transport.rest("GET", String(path).replace(/^\//, ""))).body;
+  const target = (ref) => targetOf(ref, identity);
+  const ofPull = (found) => ({ owner: found.owner, name: found.repo, number: found.number });
+  const readPull = async (found) => {
+    const data = await graphql(PULL, ofPull(found));
+    if (!data?.repository?.pullRequest) throw new Error(`calmer: ${found.id} was not found`);
+    return pullOf(data.repository.pullRequest);
+  };
+  const readStack = createStackRead({ graphql, mapEnum });
+  const readQueue = createQueueRead({ graphql, mapEnum });
+  const mergeInto = createMerge({ transport });
   return {
     refUrl: createRefUrl(identity),
-    async reply({ threadId, body }) {
+    async snapshot(ref, { pull = false, stack = false } = {}) {
+      const found = target(ref);
+      const base = await readSnapshot({ graphql, rest: get, ref: found, mapping: tables, severityMap, seen, now });
+      if (!pull && !stack) return base;
+      return Object.freeze({ ...base, ...(pull ? { pull: await readPull(found) } : {}), ...(stack ? { stack: await readStack(found) } : {}) });
+    },
+    async requestReviews(ref, wanted) {
+      const found = target(ref);
+      const nodeId = ref?.nodeId ?? (await graphql(NODE_ID, ofPull(found))).repository?.pullRequest?.id;
+      return requestReviews(graphql, text(nodeId, "the pull request node id"), wanted);
+    },
+    async reply(_ref, threadId, body) {
       const { body: answer } = await transport.graphql(REPLY, { input: { pullRequestReviewThreadId: text(threadId, "the thread id"), body: text(body, "the reply") } });
       const comment = answer.data.addPullRequestReviewThreadReply.comment;
       return { posted: true, id: comment.id, url: comment.url };
     },
-    async resolveThread({ threadId }) {
+    async resolveThread(_ref, threadId) {
       const { body: answer } = await transport.graphql(RESOLVE, { input: { threadId: text(threadId, "the thread id") } });
       if (answer.data.resolveReviewThread.thread.isResolved !== true) throw new Error("calmer: github did not resolve the thread");
       return { resolved: true };
     },
-    async rerunChecks({ runId }) {
-      if (!whole(runId)) throw new TypeError("calmer: a run id is a whole number");
-      await transport.rest("POST", `${repoPath}/actions/runs/${runId}/rerun-failed-jobs`);
-      return { rerun: true };
+    async rerunChecks(ref, runIds) {
+      const found = target(ref);
+      const ids = [...new Set((Array.isArray(runIds) ? runIds : []).map((id) => (/^[0-9]+$/.test(String(id)) ? Number(id) : NaN)))];
+      if (ids.length === 0 || ids.some((id) => !whole(id))) throw new TypeError("calmer: rerunChecks needs a list of workflow run ids, each a whole number");
+      for (const id of ids) await transport.rest("POST", `repos/${found.owner}/${found.repo}/actions/runs/${id}/rerun-failed-jobs`);
+      return { rerun: true, runs: ids };
     },
-    async checks({ sha }) {
-      if (!SHA.test(String(sha))) throw new TypeError("calmer: checks need a hexadecimal sha");
-      const { body } = await transport.rest("GET", `${repoPath}/commits/${sha}/check-runs?per_page=100`);
-      return body.check_runs.map((run) => checkOf({ __typename: "CheckRun", name: run.name, status: String(run.status).toUpperCase(), conclusion: run.conclusion === null ? null : String(run.conclusion).toUpperCase(), summary: run.output?.summary ?? "", [mapping.attempt.from]: run[mapping.attempt.from] }));
+    async checks(ref) {
+      const found = target(ref);
+      const data = await graphql(CHECKS, ofPull(found));
+      if (!data?.repository?.pullRequest) throw new Error(`calmer: ${found.id} was not found`);
+      const rollup = data.repository.pullRequest.commits.nodes[0]?.commit?.statusCheckRollup ?? null;
+      if (rollup === null) return [];
+      if (rollup.contexts.pageInfo.hasNextPage === true) throw new Error("calmer: this pull request has more checks than one read can hold");
+      return rollup.contexts.nodes.map((node) => ({ id: runIdOf(node), ...checkOf(flat(node)) }));
     },
-    ...parts,
+    merge: (ref, options) => mergeInto(target(ref), options),
+    queue: (ref) => readQueue(target(ref)),
   };
 }

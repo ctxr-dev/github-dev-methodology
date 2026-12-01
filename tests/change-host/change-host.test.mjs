@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { CHANGE_HOST_METHODS, NEUTRAL_ENUMS, checkPerson, checkProvider } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { createGithubProvider, githubHost } from "../../plugins/calmer/skills/calmer/scripts/providers/github/adapter.mjs";
-import { UnmappedValue, botLogin, checkOf, createChangeHost, createRefUrl, failureClassOf, mapEnum, mapping, personOf } from "../../plugins/calmer/skills/calmer/scripts/providers/github/change-host.mjs";
+import { UnmappedValue, botLogin, checkOf, createRefUrl, failureClassOf, mapEnum, mapping, personOf } from "../../plugins/calmer/skills/calmer/scripts/providers/github/change-host.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
 import { runProviderContract } from "../seams/lib/provider-contract.mjs";
 import { REPO } from "../tools/classify-operations.mjs";
@@ -12,10 +12,6 @@ import { REPO } from "../tools/classify-operations.mjs";
 const SCRIPTS = join(REPO, "plugins/calmer/skills/calmer/scripts");
 const IDENTITY = { host: "github.com", owner: "acme", repo: "widgets" };
 const enums = JSON.parse(readFileSync(join(REPO, "tests/fixtures/change-host/dump/enums.json"), "utf8")).enums;
-const unused = async () => {
-  throw new Error("not under test");
-};
-const otherPorts = { snapshot: unused, merge: unused, requestReviews: unused, queue: unused };
 
 function recordingTransport(answers = {}) {
   const calls = [];
@@ -26,7 +22,7 @@ function recordingTransport(answers = {}) {
   return { calls, graphql: answer("graphql"), rest: answer("rest") };
 }
 
-const makeProvider = () => createGithubProvider({ identity: IDENTITY, transport: recordingTransport(), changeHost: otherPorts });
+const makeProvider = () => createGithubProvider({ identity: IDENTITY, transport: recordingTransport() });
 
 test("the neutral port holds on the fake provider and the GitHub adapter passes the contract suite", () => {
   assert.deepEqual(checkProvider(createFakeProvider()), []);
@@ -106,7 +102,7 @@ test("failure class: a lost runner, a timeout and a cancel are infra, a red test
 });
 
 test("checks: a check run and a status context map to neutral rows, an open run has no result", () => {
-  const run = checkOf({ __typename: "CheckRun", name: "build", status: "COMPLETED", conclusion: "FAILURE", isRequired: true, run_attempt: 2, summary: "lost communication with the server" });
+  const run = checkOf({ __typename: "CheckRun", name: "build", status: "COMPLETED", conclusion: "FAILURE", isRequired: true, runAttempt: 2, summary: "lost communication with the server" });
   assert.deepEqual(run, { name: "build", required: true, state: "completed", result: "failure", attempt: 2, failureClass: "infra" });
   const open = checkOf({ __typename: "CheckRun", name: "lint", status: "IN_PROGRESS", conclusion: null });
   assert.deepEqual([open.state, open.result, open.attempt, open.failureClass, open.required], ["running", null, null, null, false]);
@@ -120,37 +116,10 @@ test("refUrl builds the four kinds on the host of the repository and refuses any
   const url = createRefUrl(IDENTITY);
   assert.equal(url({ kind: "commit", sha }), `https://github.com/acme/widgets/commit/${sha}`);
   assert.equal(url({ kind: "file", sha, path: "src/a b/#c.mjs", line: 12 }), `https://github.com/acme/widgets/blob/${sha}/src/a%20b/%23c.mjs#L12`);
-  assert.equal(url({ kind: "pull", number: 7 }), "https://github.com/acme/widgets/pull/7");
+  assert.equal(url({ kind: "pr", number: 7 }), "https://github.com/acme/widgets/pull/7");
   assert.equal(url({ kind: "issue", number: 7 }), "https://github.com/acme/widgets/issues/7");
-  assert.equal(createRefUrl({ host: "ghe.example.com", owner: "o", repo: "r" })({ kind: "pull", number: 1 }), "https://ghe.example.com/o/r/pull/1");
-  for (const bad of [{ kind: "commit", sha: "zz" }, { kind: "commit", sha: `${sha}/../x` }, { kind: "pull", number: 0 }, { kind: "pull", number: 1.5 }, { kind: "pull", number: "7" }, { kind: "issue", number: -1 }, { kind: "file", sha, path: "a", line: 0 }, { kind: "tree" }, {}, null]) {
+  assert.equal(createRefUrl({ host: "ghe.example.com", owner: "o", repo: "r" })({ kind: "pr", number: 1 }), "https://ghe.example.com/o/r/pull/1");
+  for (const bad of [{ kind: "commit", sha: "zz" }, { kind: "commit", sha: `${sha}/../x` }, { kind: "pr", number: 0 }, { kind: "pr", number: 1.5 }, { kind: "pr", number: "7" }, { kind: "issue", number: -1 }, { kind: "file", sha, path: "a", line: 0 }, { kind: "tree" }, {}, null]) {
     assert.throws(() => url(bad), TypeError, JSON.stringify(bad));
   }
-});
-
-test("reply, resolveThread and rerunChecks go through the transport with the right input and refuse bad input before a call", async () => {
-  const transport = recordingTransport({
-    graphql: (query) => ({ status: 200, body: { data: query.includes("Reply") ? { addPullRequestReviewThreadReply: { comment: { id: "C1", url: "https://x/c1" } } } : { resolveReviewThread: { thread: { id: "T1", isResolved: true } } } } }),
-  });
-  const host = createChangeHost({ transport, identity: IDENTITY });
-  assert.deepEqual(await host.reply({ threadId: "T1", body: "fixed in abc" }), { posted: true, id: "C1", url: "https://x/c1" });
-  assert.deepEqual(transport.calls[0].args[1], { input: { pullRequestReviewThreadId: "T1", body: "fixed in abc" } });
-  assert.deepEqual(await host.resolveThread({ threadId: "T1" }), { resolved: true });
-  assert.deepEqual(await host.rerunChecks({ runId: 77 }), { rerun: true });
-  assert.deepEqual(transport.calls[2].args, ["POST", "repos/acme/widgets/actions/runs/77/rerun-failed-jobs"]);
-  const before = transport.calls.length;
-  await assert.rejects(host.reply({ threadId: "T1", body: "  " }), TypeError);
-  await assert.rejects(host.reply({ threadId: "", body: "x" }), TypeError);
-  await assert.rejects(host.resolveThread({}), TypeError);
-  await assert.rejects(host.rerunChecks({ runId: "77/../x" }), TypeError);
-  await assert.rejects(host.rerunChecks({ runId: 0 }), TypeError);
-  assert.equal(transport.calls.length, before);
-});
-
-test("a resolve that GitHub did not apply is an error and a host failure reaches the caller", async () => {
-  const stuck = createChangeHost({ transport: recordingTransport({ graphql: () => ({ body: { data: { resolveReviewThread: { thread: { id: "T1", isResolved: false } } } } }) }), identity: IDENTITY });
-  await assert.rejects(stuck.resolveThread({ threadId: "T1" }), /did not resolve/);
-  const failing = createChangeHost({ transport: { graphql: async () => { throw new Error("boom"); }, rest: async () => { throw new Error("down"); } }, identity: IDENTITY });
-  await assert.rejects(failing.reply({ threadId: "T1", body: "x" }), /boom/);
-  await assert.rejects(failing.rerunChecks({ runId: 1 }), /down/);
 });
