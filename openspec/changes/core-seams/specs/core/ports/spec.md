@@ -192,7 +192,7 @@ When `calmer.mjs` is started as a program, the dispatcher SHALL await the contex
 
 ### Requirement: Composed fields are built on first use and left out of a copy
 
-The composed fields SHALL be non-enumerable getters. `identity`, `profile`, `resolution`, `config`, `changeHost`, `workItems`, `providerOff`, `probes`, `requires` and `accountHome` SHALL be built when first read and kept for the run, and nothing SHALL be read or moved before. A copy `{...ctx, home}` SHALL hold the plain fields only, so that `init` builds its own view after it records the tools.
+The composed fields SHALL be non-enumerable. `identity`, `profile`, `resolution`, `changeHost`, `workItems`, `providerOff`, `probes`, `requires` and `accountHome` SHALL build on first read and keep the result. `config` and `contextPack` SHALL be functions that compose the repository when first called. Nothing SHALL be read or moved before a field is used. A copy `{...ctx, home}` SHALL hold the plain fields only.
 
 **Decisions**: D222, D036
 
@@ -228,15 +228,33 @@ The composed fields SHALL be non-enumerable getters. `identity`, `profile`, `res
 
 ### Requirement: The effective config is resolved with what was built, and a broken layer fails only what needs it
 
-The effective `config` SHALL resolve every registry key with the capabilities that the built provider offers and the profile uses, and `active` SHALL come from the repository layer. A layer that cannot be read, or a profile that does not exist, SHALL fail each field that needs it with the problem named, and SHALL leave `identity`, `clients`, `client`, `upstream`, `facts`, `contextPack`, `env` and `cwd` readable.
+`config(key)` SHALL answer the structural keys from phase 1, so `tracker.kind` is the tracker of the profile when no layer names one, and every other key from phase 2 with the capabilities that the built provider offers and the profile uses. An unknown key SHALL throw naming it. A layer that cannot be read, or a profile that does not exist, SHALL fail each field that needs it, and `identity`, `clients`, `upstream` and `cwd` SHALL stay readable.
 
 **Decisions**: D222, D169
 
 #### Scenario: An unknown profile names itself
 
 - **GIVEN** an active repository layer with the profile `gone-flow`
-- **WHEN** a command reads `ctx.changeHost` or `ctx.config`
+- **WHEN** a command reads `ctx.changeHost` or calls `ctx.config("profile")`
 - **THEN** each fails with "the profile gone-flow is not a built-in or custom profile", and `ctx.identity` still answers
+
+### Requirement: The context pack is built from the context
+
+`contextPack(request)` SHALL be `createContextPack({config, workItems, permissionOf})`, where `config` is that reader, `workItems` is the store of the context or `null`, and `permissionOf` reads the collaborator permission of a login through the transport of the context, or is `null` with no provider. It SHALL answer `null`, and send nothing, where the repository is not set up or the tracker is not GitHub.
+
+**Decisions**: D222, D036
+
+#### Scenario: The pack reads the issue through the work items
+
+- **GIVEN** an active repository on the profile `solo` and the fake `gh`
+- **WHEN** `ctx.contextPack({key: "42"})` is called
+- **THEN** the fake `gh` records one `WorkItemsReadback` call for `acme/widgets#42`
+
+#### Scenario: The pack asks the host who may write
+
+- **GIVEN** a work-item store that returns issue 42 with the author `octo`
+- **WHEN** `ctx.contextPack({key: "42"})` is called
+- **THEN** the fake `gh` records one `GET` of the collaborator permission of `octo` on `acme/widgets`
 
 ### Requirement: The production upstream refuses until contribute supplies one
 

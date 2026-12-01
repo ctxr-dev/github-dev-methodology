@@ -6,7 +6,7 @@
 - [x] 1.4 Freeze each client's `denyForm`, events, `askTextMax`, `askLinesMax` and `testedUpTo` in its adapter from the signed wave-0 exit table, and add the repo-rule test that compares them.
 - [x] 1.5 Write `bootstrap.mjs` (the composition root) and the identity suite for the module paths it uses.
 - [x] 1.6 Export the production registry, the lazily built transport and the scope-facts read from `bootstrap.mjs`, and pass the one transport to every entry in `buildContext`, so that no client or command imports a provider file.
-- [x] 1.7 Compose the command context in production: `productionContext` in `bootstrap.mjs`, awaited by the dispatcher entry; prove it through the real dispatcher with the fake `gh` (a command reaches the `Snapshot` call), with no repository and no `gh`, and with a corrupt layer, and prove that commands that need no repository answer as they did.
+- [x] 1.7 Compose the command context in production: `productionContext` in `bootstrap.mjs`, awaited by the dispatcher entry, with `config` as a function of a key and `contextPack` as `createContextPack` over the work items and a permission reader; prove it through the real dispatcher with the fake `gh` (a command reaches the `Snapshot` call), with no repository and no `gh`, and with a corrupt layer, and prove that commands that need no repository answer as they did.
 
 ## 2. Output, preview, contracts
 
