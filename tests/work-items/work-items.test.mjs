@@ -41,7 +41,7 @@ test("addBlockedBy tolerates an existing edge and rethrows other errors", async 
   await assert.rejects(() => provider.addBlockedBy(transport, { issueId: "nope", blockingIssueId: "I_1" }), TypeError);
 });
 
-test("the marker search names the author and the start time, and only markers of the plan count", async () => {
+test("C152: the marker search names the author and the start time, and only markers of the plan count", async () => {
   const transport = createFakeTransport({ extraIssues: [{ id: "I_9", number: 9, url: "u", body: "<!-- plan=p1:K1 --> <!-- plan=other:K2 --> <!-- plan=p1:K3 -->", author: { login: "mallory" } }] });
   const hits = await provider.findMarked(transport, { owner: "o", repo: "r", planId: "p1", since: "2026-01-01T00:00:00Z", mine: true });
   assert.deepEqual(hits.map((hit) => [hit.key, hit.author, hit.number]), [["K1", "mallory", 9], ["K3", "mallory", 9]]);
