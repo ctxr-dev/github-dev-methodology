@@ -1,0 +1,6 @@
+query WorkItemsMarked($query: String!, $after: String) {
+  search(query: $query, type: ISSUE, first: 100, after: $after) {
+    pageInfo { hasNextPage endCursor }
+    nodes { ... on Issue { id number url body createdAt author { login } } }
+  }
+}

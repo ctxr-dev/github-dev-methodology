@@ -1,0 +1,7 @@
+{
+  "v": 2,
+  "slice": "work-items",
+  "kinds": [
+    { "kind": "plan-ledger", "pattern": "plan-ledger/**/*.json", "mode": "document" }
+  ]
+}

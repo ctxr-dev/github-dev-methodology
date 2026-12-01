@@ -1,0 +1,51 @@
+import { EXIT } from "../core/output.mjs";
+import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
+import { NO_REVIEWS } from "../core/reviewers/run.mjs";
+import { watchPull } from "../core/watch/loop.mjs";
+import { waitOf } from "../core/watch/wait.mjs";
+import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
+
+const USAGE = "calmer pr watch <pr> [--events] [--json] [--bounded <sec>]";
+export const meta = { summary: "wait for a pull request and print one line for each change", usage: USAGE, canary: { args: [] } };
+
+const failure = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
+
+function attentionOf(ctx) {
+  if (typeof ctx.attention === "function") return ctx.attention;
+  throw new Error("it arrives with the outcomes-attention change and is wired at the integration pass");
+}
+
+function textOf(line, result, now) {
+  const waited = result.since && result.who?.length > 0 ? waitOf({ since: result.since, now, who: result.who }) : null;
+  const waitText = waited === null ? "" : ` (${waited.highlight ? "long wait: " : ""}${waited.text})`;
+  return `${line.ts} #${line.pr} ${line.event}: ${line.reason}${line.needs_you ? " [needs you]" : ""}${waitText}`;
+}
+
+export async function run(args, ctx) {
+  const parsed = parseArgs(args, { values: ["--bounded"], switches: ["--events", "--json"] });
+  const bounded = parsed.options.bounded === undefined ? null : Number(parsed.options.bounded);
+  if (parsed.problems.length > 0 || parsed.positional.length !== 1 || (bounded !== null && !(bounded > 0))) return usageFailure(...parsed.problems, `usage: ${USAGE}`);
+  if (!ctx.changeHost) return { exit: EXIT.ok, lines: [NO_REVIEWS], data: { wrote: false } };
+  const ref = parsePullArgument(parsed.positional[0], ctx.identity);
+  if (ref === null) return usageFailure(`calmer: "${parsed.positional[0]}" is not a pull request`);
+  let attention;
+  try {
+    attention = await attentionOf(ctx);
+  } catch (error) {
+    return failure(`calmer: the attention module is not available: ${error.message}`);
+  }
+  const json = parsed.options.json === true || parsed.options.events === true;
+  const now = typeof ctx.now === "function" ? ctx.now : Date.now;
+  const printed = [];
+  const print = async (text) => (ctx.output?.line ? ctx.output.line(text) : printed.push(text));
+  const pending = [];
+  const result = await watchPull({
+    changeHost: ctx.changeHost, ref, attention, now, boundedSeconds: bounded, random: ctx.random ?? Math.random,
+    sleep: ctx.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))),
+    emit: (line, { result: found }) => pending.push(print(json ? JSON.stringify(line) : textOf(line, found, now()))),
+  });
+  await Promise.all(pending);
+  if (result.error !== undefined) return failure(`calmer: the watch stopped: ${result.error}`);
+  if (result.exit === EXIT.notReady && result.last !== null && !json) await print(`still waiting: ${result.last.result.reason}`);
+  return { exit: result.exit, lines: printed, data: { last: result.last?.result ?? null } };
+}
