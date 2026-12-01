@@ -100,11 +100,11 @@ For `naming.*` the `calmer` value is the row default. `splitting.guide` (`"off"`
 - `planReviewers({ questions, key, inherited, items, inheritId }, problems)` takes the `builds` answers `items` (`{ question, entry }` in the order given) and the names that the places above hold (`inherited`), pushes every refusal on `problems` and returns `{ writes, lookups }`: one `set` or `unset` of `key`, and one `{ key, name, kind, who }` per stored name. `reviewerChoiceOf(map)` returns the Q4.2 option id that an effective map makes, and `copilotLogin()` the bot login that "Only Copilot" stores. `withReviewerIds(writes, lookups, ids)` stamps the ids that were read.
 - `identify(env, plan)` in `reviewer-ids.mjs` runs the reads of `plan.lookups` and returns `{ writes, notes }`: `writes` holds `id` in each entry that was read, and `notes` one `noIdLine` per name that was not.
 
-### Wiring that stays open
+### Wiring, and what stays open
 
-- `config set` must call `refreshCodexRules` when a global `permissions.*` entry changes. `scripts/core/config/cmd-set.mjs` belongs to `config-registry`, outside this change's prefixes, so `fix/config-registry` wires it: it passes `globalEntries` of the global layer, the script path and the template through `env`, read the way init reads them.
+- `config set` calls `refreshCodexRules` when a global `permissions.*` entry changes (`scripts/core/config/cmd-set.mjs`, owned by `config-registry`): it passes `globalEntries` of the global layer, the script path and the template through `env`, read the way init reads them.
 - The scan reads the `SKILL.md` of installed plugins only from `ctx.skillFiles`, which is empty by default: no module reads a client's plugin registry.
-- `scanLines` and `initHarnessChecks` have no caller because `doctor` is not on this base, and the SessionStart hook does not call `buildSessionContext` yet. Both callers belong to changes that are not merged on this base.
+- `scanLines` and `initHarnessChecks` have their callers: `doctor` discovers `core/doctor-checks/init-harness.mjs` by listing the checks folder, and the SessionStart hook (`clients/session.mjs`) calls `buildSessionContext`.
 
 ## Risks
 
