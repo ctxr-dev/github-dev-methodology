@@ -7,10 +7,9 @@ const STRICT_WHEN_UNREADABLE = new Set(["commit", "push", "update-branch", "pr-r
 const UNREADABLE_REASON = "A word of this call is built by the shell, so Calmer cannot read it. Write the command out in plain words. If you really want it, run the same command yourself in a terminal.";
 
 export function authorityOf(action, context) {
-  const value = context.config?.permissions?.[ACTIONS[action].key];
-  if (value === undefined || value === null) return null;
-  if (context.config.setUp !== false) return value;
-  if (action === "commit" || action === "update-branch") return null;
+  const value = context.config?.permissions?.[ACTIONS[action].key] ?? null;
+  if (context.config?.setUp !== false) return value ?? "ask";
+  if (value === null || action === "commit" || action === "update-branch") return null;
   return value === "scoped" ? "ask" : value;
 }
 

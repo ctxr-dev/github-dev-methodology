@@ -28,7 +28,7 @@
       "tool": "git",
       "verbs": ["reset"],
       "when": [{"optionAny": ["hard"]}],
-      "pairs": [["git", "reset"]],
+      "pairs": [["git", "reset", "--hard"]],
       "positives": [["git", "reset", "--hard", "HEAD~1"], ["git", "reset", "--hard"]],
       "nearMisses": [["git", "reset", "--soft", "HEAD~1"], ["git", "reset", "file.txt"]]
     },
@@ -85,7 +85,7 @@
       "tool": "npm",
       "marker": "openspec/pin.json",
       "sequences": [["run", "merge"], ["exec", "--", "npm", "run", "merge"], ["exec", "npm", "run", "merge"]],
-      "pairs": [["npm", "run"], ["npm", "exec"]],
+      "pairs": [["npm", "run", "merge"]],
       "positives": [["npm", "run", "merge"], ["npm", "run", "merge", "--", "7"], ["npm", "exec", "--", "npm", "run", "merge"]],
       "nearMisses": [["npm", "run", "merge-ready", "--", "7"], ["npm", "test"], ["npm", "run", "build"]]
     },
@@ -95,7 +95,7 @@
       "tool": "calmer",
       "path": ["pr", "request-reviews"],
       "unless": [{"optionAny": ["dry-run"]}],
-      "pairs": [["calmer", "pr"]],
+      "pairs": [["calmer", "pr", "request-reviews"]],
       "positives": [["calmer", "pr", "request-reviews", "5"]],
       "nearMisses": [["calmer", "pr", "request-reviews", "5", "--dry-run"], ["calmer", "pr", "status", "5"]]
     },
@@ -106,7 +106,7 @@
       "path": ["pr", "round"],
       "when": [{"apply": true}],
       "gate": true,
-      "pairs": [["calmer", "pr"]],
+      "pairs": [["calmer", "pr", "round"]],
       "positives": [["calmer", "pr", "round", "5", "--apply", "0123456789abcdef"]],
       "nearMisses": [["calmer", "pr", "round", "5"], ["calmer", "pr", "status", "5"]]
     }

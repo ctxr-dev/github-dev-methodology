@@ -78,6 +78,13 @@ test("update-branch is a push step judged with the scope facts of a pull request
   assert.equal(await decide("gh api graphql -f query='mutation { updatePullRequestBranch(input:{pullRequestId:\"x\"}) { clientMutationId } }'", contextOf({ permissions: only("push", "never") })), "deny");
 });
 
+test("a set-up repo with no written value takes the default ask for every lock", async () => {
+  for (const text of ["git commit -m x", "git push origin feature", "gh pr merge 5", "gh pr merge 5 --auto", "gh pr close 5"]) {
+    assert.equal(await decide(text, contextOf({ permissions: {} })), "ask", text);
+    assert.equal(await decide(text, contextOf({ config: undefined })), "ask", text);
+  }
+});
+
 test("a repo that is not set up gets only the merge, auto-merge, push-to-default and pull request locks of the global file", async () => {
   const global = (permissions, extra = {}) => contextOf({ setUp: false, permissions, gitFacts: gitFacts(), ...extra });
   const never = global(only("merge", "never"));
@@ -106,14 +113,14 @@ test("a push to the default branch is also merge class and the stricter answer w
 });
 
 test("the merge row covers gh, the stack extension, the REST and GraphQL forms, calmer merge and the dev script with its marker", async () => {
-  const never = contextOf({ permissions: only("merge", "never"), markers: ["openspec/pin.json"] });
+  const never = contextOf({ setUp: false, permissions: only("merge", "never"), markers: ["openspec/pin.json"] });
   for (const text of ["gh pr merge 5", "gh pr merge 5 --squash", "gh stack merge", "gh api -X PUT repos/o/r/pulls/5/merge", "gh api --method PUT /repos/o/r/pulls/5/merge", "gh api graphql -f query='mutation { mergePullRequest(input:{pullRequestId:\"x\"}) { clientMutationId } }'", "gh api graphql -f query='mutation { mergeBranch(input:{}) { clientMutationId } }'", "gh api graphql -f query='mutation { enqueuePullRequest(input:{}) { clientMutationId } }'", "calmer merge 5", "npm run merge", "npm run merge -- 7", "npm exec -- npm run merge"]) assert.equal(await decide(text, never), "deny", text);
   for (const text of ["npm run merge-ready -- 7", "gh pr view 5", "gh api repos/o/r/pulls/5", "calmer merge-ready", "calmer status"]) assert.equal(await decide(text, never), "allow", text);
-  for (const text of ["npm run merge", "npm run merge -- 7", "npm exec -- npm run merge"]) assert.equal(await decide(text, contextOf({ permissions: only("merge", "never") })), "allow", `${text} without the marker`);
+  for (const text of ["npm run merge", "npm run merge -- 7", "npm exec -- npm run merge"]) assert.equal(await decide(text, contextOf({ setUp: false, permissions: only("merge", "never") })), "allow", `${text} without the marker`);
   assert.equal(await decide("gh pr merge 5 --auto", never), "allow");
-  assert.equal(await decide("gh pr merge 5 --auto", contextOf({ permissions: only("auto_merge", "never") })), "deny");
-  assert.equal(await decide("gh pr merge 5", contextOf({ permissions: only("auto_merge", "never") })), "allow");
-  assert.equal(await decide("gh api graphql -f query='mutation { enablePullRequestAutoMerge(input:{}) { clientMutationId } }'", contextOf({ permissions: only("auto_merge", "never") })), "deny");
+  assert.equal(await decide("gh pr merge 5 --auto", contextOf({ setUp: false, permissions: only("auto_merge", "never") })), "deny");
+  assert.equal(await decide("gh pr merge 5", contextOf({ setUp: false, permissions: only("auto_merge", "never") })), "allow");
+  assert.equal(await decide("gh api graphql -f query='mutation { enablePullRequestAutoMerge(input:{}) { clientMutationId } }'", contextOf({ setUp: false, permissions: only("auto_merge", "never") })), "deny");
 });
 
 test("scoped merge allows only a bot patch update after its wait on one command per judged sha, and any failed read asks", async () => {
@@ -174,7 +181,7 @@ test("scoped pull request steps stay on the leased branch, in the base repositor
 
 test("a gh issue number is read only when a pull request lock applies and an unreadable number counts as a pull request", async () => {
   let reads = 0;
-  const context = (facts, permissions = PERMISSIONS) => contextOf({ permissions, scopeFacts: () => { reads += 1; return facts; } });
+  const context = (facts, extra = {}) => contextOf({ scopeFacts: () => { reads += 1; return facts; }, ...extra });
   assert.equal(await decide("gh issue close 5", context({ ...OWN, kind: "pull-request" })), "ask");
   assert.equal(await decide("gh issue close 6", context({ kind: "issue" })), "allow");
   assert.equal(await decide("gh issue close 7", context(null)), "ask");
@@ -182,7 +189,7 @@ test("a gh issue number is read only when a pull request lock applies and an unr
   assert.equal(await decide("gh issue view 5", context({ kind: "issue" })), "allow");
   assert.equal(reads, 3);
   reads = 0;
-  assert.equal(await decide("gh issue close 5", context({ kind: "issue" }, {})), "allow");
+  assert.equal(await decide("gh issue close 5", context({ kind: "issue" }, { setUp: false, permissions: {} })), "allow");
   assert.equal(reads, 0);
 });
 
@@ -196,7 +203,7 @@ test("an unreadable word is a deny for push, commit and review, the configured l
   assert.equal(await decide("gh pr me$@rge 5", contextOf({ permissions: only("merge", "never") })), "deny");
   assert.equal(await decide("git status $HOME"), "allow");
   assert.equal(await decide("git log --format=%h"), "allow");
-  assert.equal(await decide("git push origin feat*", contextOf({ permissions: {} })), "allow");
+  assert.equal(await decide("git push origin feat*", contextOf({ setUp: false, permissions: {} })), "allow");
 });
 
 test("a renamed copy keeps the decision of its row and plain tokens pass", async () => {

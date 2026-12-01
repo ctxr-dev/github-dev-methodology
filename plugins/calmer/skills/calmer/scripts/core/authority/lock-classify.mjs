@@ -12,6 +12,7 @@ function mergeForm(command, action) {
 }
 
 function readingsOf(command, tables) {
+  if (command.speculative === true) return [command];
   if (command.tool === "git" && command.verbUnreadable) return candidateVerbs(command, tables).map((verb) => ({ ...command, verb, verbUnreadable: false }));
   if (command.tool === "gh" && command.verbUnreadable) {
     const base = command.unknownVerb === null ? command.path.slice(0, -1) : command.path;
@@ -20,14 +21,18 @@ function readingsOf(command, tables) {
   return [command];
 }
 
+function hostRowsOf(command, patterns) {
+  if (command.tool !== "gh") return { api: null, rows: [] };
+  const api = command.canonical === "api" ? readApi(command) : null;
+  return { api, rows: api === null ? matchGh(command, patterns) : matchApi(api, patterns) };
+}
+
 function fromForms(segment, command) {
   return commandFormsOf(command).filter((form) => form.gate !== true).map((form) => hit(form.action, form.id, segment, command, { form: mergeForm(command, form.action) }));
 }
 
 function fromPatterns(segment, command, patterns) {
-  if (command.tool !== "gh") return [];
-  const api = command.canonical === "api" ? readApi(command) : null;
-  const rows = api === null ? matchGh(command, patterns) : matchApi(api, patterns);
+  const { api, rows } = hostRowsOf(command, patterns);
   return rows.filter((row) => actionOf(row) !== null).map((row) => {
     const action = actionOf(row);
     return hit(action, row.id, segment, command, { api, step: row.issue === true ? "issue" : null, form: api === null ? mergeForm(command, action) : "other" });
@@ -45,6 +50,20 @@ export function lockHits(unit, context, tables = shippedTables()) {
     }
   }
   return hits;
+}
+
+export function hostSendRows(unit, context, tables = shippedTables()) {
+  if (unit.call === null) return [];
+  const found = [];
+  for (const segment of unit.call.segments) {
+    for (const reading of segment.commands) {
+      for (const command of readingsOf(reading, tables)) {
+        const { api, rows } = hostRowsOf(command, context.patterns);
+        for (const row of rows) if (row.send === true) found.push({ row, segment, command, api, class: api === null ? "gh-text" : "gh-api" });
+      }
+    }
+  }
+  return found;
 }
 
 export function apiWriteOf(command) {

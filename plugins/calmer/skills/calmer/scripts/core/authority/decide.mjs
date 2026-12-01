@@ -1,0 +1,12 @@
+import { createDecider } from "./decide-engine.mjs";
+import * as ask from "./rows-ask.mjs";
+import * as deny from "./rows-deny.mjs";
+import * as lock from "./rows-lock.mjs";
+import * as ref from "./rows-ref.mjs";
+import * as sentinel from "./rows-sentinel.mjs";
+
+export { decideLock } from "./lock-matrix.mjs";
+
+export const ROW_MODULES = Object.freeze([deny, lock, ask, ref, sentinel]);
+
+export const decide = createDecider(ROW_MODULES);
