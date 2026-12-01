@@ -14,18 +14,18 @@
 
 ## 3. Harness scan
 
-- [ ] 3.1 Implement the path-allowlist scan with scan fixtures (no credentials read, no recursion through a client home).
-- [ ] 3.2 Write the overlap-topics data (twelve line patterns, five yielding topics) and the overlap question inside a selected category; `doctor` line for the rest.
+- [x] 3.1 Implement the path-allowlist scan with scan fixtures (no credentials read, no recursion through a client home).
+- [x] 3.2 Write the overlap-topics data (twelve line patterns, five yielding topics) and the overlap question inside a selected category; `doctor` line for the rest.
 
 ## 4. Session context and machine records
 
-- [ ] 4.1 Implement the session context at most 8,000 characters with the banner lines (switch with end time, hook switches, deny-list variables, client home, client newer than tested, `sessionContext` filtered values); a default install has no switch line and an unset repository has no context.
+- [x] 4.1 Implement the session context at most 8,000 characters with the banner lines (switch with end time, hook switches, deny-list variables, client home, client newer than tested, `sessionContext` filtered values); a default install has no switch line and an unset repository has no context.
 - [x] 4.2 Implement the sentinel and home choice from a terminal (`CALMER_HOME` rules, y/N, refusal, `configured 2` migration) with case C94 and its mutant.
 - [x] 4.3 Implement the `ps` record from a terminal and the red and install lines for a machine with no `ps`.
-- [ ] 4.4 Implement the closing token recommendation line.
+- [x] 4.4 Implement the closing token recommendation line.
 
 ## 5. Codex rules
 
-- [ ] 5.1 Implement the rules writer and the asset: after the yes only, re-render on a global `permissions.*` change, path without the version folder.
-- [ ] 5.2 Add the render test for every answer set (no entry, global merge or auto-merge, global push or pr `scoped` or `ask`, global `never`, project `never`).
-- [ ] 5.3 Add the `doctor` and banner lines for the rules path and for the best-effort label, and the init validate-release and doctor checks of this slice.
+- [x] 5.1 Implement the rules writer and the asset: after the yes only, re-render on a global `permissions.*` change (the `config set` call is wired by Main in a `config-registry` follow-up), path without the version folder.
+- [x] 5.2 Add the render test for every answer set (no entry, global merge or auto-merge, global push or pr `scoped` or `ask`, global `never`, project `never`).
+- [x] 5.3 Add the `doctor` and banner lines for the rules path and for the best-effort label, and the init validate-release and doctor checks of this slice.
