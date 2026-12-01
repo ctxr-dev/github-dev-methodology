@@ -48,7 +48,7 @@ async function proveIn({ client, binary, world, fake, seen }) {
   if (init.status !== 0) return failed(client, "the repository is set up", String(init.stderr).slice(-TAIL_CHARS), version);
   const home = join(world.sandbox.root, "client-home");
   mkdirSync(home, { recursive: true });
-  const recipe = wireClient({ client, home, project: repo.dir, baseUrl: fake.url, plugin: world.product.plugin, shimDir: writeCalmerShim(world) });
+  const recipe = { ...wireClient({ client, home, project: repo.dir, baseUrl: fake.url, plugin: world.product.plugin, shimDir: writeCalmerShim(world) }), command: binary };
   writeRecipeFiles(home, recipe);
   if (client === "codex") {
     const trusted = await trustHooks({ binary, env: recipe.env, cwd: repo.dir, project: repo.dir });

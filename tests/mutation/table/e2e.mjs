@@ -1,5 +1,7 @@
 const RUN = "e2e/run.mjs";
 const RUN_TEST = "tests/e2e/run.test.mjs";
+const CLIENTS_RUN = "e2e/clients/run.mjs";
+const CLIENTS_TEST = "tests/e2e/clients-run.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -28,4 +30,11 @@ export const rows = [
   { id: "m231-the-test-context-reaches-the-scenarios", mutant: "M231", defect: "the runner leaves NODE_TEST_CONTEXT in the environment of the scenario run, so a nested run reports to its parent and not to the gate", killedBy: [FAILING, JUNIT], edits: [swap(RUN, CONTEXT_FILTER, "  return env;")] },
   { id: "m232-an-unknown-only-number-is-accepted", mutant: "M232", defect: "--only accepts a scenario number that has no file", killedBy: [ONLY_MISSING], edits: [swap(RUN, ONLY_CHECK, "")] },
   { id: "m232-only-is-ignored", mutant: "M232", defect: "--only no longer parses its list of numbers", killedBy: [ONLY_MISSING], edits: [swap(RUN, ARGUMENT, '    else if (argv[index] === "--only" && value !== undefined) parsed.only = [];')] },
+
+  { id: "m148-clients-run-under-a-client", mutant: "M148", defect: "npm run e2e:clients starts clients when a client is a process ancestor", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written")], edits: [swap(CLIENTS_RUN, "  if (found !== null) {", "  if (false) {")] },
+  { id: "m148-clients-refuses-in-a-plain-terminal", mutant: "M148", defect: "npm run e2e:clients refuses in a plain terminal and runs under a client", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written"), killer(CLIENTS_TEST, "with no client above it the run goes on, proves each client once in order and writes one section")], edits: [swap(CLIENTS_RUN, "  if (found !== null) {", "  if (found === null) {")] },
+  { id: "m148-clients-refusal-prints-no-command", mutant: "M148", defect: "the refusal of npm run e2e:clients prints no command for the owner's terminal", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written")], edits: [swap(CLIENTS_RUN, "err(`${refusalLine(typedCommand(argv, env))}\\n`);", 'err("refused\\n");')] },
+  { id: "m148-clients-refusal-exits-1", mutant: "M148", defect: "the refusal of npm run e2e:clients exits with a code other than 3", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written")], edits: [swap(CLIENTS_RUN, "    return EXIT.notRun;\n  }\n  const record = deps.record", "    return EXIT.failed;\n  }\n  const record = deps.record")] },
+  { id: "m148-clients-refusal-goes-on", mutant: "M148", defect: "the refusal of npm run e2e:clients prints its line and then starts the clients and writes a section", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written")], edits: [swap(CLIENTS_RUN, "    return EXIT.notRun;\n  }\n  const record = deps.record", "  }\n  const record = deps.record")] },
+  { id: "m148-clients-unreadable-ancestry-is-no-client", mutant: "M148", defect: "npm run e2e:clients treats an unreadable process ancestry as no client", killedBy: [killer(CLIENTS_TEST, "an ancestry that cannot be read is refused the same way and says so")], edits: [swap(CLIENTS_RUN, "ps === null ? UNKNOWN_CLIENT : (deps.ancestor ?? clientAncestor)({ ps })", "ps === null ? null : (deps.ancestor ?? clientAncestor)({ ps })")] },
 ];
