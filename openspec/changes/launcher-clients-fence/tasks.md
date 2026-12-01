@@ -1,6 +1,6 @@
 ## 1. Adapters and launcher
 
-- [x] 1.1 Write the Claude, Codex and OMP adapters with `denyForm`, floors, result and failed-call events, `askTextMax`, `askLinesMax`, `questionLimits` (14 lines and 1099 characters on Claude and OMP), `shellKeepsCwd` and `payloadCwdFollows` (true on Claude, false on Codex and OMP), the Codex session id from the payload and `detect` that tests the OMP markers before `CLAUDECODE`, equal to the signed exit table.
+- [x] 1.1 Write the Claude, Codex and OMP adapters with `denyForm`, floors, result and failed-call events, `askTextMax`, `askLinesMax`, `questionLimits` (14 lines and 1099 characters on Claude, 14 lines and 1000 characters on OMP), `shellKeepsCwd` and `payloadCwdFollows` (true on Claude, false on Codex and OMP), the Codex session id from the payload and `detect` that tests the OMP markers before `CLAUDECODE`, equal to the signed exit table.
 - [x] 1.2 Write `launcher.sh --client <id>`: the configured check through the account database, the recorded node, the cleared variables, the line protocol, the watchdog and the stamps.
 - [x] 1.3 Write node's hook IO: the one deadline, the input-size limit for PreToolUse only, the answer writer that imports `launcher-contract.mjs`, and the block record before the answer.
 - [x] 1.4 Write the hook read of `state/switch.json` and the bare `calmer probe` proof.
@@ -34,3 +34,7 @@
 
 - [x] 6.1 Hardening cases C86, C92, C94, C97, C106, C137, C140, C161, C166, C192, C195, C201 and C241: the cases are in `tests/launcher` (C86 in `hook-account.test.mjs`, the hook half of C192 in `hook-seams.test.mjs`). Open: the `calmer init` and `calmer doctor` half of C192 (no record written under a client ancestor), owned by `init-harness` and `doctor`.
 - [x] 6.2 Mutants M20, M31, M46, M49, M55, M141 and M156: `tests/mutation/table/launcher-clients-fence.mjs` holds 24 rows, and `node tests/mutation/run.mjs --only M20,M31,M46,M49,M55,M141,M156` kills every one of them with the named test of `tests/launcher`. Open: the `init` and `doctor` half of M46 (C192) and the `doctor` half of M31 (a missing proof counted as proved), owned by `init-harness` and `doctor`.
+
+## 7. Provider data from the composition root
+
+- [x] 7.1 Take the registry, the static guard patterns and the scope facts of a `scoped` lock decision from `bootstrap.mjs` in `clients/hook-providers.mjs`, delete `clients/registry.mjs`, drop the provider import from `clients/context.mjs`, add `provider.github.hosts` to the resolved state and give the scope read the time left before the hook deadline. Cases in `tests/launcher/hook-providers.test.mjs` and, through the real GitHub provider and transport with a fake `gh`, in `tests/launcher/hook-production.test.mjs`; the imports zone rule is green.

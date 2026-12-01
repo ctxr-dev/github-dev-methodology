@@ -110,19 +110,30 @@ Node SHALL anchor one deadline of about 3 s at the start of its process and set 
 
 ### Requirement: Hook: provider data comes from the composition root
 
-The hook SHALL take the static guard patterns from the production registry that `bootstrap.mjs` exports, and the scope facts of a `scoped` lock decision from the provider that owns the host of the repository, and no file under `clients/` SHALL import a provider file. The hook SHALL create that provider only when a `scoped` decision asks for scope facts, with one transport that makes no call before the read, and SHALL pass a `maxWaitMs` that ends before the deadline of the hook, so that a slow read makes the lock ask with its own reason and not "too slow to check". The hosts that a provider owns SHALL come from `provider.github.hosts` of the effective configuration.
+The hook SHALL take the static guard patterns and the scope facts of a `scoped` lock decision from the production registry that `bootstrap.mjs` exports, and no file under `clients/` SHALL import a provider file. The hosts that a provider owns SHALL come from `provider.github.hosts` of the effective configuration.
 
 **Decisions**: D222, D036, D350
 
 #### Scenario: A scoped merge reads its scope facts once
 - **GIVEN** `permissions.merge` is `scoped` and a registry whose host entry owns the host of the repository
 - **WHEN** the hook judges `gh pr merge 5` with a match-head commit
-- **THEN** the provider is created once with one transport, its scope facts are read with a `maxWaitMs` below the hook deadline, and a pull request that holds the scope is allowed
+- **THEN** the provider is created once with one transport, and a pull request that holds the scope is allowed
+
+### Requirement: Hook: the scope read is lazy and ends before the deadline
+
+The hook SHALL create the provider only when a `scoped` decision asks for scope facts, with one transport that makes no call before the read. The read SHALL get a `maxWaitMs` that ends before the deadline of the hook, so that a slow read makes the lock ask with its own reason and not "too slow to check".
+
+**Decisions**: D222, D350
 
 #### Scenario: A call that no scoped lock judges builds no provider
 - **GIVEN** a registry and the call `ls`
 - **WHEN** the hook judges it
 - **THEN** no provider is created and no request is made
+
+#### Scenario: A slow read is dropped near the deadline
+- **GIVEN** a hook whose 3 s deadline is nearly spent and a scope read that takes longer than the time left minus 300 ms
+- **WHEN** a `scoped` merge asks for the scope facts
+- **THEN** the read is dropped and the lock asks, and the same read finishes when time is left
 
 ### Requirement: Launcher contract: one table for the exit codes and tokens
 
