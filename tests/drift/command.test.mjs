@@ -30,8 +30,11 @@ async function seed(ctx) {
   await saveDriftState({ atomic: ctx.atomic, home: ctx.home, loaded: { status: "missing" }, state });
 }
 
-test("the command declares a summary, usage and a canary that touches nothing", async () => {
-  assert.ok(meta.summary.length > 0 && meta.usage.includes("report <id>"));
+test("the command declares a description, no surface, no need, usage and a canary that touches nothing", async () => {
+  assert.ok(meta.description.length > 0 && meta.usage.includes("report <id>"));
+  assert.equal(meta.summary, undefined);
+  assert.equal(meta.surfaces, "none");
+  assert.deepEqual(meta.needs, []);
   const result = await run(meta.canary.args, {});
   assert.equal(result.exit, EXIT.usage);
 });

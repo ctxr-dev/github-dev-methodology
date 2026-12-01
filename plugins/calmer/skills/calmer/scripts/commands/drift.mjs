@@ -15,8 +15,9 @@ import { runDoctorCheck, runSessionCheck, tableOf } from "../core/drift/tiers.mj
 import { sessionCheckDue } from "../core/drift/cap.mjs";
 
 export const meta = {
-  summary: "see what changed in the tools Calmer relies on, and write a report about it",
+  description: "see what changed in the tools Calmer relies on, and write a report about it",
   surfaces: "none",
+  needs: [],
   usage: "calmer drift [check [--session] | report <id> | dismiss <id>]",
   canary: { args: ["report", "zz"] },
 };
