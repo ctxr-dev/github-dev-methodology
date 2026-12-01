@@ -25,7 +25,7 @@ export function fullRegistry() {
   const rows = new Map(real.rows);
   const categoryRows = Object.fromEntries(CATEGORIES.map((category) => [category.id, category.rows]));
   const add = (row) => rows.set(row.id, Object.freeze({ since: "2.0.0", requires: [], layers: ["global", "org", "repo"], profile_derived: false, per_reviewer: false, yield: null, copy: null, ...row }));
-  for (const key of LOCK_KEYS) add({ id: key, category: "safety", type: { enum: ["ask", "scoped", "never"] }, default: "ask" });
+  for (const key of LOCK_KEYS) add({ id: key, category: "permissions", type: { enum: ["ask", "scoped", "never"] }, default: "ask" });
   for (const question of copy().questions.values()) {
     const bound = [...rows.values()].some((row) => row.id === question.key || row.copy === question.id);
     if (question.via === "card" || bound) continue;

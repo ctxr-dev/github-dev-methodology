@@ -154,6 +154,54 @@ Q1.3, Q2.1, Q2.2, Q2.3, Q3.7 and Q4.8 SHALL be bound to `plan.milestone`, `accep
 - **WHEN** `init --answers` gives Q4.8 "warn" at your defaults and Q4.8 "none" at the repository
 - **THEN** each layer holds `review.draft_first` with that word, and the first option deletes it again
 
+### Requirement: The review switch, the AI mode, the waiting limit and the write guard are bound
+
+Q4.1 SHALL be bound to `review.enabled` (`ci-only` to false, `reviewers` to true), Q4.10 to `wip.review_queue` (`warn` to 5, `none` to `off`) and Q5.5 to `permissions.write_fence` (`block` to true, `allow` to false). Q4.7 SHALL write only the `bot` entry of `review.mode` (`advice` to `advisory`, `must-fix` to `gate`, `approval` to `approvals_count`) beside the entries that the layer already holds.
+
+**Decisions**: D030, D108, D131, D161
+
+#### Scenario: The review switch
+
+- **GIVEN** the profile `pr-only`
+- **WHEN** `init --answers` gives Q4.1 "reviewers" and later Q4.1 "ci-only"
+- **THEN** the repository layer holds `review.enabled` true and then false, and the first option deletes the key
+
+#### Scenario: The AI review mode keeps the other entries
+
+- **GIVEN** the repository layer holds `review.mode` `{ "human": "advisory" }`
+- **WHEN** `init --answers` gives Q4.7 "approval", and later the first option of Q4.7
+- **THEN** the layer holds `{ "human": "advisory", "bot": "approvals_count" }` and then `{ "human": "advisory" }`, and the key is deleted when `bot` was the only entry
+
+#### Scenario: An entry that a place above holds
+
+- **GIVEN** the organization holds the `bot` entry "gate" and the repository holds `human` only
+- **WHEN** the repository's Q4.7 is emitted
+- **THEN** the first option reads "Keep what <organization> uses: Must fix first" and the question is not marked overridden here
+
+#### Scenario: The write guard is an authority change
+
+- **GIVEN** any profile
+- **WHEN** `init --answers` gives Q5.5 "allow"
+- **THEN** nothing is written until `--apply`, and then `permissions.write_fence` is false
+
+### Requirement: An option can take a typed whole number
+
+A question SHALL name in `takes` the option that is answered with a typed number, and its emitted option SHALL carry `input: "number"`. Q4.10 "number" SHALL be answered with `{ "question": "Q4.10", "option": "number", "text": "7" }`. The text SHALL be digits only and a safe integer; an answer without it, with other text, or typed on an option that takes none SHALL be refused with nothing written, and the row's schema refuses 0.
+
+**Decisions**: D161
+
+#### Scenario: A typed number
+
+- **GIVEN** the profile `pr-only`
+- **WHEN** `init --answers` gives Q4.10 "number" with the text "7" at the organization
+- **THEN** the organization layer holds `wip.review_queue` 7, and the repository's first option reads "Keep what <organization> uses: 7"
+
+#### Scenario: Text that is not a number
+
+- **GIVEN** the answers Q4.10 "number" with "seven", "2.5", "0", "-3" or no text, and Q4.10 "warn" with the text "9"
+- **WHEN** `init --answers` runs
+- **THEN** each exits non-zero and writes nothing
+
 ### Requirement: Re-running init shows the current state
 
 Re-running `calmer init` on a layer SHALL read every layer and show the same menu with what is overridden here, what is inherited and from where, and the effective value; a category with no overrides left SHALL NOT be pre-checked.
@@ -186,21 +234,21 @@ Q1.2 SHALL be asked only when the org has no Epic type; Q1.4 only on `branches-o
 
 ### Requirement: Review and permission questions are conditional
 
-Q4.2 to Q4.6, Q4.8 and Q4.9 SHALL be asked only when reviews are on, and Q4.3 SHALL list only the kinds human, team and bot; a gate that names a question with no registry row SHALL NOT be applied, because that question is never asked and its answer cannot be known; Q5.1 to Q5.4 and Q5.7 only after "Your own mix" in Q5.0; Q5.7 and Q5.8 also need a change host and SHALL be inert on `branches-only`; Q5.8 only while `permissions.pr` is not `never`; Q5.6 only when the Codex folder exists.
+Q4.2 to Q4.6.1, Q4.8 and Q4.9 SHALL be asked only when reviews are on, and Q4.3 SHALL list only the kinds human, team and bot; Q4.1, Q4.7 and Q4.10 SHALL be asked with reviews off; Q5.1 to Q5.4 and Q5.7 only after "Your own mix" in Q5.0; Q5.7 and Q5.8 also need a change host and SHALL be inert on `branches-only`; Q5.8 only while `permissions.pr` is not `never`; Q5.6 only when the Codex folder exists.
 
 **Decisions**: D163, D220, D229, D575
 
 #### Scenario: Reviews are off
 
-- **GIVEN** Q4.1 is "off (CI only)"
+- **GIVEN** Q4.1 is "Automatic checks only"
 - **WHEN** the review questions are emitted
-- **THEN** Q4.2 to Q4.6, Q4.8 and Q4.9 are not among them
+- **THEN** Q4.2 to Q4.6.1 and Q4.8 carry the condition that Q4.1 is "reviewers", Q4.7 and Q4.10 carry none, and an answer to a question whose condition fails is refused with nothing written
 
-#### Scenario: The gate has no registry row
+#### Scenario: Every gate names a question that has a row
 
-- **GIVEN** the registry has no row for Q4.1, so Q4.1 is never asked
-- **WHEN** the review questions are emitted on `pr-only`
-- **THEN** Q4.2 to Q4.6.1 and Q4.8 are asked with no condition, and a gate that names a question with a row still applies
+- **GIVEN** the registry that ships
+- **WHEN** the conditions of the structure are checked
+- **THEN** each one names a question that has a row, so no condition is left unapplied
 
 #### Scenario: A card is chosen
 
@@ -321,6 +369,36 @@ The menu SHALL have seven categories, Q1 work structure, Q2 task quality, Q3 pul
 - **GIVEN** any built-in profile
 - **WHEN** `init --menu --json` runs
 - **THEN** no category 8 is listed, not even an inert one
+
+### Requirement: The epic marker and the per-person limit are bound
+
+Q1.2 SHALL be bound to `plan.epic_marker` (`label` and `type`) and Q4.9 to `review.per_person_cap` (`warn` to 5, `none` to `off`, and `number` takes a typed whole number as in Q4.10). Q4.9 SHALL keep its condition that Q4.1 is `reviewers`, and Q1.2 SHALL be asked only where the epic type is missing.
+
+**Decisions**: D132, D161, D165
+
+#### Scenario: The epic marker
+
+- **GIVEN** the profile `flow` and an organization without the Epic type
+- **WHEN** `init --answers` gives Q1.2 "type" and later the first option
+- **THEN** the repository layer holds `plan.epic_marker` "type" and then no value
+
+#### Scenario: The per-person limit
+
+- **GIVEN** reviews are on
+- **WHEN** `init --answers` gives Q4.9 "none", "warn" and "number" with the text "3"
+- **THEN** the repository layer holds `review.per_person_cap` `off`, 5 and then 3, and the text "0" is refused with nothing written
+
+### Requirement: A category is listed from the rows of its name
+
+The menu SHALL list a category when the registry holds a row whose `category` is the name that the category carries in `CATEGORIES` and the profile has that row's capabilities. The rows of Q5 SHALL be those named `permissions`, so that Q5.0 to Q5.8 are reachable on the registry that ships.
+
+**Decisions**: D130
+
+#### Scenario: The registry that ships
+
+- **GIVEN** the registry that ships and the profile `flow`
+- **WHEN** `init --menu --json` runs
+- **THEN** the seven categories are listed, and page 1 offers "Permissions and safety"
 
 ### Requirement: The built-in defaults of categories 1 to 4
 

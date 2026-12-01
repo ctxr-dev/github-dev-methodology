@@ -4,6 +4,7 @@ import { layered } from "../../plugins/calmer/skills/calmer/scripts/core/registr
 import { readReviewers } from "../../plugins/calmer/skills/calmer/scripts/core/reviewers/people.mjs";
 import { REPO, realRegistry, world } from "./lib/flow.mjs";
 import { ghReads } from "./lib/gh-reads.mjs";
+import { REVIEWS_ON } from "./lib/reviews.mjs";
 
 const COPILOT = "copilot-pull-request-reviewer[bot]";
 const KNOWN = { "users/dana-lead": "ID-dana", "users/sam": "ID-sam", "users/coderabbitai[bot]": "ID-rabbit", [`users/${COPILOT}`]: "ID-copilot", "orgs/acme/teams/security": "ID-security" };
@@ -15,6 +16,7 @@ async function prWorld(t, known = KNOWN) {
   const reads = ghReads(known);
   const w = world(t, { identity: REPO, extra: { exec: reads.exec } });
   await w.run(["--layer", "global", "--answers", w.answer(["Q1.1", "pr-only"])]);
+  assert.equal((await w.run(REVIEWS_ON)).exit, 0);
   return { w, reads };
 }
 
@@ -106,6 +108,7 @@ test("on a second host the read names that host, and a person is read from users
   const reads = ghReads({ "users/dana-lead": "ID-dana", "orgs/acme/teams/security": "ID-security" });
   const w = world(t, { identity: { ...REPO, host: "git.example.com" }, extra: { exec: reads.exec } });
   await w.run(["--layer", "global", "--answers", w.answer(["Q1.1", "pr-only"], ["Q1.5", "add"], ["Q1.5.1", undefined, "git.example.com"])]);
+  await w.run(REVIEWS_ON);
   const answers = w.answer(["Q4.2", "people"], ["Q4.4", undefined, "dana-lead"], ["Q4.6.1", "yes"], ["Q4.3", "team"], ["Q4.4", undefined, "acme/security"]);
   assert.equal((await w.run(["--answers", answers])).exit, 0);
   assert.deepEqual(reads.calls.map((call) => call.slice(1, 4)), [["api", "--hostname", "git.example.com"], ["api", "--hostname", "git.example.com"]]);
@@ -116,6 +119,7 @@ test("on a second host the read names that host, and a person is read from users
 test("with no recorded gh nothing is run: the entries are stored without an id", async (t) => {
   const w = world(t, { identity: REPO });
   await w.run(["--layer", "global", "--answers", w.answer(["Q1.1", "pr-only"])]);
+  await w.run(REVIEWS_ON);
   const result = await w.run(["--answers", w.answer(["Q4.2", "copilot"])]);
   assert.equal(result.exit, 0);
   assert.equal(Object.hasOwn(w.layer("repo").set["review.reviewers"][COPILOT], "id"), false);
@@ -155,17 +159,13 @@ for (const [name, pairs, message] of REFUSED) {
   });
 }
 
-test("the reviewer questions are asked at the organization and the repository, never at your defaults", async (t) => {
+test("the review questions list Q4.1, Q4.7 and Q4.10 everywhere, and the reviewer questions at the organization and the repository, never at your defaults", async (t) => {
   const { w } = await prWorld(t);
-  assert.deepEqual((await questionsOf(w)).map((item) => item.id), ["Q4.2", "Q4.3", "Q4.4", "Q4.5", "Q4.6", "Q4.6.1", "Q4.8"]);
-  assert.deepEqual((await questionsOf(w, ["--layer", "org"])).map((item) => item.id), ["Q4.2", "Q4.3", "Q4.4", "Q4.5", "Q4.6", "Q4.6.1", "Q4.8"]);
-  assert.deepEqual((await questionsOf(w, ["--layer", "global"])).map((item) => item.id), ["Q4.8"]);
+  const reviewerIds = ["Q4.2", "Q4.3", "Q4.4", "Q4.5", "Q4.6", "Q4.6.1"];
+  assert.deepEqual((await questionsOf(w)).map((item) => item.id), ["Q4.1", ...reviewerIds, "Q4.7", "Q4.8", "Q4.9", "Q4.10"]);
+  assert.deepEqual((await questionsOf(w, ["--layer", "org"])).map((item) => item.id), ["Q4.1", ...reviewerIds, "Q4.7", "Q4.8", "Q4.9", "Q4.10"]);
+  assert.deepEqual((await questionsOf(w, ["--layer", "global"])).map((item) => item.id), ["Q4.1", "Q4.7", "Q4.8", "Q4.9", "Q4.10"]);
   assert.equal((await w.run(["--layer", "global", "--answers", w.answer(["Q4.2", "nobody"])])).exit, 2);
-});
-
-test("Q4.1 has no registry row, so the question that names it as a gate carries no condition and is asked", async (t) => {
-  const { w } = await prWorld(t);
-  for (const item of await questionsOf(w)) assert.equal(item.when, undefined, item.id);
 });
 
 test("on branches-only none of the reviewer questions is asked", async (t) => {
@@ -175,17 +175,16 @@ test("on branches-only none of the reviewer questions is asked", async (t) => {
   assert.equal((await w.run(["--answers", w.answer(["Q4.8", "none"])])).exit, 2);
 });
 
-test("the menu and the first option name the choice that the effective list makes", async (t) => {
+test("the first option of Q4.2 names the choice that the effective list makes", async (t) => {
   const { w } = await prWorld(t);
-  const value = async () => (await w.run(["--menu"])).data.categories.find((entry) => entry.id === "review").value;
-  assert.equal(await value(), "Nobody extra");
+  const first = async () => (await questionsOf(w)).find((item) => item.id === "Q4.2").options[0].text;
+  assert.equal(await first(), "Use Calmer's default: Nobody extra");
   await w.run(["--layer", "org", "--answers", w.answer(["Q4.2", "other"], ["Q4.3", "bot"], ["Q4.4", undefined, "coderabbitai[bot]"])]);
-  assert.equal(await value(), "Someone else");
-  assert.equal((await questionsOf(w)).find((item) => item.id === "Q4.2").options[0].text, "Keep what acme uses: Someone else");
+  assert.equal(await first(), "Keep what acme uses: Someone else");
   await w.run(["--layer", "org", "--answers", w.answer(["Q4.2", "copilot"])]);
-  assert.equal(await value(), "Only Copilot");
+  assert.equal(await first(), "Keep what acme uses: Only Copilot");
   await w.run(["--layer", "org", "--answers", w.answer(["Q4.2", "people"], ["Q4.4", undefined, "sam"])]);
-  assert.equal(await value(), "These people");
+  assert.equal(await first(), "Keep what acme uses: These people");
 });
 
 test("Q4.8 writes review.draft_first at any layer and inherits again by deleting the key", async (t) => {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LOCK_KEYS } from "../../plugins/calmer/skills/calmer/scripts/core/init/cards.mjs";
+import { CATEGORIES } from "../../plugins/calmer/skills/calmer/scripts/core/init/categories.mjs";
 import { listedCategories, liveQuestions } from "../../plugins/calmer/skills/calmer/scripts/core/init/menu.mjs";
 import { pages } from "../../plugins/calmer/skills/calmer/scripts/core/init/pages.mjs";
 import { conditionHolds, emitQuestion, isLive } from "../../plugins/calmer/skills/calmer/scripts/core/init/questions.mjs";
@@ -22,6 +23,17 @@ test("the real registry lists the three base categories and only categories the 
     const full = ids(stateOf({ profileId }));
     for (const id of ["work-split", "pull-requests", "work-copies"]) assert.ok(real.includes(id), `${profileId} ${id}`);
     assert.deepEqual(real, full.filter((id) => real.includes(id)), profileId);
+  }
+});
+
+test("the real registry lists all seven categories on a layout with a change host and work items", () => {
+  assert.deepEqual(ids(stateOf({ registry: realRegistry(), profileId: "flow" })), CATEGORIES.map((category) => category.id));
+});
+
+test("on the real registry page 1 offers Permissions and safety on every profile", () => {
+  for (const profileId of BUILT_IN_PROFILES) {
+    const listed = listedCategories(stateOf({ registry: realRegistry(), profileId }));
+    assert.deepEqual(pages(listed, { limit: 4 })[0].map((option) => option.id), ["keep", "permissions", "pull-requests", "more"], profileId);
   }
 });
 

@@ -8,7 +8,7 @@ export const fixtureRows = () => new Map([
   row("done.wording", "task-quality", ["change-host"]),
   row("pr.size", "pull-requests"),
   row("review.enabled", "review", ["change-host"]),
-  row("permissions.commit", "safety"),
+  row("permissions.commit", "permissions"),
   row("transparency.commit_line", "transparency"),
   row("transparency.ai_notice", "transparency", ["change-host"]),
   row("worktrees.copy_list", "worktrees"),

@@ -5,7 +5,7 @@ export const CATEGORIES = Object.freeze([
   Object.freeze({ number: 2, id: "task-quality", title: "Writing clear tasks", rows: "task-quality" }),
   Object.freeze({ number: 3, id: "pull-requests", title: "Pull requests", rows: "pull-requests" }),
   Object.freeze({ number: 4, id: "review", title: "Reviews", rows: "review" }),
-  Object.freeze({ number: 5, id: "permissions", title: "Permissions and safety", rows: "safety" }),
+  Object.freeze({ number: 5, id: "permissions", title: "Permissions and safety", rows: "permissions" }),
   Object.freeze({ number: 6, id: "transparency", title: "Who did what", rows: "transparency" }),
   Object.freeze({ number: 7, id: "work-copies", title: "Separate work copies", rows: "worktrees" }),
 ]);

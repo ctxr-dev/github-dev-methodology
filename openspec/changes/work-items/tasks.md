@@ -19,6 +19,7 @@
 - [ ] 3.3 GraphQL `createIssue`, `addBlockedBy`, iterations, read-back with exit 1 on mismatch. Open: the iteration write (`updateProjectV2ItemFieldValue`) and the project item write need the sandbox project, owned by work-items; createIssue, addBlockedBy and the read-back are done and tested
 - [x] 3.4 Unknown-outcome resolution by the creator's login and the bounded heading parse (hardening cases C152 and C153)
 - [x] 3.5 `--dry-run`, creation rate and the milestone answer
+- [x] 3.6 The row `plan.epic_marker` in assets/registry/task-quality.json and its reader in plan sync, so that init question Q1.2 has a row to bind
 
 ## 4. Checks
 
