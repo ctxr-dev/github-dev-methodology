@@ -10,6 +10,24 @@ test("a glued redirect target is a word of its own", () => {
   assert.deepEqual(shape("(cat a>~/.zshrc)"), ["<(>", "cat", "a", "<>>", "~/.zshrc", "<)>"]);
 });
 
+test("the zsh clobber operators are operators of their own and the word after them is the target", () => {
+  assert.deepEqual(shape("echo x >! ~/.zshrc"), ["echo", "x", "<>!>", "~/.zshrc"]);
+  assert.deepEqual(shape("echo x >>! ~/.zshrc"), ["echo", "x", "<>>!>", "~/.zshrc"]);
+  assert.deepEqual(shape("echo x >!~/.zshrc"), ["echo", "x", "<>!>", "~/.zshrc"]);
+  assert.deepEqual(shape("echo x >>!~/.zshrc"), ["echo", "x", "<>>!>", "~/.zshrc"]);
+  assert.deepEqual(shape("echo x >!"), ["echo", "x", "<>!>"]);
+  const numbered = lex("cmd 2>! out").tokens;
+  assert.deepEqual([numbered[1].op, numbered[1].fd, numbered[2].value], [">!", "2", "out"]);
+});
+
+test("a bang that is not glued to the operator, is quoted or stands inside a word stays part of a word", () => {
+  assert.deepEqual(shape("echo x > !f"), ["echo", "x", "<>>", "!f"]);
+  assert.deepEqual(shape("echo x > ! f"), ["echo", "x", "<>>", "!", "f"]);
+  assert.deepEqual(shape("echo '>!' f"), ["echo", ">!", "f"]);
+  assert.deepEqual(shape("echo a!b"), ["echo", "a!b"]);
+  assert.deepEqual(shape("echo x >| f"), ["echo", "x", "<>|>", "f"]);
+});
+
 test("double quotes keep a semicolon in one word and single quotes keep a substitution as text", () => {
   assert.deepEqual(shape('git commit -m "fix; retry"'), ["git", "commit", "-m", "fix; retry"]);
   const single = lex("git commit -m 'a; b $(c)'").tokens;

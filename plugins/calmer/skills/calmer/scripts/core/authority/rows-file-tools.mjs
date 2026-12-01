@@ -16,7 +16,7 @@ function physicalPath(absolute, realpath) {
     }
     const next = join(current, part);
     try {
-      current = realpath(next);
+      current = realpath(next) ?? next;
     } catch {
       current = next;
     }

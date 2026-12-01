@@ -21,6 +21,20 @@ test("a glued redirect target is a word of its own and never a command word", ()
   assert.deepEqual(grouped.redirects.map((redirect) => redirect.target.value), ["~/.zshrc"]);
 });
 
+test("the target of a clobber redirect is the word after the bang and no argument of the command", () => {
+  for (const [text, op] of [["echo x >! ~/.zshrc", ">!"], ["echo x >>! ~/.zshrc", ">>!"], ["echo x >!~/.zshrc", ">!"], ["echo x >>!~/.zshrc", ">>!"]]) {
+    const [segment] = segments(text);
+    assert.deepEqual(values(segment.words), ["echo", "x"], text);
+    assert.deepEqual(segment.redirects.map((redirect) => [redirect.op, redirect.fd, redirect.target.value]), [[op, null, "~/.zshrc"]], text);
+  }
+  const [numbered] = segments("cmd 2>! log");
+  assert.deepEqual(numbered.redirects.map((redirect) => [redirect.op, redirect.fd, redirect.target.value]), [[">!", "2", "log"]]);
+  const [bare] = segments("echo x >!");
+  assert.deepEqual(bare.redirects.map((redirect) => [redirect.op, redirect.target]), [[">!", null]]);
+  const [spaced] = segments("echo x > ! f");
+  assert.deepEqual([values(spaced.words), spaced.redirects.map((redirect) => redirect.target.value)], [["echo", "x", "f"], ["!"]]);
+});
+
 test("leading VAR= words are kept with their values and dropped from the command words", () => {
   const [home] = segments("HISTFILE=~/.zshrc bash -i");
   assert.deepEqual(home.vars.map((entry) => [entry.name, entry.value, entry.origin]), [["HISTFILE", "~/.zshrc", "leading"]]);

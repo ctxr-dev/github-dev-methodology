@@ -10,6 +10,8 @@ const HOOKS_OFF_SECTIONS = new Set(["core", "extensions", "include"]);
 const HOOKS_OFF_WORDS = new Set(shippedGuardData().hookSwitches.hookManagers.filter((manager) => manager.verdict === "deny").map((manager) => manager.name));
 const SETTINGS_WORD = /^(?:GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_\d+|GIT_CONFIG_VALUE_\d+|GIT_CONFIG_GLOBAL|GIT_CONFIG_SYSTEM|GIT_CONFIG_NOSYSTEM|GIT_DIR|GIT_COMMON_DIR|GIT_WORK_TREE|HOME|XDG_CONFIG_HOME)$/;
 const GIT_ONLY_OPTIONS = ["-c", "--config-env", "--git-dir", "--work-tree", "--namespace", "--exec-path"];
+const PUSH_REDIRECTS = new Set(["repo", "receive-pack", "exec"]);
+const GIT_WORD = /^GIT_/;
 
 const isForce = (command) => hasNamed(command, ...FORCE_NAMES) || command.operands.some((word) => valueOf(word).startsWith("+"));
 
@@ -50,6 +52,12 @@ function startsWithOtherOption(command) {
   return others.some(isGitOnlyOption) && namesGitBuiltin(command);
 }
 
+const redirectsPush = (command) => command.options.some((option) => option.names.some((name) => PUSH_REDIRECTS.has(name)));
+
+function carriesOwnGitSettings(unit, context) {
+  return gitReadings(unit).some(({ segment, command }) => command.verb === "push" && (redirectsPush(command) || varsInFront(unit, segment, context).some((variable) => GIT_WORD.test(variable.name))));
+}
+
 export const rows = [
   {
     id: "force-push",
@@ -70,5 +78,9 @@ export const rows = [
   {
     id: "git-env-word",
     match: (unit, context) => (changesWhatGitSees(unit, context) ? deny("git-env-word") : null),
+  },
+  {
+    id: "plain-push",
+    match: (unit, context) => (carriesOwnGitSettings(unit, context) ? deny("plain-push") : null),
   },
 ];

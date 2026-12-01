@@ -22,20 +22,19 @@ const question = (rule, context, { label, text, codexText }) => (context.client 
 
 const isVanished = (context) => context.settingsState === SETTINGS_STATE.vanished;
 const isInterpreterText = (unit) => unit.kind === "interpreter-text";
-const touchesProtectedPath = (context) => context.protectedVerdict != null && context.protectedVerdict.decision !== "allow";
 const calmerCommands = (unit) => (unit.call?.segments ?? []).flatMap((segment) => segment.commands ?? []).filter((command) => command.tool === "calmer");
 const restoresSettings = ({ path }) => path[0] === "init" || (path[0] === "config" && path[1] === "set");
 
-function lockClassesOf(unit, context) {
-  if (typeof context.lockClasses !== "function") throw new TypeError("the vanished-settings row needs context.lockClasses");
-  return context.lockClasses(unit);
+function classesOf(unit, context) {
+  if (typeof context.classify !== "function") throw new TypeError("the vanished-settings row needs context.classify");
+  return context.classify(unit);
 }
 
-function matchVanished(unit, context) {
+async function matchVanished(unit, context) {
   if (!isVanished(context)) return null;
-  const locks = lockClassesOf(unit, context);
-  if (locks.some((key) => MERGE_CLASS.has(key)) && !isInterpreterText(unit)) return denial("vanished-settings", BLOCKED);
-  return locks.length > 0 || touchesProtectedPath(context) ? question("vanished-settings", context, LOCKED) : null;
+  const classes = await classesOf(unit, context);
+  if (classes.locks.some((key) => MERGE_CLASS.has(key)) && !isInterpreterText(unit)) return denial("vanished-settings", BLOCKED);
+  return classes.locks.length > 0 || classes.protectedPath ? question("vanished-settings", context, LOCKED) : null;
 }
 
 function matchRestore(unit, context) {

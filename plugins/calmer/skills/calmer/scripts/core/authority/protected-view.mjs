@@ -3,8 +3,7 @@ import { programName } from "./words.mjs";
 import { unwrapWords } from "./wrappers.mjs";
 
 export const PLAIN_WRAPPERS = new Set(["env", "command", "builtin", "exec", "time", "timeout", "nohup", "nice", "sudo", "xargs", "launchctl"]);
-const OUTPUT_OPS = new Set([">", ">>", ">|", "&>", "&>>", "<>", ">&"]);
-const BANG_OPS = new Set([">", ">>"]);
+const OUTPUT_OPS = new Set([">", ">>", ">|", ">!", ">>!", "&>", "&>>", "<>", ">&"]);
 const SKIPPED_OPS = new Set(["<<", "<<-", "<<<", "<&"]);
 const DESCRIPTOR_COPY = /^(\d+|-)$/;
 const MAX_WRAPPERS = 8;
@@ -58,15 +57,6 @@ function dataWords(segment) {
   return found;
 }
 
-function bangTargets(segment, target) {
-  if (target.raw === "!") {
-    const next = segment.words.find((word) => word.start >= target.end);
-    return next === undefined ? [target] : [next];
-  }
-  if (!target.raw.startsWith("!")) return [target];
-  return [{ raw: target.raw.slice(1), value: target.value.slice(1), start: target.start, end: target.end }];
-}
-
 function redirectWords(segment) {
   const outputs = [];
   const inputs = [];
@@ -75,7 +65,7 @@ function redirectWords(segment) {
     if (target === null || redirect.heredoc !== null || SKIPPED_OPS.has(redirect.op)) continue;
     if (!OUTPUT_OPS.has(redirect.op)) inputs.push(target);
     else if (redirect.op === ">&" && DESCRIPTOR_COPY.test(target.value)) continue;
-    else outputs.push(...(BANG_OPS.has(redirect.op) ? bangTargets(segment, target) : [target]));
+    else outputs.push(target);
   }
   return { outputs, inputs };
 }
