@@ -8,6 +8,7 @@
   },
   "tooOld": "Update {client} to {floor} or newer, then run: calmer doctor",
   "untested": "locks untested on {client} {version}",
+  "toolList": "{client} now runs a different set of tools than Calmer has tested: {detail}",
   "runtime": {
     "what": "A {tool} command failed in a way Calmer has no check for yet.",
     "affects": "Calmer may not understand {tool} fully until it is updated."

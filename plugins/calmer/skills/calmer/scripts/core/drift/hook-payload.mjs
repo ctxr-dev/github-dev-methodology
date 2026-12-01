@@ -3,7 +3,7 @@ import { readPath } from "./evaluate.mjs";
 const SHELL_SUFFIX = ":shell";
 const isPresent = (value) => value !== undefined && value !== null && value !== "";
 
-export const payloadRow = (rows, client) => rows.find((row) => row.kind === "events" && row.client === client);
+export const payloadRow = (rows, client) => rows.find((row) => row.kind === "events" && row.client === client && Object.keys(row.events).length > 0);
 
 export function missingKeys(rows, client, event, payload, { shell = false } = {}) {
   const events = payloadRow(rows, client)?.events ?? {};

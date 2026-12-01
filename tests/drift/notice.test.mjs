@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fill, loadCopy, loadLimit, textsOf } from "../../plugins/calmer/skills/calmer/scripts/core/drift/copy.mjs";
 import { loadRows } from "../../plugins/calmer/skills/calmer/scripts/core/drift/contracts.mjs";
-import { NOTICE_LIMIT, describeGroup, markNoticed, noticeDue, pendingNotice } from "../../plugins/calmer/skills/calmer/scripts/core/drift/notice.mjs";
+import { describeGroup, markNoticed, noticeDue, pendingNotice } from "../../plugins/calmer/skills/calmer/scripts/core/drift/notice.mjs";
 import { applyResults, emptyState, openGroups } from "../../plugins/calmer/skills/calmer/scripts/core/drift/state.mjs";
 import { SKILL_DIR } from "../seams/lib/tmp.mjs";
 import { NOW, broken, later, passing, row, warning } from "./lib/rows.mjs";
@@ -38,7 +38,7 @@ test("a notice is at most 500 characters, whatever the plain text says", () => {
   const long = row({ id: "gh.api-options", plain: { what: "w".repeat(900), affects: "a".repeat(900) } });
   const [group] = openGroups(stateOf(broken(long)));
   const { text } = describeGroup(group, [long], copy);
-  assert.ok(text.length <= NOTICE_LIMIT, String(text.length));
+  assert.ok(text.length <= 500, String(text.length));
   assert.match(text, /gh 2\.110\.0/);
 });
 
@@ -49,7 +49,7 @@ test("every notice that the shipped rows can make is within 500 characters and n
     applyResults(state, [{ row: found, status: "broken", cause: "changed", detail: "x", version: "1.2.3" }], NOW);
     const [group] = openGroups(state);
     const { text } = describeGroup(group, rows, copy);
-    assert.ok(text.length <= NOTICE_LIMIT, `${found.id}: ${text.length}`);
+    assert.ok(text.length <= 500, `${found.id}: ${text.length}`);
     assert.ok(!BANNED.test(text), `${found.id}: ${text}`);
   }
 });

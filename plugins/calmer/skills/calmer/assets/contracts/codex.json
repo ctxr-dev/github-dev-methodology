@@ -60,6 +60,14 @@
       "files": ["plugins/calmer/skills/calmer/scripts/clients/hook.mjs", "plugins/calmer/skills/calmer/scripts/clients/codex/adapter.mjs"],
       "changelog": "https://github.com/openai/codex/releases",
       "plain": { "what": "Calmer looked at the message Codex sends before it runs a command.", "affects": "Calmer could not tell where or what a command runs, so it stops the call." }
+    },
+    {
+      "id": "codex.tool-list", "surface": "codex", "kind": "events", "tier": "doctor", "lock": false, "client": "codex",
+      "events": {},
+      "tools": { "pinned_on": "0.134.0", "hooked": ["Bash", "apply_patch", "mcp__*"], "not_hooked": ["update_plan", "view_image", "request_user_input", "spawn_agent"] },
+      "files": ["plugins/calmer/skills/calmer/scripts/clients/codex/adapter.mjs"],
+      "changelog": "https://github.com/openai/codex/releases",
+      "plain": { "what": "Calmer compared the tools that Codex runs with the list it has tested.", "affects": "A tool that Codex added may run without Calmer looking at it first." }
     }
   ]
 }
