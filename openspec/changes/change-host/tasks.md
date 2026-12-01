@@ -3,7 +3,7 @@
 - [x] 1.1 Write the tests first: the neutral port on `FakeProvider` with an import-rule test (no GitHub import in the core folders), the mapping test over every enum value fetched in wave 0, `refUrl` for the four kinds, and the scope-facts read (pull request, issue, unreadable number within 10 s)
 - [x] 1.2 Build `change-host.mjs` and `mapping.json`: the host's words to the neutral enums, failure class infra or test
 - [x] 1.3 Make `reply`, `resolveThread` and `rerunChecks` pass the adapter contract suite
-- [ ] 1.4 Add the registry topics `pull-requests` and `transparency`, the sink file `change-host.json`, and the doctor and validate-release checks named `change-host.mjs`. Open: the registry key ids for Q3 and Q6 are not stated in any merged spec, and adding the two topics makes `tests/fixtures/config/keys-catalog.md` stale (outside this change's prefixes), owned by config-registry; the sink file and the two check modules are not built yet
+- [ ] 1.4 Add the registry topics `pull-requests` and `transparency`, the sink file `change-host.json`, and the doctor and validate-release checks named `change-host.mjs`. Done: the validate-release check `commands/validate-release/change-host.mjs` (operation table current, mapping covers the schema enums). Open: the registry key ids for Q3 and Q6 are in no merged spec, and adding the two topics makes `tests/fixtures/config/keys-catalog.md` stale (outside this change's prefixes, owned by config-registry); the sink file has no file kind to map until 3.2 and 4.2 write files; the doctor check waits for the doctor change to define how checks are found
 
 ## 2. Operation classes
 
