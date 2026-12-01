@@ -1,7 +1,7 @@
 query CtViewer($owner: String!, $name: String!) {
   viewer {
-    id
     login
+    databaseId
   }
   repository(owner: $owner, name: $name) {
     viewerPermission
