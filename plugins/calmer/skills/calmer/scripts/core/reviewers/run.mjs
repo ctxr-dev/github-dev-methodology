@@ -1,0 +1,65 @@
+import { planRequests } from "./plan.mjs";
+
+const GROUPS = Object.freeze(["userLogins", "botLogins", "teamSlugs"]);
+const none = () => ({ userLogins: [], botLogins: [], teamSlugs: [] });
+const namesOf = (wanted) => GROUPS.flatMap((group) => wanted[group]);
+const merged = (left, right) => Object.fromEntries(GROUPS.map((group) => [group, [...new Set([...left[group], ...(right[group] ?? [])])]]));
+
+export const IGNORED = "request-ignored";
+export const NO_REVIEWS = "this profile does not use reviews";
+
+const nativeSourceOn = (snapshot) => snapshot.review?.codeowners != null || (snapshot.review?.rules ?? []).length > 0;
+
+function settleMillis({ snapshot, settings, justReadied, now }) {
+  if (!nativeSourceOn(snapshot)) return 0;
+  const full = settings.settleSeconds * 1000;
+  if (justReadied) return full;
+  const readyAt = snapshot.review?.readyAt == null ? null : Date.parse(snapshot.review.readyAt);
+  return readyAt === null ? 0 : Math.max(0, full - (now() - readyAt));
+}
+
+function missingAfter(wanted, snapshot) {
+  const review = snapshot.review ?? {};
+  const present = new Set([
+    ...snapshot.requested.map((row) => row.who.login),
+    ...(review.asked ?? []).map((row) => row.login),
+    ...(review.requestedTeams ?? []).map((team) => team.slug),
+  ].map((name) => String(name).toLowerCase()));
+  return namesOf(wanted).filter((name) => !present.has(name.toLowerCase()));
+}
+
+function without(wanted, snapshot) {
+  const author = snapshot.author.login.toLowerCase();
+  return Object.fromEntries(GROUPS.map((group) => [group, wanted[group].filter((name) => name.toLowerCase() !== author)]));
+}
+
+async function markReady({ changeHost, ref, dryRun, lines }) {
+  if (dryRun) lines.push("dry run: would mark the pull request ready");
+  else {
+    await changeHost.requestReviews(ref, { ...none(), union: true, ready: true });
+    lines.push("marked the pull request ready");
+  }
+}
+
+export async function runRequestReviews({ changeHost, ref, reviewers, settings, ready = false, dryRun = false, sleep, now = Date.now, outcomesOf = () => [], planRerequests = () => none() }) {
+  if (!changeHost?.snapshot || !changeHost?.requestReviews) return { exit: 0, lines: [NO_REVIEWS], data: { wrote: false } };
+  const lines = [];
+  let snapshot = await changeHost.snapshot(ref);
+  const justReadied = ready && snapshot.draft;
+  if (justReadied) await markReady({ changeHost, ref, dryRun, lines });
+  const wait = settleMillis({ snapshot, settings, justReadied, now });
+  if (wait > 0) await sleep(wait);
+  snapshot = justReadied && dryRun ? { ...snapshot, draft: false } : await changeHost.snapshot(ref);
+  const plan = planRequests({ snapshot, reviewers, settings });
+  lines.push(...plan.notes);
+  if (plan.stop !== undefined) return { exit: 0, lines, data: { wrote: justReadied && !dryRun, stop: plan.stop } };
+  const wanted = without(merged(plan, planRerequests(snapshot, outcomesOf(snapshot, settings), settings)), snapshot);
+  for (const skipped of plan.skipped) lines.push(skipped.why);
+  if (namesOf(wanted).length === 0) return { exit: 0, lines: [...lines, "nothing to request"], data: { wrote: justReadied && !dryRun, requested: wanted } };
+  if (dryRun) return { exit: 0, lines: [...lines, `dry run: would request ${namesOf(wanted).join(", ")}`], data: { wrote: false, requested: wanted } };
+  const result = await changeHost.requestReviews(ref, { ...wanted, union: true });
+  if (result?.unavailable) return { exit: 0, lines: [...lines, `unavailable: ${result.reason}`], data: { wrote: true, requested: none() } };
+  const missing = missingAfter(wanted, await changeHost.snapshot(ref));
+  lines.push(`requested ${namesOf(wanted).join(", ")}`, ...missing.map((name) => `${IGNORED}: ${name}`));
+  return { exit: missing.length === 0 ? 0 : 1, lines, data: { wrote: true, requested: wanted, missing } };
+}

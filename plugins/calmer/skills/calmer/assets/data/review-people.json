@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "requestLimit": 15,
+  "settleSeconds": 20,
+  "limits": { "perPerson": 5, "waiting": 5 },
+  "nativeBotRules": { "copilot_code_review": "copilot-pull-request-reviewer[bot]" },
+  "watch": { "intervalSeconds": 60, "jitter": 0.15, "maxErrors": 3 }
+}
