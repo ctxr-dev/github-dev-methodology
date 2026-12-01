@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { EXIT, EXPECTED_SCENARIOS, SCENARIO_DIR, completenessProblems, listScenarios, main, parseArgs } from "../../e2e/run.mjs";
+import { EXIT, EXPECTED_SCENARIOS, completenessProblems, listScenarios, main, parseArgs } from "../../e2e/run.mjs";
 import { tmpDir } from "../seams/lib/tmp.mjs";
 import { countJunit } from "../tools/gate/steps.mjs";
 
@@ -21,9 +21,9 @@ function scenarioDir(t, files) {
   return join(dir, "scenarios");
 }
 
-function runner(args, env = {}) {
-  const base = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "NODE_TEST_CONTEXT" && key !== "NODE_OPTIONS"));
-  const result = spawnSync(process.execPath, [RUNNER, ...args], { env: { ...base, ...env }, encoding: "utf8" });
+function runner(dir, args = [], env = {}) {
+  const base = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "NODE_OPTIONS"));
+  const result = spawnSync(process.execPath, [RUNNER, "--dir", dir, ...args], { cwd: join(dir, ".."), env: { ...base, ...env }, encoding: "utf8" });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
@@ -51,25 +51,25 @@ test("arguments: a folder and a list of numbers, nothing else", () => {
 
 test("a failing scenario fails the runner and the passing one beside it does not hide it", (t) => {
   const dir = scenarioDir(t, { "01-pass.scenario.mjs": PASSING, "02-fail.scenario.mjs": FAILING });
-  const result = runner(["--dir", dir]);
+  const result = runner(dir);
   assert.equal(result.status, EXIT.failed, result.stdout + result.stderr);
   assert.match(result.stdout, /a scenario that fails/);
 });
 
 test("scenarios that all pass end with exit 0", (t) => {
-  const result = runner(["--dir", scenarioDir(t, { "01-pass.scenario.mjs": PASSING })]);
+  const result = runner(scenarioDir(t, { "01-pass.scenario.mjs": PASSING }));
   assert.equal(result.status, EXIT.ok, result.stdout + result.stderr);
   assert.match(result.stdout, /running 1 scenario file/);
 });
 
 test("a folder with no scenario fails, because a pass that checked nothing is no pass", (t) => {
-  const result = runner(["--dir", scenarioDir(t, { "notes.md": "x" })]);
+  const result = runner(scenarioDir(t, { "notes.md": "x" }));
   assert.equal(result.status, EXIT.failed);
   assert.match(result.stderr, /holds no scenario/);
 });
 
 test("--only names a scenario that has no file", (t) => {
-  const result = runner(["--dir", scenarioDir(t, { "01-pass.scenario.mjs": PASSING }), "--only", "7"]);
+  const result = runner(scenarioDir(t, { "01-pass.scenario.mjs": PASSING }), ["--only", "7"]);
   assert.equal(result.status, EXIT.failed);
   assert.match(result.stderr, /--only names a scenario that has no file: 7/);
 });
@@ -77,8 +77,7 @@ test("--only names a scenario that has no file", (t) => {
 test("under the gate the junit report counts each scenario test, and a failure shows in it", (t) => {
   const dir = scenarioDir(t, { "01-pass.scenario.mjs": PASSING, "02-fail.scenario.mjs": FAILING });
   const report = join(dir, "..", "report.xml");
-  const options = `--test-reporter=junit --test-reporter-destination=${report}`;
-  const result = runner(["--dir", dir], { NODE_OPTIONS: options });
+  const result = runner(dir, [], { NODE_OPTIONS: `--test-reporter=junit --test-reporter-destination=${report}` });
   assert.equal(result.status, EXIT.failed);
   assert.deepEqual(countJunit(readFileSync(report, "utf8")), { total: 2, failed: 1, skipped: 0 });
 });
