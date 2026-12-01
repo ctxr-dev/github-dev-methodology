@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createExec } from "../../plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 import { preCanary, resultCanary } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/canary.mjs";
 import { HUNG_NODE_LINE, hooksLines } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/hooks.mjs";
 import { tmpDir } from "../seams/lib/tmp.mjs";
+import { shellSyntax } from "./lib/shell.mjs";
 import { HOUR, MINUTE, SECOND, claude, codex, doctorWorld, ids, levels, omp } from "./lib/world.mjs";
 
 test("a plain terminal reads not checked for every client and is no error", (t) => {
@@ -157,9 +157,9 @@ test("a launcher that is not executable is red", (t) => {
   assert.match(hooksLines(ports)[0].message, /not executable/);
 });
 
-test("a truncated launcher is red and says that it fails sh -n, checked by the real exec", (t) => {
+test("a truncated launcher is red and says that it fails sh -n, checked by a real sh -n", (t) => {
   const scriptPath = pluginWith(t, { text: "#!/bin/sh\nif true; then\n  echo half\n" });
-  const { ports } = doctorWorld(t, { scriptPath, ports: { exec: createExec({ home: null, env: { PATH: "/usr/bin:/bin" } }) } });
+  const { ports } = doctorWorld(t, { scriptPath, ports: { exec: { shellSyntax } } });
   const lines = hooksLines(ports);
   assert.equal(lines[0].level, "fail");
   assert.match(lines[0].message, /fails sh -n/);
@@ -167,6 +167,6 @@ test("a truncated launcher is red and says that it fails sh -n, checked by the r
 });
 
 test("the real launcher of this plugin passes sh -n", (t) => {
-  const { ports } = doctorWorld(t, { ports: { exec: createExec({ home: null, env: { PATH: "/usr/bin:/bin" } }) } });
+  const { ports } = doctorWorld(t, { ports: { exec: { shellSyntax } } });
   assert.deepEqual(levels(hooksLines(ports)), ["ok"]);
 });
