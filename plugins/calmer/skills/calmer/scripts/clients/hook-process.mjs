@@ -73,8 +73,8 @@ async function main(argv) {
 if (process.argv[1] !== undefined && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   main(process.argv.slice(2)).then(
     () => process.exit(0),
-    (error) => {
-      process.stderr.write(`calmer: ${error?.message ?? "hook failed"}\n`);
+    async (error) => {
+      await createOutput({ masker: { mask: (text) => text } }).errorLine(`calmer: ${error?.message ?? "hook failed"}`);
       process.exit(1);
     },
   );
