@@ -15,7 +15,7 @@
 - [x] 2.5 Write `exec.mjs` with the recorded `git`, `gh` and `ps`, the PATH rule, `execStream` and `clientAncestor()`, and the switch file reader `core/switch.mjs` with its writer rules.
 - [x] 2.6 Write `paths.mjs`, `identity.mjs` and `work-key.mjs`.
 - [x] 2.7 Write `calmer.mjs` (the dispatcher with the crash handlers) and the generator runner `cli.mjs` with `compat.mjs` and the generated COMPATIBILITY.md.
-- [ ] 2.8 Commit the forever fixture of a complete v2 home and the approved copy fixture.
+- [x] 2.8 Commit the forever fixture of a complete v2 home and the approved copy fixture.
 
 ## 3. Sinks
 
