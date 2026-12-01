@@ -1,0 +1,7 @@
+{
+  "signature": "execStream(command, args, {onChunk, signal, env, cwd}) -> Promise<{status, stopped}>",
+  "result": [
+    "status",
+    "stopped"
+  ]
+}

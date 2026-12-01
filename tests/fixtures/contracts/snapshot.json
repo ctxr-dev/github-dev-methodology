@@ -1,0 +1,87 @@
+{
+  "id": "github.com/o/r#7",
+  "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "headPushedAt": "2026-12-01T09:00:00.000Z",
+  "draft": false,
+  "ci": {
+    "state": "completed",
+    "result": "success"
+  },
+  "checks": [
+    {
+      "name": "test",
+      "state": "completed",
+      "result": "success",
+      "failureClass": null,
+      "runId": "101"
+    }
+  ],
+  "reviews": [
+    {
+      "who": {
+        "id": "b1",
+        "login": "reviewer[bot]",
+        "kind": "bot",
+        "association": "none",
+        "writeAccess": false
+      },
+      "state": "approved",
+      "at": "2026-12-01T09:30:00.000Z",
+      "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "threads": [
+    {
+      "id": "T1",
+      "resolved": false,
+      "outdated": false,
+      "firstAuthor": {
+        "id": "b1",
+        "login": "reviewer[bot]",
+        "kind": "bot",
+        "association": "none",
+        "writeAccess": false
+      },
+      "lastAuthor": {
+        "id": "u1",
+        "login": "octo",
+        "kind": "human",
+        "association": "owner",
+        "writeAccess": true
+      }
+    }
+  ],
+  "requested": [
+    {
+      "id": "b1",
+      "login": "reviewer[bot]",
+      "kind": "bot",
+      "association": "none",
+      "writeAccess": false
+    }
+  ],
+  "decision": "approved",
+  "mergeState": "clean",
+  "queue": null,
+  "history": [
+    {
+      "event": "head_pushed",
+      "at": "2026-12-01T09:00:00.000Z",
+      "who": {
+        "id": "u1",
+        "login": "octo",
+        "kind": "human",
+        "association": "owner",
+        "writeAccess": true
+      }
+    }
+  ],
+  "author": {
+    "id": "u1",
+    "login": "octo",
+    "kind": "human",
+    "association": "owner",
+    "writeAccess": true
+  },
+  "updatedAt": "2026-12-01T09:31:00.000Z"
+}

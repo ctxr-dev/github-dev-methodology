@@ -1,0 +1,73 @@
+import { existsSync, readFileSync } from "node:fs";
+import { userInfo } from "node:os";
+import { isAbsolute, join } from "node:path";
+
+export const SENTINEL_NAME = ".calmer.configured";
+export const DEFAULT_HOME_NAME = ".calmer";
+const LEGACY_SENTINEL = /^configured \d+$/;
+const PREVIEW_ID = /^[0-9a-f]{16}$/;
+
+export function accountFolder() {
+  return userInfo().homedir;
+}
+
+export const sentinelPath = (account) => join(account, SENTINEL_NAME);
+
+export const defaultHome = (account) => join(account, DEFAULT_HOME_NAME);
+
+export function readSentinel(account) {
+  const path = sentinelPath(account);
+  if (!existsSync(path)) return { state: "missing", path, home: null };
+  const line = readFileSync(path, "utf8").split("\n")[0].trim();
+  if (LEGACY_SENTINEL.test(line)) return { state: "legacy", path, home: null, line };
+  if (!isAbsolute(line)) return { state: "invalid", path, home: null, line };
+  return { state: "ok", path, home: line };
+}
+
+export function calmerHome(account) {
+  const sentinel = readSentinel(account);
+  return sentinel.state === "ok" ? sentinel.home : null;
+}
+
+export function safeSegment(value) {
+  const text = String(value);
+  if (text === "" || text === "." || text === ".." || /[/\\\0]/.test(text)) throw new Error(`calmer: "${text}" is not a safe path segment`);
+  return text;
+}
+
+export function homeTree(home) {
+  return Object.freeze({
+    config: join(home, "config.json"),
+    profiles: join(home, "profiles"),
+    orgs: join(home, "orgs"),
+    repos: join(home, "repos"),
+    clones: join(home, "clones"),
+    leases: join(home, "leases"),
+    worktrees: join(home, "worktrees"),
+    state: join(home, "state"),
+    drift: join(home, "drift"),
+    previews: join(home, "previews"),
+    secretsKey: join(home, "secrets.key"),
+    secretsAllow: join(home, "secrets-allow.json"),
+  });
+}
+
+export const stateFile = (home, ...parts) => join(home, "state", ...parts.map(safeSegment));
+
+export const switchFile = (home) => stateFile(home, "switch.json");
+export const toolPathsFile = (home) => stateFile(home, "tool-paths");
+export const nodePathFile = (home) => stateFile(home, "node-path");
+
+export function previewFile(home, id) {
+  if (!PREVIEW_ID.test(id)) throw new Error(`calmer: "${id}" is not a preview id`);
+  return join(home, "previews", `${id}.json`);
+}
+
+function identityDir(root, identity) {
+  if (identity.host === "local") return join(root, "local", safeSegment(identity.repo));
+  return join(root, safeSegment(identity.host), safeSegment(identity.owner), safeSegment(identity.repo));
+}
+
+export const repoLayerDir = (home, identity) => identityDir(join(home, "repos"), identity);
+export const worktreesDir = (home, identity) => identityDir(join(home, "worktrees"), identity);
+export const leaseChainDir = (home, identity, key) => join(identityDir(join(home, "leases"), identity), safeSegment(key));

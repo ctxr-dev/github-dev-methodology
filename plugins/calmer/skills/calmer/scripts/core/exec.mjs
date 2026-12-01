@@ -1,0 +1,125 @@
+import { spawn, spawnSync } from "node:child_process";
+import { accessSync, constants, readFileSync, realpathSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, delimiter, isAbsolute, sep } from "node:path";
+import { toolPathsFile } from "./paths.mjs";
+
+export const ALLOWED_TOOLS = Object.freeze(["git", "gh", "ps"]);
+export const CLIENT_NAMES = Object.freeze(["claude", "codex", "omp"]);
+export const UNKNOWN_CLIENT = "unknown";
+const MAX_DEPTH = 64;
+const MAX_BUFFER = 64 * 1024 * 1024;
+
+export class ExecRefused extends Error {
+  constructor(message) {
+    super(`calmer: ${message}`);
+    this.name = "ExecRefused";
+  }
+}
+
+const real = (path) => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+};
+
+const below = (path, root) => path === root || path.startsWith(root.endsWith(sep) ? root : root + sep);
+
+export function cleanPath(pathValue, { roots = [] } = {}) {
+  const barred = roots.filter(Boolean).flatMap((root) => [root, real(root)]);
+  return String(pathValue ?? "")
+    .split(delimiter)
+    .filter((entry) => isAbsolute(entry) && !barred.some((root) => below(entry, root) || below(real(entry), root)))
+    .join(delimiter);
+}
+
+function recordedBinary(home, tool, read) {
+  if (!ALLOWED_TOOLS.includes(tool)) throw new ExecRefused(`${tool} is not a program that calmer runs (${ALLOWED_TOOLS.join(", ")})`);
+  let record;
+  try {
+    record = JSON.parse(read(toolPathsFile(home), "utf8"));
+  } catch {
+    throw new ExecRefused(`there is no readable record of ${tool}: run calmer doctor`);
+  }
+  const path = record?.[tool];
+  if (typeof path !== "string" || !isAbsolute(path)) throw new ExecRefused(`there is no recorded ${tool}: run calmer doctor`);
+  try {
+    accessSync(path, constants.X_OK);
+    if (!statSync(path).isFile()) throw new Error("not a file");
+  } catch {
+    throw new ExecRefused(`the recorded ${tool} is missing or not executable: run calmer doctor`);
+  }
+  return path;
+}
+
+const asksToInherit = (stdio) => stdio !== undefined && JSON.stringify(stdio).includes("inherit");
+
+export function createExec({ home, roots = [], env = process.env, read = readFileSync, spawnSyncImpl = spawnSync, spawnImpl = spawn } = {}) {
+  const binary = (tool) => recordedBinary(home, tool, read);
+  const childEnv = (overlay = {}) => ({ ...env, ...overlay, PATH: cleanPath(overlay.PATH ?? env.PATH, { roots: [...roots, tmpdir()] }) });
+
+  function run(tool, args = [], { cwd, input, timeout, env: overlay, stdio } = {}) {
+    if (asksToInherit(stdio)) throw new ExecRefused("a child's output is always piped, never inherited");
+    const result = spawnSyncImpl(binary(tool), args, {
+      cwd, input, timeout, env: childEnv(overlay), encoding: "utf8", maxBuffer: MAX_BUFFER, stdio: ["pipe", "pipe", "pipe"],
+    });
+    return { status: result.status, signal: result.signal ?? null, stdout: result.stdout ?? "", stderr: result.stderr ?? "", error: result.error ?? null };
+  }
+
+  function execStream(command, args = [], { onChunk, signal, env: overlay, cwd } = {}) {
+    return new Promise((resolve) => {
+      let path;
+      try {
+        path = binary(command);
+      } catch (error) {
+        resolve({ status: null, stopped: false, refused: error.message });
+        return;
+      }
+      const child = spawnImpl(path, args, { cwd, env: childEnv(overlay), stdio: ["ignore", "pipe", "pipe"] });
+      let stopped = false;
+      const stop = () => {
+        stopped = true;
+        child.kill("SIGKILL");
+        child.stdout.destroy();
+        child.stderr.destroy();
+      };
+      if (signal?.aborted) stop();
+      else signal?.addEventListener("abort", stop, { once: true });
+      child.stdout.on("data", (chunk) => onChunk?.(chunk, "stdout"));
+      child.stderr.on("data", (chunk) => onChunk?.(chunk, "stderr"));
+      child.on("error", () => resolve({ status: null, stopped }));
+      child.on("close", (code) => {
+        signal?.removeEventListener("abort", stop);
+        resolve({ status: code, stopped });
+      });
+    });
+  }
+
+  function processRow(pid) {
+    const result = run("ps", ["-o", "ppid=,comm=", "-p", String(pid)]);
+    if (result.status !== 0) return null;
+    const match = /^\s*(\d+)\s+(.+?)\s*$/m.exec(result.stdout);
+    return match === null ? null : { ppid: Number(match[1]), comm: match[2] };
+  }
+
+  function clientAncestor({ start = process.ppid } = {}) {
+    let pid = start;
+    for (let depth = 0; depth < MAX_DEPTH && pid > 1; depth += 1) {
+      let row;
+      try {
+        row = processRow(pid);
+      } catch {
+        return UNKNOWN_CLIENT;
+      }
+      if (row === null) return UNKNOWN_CLIENT;
+      const name = basename(row.comm).replace(/^-/, "");
+      if (CLIENT_NAMES.includes(name)) return name;
+      pid = row.ppid;
+    }
+    return null;
+  }
+
+  return Object.freeze({ run, execStream, clientAncestor, binary });
+}

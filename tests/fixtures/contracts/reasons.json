@@ -1,0 +1,28 @@
+{
+  "count": 23,
+  "values": [
+    "all_green",
+    "scoped_wait",
+    "ci_running",
+    "ci_red",
+    "check_action_required",
+    "review_pending",
+    "changes_requested",
+    "approval_stale",
+    "review_skipped",
+    "reviewer_timeout",
+    "reviewer_unavailable",
+    "approval_required",
+    "blocked_by_rules",
+    "conflicts",
+    "behind_base",
+    "draft",
+    "queued",
+    "left_queue",
+    "round_cap_ci",
+    "round_cap_review",
+    "merged",
+    "closed",
+    "maintainers"
+  ]
+}

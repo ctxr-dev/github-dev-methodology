@@ -1,0 +1,3 @@
+{"proto":1,"event":"state","pr":"github.com/o/r#7","verdict":"wait","reason":"ci_running","needs_you":false,"exit":3,"at":"2026-12-01T10:00:00.000Z"}
+{"proto":1,"event":"state","pr":"github.com/o/r#7","verdict":"you","reason":"changes_requested","needs_you":true,"exit":4,"at":"2026-12-01T10:05:00.000Z"}
+{"proto":1,"event":"state","pr":"github.com/o/r#7","verdict":"ready","reason":"all_green","needs_you":true,"exit":0,"at":"2026-12-01T10:30:00.000Z"}

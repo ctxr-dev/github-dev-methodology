@@ -1,0 +1,12 @@
+{
+  "target": "github.com/ctxr-dev/calmer",
+  "methods": [
+    "viewer",
+    "repoPolicy",
+    "fork",
+    "push",
+    "createPull",
+    "createIssue",
+    "search"
+  ]
+}

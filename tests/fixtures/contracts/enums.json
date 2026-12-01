@@ -1,0 +1,56 @@
+{
+  "personKind": [
+    "human",
+    "bot",
+    "app",
+    "unknown"
+  ],
+  "association": [
+    "owner",
+    "member",
+    "collaborator",
+    "contributor",
+    "first_time",
+    "none"
+  ],
+  "reviewState": [
+    "approved",
+    "changes_requested",
+    "commented",
+    "dismissed",
+    "pending"
+  ],
+  "checkState": [
+    "queued",
+    "running",
+    "completed"
+  ],
+  "checkResult": [
+    "success",
+    "failure",
+    "neutral",
+    "cancelled",
+    "skipped",
+    "timed_out",
+    "needs_action"
+  ],
+  "failureClass": [
+    "infra",
+    "test"
+  ],
+  "mergeState": [
+    "clean",
+    "blocked",
+    "behind",
+    "conflicting",
+    "draft",
+    "unstable",
+    "unknown"
+  ],
+  "decision": [
+    "approved",
+    "changes_requested",
+    "review_required",
+    "none"
+  ]
+}

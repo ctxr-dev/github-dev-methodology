@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import {
+  CLIENT_FACTS, NEUTRAL_ENUMS, REVIEW_REASONS, capabilityOf, checkClientAdapter, checkPerson, checkProvider, checkSnapshot, checkUpstream,
+  createClientAdapter, providerCapabilities,
+} from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
+import { createFakeClient } from "../helpers/fake-client.mjs";
+import { createFakeProvider } from "../helpers/fake-provider.mjs";
+import { createFakeUpstream } from "../helpers/fake-upstream.mjs";
+import { runProviderContract } from "./lib/provider-contract.mjs";
+import { REPO_ROOT } from "./lib/tmp.mjs";
+
+const golden = (name) => JSON.parse(readFileSync(join(REPO_ROOT, "tests/fixtures/contracts", name), "utf8"));
+
+test("the neutral enums are frozen and equal their golden fixture", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(NEUTRAL_ENUMS)), golden("enums.json"));
+  assert.ok(Object.isFrozen(NEUTRAL_ENUMS));
+  assert.ok(Object.isFrozen(NEUTRAL_ENUMS.mergeState));
+  assert.equal(REVIEW_REASONS.length, 23);
+  assert.deepEqual([...REVIEW_REASONS], golden("reasons.json").values);
+});
+
+test("a snapshot fixture validates and a missing headPushedAt or a Person with no kind fails", () => {
+  const snapshot = golden("snapshot.json");
+  assert.deepEqual(checkSnapshot(snapshot), []);
+  const { headPushedAt, ...without } = snapshot;
+  assert.deepEqual(checkSnapshot(without), ["headPushedAt is missing"]);
+  const { kind, ...noKind } = snapshot.author;
+  assert.match(checkSnapshot({ ...snapshot, author: noKind }).join("\n"), /snapshot\.author\.kind must be one of human, bot, app, unknown/);
+  assert.match(checkPerson(noKind).join("\n"), /person\.kind/);
+});
+
+test("a snapshot value outside a neutral enum is named, and unknown extra keys are ignored", () => {
+  const snapshot = golden("snapshot.json");
+  const bad = { ...snapshot, mergeState: "BLOCKED", extraColumn: 1, checks: [{ ...snapshot.checks[0], result: "action_required" }] };
+  const problems = checkSnapshot(bad);
+  assert.equal(problems.length, 2);
+  assert.match(problems.join("\n"), /snapshot\.mergeState must be one of/);
+  assert.match(problems.join("\n"), /snapshot\.checks\[0\]\.result must be null or one of/);
+});
+
+test("a provider with workItems and no changeHost reads changeHost.merge as absent and makes no host call", () => {
+  const provider = createFakeProvider({ offers: { changeHost: false, workItems: true } });
+  assert.equal(capabilityOf(provider, "changeHost.merge"), undefined);
+  assert.equal(typeof capabilityOf(provider, "workItems.get"), "function");
+  assert.deepEqual([...providerCapabilities(provider)], ["work-items"]);
+  assert.deepEqual(provider.calls, []);
+});
+
+test("a provider with an unknown member or a non-function member fails the shape check", () => {
+  const provider = createFakeProvider();
+  assert.match(checkProvider({ ...provider, changeHost: { ...provider.changeHost, teleport: () => 1 } }).join("\n"), /changeHost\.teleport is not a known member/);
+  assert.match(checkProvider({ ...provider, probes: "no" }).join("\n"), /provider\.probes must be a function/);
+  assert.match(checkProvider({ id: "" }).join("\n"), /provider\.id/);
+});
+
+runProviderContract("the fake provider with both stores", () => createFakeProvider({ patterns: ["gh pr merge"] }));
+runProviderContract("the fake provider with a change host only", () => createFakeProvider({ offers: { changeHost: true, workItems: false } }));
+runProviderContract("the fake provider with nothing", () => createFakeProvider({ offers: { changeHost: false, workItems: false } }));
+
+test("the upstream port has the seven methods and the fake stands in for it", async () => {
+  const upstream = createFakeUpstream();
+  assert.deepEqual(checkUpstream(upstream), []);
+  assert.equal((await upstream.viewer()).kind, "human");
+  assert.deepEqual(upstream.calls.map((call) => call.name), ["viewer"]);
+  assert.match(checkUpstream({ viewer() {} }).join("\n"), /upstream\.repoPolicy must be a function/);
+});
+
+test("the adapters hold the measured facts: Codex keeps no working folder and a FakeClient reads the same fields through the port", () => {
+  const codex = createClientAdapter("codex");
+  assert.deepEqual([codex.shellKeepsCwd, codex.payloadCwdFollows], [false, false]);
+  assert.deepEqual([createClientAdapter("claude").shellKeepsCwd, createClientAdapter("claude").payloadCwdFollows], [true, true]);
+  assert.deepEqual([createClientAdapter("omp").shellKeepsCwd, createClientAdapter("omp").payloadCwdFollows], [false, false]);
+  const fake = createFakeClient({ like: "codex", denyForm: "json" });
+  assert.deepEqual([fake.shellKeepsCwd, fake.payloadCwdFollows, fake.denyForm], [false, false, "json"]);
+  assert.deepEqual(fake.reads, ["shellKeepsCwd", "payloadCwdFollows", "denyForm"]);
+  assert.ok(Object.isFrozen(CLIENT_FACTS.codex));
+  assert.throws(() => createClientAdapter("vim"), /no measured facts/);
+});
+
+test("a client adapter needs every port member and a known deny form", () => {
+  assert.deepEqual(checkClientAdapter(createClientAdapter("omp")), []);
+  assert.deepEqual(checkClientAdapter(createFakeClient()), []);
+  assert.match(checkClientAdapter({ ...createFakeClient(), denyForm: "shout" }).join("\n"), /denyForm must be one of exit2, json, none/);
+  assert.match(checkClientAdapter({ id: "x" }).join("\n"), /adapter\.floors is missing/);
+});

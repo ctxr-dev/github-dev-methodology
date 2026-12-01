@@ -1,0 +1,74 @@
+{
+  "payloads": [
+    {
+      "name": "enums",
+      "validator": "enums",
+      "golden": "enums.json"
+    },
+    {
+      "name": "reasons",
+      "validator": "reasons",
+      "golden": "reasons.json"
+    },
+    {
+      "name": "person",
+      "validator": "person",
+      "golden": "person.json"
+    },
+    {
+      "name": "snapshot",
+      "validator": "snapshot",
+      "golden": "snapshot.json"
+    },
+    {
+      "name": "envelope-ok",
+      "validator": "envelope",
+      "golden": "envelope-ok.json"
+    },
+    {
+      "name": "envelope-failure",
+      "validator": "envelope",
+      "golden": "envelope-failure.json"
+    },
+    {
+      "name": "events-seed",
+      "validator": "events",
+      "golden": "events-seed.jsonl"
+    },
+    {
+      "name": "upstream",
+      "validator": "upstream",
+      "golden": "upstream.json"
+    },
+    {
+      "name": "masking-contract",
+      "validator": "masking-contract",
+      "golden": "masking-contract.json"
+    },
+    {
+      "name": "exec-stream",
+      "validator": "exec-stream",
+      "golden": "exec-stream.json"
+    },
+    {
+      "name": "preview-config",
+      "validator": "preview",
+      "golden": "preview-config.json"
+    },
+    {
+      "name": "preview-pr-round",
+      "validator": "preview",
+      "golden": "preview-pr-round.json"
+    },
+    {
+      "name": "preview-contribute-send",
+      "validator": "preview",
+      "golden": "preview-contribute-send.json"
+    },
+    {
+      "name": "preview-cleanup",
+      "validator": "preview",
+      "golden": "preview-cleanup.json"
+    }
+  ]
+}

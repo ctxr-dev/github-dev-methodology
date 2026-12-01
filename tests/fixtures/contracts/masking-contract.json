@@ -1,0 +1,22 @@
+{
+  "exports": [
+    "mask",
+    "scan",
+    "assertSendable"
+  ],
+  "signatures": {
+    "mask": "mask(text, opts)",
+    "scan": "scan(text, opts)",
+    "assertSendable": "assertSendable(text, ctx)"
+  },
+  "profiles": [
+    "block",
+    "mask"
+  ],
+  "maskFormat": "<vendor prefix>****...(<n>)",
+  "example": "ghp_****...(40)",
+  "folderResult": [
+    "digest",
+    "entries"
+  ]
+}
