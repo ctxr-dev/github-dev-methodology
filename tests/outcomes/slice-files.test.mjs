@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { outcomeCopyCheck, reviewerChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/outcomes-attention.mjs";
@@ -24,11 +24,27 @@ test("skill files never read comments or reviews raw, and the rule sees every sp
   assert.deepEqual(found.map((path) => relative(REPO_ROOT, path)), []);
 });
 
-test("the watch core derives no event and no needs_you", (t) => {
-  const dir = join(SCRIPTS, "core", "watch");
-  if (!existsSync(dir)) return t.skip("core/watch has not landed yet: the integration pass runs this scan");
-  const found = files(dir, (name) => name.endsWith(".mjs")).filter((path) => /\bneeds_you\b|\bevent\s*[:=]/.test(readFileSync(path, "utf8")));
-  assert.deepEqual(found.map((path) => relative(REPO_ROOT, path)), []);
+const DERIVATIONS = [
+  { say: "assigns an event name", test: /\bevent\s*[:=]\s*["'`]/ },
+  { say: "computes needs_you", test: /\bneeds_you\s*[:=]\s*(?:true|false|!|[\w.]+\s*(?:===|!==|&&|\|\||\?))/ },
+  { say: "names an attention reason", test: /["'](?:handoff|scoped_wait|round_cap_ci|round_cap_review|check_action_required)["']/ },
+];
+const derives = (text) => DERIVATIONS.filter((rule) => rule.test.test(text)).map((rule) => rule.say);
+
+test("the rule that keeps event and needs_you out of the watch sees every spelling and spares a copy", () => {
+  for (const text of ['const event = "ci";', "const out = { event: 'review' };", "const needs_you = verdict === 'you';", "state.needs_you = true;", "needs_you: !result.exit", 'const reason = "handoff";']) {
+    assert.notDeepEqual(derives(text), [], text);
+  }
+  for (const text of ['const FIELDS = Object.freeze(["event", "needs_you", "reason"]);', "needs_you: result.needs_you,", "FIELDS.map((field) => result[field])"]) {
+    assert.deepEqual(derives(text), [], text);
+  }
+});
+
+test("the watch core derives no event and no needs_you", () => {
+  const sources = files(join(SCRIPTS, "core", "watch"), (name) => name.endsWith(".mjs"));
+  assert.ok(sources.length > 0, "core/watch holds no source, so the scan would prove nothing");
+  const found = sources.flatMap((path) => derives(readFileSync(path, "utf8")).map((say) => relative(REPO_ROOT, path) + " " + say));
+  assert.deepEqual(found, []);
 });
 
 test("the pure outcome files name no host", () => {

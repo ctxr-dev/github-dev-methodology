@@ -11,16 +11,16 @@ export const CONFIRM = "Send this review round? Type y to send it, or anything e
 
 const fail = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
 
-export const refOf = (kit, pull) => ({ id: kit.repository.id + "#" + pull, repo: kit.repository.id, number: pull });
+export const refOf = (kit, pull) => ({ id: kit.repository.id + "#" + pull, ...kit.repository.identity, number: pull });
 
 async function readState(env) {
   const snapshot = await env.changeHost.snapshot(env.ref);
-  return { snapshot, runs: (await env.changeHost.checks(env.ref)) ?? [] };
+  return { snapshot, runs: (await env.changeHost.checks({ sha: snapshot.headSha })) ?? [] };
 }
 
 async function portsOf(env, head) {
   const { kit } = env;
-  const prUrl = await env.changeHost.refUrl({ kind: "pr", number: env.pull });
+  const prUrl = await env.changeHost.refUrl({ kind: "pull", number: env.pull });
   return {
     refUrl: (spec) => env.changeHost.refUrl(spec),
     repoUrl: prUrl.split("/").slice(0, -2).join("/"),
@@ -95,7 +95,7 @@ export async function applyRound(env, id) {
   if (!verdict.ok) return { exit: EXIT.error, lines: [verdict.message, ...previewLines(preview)], errors: [{ message: verdict.message }] };
   if (preview.pull !== env.pull) return fail("calmer: preview " + id + " is for pull request " + preview.pull + ", not " + env.pull);
   const state = await readState(env);
-  const composed = composedFrom(preview);
+  const composed = composedFrom(preview).map((item) => ({ ...item, text: item.text.normalize("NFC") }));
   const done = doneSteps(preview.steps, { ...state, login: env.login });
   const fresh = roundFacts({ snapshot: state.snapshot, repo: kit.repository.id, pull: env.pull, composed, runs: state.runs, reviewers: env.reviewers, policy: env.policy, now: kit.now(), resolvePersonThreads: env.resolvePersonThreads });
   const problems = drift({ preview, fresh: fresh.facts, done });
@@ -105,6 +105,7 @@ export async function applyRound(env, id) {
   }
   if (env.isTerminal && !(await confirmed(env, preview))) return { exit: EXIT.ok, lines: ["Nothing was sent."], data: { sent: 0 } };
   const texts = new Map(composed.map((item) => [item.thread, item.text]));
-  const sent = await sendSteps({ preview, done, env, plan: fresh.plan, texts });
+  const aimed = { ...env.ref, nodeId: state.snapshot.review?.nodeId };
+  const sent = await sendSteps({ preview, done, env: { ...env, ref: aimed }, plan: fresh.plan, texts });
   return { exit: sent.ok ? EXIT.ok : EXIT.error, lines: sent.lines, data: { sent: sent.lines.filter((line) => line.startsWith("sent ")).length } };
 }

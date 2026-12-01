@@ -31,7 +31,7 @@ export function roundFacts({ snapshot, repo, pull, composed, runs, reviewers, po
   const asIfSent = { ...snapshot, threads: snapshot.threads.map((thread) => (answered.has(thread.id) ? { ...thread, lastAuthor: snapshot.author } : thread)) };
   const plan = planRerequests(asIfSent, outcomes, policy, reviewers);
   const asked = [...plan.userLogins, ...plan.botLogins, ...plan.teamSlugs];
-  const failedRuns = runs.filter((run) => run.state === "completed" && run.failureClass === "infra" && run.attempt === 1).map((run) => String(run.id)).sort();
+  const failedRuns = runs.filter((run) => run.state === "completed" && run.failureClass === "infra" && run.attempt === 1 && Number.isInteger(run.runId)).map((run) => String(run.runId)).sort();
   const closing = closings({ snapshot, composed, resolvePersonThreads });
   const steps = [...composed.map((item) => "reply " + item.thread), ...closing.map((id) => "resolve " + id), ...asked.map((login) => "re-request " + login), ...failedRuns.map((id) => "re-run " + id)];
   const threads = snapshot.threads.map((thread) => ({ id: thread.id, state: threadState(thread), lastAuthor: thread.lastAuthor?.login ?? null })).sort((a, b) => a.id.localeCompare(b.id));

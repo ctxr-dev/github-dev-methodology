@@ -49,9 +49,12 @@ test("apply sends every step in order after one confirmation and says how to und
   assert.equal(found.lines.length, 5);
   for (const line of found.lines) assert.match(line, /^sent .* \(undo: .*\)$/);
   const request = world.provider.calls.find((call) => call.name === "changeHost.requestReviews");
-  assert.deepEqual(request.args[1], { userLogins: ["dana"], botLogins: [], teamSlugs: [] });
-  const reply = world.provider.calls.find((call) => call.name === "changeHost.reply");
-  assert.deepEqual([reply.args[1], reply.args[2].startsWith("Fixed in [")], ["T1", true]);
+  assert.deepEqual(request.args, [{ id: "github.com/o/r#7", host: "github.com", owner: "o", repo: "r", number: 7, nodeId: "PR_node_7" }, { userLogins: ["dana"], botLogins: [], teamSlugs: [] }]);
+  const named = (name) => world.provider.calls.find((call) => call.name === "changeHost." + name);
+  assert.deepEqual([named("reply").args.length, named("reply").args[0].threadId, named("reply").args[0].body.startsWith("Fixed in [")], [1, "T1", true]);
+  assert.deepEqual(named("resolveThread").args, [{ threadId: "B1" }]);
+  assert.deepEqual(named("rerunChecks").args, [{ runId: 101 }]);
+  assert.deepEqual(named("checks").args, [{ sha: world.head }]);
 });
 
 test("a person thread is never closed, a bot thread only when outdated, a declined thread never", async (t) => {
@@ -129,7 +132,29 @@ test("good lines are accepted: spaces collapse, the thread author may be mention
   const world = roundWorld(t);
   const found = await preview(world, [{ thread: "T1", kind: "fixed", line: "The check   moved as @dana asked, see {pr 12} and {issue 3}" }]);
   assert.equal(found.exit, 0, found.lines.join("\n"));
-  assert.match(found.lines.join("\n"), /The check moved as @dana asked, see \[#12\]\(https:\/\/fake\.example\/fake\/pr\/12\) and \[#3\]\(https:\/\/fake\.example\/fake\/issue\/3\)/);
+  assert.match(found.lines.join("\n"), /The check moved as @dana asked, see \[#12\]\(https:\/\/fake\.example\/fake\/pull\/12\) and \[#3\]\(https:\/\/fake\.example\/fake\/issue\/3\)/);
+});
+
+test("a text that another Node folds differently fails the re-check and gets a new preview", async (t) => {
+  const world = roundWorld(t);
+  const { data } = await preview(world);
+  t.mock.method(String.prototype, "normalize", function () {
+    return String(this) + "\u0301";
+  });
+  const refused = await apply(world, data.previewId);
+  t.mock.restoreAll();
+  assert.equal(refused.exit, 1);
+  assert.match(refused.lines[0], /another normal form on this Node/);
+  assert.notEqual(/\*\*Preview (\S+), fingerprint/.exec(refused.lines.join("\n"))[1], data.previewId);
+  assert.deepEqual(world.sends(), []);
+});
+
+test("a failed check row without a run id or a first attempt is never re-run", async (t) => {
+  for (const row of [{ name: "lint", state: "completed", result: "failure", attempt: 1, failureClass: "infra" }, { runId: 101, name: "lint", state: "completed", result: "failure", attempt: null, failureClass: "infra" }, { runId: 101, name: "lint", state: "completed", result: "failure", attempt: 1, failureClass: "test" }]) {
+    const world = roundWorld(t, { runs: [row] });
+    const found = await preview(world);
+    assert.deepEqual(found.data.steps.filter((step) => step.startsWith("re-run")), [], JSON.stringify(row));
+  }
 });
 
 test("a secret in a reply is refused before the style rules", async (t) => {

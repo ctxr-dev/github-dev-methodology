@@ -19,7 +19,7 @@ function git(cwd, ...args) {
 
 const thread = (id, author, extra = {}) => ({ id, author, resolved: false, outdated: false, lastAuthor: author, commenters: [author], severity: "top", ...extra });
 
-export function roundWorld(t, { runs = [{ id: 101, name: "lint", state: "completed", result: "failure", attempt: 1, failureClass: "infra" }], resolvePerson = false } = {}) {
+export function roundWorld(t, { runs = [{ runId: 101, name: "lint", state: "completed", result: "failure", attempt: 1, failureClass: "infra" }], resolvePerson = false } = {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "pr-round-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const home = join(dir, "home");
@@ -41,12 +41,15 @@ export function roundWorld(t, { runs = [{ id: 101, name: "lint", state: "complet
   git(repo, "remote", "add", "origin", "https://github.com/o/r.git");
   const id = "github.com/o/r#" + PULL;
   const snapshot = {
-    ...baseSnapshot(), id, headSha: head, mergeState: "blocked",
+    ...baseSnapshot(), id, headSha: head, mergeState: "blocked", review: { nodeId: "PR_node_7" },
     reviews: [{ author: PEOPLE.dana, state: "changes_requested", sha: OLD, at: "2026-12-01T08:00:00.000Z" }],
     threads: [thread("T1", PEOPLE.dana), thread("T2", PEOPLE.dana), thread("B1", PEOPLE.bot, { outdated: true, severity: "lower" }), thread("P1", PEOPLE.dana, { outdated: true })],
   };
   const provider = createFakeProvider({ snapshots: { [id]: snapshot } });
-  const changeHost = { ...provider.changeHost, checks: async () => runs };
+  const changeHost = { ...provider.changeHost, checks: async (...args) => {
+    provider.calls.push({ name: "changeHost.checks", args });
+    return runs;
+  } };
   const output = [];
   const ctx = {
     cwd: repo, home, exec, session: "sess-1", now: () => NOW_MS, masker, changeHost, assertSendable: async () => {}, isTerminal: false, login: "octo",

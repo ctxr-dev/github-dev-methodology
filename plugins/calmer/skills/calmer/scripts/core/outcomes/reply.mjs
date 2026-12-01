@@ -35,7 +35,7 @@ async function expand(name, argument, { head, ports }) {
     if (!(await ports.fileExists(found[1]))) return { problem: found[1] + " is not a file at the head of this branch." };
     return { text: link(argument, await ports.refUrl({ kind: "file", sha: head, path: found[1], line: Number(found[2]) })) };
   }
-  if ((name === "pr" || name === "issue") && NUMBER.test(argument)) return { text: link("#" + argument, await ports.refUrl({ kind: name, number: Number(argument) })) };
+  if ((name === "pr" || name === "issue") && NUMBER.test(argument)) return { text: link("#" + argument, await ports.refUrl({ kind: name === "pr" ? "pull" : "issue", number: Number(argument) })) };
   return { problem: "{" + name + "} is not a reference: use " + TOKEN_HELP + "." };
 }
 

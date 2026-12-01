@@ -9,16 +9,16 @@
 
 ## 2. Rounds and reads (slice GO, wave 3a)
 
-- [ ] 2.1 Write `core/round.mjs` with `planRerequests` and its once-per-head and cap cases, and the test that both request paths end in `changeHost.requestReviews`. Open: the test that `calmer pr request-reviews` also ends in `changeHost.requestReviews`, owned by reviewers-watch (the `pr round` path is tested here).
+- [ ] 2.1 Write `core/round.mjs` with `planRerequests` and its once-per-head and cap cases, and the test that both request paths end in `changeHost.requestReviews`. Open: `commands/pr-request-reviews.mjs` still imports `core/reviewers/rerequests-stub.mjs`; it must call `planRerequests` from `core/round.mjs` with `outcomesOf` built from `computeOutcomes` over the raw `review.reviewers` map, owned by reviewers-watch (`tests/outcomes/request-paths.test.mjs` proves that `runRequestReviews` with the real planner and `pr round --apply` both end in `changeHost.requestReviews`). Open: `pr watch` needs `ctx.attention` wired to `attention`, and `core/watch/loop.mjs` `finished` must treat exit 3 as not finished, because the frozen output schema makes `exit` an integer and `attention` returns 3 for `agent` and `waiting`; owned by reviewers-watch.
 - [x] 2.2 Write `commands/pr-round.mjs`: preview, digest, apply, read-back, the reply grammar, link expansion and the terminal path.
-- [ ] 2.3 Write `commands/pr-read.mjs`: threads and logs through the untrusted wrapper, with the repo rule that bans raw reads. Open: the command is written and tested over an optional `changeHost.readText`, but the neutral port has no method that returns comment text or logs, owned by change-host; the raw-read ban test runs now.
-- [ ] 2.4 Add the `pr round` cases: one confirmation for N replies, thread handling, digest refusals, resume by read-back, injection fixture, `never` sends nothing and the question limits against stub limits. Open: the `never` posture and the question limits against stub limits run in the hook, owned by authority-core; the injection fixture needs comment text from `changeHost.readText`, owned by change-host.
+- [ ] 2.3 Write `commands/pr-read.mjs`: threads and logs through the untrusted wrapper, with the repo rule that bans raw reads. Open: the command is written and tested over an optional `changeHost.readText`, but the frozen port (`CHANGE_HOST_METHODS`) and the GitHub change host have no method that returns comment text or logs, owned by core-seams and change-host; the raw-read ban test runs now.
+- [ ] 2.4 Add the `pr round` cases: one confirmation for N replies, thread handling, digest refusals, resume by read-back, injection fixture, `never` sends nothing and the question limits against stub limits. Open: the `never` posture and the question limits against stub limits run in the hook, owned by authority-core; the injection fixture needs comment text from `changeHost.readText`, which the frozen port lacks, owned by core-seams and change-host.
 
 ## 3. Posted text (slice GO, wave 3a)
 
 - [x] 3.1 Write `core/posted-text.mjs` with `checkPostedText`, importing the shared text-class module, and the posted style file with both rule sets.
-- [ ] 3.2 Write the posted templates and `tests/tools/lint-posted-text.mjs`, and run the lint in `npm test`. Open: the claim and lease comment lines (worktrees-leases) and the default PR description template (docs) are not in the tree yet; the lint covers `assets/posted/*.json` and `assets/documents/pr-description*` as soon as they exist.
-- [ ] 3.3 Add the text-filter cases (CRLF, NFC, folded lint, refused classes, stubbed `normalize`) and the shared seeded failing text. Open: the stubbed-`normalize` digest case; `--apply` reuses the stored composed texts, so no recompute can differ across Node versions.
+- [ ] 3.2 Write the posted templates and `tests/tools/lint-posted-text.mjs`, and run the lint in `npm test`. Open: the default PR description template (`assets/documents/pr-description*`) is not in the tree yet and belongs to docs-readme; the lint covers it as soon as it exists. A claim is an assignee change and a lease is a local record, so no claim or lease comment line exists to lint.
+- [x] 3.3 Add the text-filter cases (CRLF, NFC, folded lint, refused classes, stubbed `normalize`) and the shared seeded failing text.
 
 ## 4. Slice files
 

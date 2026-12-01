@@ -10,7 +10,7 @@ export function doneSteps(steps, { snapshot, runs, login }) {
       reply: () => login !== null && thread?.lastAuthor?.login === login,
       resolve: () => thread?.resolved === true,
       "re-request": () => snapshot.requested.some((entry) => entry.who.login === target && Date.parse(entry.at) >= pushed),
-      "re-run": () => runs.some((run) => String(run.id) === target && run.attempt > 1),
+      "re-run": () => runs.some((run) => String(run.runId) === target && run.attempt > 1),
     }[verb];
     if (sent !== undefined && sent()) done.add(step);
   }
@@ -20,6 +20,7 @@ export function doneSteps(steps, { snapshot, runs, login }) {
 export function drift({ preview, fresh, done }) {
   const problems = [];
   if (fresh.headSha !== preview.headSha) problems.push("the branch has a new commit");
+  if (JSON.stringify(fresh.replies) !== JSON.stringify(preview.replies)) problems.push("a reply text has another normal form on this Node");
   const touched = new Set([...done].map((step) => splitStep(step)[1]));
   const before = new Map(preview.threads.map((thread) => [thread.id, thread]));
   for (const thread of fresh.threads) {
@@ -39,10 +40,10 @@ function bucketsOf(login, plan) {
 
 async function perform(step, { changeHost, ref, texts, plan }) {
   const [verb, target] = splitStep(step);
-  if (verb === "reply") return changeHost.reply(ref, target, texts.get(target));
-  if (verb === "resolve") return changeHost.resolveThread(ref, target);
+  if (verb === "reply") return changeHost.reply({ threadId: target, body: texts.get(target) });
+  if (verb === "resolve") return changeHost.resolveThread({ threadId: target });
   if (verb === "re-request") return changeHost.requestReviews(ref, bucketsOf(target, plan));
-  return changeHost.rerunChecks(ref, [target]);
+  return changeHost.rerunChecks({ runId: Number(target) });
 }
 
 export async function sendSteps({ preview, done, env, plan, texts }) {
@@ -54,7 +55,7 @@ export async function sendSteps({ preview, done, env, plan, texts }) {
     }
     try {
       const result = await perform(step, { changeHost: env.changeHost, ref: env.ref, texts, plan });
-      if (result?.ok === false) throw new Error(result.reason ?? "the host refused it");
+      if (result?.ok === false || result?.unavailable === true) throw new Error(result.reason ?? "the host refused it");
     } catch (error) {
       lines.push("failed " + step + ": " + error.message, "the steps after it were not sent: run the same command again to carry on");
       return { ok: false, lines };
