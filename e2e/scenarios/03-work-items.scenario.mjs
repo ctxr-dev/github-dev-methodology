@@ -73,3 +73,22 @@ test("a claim of an issue with an open blocker is refused and names the blocker;
   assert.deepEqual(assigned(), ["fake-user"]);
   exits(world.calmerGh(["plan", "sync", join(world.sandbox.root, "missing.json")], { cwd: repo.dir }), 1, "a missing manifest");
 });
+
+test("a claim reports who held the issue and the stop option refuses another holder before any write", (t) => {
+  const { world, repo, manifest } = tracker(t);
+  ok(world.calmerGh(["plan", "sync", manifest], { cwd: repo.dir }), "plan sync");
+  world.gh.update((current) => {
+    current.workItems.issues["acme/widgets"].find((issue) => issue.number === 2).assignees = ["maria"];
+  });
+  const assigned = () => world.gh.world().workItems.issues["acme/widgets"].find((issue) => issue.number === 2).assignees;
+  const assignWrites = () => world.calls().filter((entry) => entry.method === "POST" && /\/issues\/2\/assignees$/.test(entry.path ?? ""));
+  const held = world.claim(2, { cwd: repo.dir, stopIfHeld: true });
+  assert.deepEqual([held.ok, held.refused, held.assignees, held.holders], [false, "held", ["maria"], ["maria"]]);
+  assert.match(held.lines[0], /claim refused: #2 is already assigned to maria/);
+  assert.deepEqual(assigned(), ["maria"]);
+  assert.equal(assignWrites().length, 0);
+  const shared = world.claim(2, { cwd: repo.dir });
+  assert.deepEqual([shared.ok, shared.assignees, shared.holders], [true, ["maria"], ["maria"]]);
+  assert.deepEqual(assigned(), ["maria", "fake-user"]);
+  assert.equal(assignWrites().length, 1);
+});
