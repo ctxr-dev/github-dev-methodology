@@ -38,3 +38,7 @@
 ## 7. Provider data from the composition root
 
 - [x] 7.1 Take the registry, the static guard patterns and the scope facts of a `scoped` lock decision from `bootstrap.mjs` in `clients/hook-providers.mjs`, delete `clients/registry.mjs`, drop the provider import from `clients/context.mjs`, add `provider.github.hosts` to the resolved state and give the scope read the time left before the hook deadline. Cases in `tests/launcher/hook-providers.test.mjs` and, through the real GitHub provider and transport with a fake `gh`, in `tests/launcher/hook-production.test.mjs`; the imports zone rule is green.
+
+## 8. Session context lines
+
+- [x] 8.1 Feed the SessionStart context its `splitting` lines (`guideLines` of the resolved `splitting.guide`, none when `off`) and, on Codex only, the `codexRules` path comparison of the rules file in the account's Codex folder against the running plugin; `tests/launcher/session-lines.test.mjs` runs `runHook` SessionStart on a throwaway home for all three clients.

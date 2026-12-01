@@ -1,4 +1,6 @@
 import { buildSessionContext } from "../core/context/session.mjs";
+import { checkRulesPath, rulesPath } from "../core/init/codex-rules.mjs";
+import { guideLines } from "../core/size/guide.mjs";
 import { readProof } from "./probe.mjs";
 import { resolveState } from "./state.mjs";
 
@@ -7,6 +9,17 @@ export const PROBE_LINE = "Run calmer probe once in this session: Calmer's hook 
 
 function bannerSwitches(switches) {
   return Object.entries(SWITCH_TO_BANNER).filter(([kind]) => switches[kind].active).map(([kind, name]) => ({ kind: name, until: Date.parse(switches[kind].until) }));
+}
+
+function codexRulesOf({ client, env, ports }) {
+  if (client !== "codex") return null;
+  let text;
+  try {
+    text = ports.readFile(rulesPath({ account: ports.account, env }), "utf8");
+  } catch {
+    return null;
+  }
+  return checkRulesPath({ text, scriptPath: ports.script, versionlessPath: ports.versionlessPath ?? null });
 }
 
 export function sessionText({ client, adapter, payload, env, ports }) {
@@ -19,6 +32,8 @@ export function sessionText({ client, adapter, payload, env, ports }) {
     effective: state.effective,
     registry: state.registry,
     switches: bannerSwitches(ports.switches),
+    splitting: guideLines(state.splittingGuide ?? "on"),
+    codexRules: codexRulesOf({ client, env, ports }),
     env,
     account: ports.account,
     client: version === null ? null : { id: client, version, testedUpTo: adapter.facts.testedUpTo },
