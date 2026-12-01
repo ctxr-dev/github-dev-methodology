@@ -1,11 +1,19 @@
 import { join } from "node:path";
-import { askHit } from "./protected-reasons.mjs";
+import { askHit, denyHit } from "./protected-reasons.mjs";
+import { isExactMatch } from "./protected-segment.mjs";
 
 const QUOTED = /(["'`])((?:\\.|(?!\1)[^\\])*)\1/gs;
 const EDGE = /^[\s()[\]{}<>;,'"`]+|[\s()[\]{}<>;,'"`]+$/g;
 const SHELL_TEXT = /^(sh|bash|zsh) -c$/;
+const INTERPOLATION_END = "}/";
 
 export const carriesText = (unit) => unit.kind === "interpreter-text" || unit.kind === "script-text" || SHELL_TEXT.test(unit.via);
+
+function afterInterpolations(candidate) {
+  const tails = [];
+  for (let at = candidate.indexOf(INTERPOLATION_END); at >= 0; at = candidate.indexOf(INTERPOLATION_END, at + 1)) tails.push(candidate.slice(at + 1));
+  return tails;
+}
 
 export function textCandidates(text) {
   const found = new Set();
@@ -14,6 +22,7 @@ export function textCandidates(text) {
     const word = piece.replace(EDGE, "");
     if (word.includes("/")) found.add(word);
   }
+  for (const candidate of [...found]) for (const tail of afterInterpolations(candidate)) found.add(tail);
   return [...found];
 }
 
@@ -26,12 +35,19 @@ function sourcesOf(candidate, kit) {
 
 export function interpreterHits(unit, kit) {
   const ids = [];
+  const exact = [];
   for (const candidate of textCandidates(unit.text)) {
     for (const source of sourcesOf(candidate, kit)) {
       for (const target of kit.resolve(source)) {
-        for (const match of kit.judge(target)) if (match.how !== "ancestor") ids.push(match.id);
+        for (const match of kit.judge(target)) {
+          if (match.how === "ancestor") continue;
+          ids.push(match.id);
+          if (isExactMatch(match)) exact.push(match.id);
+        }
       }
     }
   }
-  return ids.length === 0 ? [] : [askHit("protected-interpreter", unit.id, ids)];
+  if (ids.length === 0) return [];
+  const denied = unit.kind === "interpreter-text" && exact.length > 0 ? [denyHit("sentinel-home-write", unit.id, exact)] : [];
+  return [...denied, askHit("protected-interpreter", unit.id, ids)];
 }

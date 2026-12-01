@@ -255,7 +255,7 @@ A `cd` or `pushd` operand that does not start with `/`, `./`, `../` or `~` and i
 - **THEN** each asks even with no `CDPATH`
 
 ### Requirement: Interpreter text and its script file are checked for protected paths
-A shell or interpreter SHALL ask when its argument text, or the one regular file that it runs as its program, names a protected path: the matcher runs over each quoted string and each word of the text that holds a `/`, as written and as a path below the home, through the one resolver. A path name built from pieces or read from elsewhere SHALL be a stated limit.
+A shell or interpreter SHALL ask when its argument text, or the one regular file that it runs as its program, names a protected path: the matcher runs over each quoted string and each word of the text that holds a `/`, as written, as a path below the home, and from the `/` that follows the closing `}` of an interpolation (`$ENV{HOME}/`, `#{ENV["HOME"]}/`, `${home}/`), through the one resolver. A path name built from pieces or read from elsewhere SHALL be a stated limit.
 
 **Decisions**: D466, D472, D727
 
@@ -263,6 +263,11 @@ A shell or interpreter SHALL ask when its argument text, or the one regular file
 - **GIVEN** `node -e 'require("fs").writeFileSync(process.env.HOME+"/.calmer/config.json","{}")'` and `python3 t.py` whose file holds the same write
 - **WHEN** the calls are judged
 - **THEN** each asks under every authority value
+
+#### Scenario: An interpolated home asks
+- **GIVEN** `perl -e 'open F, ">$ENV{HOME}/.calmer/stamp"'` and `ruby -e 'File.write("#{ENV["HOME"]}/.calmer/x","")'`
+- **WHEN** the calls are judged
+- **THEN** each asks as the node and python one-liners do, while `perl -e 'print "$ENV{HOME}/notes.txt"'` passes
 
 #### Scenario: Harmless text and built names pass
 - **GIVEN** `node -e 'console.log(1)'`, a path below a worktree folder, a path of `/` or `~` only, and `"/.cal"+"mer"`

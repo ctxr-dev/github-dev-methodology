@@ -244,6 +244,26 @@ A call that holds a verb that is not a bare reader and a word, or a piece of one
 - **WHEN** the calls are judged
 - **THEN** each is denied with no yes-path, the reason names `ls -R` and `grep -r`, and a copy of the home is the user's to make in a terminal
 
+### Requirement: Interpreter text that names the sentinel or the home root is denied
+The command-line text that a program such as node, python, ruby or perl runs SHALL be denied by the row of the home when a string or a word of it resolves exactly to the sentinel, the switch file or the Calmer home root, whatever the program does with it, because the text has no verb to judge. The script file that a program runs and the text of a nested shell SHALL keep their ask, and the commands of a nested shell are judged as shell segments.
+
+**Decisions**: D526, D527
+
+#### Scenario: A one-liner that removes the home is denied
+- **GIVEN** `node -e 'require("fs").rmSync(process.env.HOME+"/.calmer",{recursive:true})'` and `python3 -c 'import shutil; shutil.rmtree("/h/.calmer")'`
+- **WHEN** the calls are judged
+- **THEN** each is denied by the row of the home, on every client under every authority value
+
+#### Scenario: A script file and a path below the home keep their ask
+- **GIVEN** `node t.js` whose file removes the home, and `node -e 'require("fs").rmSync(process.env.HOME+"/.calmer/config.json")'`
+- **WHEN** the calls are judged
+- **THEN** each asks by the interpreter rule
+
+#### Scenario: Price of a text with no verb
+- **GIVEN** `node -e 'console.log(process.env.HOME+"/.calmer")'` and `echo ~/.calmer`
+- **WHEN** the calls are judged
+- **THEN** the first is denied with no yes-path, because the text names the home root and has no verb to judge, and the second passes
+
 ### Requirement: An agent never writes the sentinel or the switch file
 Any write of the sentinel or of the switch file by an agent, with any file tool (Edit, Write, MultiEdit or NotebookEdit on Claude, `apply_patch` on Codex, `edit` or `write` on OMP) or any verb, SHALL be denied whatever the content. Only `calmer init` in a terminal SHALL write the sentinel; only `calmer config guard off|on` and `calmer secrets off` in a terminal SHALL write the switch file, and `calmer config guard on` lowers nothing and passes.
 
