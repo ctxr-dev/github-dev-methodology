@@ -96,7 +96,7 @@ test("jargon never stands in a row line, and the lease title is explained by the
 test("every row line and every group hint is a short note under the posted comment rules", async () => {
   const lines = statusLines({ repo: "o/r", data: golden, details: detailsOf(golden), now: NOW });
   const notes = lines.filter((text) => text.startsWith("  "));
-  assert.equal(notes.length, 5 + 4);
+  assert.equal(notes.length, 10);
   for (const line of notes) {
     const note = line.trim().replace(/^[A-Za-z0-9-]+, pull request \d+: /, "").replace(/^[A-Za-z0-9-]+: /, "").replace(/^\/\S+: /, "");
     const checked = await checkPostedText(note, comment, { repoUrl: "https://github.com/o/r", assertSendable: async () => {} });

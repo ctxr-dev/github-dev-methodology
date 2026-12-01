@@ -91,6 +91,14 @@ test("a released lease whose pull request waits for review keeps its row, becaus
   assert.deepEqual(built.data.waiting.map((row) => [row.key, row.pr, row.reason]), [["ENG-13", 13, "review_pending"]]);
 });
 
+test("judge gets the lease only while it is held, because a released lease means nobody holds the work", async () => {
+  const seen = [];
+  const services = stubServices({ judge: (snapshot, held) => { seen.push([snapshot.number, held?.state ?? null]); return VERDICTS[snapshot.number]; } });
+  const released = { ...entry(13), lease: { key: "ENG-13", state: "released", created_at: "2026-12-01T07:00:00.000Z" } };
+  await buildStatus({ repo: "o/r", owned: [entry(12), released], foreign: [], services });
+  assert.deepEqual(seen, [[12, "held"], [13, null]]);
+});
+
 test("a pull request that cannot be read is a warning and the row stays with the agent", async () => {
   const services = stubServices({ snapshotOf: async () => { throw new Error("the host is down"); } });
   const built = await buildStatus({ repo: "o/r", owned: [entry(12)], foreign: [], services });
