@@ -1,6 +1,6 @@
 ---
 description: "Claim a work key and open its locked worktree."
-argument-hint: "<key> [--brief-file <file>]"
+argument-hint: "[<key>] [--branch <name>] [--base <ref>] [--brief-file <file>]"
 ---
 
 Run the Calmer `work` command for the user. What they typed: $ARGUMENTS

@@ -1,6 +1,8 @@
 ---
 name: calmer-init
 description: "Choose Calmer's settings for your defaults, an organization or one repository. Use it when the user types $calmer:calmer-init."
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # calmer-init

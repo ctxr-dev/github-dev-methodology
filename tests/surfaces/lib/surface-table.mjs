@@ -2,7 +2,11 @@ export const CLIENTS = Object.freeze(["claude", "omp", "codex"]);
 
 export const NO_SURFACE = Object.freeze(["drift", "secrets", "config guard"]);
 
-const ARGS = "{args}";
+export const CLI_ONLY_FILES = Object.freeze(["adopt", "help", "iterations", "naming", "probe", "secrets", "stack-status", "validate", "validate-release", "worktrees"]);
+
+export const ARGS_TOKEN = "{args}";
+
+const ARGS = ARGS_TOKEN;
 
 export const SURFACES = Object.freeze([
   {
@@ -24,20 +28,21 @@ export const SURFACES = Object.freeze([
   {
     name: "work",
     description: "claim a work key and open its locked worktree",
-    hint: "<key> [--brief-file <file>]",
+    hint: "[<key>] [--branch <name>] [--base <ref>] [--brief-file <file>]",
     github: false,
     explicit: false,
     steps: [`Run \`calmer work ${ARGS}\`: it claims the work key and opens its worktree.`, "Do the work inside that worktree and never in the main checkout."],
   },
   {
     name: "plan",
-    description: "turn an approved plan manifest into GitHub issues",
-    hint: "<manifest>",
+    description: "turn an approved plan into GitHub issues",
+    hint: "<plan file or text>",
     github: true,
     explicit: false,
     steps: [
-      "Hold the short grill of the calmer skill first: ask what the plan covers and what it leaves out, one question at a time.",
-      `Write the manifest, run \`calmer plan sync <manifest> --dry-run\`, show the result, and run \`calmer plan sync ${ARGS}\` only after the user agrees.`,
+      "Hold the short grill of the calmer skill first: at most 5 questions, one at a time; the answers become decision lines under the epic's Decision log.",
+      "Write the manifest from the plan and the answers, run `calmer plan sync <manifest> --dry-run` and show what it printed.",
+      "Run `calmer plan sync <manifest>` only after the user agrees.",
     ],
   },
   {
@@ -48,8 +53,8 @@ export const SURFACES = Object.freeze([
     explicit: false,
     steps: [
       `Run \`calmer pr check ${ARGS}\` for the size, the title and the disclosure.`,
-      "Run `calmer pr request-reviews <pr>` and then `calmer pr watch <pr>`.",
-      "When the watch says that a round is due, follow the review round loop of the calmer skill with `calmer pr round <pr>`.",
+      "Run `calmer pr request-reviews <pr>` and then `calmer pr watch <pr> --bounded 540`.",
+      "When the watch says that a round is due, follow the review round loop of the calmer skill with `calmer pr read <pr>` and `calmer pr round <pr>`.",
     ],
   },
   {
@@ -71,15 +76,18 @@ export const SURFACES = Object.freeze([
   {
     name: "config",
     description: "read and change Calmer settings",
-    hint: "explain <key> | set --scope <layer> <key> <value> | move <old> <new>",
+    hint: "explain <key> | set --scope global|org|repo <key> <value> | unset --scope <layer> <key> | move <old> <new>",
     github: false,
     explicit: false,
-    steps: [`Run \`calmer config ${ARGS}\`: \`explain\` shows the value that applies, \`set\` changes one setting and \`move\` renames a repository's settings.`, "Run `calmer config --help` for the exact form."],
+    steps: [
+      `Run \`calmer config ${ARGS}\`: \`explain\` shows the value that applies and where it comes from, \`set\` and \`unset\` change one setting after a preview, and \`move\` renames the settings of a repository.`,
+      "Run `calmer config --help` for the exact form.",
+    ],
   },
   {
     name: "cleanup",
     description: "preview and remove merged worktrees and old lease state",
-    hint: "[--apply <preview-id>]",
+    hint: "[--only worktrees|state] [--apply <preview-id>]",
     github: false,
     explicit: false,
     steps: [
@@ -115,4 +123,8 @@ export const SURFACES = Object.freeze([
 
 export const USER_COMMANDS = Object.freeze(SURFACES.map((surface) => surface.name));
 
-export const ARGS_TOKEN = ARGS;
+export function genericEntry(name, meta) {
+  const form = name.replaceAll("-", " ");
+  const hint = typeof meta.usage === "string" ? meta.usage.replace(/^calmer\s+/, "").replace(new RegExp(`^${form}\\s*`), "") : "";
+  return { name, description: undefined, hint, github: false, explicit: false, steps: [`Run \`calmer ${form} ${ARGS}\`.`] };
+}

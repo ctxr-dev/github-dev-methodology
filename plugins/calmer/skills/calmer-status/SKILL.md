@@ -1,6 +1,8 @@
 ---
 name: calmer-status
 description: "Show which work needs you, which waits and which an agent holds. Use it when the user types $calmer:calmer-status."
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # calmer-status

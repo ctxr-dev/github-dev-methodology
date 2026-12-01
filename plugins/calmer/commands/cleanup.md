@@ -1,6 +1,6 @@
 ---
 description: "Preview and remove merged worktrees and old lease state."
-argument-hint: "[--apply <preview-id>]"
+argument-hint: "[--only worktrees|state] [--apply <preview-id>]"
 ---
 
 Run the Calmer `cleanup` command for the user. What they typed: $ARGUMENTS

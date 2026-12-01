@@ -1,6 +1,8 @@
 ---
 name: calmer-work
 description: "Claim a work key and open its locked worktree. Use it when the user types $calmer:calmer-work."
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # calmer-work

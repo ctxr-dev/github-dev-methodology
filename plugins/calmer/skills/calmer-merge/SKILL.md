@@ -1,6 +1,8 @@
 ---
 name: calmer-merge
 description: "Merge one pull request that is ready, and print what the merge was based on. Needs the GitHub tracker. Use it when the user types $calmer:calmer-merge."
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # calmer-merge

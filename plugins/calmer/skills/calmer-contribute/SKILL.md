@@ -1,6 +1,8 @@
 ---
 name: calmer-contribute
 description: "Guide a fix or an issue for Calmer itself back to its project, with a preview at every public step. Use it only when the user types $calmer:calmer-contribute or asks for it by name."
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # calmer-contribute

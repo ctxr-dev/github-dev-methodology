@@ -3,6 +3,7 @@ import { ARGS_TOKEN } from "./surface-table.mjs";
 const GITHUB_LINE = "This command needs the GitHub tracker: when this profile has none, say so and stop.";
 const EXPLICIT_LINE = "Run this only because the user asked for it by name.";
 const SKILL_LINE = "Follow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up.";
+const HIDDEN_FROM_CLAUDE = ["disable-model-invocation: true", "user-invocable: false"];
 
 const quoted = (text) => JSON.stringify(text);
 
@@ -11,10 +12,11 @@ export function sentence(text) {
   return `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}.`;
 }
 
+const needsGithub = (needs, fallback) => (needs === undefined ? fallback : Array.isArray(needs) ? needs.includes("github") : needs === "github");
+
 export function resolveSurface(entry, meta = {}) {
-  const words = meta.description ?? meta.summary ?? entry.description;
-  const needs = meta.needs;
-  const github = needs === undefined ? entry.github : Array.isArray(needs) ? needs.includes("github") : needs === "github";
+  const words = meta.description ?? entry.description ?? meta.summary;
+  const github = needsGithub(meta.needs, entry.github);
   const description = `${sentence(words)}${github ? " Needs the GitHub tracker." : ""}`;
   return { name: entry.name, description, hint: entry.hint, github, explicit: entry.explicit, steps: entry.steps };
 }
@@ -32,10 +34,12 @@ export function claudeFile(surface) {
   return `${[...head, "---", "", ...body].join("\n")}\n`;
 }
 
+export const codexCall = (name) => `$calmer:calmer-${name}`;
+
 export function codexFile(surface) {
-  const call = `$calmer:calmer-${surface.name}`;
+  const call = codexCall(surface.name);
   const trigger = surface.explicit ? `Use it only when the user types ${call} or asks for it by name.` : `Use it when the user types ${call}.`;
-  const head = ["---", `name: calmer-${surface.name}`, `description: ${quoted(`${surface.description} ${trigger}`)}`, "---"];
+  const head = ["---", `name: calmer-${surface.name}`, `description: ${quoted(`${surface.description} ${trigger}`)}`, ...HIDDEN_FROM_CLAUDE, "---"];
   const body = [
     `# calmer-${surface.name}`,
     "",
@@ -47,6 +51,8 @@ export function codexFile(surface) {
   ];
   return `${[...head, "", ...body].join("\n")}\n`;
 }
+
+export const codexPolicyFile = () => "policy:\n  allow_implicit_invocation: false\n";
 
 export function ompEntry(surface) {
   const prompt = [`Run the Calmer \`${surface.name}\` command for the user. What they typed: ${ARGS_TOKEN}`, "", ...surface.steps.map((step) => `- ${step}`), "", ...closing(surface)].join("\n");

@@ -1,6 +1,8 @@
 ---
 name: calmer-cleanup
 description: "Preview and remove merged worktrees and old lease state. Use it when the user types $calmer:calmer-cleanup."
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # calmer-cleanup

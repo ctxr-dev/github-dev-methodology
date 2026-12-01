@@ -1,6 +1,8 @@
 ---
 name: calmer-doctor
 description: "Check that Calmer works on this machine and say what to fix. Use it when the user types $calmer:calmer-doctor."
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # calmer-doctor

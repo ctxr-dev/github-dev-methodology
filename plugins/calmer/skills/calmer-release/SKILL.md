@@ -1,6 +1,8 @@
 ---
 name: calmer-release
 description: "Hand a work key back and unlock its worktree. Use it when the user types $calmer:calmer-release."
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # calmer-release
