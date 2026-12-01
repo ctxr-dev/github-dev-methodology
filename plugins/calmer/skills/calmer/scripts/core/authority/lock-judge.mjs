@@ -15,6 +15,7 @@ export function authorityOf(action, context) {
 }
 
 const optionValue = (command, name) => command.options.find((option) => option.names.includes(name))?.value ?? null;
+const hasOption = (command, name) => command.options.some((option) => option.names.includes(name));
 
 function finding(action, result, extra = {}) {
   return { decision: result.decision, rule: ruleOf(action), reason: result.reason, action: ACTIONS[action].label, mapped: true, ...extra };
@@ -35,7 +36,7 @@ async function pullScopeFacts(hit, context) {
 }
 
 async function mergeFacts(hit, context) {
-  return { pull: await pullFactsOf(hit, context), form: hit.form, matchHead: optionValue(hit.command, "match-head-commit") };
+  return { pull: await pullFactsOf(hit, context), form: hit.form, matchHead: optionValue(hit.command, "match-head-commit"), bypass: hasOption(hit.command, "admin") };
 }
 
 async function judgePush(hit, context, ask) {

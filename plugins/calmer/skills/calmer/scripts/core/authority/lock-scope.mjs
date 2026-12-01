@@ -21,6 +21,7 @@ function pullScope(facts) {
 }
 
 function passesCommand(facts, sha) {
+  if (facts.bypass === true) return false;
   if (facts.form === "calmer-merge") return true;
   return facts.form === "gh-pr-merge" && typeof facts.matchHead === "string" && facts.matchHead === sha;
 }

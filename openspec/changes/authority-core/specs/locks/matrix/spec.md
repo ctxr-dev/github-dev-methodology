@@ -159,6 +159,11 @@ On the allow path only `calmer merge` or `gh pr merge … --match-head-commit <j
 - **WHEN** `gh pr merge 5` without `--match-head-commit` is judged
 - **THEN** it asks
 
+#### Scenario: A merge with --admin asks
+- **GIVEN** a scoped merge that would be allowed with `--match-head-commit <judged sha>`
+- **WHEN** the same command with `--admin` is judged
+- **THEN** it asks, because a bypass of the branch rules is never inside a scoped scope
+
 ### Requirement: The pull request row covers every write to a pull request that is not a merge or a push
 The pull request row (`permissions.pr`, one answer) SHALL match every write to a pull request that is not a merge, a push or an always-deny row: `gh pr create`, `ready` in both directions, `comment`, `review` with `--comment` or `--request-changes`, `edit` with any flag, `close`, `reopen`, `lock`, `unlock`, `gh run rerun`, `calmer pr request-reviews` without `--dry-run`, `calmer pr round … --apply`, and their REST and GraphQL forms. The message SHALL say which step.
 
