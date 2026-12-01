@@ -76,11 +76,19 @@ For `naming.*` the `calmer` value is the row default. For `review.enabled` (`fal
 
 - `initHarnessChecks({ scan, topics, roots, answeredKeys, all, codexRules, env, account, guard, tokenPrefix })` returns the doctor lines of this slice; each part is skipped when its input is missing. `validate release` runs four checks of `commands/validate-release/init-harness.mjs`: the topics against the registry and the categories, the asset and the `codex-rules` sink, every copy line against the approved copy file, and the hook-switch names against the banner.
 
+### Init wiring (`scripts/core/init`)
+
+- `overlap.mjs` calls `scanHarness` once per run, and only when a selected category holds a topic whose yield row exists at the scope. `--categories <ids> --questions` returns the overlap questions of those categories first, as `overlap.<topic>` with the options `yours` (default) and `calmer`; the regular question for the same key carries `when: { question: "overlap.<topic>", options: ["calmer"] }`. `--answers` takes `{ "question": "overlap.<topic>", "option": "yours" | "calmer" }`: both values come from `overlapWrites` and pass the same layer and schema checks as every answer. An answer for a question that was not asked, an unknown option id, a repeated answer and a `yours` answer for a key that a regular answer also sets are refused. Commit format, worktrees and merging are never asked.
+- Q5.6 has no registry key (`via: codex-rules`, fact `codex-folder`). The answer `leave` writes nothing. `inherit` and `add` plan the file with `planCodexRules` from the global entries that the answers leave behind. A file that needs writing makes the run a preview: `touches` holds the path of the file and `codexRules` holds the path, the action and the rules. `--apply` writes the settings first, then the file with `writeCodexRules({ confirmed: true })`, and refuses when the rules differ from the preview.
+- The script path is the absolute path of the running `calmer.mjs` (`SCRIPT_PATH` in `codex-inputs.mjs`); `ctx.scriptPath` and `ctx.template` replace it. `versionlessPath` stays `null` because no client offers a plugin path without the version folder. The Codex folder is an absolute `CODEX_HOME` or else `<account>/.codex`; the same function sets the `codex-folder` fact.
+- A saved or applied run ends with `closingLine(writes)`, which is `tokenLine` with `mergeScoped` taken from the merge answers of that run, and the line is also in `data.closing`. The menu, the questions, a refused answer, a preview and `--decline` print no closing line.
+- `ctx.repoRoot` and `ctx.skillFiles` feed the scan. The repository root comes from `git rev-parse --show-toplevel` when `ctx.repoRoot` is not set.
+
 ### Wiring that stays open
 
-- The init command (`commands/init.mjs`) calls the scan, the overlap questions and writes, `planCodexRules` and `writeCodexRules`, and prints `tokenLine`.
-- `config set` must call `refreshCodexRules` when a global `permissions.*` entry changes. `scripts/core/config/cmd-set.mjs` belongs to `config-registry`, outside this change's prefixes, so the call is not wired here.
-- The SessionStart hook must call `buildSessionContext`, and `doctor` must call `initHarnessChecks`. Both callers belong to changes that are not merged on this base.
+- `config set` must call `refreshCodexRules` when a global `permissions.*` entry changes. `scripts/core/config/cmd-set.mjs` belongs to `config-registry`, outside this change's prefixes, so `fix/config-registry` wires it: it passes `globalEntries` of the global layer, the script path and the template through `env`, read the way init reads them.
+- The scan reads the `SKILL.md` of installed plugins only from `ctx.skillFiles`, which is empty by default: no module reads a client's plugin registry.
+- `scanLines` and `initHarnessChecks` have no caller because `doctor` is not on this base, and the SessionStart hook does not call `buildSessionContext` yet. Both callers belong to changes that are not merged on this base.
 
 ## Risks
 

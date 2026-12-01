@@ -2,24 +2,12 @@ import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { main } from "../../plugins/calmer/skills/calmer/scripts/calmer.mjs";
-import { createOutput } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { NO_PS_LINE } from "../../plugins/calmer/skills/calmer/scripts/core/init/records.mjs";
 import { NOT_FROM_CLIENT } from "../../plugins/calmer/skills/calmer/scripts/core/init/home.mjs";
 import { readSentinel, toolPathsFile } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
+import { calmer } from "./lib/dispatch.mjs";
 import { world } from "./lib/flow.mjs";
-
-function captured() {
-  const written = { out: [], err: [] };
-  const output = createOutput({ out: (text) => written.out.push(text), err: (text) => written.err.push(text), masker: { mask: async (text) => text } });
-  return { output, out: () => written.out.join(""), err: () => written.err.join("") };
-}
-
-const calmer = async (w, argv, extra = {}) => {
-  const sink = captured();
-  const exit = await main(argv, { output: sink.output, loadMasker: async () => null, makeContext: (base) => ({ ...base, ...w.base, ...extra }) });
-  return { exit, out: sink.out(), err: sink.err() };
-};
+import { put } from "./lib/world.mjs";
 
 test("calmer init --menu --json runs through the dispatcher against a temporary home", async (t) => {
   const w = world(t);
@@ -79,4 +67,17 @@ test("from a terminal the first run writes the home file and records ps, git, gh
   assert.equal(record.status, "ok");
   assert.deepEqual(["ps", "git", "gh"].map((name) => record.value[name]), ["ps", "git", "gh"].map((name) => join(bin, name)));
   assert.equal(w.atomic.readKind("node-path", join(w.home, "state", "node-path")).status, "ok");
+});
+
+test("calmer init asks who decides when a rule file of the user covers a topic, and writes the answer", async (t) => {
+  const w = world(t);
+  put(join(w.account, ".claude", "CLAUDE.md"), "Branch names use type/KEY-slug.\n");
+  const asked = JSON.parse((await calmer(w, ["init", "--categories", "pull-requests", "--questions", "--json"])).out);
+  assert.equal(asked.data.questions[0].id, "overlap.branch-names");
+  assert.deepEqual(asked.data.questions.find((item) => item.id === "Q3.4").when, { question: "overlap.branch-names", options: ["calmer"] });
+  assert.equal((await calmer(w, ["init", "--answers", w.answer(["overlap.branch-names", "yours"])])).exit, 0);
+  assert.deepEqual(w.layer("global").set["naming.branch"], { mode: "own" });
+  const refused = await calmer(w, ["init", "--answers", w.answer(["overlap.branch-names", "Your rule decides (Calmer stays quiet)"]), "--json"]);
+  assert.equal(refused.exit, 2);
+  assert.equal(JSON.parse(refused.out).ok, false);
 });

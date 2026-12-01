@@ -4,9 +4,11 @@ import { answerFor } from "../naming/modes.mjs";
 import { layered } from "../registry/resolve.mjs";
 import { rowsOf, schemaOf } from "../registry/rows.mjs";
 import { cardWrites } from "./cards.mjs";
-import { bindingOf, conditionHolds, isLive, namingKind, valueOfOption } from "./questions.mjs";
+import { isOverlapId, takeOverlapAnswers, withOverlapWrites } from "./overlap.mjs";
+import { RULES_VIA, bindingOf, conditionHolds, isLive, namingKind, valueOfOption } from "./questions.mjs";
 
 const LIST_SPLIT = /[\n,]/;
+const LEAVE_ID = "leave";
 export const ANSWERS_SHAPE = 'the answers must be {"answers":[{"question":"Q1.1","option":"flow"}]}';
 
 function takeText(question, entry, typed, problems) {
@@ -28,6 +30,7 @@ function collect(state, document, problems) {
     return { chosen, typed };
   }
   for (const entry of document.answers) {
+    if (isOverlapId(entry?.question)) continue;
     const question = typeof entry?.question === "string" ? state.copy.questions.get(entry.question) : undefined;
     if (question === undefined) problems.push(`${entry?.question ?? "an answer"} is not a question`);
     else if (!isLive(question, state)) problems.push(`${question.id} is not asked here`);
@@ -50,6 +53,7 @@ function optionWrites(state, chosen, typed, problems, consumed) {
   const writes = [];
   for (const [id, optionId] of chosen) {
     const question = state.copy.questions.get(id);
+    if (question.via === RULES_VIA) continue;
     const binding = bindingOf(state.registry, question);
     if (optionId === state.copy.inheritId) {
       if (question.via !== "card") writes.push(...binding.keys.map((key) => ({ op: "unset", key })));
@@ -103,15 +107,23 @@ function checkWrites(state, writes, problems) {
   }
 }
 
+function rulesAnswer(state, chosen) {
+  const question = [...state.copy.questions.values()].find((candidate) => candidate.via === RULES_VIA);
+  const option = question === undefined ? undefined : chosen.get(question.id);
+  return option === undefined ? null : option !== LEAVE_ID;
+}
+
 export function planAnswers(state, document) {
   const problems = [];
   const { chosen, typed } = collect(state, document, problems);
+  const overlaps = takeOverlapAnswers(state, document, problems);
   for (const id of [...chosen.keys(), ...typed.keys()]) {
     if (!conditionHolds(state.copy.questions.get(id), state, chosen)) problems.push(`${id} is not asked after the answers given`);
   }
-  if (problems.length > 0) return { writes: [], problems };
+  if (problems.length > 0) return { writes: [], problems, rules: null };
   const consumed = new Set();
-  const writes = [...optionWrites(state, chosen, typed, problems, consumed), ...typedWrites(state, chosen, typed, problems, consumed)];
+  const regular = [...optionWrites(state, chosen, typed, problems, consumed), ...typedWrites(state, chosen, typed, problems, consumed)];
+  const writes = withOverlapWrites(state, overlaps, regular, [...chosen.keys(), ...typed.keys()], problems);
   checkWrites(state, writes, problems);
-  return { writes: problems.length > 0 ? [] : writes, problems };
+  return problems.length > 0 ? { writes: [], problems, rules: null } : { writes, problems, rules: rulesAnswer(state, chosen) };
 }

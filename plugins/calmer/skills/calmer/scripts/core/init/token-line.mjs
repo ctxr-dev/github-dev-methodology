@@ -17,6 +17,10 @@ export function tokenLine({ mergeScoped = false } = {}) {
   return [TOKEN_OPENING, mergeScoped ? TOKEN_RECOMMEND_MERGE : TOKEN_RECOMMEND, TOKEN_CLOSING].join(" ");
 }
 
+const answersOf = (writes) => Object.fromEntries(writes.filter((write) => write.op === "set").map((write) => [write.key, write.value]));
+
+export const closingLine = (writes) => tokenLine({ mergeScoped: mergeIsScoped(answersOf(writes)) });
+
 export function tokenClassOf(prefix) {
   const text = typeof prefix === "string" ? prefix : "";
   if (text.startsWith("github_pat_")) return "fine";

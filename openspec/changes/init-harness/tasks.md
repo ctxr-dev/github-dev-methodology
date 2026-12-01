@@ -26,6 +26,13 @@
 
 ## 5. Codex rules
 
-- [x] 5.1 Implement the rules writer and the asset: after the yes only, re-render on a global `permissions.*` change (the `config set` call is wired by Main in a `config-registry` follow-up), path without the version folder.
+- [x] 5.1 Implement the rules writer and the asset: after the yes only, re-render on a global `permissions.*` change (the `config set` call is task 6.4), path without the version folder.
 - [x] 5.2 Add the render test for every answer set (no entry, global merge or auto-merge, global push or pr `scoped` or `ask`, global `never`, project `never`).
 - [x] 5.3 Add the `doctor` and banner lines for the rules path and for the best-effort label, and the init validate-release and doctor checks of this slice.
+
+## 6. Init wiring
+
+- [x] 6.1 Write the failing dispatcher and flow tests, then wire the harness scan into `--categories --questions` and `--answers`: `overlap.<topic>` questions inside the selected category, `yours` and `calmer` answers written through `overlapWrites`, and the same-key gate on the regular question.
+- [x] 6.2 Wire Q5.6 to `planCodexRules` and `writeCodexRules`: a preview with the path, the file written by `--apply` after the settings, nothing for `leave` and nothing without a Codex folder.
+- [x] 6.3 Print `closingLine` as the last line of a saved or applied run.
+- [ ] 6.4 Wire `refreshCodexRules` into `config set` for a global `permissions.*` entry (`fix/config-registry`, after this change is merged).

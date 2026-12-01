@@ -5,6 +5,8 @@ import { CARDS, LOCK_KEYS, postureOf } from "./cards.mjs";
 
 export const RANK = Object.freeze({ global: 0, org: 1, repo: 2 });
 export const OWN_MIX_ID = "own-mix";
+export const RULES_VIA = "codex-rules";
+const NO_KEYS = Object.freeze({ keys: Object.freeze([]), rows: Object.freeze([]) });
 const NAMING_KINDS = Object.freeze({ "naming.branch": "branch", "naming.title": "title", "naming.body": "body" });
 const VERBS = Object.freeze({ global: "use", org: "uses", repo: "uses" });
 const sameValue = (left, right) => JSON.stringify(left) === JSON.stringify(right);
@@ -14,6 +16,7 @@ export const namingKind = (row) => NAMING_KINDS[row.id];
 export const layersAbove = (layers, scope) => layers.filter((layer) => RANK[layerKind(layer)] < RANK[scope]);
 
 export function bindingOf(registry, question) {
+  if (question.via === RULES_VIA) return NO_KEYS;
   const rows = rowsOf(registry);
   if (question.via === "card") return LOCK_KEYS.every((key) => rows.has(key)) ? { keys: [...LOCK_KEYS], rows: LOCK_KEYS.map((key) => rows.get(key)) } : null;
   const row = (question.key == null ? undefined : rows.get(question.key)) ?? [...rows.values()].find((candidate) => candidate.copy === question.id);
@@ -48,6 +51,7 @@ export function valueOfOption(question, row, optionId) {
 }
 
 export function optionAmong(question, binding, layers) {
+  if (binding.rows.length === 0) return undefined;
   if (question.via === "card") {
     const effective = Object.fromEntries(binding.rows.map((row) => [row.id, layered(layers, row).value]));
     const name = postureOf(effective);
