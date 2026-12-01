@@ -20,7 +20,7 @@ export const SEAMS = Object.freeze([
   { match: (path) => path === "core/secrets/engine.mjs", exempt: ["worker"] },
 ]);
 
-export const COMPUTED_IMPORT_ALLOWED = Object.freeze(["calmer.mjs", "commands/validate-release.mjs"]);
+export const COMPUTED_IMPORT_ALLOWED = Object.freeze(["calmer.mjs", "commands/validate-release.mjs", "core/doctor/discover.mjs"]);
 
 function exemptFrom(path) {
   return SEAMS.filter((seam) => seam.match(path)).flatMap((seam) => seam.exempt);

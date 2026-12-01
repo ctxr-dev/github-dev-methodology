@@ -6,6 +6,7 @@
 - [x] 1.4 Freeze each client's `denyForm`, events, `askTextMax`, `askLinesMax` and `testedUpTo` in its adapter from the signed wave-0 exit table, and add the repo-rule test that compares them.
 - [x] 1.5 Write `bootstrap.mjs` (the composition root) and the identity suite for the module paths it uses.
 - [x] 1.6 Export the production registry, the lazily built transport and the scope-facts read from `bootstrap.mjs`, and pass the one transport to every entry in `buildContext`, so that no client or command imports a provider file.
+- [x] 1.7 Compose the command context in production: `productionContext` in `bootstrap.mjs`, awaited by the dispatcher entry, with `config` as a function of a key and `contextPack` as `createContextPack` over the work items and a permission reader; prove it through the real dispatcher with the fake `gh` (a command reaches the `Snapshot` call), with no repository and no `gh`, and with a corrupt layer, and prove that commands that need no repository answer as they did.
 
 ## 2. Output, preview, contracts
 
@@ -17,6 +18,7 @@
 - [x] 2.6 Write `paths.mjs`, `identity.mjs` and `work-key.mjs`.
 - [x] 2.7 Write `calmer.mjs` (the dispatcher with the crash handlers) and the generator runner `cli.mjs` with `compat.mjs` and the generated COMPATIBILITY.md.
 - [x] 2.8 Commit the forever fixture of a complete v2 home and the approved copy fixture.
+- [x] 2.9 Add `shellSyntax(path)` to `exec.mjs` for the doctor, and put `core/doctor/discover.mjs` on the computed-import list of the sink rule; make the computed-import check stateless.
 
 ## 3. Sinks
 
