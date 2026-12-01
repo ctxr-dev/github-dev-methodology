@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -111,4 +112,16 @@ test("the repo layer with the oss-tracking profile is written only when missing"
   writeFileSync(layer, `${JSON.stringify({ ...first, set: { profile: "flow" } })}\n`);
   assert.deepEqual(await ensureRepoLayer({ atomic, home }), { written: false });
   assert.equal(JSON.parse(readFileSync(layer, "utf8")).set.profile, "flow");
+});
+
+test("a global config that turns signing on still gives an unsigned commit with the noreply identity in a managed clone", (t) => {
+  const { home, git } = setUp(t);
+  const made = prepareClone({ git, home, noreply: NOREPLY });
+  const signing = join(home, "signing.gitconfig");
+  writeFileSync(signing, "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /nonexistent/gpg\n");
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: signing, GIT_CONFIG_NOSYSTEM: "1" };
+  const committed = spawnSync("git", ["-C", made.path, "commit", "--allow-empty", "-q", "-m", "x"], { encoding: "utf8", env });
+  assert.equal(committed.status, 0, committed.stderr);
+  const logged = spawnSync("git", ["-C", made.path, "log", "-1", "--format=%G?%n%ae%n%ce"], { encoding: "utf8", env });
+  assert.deepEqual(logged.stdout.trim().split("\n"), ["N", NOREPLY, NOREPLY]);
 });
