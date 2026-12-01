@@ -8,7 +8,7 @@ import { waitOf } from "../core/watch/wait.mjs";
 import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
 const USAGE = "calmer pr watch <pr> [--events] [--json] [--bounded <sec>]";
-export const meta = { summary: "wait for a pull request and print one line for each change", usage: USAGE, canary: { args: [] } };
+export const meta = { description: "wait for a pull request and print one line for each change", surfaces: "none", needs: ["github"], usage: USAGE, canary: { args: [] } };
 
 const failure = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
 
