@@ -1,0 +1,21 @@
+{
+  "provenance": {
+    "source": "hand-written",
+    "reason": "the wave 0 recordings need the agent's token and the sandbox repository, which do not exist yet",
+    "endpoint": "GET /user",
+    "subset": "login, id, node_id, type, site_admin, name, email, html_url, url, created_at, updated_at"
+  },
+  "body": {
+    "login": "fake-user",
+    "id": 1,
+    "node_id": "MDQ6VXNlcjE=",
+    "type": "User",
+    "site_admin": false,
+    "name": null,
+    "email": null,
+    "html_url": "https://github.com/fake-user",
+    "url": "https://api.github.com/users/fake-user",
+    "created_at": "2026-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "provenance": {
+    "source": "hand-written",
+    "reason": "the wave 0 recordings need the agent's token and the sandbox repository, which do not exist yet",
+    "operation": "query repository",
+    "type": "Repository",
+    "subset": "id, databaseId, name, nameWithOwner, url, isPrivate, isArchived, isFork, hasIssuesEnabled, deleteBranchOnMerge, viewerPermission, defaultBranchRef, owner"
+  },
+  "type": "Repository",
+  "source": {
+    "__typename": "Repository",
+    "id": "MDEwOlJlcG9zaXRvcnkxMDA=",
+    "databaseId": 100,
+    "name": "repo",
+    "nameWithOwner": "owner/repo",
+    "url": "https://github.com/owner/repo",
+    "isPrivate": true,
+    "isArchived": false,
+    "isFork": false,
+    "hasIssuesEnabled": true,
+    "deleteBranchOnMerge": false,
+    "viewerPermission": "WRITE",
+    "defaultBranchRef": { "__typename": "Ref", "name": "main" },
+    "owner": { "__typename": "Organization", "login": "owner", "id": "MDEyOk9yZ2FuaXphdGlvbjEw" }
+  }
+}
