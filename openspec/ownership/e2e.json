@@ -11,7 +11,8 @@
     "tests/fixtures/e2e",
     "tests/fixtures/fake-gh",
     "package.json",
-    "plugins/calmer/skills/calmer/assets/sinks/e2e.json"
+    "plugins/calmer/skills/calmer/assets/sinks/e2e.json",
+    "tests/mutation/table/e2e.mjs"
   ],
   "wave": 4,
   "needs": [
