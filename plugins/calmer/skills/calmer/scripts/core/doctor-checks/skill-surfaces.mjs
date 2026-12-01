@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const THIN_COMMANDS = Object.freeze(["init", "status", "work", "plan", "pr", "merge", "release", "config", "cleanup", "doctor", "split", "contribute"]);
 const QUICK_REFERENCE = "## Quick reference";
@@ -14,3 +14,5 @@ export function skillSurfacesChecks({ skillDir, exists = existsSync, read = (pat
   if (missing.length > 0) results.push({ id: "skill-surfaces", level: "warn", message: `Codex has no skill for ${missing.map((name) => `calmer-${name}`).join(", ")}: install the plugin again` });
   return results.length > 0 ? results : [{ id: "skill-surfaces", level: "ok", message: "the skill and the command skills are in place" }];
 }
+
+export const doctorChecks = (ports) => skillSurfacesChecks({ skillDir: dirname(ports.assetsDir) });
