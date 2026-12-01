@@ -7,6 +7,10 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | id | type | layers | default | requires | category | owner |
 | --- | --- | --- | --- | --- | --- | --- |
 | `active` | `boolean` | repo | `false` | - | work-structure | config-registry |
+| `claim.mode` | `{"enum":["warn","stop","none"]}` | global, org, repo | `"warn"` | work-items | transparency | change-host |
+| `disclosure.label` | `{"enum":["hidden","label"]}` | global, org, repo | `"hidden"` | change-host | transparency | change-host |
+| `disclosure.trailer` | `{"enum":["tool","assisted-by"]}` | global, org, repo | `"tool"` | - | transparency | change-host |
+| `merge.style` | `{"enum":["squash","rebase","merge"]}` | global, org, repo | `"squash"` | change-host | pull-requests | change-host |
 | `naming.body` | `{"type":"object","properties":{"mode":{"enum":["template","own"]},"template":{"type":"string","maxLength":4000}},"required":["mode"],"additionalProperties":false}` | global, org, repo | `{"mode":"template"}` | - | pull-requests | naming-engine |
 | `naming.branch` | `{"type":"object","properties":{"mode":{"enum":["template","own"]},"template":{"type":"string","maxLength":4000}},"required":["mode"],"additionalProperties":false}` | global, org, repo | `{"mode":"template"}` | - | pull-requests | naming-engine |
 | `naming.key_pattern` | `{"type":"string","minLength":1,"maxLength":200}` | global, org, repo | `"[A-Z][A-Z0-9]+-\\d+\|#?\\d+"` | - | pull-requests | naming-engine |
@@ -19,9 +23,13 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `permissions.resolve_person_threads` | `boolean` | global, org, repo | `false` | - | permissions | authority-core |
 | `profile` | `{"type":"string","pattern":"^[a-z][a-z0-9-]*$"}` | global, org, repo | `"branches-only"` | - | work-structure | config-registry |
 | `provider.github.hosts` | `{"type":"array","items":{"type":"string"},"minItems":1}` | global | `["github.com"]` | - | work-structure | config-registry |
+| `release.automatic` | `{"enum":["off","on"]}` | global, org, repo | `"off"` | change-host | pull-requests | change-host |
 | `review.draft_first` | `{"enum":["wait","warn","none"]}` | global, org, repo | `"wait"` | change-host | review | reviewers-watch |
 | `review.reviewers` | `object` | org, repo | `{}` | change-host | review | reviewers-watch |
 | `review.settle_seconds` | `integer` | global, org, repo | `20` | change-host | review | reviewers-watch |
+| `size.exclude` | `{"type":"array","items":{"type":"string","minLength":1,"maxLength":200},"maxItems":50}` | global, org, repo | `[]` | - | pull-requests | change-host |
+| `size.mode` | `{"enum":["advisory","strict","none"]}` | global, org, repo | `"advisory"` | - | pull-requests | change-host |
+| `splitting.guide` | `{"enum":["on","off"]}` | global, org, repo | `"on"` | - | pull-requests | change-host |
 | `tracker.hint` | `{"type":["string","null"],"maxLength":200}` | global, org, repo | `null` | - | work-structure | config-registry |
 | `tracker.kind` | `{"enum":["none","github","other"]}` | global, org, repo | `"none"` | - | work-structure | config-registry |
 | `worktrees.copy_list` | `{"type":"array","items":{"type":"string"}}` | global, org, repo | `[]` | - | worktrees | worktrees-leases |
