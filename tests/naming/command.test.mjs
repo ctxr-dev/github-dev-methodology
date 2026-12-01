@@ -11,9 +11,11 @@ import { realGit } from "./lib/names.mjs";
 const ctx = { refCheck: gitRefCheck(realGit) };
 const VALUES = ["--key", "ABC-123", "--type", "feat", "--scope", "auth", "--title", "Handle empty password at login"];
 
-test("the command is hidden and has a summary and a usage", () => {
+test("the command is hidden, has no surface, and has a description and a usage", () => {
   assert.equal(meta.hidden, true);
-  assert.equal(typeof meta.summary, "string");
+  assert.equal(meta.surfaces, "none");
+  assert.deepEqual(meta.needs, []);
+  assert.equal(typeof meta.description, "string");
   assert.match(meta.usage, /naming/);
 });
 
