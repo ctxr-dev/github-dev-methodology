@@ -35,4 +35,4 @@
 - [x] 6.1 Write the failing dispatcher and flow tests, then wire the harness scan into `--categories --questions` and `--answers`: `overlap.<topic>` questions inside the selected category, `yours` and `calmer` answers written through `overlapWrites`, and the same-key gate on the regular question.
 - [x] 6.2 Wire Q5.6 to `planCodexRules` and `writeCodexRules`: a preview with the path, the file written by `--apply` after the settings, nothing for `leave` and nothing without a Codex folder.
 - [x] 6.3 Print `closingLine` as the last line of a saved or applied run.
-- [ ] 6.4 Wire `refreshCodexRules` into `config set` for a global `permissions.*` entry (`fix/config-registry`, after this change is merged).
+- [x] 6.4 Wire `refreshCodexRules` into `config set` for a global `permissions.*` entry (`fix/config-registry`, after this change is merged); done in PR #54.
