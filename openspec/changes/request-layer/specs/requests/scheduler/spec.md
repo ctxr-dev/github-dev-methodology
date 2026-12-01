@@ -54,15 +54,15 @@ A 403 or 429 response SHALL set a gate in the store, and a secondary-limit gate 
 
 ### Requirement: Scheduler: sleeps are short and a hook never waits long
 
-The scheduler SHALL sleep in slices of at most 60 seconds, and a hook-path caller SHALL pass `maxWaitMs` of at most 10 seconds and SHALL fail rather than sleep a gate out.
+The scheduler SHALL sleep in slices of at most 60 seconds, and a hook-path caller SHALL pass `maxWaitMs` of at most 30 seconds and SHALL fail rather than sleep a gate out.
 
 **Decisions**: D079
 
 #### Scenario: A hook is not held by a gate
 
 - **GIVEN** a gate that is five minutes away
-- **WHEN** a hook-path call is made with `maxWaitMs` of 10 seconds
-- **THEN** it returns the rate-limit failure within 10 seconds
+- **WHEN** a hook-path call is made with `maxWaitMs` of 30 seconds
+- **THEN** it returns the rate-limit failure within 30 seconds
 
 ### Requirement: Scheduler: writes are paced
 

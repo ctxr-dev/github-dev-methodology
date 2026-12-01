@@ -12,7 +12,7 @@
 - [x] 2.1 `gh api -i` with stdout parsed whatever the exit code, GraphQL `errors` as failure, and the version header from one constant
 - [x] 2.2 The pure classifier and the short error text with status, first error and request id
 - [x] 2.3 `assertSendable` before every spawn that carries text; a body with a seeded token never reaches the fake transport
-- [x] 2.4 `maxWaitMs` of at most 10 seconds for hook-path callers; a rate limit never makes the hook wait
+- [x] 2.4 `maxWaitMs` of at most 30 seconds for hook-path callers; a rate limit never makes the hook wait
 - [x] 2.5 Hardening case C150
 
 ## 3. Doctor and release checks

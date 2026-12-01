@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createBudget } from "../../plugins/calmer/skills/calmer/scripts/core/request/budget.mjs";
 import { createMemoryKv } from "../../plugins/calmer/skills/calmer/scripts/core/request/kv.mjs";
-import { TIMING } from "../../plugins/calmer/skills/calmer/scripts/core/request/timing.mjs";
+import { LIMITS, TIMING } from "../../plugins/calmer/skills/calmer/scripts/core/request/timing.mjs";
 import { DAY, MINUTE, SECOND, T0 } from "./lib/clock.mjs";
 
 function fresh(timing = TIMING) {
@@ -33,6 +33,14 @@ test("the spec numbers are the defaults", () => {
   assert.equal(TIMING.primaryCapMs, 65 * MINUTE);
   assert.throws(() => {
     TIMING.burst = 1;
+  }, TypeError);
+});
+
+test("the hook wait and the store busy timeout are ceilings sized for a slow machine", () => {
+  assert.equal(LIMITS.hookMaxWaitMs, 30 * SECOND);
+  assert.equal(LIMITS.busyTimeoutMs, 30 * SECOND);
+  assert.throws(() => {
+    LIMITS.hookMaxWaitMs = 1;
   }, TypeError);
 });
 

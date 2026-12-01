@@ -19,9 +19,9 @@ export const TIMING = Object.freeze({
 export const LIMITS = Object.freeze({
   maxAttempts: 3,
   sliceMs: MINUTE,
-  hookMaxWaitMs: 10 * SECOND,
+  hookMaxWaitMs: 30 * SECOND,
   breakerMs: 30 * SECOND,
-  busyTimeoutMs: 5 * SECOND,
+  busyTimeoutMs: 30 * SECOND,
   gateJitter: 0.2,
   unknownResetMs: MINUTE,
   pollMs: MINUTE,

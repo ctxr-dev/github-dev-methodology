@@ -8,6 +8,7 @@ import { pollUntil } from "../../plugins/calmer/skills/calmer/scripts/core/reque
 import { createScheduler } from "../../plugins/calmer/skills/calmer/scripts/core/request/scheduler.mjs";
 import { createMasker } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
 import { API_VERSION, CALL_TIMEOUT_MS, createGuardedExec, createTransport, errorText, isMutation, parseResponse } from "../../plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs";
+import { LIMITS } from "../../plugins/calmer/skills/calmer/scripts/core/request/timing.mjs";
 import { MINUTE, SECOND, T0, createClock } from "./lib/clock.mjs";
 import { DATA_DIR, TRANSPORT_FILE } from "./lib/paths.mjs";
 
@@ -168,14 +169,14 @@ test("a git or gh call that carries text is checked first by the guarded exec", 
   assert.equal(exec.calls.length, 1);
 });
 
-test("a hook-path call fails within ten seconds on a far gate and never spawns", async () => {
+test("a hook-path call fails within the hook wait limit on a far gate and never spawns", async () => {
   const kv = createMemoryKv();
   kv.set("gate:all", T0 + 5 * MINUTE);
   const { clock, scheduler } = realScheduler(kv);
   const exec = fakeExec(ok());
-  await assert.rejects(transportOf(exec, { scheduler }).graphql("query { a }", {}, { hook: true, maxWaitMs: 10 * SECOND }), (error) => error instanceof RateLimited && error.exitCode === EXIT.notReady);
+  await assert.rejects(transportOf(exec, { scheduler }).graphql("query { a }", {}, { hook: true, maxWaitMs: LIMITS.hookMaxWaitMs }), (error) => error instanceof RateLimited && error.exitCode === EXIT.notReady);
   assert.equal(exec.calls.length, 0);
-  assert.ok(clock.slept() <= 10 * SECOND);
+  assert.ok(clock.slept() <= LIMITS.hookMaxWaitMs);
 });
 
 test("a write that met a 502 is sent once, a read three times", async () => {
