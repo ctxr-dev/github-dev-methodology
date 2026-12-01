@@ -1,0 +1,29 @@
+import { EXIT } from "../core/output.mjs";
+import { buildStatus } from "../core/status/build.mjs";
+import { foreignOf, ownedOf, repoLabelOf } from "../core/status/entries.mjs";
+import { statusLines } from "../core/status/lines.mjs";
+import { pullServices } from "../core/status/services.mjs";
+import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
+import { listWorktrees } from "../core/worktrees/git.mjs";
+
+const USAGE = "calmer status";
+export const meta = { summary: "show which work needs you, which waits, which an agent holds and which is done", usage: USAGE, canary: { args: ["--bogus"] } };
+
+export async function run(args, ctx) {
+  const parsed = parseArgs(args, {});
+  if (parsed.problems.length > 0 || parsed.positional.length > 0) return usageFailure(...parsed.problems, `usage: ${USAGE}`);
+  const opened = openKit(ctx);
+  if (opened.failure !== undefined) return opened.failure;
+  const { kit } = opened;
+  const { repository } = kit;
+  const trees = listWorktrees(kit.git, repository.root);
+  const summaries = kit.chains.summary(repository.identity);
+  const owned = ownedOf({ summaries, trees });
+  const foreign = foreignOf({ trees, heads: summaries.map((summary) => summary.head), repository });
+  const sources = pullServices({ ctx, kit, identity: repository.identity, wanted: owned.length > 0 });
+  const repo = repoLabelOf(repository);
+  const built = await buildStatus({ repo, owned, foreign, services: sources.services });
+  const warnings = [...sources.warnings, ...built.warnings];
+  const lines = [...statusLines({ repo, data: built.data, details: built.details, now: kit.now() }), ...warnings.map((warning) => `warning: ${warning}`)];
+  return { exit: EXIT.ok, lines, data: built.data, warnings };
+}
