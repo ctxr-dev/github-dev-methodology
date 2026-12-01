@@ -162,9 +162,9 @@ for (const [name, pairs, message] of REFUSED) {
 test("the review questions list Q4.1, Q4.7 and Q4.10 everywhere, and the reviewer questions at the organization and the repository, never at your defaults", async (t) => {
   const { w } = await prWorld(t);
   const reviewerIds = ["Q4.2", "Q4.3", "Q4.4", "Q4.5", "Q4.6", "Q4.6.1"];
-  assert.deepEqual((await questionsOf(w)).map((item) => item.id), ["Q4.1", ...reviewerIds, "Q4.7", "Q4.8", "Q4.10"]);
-  assert.deepEqual((await questionsOf(w, ["--layer", "org"])).map((item) => item.id), ["Q4.1", ...reviewerIds, "Q4.7", "Q4.8", "Q4.10"]);
-  assert.deepEqual((await questionsOf(w, ["--layer", "global"])).map((item) => item.id), ["Q4.1", "Q4.7", "Q4.8", "Q4.10"]);
+  assert.deepEqual((await questionsOf(w)).map((item) => item.id), ["Q4.1", ...reviewerIds, "Q4.7", "Q4.8", "Q4.9", "Q4.10"]);
+  assert.deepEqual((await questionsOf(w, ["--layer", "org"])).map((item) => item.id), ["Q4.1", ...reviewerIds, "Q4.7", "Q4.8", "Q4.9", "Q4.10"]);
+  assert.deepEqual((await questionsOf(w, ["--layer", "global"])).map((item) => item.id), ["Q4.1", "Q4.7", "Q4.8", "Q4.9", "Q4.10"]);
   assert.equal((await w.run(["--layer", "global", "--answers", w.answer(["Q4.2", "nobody"])])).exit, 2);
 });
 

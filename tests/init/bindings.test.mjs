@@ -4,9 +4,9 @@ import { test } from "node:test";
 import { bindingOf } from "../../plugins/calmer/skills/calmer/scripts/core/init/questions.mjs";
 import { schemaOf } from "../../plugins/calmer/skills/calmer/scripts/core/registry/rows.mjs";
 import { REPO, copy, realRegistry, world } from "./lib/flow.mjs";
+import { REVIEWS_ON } from "./lib/reviews.mjs";
 import { put } from "./lib/world.mjs";
 
-const WAITING_FOR_A_KEY = ["Q1.2", "Q4.9"];
 const WHEN_REVIEWS_ARE_ON = { question: "Q4.1", options: ["reviewers"] };
 
 const questionsOf = async (w, category) => (await w.run(["--categories", category, "--questions"])).data.questions;
@@ -43,17 +43,45 @@ test("every structure key names a registry row, and a row that names its questio
 });
 
 test("the structure binds the rows that work-items, change-host, reviewers-watch and authority added", () => {
-  const bound = { "Q1.3": "plan.milestone", "Q2.1": "acceptance.form", "Q2.2": "readiness.mode", "Q2.3": "issue_forms.generate", "Q3.7": "splitting.guide", "Q4.1": "review.enabled", "Q4.7": "review.mode", "Q4.10": "wip.review_queue", "Q5.5": "permissions.write_fence" };
+  const bound = { "Q1.2": "plan.epic_marker", "Q1.3": "plan.milestone", "Q2.1": "acceptance.form", "Q2.2": "readiness.mode", "Q2.3": "issue_forms.generate", "Q3.7": "splitting.guide", "Q4.1": "review.enabled", "Q4.7": "review.mode", "Q4.9": "review.per_person_cap", "Q4.10": "wip.review_queue", "Q5.5": "permissions.write_fence" };
   for (const [id, key] of Object.entries(bound)) assert.equal(copy().questions.get(id).key, key, id);
   assert.deepEqual(copy().questions.get("Q3.7").values, { yes: "on", no: "off" });
   assert.deepEqual(copy().questions.get("Q4.1").values, { "ci-only": false, reviewers: true });
+  assert.deepEqual(copy().questions.get("Q4.9").values, { warn: 5, none: "off" });
   assert.deepEqual(copy().questions.get("Q5.5").values, { block: true, allow: false });
 });
 
-test("every question is bound to a row, and the ones that wait for a key the plan has not named are the listed ones and no others", () => {
+test("every question is bound to a row", () => {
   const registry = realRegistry();
   const unbound = [...copy().questions.values()].filter((question) => bindingOf(registry, question) === null).map((question) => question.id);
-  assert.deepEqual(unbound, WAITING_FOR_A_KEY);
+  assert.deepEqual(unbound, []);
+});
+
+test("Q1.2 writes plan.epic_marker through label and type, and inherit deletes the key", async (t) => {
+  const w = world(t, { identity: REPO, facts: { "epic-type-missing": true } });
+  await w.run(["--layer", "global", "--answers", w.answer(["Q1.1", "flow"])]);
+  assert.equal((await w.run(["--answers", w.answer(["Q1.2", "type"])])).exit, 0);
+  assert.equal(w.layer("repo").set["plan.epic_marker"], "type");
+  assert.equal((await w.run(["--answers", w.answer(["Q1.2", "label"])])).exit, 0);
+  assert.equal(w.layer("repo").set["plan.epic_marker"], "label");
+  assert.equal((await w.run(["--answers", w.answer(["Q1.2", "epic"])])).exit, 2);
+  await w.run(["--answers", w.answer(["Q1.2", "inherit"])]);
+  assert.equal(Object.hasOwn(w.layer("repo").set, "plan.epic_marker"), false);
+});
+
+test("Q4.9 writes review.per_person_cap through warn, none and a typed number, and inherit deletes the key", async (t) => {
+  const w = await onPrOnly(t);
+  assert.equal((await w.run(REVIEWS_ON)).exit, 0);
+  const stored = () => w.layer("repo")?.set["review.per_person_cap"];
+  for (const [option, value] of [["none", "off"], ["warn", 5]]) {
+    assert.equal((await w.run(["--answers", w.answer(["Q4.9", option])])).exit, 0, option);
+    assert.equal(stored(), value, option);
+  }
+  assert.equal((await w.run(["--answers", JSON.stringify({ answers: [{ question: "Q4.9", option: "number", text: "3" }] })])).exit, 0);
+  assert.equal(stored(), 3);
+  assert.equal((await w.run(["--answers", JSON.stringify({ answers: [{ question: "Q4.9", option: "number", text: "0" }] })])).exit, 2);
+  await w.run(["--answers", w.answer(["Q4.9", "inherit"])]);
+  assert.equal(stored(), undefined);
 });
 
 test("every condition names a question that has a row, so no gate is left unapplied", () => {
@@ -194,7 +222,7 @@ test("Q4.1 writes review.enabled through ci-only and reviewers, and inherit dele
 test("the review questions that need reviews on carry their condition and wait for Q4.1", async (t) => {
   const w = await onPrOnly(t);
   const gated = (await questionsOf(w, "review")).filter((item) => item.when !== undefined);
-  assert.deepEqual(gated.map((item) => item.id), ["Q4.2", "Q4.3", "Q4.4", "Q4.5", "Q4.6", "Q4.6.1", "Q4.8"]);
+  assert.deepEqual(gated.map((item) => item.id), ["Q4.2", "Q4.3", "Q4.4", "Q4.5", "Q4.6", "Q4.6.1", "Q4.8", "Q4.9"]);
   for (const item of gated) assert.deepEqual(item.when, WHEN_REVIEWS_ARE_ON, item.id);
   const refused = await w.run(["--answers", w.answer(["Q4.2", "nobody"])]);
   assert.equal(refused.exit, 2);
