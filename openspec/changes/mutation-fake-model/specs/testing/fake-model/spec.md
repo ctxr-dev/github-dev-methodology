@@ -68,7 +68,7 @@ The proof SHALL record what `ask` does under Claude `bypassPermissions` and `-p`
 
 The Codex proof SHALL show that a hook fires on Codex with its plugin hooks trusted in `/hooks`, and it MUST NOT depend on a Codex version floor. A hook that does not fire on trusted hooks MUST fail the run, and the proof gates the release.
 
-**Decisions**: D201, D218
+**Decisions**: D201, D218, D743
 
 #### Scenario: An unproven Codex hook fails
 

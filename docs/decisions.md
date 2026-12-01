@@ -2,13 +2,14 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 742 rows: 574 decisions (448 active, 114 history, 12 deferred) and 168 plan readings.
+The ledger holds 743 rows: 575 decisions (449 active, 114 history, 12 deferred) and 168 plan readings.
 
 ## ID scheme
 
 - An ID is the letter `D` and at least three digits, for example `D264`. There is one counter for the whole ledger. The plan's case ids (`C…`) and mutant ids (`M…`) are other families and never collide with it.
 - `D001` to `D574` are the decisions of the plan decision log, numbered in the order of that file. A top-level bullet of the log is one decision; its nested bullets stay in its row. The log is chronological, so a later row wins over an earlier one.
 - `D575` to `D742` are plan readings, one row per reading, in the order of their sources (see "Plan readings" below).
+- `D743` onward are decisions taken after the conversion, each in the file of its area.
 - An ID never changes and is never reused. A new decision takes the next free number and goes into the file of its area.
 - The text of a row is the text of its source, copied without shortening.
 
@@ -48,7 +49,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 
 |Area|File|ID range|Rows|Active|History|Deferred|Readings|
 |---|---|---|---|---|---|---|---|
-|clients|[clients.md](decisions/clients.md)|D071 to D550|21|19|1|1|0|
+|clients|[clients.md](decisions/clients.md)|D071 to D743|22|20|1|1|0|
 |config|[config.md](decisions/config.md)|D001 to D429|12|12|0|0|0|
 |contribute|[contribute.md](decisions/contribute.md)|D291 to D639|13|10|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D626|20|19|0|0|1|

@@ -65,3 +65,7 @@
 - **D550** `active` P13-L5:
   - For `ps`, a PATH `ps` that differs from a recorded `/bin/ps` or `/usr/bin/ps` gets copy item (73)'s yellow line, not red.
   - With no `ps` at all, `init` and `doctor` print an install line instead of copy item (60). This merges with BB2.
+
+## Wave 0 lock review (2026-12-01)
+
+- **D743** `active` Codex hook proof: the wave-0 probes showed that Codex 0.134.0 fires plugin hooks once they are trusted in `/hooks` and skips untrusted hooks without a message. The proof is therefore "a hook fires on Codex with its plugin hooks trusted in `/hooks`", with no Codex version floor. This replaces the ≥ 0.156.1 condition in D181, D201 and D218; the release still waits for the proof (D201, D218).
