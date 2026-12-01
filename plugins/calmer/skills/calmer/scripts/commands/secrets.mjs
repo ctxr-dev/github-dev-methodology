@@ -5,14 +5,18 @@ import { fileURLToPath } from "node:url";
 import { CLIENT_NAMES, createExec } from "../core/exec.mjs";
 import { createFsAtomic, loadSinks } from "../core/fs-atomic.mjs";
 import { EXIT } from "../core/output.mjs";
+import { identityOf, repoId } from "../core/identity.mjs";
 import { accountFolder, calmerHome } from "../core/paths.mjs";
 import { SwitchRefused, writeSwitch } from "../core/switch.mjs";
 import { AllowError, addEntry, isRecordId, lifetimeDays, readBlockRecord } from "../core/secrets/allow.mjs";
+import { currentMasker } from "../core/output.mjs";
+import { scanById } from "../core/secrets/pushscan.mjs";
 import { fill, readCopy } from "../core/secrets/status.mjs";
 
 export const meta = {
   summary: "allow one value, check a refused push, or switch the secret checks off",
-  usage: "calmer secrets allow <id> [--days <n>] | calmer secrets off [--for <duration>]",
+  usage: "calmer secrets allow <id> [--days <n>] | calmer secrets scan <id> | calmer secrets off [--for <duration>]",
+  canary: { args: ["allow", "zz"] },
 };
 
 const SKILL = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -46,6 +50,7 @@ function dependencies(ctx = {}) {
   const home = ctx.home ?? calmerHome(accountFolder());
   const atomic = ctx.atomic ?? (home === null ? null : createFsAtomic({ sinks: loadSinks(SINKS_DIR) }));
   return {
+    ctx,
     home,
     atomic,
     now: ctx.now ?? Date.now(),
@@ -94,7 +99,17 @@ async function off(args, deps) {
   }
 }
 
-const VERBS = { allow, off };
+async function scan(args, deps) {
+  const { home, atomic, now, texts, ctx } = deps;
+  const exec = ctx.exec ?? createExec({ home });
+  const cwd = ctx.cwd ?? process.cwd();
+  const root = ctx.root ?? exec.run("git", ["rev-parse", "--show-toplevel"], { cwd }).stdout.trim();
+  const repo = ctx.repo ?? repoId(identityOf({ root, originUrl: exec.run("git", ["config", "--get", "remote.origin.url"], { cwd }).stdout.trim() }));
+  const done = await scanById({ id: args[1], exec, cwd, masker: ctx.masker ?? currentMasker(), home, atomic, root, repo, texts, allow: ctx.allow ?? null, now });
+  return { exit: done.exit === 0 ? EXIT.ok : EXIT.error, lines: done.lines, data: done.data };
+}
+
+const VERBS = { allow, off, scan };
 
 export async function run(args, ctx) {
   const verb = VERBS[args[0]];
