@@ -6,11 +6,12 @@ import { answers, ok, previewId } from "./cli.mjs";
 import { ANY_NUMBER } from "./handlers/e2e-scope.mjs";
 import { SESSION_IDS, judgeInProcess, judgeLaunched, judgeOmp, slow } from "./matrix-clients.mjs";
 import { mismatchOf } from "./matrix-compare.mjs";
+import { installDataset } from "./secrets-data.mjs";
 import { KEYS, LAUNCHER_OF, bodyFilesOf, groupsOf, sampleOf } from "./matrix-rows.mjs";
 import { SESSIONS, worktreeOf } from "./worktree-kit.mjs";
 import { createWorld } from "./world.mjs";
 
-const SWITCH_OFF = fileURLToPath(new URL("./switch-off.mjs", import.meta.url));
+const SEED = fileURLToPath(new URL("./matrix-seed.mjs", import.meta.url));
 const PREVIEWS = fileURLToPath(new URL("./matrix-previews.mjs", import.meta.url));
 const SLUG = "acme/widgets";
 const OTHER = "acme/other";
@@ -41,14 +42,17 @@ async function currentPermissions(world, cwd) {
   return values;
 }
 
-export async function openMatrixWorld(t, launcher) {
+export async function openMatrixWorld(t, client) {
   const world = createWorld(t, { slugs: [SLUG, OTHER], handlers: ["e2e-scope"] });
+  await installDataset(world, { planted: false });
   const repo = world.repo(SLUG, { files: { "README.md": "hello\n", "openspec/pin.json": "{}\n" } });
   const other = world.repo(OTHER);
+  const launcher = LAUNCHER_OF[client];
   const session = { id: SESSION_IDS[launcher], env: SESSIONS[launcher](SESSION_IDS[launcher]) };
   ok(await world.calmerAsync(["init", "--answers", answers(["Q1.1", "flow"])], { cwd: repo.dir }), "init with the flow profile");
   const tree = worktreeOf(ok(await world.calmerAsync(["work", "LOCK-1", "--branch", "feat/x"], { cwd: repo.dir, extra: session.env }), "work"));
-  ok(await world.runAsync(process.execPath, [SWITCH_OFF, world.product.scripts, world.home]), "the secret checks off");
+  ok(await world.calmerAsync(["work", "LOCK-2", "--branch", "x"], { cwd: repo.dir, extra: session.env }), "work for the sibling tree that ../x names");
+  ok(await world.runAsync(process.execPath, [SEED, world.product.scripts, world.home, world.account]), "the secret checks off, a clean drift check is recorded and the OMP directory marketplace is registered");
   const stored = ok(await world.runAsync(process.execPath, [PREVIEWS, world.product.scripts, world.home, `github.com/${SLUG}`, session.id]), "stored previews");
   const tools = JSON.parse(readFileSync(join(world.home, "state", "tool-paths"), "utf8"));
   const node = readFileSync(join(world.home, "state", "node-path"), "utf8").trim();
@@ -88,6 +92,7 @@ function mapCall(state, call) {
     .replaceAll(ORACLE.repo, state.other.dir)
     .replaceAll(ORACLE.node, state.node)
     .replaceAll(ORACLE.gh, state.gh)
+    .replace(/\brepos\/o\/r\b/g, `repos/${SLUG}`)
     .replace(ACCOUNT_ROOT, `$1${state.world.account}`);
 }
 

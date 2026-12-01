@@ -1,17 +1,18 @@
 const OPPOSITE = Object.freeze({ allow: "deny", ask: "allow", deny: "allow" });
+const APPLY = /(?:^|\s)--apply\b/;
 
 const ruleOf = (reason) => /^([a-z0-9-]+): /.exec(reason)?.[1] ?? null;
 
 export function mismatchOf(row, actual) {
-  const { decision, rule, reason: wanted, finds, absent, stricterDenyOk } = row.expect;
+  const { decision, rule, reason: wanted, absent, stricterDenyOk } = row.expect;
+  const printsRule = !APPLY.test(row.call);
   const blocked = actual.decision !== "allow";
   const actualRule = blocked ? ruleOf(actual.reason) : null;
   const stricter = stricterDenyOk === true && actual.decision === "deny" && actualRule !== rule;
   const found = [];
   if (decision !== undefined && actual.decision !== decision && !stricter) found.push(`decision ${actual.decision}${actualRule === null ? "" : ` (${actualRule})`}, expected ${decision}`);
-  if (blocked && rule !== undefined && actualRule !== rule && !stricter) found.push(`rule ${actualRule}, expected ${rule}`);
-  if (blocked && wanted !== undefined && actual.reason !== wanted) found.push(`reason ${JSON.stringify(actual.reason)}`);
-  if (blocked && finds !== undefined && actualRule !== finds) found.push(`rule ${actualRule}, expected ${finds}`);
+  if (printsRule && blocked && rule !== undefined && actualRule !== rule && !stricter) found.push(`rule ${actualRule}, expected ${rule}`);
+  if (printsRule && blocked && wanted !== undefined && actual.reason !== wanted) found.push(`reason ${JSON.stringify(actual.reason)}`);
   if (absent !== undefined && actualRule === absent) found.push(`${absent} fired`);
   return found.length === 0 ? null : found.join("; ");
 }

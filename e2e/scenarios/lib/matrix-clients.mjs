@@ -4,7 +4,7 @@ import { claudePayload, codexPayload } from "./payloads.mjs";
 
 const OMP_HOST = fileURLToPath(new URL("./omp-host.mjs", import.meta.url));
 const BATCH_HOOK = fileURLToPath(new URL("./matrix-batch.mjs", import.meta.url));
-const SHARD = 60;
+const SHARD = 30;
 const SLOW = /too slow to check|hook is broken/;
 
 export const SESSION_IDS = Object.freeze({ claude: "e2e-claude", codex: "e2e-codex", omp: "e2e-omp" });
@@ -33,13 +33,13 @@ function plainReason(reason) {
   }
 }
 
+const shardsOf = (count) => Array.from({ length: Math.ceil(count / SHARD) }, (_, shard) => Array.from({ length: Math.min(SHARD, count - shard * SHARD) }, (__, offset) => shard * SHARD + offset));
+
 function hookPayload(client, { command, cwd, callId }) {
   if (client === "claude") return claudePayload({ command, cwd, session: SESSION_IDS.claude, callId });
   if (client === "codex") return codexPayload({ command, cwd, session: SESSION_IDS.codex, callId });
   return { session_id: SESSION_IDS.omp, cwd, tool_name: "bash", tool_input: { command }, tool_use_id: callId, has_ui: client === "omp" };
 }
-
-const shardsOf = (count) => Array.from({ length: Math.ceil(count / SHARD) }, (_, shard) => Array.from({ length: Math.min(SHARD, count - shard * SHARD) }, (__, offset) => shard * SHARD + offset));
 
 export async function judgeInProcess(world, client, { commands, cwd, width }) {
   const hookClient = client.startsWith("omp") ? "omp" : client;
