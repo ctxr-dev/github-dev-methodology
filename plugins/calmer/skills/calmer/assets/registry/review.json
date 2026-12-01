@@ -1,0 +1,144 @@
+[
+  {
+    "id": "review.mode",
+    "type": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "blocking",
+          "advisory",
+          "gate",
+          "approvals_count"
+        ]
+      }
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": {
+      "human": "blocking",
+      "team": "blocking",
+      "bot": "advisory"
+    },
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": true,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "review.timeout_min",
+    "type": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": {
+      "bot": 15,
+      "check": 15
+    },
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": true,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "review.round_cap",
+    "type": {
+      "type": "object",
+      "properties": {
+        "ci": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "review": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "ci",
+        "review"
+      ],
+      "additionalProperties": false
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": {
+      "ci": 2,
+      "review": 3
+    },
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": true,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "review.severity_map",
+    "type": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "top",
+          "lower"
+        ]
+      }
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": {
+      "blocker": "top",
+      "critical": "top",
+      "high": "top",
+      "major": "top",
+      "bug": "top",
+      "security": "top",
+      "medium": "lower",
+      "minor": "lower",
+      "low": "lower",
+      "nit": "lower",
+      "nitpick": "lower",
+      "style": "lower",
+      "suggestion": "lower",
+      "refactor": "lower"
+    },
+    "requires": [
+      "change-host"
+    ],
+    "since": 1,
+    "category": "review",
+    "profile_derived": false,
+    "per_reviewer": true,
+    "yield": null,
+    "copy": null
+  }
+]

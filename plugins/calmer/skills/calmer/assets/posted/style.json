@@ -1,0 +1,69 @@
+{
+  "v": 1,
+  "allowedCapitals": [
+    "HTTP",
+    "HTTPS",
+    "JSON",
+    "HTML",
+    "YAML",
+    "TOML",
+    "HEAD"
+  ],
+  "fillerOpeners": [
+    "sure",
+    "great",
+    "certainly",
+    "absolutely",
+    "of course",
+    "thanks",
+    "thank you",
+    "happy to",
+    "good catch",
+    "great catch",
+    "you are right",
+    "you're right",
+    "apologies",
+    "sorry",
+    "i apologize",
+    "no problem",
+    "indeed",
+    "excellent",
+    "awesome",
+    "perfect",
+    "wow",
+    "well done"
+  ],
+  "rules": {
+    "reply": {
+      "maxLength": 420,
+      "maxSentences": 1,
+      "sentenceMaxWords": 40,
+      "links": "repo",
+      "fences": 0
+    },
+    "comment": {
+      "maxLength": 240,
+      "maxSentences": 2,
+      "sentenceMaxWords": 30,
+      "links": "repo",
+      "fences": 0
+    },
+    "description": {
+      "maxLength": 4000,
+      "maxSentences": 60,
+      "sentenceMaxWords": 40,
+      "links": "repo",
+      "fences": 2,
+      "fenceMaxLines": 30
+    },
+    "contribution": {
+      "maxLength": 6000,
+      "maxSentences": 60,
+      "sentenceMaxWords": 40,
+      "links": "upstream",
+      "fences": 1,
+      "fenceMaxLines": 20,
+      "requiredLine": "Written with AI assistance."
+    }
+  }
+}

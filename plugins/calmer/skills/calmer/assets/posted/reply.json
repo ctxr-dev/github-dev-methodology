@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "templates": [
+    {
+      "id": "reply.fixed",
+      "rules": "reply",
+      "text": "Fixed in [{sha7}]({commit_url}): {line}",
+      "sample": {
+        "sha7": "abc1234",
+        "commit_url": "https://github.com/o/r/commit/abc1234def5678abc1234def5678abc1234def56",
+        "line": "Moved the null check before the loop."
+      }
+    },
+    {
+      "id": "reply.not_changed",
+      "rules": "reply",
+      "text": "Not changed: {line}",
+      "sample": {
+        "line": "The current order is needed because the cache is filled first."
+      }
+    }
+  ]
+}

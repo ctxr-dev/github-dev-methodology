@@ -1,0 +1,258 @@
+[
+ {
+  "signal": "review.changes_requested",
+  "facts": {
+   "mode": "blocking"
+  },
+  "state": "red_blocking",
+  "reason": "changes_requested"
+ },
+ {
+  "signal": "review.changes_requested",
+  "facts": {
+   "mode": "gate"
+  },
+  "state": "red_blocking",
+  "reason": "changes_requested"
+ },
+ {
+  "signal": "review.changes_requested",
+  "facts": {
+   "mode": "approvals_count"
+  },
+  "state": "red_blocking",
+  "reason": "changes_requested"
+ },
+ {
+  "signal": "review.changes_requested",
+  "facts": {
+   "mode": "advisory"
+  },
+  "state": "red_advisory",
+  "reason": null
+ },
+ {
+  "signal": "review.approved",
+  "facts": {
+   "head": "current"
+  },
+  "state": "green",
+  "reason": null
+ },
+ {
+  "signal": "review.approved",
+  "facts": {
+   "head": "older"
+  },
+  "state": "stale",
+  "reason": "approval_stale"
+ },
+ {
+  "signal": "review.commented",
+  "facts": {},
+  "state": null,
+  "reason": null
+ },
+ {
+  "signal": "review.dismissed",
+  "facts": {},
+  "state": null,
+  "reason": null
+ },
+ {
+  "signal": "review.pending",
+  "facts": {},
+  "state": null,
+  "reason": null
+ },
+ {
+  "signal": "thread.open",
+  "facts": {
+   "mode": "blocking"
+  },
+  "state": "red_blocking",
+  "reason": "changes_requested"
+ },
+ {
+  "signal": "thread.open",
+  "facts": {
+   "mode": "advisory"
+  },
+  "state": "red_advisory",
+  "reason": null
+ },
+ {
+  "signal": "thread.open",
+  "facts": {
+   "mode": "approvals_count"
+  },
+  "state": "red_advisory",
+  "reason": null
+ },
+ {
+  "signal": "thread.open",
+  "facts": {
+   "mode": "gate",
+   "severity": "top"
+  },
+  "state": "red_blocking",
+  "reason": "changes_requested"
+ },
+ {
+  "signal": "thread.open",
+  "facts": {
+   "mode": "gate",
+   "severity": "lower"
+  },
+  "state": "red_advisory",
+  "reason": null
+ },
+ {
+  "signal": "thread.unreadable",
+  "facts": {},
+  "state": "unavailable",
+  "reason": "reviewer_unavailable"
+ },
+ {
+  "signal": "request.waiting",
+  "facts": {
+   "kind": "human"
+  },
+  "state": "pending",
+  "reason": "review_pending"
+ },
+ {
+  "signal": "request.waiting",
+  "facts": {
+   "kind": "team"
+  },
+  "state": "pending",
+  "reason": "review_pending"
+ },
+ {
+  "signal": "request.waiting",
+  "facts": {
+   "kind": "bot",
+   "window": "open",
+   "mode": "advisory",
+   "retried": false
+  },
+  "state": "pending",
+  "reason": "review_pending"
+ },
+ {
+  "signal": "request.waiting",
+  "facts": {
+   "kind": "bot",
+   "window": "closed",
+   "mode": "advisory",
+   "retried": false
+  },
+  "state": "timed_out",
+  "reason": "review_skipped"
+ },
+ {
+  "signal": "request.waiting",
+  "facts": {
+   "kind": "bot",
+   "window": "closed",
+   "mode": "gate",
+   "retried": false
+  },
+  "state": "timed_out",
+  "reason": "review_pending"
+ },
+ {
+  "signal": "request.waiting",
+  "facts": {
+   "kind": "bot",
+   "window": "closed",
+   "mode": "approvals_count",
+   "retried": true
+  },
+  "state": "timed_out",
+  "reason": "reviewer_timeout"
+ },
+ {
+  "signal": "reviewer.no_id",
+  "facts": {},
+  "state": "unavailable",
+  "reason": "reviewer_unavailable"
+ },
+ {
+  "signal": "check.success",
+  "facts": {},
+  "state": "green",
+  "reason": null
+ },
+ {
+  "signal": "check.neutral",
+  "facts": {},
+  "state": "green",
+  "reason": null
+ },
+ {
+  "signal": "check.skipped",
+  "facts": {},
+  "state": "green",
+  "reason": null
+ },
+ {
+  "signal": "check.failure",
+  "facts": {},
+  "state": "red_blocking",
+  "reason": "ci_red"
+ },
+ {
+  "signal": "check.cancelled",
+  "facts": {},
+  "state": "red_blocking",
+  "reason": "ci_red"
+ },
+ {
+  "signal": "check.timed_out",
+  "facts": {},
+  "state": "red_blocking",
+  "reason": "ci_red"
+ },
+ {
+  "signal": "check.needs_action",
+  "facts": {},
+  "state": "red_blocking",
+  "reason": "check_action_required"
+ },
+ {
+  "signal": "check.queued",
+  "facts": {},
+  "state": "pending",
+  "reason": "ci_running"
+ },
+ {
+  "signal": "check.running",
+  "facts": {},
+  "state": "pending",
+  "reason": "ci_running"
+ },
+ {
+  "signal": "check.missing",
+  "facts": {
+   "window": "open"
+  },
+  "state": "pending",
+  "reason": "ci_running"
+ },
+ {
+  "signal": "check.missing",
+  "facts": {
+   "window": "closed"
+  },
+  "state": "unavailable",
+  "reason": "blocked_by_rules"
+ },
+ {
+  "signal": "check.unreadable",
+  "facts": {},
+  "state": "unavailable",
+  "reason": "blocked_by_rules"
+ }
+]
