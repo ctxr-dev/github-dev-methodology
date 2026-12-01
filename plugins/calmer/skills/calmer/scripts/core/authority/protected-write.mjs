@@ -9,8 +9,8 @@ const FIND_FLAGS = /^-([HLPEXdsx]|O\d)$/;
 
 const NONE = Object.freeze({ writes: false, judged: [] });
 
-const operandItem = (word, whole) => ({ word, whole, operand: true });
-const optionItem = (word) => ({ word, whole: false, operand: false });
+const operandItem = (word, whole, removes = false) => ({ word, whole, removes, operand: true });
+const optionItem = (word) => ({ word, whole: false, removes: false, operand: false });
 
 function folderOption(text) {
   if (text.startsWith("--")) return text === "--target-directory" ? "next" : text.startsWith("--target-directory=") ? "inline" : null;
@@ -78,14 +78,14 @@ function movement(words) {
   const { operands, options, folder, hasFolder } = split(words, true);
   const sources = hasFolder ? operands : operands.slice(0, -1);
   const destination = hasFolder ? [] : operands.slice(-1);
-  const judged = [...sources.map((word) => operandItem(word, true)), ...destination.map((word) => operandItem(word, false))];
+  const judged = [...sources.map((word) => operandItem(word, true, true)), ...destination.map((word) => operandItem(word, false))];
   if (folder !== null) judged.push(operandItem(folder, false));
   return { writes: true, judged: [...judged, ...options.map(optionItem)] };
 }
 
-function change(words, whole, targeted) {
+function change(words, whole, targeted, removes = false) {
   const { operands, options, folder } = split(words, targeted);
-  const judged = operands.map((word) => operandItem(word, whole(options)));
+  const judged = operands.map((word) => operandItem(word, whole(options), removes));
   if (folder !== null) judged.push(operandItem(folder, false));
   return { writes: true, judged: [...judged, ...options.map(optionItem)] };
 }
@@ -94,7 +94,7 @@ function operandsOf(eff) {
   const { name, words } = eff;
   if (name === null) return NONE;
   if (name === "mv") return movement(words);
-  if (REMOVERS.has(name)) return change(words, () => true, false);
+  if (REMOVERS.has(name)) return change(words, () => true, false, true);
   if (OWNERS.has(name)) return change(words, isRecursive, false);
   if (WRITERS.has(name)) return change(words, () => false, TARGETED.has(name));
   const options = words.slice(1).filter((word) => word.value.startsWith("-"));

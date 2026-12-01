@@ -29,10 +29,10 @@ The Calmer home and everything below it (except the working files), every ancest
 - **WHEN** the calls are judged
 - **THEN** each asks, and an ancestor of the home is not matched by a verb that does not act on it as a whole
 
-#### Scenario: The state folder itself is denied
-- **GIVEN** `find ~/.calmer/state -name x -delete`
-- **WHEN** the call is judged
-- **THEN** it is denied by the always-deny row for the state folder, because the strictest row that a path matches wins
+#### Scenario: The state folder as a whole is denied and a call inside it asks
+- **GIVEN** `rm -rf ~/.calmer/state` and `find ~/.calmer/state -name x -delete`
+- **WHEN** the calls are judged
+- **THEN** the first is denied by the always-deny row for the state folder, because it removes the folder as a whole and the strictest row that a path matches wins, and the second asks, because the folder stays
 
 ### Requirement: Client hook settings, plugin roots and registries are protected
 The user-level client files SHALL be protected by full path (Claude `settings*.json`, Codex `config.toml`, hooks.json and `rules`, OMP config.yml), and so SHALL each client's whole plugin root, its plugin registry and blocklist and the catalog file that `catalogPath` of the OMP marketplaces file names. Project files SHALL match by the client's own relative path below any folder, never by a bare file name.

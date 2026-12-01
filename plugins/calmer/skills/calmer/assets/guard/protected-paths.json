@@ -90,6 +90,7 @@
       "kind": "whole-folder",
       "paths": ["{state}"],
       "verdict": "deny",
+      "matches": "a verb that removes or moves the folder itself; work inside it asks",
       "writes": ["rm -rf {state}","mv {state} /tmp/s"],
       "passes": ["ls {state}"]
     },

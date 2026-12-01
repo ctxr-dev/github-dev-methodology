@@ -200,7 +200,7 @@ A `gh api` write whose deciding field cannot be read SHALL be denied under every
 - **THEN** only the bare probe writes the proof and `doctor` is yellow for a client version with no proof
 
 ### Requirement: A shell write of the sentinel, the state folder or the home root is denied
-A shell segment that the write half judges SHALL be denied when the one resolver resolves one of its judged paths to the sentinel, the switch file, the `state` folder as a whole, the Calmer home root or, when the verb acts on it as a whole, an ancestor of the home, a matching glob included. The judged path is the operand that the call names, so a folder that a file is copied into, and the source of a `mv`, count.
+A shell segment that the write half judges SHALL be denied when the one resolver resolves one of its judged paths to the sentinel, the switch file, the Calmer home root, the `state` folder when the verb removes or moves it, or, when the verb acts on it as a whole, an ancestor of the home, a matching glob included. The judged path is the operand that the call names, so a folder that a file is copied into, and the source of a `mv`, count.
 
 **Decisions**: D525, D527
 
@@ -214,13 +214,18 @@ A shell segment that the write half judges SHALL be denied when the one resolver
 - **WHEN** the calls are judged
 - **THEN** each asks by the policy row
 
+#### Scenario: Work inside the state folder asks
+- **GIVEN** `find ~/.calmer/state -name x -delete`, `rsync -a --delete /tmp/empty/ ~/.calmer/state/`, `tar -x -C ~/.calmer/state -f a.tar` and `cd ~/.calmer/state && rm -rf *`
+- **WHEN** the calls are judged
+- **THEN** each asks, by the policy row, the any-verb half or the grouping clause, because none of them removes or moves the folder as a whole
+
 #### Scenario: A glob that matches the state folder is denied
 - **GIVEN** `rm -rf ~/.calmer/st*`
 - **WHEN** the call is judged
 - **THEN** it is denied, because the glob matches the state folder, and the ask that it also matches below the home does not lower it
 
 ### Requirement: A non-reader verb on the sentinel or the home root is denied
-A call that holds a verb that is not a bare reader and a word, or a piece of one, that the resolver resolves exactly to the sentinel, the switch file, the `state` folder or the Calmer home root (a matching glob included), in one segment or across the segments of a call that groups, SHALL be denied whatever the verb. A call whose verbs are all bare readers SHALL pass.
+A call that holds a verb that is not a bare reader and a word, or a piece of one, that the resolver resolves exactly to the sentinel, the switch file or the Calmer home root (a matching glob included), in one segment or across the segments of a call that groups, SHALL be denied whatever the verb. A call whose verbs are all bare readers SHALL pass. The `state` folder is no exact word of this rule: only the write half denies it.
 
 **Decisions**: D526, D527
 
@@ -250,9 +255,9 @@ Any write of the sentinel or of the switch file by an agent, with any file tool 
 - **THEN** each is denied, while `cat ~/.calmer/state/switch.json` and `calmer config guard on` pass
 
 #### Scenario: The state folder as a whole is denied and a file below it asks
-- **GIVEN** `mv ~/.calmer/state /tmp/x` and `mv ~/.calmer/state/node-path /tmp/x`
+- **GIVEN** `mv ~/.calmer/state /tmp/x`, `rm -rf ~/.calmer/state` and `mv ~/.calmer/state/node-path /tmp/x`
 - **WHEN** the calls are judged
-- **THEN** the first is denied and the second keeps its ask
+- **THEN** the first two are denied and the third keeps its ask
 
 ### Requirement: What a pattern cannot see in an always-deny row is a stated limit
 A force or a skipped check that comes from a git configuration file or from a script that the command runs SHALL NOT be seen by a pattern. A force update through the API (`gh api` on `git/refs/heads/<branch>` with `force` true) SHALL be a generic API write and ask, because its body cannot always be read from the command.

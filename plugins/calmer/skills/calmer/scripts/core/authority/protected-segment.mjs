@@ -2,10 +2,10 @@ import { askHit, denyHit } from "./protected-reasons.mjs";
 import { hasVerb, isReader, matchedEntries } from "./protected-view.mjs";
 import { writeTargets } from "./protected-write.mjs";
 
-const NEVER_WRITTEN = new Set(["sentinel", "switch-file", "state-folder"]);
+const NEVER_WRITTEN = new Set(["sentinel", "switch-file"]);
 
 export const isExactMatch = (match) => NEVER_WRITTEN.has(match.id) || (match.id === "calmer-home" && match.how === "root");
-const isWholeMatch = (match) => isExactMatch(match) || match.id === "home-ancestors";
+const isDeniedWrite = (match, item) => isExactMatch(match) || match.id === "home-ancestors" || (match.id === "state-folder" && item.removes);
 export const matchIds = (matches) => matches.map((match) => match.id);
 
 export function writeHits(view, unit) {
@@ -20,7 +20,7 @@ export function writeHits(view, unit) {
       }
       for (const match of entry.matches) {
         if (match.how === "ancestor" && !item.whole) continue;
-        hits.push(isWholeMatch(match) ? denyHit("sentinel-home-write", unit.id, [match.id]) : askHit("policy-files", unit.id, [match.id]));
+        hits.push(isDeniedWrite(match, item) ? denyHit("sentinel-home-write", unit.id, [match.id]) : askHit("policy-files", unit.id, [match.id]));
       }
     }
   }
