@@ -23,6 +23,7 @@ export function createFakeProvider({ id = "fake", offers = BOTH, snapshots = {},
     queue: () => null,
     refUrl: ({ kind, ...parts }) => `https://fake.example/${id}/${kind}/${Object.values(parts).join("/")}`,
     readText: (ref) => texts[ref?.id ?? ref] ?? "",
+    pullFor: () => null,
   };
   const workItemHandlers = {
     get: (key) => items.get(key) ?? null,
