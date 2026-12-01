@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createFakeGh } from "../../../tests/helpers/fake-gh/install.mjs";
 import { seedWorld } from "../../../tests/helpers/fake-gh/seed.mjs";
 import { createSandbox } from "../../../tests/helpers/sandbox-env.mjs";
@@ -8,11 +9,38 @@ import { findOnPath, firstRecordPs } from "../../../tests/tools/gate/client-ance
 import { installProduct } from "./product.mjs";
 
 const COMMAND_TIMEOUT_MS = 120_000;
-function writeRecords({ home, ghPath, pathValue }) {
+const FRONT = fileURLToPath(new URL("./gh-front.mjs", import.meta.url));
+const SHARED_HANDLERS = fileURLToPath(new URL("../../../tests/helpers/fake-gh/handlers/", import.meta.url));
+const LOCAL_HANDLERS = fileURLToPath(new URL("./handlers/", import.meta.url));
+const MAIN = fileURLToPath(new URL("./main.mjs", import.meta.url));
+const CLAIM = fileURLToPath(new URL("./claim.mjs", import.meta.url));
+const quoted = (text) => `'${String(text).replace(/'/g, "'\\''")}'`;
+
+function writeScript(path, text) {
+  writeFileSync(path, text);
+  chmodSync(path, 0o755);
+}
+
+function installFront({ dir, realGit }) {
+  mkdirSync(dir, { recursive: true });
+  writeScript(join(dir, "gh"), `#!/bin/sh\nexec ${quoted(process.execPath)} ${quoted(FRONT)} "$@"\n`);
+  writeScript(join(dir, "git"), `#!/bin/sh\n${quoted(realGit)} "$@"\ncode=$?\nif [ "$code" -eq 0 ] && [ -n "$E2E_KILL_ON" ]; then\n  case " $* " in\n    *" $E2E_KILL_ON "*) kill -9 "$PPID" ;;\n  esac\nfi\nexit "$code"\n`);
+  return { gh: join(dir, "gh"), git: join(dir, "git") };
+}
+
+function mergeHandlers({ dir, local }) {
+  mkdirSync(dir, { recursive: true });
+  for (const name of readdirSync(SHARED_HANDLERS).filter((file) => file.endsWith(".mjs"))) symlinkSync(join(SHARED_HANDLERS, name), join(dir, name));
+  for (const name of local) symlinkSync(join(LOCAL_HANDLERS, `${name}.mjs`), join(dir, `${name}.mjs`));
+  return dir;
+}
+
+function writeRecords({ home, tools, pathValue }) {
   const state = join(home, "state");
   mkdirSync(state, { recursive: true });
-  writeFileSync(join(state, "tool-paths"), `${JSON.stringify({ git: findOnPath("git", pathValue), gh: ghPath, ps: firstRecordPs() })}\n`);
+  writeFileSync(join(state, "tool-paths"), `${JSON.stringify({ git: tools.git, gh: tools.gh, ps: firstRecordPs() })}\n`);
   writeFileSync(join(state, "node-path"), `${realpathSync(process.execPath)}\n`);
+  return findOnPath("git", pathValue);
 }
 
 function collect(child, input, timeout) {
@@ -30,20 +58,24 @@ function collect(child, input, timeout) {
   });
 }
 
-export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured = true, records = true } = {}) {
-  const gh = createFakeGh(t, { world: seedWorld({ repos: slugs, ...seed }) });
+export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured = true, handlers = [] } = {}) {
   const sandbox = createSandbox(t, { configured });
+  const realGit = findOnPath("git", sandbox.env.PATH);
+  const tools = installFront({ dir: join(sandbox.root, "e2e-bin"), realGit });
+  const handlersDir = mergeHandlers({ dir: join(sandbox.root, "handlers"), local: handlers });
+  const gh = createFakeGh(t, { world: seedWorld({ repos: slugs, ...seed }), handlersDir });
+  const timingFile = join(sandbox.root, "gh-timing.jsonl");
+  writeFileSync(timingFile, "");
   const product = installProduct({ root: sandbox.root, account: sandbox.account });
-  const env = { ...sandbox.env, ...gh.env, PATH: `${gh.binDir}:${sandbox.env.PATH}` };
-  if (configured && records) writeRecords({ home: sandbox.calmerHome, ghPath: join(gh.binDir, "gh"), pathValue: env.PATH });
-  const cwdOf = (options) => options.cwd ?? sandbox.dirs.home;
-  const spawnOptions = (options) => ({ cwd: cwdOf(options), env: { ...env, ...(options.extra ?? {}) } });
+  const env = { ...sandbox.env, ...gh.env, E2E_GH_TIMING: timingFile, PATH: `${join(sandbox.root, "e2e-bin")}:${sandbox.env.PATH}` };
+  if (configured) writeRecords({ home: sandbox.calmerHome, tools, pathValue: sandbox.env.PATH });
+  const spawnOptions = (options) => ({ cwd: options.cwd ?? sandbox.dirs.home, env: { ...env, ...(options.extra ?? {}) } });
   const run = (command, args, options = {}) => {
     const result = spawnSync(command, args, { ...spawnOptions(options), input: options.input ?? "", encoding: "utf8", timeout: options.timeout ?? COMMAND_TIMEOUT_MS });
     return { status: result.status, signal: result.signal, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
   };
   const runAsync = (command, args, options = {}) => collect(spawn(command, args, { ...spawnOptions(options), stdio: ["pipe", "pipe", "pipe"] }), options.input ?? "", options.timeout ?? COMMAND_TIMEOUT_MS);
-  const git = (args, options = {}) => run("git", args, options);
+  const git = (args, options = {}) => run(realGit, args, options);
   const gitOk = (args, options = {}) => {
     const result = git(args, options);
     if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed (${result.status}): ${result.stderr}`);
@@ -68,11 +100,17 @@ export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured
   }
 
   const calmerArgs = (args) => [product.calmer, ...args];
+  const mainArgs = (args) => [MAIN, product.scripts, ...args];
   return {
-    sandbox, gh, product, env, account: sandbox.account, home: sandbox.calmerHome,
+    sandbox, gh, product, env, tools, account: sandbox.account, home: sandbox.calmerHome,
     run, runAsync, git, gitOk, repo,
     calmer: (args, options) => run(process.execPath, calmerArgs(args), options),
     calmerAsync: (args, options) => runAsync(process.execPath, calmerArgs(args), options),
+    calmerGh: (args, options) => run(process.execPath, mainArgs(args), options),
+    calmerGhAsync: (args, options) => runAsync(process.execPath, mainArgs(args), options),
+    claim: (number, { cwd, actor = "agent" }) => JSON.parse(run(process.execPath, [CLAIM, product.scripts, String(number), actor], { cwd }).stdout),
+    killAfter: (subcommand) => ({ E2E_KILL_ON: subcommand }),
     calls: () => gh.calls(),
+    timing: () => readFileSync(timingFile, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)),
   };
 }
