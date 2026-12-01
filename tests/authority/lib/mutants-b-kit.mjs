@@ -70,7 +70,7 @@ export async function failures(api, probes) {
   const found = [];
   for (const probe of probes) {
     const run = probe.level === "decide" ? decideOutcome : protectedOutcome;
-    const got = await run(api, probe.call, probe.extra ?? {});
+    const got = await run(api, probe.call, probe.extra ?? {}).catch((error) => ({ decision: `threw ${error.message}`, rules: [] }));
     const ruleMissing = probe.rule !== undefined && !got.rules.includes(probe.rule);
     const ruleSeen = probe.notRule !== undefined && got.rules.includes(probe.notRule);
     if ((probe.expect !== null && got.decision !== probe.expect) || ruleMissing || ruleSeen) found.push(`${probe.call.text ?? probe.call}: wanted ${probe.expect} ${probe.rule ?? ""}, got ${got.decision} ${got.rules.join(",")}`);
