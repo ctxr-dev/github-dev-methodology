@@ -1,0 +1,31 @@
+{
+  "v": 2,
+  "slice": "init-harness",
+  "kinds": [
+    {
+      "kind": "sentinel",
+      "pattern": ".calmer.configured",
+      "mode": "document"
+    },
+    {
+      "kind": "node-path",
+      "pattern": "state/node-path",
+      "mode": "document"
+    },
+    {
+      "kind": "tool-paths",
+      "pattern": "state/tool-paths",
+      "mode": "machine",
+      "fields": {
+        "git": "path",
+        "gh": "path",
+        "ps": "path"
+      }
+    },
+    {
+      "kind": "codex-rules",
+      "pattern": ".codex/rules/calmer.rules",
+      "mode": "document"
+    }
+  ]
+}
