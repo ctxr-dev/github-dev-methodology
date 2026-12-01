@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { removeProofTree } from "../../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadTemplates } from "../../../plugins/calmer/skills/calmer/scripts/core/contribute/body.mjs";
@@ -29,13 +29,11 @@ export function sendWorld(t, { upstream: upstreamOptions = {}, blocked = null } 
   const upstream = fakeUpstream({ ...upstreamOptions, policy: { baseTip: tip, ...upstreamOptions.policy } });
   const fake = fakeChecks({ blocked });
   const terminal = { answer: "y", asked: [] };
-  const scratch = join(world.base, "scratch");
-  mkdirSync(scratch);
   const deps = {
     home: world.home, atomic: world.atomic, exec, git: createGit({ exec }), env: {}, accountHome: join(world.base, "account"), session: SESSION_A, masker: world.masker,
     assertSendable: async () => {}, now: () => world.clock.now, who: { home: "/Users/pat", user: "patricia" }, hide: ["private-app", "acme"],
     upstream, installed: "1.0.1", manifestPath: join(SKILL, "..", "..", ".claude-plugin", "plugin.json"), client: { id: "claude" },
-    checks: fake.checks, templates: loadTemplates(join(SKILL, "assets", "contribute")), tempRoot: scratch, kit: world.kit(SESSION_A),
+    checks: fake.checks, templates: loadTemplates(join(SKILL, "assets", "contribute")), nodeTest: exec.nodeTest, removeTree: (path) => removeProofTree(world.home, path), kit: world.kit(SESSION_A),
     copy: loadCopy(join(SKILL, "assets", "contribute")), isTerminal: false, prompt: async (text) => { terminal.asked.push(text); return terminal.answer; },
   };
   const start = (key = "FIX-1") => startContribution({ deps, key, clonePath: null, source: SOURCE });

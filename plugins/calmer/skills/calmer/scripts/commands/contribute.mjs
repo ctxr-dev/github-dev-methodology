@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { homedir, tmpdir, userInfo } from "node:os";
+import { homedir, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,8 @@ import { evidenceBundle } from "../core/contribute/evidence.mjs";
 import { manifestVersion } from "../core/contribute/facts.mjs";
 import { driftSource } from "../core/contribute/from-drift.mjs";
 import { cloneHistory } from "../core/contribute/history.mjs";
+import { checkContribution, contributePreview, previewDrift, readSendPreview, sendPreviewLines } from "../core/contribute/preview.mjs";
+import { checkPrivateStrings, privateStringsReason } from "../core/contribute/private-strings.mjs";
 import { UPSTREAM, cloneDir } from "../core/contribute/record.mjs";
 import { previewSend } from "../core/contribute/send.mjs";
 import { startContribution } from "../core/contribute/start.mjs";
@@ -18,13 +20,14 @@ import { readText } from "../core/contribute/text.mjs";
 import { loadRows } from "../core/drift/contracts.mjs";
 import { loadCopy } from "../core/drift/copy.mjs";
 import { EXIT, currentMasker } from "../core/output.mjs";
+import { removeProofTree } from "../core/fs-atomic.mjs";
 import { assertSendable } from "../core/secrets/index.mjs";
 import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 import { createGit } from "../core/worktrees/git.mjs";
 import { createKit } from "../core/worktrees/kit.mjs";
 import { runtimeOf } from "../core/worktrees/runtime.mjs";
 
-const USAGE = "calmer contribute [--security no|yes|unsure] [--distinct <n>[,<n>]] [--from-drift <id>] | start [<key>] [--clone <path>] [--from-drift <id>] | send [--issue-only] --text-file <file> [<key>] | send --apply <preview-id>";
+const USAGE = "calmer contribute [--from-drift <id>] [--distinct <n>] [--security no|yes|unsure] | start [<key>] [--clone <path>] [--from-drift <id>] | send [--issue-only] --text-file <file> [<key>] | send --apply <preview-id>";
 export const meta = { description: "guide a fix or an issue for Calmer itself back to its project, with a preview at every public step", surfaces: ["claude", "omp", "codex"], needs: [], usage: USAGE, canary: { args: ["--bogus"] } };
 
 const SKILL = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -48,13 +51,7 @@ const askLine = (output) => async (text) => {
   });
 };
 
-async function checksOf(ctx) {
-  if (ctx.checks !== undefined) return ctx.checks;
-  const [strings, preview] = await Promise.all([import("../core/contribute/private-strings.mjs"), import("../core/contribute/preview.mjs")]);
-  const { checkPrivateStrings, privateStringsReason } = strings;
-  const { checkContribution, contributePreview, readSendPreview, previewDrift, sendPreviewLines } = preview;
-  return { checkPrivateStrings, privateStringsReason, checkContribution, contributePreview, readSendPreview, previewDrift, sendPreviewLines };
-}
+const CHECKS = Object.freeze({ checkPrivateStrings, privateStringsReason, checkContribution, contributePreview, readSendPreview, previewDrift, sendPreviewLines });
 
 const hiddenNames = (kit) => String(kit.repository?.id ?? "").split("/").slice(1).filter((name) => name !== "");
 
@@ -71,7 +68,8 @@ async function dependencies(ctx) {
       home: runtime.home, accountHome: runtime.accountHome, atomic: runtime.atomic, exec: runtime.exec, git, env: runtime.env, session: runtime.session, fsType: runtime.fsType, now: runtime.now,
       masker: runtime.masker ?? currentMasker(), assertSendable: ctx.assertSendable ?? assertSendable, who, hide: ctx.hide ?? hiddenNames(kit),
       upstream: ctx.upstream, installed: ctx.installed ?? manifestVersion(MANIFEST), manifestPath: MANIFEST, client: ctx.client ?? null,
-      checks: await checksOf(ctx), templates: loadTemplates(join(ASSETS, "contribute")), copy: loadCopy(join(ASSETS, "contribute")), tempRoot: ctx.tempRoot ?? tmpdir(),
+      checks: ctx.checks ?? CHECKS, templates: loadTemplates(join(ASSETS, "contribute")), copy: loadCopy(join(ASSETS, "contribute")),
+      nodeTest: runtime.exec.nodeTest, removeTree: (path) => removeProofTree(runtime.home, path),
       kit, ports: { home: runtime.home, exec: runtime.exec, env: runtime.env, who, sessionRoot: kit.repository?.root ?? null, upstream: UPSTREAM },
       isTerminal: ctx.isTerminal ?? (isatty(0) && isatty(1)), prompt: ctx.prompt ?? askLine(ctx.output),
       history: existsSync(clone) ? cloneHistory({ git, path: clone }) : null,

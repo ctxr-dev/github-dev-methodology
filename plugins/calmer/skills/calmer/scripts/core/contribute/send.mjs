@@ -95,7 +95,7 @@ async function previewPull({ deps, pre, key, text }) {
   if (head === null) return fail(`calmer: git cannot read the worktree ${record.worktree}`);
   if (!fetchBase({ git: deps.git, clone: record.clone, base: policy.baseTip })) return fail("calmer: the clone does not have the current tip of the project, so nothing can be compared");
   const base = policy.baseTip;
-  const proof = runProof({ git: deps.git, cwd: record.worktree, base, head, tempRoot: deps.tempRoot, run: deps.runTests, env: deps.env });
+  const proof = runProof({ git: deps.git, cwd: record.worktree, base, head, home: deps.home, nodeTest: deps.nodeTest, removeTree: deps.removeTree });
   await writeProof({ atomic: deps.atomic, home: deps.home, id: record.id, proof });
   const decision = decideOutcome({ kind: record.kind ?? "defect", test: testKindOf(proof), diff: diffSize({ git: deps.git, cwd: record.worktree, base, head }), pullsOpen: policy.pullRequests === "open" });
   if (!proof.ok || decision.mode !== "fix") return refusedFix({ pre, proof, decision });
