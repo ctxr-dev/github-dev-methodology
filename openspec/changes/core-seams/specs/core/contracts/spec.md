@@ -82,6 +82,22 @@ Every command SHALL end with one of eight exit codes, 0 to 7, frozen in COMPATIB
 - **WHEN** the bound ends
 - **THEN** the command exits 3 and says to call again
 
+### Requirement: A thrown error that a class defines as user-facing prints as one line
+
+The dispatcher SHALL print an error that escapes a command as the single line `calmer: <message>`, with no stack and the exit code of its class, when its class is in the user-facing table of `core/output.mjs`. Every other error SHALL keep `calmer: unexpected error:` with the stack and exit 1. A repo-rule test SHALL fail when an error class of the scripts is in neither the table nor the named internal list.
+
+#### Scenario: A corrupt layer reaches the dispatcher
+
+- **GIVEN** a repository layer that is not valid JSON
+- **WHEN** a command that reads it throws `ConfigError` through the real dispatcher
+- **THEN** stderr holds one `calmer:` line that names the file and the exit is 1, with no `unexpected error` and no stack
+
+#### Scenario: A real defect
+
+- **GIVEN** a command that throws a plain `Error`
+- **WHEN** the dispatcher catches it
+- **THEN** stderr starts with `calmer: unexpected error:` and holds the stack, and the exit is 1
+
 ### Requirement: The launcher exit table is one contract file
 
 launcher-contract.mjs SHALL hold the launcher's exit codes (0, 2 with the `calmer:` line, 70, and every other code as broken), the protocol tokens (`END`, the keys `d`, `r` and `k`, the values `allow`, `deny`, `ask` and `doctor`) and `REASON_MAX` of 400. The node answer writer SHALL import it, the hook-wiring generator SHALL build the wrapper from it, and the compatibility generator SHALL print it as the "launcher" table.

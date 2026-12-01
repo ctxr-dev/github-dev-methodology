@@ -28,3 +28,7 @@ export function assertLeaseWriteAllowed(home, options) {
   const verdict = classifyFolder(home, options);
   if (!verdict.ok) throw new FilesystemRefused(`a lease write is refused: ${verdict.reason}`);
 }
+
+export function doctorChecks(ports) {
+  return ports.home === null ? [] : filesystemCheck(ports.home);
+}
