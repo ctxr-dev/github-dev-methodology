@@ -38,8 +38,9 @@ function checkVersion(expect, text) {
   if (expect.version === undefined) return [];
   const version = parseVersion(text, expect.version.parse);
   if (version === null) return [fail("format", "version text not recognised")];
-  const below = expect.version.min !== undefined && compareVersions(version, expect.version.min) < 0;
-  return below ? [fail("floor", `version ${version} is below ${expect.version.min}`)] : [];
+  if (expect.version.min !== undefined && compareVersions(version, expect.version.min) < 0) return [fail("floor", `version ${version} is below ${expect.version.min}`)];
+  if (expect.version.max !== undefined && compareVersions(version, expect.version.max) > 0) return [fail("untested", `version ${version} is newer than ${expect.version.max}`)];
+  return [];
 }
 
 export function evaluate(expect, result) {
@@ -49,3 +50,4 @@ export function evaluate(expect, result) {
 
 export const describeFailures = (failures) => failures.map((failure) => failure.text).join("; ");
 export const onlyTooOld = (failures) => failures.length > 0 && failures.every((failure) => failure.code === "floor");
+export const onlyUntested = (failures) => failures.length > 0 && failures.every((failure) => failure.code === "untested");

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkBody, describeFailures, evaluate, onlyTooOld, readPath } from "../../plugins/calmer/skills/calmer/scripts/core/drift/evaluate.mjs";
+import { checkBody, describeFailures, evaluate, onlyTooOld, onlyUntested, readPath } from "../../plugins/calmer/skills/calmer/scripts/core/drift/evaluate.mjs";
 
 const result = (extra = {}) => ({ exit: 0, stdout: "", stderr: "", ...extra });
 
@@ -70,4 +70,15 @@ test("a path is read through objects and a missing step is undefined", () => {
 test("failures are joined into one line of text", () => {
   assert.equal(describeFailures([{ code: "exit", text: "exit 1, expected 0" }, { code: "missing", text: 'missing "x"' }]), 'exit 1, expected 0; missing "x"');
   assert.equal(describeFailures([]), "");
+});
+
+test("a version above the newest tested one is an untested failure and nothing else", () => {
+  const expect = { version: { parse: "v (\\d+\\.\\d+\\.\\d+)", max: "2.1.145" } };
+  assert.deepEqual(evaluate(expect, result({ stdout: "v 2.1.145" })), []);
+  const failures = evaluate(expect, result({ stdout: "v 2.1.146" }));
+  assert.deepEqual(failures, [{ code: "untested", text: "version 2.1.146 is newer than 2.1.145" }]);
+  assert.equal(onlyUntested(failures), true);
+  assert.equal(onlyTooOld(failures), false);
+  assert.equal(onlyUntested([]), false);
+  assert.equal(onlyUntested([{ code: "untested", text: "x" }, { code: "exit", text: "y" }]), false);
 });
