@@ -25,6 +25,7 @@ Wave 2, slice C. Config lives only in the Calmer home. Nothing is copied down: e
 
 - A repository is activated by `init` at its own layer; until then Calmer is silent, except for the locks the user wrote in the global layer. Lowering a repository to not set up is an authority change through a preview whose `touches[]` holds `{type: config, ref: active}`.
 - Global and org writes print a preview of the affected repositories. `permissions.*` writes always preview and exit 4. A `sessionContext` key writes through the preview with its filtered value.
+- Applying a global `permissions.*` write re-renders the Codex rules file when it exists, through `refreshCodexRules` of `init-harness`. The config context carries `account`, `processEnv` (the process environment), `scriptPath` and `template`, read the way `init` reads them. The entries come from the global layer only (`globalEntries`), so a project entry never reaches the file, and a file that does not exist is never created. The apply line and `data.codexRules` report the result: `updated`, `unchanged` or `absent`.
 
 ### Profiles
 

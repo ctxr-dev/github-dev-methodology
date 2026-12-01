@@ -33,3 +33,7 @@
 - [ ] 5.2 Open: the default flags of each profile (`flags` in the profile files) are empty, because the `profile_derived` rows belong to the consuming slices; each consumer hands its per-profile defaults to this change.
 - [ ] 5.3 Open: the `core/profiles` scenarios that run other commands (no GitHub call on `branches-only`, `calmer work PROJ2-9`, the `type:epic` label, the 91st child, `iterations extend`, a profile switch) belong to `work-items`, `status-context-split`, `worktrees-leases` and `doctor`.
 - [ ] 5.4 Open: `init --decline`, `init --answers` and the repository-silent session start call the preview path and `isActive` of this change; they belong to `init-harness`.
+
+## 6. Codex rules refresh
+
+- [x] 6.1 Write the failing dispatcher tests through `calmer.mjs`, then call `refreshCodexRules` from the `config set --apply` path for a global `permissions.*` key: the inputs travel in `env`, the entries come from the global layer only, and a declined (absent) file stays absent.

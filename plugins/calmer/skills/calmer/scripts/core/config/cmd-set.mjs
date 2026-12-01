@@ -6,6 +6,9 @@ import { LAYERS, rowsOf, schemaOf } from "../registry/rows.mjs";
 import { layered } from "../registry/resolve.mjs";
 import { usageResult } from "./failure.mjs";
 import { describeProblems, readLayer, readLayers, setKey, unsetKey, usageError } from "./layers.mjs";
+import { codexRulesInputs, globalEntries } from "../init/codex-inputs.mjs";
+import { refreshCodexRules } from "../init/codex-rules.mjs";
+import { rulesLine } from "../init/rules-step.mjs";
 import { affectedBy } from "./repo-list.mjs";
 import { filterSessionText } from "./session-text.mjs";
 
@@ -84,6 +87,13 @@ async function planSet(parsed, env) {
   return makePreview({ env, key, scope, value, from, row });
 }
 
+const isLock = (scope, key) => scope === "global" && key.startsWith("permissions.");
+
+function refreshRules(env) {
+  const global = globalEntries(readLayer({ ...env, scope: "global" })?.set);
+  return refreshCodexRules({ ...codexRulesInputs(env), global });
+}
+
 async function applyPreview(id, env) {
   let stored = null;
   try {
@@ -97,8 +107,10 @@ async function applyPreview(id, env) {
   if (stored.kind !== "config-set") return { exit: EXIT.error, lines: ["calmer: this preview is not a config write"] };
   needIdentity(env, stored.scope);
   await setKey({ ...env, scope: stored.scope, key: stored.key, value: stored.value });
+  const codexRules = isLock(stored.scope, stored.key) ? await refreshRules(env) : null;
   env.atomic.removeKind("preview", previewFile(env.home, id));
-  return { exit: EXIT.ok, lines: [`${stored.key} = ${display(stored.value)} (${stored.scope})`], data: { key: stored.key, scope: stored.scope, value: stored.value } };
+  const lines = [`${stored.key} = ${display(stored.value)} (${stored.scope})`, ...(codexRules?.status === "updated" ? [rulesLine(codexRules)] : [])];
+  return { exit: EXIT.ok, lines, data: { key: stored.key, scope: stored.scope, value: stored.value, ...(codexRules === null ? {} : { codexRules }) } };
 }
 
 export async function runSet(args, env) {

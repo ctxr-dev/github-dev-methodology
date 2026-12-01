@@ -22,7 +22,8 @@ function allProfiles(home) {
 }
 
 export function configContext(ctx = {}) {
-  const home = ctx.home ?? calmerHome(accountFolder());
+  const account = ctx.account ?? accountFolder();
+  const home = ctx.home ?? calmerHome(account);
   const cwd = ctx.cwd ?? process.cwd();
   const exec = once(() => ctx.exec ?? createExec({ home }));
   const registry = once(() => ctx.registry ?? loadRegistry(join(ASSETS_DIR, "registry")));
@@ -31,6 +32,10 @@ export function configContext(ctx = {}) {
   const identity = once(() => (ctx.identity !== undefined ? ctx.identity : (identityFeed({ exec: exec(), cwd })?.identity ?? null)));
   return {
     home,
+    account,
+    processEnv: ctx.env ?? process.env,
+    scriptPath: ctx.scriptPath,
+    template: ctx.template,
     cwd,
     now: ctx.now ?? Date.now(),
     session: ctx.session ?? null,
