@@ -22,8 +22,9 @@ const issueOf = (number, blockedBy = []) => ({
   authorLogin: "meshin-dev", typeId: null, parentId: null, labelIds: [], projectIds: [], fieldValues: [], blockedBy: blockedBy.map((blocker) => nodeId("Issue", blocker)), createdAt: "2026-12-01T00:00:00Z",
 });
 
-export function claimWorld(t, options = {}) {
-  const world = composeWorld(t, { ...options, extraEnv: { FAKE_GH_HANDLERS: handlersDir(t) } });
+export function claimWorld(t, { human = false, clientEnv = { CLAUDECODE: "1" }, ...options } = {}) {
+  const client = human ? {} : clientEnv;
+  const world = composeWorld(t, { ...options, extraEnv: { FAKE_GH_HANDLERS: handlersDir(t), ...client } });
   gitIn(world.repo, "-c", "user.name=Claim Test", "-c", "user.email=claim@example.test", "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-q", "-m", "first");
   world.fake.update((current) => {
     current.workItems = { issues: { [SLUG]: [issueOf(1), issueOf(2), issueOf(3, [2])] } };
