@@ -140,9 +140,12 @@ test("the golden previews validate, including the pr-round and contribute-send k
     assert.equal(previewDigest(preview), preview.digest, name);
   }
   const send = fixture("preview-contribute-send.json");
-  for (const field of ["title", "body", "commits", "diffStat", "redaction", "writes"]) assert.ok(field in send, field);
-  const { title, ...lacking } = send;
-  assert.match(checkPreview(lacking).join("\n"), /kind contribute-send needs the field title/);
+  const SEND_FIELDS = ["title", "body", "commits", "diffStat", "redaction", "writes", "mode", "branch", "baseTip", "headSha", "forkLogin", "forkExists", "draft", "shas", "messages", "diff", "paths"];
+  for (const field of SEND_FIELDS) {
+    assert.ok(field in send, field);
+    const { [field]: dropped, ...lacking } = send;
+    assert.match(checkPreview(lacking).join("\n"), new RegExp("kind contribute-send needs the field " + field), field);
+  }
 });
 
 test("an extra field cannot redefine a base key", async (t) => {
