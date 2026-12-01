@@ -20,6 +20,21 @@ Option reading follows git's parse-options: in a short cluster the first letter 
 Stated limits. The tokenizer reads words; it does not run a shell. Interpreter text (`node -e`, `python -c`, an interpreter reading stdin) and the text of an interpreter script are carried as text with `call: null` and are never parsed as a shell call; the decision module applies the spec rules to them (a locked token in interpreter text asks and never denies; a pattern hit in script text answers with its row's decision). A heredoc read by a program that is not a shell stays data. The specs say that `node .` passes unread and that a directory gets `unresolved-carrier`, which clash for `node .`: the unwrapper passes `.` and `..` unread and reports `unresolved-carrier` for any other operand that is not a readable regular file. A form that the specs do not cover is not read. Where git rejects an abbreviation that the matcher accepts (`git commit --no`), the matcher errs towards the lock.
 
 
+## Protected API
+
+Surface of the protected-path guard (tasks 2.1, 2.2, 2.4 and 7.4). The modules sit in `plugins/calmer/skills/calmer/scripts/core/authority/`. They are pure except the default port of `resolve-path.mjs`, which calls `realpath`.
+
+Written and tested.
+
+- `path-glob.mjs`: `splitComponents`, `joinComponents`, `startsWithComponents`, `sameComponents`, `hasWildcard`, `escapeLiteral`, `componentMatches(pattern, name)` (a leading dot is matched only by a leading dot; `DYNAMIC_STAR` stands for a part that the shell builds), `patternMatchesComponents(pattern, components)` (`**` matches any number of components) and `expandBraces(text, limit = 256)`.
+- `resolve-path.mjs`: `createPhysical(realpath = nativeRealpath)` returns a function from the components of an absolute path to the components of its physical path: `realpath` of the longest existing prefix with the rest appended, and, when the path holds `..`, one `realpath` per step, so that `link/..` is the parent of the link target. Each prefix is asked once.
+- `protected-roots.mjs`: `rootBases(name, data, facts)` expands a template variable of `protected-paths.json` from the facts: the account folder, the Calmer home that the sentinel names, each client home with the folder that its variable adds (the default stays), the OMP layers (`PI_CONFIG_DIR` below the account folder and as an absolute path, a profile folder, `XDG_DATA_HOME/omp`) and the git directories.
+- `protected-set.mjs`: `compileProtectedSet(data, facts, physical)` compiles the shipped entries, the working-file carve-out of the Calmer home and the four record entries (the recorded tools, the config files of git, the OMP catalogs and the folders of directory marketplaces); a record entry with no loader throws. `literalMatches(set, components)` and `patternMatches(set, alternatives)` return `{id, how, verdict}` with `how` one of `root`, `below`, `exact`, `whole` and `ancestor`. A pattern is matched against the protected set and the ancestors of the home, and a project entry matches by its relative path below any folder, so `~/.claude/settings.json` matches both the user entry and the project entry.
+
+The facts are `{account, calmerHome, env, recordedTools, gitConfigFiles, ompCatalogs, ompSources, gitDirs, realpath}`; the launcher gathers them once per hook start.
+
+Not yet written: `resolveTargets` in `protected.mjs`, the facts loader and `protectedVerdict(call, context)`. `decide` awaits `context.protectedVerdict(call, context)` and reads `{hits, exempt}`; a hit is `{rule, decision, reason, unit}` and `rule` is one of `policy-files`, `protected-any-verb`, `protected-grouped`, `protected-interpreter`, `directory-change`, `write-argument-unresolved`, `sentinel-home-write` and `sentinel-file-tool`.
+
 ## Context
 
 Slice K of the plan (section 6, rev 45) owns the authority core: the code that turns a tool call into a decision. The launcher (slice H1) gathers facts and calls it. The change host (slice GC) supplies the GitHub operation data. The secrets slices own the outbound scan. This change owns the pure parts: the tokenizer, the unwrapper, the protected-path matcher, the decision function, the pattern data and the test matrix.
