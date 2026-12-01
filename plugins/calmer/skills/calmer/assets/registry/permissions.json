@@ -130,5 +130,22 @@
     "per_reviewer": false,
     "yield": null,
     "copy": "Q5.8"
+  },
+  {
+    "id": "permissions.write_fence",
+    "type": "boolean",
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": true,
+    "requires": [],
+    "since": 1,
+    "category": "permissions",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
   }
 ]
