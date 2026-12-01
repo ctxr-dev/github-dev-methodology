@@ -1,11 +1,3 @@
-export function createOutbound({ client, ports }) {
-  return undefined;
-}
-
-export async function judgeSecrets({ client, payload, call, ports }) {
-  return null;
-}
-
-export async function maskResult({ client, event, payload, ports }) {
-  return { changed: false };
-}
+export { createOutbound } from "./secrets/outbound.mjs";
+export { judgeSecrets } from "./secrets/judge.mjs";
+export { maskResult } from "./secrets/result.mjs";

@@ -17,3 +17,28 @@ Slice GR of wave 3a (plan §8 reviewer scheme A and the watch loop). Policy live
 
 - GR and GO build in parallel on a frozen contract: the seed events golden is written by hand in wave 1 and the integration pass checks that GO's `attention` cases agree with it.
 - A bot reviewer that acts on comments can be asked to approve by anyone who can comment; the real barrier for a gate is a ruleset that requires a person's approval.
+
+## Contract for change-host
+
+This section is the agreement between this change and change-host. change-host builds the GitHub `changeHost` from the functions named here, and a shape changes only in both changes together.
+
+**snapshot.** `readSnapshot({ graphql, rest, ref, mapping, severityMap, seen, now })` in `providers/github/snapshot.mjs` returns the frozen snapshot. `ref` is `{ id, host, owner, repo, number }` and `id` is written `host/owner/repo#number`. `graphql(query, variables)` returns `data` and throws on a GraphQL error or an HTTP error (an HTTP error carries `status`). `rest(path)` returns the parsed body for a path that starts with `/repos/` and throws in the same way. `severityMap` is the `severity_map` of the review registry file (outcomes-attention): a label in lower case mapped to `top` or `lower`. `seen` is one `Map` for the whole process, so the first time that Calmer saw a head survives between polls; it defaults to a module-level `Map`. Two limits throw `SnapshotLimitError`: more than 100 review threads, and more than 100 check contexts on the head. A thread with more than 100 comments is marked `unavailable` instead.
+
+**Optional additions to the frozen snapshot.** `checkSnapshot` accepts them and no frozen consumer reads them.
+- `snapshot.review = { nodeId, readyAt, asked[], assignees[], requestedTeams[], paths[], pathsComplete, codeowners, rules[] }`. `nodeId` is the GraphQL node id of the pull request. `readyAt` is the time of the last ready event, or null. `asked[]` holds `{ kind: human|bot|team, id, login, at }` for each reviewer asked since ready and not removed again, including a team that GitHub swapped for its members. `assignees[]` are persons. `requestedTeams[]` are `{ id, slug }`. `paths[]` are the changed files, and `pathsComplete` is false when the list was cut at 100. `codeowners` is null when the repository has no CODEOWNERS file and otherwise the owners of the changed paths. `rules[]` lists the native review rules that are on, by neutral name; today that is `copilot_code_review`.
+- `threads[].unavailable` is `true` when a commenter's permission read failed or the thread has more than 100 comments, and the key is absent otherwise. outcomes-attention reads it as unavailable and never as outsider text.
+- A person in `requested[]` or `review.assignees[]` carries `association: "none"` and `writeAccess: false`, because the request list has no association.
+
+"Native source" means a CODEOWNERS file or a native review rule that is present: `review.codeowners` is not null, or `review.rules` is not empty. Only then does the runner wait `settle_seconds` after a ready request.
+
+**requestReviews.** The frozen port has no `markReady` member and `checkProvider` rejects an unknown member, so the ready request rides on `requestReviews` as `ready: true`. `changeHost.requestReviews(ref, wanted)` receives `ref.nodeId` from the runner, which takes it from `snapshot.review.nodeId`, and `wanted = { userLogins, botLogins, teamSlugs, union: true, ready? }`. It calls `requestReviews(graphql, ref.nodeId, wanted)` from `providers/github/review-requests.mjs`. That function sends `markPullRequestReadyForReview` first when `ready` is true, and then one `requestReviewsByLogin` with `union: true`, forced whatever the caller passes. The mutation input travels as the one variable `input`. It returns `{ requested[], unavailable }`. A 403 whose message says "Upgrade your plan" gives `unavailable: true` and no error. Any other 403 throws `ReviewRequestError` with `state: "unreadable"`, and every other error is rethrown unchanged.
+
+**mapping.json.** change-host owns `providers/github/mapping.json`. The snapshot needs these tables, with the host's own spelling as the key and the neutral word as the value:
+- `personKind` (`User`, `Bot`, `Mannequin`), `association` (`OWNER`, `MEMBER`, `COLLABORATOR`, `CONTRIBUTOR`, `FIRST_TIME_CONTRIBUTOR`, `FIRST_TIMER`, `NONE`), `reviewState`, `decision`, `mergeState`, `viewerPermission`, `checkState` (the status of a check run), `checkResult` (the conclusion of a check run) and `queueState`.
+- `rollup` and `statusContext`: a host state to `{ state, result }`.
+- `rules`: a host rule type to a neutral rule name.
+- `writePermissions`: the lower-case permission words that count as write access, `["write", "maintain", "admin"]`.
+
+A word that is missing from a table gives the cautious value: person kind `unknown`, association `none`, merge state `unknown`, decision `none`, viewer permission `read`, review state `pending`, check state `running`, check result `failure` and rollup `running`. Nothing unknown is ever green. The file `tests/fixtures/reviewers/mapping.json` is a complete example.
+
+**Q4 binding.** The registry rows `review.reviewers`, `review.draft_first` and `review.settle_seconds` are in `assets/registry/review-people.json`, and all three require `change-host`. `review.reviewers` is not bound to Q4.2 (`copy: null`). The init flow stores the option of a bound question as the value of the row, and the options of Q4.2 are not values of an object row, so the binding made `tests/init/flow.test.mjs` fail. Q4.2 to Q4.6.1 stay the sub-questions of one reviewer map, and the init-harness change needs a binding that builds the map from their answers before the row can be asked.
