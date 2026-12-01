@@ -19,6 +19,7 @@ One test group per rule; the fixtures are main checkout, linked, detached, neste
 - Holder is the root session id; only `agent.kind: main` leases. Compare-and-swap on the head epoch through `link()`; a stale epoch exits 5; fsync of file and directory; malformed records are quarantined.
 - `work` claims first, then runs `git worktree add --lock --reason "calmer key=<key>"`. `release` writes its epoch and then unlocks only Calmer locks. One branch per key.
 - `adopt` is silent for the same session or a released lease and asks once otherwise; it prints the measured state and the warning that the previous session may still be running.
+- Repository rename (`config move`): worktrees under the old folder move with `git worktree move -f -f` only when their lock reason is `calmer key=<key>`. Choice: `-f -f` over unlock, move, relock, because it is one git call that keeps the lock the whole time, so a crash never leaves a worktree unlocked, and a lock that is not Calmer's is refused before anything moves. The chains are copied newest first to the new identity with their `path` rewritten, then removed from the old one, so a rerun resumes and the head is always present. Mid-flight (`creating`, `pruning`) heads and a clashing chain at the new identity refuse the move with exit 5.
 
 ## Crash repair
 

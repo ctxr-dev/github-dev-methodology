@@ -59,7 +59,7 @@ test("a worktree locked by someone else is never moved and nothing else moves ei
     sh(env.repo, "worktree", "unlock", oldTree(env));
     sh(env.repo, "worktree", "lock", ...lock, oldTree(env));
     const before = records(env, OLD);
-    await assert.rejects(call(env), (error) => error.exitCode === 5 && /locked by something other than calmer/.test(error.message) && error.message.includes(oldTree(env)));
+    await assert.rejects(call(env), (error) => error.exit === 5 && /locked by something other than calmer/.test(error.message) && error.message.includes(oldTree(env)));
     assert.ok(existsSync(oldTree(env)));
     assert.equal(existsSync(newTree(env)), false);
     assert.deepEqual(records(env, OLD), before);
@@ -71,7 +71,7 @@ test("a lock reason that only starts with the calmer word is not calmer's lock",
   const env = await held(t);
   sh(env.repo, "worktree", "unlock", oldTree(env));
   sh(env.repo, "worktree", "lock", "--reason", "calmerish key=ABC-1", oldTree(env));
-  await assert.rejects(call(env), (error) => error.exitCode === 5);
+  await assert.rejects(call(env), (error) => error.exit === 5);
   assert.ok(existsSync(oldTree(env)));
 });
 
@@ -82,7 +82,7 @@ test("a work item that is still being created or pruned blocks the move", async 
     const head = JSON.parse(readFileSync(join(dir, "2.json"), "utf8"));
     const extra = state === "creating" ? { ...head, epoch: 3, state, creator_pid: process.pid, creator_start: "x" } : { ...head, epoch: 3, state };
     writeFileSync(join(dir, "3.json"), JSON.stringify(extra));
-    await assert.rejects(call(env), (error) => error.exitCode === 5 && error.message.includes(state));
+    await assert.rejects(call(env), (error) => error.exit === 5 && error.message.includes(state));
     assert.ok(existsSync(oldTree(env)));
     assert.equal(existsSync(chainDir(env, NEW)), false);
   }
@@ -97,7 +97,7 @@ function seedNewChain(env, name, change) {
 test("a different chain already under the new name blocks the move before anything changes", async (t) => {
   const env = await held(t);
   seedNewChain(env, "2.json", { session_id: "someone-else" });
-  await assert.rejects(call(env), (error) => error.exitCode === 5 && /already has a lease chain for ABC-1/.test(error.message));
+  await assert.rejects(call(env), (error) => error.exit === 5 && /already has a lease chain for ABC-1/.test(error.message));
   assert.ok(existsSync(oldTree(env)));
   assert.equal(existsSync(newTree(env)), false);
   assert.equal(readdirSync(chainDir(env, OLD)).length, 2);
