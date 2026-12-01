@@ -7,6 +7,7 @@ import { layerKind, layered } from "../registry/resolve.mjs";
 import { rowsOf } from "../registry/rows.mjs";
 import { ANSWERS_SHAPE, planAnswers } from "./answers.mjs";
 import { NOTHING_WRITTEN } from "./home.mjs";
+import { identify } from "./reviewer-ids.mjs";
 import { RULES_CHANGED, planRules, rulesLine, rulesNote, rulesPending, rulesPreview, rulesTouch, sameRules, writeRules } from "./rules-step.mjs";
 import { closingLine } from "./token-line.mjs";
 
@@ -37,12 +38,12 @@ async function pendingResult(env, { kind, scope, writes, touches, extra = {} }, 
   return { exit: EXIT.needsUser, lines: await Promise.all(lines.map(async (line) => String(await env.mask(line)))), data: { preview } };
 }
 
-function savedResult(state, writes, rules) {
+function savedResult(state, writes, rules, notes) {
   const texts = state.copy.menu.texts;
   const saved = writes.length === 0 ? [state.scope === "repo" ? texts["NONE-PROJECT"] : texts["NONE-DEFAULTS"]] : [`Saved ${writes.length} choice${writes.length === 1 ? "" : "s"} in ${state.scope === "global" ? "your defaults" : state.scope === "org" ? "the organization" : "this project"}.`];
   const current = rules !== null && rules.folderExists ? [rulesLine({ status: "unchanged", path: rules.path })] : [];
   const closing = closingLine(writes);
-  return { exit: EXIT.ok, lines: [...saved, ...current, closing], data: { layer: state.scope, writes: writes.map(({ key, op }) => ({ key, op })), closing } };
+  return { exit: EXIT.ok, lines: [...saved, ...notes, ...current, closing], data: { layer: state.scope, writes: writes.map(({ key, op }) => ({ key, op })), closing } };
 }
 
 export async function answersResult(text, env, state) {
@@ -54,15 +55,16 @@ export async function answersResult(text, env, state) {
   }
   const plan = planAnswers(state, document);
   if (plan.problems.length > 0) return refusal(EXIT.usage, [...plan.problems, NOTHING_WRITTEN]);
-  const rules = plan.rules === true ? planRules(env, state.scope, plan.writes) : null;
+  const { writes, notes } = identify(env, plan);
+  const rules = plan.rules === true ? planRules(env, state.scope, writes) : null;
   const fileWanted = rulesPending(rules);
-  if (plan.writes.some((write) => isAuthorityWrite(write, env.registry)) || fileWanted) {
-    const touches = [...plan.writes.map((write) => touchOf(write, state)), ...(fileWanted ? [rulesTouch(rules)] : [])];
+  if (writes.some((write) => isAuthorityWrite(write, env.registry)) || fileWanted) {
+    const touches = [...writes.map((write) => touchOf(write, state)), ...(fileWanted ? [rulesTouch(rules)] : [])];
     const extra = fileWanted ? { codexRules: rulesPreview(rules) } : {};
-    return pendingResult(env, { kind: "init-apply", scope: state.scope, writes: plan.writes, touches, extra }, fileWanted ? rulesNote(rules) : []);
+    return pendingResult(env, { kind: "init-apply", scope: state.scope, writes, touches, extra }, [...notes, ...(fileWanted ? rulesNote(rules) : [])]);
   }
-  await commitWrites(env, state.scope, plan.writes);
-  return savedResult(state, plan.writes, rules);
+  await commitWrites(env, state.scope, writes);
+  return savedResult(state, writes, rules, notes);
 }
 
 export async function declineResult(env, state) {

@@ -2,6 +2,7 @@ import { optionOf as namingOptionOf } from "../naming/modes.mjs";
 import { layerKind, layered } from "../registry/resolve.mjs";
 import { rowsOf } from "../registry/rows.mjs";
 import { CARDS, LOCK_KEYS, postureOf } from "./cards.mjs";
+import { reviewerChoiceOf } from "./reviewer-map.mjs";
 
 export const RANK = Object.freeze({ global: 0, org: 1, repo: 2 });
 export const OWN_MIX_ID = "own-mix";
@@ -34,6 +35,7 @@ export function isLive(question, { registry, profile, scope, facts, capabilities
 }
 
 export function optionOfValue(question, row, value) {
+  if (question.builds === "choice") return reviewerChoiceOf(value);
   if (question.via === "naming") {
     try {
       return namingOptionOf(namingKind(row), value);
@@ -67,8 +69,13 @@ export function currentOption(question, state, inherited = false) {
   return optionAmong(question, binding, layers) ?? defaultOption(question);
 }
 
+function gateOf(question, state) {
+  const gate = question.after === undefined ? undefined : state.copy.questions.get(question.after.question);
+  return gate !== undefined && bindingOf(state.registry, gate) !== null ? question.after : undefined;
+}
+
 export function conditionHolds(question, state, answered = new Map()) {
-  const after = question.after;
+  const after = gateOf(question, state);
   if (after === undefined || after.skipOn?.includes(state.profile.id)) return true;
   const given = answered.get(after.question);
   const chosen = given !== undefined && given !== state.copy.inheritId ? given : currentOption(state.copy.questions.get(after.question), state, given === state.copy.inheritId);
@@ -111,6 +118,6 @@ export function emitQuestion(question, state) {
   const holder = nearestHolder(higher, binding.keys);
   const options = question.options.map((option) => ({ id: option.id, text: option.label, detail: option.text, ...(option.default === true ? { default: true } : {}) }));
   if (options[0]?.id === state.copy.inheritId && holder !== null) options[0] = { ...options[0], text: `Keep what ${holderName(holder, state.identity)} ${VERBS[holder]}: ${displayValue(question, binding, higher)}` };
-  return { id: question.id, category: question.category, text: question.question, why: question.why, options, overridden: overriddenHere(binding, state), ...(question.text === true ? { input: "text" } : {}), ...whenOf(question.after) };
+  return { id: question.id, category: question.category, text: question.question, why: question.why, options, overridden: overriddenHere(binding, state), ...(question.text === true ? { input: "text" } : {}), ...whenOf(gateOf(question, state)) };
 }
 

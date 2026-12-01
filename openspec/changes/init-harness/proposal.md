@@ -6,7 +6,7 @@ Calmer's behaviour must be set by the user, not assumed. `calmer init` is where 
 
 Wave 2, slice I. It adds five capabilities:
 
-- `init/menu`: the layered init flow, the menu pages, the question rules, the seven categories with their built-in defaults, and the plain-language copy.
+- `init/menu`: the layered init flow, the menu pages, the question rules, the binding of each question to its registry row (including the reviewer map that Q4.2 to Q4.6.1 build), the seven categories with their built-in defaults, and the plain-language copy.
 - `init/harness-scan`: the read-only scan of the user's own agent files and the "who decides" question for overlapping topics.
 - `posture/cards`: the three automation cards of Q5.0, what each writes and how they are named for display.
 - `init/session-context`: activation and decline, the SessionStart context and its banner lines, the sentinel and home choice, the `ps` record and the agent-token recommendation.
