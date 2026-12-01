@@ -202,6 +202,16 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 - **WHEN** `config move` runs
 - **THEN** the layer, leases and worktree paths are under the new name
 
+#### Scenario: A held lease keeps its locked worktree
+- **GIVEN** a held work item whose worktree carries the Calmer lock, and a renamed repository
+- **WHEN** `config move` runs
+- **THEN** it exits 0, the worktree and the lease chain are under the new name and the worktree is still locked with the same reason
+
+#### Scenario: A worktree locked by someone else is never moved
+- **GIVEN** a worktree under the old name locked with another reason
+- **WHEN** `config move` runs
+- **THEN** it exits 5 and the layer, the leases and the worktrees stay under the old name
+
 ### Requirement: The identity feed gives one identity per clone
 
 The repository identity SHALL be host, owner and repo from the common git config. A repository with no origin SHALL get `local/<hash>`, and a host without a provider SHALL get no GitHub features.

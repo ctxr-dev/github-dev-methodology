@@ -38,6 +38,7 @@ Wave 2, slice C. Config lives only in the Calmer home. Nothing is copied down: e
 - `core/config/layers.mjs`: `readLayer`, `readLayers`, `setKey`, `unsetKey`, `layerPath`, `stampOf`; the file kind is `config-layer`. `core/config/activation.mjs`: `isActive`, `unsetRepoLock`, `LOCK_KEYS`. `core/config/identity-feed.mjs`: `identityFeed({exec, cwd})`.
 - `core/registry/profiles.mjs`: `loadProfiles`, `loadCustomProfiles`, `checkProfile`; `core/doctor-checks/config-registry.mjs`: `customProfileUsage({home, builtIn})` returns doctor lines.
 - The key catalog is committed at `tests/fixtures/config/keys-catalog.md`; the owner column comes from `openspec/ownership`.
+- `config move` (`core/config/cmd-move.mjs`) checks the layers, then calls `moveRepositoryWork` of `worktrees-leases`, then writes the new layer and removes the old one last, so a refused or stopped move leaves the old layer in place and a rerun finishes the work. Calmer locks its own worktrees, so the worktree move cannot be a plain `git worktree move`. Choice: `git worktree move -f -f`, and only when the lock reason is `calmer key=<key>`, over unlock, move, relock. It is one git call that keeps the lock and its reason the whole time, so a crash never leaves a worktree unlocked, and a worktree locked by anything else is refused with exit 5 before anything moves. The leases move with the worktrees because they hold the worktree path; the lease files and their sink kinds stay with `worktrees-leases`.
 
 ## Risks
 

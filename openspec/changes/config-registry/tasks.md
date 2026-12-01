@@ -11,7 +11,7 @@
 - [x] 2.2 Write the affected-repositories preview for a global or org write, and the preview-and-exit-4 path for `permissions.*`, `active` lowering and `sessionContext` writes (the filtered value shown in the question).
 - [x] 2.3 Write the activation rules: `isActive` and the global locks that reach a repository that is not set up (`unsetRepoLock`). The consumers that stay silent, show "not set up here" or enforce the locks are `init-harness`, `doctor` and `authority-core`.
 - [x] 2.4 Write `config move` for the repository layer and the worktree paths.
-- [ ] 2.5 Open: `config move` of the leases, and the `doctor` lookup of a rename through the GitHub node id in `fingerprint.json`. The lease files and their sink kinds belong to `worktrees-leases` and the lookup to `doctor`; `fs-atomic` has no rename for them.
+- [ ] 2.5 Move the leases and the Calmer-locked worktrees with `config move` through `moveRepositoryWork` of `worktrees-leases`; `tests/config/move-work.test.mjs` runs real git on a held lease, a released chain, a foreign lock and a rerun. Open: the `doctor` lookup of a rename through the GitHub node id in `fingerprint.json` belongs to `doctor`.
 - [x] 2.6 Write `config guard off|on [--for]`: terminal only, copy items 36, 75 and 76, default 1 hour, at most 24 hours (the orchestrator's decision; D547).
 - [x] 2.7 Write `config unset`, which inherits a key or one entry again and refuses `active` and `permissions.*`.
 

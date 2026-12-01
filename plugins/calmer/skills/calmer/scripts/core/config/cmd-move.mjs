@@ -1,7 +1,8 @@
-import { join, relative, sep } from "node:path";
 import { EXIT } from "../output.mjs";
-import { safeSegment, worktreesDir } from "../paths.mjs";
+import { safeSegment } from "../paths.mjs";
 import { repoId } from "../identity.mjs";
+import { LeaseError } from "../leases/record.mjs";
+import { moveRepositoryWork } from "../worktrees/move.mjs";
 import { usageResult } from "./failure.mjs";
 import { ConfigError, LAYER_KIND, layerPath, stampOf, usageError, writeLayer } from "./layers.mjs";
 
@@ -16,29 +17,13 @@ function parseId(text) {
   return { host: parts[0].toLowerCase(), owner: parts[1], repo: parts[2] };
 }
 
-function worktreePaths(exec, cwd) {
-  const result = exec.run("git", ["worktree", "list", "--porcelain"], { cwd });
-  if (result.status !== 0) return [];
-  return String(result.stdout).split("\n").filter((entry) => entry.startsWith("worktree ")).map((entry) => entry.slice("worktree ".length));
-}
-
-async function reserveParent(atomic, dir) {
-  const marker = join(dir, ".calmer-move");
-  await atomic.createExclusive(LAYER_KIND, marker, "");
-  atomic.removeKind(LAYER_KIND, marker);
-}
-
-async function moveWorktrees({ env, from, to }) {
-  const oldDir = worktreesDir(env.home, from);
-  const moved = [];
-  for (const path of worktreePaths(env.exec, env.cwd).filter((candidate) => candidate.startsWith(`${oldDir}${sep}`))) {
-    const target = join(worktreesDir(env.home, to), relative(oldDir, path));
-    await reserveParent(env.atomic, join(target, ".."));
-    const result = env.exec.run("git", ["worktree", "move", path, target], { cwd: env.cwd });
-    if (result.status !== 0) throw new ConfigError(`git could not move the worktree ${path} to ${target}: ${String(result.stderr).trim()}`);
-    moved.push({ from: path, to: target });
+async function moveWork({ env, from, to }) {
+  try {
+    return await moveRepositoryWork({ home: env.home, exec: env.exec, atomic: env.atomic, cwd: env.cwd, masker: env.masker, from, to });
+  } catch (error) {
+    if (error instanceof LeaseError) throw new ConfigError(error.message.replace(/^calmer: /, ""), error.exit === EXIT.conflict ? "conflict" : "state");
+    throw error;
   }
-  return moved;
 }
 
 export async function runMove(args, env) {
@@ -49,8 +34,13 @@ export async function runMove(args, env) {
   const source = env.atomic.readKind(LAYER_KIND, layerPath(env.home, "repo", from));
   if (source.status !== "ok") throw usageError(`there is no repository layer for ${repoId(from)}`);
   if (env.atomic.readKind(LAYER_KIND, layerPath(env.home, "repo", to)).status !== "missing") throw new ConfigError(`${repoId(to)} already has a repository layer`, "conflict");
-  const worktrees = await moveWorktrees({ env, from, to });
+  const moved = await moveWork({ env, from, to });
   await writeLayer({ home: env.home, scope: "repo", identity: to, atomic: env.atomic, layer: { ...source.value, scope: stampOf("repo", to) } });
   env.atomic.removeKind(LAYER_KIND, layerPath(env.home, "repo", from));
-  return { exit: EXIT.ok, lines: [`moved the layer of ${repoId(from)} to ${repoId(to)}`, ...worktrees.map((entry) => `moved the worktree ${entry.from} to ${entry.to}`)], data: { from: repoId(from), to: repoId(to), worktrees } };
+  const lines = [
+    `moved the layer of ${repoId(from)} to ${repoId(to)}`,
+    ...moved.worktrees.map((entry) => `moved the worktree ${entry.from} to ${entry.to}`),
+    ...moved.chains.map((entry) => `moved the lease chain of ${entry.key} (${entry.epochs} records)`),
+  ];
+  return { exit: EXIT.ok, lines, data: { from: repoId(from), to: repoId(to), worktrees: moved.worktrees, chains: moved.chains } };
 }
