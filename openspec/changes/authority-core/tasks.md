@@ -8,16 +8,16 @@
 
 ## 2. Protected paths
 
-- [ ] 2.1 Write `resolveTargets` and the matcher in `protected.mjs`, and the data `protected-paths.json` and `readers.json`; move the protected entries with the home variables of each client (OMP `PI_CODING_AGENT_DIR`, `PI_CONFIG_DIR`, a profile folder, `XDG_DATA_HOME`) and protect the folder that a directory marketplace runs its hooks from.
+- [ ] 2.1 Write `resolveTargets` and the matcher in `protected.mjs`, and the data `protected-paths.json` and `readers.json`; move the protected entries with the home variables of each client (OMP `PI_CODING_AGENT_DIR`, `PI_CONFIG_DIR`, a profile folder, `XDG_DATA_HOME`) and protect the folder that a directory marketplace runs its hooks from. (open: the data `protected-paths.json` and `readers.json` are written and tested in `assets/guard`, with the client home variables and the directory-marketplace folder; `resolveTargets` and the matcher are not written.)
 - [ ] 2.2 Cover the write half, the any-verb half, the value of a leading `VAR=` word, the interpreter rule, the directory-change rule and the grouped-call rule through the one resolver.
-- [ ] 2.3 Write the record of git's config files and the one function that `init`, `doctor` and the session-start hook call to write it.
+- [x] 2.3 Write the record of git's config files and the one function that `init`, `doctor` and the session-start hook call to write it.
 - [ ] 2.4 Add the protected-path cases and the exemption cases of the real `calmer.mjs` with loader words.
 
 ## 3. Decision function and pattern data
 
 - [ ] 3.1 Write `decide.mjs` and `patterns-git.mjs`, with the five lock rows, the scoped conditions and the generic asks as data.
-- [ ] 3.2 Write `remote-refs.json` and the test that fails when it and the rows disagree.
-- [ ] 3.3 Write `hook-env-allow.json`, `hook-switches.json` (with the nested-client words of each client) and `mcp-write-tools.json`.
+- [x] 3.2 Write `remote-refs.json` and the test that fails when it and the rows disagree.
+- [x] 3.3 Write `hook-env-allow.json`, `hook-switches.json` (with the nested-client words of each client) and `mcp-write-tools.json`.
 
 ## 4. Always-deny and fixed rows
 
@@ -28,11 +28,11 @@
 
 - [ ] 5.1 Implement the leased ref-write row (with `git branch -C`, `--copy --force`, `--delete-merged` and `git symbolic-ref`; `git update-ref --stdin` asks) and its cases against fixture repositories.
 - [ ] 5.2 Implement the vanished-settings rule and the sentinel rules.
-- [ ] 5.3 Write `preview-gate.mjs` and the gate cases for each preview kind.
+- [x] 5.3 Write `preview-gate.mjs` and the gate cases for each preview kind.
 
 ## 6. Send class
 
-- [ ] 6.1 Write the neutral send-form data and the send-class cases for `git commit -m` and `-F`, `git tag -m`, `git push`, the network tools, the publish verbs and MCP.
+- [ ] 6.1 Write the neutral send-form data and the send-class cases for `git commit -m` and `-F`, `git tag -m`, `git push`, the network tools, the publish verbs and MCP. (open: the neutral data `send-forms.json` and its matcher `send-forms.mjs` are written and tested; the send-class cases through the decision function wait for `decide.mjs`.)
 
 ## 7. Test matrix
 
@@ -44,4 +44,4 @@
 
 ## 8. Handoffs
 
-- [ ] 8.1 Write the sink file `assets/sinks/authority-core.json`, the registry file `assets/registry/permissions.json`, the doctor check `doctor-checks/authority-core.mjs` and the release check `validate-release/authority-core.mjs`.
+- [x] 8.1 Write the sink file `assets/sinks/authority-core.json`, the registry file `assets/registry/permissions.json`, the doctor check `doctor-checks/authority-core.mjs` and the release check `validate-release/authority-core.mjs`.
