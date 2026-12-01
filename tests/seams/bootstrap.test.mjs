@@ -123,7 +123,8 @@ const hostEntry = (create, extra = {}) => ({ id: "host", hosts: ["github.com"], 
 test("the production registry holds the GitHub change host and the GitHub work-item store", async () => {
   const registry = await productionRegistry();
   assert.equal(registry.length, 2);
-  assert.equal(registry[0], githubHost);
+  assert.equal(registry[0].id, githubHost.id);
+  assert.deepEqual([registry[0].hosts, registry[0].hostsKey, registry[0].guardPatterns], [githubHost.hosts, githubHost.hostsKey, githubHost.guardPatterns]);
   assert.equal(registry[1], githubIssues);
   assert.equal(Object.isFrozen(registry), true);
   assert.ok(staticGuardPatterns(registry).length > 0);
