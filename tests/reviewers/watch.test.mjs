@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { attention } from "../../plugins/calmer/skills/calmer/scripts/core/attention.mjs";
 import { compileSchema } from "../../plugins/calmer/skills/calmer/scripts/core/data.mjs";
 import { lineOf, tupleOf } from "../../plugins/calmer/skills/calmer/scripts/core/watch/line.mjs";
 import { INTERVAL_MS, intervalMs, watchPull } from "../../plugins/calmer/skills/calmer/scripts/core/watch/loop.mjs";
 import { businessDays, waitOf } from "../../plugins/calmer/skills/calmer/scripts/core/watch/wait.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
-import { HEAD, person, snapshotOf } from "./lib/snapshots.mjs";
+import { HEAD, person, requestedRow, snapshotOf } from "./lib/snapshots.mjs";
 
 const contracts = new URL("../fixtures/contracts/", import.meta.url);
 const seed = readFileSync(new URL("events-seed.jsonl", contracts), "utf8").trim().split("\n").map((line) => JSON.parse(line));
@@ -123,4 +124,26 @@ test("a wait is shown in plain words and highlighted only past one business day,
   assert.equal(waitOf({ since: "2026-12-01T09:00:00.000Z", now: at("2026-12-01T09:30:00.000Z"), who: dana }).text, "waiting 30 minutes on dana");
   assert.equal(waitOf({ since: "2026-12-01T09:00:00.000Z", now: at("2026-12-01T13:00:00.000Z"), who: [dana[0], person("kim")] }).text, "waiting 4.0 hours on dana, kim");
   assert.equal(businessDays(at("2026-12-05T00:00:00.000Z"), at("2026-12-06T23:00:00.000Z")), 0);
+});
+
+const redCheck = { name: "test", required: true, state: "completed", result: "failure", attempt: 1, failureClass: null };
+const SEED_STATES = {
+  ci_running: () => snapshotOf({ mergeState: "unknown" }),
+  review_pending: () => snapshotOf({ requested: [requestedRow(person("dana"))] }),
+  all_green: () => snapshotOf(),
+  queued: () => snapshotOf({ queue: { state: "queued" } }),
+  merged: () => snapshotOf({ queue: { state: "merged" } }),
+  closed: () => snapshotOf({ queue: { state: "closed" } }),
+  round_cap_ci: () => snapshotOf({ ci: { state: "completed", result: "failure" }, checks: [redCheck], history: { ciRedHeads: ["h1", "h2", "h3"], reviewRedHeads: [] } }),
+};
+
+test("every seed event is what the real attention and the line builder make from a snapshot of that state", () => {
+  const reviewers = { dana: { kind: "human", who: "dana", id: "id-dana", when: "always", rules: {} } };
+  const policy = { timeout_min: 15, round_cap: { ci: 2, review: 3 } };
+  assert.deepEqual(seed.map((line) => line.reason).sort(), Object.keys(SEED_STATES).sort());
+  for (const line of seed) {
+    const snapshot = SEED_STATES[line.reason]();
+    const result = attention({ snapshot, reviewers, policy, authority: "ask", lease: null, now: Date.parse(line.ts), pollState: { unknownReads: 0 } });
+    assert.deepEqual(lineOf(snapshot, result, line.ts), line, line.reason);
+  }
 });

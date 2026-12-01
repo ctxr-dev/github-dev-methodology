@@ -55,7 +55,7 @@ export async function runRequestReviews({ changeHost, ref, reviewers, settings, 
   const plan = planRequests({ snapshot, reviewers, settings });
   lines.push(...plan.notes);
   if (plan.stop !== undefined) return { exit: 0, lines, data: { wrote: justReadied && !dryRun, stop: plan.stop } };
-  const wanted = without(merged(plan, planRerequests(snapshot, outcomesOf(snapshot, settings), settings)), snapshot);
+  const wanted = without(merged(plan, planRerequests(snapshot, outcomesOf(snapshot))), snapshot);
   for (const skipped of plan.skipped) lines.push(skipped.why);
   if (namesOf(wanted).length === 0) return { exit: 0, lines: [...lines, "nothing to request"], data: { wrote: justReadied && !dryRun, requested: wanted } };
   if (dryRun) return { exit: 0, lines: [...lines, `dry run: would request ${namesOf(wanted).join(", ")}`], data: { wrote: false, requested: wanted } };
