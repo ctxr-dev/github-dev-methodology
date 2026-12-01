@@ -181,7 +181,7 @@ The OMP extension SHALL write the stamp and failure files by the same rules as t
 
 ### Requirement: Switch: the hook honours the switch file only inside its end time
 
-The hook SHALL read `state/switch.json`, `{"v": 1, "guard": <time or null>, "secrets": <time or null>}`, once per call, and honour a switch only while its end time lies in the future and not more than 24 hours ahead. A passed time, a time further ahead, a file that does not parse and an unknown key leave the switch off, so the locks stay on. A switch needs no restart.
+The hook SHALL read `state/switch.json`, `{"v": 2, "guard": {"until": <ISO time>}, "secrets": {"until": <ISO time>}}` with each switch key optional, once per call, and honour a switch only while its `until` time lies in the future and not more than 24 hours ahead. A passed time, a time further ahead, a file that does not parse, a file whose `v` is not 2 and an unknown key leave the switch off, so the locks stay on. A switch needs no restart.
 
 **Decisions**: D547, D739
 

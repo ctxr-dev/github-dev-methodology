@@ -17,7 +17,7 @@ Each of Claude, Codex and OMP SHALL have one adapter that implements `ClientAdap
 
 ### Requirement: Adapters: detect order, the session id and the question limits
 
-`ClientAdapter.detect` SHALL test the OMP markers (`OMPCODE`, `PI_SESSION_ID`) before `CLAUDECODE`, because OMP exports `CLAUDECODE=1`; the Codex session id is the payload `session_id`, not an environment variable. `questionLimits` SHALL be 14 lines and 1099 characters on Claude and OMP, the decisive sentence last, as OMP clips the top. `shellKeepsCwd` and `payloadCwdFollows` SHALL be false on Codex and OMP and true on Claude, as the wave-0 exit table measured.
+`ClientAdapter.detect` SHALL test the OMP markers (`OMPCODE`, `PI_SESSION_ID`) before `CLAUDECODE`, because OMP exports `CLAUDECODE=1`; the Codex session id is the payload `session_id`, not an environment variable. `questionLimits` SHALL be 14 lines and 1099 characters on Claude and 14 lines and 1000 characters on OMP, the decisive sentence last, as OMP clips the top. `shellKeepsCwd` and `payloadCwdFollows` SHALL be false on Codex and OMP and true on Claude, as the wave-0 exit table measured.
 
 **Decisions**: D222, D341
 
