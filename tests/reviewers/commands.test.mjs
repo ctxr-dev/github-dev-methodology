@@ -64,8 +64,8 @@ test("a failing config read means no reviewers and nothing is requested", async 
 
 test("pr watch prints events as frozen JSON lines, one per change, and exits with the attention exit", async () => {
   const answers = [
-    { verdict: "agent", event: "ci", reason: "ci_running", needs_you: false, exit: null },
-    { verdict: "agent", event: "ci", reason: "ci_running", needs_you: false, exit: null },
+    { verdict: "agent", event: "ci", reason: "ci_running", needs_you: false, exit: 3 },
+    { verdict: "agent", event: "ci", reason: "ci_running", needs_you: false, exit: 3 },
     { verdict: "you", event: "review", reason: "changes_requested", needs_you: true, exit: 4, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] },
   ];
   const world = ctxOf({ snapshots: [snapshotOf()], extra: { attention: () => answers.shift(), now: () => Date.parse("2026-12-01T10:00:00.000Z") } });
@@ -76,7 +76,7 @@ test("pr watch prints events as frozen JSON lines, one per change, and exits wit
 });
 
 test("pr watch in words shows the wait, and --bounded ends with exit 3 and the last state", async () => {
-  const waiting = { verdict: "agent", event: "review", reason: "review_pending", needs_you: false, exit: null, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] };
+  const waiting = { verdict: "agent", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] };
   let time = Date.parse("2026-12-01T10:00:00.000Z");
   const world = ctxOf({ snapshots: [snapshotOf()], extra: { attention: () => waiting, now: () => time, sleep: async (ms) => { time += ms; } } });
   const result = await watch.run(["7", "--bounded", "120"], world.ctx);
