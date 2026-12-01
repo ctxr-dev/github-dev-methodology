@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { accountFolder } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
 import { exportCommit } from "../tools/gate/export.mjs";
-import { DEFAULT_SITES, NODE_LOOKUP_SITE, SandboxCopyError, buildSandboxCopy, differingPaths, rewriteOnce, verifySandboxCopy } from "../helpers/sandbox-copy.mjs";
+import { LAUNCHER_LOOKUP_SITE, NODE_LOOKUP_SITE, SandboxCopyError, buildSandboxCopy, differingPaths, verifySandboxCopy } from "../helpers/sandbox-copy.mjs";
 import { createSandbox } from "../helpers/sandbox-env.mjs";
 
 const REAL_PATHS = readFileSync(new URL("../../plugins/calmer/skills/calmer/scripts/core/paths.mjs", import.meta.url), "utf8");
-const LAUNCHER = "plugins/calmer/skills/calmer/scripts/clients/launcher.sh";
-const LAUNCHER_SITE = { file: LAUNCHER, apply: rewriteOnce(/(\n)account_home=.*\n/, (account) => `account_home='${account}'\n`) };
+const LAUNCHER = LAUNCHER_LOOKUP_SITE.file;
+const REAL_LAUNCHER = readFileSync(new URL(`../../${LAUNCHER}`, import.meta.url), "utf8");
 
 function makeExport(t, extra = {}) {
   const sandbox = createSandbox(t, { runPreflight: false });
@@ -101,14 +102,41 @@ test("a relative account folder and a copy folder that is not empty are refused"
 
 test("a launcher site that is absent from the export is recorded and not invented; present, it is the second changed file", (t) => {
   const absent = makeExport(t);
-  const first = buildSandboxCopy({ exportDir: absent.exportDir, copyDir: absent.copyDir, account: absent.sandbox.account, sites: [...DEFAULT_SITES, LAUNCHER_SITE] });
+  const first = buildSandboxCopy({ exportDir: absent.exportDir, copyDir: absent.copyDir, account: absent.sandbox.account });
   assert.deepEqual([first.changed, first.absent], [[NODE_LOOKUP_SITE.file], [LAUNCHER]]);
-  const present = makeExport(t, { [LAUNCHER]: '#!/bin/sh\naccount_home=$(getent passwd "$(id -u)" | cut -d: -f6)\nexec node "$account_home"\n' });
-  const sites = [...DEFAULT_SITES, LAUNCHER_SITE];
-  const second = buildSandboxCopy({ exportDir: present.exportDir, copyDir: present.copyDir, account: present.sandbox.account, sites });
-  assert.deepEqual(second.changed, [NODE_LOOKUP_SITE.file, LAUNCHER]);
-  assert.match(readFileSync(join(present.copyDir, LAUNCHER), "utf8"), new RegExp(`^account_home='${present.sandbox.account}'$`, "m"));
-  assert.deepEqual(verifySandboxCopy({ exportDir: present.exportDir, copyDir: present.copyDir, account: present.sandbox.account, sites }), [NODE_LOOKUP_SITE.file, LAUNCHER]);
+  const present = makeExport(t, { [LAUNCHER]: REAL_LAUNCHER });
+  const { exportDir, copyDir, sandbox } = present;
+  const second = buildSandboxCopy({ exportDir, copyDir, account: sandbox.account });
+  assert.deepEqual([second.changed, second.absent], [[NODE_LOOKUP_SITE.file, LAUNCHER], []]);
+  const copied = readFileSync(join(copyDir, LAUNCHER), "utf8");
+  assert.ok(copied.includes(`\naccount='${sandbox.account}'\n`));
+  assert.equal(copied.includes('eval "account=~$user"'), false);
+  assert.deepEqual(differingPaths(exportDir, copyDir), [LAUNCHER, NODE_LOOKUP_SITE.file]);
+  assert.deepEqual(verifySandboxCopy({ exportDir, copyDir, account: sandbox.account }), [NODE_LOOKUP_SITE.file, LAUNCHER]);
+});
+
+test("a launcher lookup that changed shape in the shipped file fails closed in the builder and the verifier", (t) => {
+  const reshaped = REAL_LAUNCHER.replace('eval "account=~$user"', 'account=$HOME');
+  const { sandbox, exportDir, copyDir } = makeExport(t, { [LAUNCHER]: reshaped });
+  assert.throws(() => buildSandboxCopy({ exportDir, copyDir, account: sandbox.account }), /launcher\.sh: the file does not hold exactly one lookup to replace/);
+  assert.throws(() => verifySandboxCopy({ exportDir, copyDir: exportDir, account: sandbox.account }), /launcher\.sh: the export does not hold exactly one lookup to replace/);
+});
+
+test("the copied launcher reads the sentinel of the sandbox account whatever HOME, CALMER_HOME and the account database say (M156)", (t) => {
+  const { sandbox, exportDir, copyDir } = makeExport(t, { [LAUNCHER]: REAL_LAUNCHER });
+  buildSandboxCopy({ exportDir, copyDir, account: sandbox.account });
+  const node = join(sandbox.root, "stub-node");
+  writeFileSync(node, "#!/bin/sh\nprintf '%s\\n' '{\"d\":\"allow\"}' END\n", { mode: 0o755 });
+  const homes = { real: sandbox.calmerHome, planted: join(sandbox.root, "planted", ".calmer") };
+  mkdirSync(join(homes.planted, "state"), { recursive: true });
+  mkdirSync(join(homes.real, "state"), { recursive: true });
+  writeFileSync(join(sandbox.root, "planted", ".calmer.configured"), `${homes.planted}\n`);
+  for (const home of Object.values(homes)) writeFileSync(join(home, "state", "node-path"), `${node}\n`);
+  const env = { PATH: process.env.PATH, HOME: join(sandbox.root, "planted"), CALMER_HOME: homes.planted, XDG_CONFIG_HOME: join(sandbox.root, "planted") };
+  const result = spawnSync("sh", [join(copyDir, LAUNCHER), "--client", "claude"], { input: "{}", encoding: "utf8", env });
+  assert.deepEqual([result.status, result.stdout], [0, ""]);
+  assert.equal(existsSync(join(homes.real, "state", "hook-pre.claude")), true);
+  assert.equal(existsSync(join(homes.planted, "state", "hook-pre.claude")), false);
 });
 
 test("on the host the lookup answers the account database whatever HOME says", () => {

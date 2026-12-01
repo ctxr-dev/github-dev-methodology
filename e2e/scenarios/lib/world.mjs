@@ -113,7 +113,7 @@ export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured
     calmerAsync: (args, options) => runAsync(process.execPath, calmerArgs(args), options),
     calmerGh: (args, options) => run(process.execPath, mainArgs(args), options),
     calmerGhAsync: (args, options) => runAsync(process.execPath, mainArgs(args), options),
-    claim: (number, { cwd, actor = "agent" }) => JSON.parse(run(process.execPath, [CLAIM, product.scripts, String(number), actor], { cwd }).stdout),
+    claim: (number, { cwd, actor = "agent", stopIfHeld = false }) => JSON.parse(run(process.execPath, [CLAIM, product.scripts, String(number), actor, stopIfHeld ? "stop" : "go"], { cwd }).stdout),
     killAfter: (subcommand) => ({ E2E_KILL_ON: subcommand }),
     calls: () => gh.calls(),
     timing: () => {

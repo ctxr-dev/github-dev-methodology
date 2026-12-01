@@ -100,6 +100,7 @@ test("an unreadable gh api query or deciding field is denied and names no part o
   assert.equal(result.decision, "deny");
   assert.equal(result.reason, texts.decidingField);
   assert.equal((await decide("gh api repos/o/r/rulesets -f enforcement=@/nonexistent")).decision, "deny");
+  assert.equal((await decide("gh api repos/o/r/pulls/1/reviews -f event=@/nonexistent")).decision, "deny");
 });
 
 test("REST contents are decoded before the scan", async () => {

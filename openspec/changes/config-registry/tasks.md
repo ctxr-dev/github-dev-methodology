@@ -27,12 +27,12 @@
 - [x] 4.2 Test that policy is read from the user's layers only, and that a write to a `sessionContext` key shows its filtered value in the question.
 - [x] 4.3 Run the hardening cases C142 and C176.
 
-## 5. Open, owned by other changes
+## 5. Slices that consume the registry
 
-- [ ] 5.1 Open: the registry rows of the seven categories, the five lock keys, `permissions.resolve_person_threads`, the default-only keys and their built-in defaults are written by the slices that consume them (`authority-core`, `reviewers-watch`, `naming-engine`, `work-items`, `worktrees-leases`, `outcomes-attention`, `selfheal-drift`, `change-host`). Once they merge, `npm run gen` refreshes the catalog and the lock-key and default assertions of `config/keys` can run over the whole registry.
-- [ ] 5.2 Open: the default flags of each profile (`flags` in the profile files) are empty, because the `profile_derived` rows belong to the consuming slices; each consumer hands its per-profile defaults to this change.
-- [ ] 5.3 Open: the `core/profiles` scenarios that run other commands (no GitHub call on `branches-only`, `calmer work PROJ2-9`, the `type:epic` label, the 91st child, `iterations extend`, a profile switch) belong to `work-items`, `status-context-split`, `worktrees-leases` and `doctor`.
-- [ ] 5.4 Open: `init --decline`, `init --answers` and the repository-silent session start call the preview path and `isActive` of this change; they belong to `init-harness`.
+- [x] 5.1 Assert the lock keys and the defaults over the whole registry. Done: every consuming slice has merged its rows, `npm run gen` leaves the catalog unchanged, and `tests/config/whole-registry.test.mjs` pins every shipped row and default, the five lock keys at `ask`, `permissions.resolve_person_threads`, the absence of a metrics group, the defaults of the categories and the default-only keys.
+- [x] 5.2 Per-profile defaults handed by the consumers. Done: the only `profile_derived` row is `worktrees.enabled`, and it is `true` on every profile, so no profile file carries `flags`; `tests/config/whole-registry.test.mjs` proves that a profile flag names only `profile_derived` rows, that it wins over the row default and that a flag on any other row is ignored.
+- [x] 5.3 The `core/profiles` scenarios that run other commands. Done: `tests/config/profile-scenarios.test.mjs` runs `branches-only` with no GitHub call, `calmer work PROJ2-9` on `pr-only`, the `github` hint on `branches-only`, the `type:epic` label, the 91st child and a profile switch through the fake `gh` binary; `iterations extend` is covered by `tests/work-items/iterations.test.mjs` (preview prints and writes nothing).
+- [x] 5.4 `init --decline`, `init --answers` and the repository-silent session start through the preview path and `isActive`. Done: `tests/config/activation-flow.test.mjs` runs all three through the `calmer` binary and the hook entry on Claude and Codex.
 
 ## 6. Codex rules refresh
 
