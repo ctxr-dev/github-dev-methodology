@@ -30,11 +30,3 @@ export function createStackRead({ graphql, mapEnum }) {
     });
   };
 }
-
-export function stackLines(read, number) {
-  if (read.stack === null) return [`#${number} is not part of a stack`];
-  const { stack, entry } = read;
-  const where = entry === null ? `#${number} belongs to stack ${stack.number}` : `#${number} is entry ${entry.position} of ${stack.size} in stack ${stack.number}`;
-  const rows = stack.entries.map((row) => `  ${row.position}. ${row.number === null ? "(a pull request you cannot read)" : `#${row.number}`} ${row.state}${row.draft ? ", draft" : ""}: ${row.title}${row.number === number ? "  <- this one" : ""}`);
-  return [`${where}, on ${stack.base}`, ...rows, ...(stack.complete ? [] : ["  (more entries exist than this read shows)"])];
-}

@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { RateLimited, RequestFailed } from "../../plugins/calmer/skills/calmer/scripts/core/request/errors.mjs";
 import { UnmappedValue, mapEnum } from "../../plugins/calmer/skills/calmer/scripts/providers/github/change-host.mjs";
-import { MergeRefused, createMerge, evidenceLines, judgeMerge } from "../../plugins/calmer/skills/calmer/scripts/providers/github/merge.mjs";
+import { evidenceLines, judgeMerge } from "../../plugins/calmer/skills/calmer/scripts/core/merge/judge.mjs";
+import { MergeRefused, createMerge } from "../../plugins/calmer/skills/calmer/scripts/providers/github/merge.mjs";
 import { createQueueRead, queuedLine } from "../../plugins/calmer/skills/calmer/scripts/providers/github/merge-queue.mjs";
-import { createStackRead, stackLines } from "../../plugins/calmer/skills/calmer/scripts/providers/github/stack-status.mjs";
+import { stackLines } from "../../plugins/calmer/skills/calmer/scripts/commands/stack-status.mjs";
+import { createStackRead } from "../../plugins/calmer/skills/calmer/scripts/providers/github/stack-status.mjs";
 import { OTHER_SHA, SHA, check, reviewer, snapshotOf, stubTransport } from "./transport-stub.mjs";
 
 const TARGET = { id: "github.com/acme/widgets#7", host: "github.com", owner: "acme", repo: "widgets", number: 7 };
