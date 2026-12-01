@@ -97,5 +97,29 @@
     "per_reviewer": false,
     "yield": null,
     "copy": "Q1.3"
+  },
+  {
+    "id": "plan.epic_marker",
+    "type": {
+      "enum": [
+        "label",
+        "type"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "label",
+    "requires": [
+      "work-items"
+    ],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
   }
 ]

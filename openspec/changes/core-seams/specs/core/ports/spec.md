@@ -178,6 +178,96 @@ Each adapter SHALL hold `denyForm`, the result and failed-call events, whether e
 - **WHEN** `bootstrap` builds `ctx`
 - **THEN** both entries were created with that same transport and with the identity of the repo, and no process has run
 
+### Requirement: The dispatcher gives every command a production context
+
+When `calmer.mjs` is started as a program, the dispatcher SHALL await the context factory `productionContext` that `bootstrap` exports and SHALL pass its result to every command. The context SHALL carry `output`, `flags`, `args`, `env` and `cwd` as plain fields, and `identity`, `profile`, `resolution`, `config`, `changeHost`, `workItems`, `providerOff`, `probes`, `requires`, `accountHome`, `clients`, `client`, `upstream`, `facts` and `contextPack` as composed fields.
+
+**Decisions**: D222, D036
+
+#### Scenario: A command gets a real change host
+
+- **GIVEN** a repository with an origin on `github.com`, an active repository layer with the profile `solo`, and the fake `gh`
+- **WHEN** `calmer merge 5 --json` runs through the dispatcher
+- **THEN** the fake `gh` records one `Snapshot` call for `acme/widgets#5`, and the answer does not say that the profile has no change host
+
+### Requirement: Composed fields are built on first use and left out of a copy
+
+The composed fields SHALL be non-enumerable. `identity`, `profile`, `resolution`, `changeHost`, `workItems`, `providerOff`, `probes`, `requires` and `accountHome` SHALL build on first read and keep the result. `config` and `contextPack` SHALL be functions that compose the repository when first called. Nothing SHALL be read or moved before a field is used. A copy `{...ctx, home}` SHALL hold the plain fields only.
+
+**Decisions**: D222, D036
+
+#### Scenario: A copy of the context leaves the composed fields out
+
+- **GIVEN** a production context
+- **WHEN** a helper builds `{...ctx, home}`
+- **THEN** the copy holds `output`, `flags`, `args`, `env`, `cwd` and `home`, so the helper computes its own identity afresh
+
+#### Scenario: A layer is not read before a field needs it
+
+- **GIVEN** a repository layer that is not JSON
+- **WHEN** a command reads `ctx.cwd`, `ctx.identity` and then `ctx.changeHost`
+- **THEN** the first two answer and the file is not touched, and the third fails with "is not valid JSON" and the path of the moved file
+
+### Requirement: The identity and the provider come from the working directory
+
+`identity` SHALL come from the git remote of `cwd` and SHALL be `null`, never an error, when it cannot be read. A folder that is no repository and a repository that is not set up, with no repository layer or `active` false, SHALL compose as `branches-only` with no change host, no work-item store and no call to the host. The tracker kind SHALL be the one a layer names, else the tracker of the profile.
+
+**Decisions**: D222, D036
+
+#### Scenario: A repository that is not set up is silent
+
+- **GIVEN** a repository with an origin on `github.com` and no repository layer
+- **WHEN** `calmer merge 5` and `calmer pr check 5` run through the dispatcher
+- **THEN** both say that there is no change host, and the fake `gh` records 0 invocations
+
+#### Scenario: A command that needs no repository needs no repository
+
+- **GIVEN** a folder that is no git repository and no `gh` on the path
+- **WHEN** `calmer --help` and `calmer config explain tracker.kind` run as a program
+- **THEN** both answer as they answer with no production context, and `identity` is `null`
+
+### Requirement: The effective config is resolved with what was built, and a broken layer fails only what needs it
+
+`config(key)` SHALL answer the structural keys from phase 1, so `tracker.kind` is the tracker of the profile when no layer names one, and every other key from phase 2 with the capabilities that the built provider offers and the profile uses. An unknown key SHALL throw naming it. A layer that cannot be read, or a profile that does not exist, SHALL fail each field that needs it, and `identity`, `clients`, `upstream` and `cwd` SHALL stay readable.
+
+**Decisions**: D222, D169
+
+#### Scenario: An unknown profile names itself
+
+- **GIVEN** an active repository layer with the profile `gone-flow`
+- **WHEN** a command reads `ctx.changeHost` or calls `ctx.config("profile")`
+- **THEN** each fails with "the profile gone-flow is not a built-in or custom profile", and `ctx.identity` still answers
+
+### Requirement: The context pack is built from the context
+
+`contextPack(request)` SHALL be `createContextPack({config, workItems, permissionOf})`, where `config` is that reader, `workItems` is the store of the context or `null`, and `permissionOf` reads the collaborator permission of a login through the transport of the context, or is `null` with no provider. It SHALL answer `null`, and send nothing, where the repository is not set up or the tracker is not GitHub.
+
+**Decisions**: D222, D036
+
+#### Scenario: The pack reads the issue through the work items
+
+- **GIVEN** an active repository on the profile `solo` and the fake `gh`
+- **WHEN** `ctx.contextPack({key: "42"})` is called
+- **THEN** the fake `gh` records one `WorkItemsReadback` call for `acme/widgets#42`
+
+#### Scenario: The pack asks the host who may write
+
+- **GIVEN** a work-item store that returns issue 42 with the author `octo`
+- **WHEN** `ctx.contextPack({key: "42"})` is called
+- **THEN** the fake `gh` records one `GET` of the collaborator permission of `octo` on `acme/widgets`
+
+### Requirement: The production upstream refuses until contribute supplies one
+
+`ctx.upstream` SHALL pass the upstream port check and SHALL refuse every call with the sentence "contributing a change upstream is not available in this build", until the `contribute` change supplies the real upstream.
+
+**Decisions**: D222, D036
+
+#### Scenario: The upstream refuses
+
+- **GIVEN** a production context
+- **WHEN** any method of `ctx.upstream` is called
+- **THEN** it rejects with that sentence
+
 ### Requirement: Registry keys gate on capability names
 
 A registry key SHALL carry `requires` in capability names: `change-host`, `work-items`, `merge-methods>1` and client facts such as `codex`. A key whose requirement fails SHALL resolve to inert with a reason and its question SHALL be skipped. With no capability in use there SHALL be no probe, so on `branches-only` no GitHub probe runs.

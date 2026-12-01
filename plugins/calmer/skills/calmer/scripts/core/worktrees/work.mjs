@@ -96,7 +96,7 @@ async function workKeyless(kit, { base, listed }) {
   return { exit: EXIT.ok, lines, data: { lease: null, path: plan.path, detached: true, contextLine: plan.contextLine, copied: copied.copied } };
 }
 
-export async function work(kit, { key = null, branch = null, base = null, listed = [] }) {
+export async function work(kit, { key = null, branch = null, base = null, briefFile = null, listed = [] }) {
   const { git, chains, repository: repo } = kit;
   const mode = ownRulesOf(kit);
   if (mode.failure) return mode.failure;
@@ -146,7 +146,7 @@ export async function work(kit, { key = null, branch = null, base = null, listed
   const copied = copyIntoWorktree({ atomic: kit.atomic, sourceRoot: repo.mainRoot, destRoot: path, listed });
   const contextLine = ownRules ? contextLineOf(kit, key) : null;
   const lines = [leaseLine(held.record), ...(wanted === null ? [] : [`branch: ${wanted}`]), `worktree: ${path}`, ...copyLines(copied), ...(contextLine === null ? [] : [contextLine])];
-  const pack = typeof kit.contextPack === "function" ? await kit.contextPack({ key, path }) : null;
+  const pack = typeof kit.contextPack === "function" ? await kit.contextPack(briefFile === null ? { key, path } : { key, path, briefFile }) : null;
   return { exit: EXIT.ok, lines: [...lines, ...(pack ?? [])], data: { lease: held.record, copied: copied.copied, detached, contextLine } };
 }
 

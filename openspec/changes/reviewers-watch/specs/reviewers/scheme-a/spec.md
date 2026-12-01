@@ -226,6 +226,24 @@ The per-person cap of 5 pull requests and the one limit "how many agent PRs may 
 - **WHEN** `work` starts another
 - **THEN** it warns and asks once and does not refuse
 
+### Requirement: Scheme A: the review switch and the waiting limit are registry rows
+
+The registry topic `review-people` SHALL hold `review.enabled`, a boolean that is off by default, and `wip.review_queue`, a whole number of at least 1 or the word `off`, 5 by default. Both rows SHALL live on the global, organization and repository layers and need a change host. `review.enabled` SHALL switch only Calmer's own review requests, and `wip.review_queue` SHALL be the one limit of agent pull requests that wait for you.
+
+**Decisions**: D123, D131, D161
+
+#### Scenario: Nothing answered
+
+- **GIVEN** no layer sets either key
+- **WHEN** the defaults are read
+- **THEN** `review.enabled` is false and `wip.review_queue` is 5
+
+#### Scenario: A value that is not a limit
+
+- **GIVEN** a request to set `wip.review_queue` to 0 or to "none"
+- **WHEN** the value is validated
+- **THEN** it is refused, and 7 and "off" are accepted
+
 ### Requirement: Scheme A: AI review has three modes
 
 The AI review of a bot reviewer SHALL be advisory (never blocks), a gate (blocks on unresolved top-severity findings; an override needs the native confirmation and is logged) or approvals-count (pinned to the sha and dropped on a new commit). A missing verdict SHALL be unknown and never clean. An explicit session instruction SHALL override the mode.
@@ -243,3 +261,21 @@ The AI review of a bot reviewer SHALL be advisory (never blocks), a gate (blocks
 - **GIVEN** a gate bot that has not reviewed
 - **WHEN** the verdict is read
 - **THEN** it is unknown and not clean
+
+### Requirement: Scheme A: the per-person limit warns and skips only backup reviewers
+
+The request planner SHALL read the row `review.per_person_cap` (a whole number of at least 1 or `off`, default 5). A human reviewer asked every time or for matching files who already has that many reviews waiting (`review.loads`, by lowercase login) SHALL still be requested, with a warning line. A backup reviewer over the limit SHALL be skipped with a reason. Teams and bots SHALL NOT be counted, and `off` SHALL turn the check off.
+
+**Decisions**: D132
+
+#### Scenario: A reviewer over the limit is still asked
+
+- **GIVEN** the limit 5 and a reviewer asked every time who already has 5 reviews waiting
+- **WHEN** `pr request-reviews` plans the requests
+- **THEN** the reviewer is requested and the output says the reviewer already has 5 reviews waiting and the limit is 5
+
+#### Scenario: A backup reviewer over the limit is skipped
+
+- **GIVEN** the limit 5 and a backup reviewer who already has 5 reviews waiting, and nobody else present
+- **WHEN** `pr request-reviews` plans the requests
+- **THEN** nobody is requested and the skipped list gives the limit as the reason

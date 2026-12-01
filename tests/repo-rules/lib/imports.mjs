@@ -4,7 +4,7 @@ import { SCRIPTS } from "./files.mjs";
 const STATIC_FROM = /(?:^|[\n;}])\s*(?:import|export)\b[^'";`]*?\bfrom\s*["']([^"']+)["']/g;
 const SIDE_EFFECT = /(?:^|[\n;}])\s*import\s*["']([^"']+)["']/g;
 const DYNAMIC_LITERAL = /\bimport\(\s*["'`]([^"'`]+)["'`]\s*\)/g;
-const DYNAMIC_OTHER = /\bimport\(\s*(?!["'`])/g;
+const DYNAMIC_OTHER = /\bimport\(\s*(?!["'`])/;
 
 export const ZONES = Object.freeze(["core", "providers", "clients", "commands"]);
 export const OPTIONAL_MODULES = Object.freeze([`${SCRIPTS}/core/secrets/index.mjs`]);

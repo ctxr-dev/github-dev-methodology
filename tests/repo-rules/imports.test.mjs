@@ -50,3 +50,9 @@ test("import forms are all read: static, re-export, side effect and literal dyna
   assert.equal(zoneOf(at("bootstrap.mjs")), "top");
   assert.equal(zoneOf("tests/x.mjs"), null);
 });
+
+test("a computed import is found every time it is asked about, not every other time", () => {
+  const computed = "const e = await import(name);\n";
+  assert.deepEqual([hasComputedImport(computed), hasComputedImport(computed), hasComputedImport(computed)], [true, true, true]);
+  assert.deepEqual([hasComputedImport("x"), hasComputedImport(computed), hasComputedImport("await import('./a.mjs');")], [false, true, false]);
+});

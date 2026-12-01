@@ -24,13 +24,16 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `permissions.push` | `{"enum":["ask","scoped","never"]}` | global, org, repo | `"ask"` | - | permissions | authority-core |
 | `permissions.resolve_person_threads` | `boolean` | global, org, repo | `false` | - | permissions | authority-core |
 | `permissions.write_fence` | `boolean` | global, org, repo | `true` | - | permissions | authority-core |
+| `plan.epic_marker` | `{"enum":["label","type"]}` | global, org, repo | `"label"` | work-items | work-structure | work-items |
 | `plan.milestone` | `{"enum":["never","planned","any"]}` | global, org, repo | `"never"` | work-items | work-structure | work-items |
 | `profile` | `{"type":"string","pattern":"^[a-z][a-z0-9-]*$"}` | global, org, repo | `"branches-only"` | - | work-structure | config-registry |
 | `provider.github.hosts` | `{"type":"array","items":{"type":"string"},"minItems":1}` | global | `["github.com"]` | - | work-structure | config-registry |
 | `readiness.mode` | `{"enum":["warn","block","ask"]}` | global, org, repo | `"warn"` | work-items | task-quality | work-items |
 | `release.automatic` | `{"enum":["off","on"]}` | global, org, repo | `"off"` | change-host | pull-requests | change-host |
 | `review.draft_first` | `{"enum":["wait","warn","none"]}` | global, org, repo | `"wait"` | change-host | review | reviewers-watch |
+| `review.enabled` | `boolean` | global, org, repo | `false` | change-host | review | reviewers-watch |
 | `review.mode` | `{"type":"object","additionalProperties":{"enum":["blocking","advisory","gate","approvals_count"]}}` | global, org, repo | `{"human":"blocking","team":"blocking","bot":"advisory"}` | change-host | review | outcomes-attention |
+| `review.per_person_cap` | `{"oneOf":[{"type":"integer","minimum":1},{"const":"off"}]}` | global, org, repo | `5` | change-host | review | reviewers-watch |
 | `review.reviewers` | `object` | org, repo | `{}` | change-host | review | reviewers-watch |
 | `review.round_cap` | `{"type":"object","properties":{"ci":{"type":"integer","minimum":1},"review":{"type":"integer","minimum":1}},"required":["ci","review"],"additionalProperties":false}` | global, org, repo | `{"ci":2,"review":3}` | change-host | review | outcomes-attention |
 | `review.settle_seconds` | `integer` | global, org, repo | `20` | change-host | review | reviewers-watch |
@@ -41,5 +44,6 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `splitting.guide` | `{"enum":["on","off"]}` | global, org, repo | `"on"` | - | pull-requests | change-host |
 | `tracker.hint` | `{"type":["string","null"],"maxLength":200}` | global, org, repo | `null` | - | work-structure | config-registry |
 | `tracker.kind` | `{"enum":["none","github","other"]}` | global, org, repo | `"none"` | - | work-structure | config-registry |
+| `wip.review_queue` | `{"oneOf":[{"type":"integer","minimum":1},{"const":"off"}]}` | global, org, repo | `5` | change-host | review | reviewers-watch |
 | `worktrees.copy_list` | `{"type":"array","items":{"type":"string"}}` | global, org, repo | `[]` | - | worktrees | worktrees-leases |
 | `worktrees.enabled` | `boolean` | global, org, repo | `true` | - | worktrees | worktrees-leases |

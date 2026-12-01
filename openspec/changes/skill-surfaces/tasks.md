@@ -1,14 +1,19 @@
 ## 1. Surfaces
 
-- [ ] 1.1 Write the failing test that a command with no Codex, OMP or Claude surface and no `surfaces: none` fails `validate release`.
-- [ ] 1.2 Implement the surface generator that reads each command's `meta{description, surfaces, needs}` and writes the Claude command files, the OMP extension command list and the Codex thin skills into the one `plugins/calmer/skills/calmer-<cmd>/` folder set, invoked as `$calmer:calmer-<cmd>`.
-- [ ] 1.3 Test that every one of the ten user commands, `split` and `contribute` has its three surfaces, that every Codex thin skill sits in `plugins/calmer/skills/` and none in a second skills folder, and that `drift`, `secrets` and `config guard` have none.
-- [ ] 1.4 Implement tiered help: the quick reference lists the everyday commands; `calmer help --all` and the error messages list the maintenance commands.
+- [x] 1.1 Write the failing test that a command with no Codex, OMP or Claude surface and no `surfaces: none` fails `validate release`.
+- [x] 1.2 Implement the surface generator that reads each command's `meta{description, surfaces, needs}` and writes the Claude command files, the OMP extension command list and the Codex thin skills into the one `plugins/calmer/skills/calmer-<cmd>/` folder set, invoked as `$calmer:calmer-<cmd>`.
+- [x] 1.3 Test that every one of the ten user commands, `split` and `contribute` has its three surfaces, that every Codex thin skill sits in `plugins/calmer/skills/` and none in a second skills folder, and that `drift`, `secrets` and `config guard` have none.
+- [x] 1.4 Implement tiered help: the quick reference lists the everyday commands and `calmer help --all` lists the maintenance commands.
+- [ ] 1.5 Register `plugins/calmer/commands/omp.json` as OMP extension commands (`/calmer-<cmd>`) and give `/calmer-init` the native form dialog guarded by `ctx.hasUI`, with a numbered list without a UI. Open: both need `plugins/calmer/omp/extension.js`, owned by launcher-clients-fence.
+- [ ] 1.6 Make the error messages that point to a maintenance command name `calmer help --all`. Open: the messages sit in the command files, owned by their own changes.
+- [ ] 1.7 Add `description`, `surfaces` and `needs` to the `meta` of the existing command files and drop the named CLI-only exemption of the surface check (`CLI_ONLY_FILES` in `tests/surfaces/lib/surface-table.mjs`). Open: the command files are owned by their own changes.
 
 ## 2. Skill
 
-- [ ] 2.1 Write `SKILL.md` and its references: rules, when to ask, quick reference, links; no `xd://` and no client-only tool names (lint test).
-- [ ] 2.2 Add the question rules (native tool, main thread, option limits, numbered list) and the always-rules with the denial handling.
-- [ ] 2.3 Add the review round loop, the posted-text style, the `calmer secrets scan` answer, the never-run rule for the switch commands and the verbatim-print rule.
-- [ ] 2.4 Add the repository-rule test that the skill reads threads and CI logs only through `calmer pr read` and writes commit messages with `-m` or `-F <file>`.
-- [ ] 2.5 Add the prose-claims gate for the skill, and the doctor and validate-release checks of this slice; make the skill and the SessionStart texts readable by the evals.
+- [x] 2.1 Write `SKILL.md` and its references: rules, when to ask, quick reference, links; no `xd://` and no client-only tool names (lint test).
+- [x] 2.2 Add the question rules (native tool, main thread, option limits, numbered list) and the always-rules with the denial handling.
+- [x] 2.3 Add the review round loop, the posted-text style, the `calmer secrets scan` answer, the never-run rule for the switch commands and the verbatim-print rule.
+- [x] 2.4 Add the repository-rule test that the skill reads threads and CI logs only through `calmer pr read` and writes commit messages with `-m` or `-F <file>`.
+- [x] 2.5 Add the prose-claims gate for the skill, and the validate-release checks of this slice (`skill prose`, `skill surfaces`) and its doctor check function.
+- [ ] 2.6 Show the row of `core/doctor-checks/skill-surfaces.mjs` in `calmer doctor`. Open: the doctor change defines check discovery and owns the doctor command.
+- [ ] 2.7 Make the SessionStart texts readable by the evals, like the skill text that `tests/surfaces/skill.test.mjs` pins. Open: the session context texts are owned by init-harness and the eval harness by evals.

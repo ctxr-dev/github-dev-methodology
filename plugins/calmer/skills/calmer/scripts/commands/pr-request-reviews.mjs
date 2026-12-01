@@ -22,7 +22,7 @@ export async function run(args, ctx) {
   if (config.failure !== undefined) return config.failure;
   const inputs = reviewInputsOf(config.read, ctx);
   if (inputs.problems.length > 0) return failure(...inputs.problems);
-  const settings = settingsOf({ draftFirst: config.read("review.draft_first"), settleSeconds: config.read("review.settle_seconds") });
+  const settings = settingsOf({ draftFirst: config.read("review.draft_first"), settleSeconds: config.read("review.settle_seconds"), perPersonCap: config.read("review.per_person_cap") });
   const now = typeof ctx.now === "function" ? ctx.now : Date.now;
   try {
     return await runRequestReviews({

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { toolPathsFile } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
 import { calmer } from "./lib/dispatch.mjs";
 import { REPO, world } from "./lib/flow.mjs";
+import { REVIEWS_ON } from "./lib/reviews.mjs";
 import { put } from "./lib/world.mjs";
 
 const fakeGh = (log) => `#!/bin/sh
@@ -28,6 +29,7 @@ test("through the dispatcher the recorded gh gives the node id that is stored wi
   const w = world(t, { identity: REPO });
   const calls = recordedGh(w);
   assert.equal((await calmer(w, ["init", "--layer", "global", "--answers", w.answer(["Q1.1", "pr-only"])])).exit, 0);
+  assert.equal((await calmer(w, ["init", ...REVIEWS_ON])).exit, 0);
   const answers = w.answer(["Q4.2", "people"], ["Q4.4", undefined, "dana-lead, ghost"], ["Q4.6.1", "yes"], ["Q4.3", "team"], ["Q4.4", undefined, "acme/security"]);
   const result = await calmer(w, ["init", "--answers", answers]);
   assert.equal(result.exit, 0);
@@ -45,6 +47,7 @@ test("through the dispatcher a refused reviewer answer runs nothing and writes n
   const w = world(t, { identity: REPO });
   const calls = recordedGh(w);
   await calmer(w, ["init", "--layer", "global", "--answers", w.answer(["Q1.1", "pr-only"])]);
+  await calmer(w, ["init", ...REVIEWS_ON]);
   const result = await calmer(w, ["init", "--answers", w.answer(["Q4.2", "people"], ["Q4.4", undefined, "acme/dana"]), "--json"]);
   assert.equal(result.exit, 2);
   assert.equal(JSON.parse(result.out).ok, false);
