@@ -8,6 +8,7 @@ import { ADAPTERS } from "./detect.mjs";
 import { engineCalls, normalizeCall } from "./call.mjs";
 import { buildDecideContext } from "./context.mjs";
 import { cappedState } from "./drift-cap.mjs";
+import { hookFactPorts } from "./hook-facts.mjs";
 import { providerPortsOf } from "./hook-providers.mjs";
 import { isBareCall, recordProof } from "./probe.mjs";
 import { REASONS } from "./reasons.mjs";
@@ -52,6 +53,12 @@ async function judgeLocks({ client, call, ports, env, state }) {
   return null;
 }
 
+async function secretVerdict({ client, payload, call, ports }) {
+  if (ports.switches.secrets.active === true) return null;
+  const secret = await judgeSecrets({ client, payload, call, ports });
+  return secret === null ? null : { d: secret.d, r: secret.r };
+}
+
 async function denyProbe({ client, adapter, call, payload, env, ports }) {
   await recordProof({ home: ports.home, client, version: adapter.version(env, ports), call: payload.tool_use_id });
   return { d: "deny", r: REASONS.probe };
@@ -64,16 +71,18 @@ async function preToolUse({ client, adapter, payload, env, ports }) {
   const state = read === null ? null : await cappedState({ state: read, client, ports, env });
   if (state !== null) {
     ports.config = state.effective;
-    Object.assign(ports, await providerPortsOf({ ports, state, env }));
+    Object.assign(ports, await providerPortsOf({ ports, state, env }), hookFactPorts({ client, call, ports, state }));
     const locked = await judgeLocks({ client, call, ports, env, state });
+    if (locked?.d === "ask") {
+      const found = await secretVerdict({ client, payload, call, ports });
+      return found?.d === "deny" ? found : locked;
+    }
     if (locked !== null) return locked;
     const fenced = client === "codex" ? null : await judgeFence({ client, payload, call, ports });
     if (fenced !== null) return { d: fenced.d, r: fenced.r };
   }
-  if (ports.switches.secrets.active !== true) {
-    const secret = await judgeSecrets({ client, payload, call, ports });
-    if (secret !== null) return { d: secret.d, r: secret.r };
-  }
+  const secret = await secretVerdict({ client, payload, call, ports });
+  if (secret !== null) return secret;
   return isBareCall(call.text, "doctor", ports.script) ? { d: "allow", k: "doctor" } : { d: "allow" };
 }
 

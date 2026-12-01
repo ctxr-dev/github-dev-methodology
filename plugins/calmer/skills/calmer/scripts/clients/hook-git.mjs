@@ -1,0 +1,49 @@
+import { createGit } from "../core/worktrees/git.mjs";
+import { real } from "../core/worktrees/repository.mjs";
+import { scopeBudgetMs } from "./hook-providers.mjs";
+
+export const GIT_READ_LIMIT_MS = 10_000;
+
+const FOLDER_READ = Object.freeze(["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir", "--symbolic-full-name", "HEAD"]);
+const DEFAULT_REF = "refs/remotes/origin/HEAD";
+const BRANCH_REF = "refs/heads/";
+const ORIGIN_PREFIX = /^origin\//;
+
+function readLimitMs(ports) {
+  const left = scopeBudgetMs(ports);
+  if (left === null) return GIT_READ_LIMIT_MS;
+  if (left <= 0) throw new Error("calmer: no time is left for a git read");
+  return Math.min(GIT_READ_LIMIT_MS, left);
+}
+
+const budgetedExec = (exec, ports) => Object.freeze({ ...exec, run: (tool, args, options = {}) => exec.run(tool, args, { ...options, timeout: readLimitMs(ports) }) });
+
+function readFolder(git, where) {
+  const lines = git.text(where, FOLDER_READ)?.split("\n");
+  if (lines === undefined || lines.length !== 4) return null;
+  const [root, gitDir, commonDir, head] = lines;
+  return Object.freeze({ root: real(root), gitDir: real(gitDir), commonDir: real(commonDir), branch: head.startsWith(BRANCH_REF) ? head.slice(BRANCH_REF.length) : null });
+}
+
+function readDefaultBranch(git, where) {
+  const ref = git.text(where, ["symbolic-ref", "--short", DEFAULT_REF]);
+  return ref === null ? null : ref.replace(ORIGIN_PREFIX, "");
+}
+
+function oncePerFolder(read) {
+  const seen = new Map();
+  return (where) => {
+    if (!seen.has(where)) seen.set(where, read(where));
+    return seen.get(where);
+  };
+}
+
+export function gitReader({ exec, ports }) {
+  if (exec === undefined || exec === null) return null;
+  const git = createGit({ exec: budgetedExec(exec, ports) });
+  return Object.freeze({
+    run: git.run,
+    folderAt: oncePerFolder((where) => readFolder(git, where)),
+    defaultBranchAt: oncePerFolder((where) => readDefaultBranch(git, where)),
+  });
+}

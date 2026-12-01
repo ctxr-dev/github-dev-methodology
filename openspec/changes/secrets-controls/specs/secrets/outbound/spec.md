@@ -166,6 +166,18 @@ The push scan SHALL read each commit with `git diff-tree -r -p --root -c --no-re
 - **WHEN** the push scan reads the commits
 - **THEN** every added line is scanned once and no removed line is scanned
 
+### Requirement: The push scan also reads the message of every commit
+
+The push scan and `calmer secrets scan <id>` SHALL read the message of every commit of the range with `git cat-file commit <commit>` through the same streaming reader, under the same cap, and judge it as one part named `commit message` with the same rules, masking and allowlist as a file. A message over the cap is too large to check, and a message that git cannot read is an unreadable push.
+
+**Decisions**: D305, D358, D416
+
+#### Scenario: A token in a commit message
+
+- **GIVEN** a commit with a clean diff, made outside the hook, whose message holds a token
+- **WHEN** the hook judges `git push` and then `secrets scan <id>` reads the range
+- **THEN** the push is denied with the label, a length and a line, the block record names `commit message`, and no output holds the value
+
 ### Requirement: A merge with a binary combined part is denied in the hook and read again by scan
 
 A merge whose combined part prints `Binary files differ` SHALL be denied in the hook with "too large or binary to check here: run `calmer secrets scan <id>`" and an uncleared push record; `calmer secrets scan <id>` SHALL read that path again with `git diff-tree -r -p --root -m --no-renames --no-ext-diff --no-textconv --text <commit> -- :(top,literal)<path>`, and a re-read that prints no part for its path SHALL be an unreadable push.

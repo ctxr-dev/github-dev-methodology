@@ -12,6 +12,7 @@
 - [x] 2.3 Write `scanrecord.mjs` (push record, id, HMAC, epoch, 30-day delete) and the remote identity file; write `refname.mjs`.
 - [x] 2.4 Write `assets/sinks/secrets-controls.json` with the push record and block record as `machine` kinds.
 - [x] 2.5 Write the Secrets line check of `doctor` and test that `core/secrets` reads no switch.
+- [x] 2.6 Apply the allowlist of the home in the push scan and in `calmer secrets scan <id>`: `checkPush` and `scanById` call `loadAllowlist` when no `allow` is given, and an allowlist that cannot be read allows nothing (`core/secrets/pushscan.mjs`, `commands/secrets.mjs`). Cases in `tests/secrets/controls/push-allow.test.mjs`.
 
 ## 3. Outbound decision and push scan
 
@@ -19,6 +20,7 @@
 - [ ] 3.2 Write `pushrange.mjs` (range, superset, `--mirror`, `pushInsteadOf`, `GIT_NO_REPLACE_OBJECTS` and `GIT_NO_LAZY_FETCH` on every git call, submodule modes) and `pushscan.mjs` (fixed diff command, `-c` reader, 10 MB cap with the streamed read, binary merge parts, unreadable push, shallow boundary, a blob that is not local denied as too large, optional external engines). Open for the optional external engines only: `runEngine` is an injected port and no engine runs, because `core/exec` allows only git, gh and ps (a wider allowlist is a security decision for Main).
 - [x] 3.3 Test the epoch (a file edited in a copy, one in a subfolder, a dataset shard; a copy in another folder gives the same one), the exact-layer HMAC from file inputs, and the hook that allows only a cleared record for the same epoch.
 - [ ] 3.4 Test cases C75, C76, C79 to C83 and C85 with the hook faked, and the hardening cases C93, C104, C107, C108, C110, C112, C114 to C117, C147, C154, C162, C164, C165, C167, C168 and C223. Open: the behaviours are covered by `tests/secrets/{outbound,pushscan,pushrange,toolresult}.test.mjs`, but the case-by-case mapping to C75 to C223 was not audited.
+- [x] 3.5 Scan the message of every commit of the range in the push scan and in `calmer secrets scan <id>` as one part named `commit message` (`git cat-file commit`, the same reader, cap, rules, masking and allowlist as a file), read while the diff of the same commit streams so that the second process does not add its start-up time to the 3 s deadline. Cases in `tests/secrets/controls/push-message.test.mjs`.
 
 ## 4. Result masking
 

@@ -276,3 +276,62 @@ On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of
 - **GIVEN** a machine under load (wave-0 fixtures tests/fixtures/live/clients/claude-timing.json and tests/fixtures/live/clients/codex-timing.json)
 - **WHEN** the hooks are timed
 - **THEN** a p95 above the budget can occur, and the README and `doctor` state that the budgets hold on a quiet machine
+
+### Requirement: Hook: the decision gets the git, lease, ref and preview facts from the hook
+
+The hook SHALL give `decide` the members `gitFacts`, `lease`, `refFacts` and `previewGate` from the existing seams, and a member that a caller passes SHALL be kept. Each SHALL be read on the first lock row that asks for it, so a call that no lock judges starts no git process.
+
+**Decisions**: D222, D350
+
+#### Scenario: A scoped commit in the leased worktree is allowed
+- **GIVEN** all five locks `scoped` and a working folder that is the leased worktree of this session on `feat/x`
+- **WHEN** the hook judges `git commit -m x` on Claude and on Codex
+- **THEN** both answers are allow, and the same call from the main checkout, under the lease of another session, on a detached head or on the default branch is an ask (Codex: a deny)
+
+#### Scenario: A call that no lock judges starts no git read
+- **GIVEN** the calls `ls`, `git status` and `git branch --list`
+- **WHEN** the hook judges them
+- **THEN** no git process reads a folder, a branch or a lease
+
+### Requirement: Hook: a fact that cannot be read never allows
+
+A git read SHALL run without hooks and with a timeout that ends before the one deadline. A read that cannot finish, a folder that git cannot read, a lease that is not found or a preview that cannot be read SHALL give the answer that the row gives for a fact that cannot be read: an ask (Codex: a deny), and for an apply the deny with the reason of the gate.
+
+**Decisions**: D222, D350
+
+#### Scenario: An unreadable folder or a spent deadline asks
+- **GIVEN** a scoped commit whose folder git cannot read, or whose deadline has no time left for a git read
+- **WHEN** the hook judges it
+- **THEN** the answer is an ask (Codex: a deny)
+
+#### Scenario: An apply with no stored preview gets the reason of the gate
+- **GIVEN** no stored preview for the id of the call
+- **WHEN** the hook judges `calmer cleanup --apply <id>`
+- **THEN** the answer is a deny with the reason of the preview gate and no error is thrown
+
+### Requirement: Hook: the lease and the default branch come from the lease files and origin/HEAD
+
+The lease of a folder SHALL be a `held` lease of this session whose path and common directory are those of the folder. The default branch SHALL come from `refs/remotes/origin/HEAD` only, never from the guess of a name. The lease state of a ref SHALL come from every live lease of the repository, whoever holds it.
+
+**Decisions**: D222, D350
+
+#### Scenario: A delete of the leased branch follows the leased-ref rule
+- **GIVEN** a leased branch `feat/x` with no saved copy of its tip, and a branch that another session leased
+- **WHEN** the hook judges `git branch -D` of each
+- **THEN** both answers are a deny that names `calmer cleanup`, and the first is an allow once the saved copy of the tip exists
+
+#### Scenario: A repository with no origin/HEAD has no default branch
+- **GIVEN** a repository whose `refs/remotes/origin/HEAD` is unset and whose `origin/main` exists
+- **WHEN** the hook judges a scoped commit in a leased worktree
+- **THEN** the answer is an ask (Codex: a deny)
+
+### Requirement: Hook: a preview is bound to the repository that it was made for
+
+The gate SHALL bind a contribution preview to the upstream repository and every other preview to the repository of the working folder and the session of the payload. A preview of another session or repository is denied with the reason of the gate.
+
+**Decisions**: D222, D350
+
+#### Scenario: A preview of another session or repository is denied
+- **GIVEN** a stored preview made for another session or another repository
+- **WHEN** the hook judges `calmer cleanup --apply <id>` for it
+- **THEN** the answer is a deny with the reason of the preview gate
