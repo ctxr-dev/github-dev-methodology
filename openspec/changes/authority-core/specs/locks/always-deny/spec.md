@@ -214,6 +214,11 @@ A shell segment that the write half judges SHALL be denied when the one resolver
 - **WHEN** the calls are judged
 - **THEN** each asks by the policy row
 
+#### Scenario: A glob that matches the state folder is denied
+- **GIVEN** `rm -rf ~/.calmer/st*`
+- **WHEN** the call is judged
+- **THEN** it is denied, because the glob matches the state folder, and the ask that it also matches below the home does not lower it
+
 ### Requirement: A non-reader verb on the sentinel or the home root is denied
 A call that holds a verb that is not a bare reader and a word, or a piece of one, that the resolver resolves exactly to the sentinel, the switch file, the `state` folder or the Calmer home root (a matching glob included), in one segment or across the segments of a call that groups, SHALL be denied whatever the verb. A call whose verbs are all bare readers SHALL pass.
 

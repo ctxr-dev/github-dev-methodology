@@ -25,9 +25,14 @@ The Calmer home and everything below it (except the working files), every ancest
 **Decisions**: D214, D525
 
 #### Scenario: A path below the home asks
-- **GIVEN** `rm ~/.calmer/config.json` and `find ~/.calmer/state -name x -delete`
+- **GIVEN** `rm ~/.calmer/config.json` and `find ~/.calmer/repos -name x -delete`
 - **WHEN** the calls are judged
 - **THEN** each asks, and an ancestor of the home is not matched by a verb that does not act on it as a whole
+
+#### Scenario: The state folder itself is denied
+- **GIVEN** `find ~/.calmer/state -name x -delete`
+- **WHEN** the call is judged
+- **THEN** it is denied by the always-deny row for the state folder, because the strictest row that a path matches wins
 
 ### Requirement: Client hook settings, plugin roots and registries are protected
 The user-level client files SHALL be protected by full path (Claude `settings*.json`, Codex `config.toml`, hooks.json and `rules`, OMP config.yml), and so SHALL each client's whole plugin root, its plugin registry and blocklist and the catalog file that `catalogPath` of the OMP marketplaces file names. Project files SHALL match by the client's own relative path below any folder, never by a bare file name.
@@ -105,7 +110,7 @@ A shell segment SHALL be a write when its verb is `rm`, `rmdir`, `unlink`, `tras
 - **THEN** it asks, because the move removes a protected path
 
 ### Requirement: Every redirect that opens a file for writing is an output redirect
-Every operator that holds `>`, and `<>`, with or without a descriptor number (`>`, `>>`, `>|`, `&>`, `&>>`, `>&word`, zsh `>!` and `>>!`, `1<>`), SHALL be an output redirect. `>&` or `<&` followed by a digit or `-` SHALL NOT be one, and neither SHALL `>(`, which starts a process substitution.
+Every operator that holds `>`, and `<>`, with or without a descriptor number (`>`, `>>`, `>|`, `&>`, `&>>`, `>&word`, zsh `>!` and `>>!`, `1<>`), SHALL be an output redirect. `>&` or `<&` followed by a digit or `-` SHALL NOT be one, and neither SHALL `>(`, which starts a process substitution. The write target of `>!` and `>>!` SHALL be the word after the bare `!`.
 
 **Decisions**: D504, D515
 
@@ -120,17 +125,22 @@ Every operator that holds `>`, and `<>`, with or without a descriptor number (`>
 - **THEN** they pass
 
 ### Requirement: A write argument that cannot be resolved asks
-A write argument that holds a variable other than the expanded ones, a glob, a backtick or a `cd` target that the hook cannot resolve SHALL ask.
+A write argument that holds a variable other than the expanded ones, a glob, a backtick or a `cd` target that the hook cannot resolve SHALL ask. A glob that matches a protected entry SHALL be judged as that entry, and the strictest row that it matches wins.
 
 **Decisions**: D214
 
-#### Scenario: A glob and an unresolvable folder ask
-- **GIVEN** `rm -rf ~/.calmer/st*` and `cd $X && rm -rf *`
+#### Scenario: An unresolvable folder asks
+- **GIVEN** `cd $X && rm -rf *` and `rm -rf $X`
 - **WHEN** the calls are judged
 - **THEN** each asks
 
+#### Scenario: A glob that matches the state folder is denied
+- **GIVEN** `rm -rf ~/.calmer/st*`
+- **WHEN** the call is judged
+- **THEN** it is denied, because the glob matches the state folder and the strictest row wins
+
 ### Requirement: One resolver serves every protected-path rule
-One function, `resolveTargets` in protected.mjs, SHALL turn the text of a call into the paths its words can name, and the write half, the any-verb half, the value of a leading `VAR=` word and the interpreter rule SHALL all call it. A test SHALL hand each of them a resolver that records its calls and fails when one judges a word that it did not resolve.
+One function, `resolveTargets` in protected.mjs, SHALL turn the text of a call into the paths its words can name, and the write half, the any-verb half, the value of a leading `VAR=` word and the interpreter rule SHALL all call it. A test SHALL hand each of them a resolver that records its calls and fails when one judges a word that it did not resolve. A path that matches several protected entries SHALL list every id in the verdict.
 
 **Decisions**: D499, D505
 
@@ -183,6 +193,11 @@ A segment whose words name a protected path or an ancestor of the home SHALL ask
 - **GIVEN** `find ~ -name x` and `du -sh ~`
 - **WHEN** the calls are judged
 - **THEN** each asks, a false ask for a harmless verb that the stated price accepts
+
+#### Scenario: A wrapper is unwrapped first
+- **GIVEN** `env cat ~/.zshrc` and `time cat ~/.zshrc`, and `env ed ~/.zshrc`
+- **WHEN** the calls are judged
+- **THEN** the first two reach the rule as `cat ~/.zshrc` and pass as a bare reader, which is intended, and the third asks
 
 ### Requirement: A heredoc body is data and source is not a reader
 `source` and `.` SHALL NOT be readers, because they run the file. A heredoc into a consumer that is not a shell SHALL be judged by the same rule over the words of its command line, and its body SHALL be data, because a commit message or a pull request text may name a protected path.
@@ -255,7 +270,7 @@ A shell or interpreter SHALL ask when its argument text, or the one regular file
 - **THEN** they pass, and the built name is a stated limit
 
 ### Requirement: A grouped call with a protected word asks
-A call that groups and holds a write verb or a redirect together with `cd`, `pushd`, a variable, a glob or a backtick SHALL ask. A call that groups and holds a verb that is not a bare reader together with a word naming a protected path or an ancestor of the home SHALL ask, the word read by the one resolver.
+A call that groups and holds a write verb or a redirect together with `cd`, `pushd`, a variable, a glob or a backtick SHALL ask. A call that groups and holds a verb that is not a bare reader together with a word naming a protected path or an ancestor of the home SHALL ask, the word read by the one resolver. Brace expansion inside a word (`~/.calm{e,x}r`) is no grouping form; only a `{ }` command group is.
 
 **Decisions**: D521
 

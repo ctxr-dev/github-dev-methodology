@@ -8,10 +8,10 @@
 
 ## 2. Protected paths
 
-- [ ] 2.1 Write `resolveTargets` and the matcher in `protected.mjs`, and the data `protected-paths.json` and `readers.json`; move the protected entries with the home variables of each client (OMP `PI_CODING_AGENT_DIR`, `PI_CONFIG_DIR`, a profile folder, `XDG_DATA_HOME`) and protect the folder that a directory marketplace runs its hooks from. (open: the data `protected-paths.json` and `readers.json` are written and tested in `assets/guard`, with the client home variables and the directory-marketplace folder; the matcher is written and tested in `protected-set.mjs`, `protected-roots.mjs`, `path-glob.mjs` and `resolve-path.mjs`; `resolveTargets`, the facts loader and `protectedVerdict` are not written.)
-- [ ] 2.2 Cover the write half, the any-verb half, the value of a leading `VAR=` word, the interpreter rule, the directory-change rule and the grouped-call rule through the one resolver.
+- [x] 2.1 Write `resolveTargets` and the matcher in `protected.mjs`, and the data `protected-paths.json` and `readers.json`; move the protected entries with the home variables of each client (OMP `PI_CODING_AGENT_DIR`, `PI_CONFIG_DIR`, a profile folder, `XDG_DATA_HOME`) and protect the folder that a directory marketplace runs its hooks from.
+- [x] 2.2 Cover the write half, the any-verb half, the value of a leading `VAR=` word, the interpreter rule, the directory-change rule and the grouped-call rule through the one resolver.
 - [x] 2.3 Write the record of git's config files and the one function that `init`, `doctor` and the session-start hook call to write it.
-- [ ] 2.4 Add the protected-path cases and the exemption cases of the real `calmer.mjs` with loader words.
+- [x] 2.4 Add the protected-path cases and the exemption cases of the real `calmer.mjs` with loader words.
 
 ## 3. Decision function and pattern data
 
