@@ -1,4 +1,7 @@
+import { stampGhCalls } from "./dispatch-stamp.mjs";
 import { loadSeams } from "./seams.mjs";
+
+stampGhCalls();
 
 const [scripts, ...argv] = process.argv.slice(2);
 const { load, masker, assertSendable } = await loadSeams(scripts);

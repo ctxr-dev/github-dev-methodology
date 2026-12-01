@@ -103,7 +103,7 @@ The cleanup scenario SHALL cover preview and apply with ignored files, pins, the
 
 ### Requirement: Offline e2e proves a secondary-limit storm
 
-The rate-limit scenario SHALL run a secondary-limit storm with 4 processes and record 0 violations.
+The rate-limit scenario SHALL run a secondary-limit storm with 4 processes and record 0 violations. It SHALL time each `gh` call by the moments at which the product sent it and received its answer, and a call with no such stamp SHALL fail the scenario.
 
 **Decisions**: D079
 
@@ -112,6 +112,24 @@ The rate-limit scenario SHALL run a secondary-limit storm with 4 processes and r
 - **GIVEN** a world that injects a secondary limit
 - **WHEN** 4 processes write at once
 - **THEN** no process breaks the pacing gate
+
+#### Scenario: A slow start of the fake gh process is no violation
+
+- **GIVEN** a machine so loaded that each fake `gh` process starts up to a second after the product sent its call, by a different delay for each call
+- **WHEN** the storm is checked
+- **THEN** the gate and the spacing are read from the moments at which the product sent and received each call, and the start-up delay shows as no violation
+
+#### Scenario: The login lookup is not held to the gate
+
+- **GIVEN** each process asks for its login before it can read the shared gate
+- **WHEN** the storm is checked
+- **THEN** that lookup is no violation, and every other call is held to the gate
+
+#### Scenario: Writes with no spacing fail the storm
+
+- **GIVEN** a product that sends its writes with no spacing after a secondary limit
+- **WHEN** the storm is checked
+- **THEN** the check names each pair of writes that is too close and the span that is too short
 
 ### Requirement: Offline e2e proves format skew
 

@@ -1,0 +1,266 @@
+[
+ {
+  "operation": null,
+  "write": false,
+  "status": null,
+  "argv": "api user",
+  "dispatched": 0,
+  "returned": 1073
+ },
+ {
+  "operation": null,
+  "write": false,
+  "status": null,
+  "argv": "api user",
+  "dispatched": 11,
+  "returned": 1144
+ },
+ {
+  "operation": null,
+  "write": false,
+  "status": null,
+  "argv": "api user",
+  "dispatched": 21,
+  "returned": 1161
+ },
+ {
+  "operation": null,
+  "write": false,
+  "status": null,
+  "argv": "api user",
+  "dispatched": 35,
+  "returned": 1020
+ },
+ {
+  "operation": "WorkItemsPreflightRepo",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 1185,
+  "returned": 1668
+ },
+ {
+  "operation": "WorkItemsPreflightRepo",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 1209,
+  "returned": 1586
+ },
+ {
+  "operation": "WorkItemsPreflightRepo",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 1251,
+  "returned": 1762
+ },
+ {
+  "operation": "WorkItemsPreflightRepo",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 1289,
+  "returned": 1762
+ },
+ {
+  "operation": "WorkItemsPreflightOrg",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 1588,
+  "returned": 4636
+ },
+ {
+  "operation": "WorkItemsPreflightOrg",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 1669,
+  "returned": 4693
+ },
+ {
+  "operation": "WorkItemsPreflightOrg",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 1765,
+  "returned": 5171
+ },
+ {
+  "operation": "WorkItemsPreflightOrg",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 1768,
+  "returned": 5426
+ },
+ {
+  "operation": "WorkItemsMarked",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 4643,
+  "returned": 6705
+ },
+ {
+  "operation": "WorkItemsMarked",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 4697,
+  "returned": 6784
+ },
+ {
+  "operation": "WorkItemsMarked",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 5177,
+  "returned": 7018
+ },
+ {
+  "operation": "WorkItemsMarked",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 5430,
+  "returned": 7039
+ },
+ {
+  "operation": "CreateIssue",
+  "write": true,
+  "status": 403,
+  "argv": "api graphql -i --input -",
+  "dispatched": 6725,
+  "returned": 7432
+ },
+ {
+  "operation": "CreateIssue",
+  "write": true,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 6803,
+  "returned": 7529
+ },
+ {
+  "operation": "CreateIssue",
+  "write": true,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 7040,
+  "returned": 7487
+ },
+ {
+  "operation": "CreateIssue",
+  "write": true,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 7057,
+  "returned": 7574
+ },
+ {
+  "operation": "CreateIssue",
+  "write": true,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 9541,
+  "returned": 10070
+ },
+ {
+  "operation": "CreateIssue",
+  "write": true,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 9580,
+  "returned": 10069
+ },
+ {
+  "operation": "CreateIssue",
+  "write": true,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 9627,
+  "returned": 10076
+ },
+ {
+  "operation": "CreateIssue",
+  "write": true,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 9710,
+  "returned": 10374
+ },
+ {
+  "operation": "WorkItemsReadback",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 10104,
+  "returned": 11051
+ },
+ {
+  "operation": "WorkItemsReadback",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 10112,
+  "returned": 11189
+ },
+ {
+  "operation": "CreateIssue",
+  "write": true,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 10129,
+  "returned": 11145
+ },
+ {
+  "operation": "WorkItemsReadback",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 10392,
+  "returned": 11547
+ },
+ {
+  "operation": "WorkItemsReadback",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 11053,
+  "returned": 11823
+ },
+ {
+  "operation": "WorkItemsReadback",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 11161,
+  "returned": 11926
+ },
+ {
+  "operation": "WorkItemsReadback",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 11191,
+  "returned": 12005
+ },
+ {
+  "operation": "WorkItemsReadback",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 11548,
+  "returned": 12438
+ },
+ {
+  "operation": "WorkItemsReadback",
+  "write": false,
+  "status": 200,
+  "argv": "api graphql -i --input -",
+  "dispatched": 11928,
+  "returned": 12730
+ }
+]

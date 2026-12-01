@@ -3,39 +3,16 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { answers, ok } from "./lib/cli.mjs";
+import { RETRY_AFTER_MS, violationsOf } from "./lib/storm-violations.mjs";
 import { createWorld } from "./lib/world.mjs";
 
 const PROCESSES = 4;
 const ITEMS_PER_PLAN = 2;
-const RETRY_AFTER_MS = 2000;
-const SPACING_MS = 1000;
-const SPACING_AFTER_STRIKE_MS = 2 * SPACING_MS;
-const JITTER_MS = 400;
-const byStart = (a, b) => a.spawned - b.spawned;
 
 function planOf(number) {
   const items = [{ key: `E${number}`, title: `Storm epic ${number}`, type: "Epic" }];
   for (let child = 1; child < ITEMS_PER_PLAN; child += 1) items.push({ key: `T${number}-${child}`, title: `Storm task ${number}-${child}`, parent: `E${number}` });
   return { plan_id: `storm-${number}`, repo: "acme/widgets", items };
-}
-
-function violationsOf({ calls, limited }) {
-  const violations = [];
-  const gateStart = limited.end + JITTER_MS;
-  const gateEnd = limited.end + RETRY_AFTER_MS - JITTER_MS;
-  for (const call of calls.filter((entry) => entry !== limited && entry.spawned >= gateStart && entry.spawned <= gateEnd)) {
-    violations.push(`${call.operation ?? call.argv} started ${call.spawned - limited.end} ms after the secondary limit, inside its ${RETRY_AFTER_MS} ms gate`);
-  }
-  const writes = calls.filter((entry) => entry.write).sort(byStart);
-  for (let at = 1; at < writes.length; at += 1) {
-    const gap = writes[at].spawned - writes[at - 1].spawned;
-    if (gap < SPACING_MS - JITTER_MS) violations.push(`writes ${at - 1} and ${at} started ${gap} ms apart, under the ${SPACING_MS} ms spacing`);
-  }
-  const after = writes.filter((entry) => entry.spawned > limited.end);
-  const span = after.at(-1).spawned - after[0].spawned;
-  const needed = (after.length - 1) * SPACING_AFTER_STRIKE_MS - JITTER_MS;
-  if (span < needed) violations.push(`the ${after.length} writes after the limit spanned ${span} ms, under the ${needed} ms that the doubled spacing needs`);
-  return violations;
 }
 
 test("four processes write at once through a secondary limit: one write is limited, every process waits on the shared gate, writes stay paced and each issue is made once", async (t) => {

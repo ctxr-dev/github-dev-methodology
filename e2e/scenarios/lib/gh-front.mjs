@@ -1,5 +1,6 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { runFakeGh } from "../../../tests/helpers/fake-gh/cli.mjs";
+import { CALL_ENV } from "./dispatch-stamp.mjs";
 
 const JQ_FLAGS = ["--jq", "-q"];
 const FIELD_PATH = /^\.[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*$/;
@@ -63,7 +64,7 @@ export async function runFront({ argv, env, cwd, stdin, readFile }) {
   const handlersDir = env.FAKE_GH_HANDLERS ?? new URL("../../../tests/helpers/fake-gh/handlers/", import.meta.url).pathname;
   const result = await runFakeGh({ argv: rest, env, cwd, stdin, readFile, handlersDir });
   const status = STATUS_LINE.exec(result.stdout)?.[1] ?? null;
-  record(env.E2E_GH_TIMING, { pid: process.pid, spawned: Math.round(performance.timeOrigin), start: started, end: Date.now(), argv: rest.join(" "), ...describe(rest, stdin), status: status === null ? null : Number(status), exit: result.exit });
+  record(env.E2E_GH_TIMING, { pid: process.pid, call: env[CALL_ENV] ?? null, start: started, end: Date.now(), argv: rest.join(" "), ...describe(rest, stdin), status: status === null ? null : Number(status), exit: result.exit });
   if (expression === null || result.exit !== 0) return result;
   try {
     return { ...result, stdout: applyJq(expression, result.stdout) };
