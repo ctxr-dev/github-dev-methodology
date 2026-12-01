@@ -25,7 +25,7 @@ test("a plan creates parents first, links the blocker and reads everything back"
 
 test("one createIssue call carries the type, parent, labels, fields and milestone", async () => {
   const store = createFakeStore({ fields: [{ id: "F1", name: "Priority", dataType: "TEXT" }] });
-  await sync(store, manifestOf([item("EPIC", { type: "Epic" }), item("A", { parent: "EPIC", type: "Task", labels: ["area:core"], fields: { Priority: "P1" } })], { release: "v1" }), { milestone: "release" });
+  await sync(store, manifestOf([item("EPIC", { type: "Epic" }), item("A", { parent: "EPIC", type: "Task", labels: ["area:core"], fields: { Priority: "P1" } })], { release: "v1" }), { milestone: "planned" });
   const input = store.issues[1].input;
   assert.deepEqual([input.issueTypeId, input.parentIssueId, input.labelIds, input.issueFields, input.milestoneId], ["T_Task", "I_1", ["L_area:core"], [{ fieldId: "F1", textValue: "P1" }], "M_v1"]);
   assert.match(input.body, /<!-- plan=p1:A -->\n$/);
@@ -150,12 +150,18 @@ test("the milestone answer never creates one even when the plan names a release"
   const store = createFakeStore();
   await sync(store, manifestOf([item("A")], { release: "v1" }), { milestone: "never" });
   assert.equal(store.calls.some((call) => call.startsWith("milestone")), false);
-  const always = createFakeStore();
-  await sync(always, manifestOf([item("A")]), { milestone: "always" });
-  assert.deepEqual(always.calls.filter((call) => call.startsWith("milestone")), ["milestone:p1"]);
+  const any = createFakeStore();
+  await sync(any, manifestOf([item("A")]), { milestone: "any" });
+  assert.deepEqual(any.calls.filter((call) => call.startsWith("milestone")), ["milestone:p1"]);
+  const planned = createFakeStore();
+  await sync(planned, manifestOf([item("A")], { release: "v1" }), { milestone: "planned" });
+  assert.deepEqual(planned.calls.filter((call) => call.startsWith("milestone")), ["milestone:v1"]);
   const quiet = createFakeStore();
-  await sync(quiet, manifestOf([item("A")]), { milestone: "release" });
+  await sync(quiet, manifestOf([item("A")]), { milestone: "planned" });
   assert.equal(quiet.calls.some((call) => call.startsWith("milestone")), false);
+  const unknown = createFakeStore();
+  await sync(unknown, manifestOf([item("A")], { release: "v1" }), { milestone: "always" });
+  assert.equal(unknown.calls.some((call) => call.startsWith("milestone")), false);
 });
 
 test("a placeholder in a body is replaced by the number of the issue it names", async () => {

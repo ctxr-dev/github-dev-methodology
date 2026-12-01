@@ -133,7 +133,7 @@ export async function syncPlan({ store, manifest, ledger, dryRun: preview = fals
       await adopt(item, own[0]);
       continue;
     }
-    if (milestoneId === null && (milestone === "always" || (milestone === "release" && manifest.release !== null))) milestoneId = await store.ensureMilestone(manifest.release ?? manifest.planId);
+    if (milestoneId === null && (milestone === "any" || (milestone === "planned" && manifest.release !== null))) milestoneId = await store.ensureMilestone(manifest.release ?? manifest.planId);
     const plan = plans.get(item.key);
     const input = {
       repositoryId: pre.repositoryId, title: item.title, body: `${renderBody(item, numbers)}\n\n${markerOf(manifest.planId, item.key)}\n`,

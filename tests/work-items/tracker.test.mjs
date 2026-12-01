@@ -4,7 +4,7 @@ import { createFakeTransport } from "./lib/fake-transport.mjs";
 import { load } from "./lib/load.mjs";
 
 const { githubIssues, createGithubIssues } = await load("providers/github/work-items.mjs");
-const { checkProvider, WORK_ITEM_METHODS } = await load("core/ports.mjs");
+const { checkProvider, WORK_ITEM_METHODS, WORK_ITEM_TOOLS } = await load("core/ports.mjs");
 const { buildContext } = await load("bootstrap.mjs");
 const identity = { host: "github.com", owner: "o", repo: "r" };
 const upstream = () => ({ viewer() {}, repoPolicy() {}, fork() {}, push() {}, createPull() {}, createIssue() {}, search() {} });
@@ -15,12 +15,11 @@ function contextFor(kind, transport) {
   return buildContext({ resolution: resolutionOf(kind), registry, upstreamFactory: upstream });
 }
 
-test("the tracker provider holds the four work-item methods and only the extra members are unknown to the port", () => {
+test("the tracker provider passes the port shape check and its members are exactly the two lists of the port", () => {
   const provider = createGithubIssues({ identity, transport: createFakeTransport() });
-  for (const name of WORK_ITEM_METHODS) assert.equal(typeof provider.workItems[name], "function", name);
-  const problems = checkProvider(provider);
-  assert.ok(problems.every((problem) => /is not a known member$/.test(problem)), problems.join("; "));
-  assert.deepEqual(checkProvider({ ...provider, workItems: Object.fromEntries(WORK_ITEM_METHODS.map((name) => [name, provider.workItems[name]])) }), []);
+  assert.deepEqual(checkProvider(provider), []);
+  assert.deepEqual(Object.keys(provider.workItems).sort(), [...WORK_ITEM_METHODS, ...WORK_ITEM_TOOLS].sort());
+  for (const name of Object.keys(provider.workItems)) assert.equal(typeof provider.workItems[name], "function", name);
 });
 
 test("the GitHub tracker gets the store and every other tracker gets none and no call", async () => {
