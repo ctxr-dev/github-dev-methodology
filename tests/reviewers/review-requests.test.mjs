@@ -13,10 +13,10 @@ test("the request sends users, bots and teams to requestReviewsByLogin and force
   const result = await requestReviews(r.graphql, "PR_1", wanted);
   assert.equal(r.calls.length, 1);
   assert.match(r.calls[0].query, /requestReviewsByLogin/);
-  assert.deepEqual(r.calls[0].variables, { id: "PR_1", users: ["dana"], bots: ["review-bot[bot]"], teams: ["acme/web"], union: true });
+  assert.deepEqual(r.calls[0].variables, { input: { pullRequestId: "PR_1", userLogins: ["dana"], botLogins: ["review-bot[bot]"], teamSlugs: ["acme/web"], union: true } });
   assert.deepEqual(result.requested, ["dana", "review-bot[bot]", "acme/web"]);
   assert.equal((await requestReviews(r.graphql, "PR_1", { ...wanted, union: false })).unavailable, false);
-  assert.equal(r.calls[1].variables.union, true);
+  assert.equal(r.calls[1].variables.input.union, true);
 });
 
 test("ready runs markPullRequestReadyForReview first and an empty list makes no request mutation", async () => {

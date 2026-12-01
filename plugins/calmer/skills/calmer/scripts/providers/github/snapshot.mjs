@@ -1,0 +1,195 @@
+import { ownersOfPaths, parseCodeowners } from "../../core/reviewers/codeowners.mjs";
+import { accessOf, needsPermissionRead, pushedAt, requiredRows, threadSeverity } from "../../core/reviewers/facts.mjs";
+
+export const SNAPSHOT_QUERY = String.raw`query Snapshot($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    viewerPermission
+    pullRequest(number: $number) {
+      id
+      isDraft
+      headRefOid
+      reviewDecision
+      mergeStateStatus
+      updatedAt
+      authorAssociation
+      author { ...Who }
+      assignees(first: 20) { nodes { ...Who } }
+      files(first: 100) { pageInfo { hasNextPage } nodes { path } }
+      reviewRequests(first: 100) { nodes { requestedReviewer { ...Asked } } }
+      reviews(last: 100) { nodes { state submittedAt authorAssociation author { ...Who } commit { oid } } }
+      reviewThreads(first: 100) { pageInfo { hasNextPage } nodes { id isResolved isOutdated comments(first: 100) { pageInfo { hasNextPage } nodes { body authorAssociation lastEditedAt author { ...Who } editor { login } } } } }
+      timelineItems(last: 100, itemTypes: [READY_FOR_REVIEW_EVENT, REVIEW_REQUESTED_EVENT, REVIEW_REQUEST_REMOVED_EVENT, HEAD_REF_FORCE_PUSHED_EVENT]) {
+        nodes {
+          __typename
+          ... on ReadyForReviewEvent { createdAt }
+          ... on ReviewRequestedEvent { createdAt requestedReviewer { ...Asked } }
+          ... on ReviewRequestRemovedEvent { createdAt requestedReviewer { ...Asked } }
+          ... on HeadRefForcePushedEvent { createdAt afterCommit { oid } }
+        }
+      }
+      head: commits(last: 1) { nodes { commit { oid statusCheckRollup { state contexts(first: 100) { pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion isRequired(pullRequestNumber: $number) checkSuite { workflowRun { runAttempt } } } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } }
+      recent: commits(last: 20) { nodes { commit { oid statusCheckRollup { state } } } }
+      mergeQueueEntry { position state }
+      baseRef {
+        branchProtectionRule { requiredStatusCheckContexts }
+        rules(first: 30) { nodes { type parameters { ... on RequiredStatusChecksParameters { requiredStatusChecks { context } } } } }
+        target { ... on Commit { dotGithub: file(path: ".github/CODEOWNERS") { ...Owners } root: file(path: "CODEOWNERS") { ...Owners } docs: file(path: "docs/CODEOWNERS") { ...Owners } } }
+      }
+    }
+  }
+}
+fragment Who on Actor { __typename login ... on Node { id } }
+fragment Asked on RequestedReviewer { __typename ... on Team { slug } ... on Node { id } ... on Actor { login } }
+fragment Owners on TreeEntry { object { ... on Blob { text } } }
+`;
+
+export class SnapshotLimitError extends Error {
+  constructor(what) {
+    super(`calmer: this pull request has more ${what} than one snapshot can read`);
+    this.name = "SnapshotLimitError";
+  }
+}
+
+const CODEOWNER_FILES = Object.freeze(["dotGithub", "root", "docs"]);
+const GHOST = Object.freeze({ id: "ghost", login: "ghost", kind: "unknown", association: "none", writeAccess: false });
+const PROCESS_SEEN = new Map();
+const mapped = (table, key, fallback) => table?.[key] ?? fallback;
+const nodes = (connection) => connection?.nodes ?? [];
+const distinct = (items, keyOf) => items.filter((item, at) => items.findIndex((other) => keyOf(other) === keyOf(item)) === at);
+
+function whole(connection, what) {
+  if (connection?.pageInfo?.hasNextPage === true) throw new SnapshotLimitError(what);
+  return nodes(connection);
+}
+
+function readPerson(actor, associationWord, ctx) {
+  if (!actor) return { person: { ...GHOST }, unreadable: false };
+  const association = mapped(ctx.mapping.association, associationWord, "none");
+  const { writeAccess, unreadable } = accessOf({ association, permission: ctx.permissions.get(String(actor.login).toLowerCase()), isWrite: ctx.isWrite });
+  return { person: { id: actor.id ?? actor.login, login: actor.login, kind: mapped(ctx.mapping.personKind, actor.__typename, "unknown"), association, writeAccess }, unreadable };
+}
+
+const personOf = (actor, associationWord, ctx) => readPerson(actor, associationWord, ctx).person;
+
+function threadOf(thread, ctx) {
+  const comments = nodes(thread.comments);
+  const readers = comments.map((comment) => readPerson(comment.author, comment.authorAssociation, ctx));
+  const author = readers[0]?.person ?? { ...GHOST };
+  const unavailable = thread.comments?.pageInfo?.hasNextPage === true || readers.some((reader) => reader.unreadable);
+  return {
+    id: thread.id, author, resolved: thread.isResolved, outdated: thread.isOutdated, lastAuthor: readers.at(-1)?.person ?? author,
+    commenters: distinct(readers.map((reader) => reader.person), (person) => person.id),
+    severity: threadSeverity({ firstComment: comments[0], authorKind: author.kind, severityMap: ctx.severityMap }),
+    ...(unavailable ? { unavailable: true } : {}),
+  };
+}
+
+function checkRows(commit, ctx, required) {
+  const rollup = commit?.statusCheckRollup ?? null;
+  const contexts = rollup === null ? [] : whole(rollup.contexts, "checks");
+  const rows = contexts.map((node) => (node.__typename === "CheckRun"
+    ? { name: node.name, required: node.isRequired === true, state: mapped(ctx.mapping.checkState, node.status, "running"), result: node.status === "COMPLETED" ? mapped(ctx.mapping.checkResult, node.conclusion, "failure") : null, attempt: node.checkSuite?.workflowRun?.runAttempt ?? null, failureClass: null }
+    : { name: node.context, required: node.isRequired === true, ...mapped(ctx.mapping.statusContext, node.state, { state: "running", result: null }), attempt: null, failureClass: null }));
+  const ci = contexts.length === 0 ? { state: "missing", result: null } : mapped(ctx.mapping.rollup, rollup.state, { state: "running", result: null });
+  return { ci, checks: [...rows, ...requiredRows({ reported: rows.map((row) => row.name), required })] };
+}
+
+function timelineOf(pull, ctx) {
+  const events = nodes(pull.timelineItems);
+  const readyAt = events.filter((event) => event.__typename === "ReadyForReviewEvent").map((event) => event.createdAt).sort().at(-1) ?? null;
+  const latest = new Map();
+  for (const event of events) {
+    const id = event.requestedReviewer?.id;
+    if (id === undefined) continue;
+    if (event.__typename === "ReviewRequestedEvent") latest.set(id, { reviewer: event.requestedReviewer, at: event.createdAt });
+    else if (event.__typename === "ReviewRequestRemovedEvent") latest.delete(id);
+  }
+  const asked = [...latest.entries()].filter(([, row]) => readyAt === null || row.at >= readyAt).map(([id, row]) => ({ kind: row.reviewer.__typename === "Team" ? "team" : mapped(ctx.mapping.personKind, row.reviewer.__typename, "unknown"), id, login: row.reviewer.slug ?? row.reviewer.login, at: row.at }));
+  const forcePushes = events.filter((event) => event.__typename === "HeadRefForcePushedEvent").map((event) => ({ oid: event.afterCommit?.oid, at: event.createdAt }));
+  return { readyAt, asked, forcePushes, requestedAt: (id) => latest.get(id)?.at ?? ctx.nowIso };
+}
+
+function pendingRequests(pull, ctx, timeline) {
+  const reviewers = nodes(pull.reviewRequests).map((node) => node.requestedReviewer).filter(Boolean);
+  return {
+    requested: reviewers.filter((reviewer) => reviewer.__typename !== "Team").map((reviewer) => ({ who: personOf(reviewer, "NONE", ctx), at: timeline.requestedAt(reviewer.id) })),
+    requestedTeams: reviewers.filter((reviewer) => reviewer.__typename === "Team").map((team) => ({ id: team.id, slug: team.slug })),
+  };
+}
+
+function codeownersOf(base, paths) {
+  const found = CODEOWNER_FILES.map((name) => base?.target?.[name]?.object?.text).find((text) => typeof text === "string");
+  return found === undefined ? null : ownersOfPaths(parseCodeowners(found), paths);
+}
+
+function historyOf(pull, ctx, reviews) {
+  const head = pull.headRefOid;
+  const red = (state) => mapped(ctx.mapping.rollup, state, {}).result === "failure";
+  return {
+    ciRedHeads: distinct(nodes(pull.recent).map((node) => node.commit).filter((commit) => commit.oid !== head && red(commit.statusCheckRollup?.state)).map((commit) => commit.oid), (oid) => oid),
+    reviewRedHeads: distinct(reviews.filter((review) => mapped(ctx.mapping.reviewState, review.state, "pending") === "changes_requested" && review.commit?.oid && review.commit.oid !== head).map((review) => review.commit.oid), (oid) => oid),
+  };
+}
+
+export function loginsToRead(pull, mapping) {
+  const found = new Map();
+  const consider = (actor, associationWord) => {
+    if (actor?.login && needsPermissionRead(mapped(mapping.association, associationWord, "none"))) found.set(actor.login.toLowerCase(), actor.login);
+  };
+  consider(pull.author, pull.authorAssociation);
+  for (const review of nodes(pull.reviews)) consider(review.author, review.authorAssociation);
+  for (const thread of nodes(pull.reviewThreads)) for (const comment of nodes(thread.comments)) consider(comment.author, comment.authorAssociation);
+  return [...found.values()];
+}
+
+export function buildSnapshot(repository, { ref, mapping, permissions = new Map(), severityMap = {}, seen = PROCESS_SEEN, nowIso }) {
+  const pull = repository.pullRequest;
+  const writeWords = mapping.writePermissions ?? [];
+  const ctx = { mapping, permissions, severityMap, nowIso, isWrite: (words) => words.some((entry) => writeWords.includes(entry.toLowerCase())) };
+  const base = pull.baseRef;
+  const timeline = timelineOf(pull, ctx);
+  const reviews = nodes(pull.reviews);
+  const paths = nodes(pull.files).map((file) => file.path);
+  const required = [...new Set([...(base?.branchProtectionRule?.requiredStatusCheckContexts ?? []), ...nodes(base?.rules).flatMap((rule) => (rule.parameters?.requiredStatusChecks ?? []).map((check) => check.context))])];
+  const headCommit = nodes(pull.head).map((node) => node.commit).find((commit) => commit.oid === pull.headRefOid);
+  const queue = pull.mergeQueueEntry;
+  const pending = pendingRequests(pull, ctx, timeline);
+  return {
+    id: ref.id, headSha: pull.headRefOid, headPushedAt: pushedAt({ forcePushes: timeline.forcePushes, headSha: pull.headRefOid, seen, nowIso }),
+    viewerPermission: mapped(mapping.viewerPermission, repository.viewerPermission, "read"), draft: pull.isDraft === true,
+    ...checkRows(headCommit, ctx, required),
+    reviews: reviews.map((review) => ({ author: personOf(review.author, review.authorAssociation, ctx), state: mapped(mapping.reviewState, review.state, "pending"), sha: review.commit?.oid ?? "unknown", at: review.submittedAt ?? nowIso })),
+    threads: whole(pull.reviewThreads, "review threads").map((thread) => threadOf(thread, ctx)),
+    requested: pending.requested,
+    decision: mapped(mapping.decision, pull.reviewDecision, "none"), mergeState: mapped(mapping.mergeState, pull.mergeStateStatus, "unknown"),
+    queue: queue ? { position: queue.position, state: mapped(mapping.queueState, queue.state, String(queue.state).toLowerCase()) } : null,
+    history: historyOf(pull, ctx, reviews), author: personOf(pull.author, pull.authorAssociation, ctx), updatedAt: pull.updatedAt,
+    review: {
+      readyAt: timeline.readyAt, asked: timeline.asked, assignees: nodes(pull.assignees).map((actor) => personOf(actor, "NONE", ctx)),
+      requestedTeams: pending.requestedTeams, paths, pathsComplete: pull.files?.pageInfo?.hasNextPage !== true,
+      codeowners: codeownersOf(base, paths), rules: nodes(base?.rules).map((rule) => mapping.rules?.[rule.type]).filter(Boolean),
+    },
+  };
+}
+
+async function readPermissions({ rest, ref, logins }) {
+  const found = new Map();
+  for (const login of logins) {
+    try {
+      const body = await rest(`/repos/${ref.owner}/${ref.repo}/collaborators/${encodeURIComponent(login)}/permission`);
+      const given = [body?.role_name, body?.permission].filter((entry) => typeof entry === "string");
+      found.set(login.toLowerCase(), given.length > 0 ? given : null);
+    } catch {
+      found.set(login.toLowerCase(), null);
+    }
+  }
+  return found;
+}
+
+export async function readSnapshot({ graphql, rest, ref, mapping, severityMap = {}, seen = PROCESS_SEEN, now = Date.now }) {
+  const data = await graphql(SNAPSHOT_QUERY, { owner: ref.owner, name: ref.repo, number: ref.number });
+  const repository = data?.repository;
+  if (!repository?.pullRequest) throw new Error(`calmer: ${ref.id} was not found`);
+  const permissions = await readPermissions({ rest, ref, logins: loginsToRead(repository.pullRequest, mapping) });
+  return buildSnapshot(repository, { ref, mapping, permissions, severityMap, seen, nowIso: new Date(now()).toISOString() });
+}

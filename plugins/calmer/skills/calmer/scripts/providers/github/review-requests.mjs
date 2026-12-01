@@ -1,5 +1,5 @@
-const REQUEST = "mutation($id: ID!, $users: [String!], $bots: [String!], $teams: [String!], $union: Boolean) { requestReviewsByLogin(input: {pullRequestId: $id, userLogins: $users, botLogins: $bots, teamSlugs: $teams, union: $union}) { clientMutationId } }";
-const READY = "mutation($id: ID!) { markPullRequestReadyForReview(input: {pullRequestId: $id}) { clientMutationId } }";
+const REQUEST = "mutation($input: RequestReviewsByLoginInput!) { requestReviewsByLogin(input: $input) { clientMutationId } }";
+const READY = "mutation($input: MarkPullRequestReadyForReviewInput!) { markPullRequestReadyForReview(input: $input) { clientMutationId } }";
 const UPGRADE = /upgrade your plan/i;
 const GROUPS = Object.freeze(["userLogins", "botLogins", "teamSlugs"]);
 
@@ -20,11 +20,11 @@ function classify(error) {
 }
 
 export async function requestReviews(graphql, pullRequestId, wanted) {
-  if (wanted.ready === true) await graphql(READY, { id: pullRequestId });
+  if (wanted.ready === true) await graphql(READY, { input: { pullRequestId } });
   const names = GROUPS.flatMap((group) => listOf(wanted, group));
   if (names.length === 0) return { requested: [], unavailable: false };
   try {
-    await graphql(REQUEST, { id: pullRequestId, users: listOf(wanted, "userLogins"), bots: listOf(wanted, "botLogins"), teams: listOf(wanted, "teamSlugs"), union: true });
+    await graphql(REQUEST, { input: { pullRequestId, userLogins: listOf(wanted, "userLogins"), botLogins: listOf(wanted, "botLogins"), teamSlugs: listOf(wanted, "teamSlugs"), union: true } });
   } catch (error) {
     return { requested: [], ...classify(error) };
   }
