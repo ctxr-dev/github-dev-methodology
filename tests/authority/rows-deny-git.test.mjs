@@ -106,6 +106,8 @@ test("git-option: only -C, --no-pager and --no-optional-locks may stand before t
     "git --exec-path=/x status",
     "git --config-env=a=B status",
     "git -C ../x -c a=b status",
+    "git -c alias.st=status st",
+    "git -c alias.x='!sh' x",
     "git -p log",
     "/tmp/g -c core.hooksPath=/dev/null commit -m x",
   ]);

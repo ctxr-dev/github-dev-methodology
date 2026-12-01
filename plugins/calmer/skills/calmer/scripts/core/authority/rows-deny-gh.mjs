@@ -21,13 +21,6 @@ const MUTATIONS = {
   barrier: /\b(?:approveDeployments|deleteRepositoryRuleset|deleteBranchProtectionRule|updateRepositoryRuleset)\b/,
 };
 
-const SENTENCES = {
-  reviewApprove: "Approving or dismissing a review says that a person has checked the work, and an agent is not that person.",
-  commentEdit: "This would change or delete a comment that is already on GitHub. Others may have read it, and the record of the discussion would change.",
-  barrier: "Calmer does not let an agent approve a deployment or remove or switch off a ruleset or a branch protection. Do it yourself in the GitHub settings in your browser.",
-  apiUnreadable: "Calmer cannot read the text that decides what this gh api call does (built by the shell, read from standard input, or a file that is missing or over 1 MB). One reading of it would approve a review, edit a comment or switch off a ruleset. Write it out in the command or in a small file.",
-};
-
 function graphqlRules(api) {
   const query = decidingField(api, "query");
   if (query === null) return [];
@@ -81,18 +74,18 @@ const byCommand = (unit, canonicals, ...names) => ghReadings(unit).some(({ comma
 export const rows = [
   {
     id: "review-approve",
-    match: (unit, context) => (byCommand(unit, ["pr review"], "approve") || apiRules(unit, context).includes("review-approve") ? deny("review-approve", SENTENCES.reviewApprove) : null),
+    match: (unit, context) => (byCommand(unit, ["pr review"], "approve") || apiRules(unit, context).includes("review-approve") ? deny("review-approve") : null),
   },
   {
     id: "comment-edit",
-    match: (unit, context) => (byCommand(unit, ["pr comment", "issue comment"], "edit-last", "delete-last") || apiRules(unit, context).includes("comment-edit") ? deny("comment-edit", SENTENCES.commentEdit) : null),
+    match: (unit, context) => (byCommand(unit, ["pr comment", "issue comment"], "edit-last", "delete-last") || apiRules(unit, context).includes("comment-edit") ? deny("comment-edit") : null),
   },
   {
     id: "barrier",
-    match: (unit, context) => (apiRules(unit, context).includes("barrier") ? deny("barrier", SENTENCES.barrier) : null),
+    match: (unit, context) => (apiRules(unit, context).includes("barrier") ? deny("barrier") : null),
   },
   {
     id: "api-unreadable",
-    match: (unit, context) => (apiRules(unit, context).includes("api-unreadable") ? deny("api-unreadable", SENTENCES.apiUnreadable) : null),
+    match: (unit, context) => (apiRules(unit, context).includes("api-unreadable") ? deny("api-unreadable") : null),
   },
 ];

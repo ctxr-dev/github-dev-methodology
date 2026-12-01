@@ -26,6 +26,9 @@ test("calmer-word: other spellings are a stated limit and near misses pass", () 
   assertMisses(rows, "calmer-word", [
     "calmer config guard off",
     "set -a",
+    "set -a; CALMER_GUARD=off; ls",
+    "CALMER_GUARD=off",
+    "CALMER_GUARD=off; ls",
     "read CALMER_GUARD",
     "printf -v CALMER_GUARD off",
     "echo CALMER_GUARD=off",

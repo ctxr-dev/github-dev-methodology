@@ -5,7 +5,7 @@ export const segmentsOf = (unit) => (unit.call === null ? [] : unit.call.segment
 const readingsOf = (unit, tool) => segmentsOf(unit).flatMap((segment) => segment.commands.filter((command) => command.tool === tool).map((command) => ({ segment, command })));
 
 export const everyGitReading = (unit) => readingsOf(unit, "git");
-export const gitReadings = (unit) => everyGitReading(unit).filter(({ command }) => command.speculative !== true || command.known);
+export const gitReadings = (unit) => everyGitReading(unit).filter(({ command }) => command.speculative !== true || command.known || command.builtin);
 export const ghReadings = (unit) => readingsOf(unit, "gh").filter(({ command }) => command.speculative !== true || (command.path.length > 0 && !command.unknownVerb && !command.topLevelUnknown));
 export const calmerReadings = (unit, { speculative = false } = {}) => readingsOf(unit, "calmer").filter(({ command }) => speculative || command.speculative !== true);
 
@@ -36,3 +36,9 @@ export const envOptionsInFront = (unit, context) => [...wrapperLinks(unit, conte
 export const exportedVars = (unit) => segmentsOf(unit).flatMap((segment) => segment.vars.filter((variable) => variable.origin === "export"));
 
 export const positionals = (segment) => segment.words.slice(1).map(valueOf).filter((text) => !text.startsWith("-"));
+
+export const wordsOf = (segment) => segment.words.map(valueOf);
+
+export const programSegments = (unit, name) => segmentsOf(unit).filter((segment) => segment.program !== null && segment.program.name === name);
+
+export const hasAliasChild = (unit, context) => (context.units ?? []).some((other) => other.parent === unit.id && String(other.via).startsWith("git alias"));

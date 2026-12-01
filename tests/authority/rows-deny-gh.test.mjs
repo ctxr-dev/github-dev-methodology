@@ -75,6 +75,11 @@ test("a name of one mutation is not read as a longer one", () => {
   assert.equal(hitBy(rows, "review-approve", mutation("dismissPullRequestReviewX")), null);
 });
 
+test("an API force update of a branch is a generic API write that asks, not an always-deny row", () => {
+  assert.deepEqual(judge(rows, "gh api -X PATCH repos/o/r/git/refs/heads/feature -F force=true"), []);
+  assert.deepEqual(judge(rows, "gh api -X PATCH repos/o/r/git/refs/heads/feature -f sha=abc -F force=true"), []);
+});
+
 test("barrier: approving a deployment or removing or disabling a ruleset is denied", () => {
   assertHits(rows, "barrier", "deny", [
     "gh api -X POST repos/o/r/actions/runs/7/pending_deployments -f state=approved",
