@@ -1,11 +1,11 @@
 import { identityOf } from "../../core/authority/contribute-facts.mjs";
 import { lex } from "../../core/authority/lexer.mjs";
+import { listRecords } from "../../core/contribute/record.mjs";
 import { checkPrivateStrings, privateStringsReason } from "../../core/contribute/private-strings.mjs";
 import { createUpstreamTextCheck, targetsOf } from "../../core/contribute/upstream-text.mjs";
 import { UPSTREAM_TARGET } from "../../core/ports.mjs";
 import { splitCommand } from "../../core/secrets/outbound.mjs";
 import { createGit } from "../../core/worktrees/git.mjs";
-import { contributionRecords } from "./records.mjs";
 
 const UPSTREAM_IDENTITY = UPSTREAM_TARGET.toLowerCase();
 const UPSTREAM_SLUG = UPSTREAM_IDENTITY.split("/").slice(1).join("/");
@@ -78,7 +78,7 @@ const isSend = (call) => {
 
 export function createUpstreamGuard({ kit, ports, cwd }) {
   const git = createGit({ exec: kit.exec });
-  const records = once(() => contributionRecords(kit.home));
+  const records = once(() => listRecords({ home: kit.home }));
   const sessionRoot = once(() => git.text(cwd, ["rev-parse", "--show-toplevel"]));
   const remotes = once(() => {
     const names = git.text(cwd, ["remote"]);
