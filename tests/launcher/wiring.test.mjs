@@ -58,7 +58,7 @@ test("no pattern row, protected-path rule or MCP scan names Read, Grep or Glob",
   assert.deepEqual(hits, []);
 });
 
-test("the fallback list holds every pair of the pattern rows and the words of the administration data (C201)", () => {
+test("the fallback list holds every pair of the pattern rows and the words of the administration data (C201, M55)", () => {
   const terms = collectTerms(REPO);
   const fallback = readJson(FALLBACK);
   assert.deepEqual(fallback.pairs, terms.pairs);

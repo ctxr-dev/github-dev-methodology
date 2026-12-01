@@ -7,7 +7,7 @@ import { answerLine, escapeReason } from "../../plugins/calmer/skills/calmer/scr
 import { ADAPTERS, detectClient } from "../../plugins/calmer/skills/calmer/scripts/clients/detect.mjs";
 import { normalizeCall } from "../../plugins/calmer/skills/calmer/scripts/clients/call.mjs";
 import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
-import { oversizeAnswer, argsOf, judgeWithin } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-main.mjs";
+import { oversizeAnswer, argsOf, judgeWithin } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-process.mjs";
 import { productionRegistry } from "../../plugins/calmer/skills/calmer/scripts/clients/registry.mjs";
 import { hookSwitches } from "../../plugins/calmer/skills/calmer/scripts/clients/switches.mjs";
 import { REASON_MAX } from "../../plugins/calmer/skills/calmer/scripts/core/launcher-contract.mjs";
@@ -76,7 +76,7 @@ test("a switch that ends between two calls stops at the next call", () => {
   assert.equal(hookSwitches({ home, now: NOW + 2000 }).secrets.active, false);
 });
 
-test("the bare calmer probe is denied and records the proof; a decoy is not (C195)", async () => {
+test("the bare calmer probe is denied and records the proof; a decoy is not (C195, M31, M49)", async () => {
   const home = homeWith();
   const ports = { account: root, home, switches: hookSwitches({ home }), script: "/p/scripts/calmer.mjs" };
   const bare = await runHook({ client: "claude", event: "PreToolUse", payload: { tool_name: "Bash", tool_input: { command: "calmer probe" }, tool_use_id: "call-1", cwd: root }, env: {}, ports });
@@ -91,7 +91,7 @@ test("the bare calmer probe is denied and records the proof; a decoy is not (C19
   }
 });
 
-test("a result for the denied probe writes deny-ignored and removes the proof (C137, C195)", async () => {
+test("a result for the denied probe writes deny-ignored and removes the proof (C137, C195, M49)", async () => {
   const home = homeWith();
   const ports = { account: root, home, switches: hookSwitches({ home }), script: "/p/scripts/calmer.mjs" };
   await runHook({ client: "codex", event: "PreToolUse", payload: { tool_name: "Bash", tool_input: { command: "calmer probe" }, tool_use_id: "call-9", cwd: root }, env: {}, ports });
@@ -150,4 +150,15 @@ test("the production registry binds the change host and the work-items store to 
   assert.throws(() => productionRegistry({}), /transport/);
   const made = store.create({ identity: { host: "github.com", owner: "o", repo: "r" } });
   assert.equal(made.id, "github-issues");
+});
+
+test("the account folder comes from the account database and not from HOME (C94)", async () => {
+  const { accountFolder } = await import("../../plugins/calmer/skills/calmer/scripts/core/paths.mjs");
+  const before = process.env.HOME;
+  process.env.HOME = join(root, "elsewhere");
+  try {
+    assert.equal(accountFolder(), (await import("node:os")).userInfo().homedir);
+  } finally {
+    process.env.HOME = before;
+  }
 });

@@ -48,7 +48,7 @@ unset NODE_OPTIONS NODE_PATH NODE_EXTRA_CA_CERTS LD_PRELOAD DYLD_INSERT_LIBRARIE
 
 exec 3<&0
 out=$(
-  "$node" "$here/hook-main.mjs" --client "$client" --event "$event" <&3 2>/dev/null &
+  "$node" "$here/hook-process.mjs" --client "$client" --event "$event" <&3 2>/dev/null &
   np=$!
   wd=
   if [ "$event" = pre ]; then

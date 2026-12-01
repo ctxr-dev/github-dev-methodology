@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 import { after, before, test } from "node:test";
 import { ADAPTERS } from "../../plugins/calmer/skills/calmer/scripts/clients/detect.mjs";
 import { CLEARED_VARIABLES, END_TOKEN, LAUNCHER_EXIT, REASON_MAX } from "../../plugins/calmer/skills/calmer/scripts/core/launcher-contract.mjs";
@@ -108,6 +109,7 @@ test("a later failure overwrites the failure file", () => {
 test("a missing or non-executable node record is a node-stage failure", () => {
   const missing = fresh(null);
   assert.equal(runLauncher({ launcher: missing.launcher, input: "{}" }).status, LAUNCHER_EXIT.broken);
+  assert.equal(existsSync(join(missing.state, "node-path")), false);
   const plain = fresh(null);
   writeFileSync(join(plain.state, "node-path"), `${join(product.root, "launcher-contract-not-there")}\n`);
   assert.equal(runLauncher({ launcher: plain.launcher, input: "{}" }).status, LAUNCHER_EXIT.broken);
@@ -173,7 +175,7 @@ test("a node that hangs is stopped by the watchdog and the call takes the broken
   assert.equal(Date.now() - started < 9000, true);
 });
 
-test("a healthy real hook answers in under one second and leaves the payload in no file", () => {
+test("a healthy real hook answers in under one second", () => {
   const made = makeAccount(product.root);
   const real = relaunch(made.account);
   const payload = JSON.stringify({ session_id: "s", cwd: made.account, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } });
@@ -187,4 +189,38 @@ test("a healthy real hook answers in under one second and leaves the payload in 
 
 test("the answer writer never lets a reason pass REASON_MAX", () => {
   assert.equal(REASON_MAX, 400);
+});
+
+test("a not-configured account gives the same decision with and without the early exit, per client", () => {
+  const hookProcess = join(product.plugin, "skills", "calmer", "scripts", "clients", "hook-process.mjs");
+  const made = fresh("exit 9", { configured: false });
+  for (const [client, tool] of [["claude", "Bash"], ["codex", "Bash"], ["omp", "bash"]]) {
+    for (const command of ["ls", "git push origin feature", "gh pr merge 1", "git commit -m x"]) {
+      const payload = JSON.stringify({ session_id: "s", cwd: product.root, tool_name: tool, tool_input: { command } });
+      const early = runLauncher({ launcher: made.launcher, args: ["--client", client], input: payload });
+      const node = spawnSync(process.execPath, [hookProcess, "--client", client, "--event", "pre"], { input: payload, encoding: "utf8", env: { PATH: process.env.PATH } });
+      assert.deepEqual([early.status, early.stdout], [0, ""], `${client} ${command}`);
+      assert.equal(node.stdout, `{"d":"allow"}\n${END_TOKEN}\n`, `${client} ${command}`);
+    }
+  }
+});
+
+test("a 60 MB PreToolUse payload is never allowed: Claude asks and Codex denies", () => {
+  const made = makeAccount(product.root);
+  const real = relaunch(made.account);
+  const payload = JSON.stringify({ session_id: "s", cwd: made.account, tool_name: "Bash", tool_input: { command: `echo ${"x".repeat(60 * 1024 * 1024)}` } });
+  for (const [client, decision] of [["claude", "ask"], ["codex", "deny"]]) {
+    const result = runLauncher({ launcher: real, args: ["--client", client], input: payload, timeout: 60000 });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, new RegExp(`"permissionDecision":"${decision}"`), client);
+  }
+});
+
+test("the launcher stamps into the home that the sentinel names and takes nothing from HOME or CALMER_HOME (M156)", () => {
+  const made = fresh(say('{"d":"allow"}', END_TOKEN));
+  const other = join(product.root, "other-home");
+  mkdirSync(join(other, "state"), { recursive: true });
+  runLauncher({ launcher: made.launcher, input: "{}", env: { HOME: other, CALMER_HOME: other, XDG_CONFIG_HOME: other } });
+  assert.match(stamp(made.state, "hook-pre.claude"), /^\d+$/);
+  assert.equal(stamp(join(other, "state"), "hook-pre.claude"), null);
 });

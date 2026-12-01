@@ -4,11 +4,13 @@ import { isActive } from "../core/config/activation.mjs";
 import { identityFeed } from "../core/config/identity-feed.mjs";
 import { readLayers } from "../core/config/layers.mjs";
 import { loadRegistry } from "../core/registry/load.mjs";
+import { rowsOf } from "../core/registry/rows.mjs";
 import { resolve, resolveGlobalOnly } from "../core/registry/resolve.mjs";
 import { ExecRefused, createExec } from "../core/exec.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
 export const LOCKS = Object.freeze(["commit", "push", "pr", "merge", "auto_merge"]);
+export const FENCE_KEY = "permissions.write_fence";
 const ANSWERS = Object.freeze(["ask", "scoped", "never"]);
 let sharedRegistry;
 const registryOf = () => (sharedRegistry ??= loadRegistry(join(ASSETS_DIR, "registry")));
@@ -50,5 +52,6 @@ export function resolveState({ home, cwd, ports }) {
     permissions[lock] = found.value;
     effective[`permissions.${lock}`] = found.value;
   }
+  if (rowsOf(registry).has(FENCE_KEY)) effective[FENCE_KEY] = resolve(layers, registry, facts, FENCE_KEY).value;
   return { setUp: true, permissions, effective, layers, identity, registry };
 }

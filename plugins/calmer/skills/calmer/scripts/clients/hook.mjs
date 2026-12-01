@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { createExec } from "../core/exec.mjs";
 import { accountFolder, calmerHome } from "../core/paths.mjs";
 import { fileURLToPath } from "node:url";
 import { decide } from "../core/authority/decide.mjs";
@@ -16,7 +18,7 @@ import { hookSwitches } from "./switches.mjs";
 export const CALMER_SCRIPT = fileURLToPath(new URL("../calmer.mjs", import.meta.url));
 export const DEFAULT_DEADLINE_MS = 3000;
 
-function withPorts(ports, env) {
+function withPorts(ports, env, payload) {
   const account = ports.account ?? accountFolder();
   const home = ports.home !== undefined ? ports.home : calmerHome(account);
   const now = ports.now ?? Date.now;
@@ -29,6 +31,11 @@ function withPorts(ports, env) {
     startedAt: ports.startedAt ?? now(),
     deadlineMs: ports.deadlineMs ?? DEFAULT_DEADLINE_MS,
     switches: ports.switches ?? hookSwitches({ home, now: now() }),
+    env: ports.env ?? env,
+    cwd: ports.cwd ?? (typeof payload?.cwd === "string" && payload.cwd !== "" ? payload.cwd : process.cwd()),
+    hasUI: ports.hasUI ?? payload?.has_ui === true,
+    readFile: ports.readFile ?? readFileSync,
+    exec: ports.exec ?? (typeof home === "string" ? createExec({ home }) : undefined),
   };
 }
 
@@ -53,6 +60,7 @@ async function preToolUse({ client, adapter, payload, env, ports }) {
   if (isBareCall(call.text, "probe", ports.script)) return denyProbe({ client, adapter, call, payload, env, ports });
   const state = ports.switches.guard.active === true ? null : resolveState({ home: ports.home, cwd: call.cwd, ports });
   if (state !== null) {
+    ports.config = state.effective;
     const locked = await judgeLocks({ client, call, ports, env, state });
     if (locked !== null) return locked;
     const fenced = client === "codex" ? null : await judgeFence({ client, payload, call, ports });
@@ -68,7 +76,7 @@ async function preToolUse({ client, adapter, payload, env, ports }) {
 export async function runHook({ client, event, payload, env = {}, ports = {} }) {
   const adapter = ADAPTERS[client];
   if (adapter === undefined) throw new Error(`calmer: no adapter for the client "${client}"`);
-  const resolved = withPorts(ports, env);
+  const resolved = withPorts(ports, env, payload);
   if (event === "PreToolUse") return preToolUse({ client, adapter, payload, env, ports: resolved });
   if (event === "PostToolUse" || event === "PostToolUseFailure") return { out: await resultOut({ client, event, payload, adapter, ports: resolved }) };
   if (event === "SessionStart") return { out: sessionOut({ client, adapter, payload, env, ports: resolved }) };
