@@ -1,10 +1,8 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 const SCP_FORM = /^(?:[^@/\s]+@)?([^:/\s]+):(?!\/\/)(.+)$/;
-const GIT_WORD = /^GIT_/;
 
 export function identityOf(url) {
   const text = String(url ?? "").trim();
@@ -26,12 +24,6 @@ export function identityOf(url) {
   return `${host}/${parts.join("/")}`.toLowerCase();
 }
 
-export function spawnGit(args, cwd) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !GIT_WORD.test(name)));
-  const done = spawnSync("git", args, { cwd, encoding: "utf8", env });
-  return { status: done.status, stdout: done.stdout ?? "" };
-}
-
 const lines = (stdout) => String(stdout ?? "").split("\n").map((line) => line.trim()).filter((line) => line !== "");
 
 function realOrNull(path, realpath) {
@@ -42,7 +34,7 @@ function realOrNull(path, realpath) {
   }
 }
 
-export function contributeFacts({ git = spawnGit, cwd, calmerHome, realpath = realpathSync, exists = existsSync, forkIdentities = () => new Set() }) {
+export function contributeFacts({ git, cwd, calmerHome, realpath = realpathSync, exists = existsSync, forkIdentities = () => new Set() }) {
   const clonesRoot = join(calmerHome, "clones");
   return (dirs = []) => {
     const where = dirs.reduce((base, dir) => resolve(base, dir), cwd);

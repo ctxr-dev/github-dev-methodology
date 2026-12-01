@@ -4,6 +4,7 @@ import { mkdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { contributeFacts, identityOf } from "../../plugins/calmer/skills/calmer/scripts/core/authority/contribute-facts.mjs";
+import { productionContext } from "../../plugins/calmer/skills/calmer/scripts/core/authority/decide-defaults.mjs";
 import { createDecider } from "../../plugins/calmer/skills/calmer/scripts/core/authority/decide-engine.mjs";
 import * as deny from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-deny.mjs";
 import * as lock from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-lock.mjs";
@@ -174,4 +175,15 @@ test("a repository that git cannot read is not a managed clone", (t) => {
   assert.equal(facts.managedClone, false);
   assert.equal(facts.targetsFork([]), false);
   assert.equal(facts.anyClone, false);
+});
+
+test("the production context builds the facts from the exec port, and builds none without it", (t) => {
+  const w = world(t);
+  const calls = [];
+  const exec = { run: (tool, args, { cwd }) => (calls.push(tool), git(args, cwd)) };
+  const protectedFacts = { calmerHome: w.home, account: w.home, realpath: realpathSync };
+  const built = productionContext({ protectedFacts, exec, cwd: w.worktree });
+  assert.equal(built.contributeFacts([]).managedClone, true);
+  assert.ok(calls.length > 0 && calls.every((tool) => tool === "git"));
+  assert.equal(productionContext({ protectedFacts, cwd: w.worktree }).contributeFacts, undefined);
 });
