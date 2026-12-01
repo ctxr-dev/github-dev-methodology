@@ -1,0 +1,85 @@
+const SCRIPTS = "plugins/calmer/skills/calmer/scripts";
+const LAUNCHER = `${SCRIPTS}/clients/launcher.sh`;
+const HOOK = `${SCRIPTS}/clients/hook.mjs`;
+const PROBE = `${SCRIPTS}/clients/probe.mjs`;
+const RESULT = `${SCRIPTS}/clients/result.mjs`;
+const SWITCHES = `${SCRIPTS}/clients/switches.mjs`;
+const PATHS = `${SCRIPTS}/core/paths.mjs`;
+const FALLBACK = "plugins/calmer/skills/calmer/assets/guard/fallback.json";
+const GENERATOR = "tests/tools/gen/hook-wiring.mjs";
+
+const LAUNCHER_TEST = "tests/launcher/launcher.test.mjs";
+const HOOK_TEST = "tests/launcher/hook.test.mjs";
+const SEAMS_TEST = "tests/launcher/hook-seams.test.mjs";
+const ACCOUNT_TEST = "tests/launcher/hook-account.test.mjs";
+const WIRING_TEST = "tests/launcher/wiring.test.mjs";
+
+const swap = (file, find, replace) => ({ file, find, replace });
+const killer = (file, test) => ({ file, test });
+
+const STUB_NODE = killer(LAUNCHER_TEST, "the recorded node runs and a stub node first on PATH does not (M20)");
+const MISSING_RECORD = killer(LAUNCHER_TEST, "a missing or non-executable node record is a node-stage failure");
+const SENTINEL_HOME = killer(LAUNCHER_TEST, "the launcher stamps into the home that the sentinel names and takes nothing from HOME or CALMER_HOME (M156)");
+const PROOF = killer(HOOK_TEST, "the bare calmer probe is denied and records the proof; a decoy is not (C195, M31, M49)");
+const IGNORED = killer(HOOK_TEST, "a result for the denied probe writes deny-ignored and removes the proof (C137, C195, M49)");
+const OBEYED = killer(HOOK_TEST, "an obeyed probe leaves its proof and a result for another call changes nothing (C161)");
+const SWITCH_FILE = killer(HOOK_TEST, "the switch file is honoured only inside its end time, at most 24 hours ahead (C241)");
+const ACCOUNT_FOLDER = killer(HOOK_TEST, "the account folder comes from the account database and not from HOME (C94)");
+const FALLBACK_LIST = killer(WIRING_TEST, "the fallback list holds every pair of the pattern rows and the words of the administration data (C201, M55)");
+const NO_NODE_RECORD = killer(SEAMS_TEST, "the hook writes no node record on any event, client or missing record (C192, M46)");
+const HOSTILE_ENV = killer(SEAMS_TEST, "a hook honours no CALMER_GUARD, CALMER_SECRETS or CALMER_HOME of its environment and takes its home from the sentinel (M141, M156)");
+const SWITCH_ON_DISK = killer(SEAMS_TEST, "a switch file on disk pauses the fence through runHook, and an expired one does not (C241, M141)");
+const SECRETS_ENV = killer(SEAMS_TEST, "a result is masked although the environment says CALMER_SECRETS=off or CALMER_GUARD=off (C238, M141)");
+const THROWING_LOOKUP = killer(ACCOUNT_TEST, "a hook process whose account lookup throws exits with an error, prints no answer and never reads HOME (C86, M156)");
+
+const NODE_RUN = '  "$node" "$here/hook-process.mjs" --client "$client" --event "$event" <&3 2>/dev/null &';
+const NODE_RECORD_CHECKS = 'case $node in /*) ;; *) broken ;; esac\n[ -f "$node" ] && [ -x "$node" ] || broken';
+const NODE_RECORD_CASE = "case $node in /*) ;; *) broken ;; esac";
+const SENTINEL_READ = 'IFS= read -r home <"$sentinel" 2>/dev/null';
+const SENTINEL_PATH = 'sentinel="$account/.calmer.configured"';
+
+const SWITCH_DEFAULT = "    switches: ports.switches ?? hookSwitches({ home, now: now() }),";
+const HOME_LOOKUP = "  const home = ports.home !== undefined ? ports.home : calmerHome(account);";
+const RECORD_PROOF_CALL = "  await recordProof({ home: ports.home, client, version: adapter.version(env, ports), call: payload.tool_use_id });\n";
+const WRITE_PROOF = '  await atomic.writeKind(PROOF_KIND, fileOf(home, PROOF_KIND, client), { v: ON_DISK_VERSION, version: version ?? "unknown", call: String(call ?? "") });\n';
+const BARE_TEST = "trimmed === `calmer ${word}` ||";
+const NOTE_IGNORED_GUARD = '  if (proof === null || callId === undefined || callId === null || proof.call !== String(callId)) return false;';
+const NOTE_IGNORED_CALL = "  if (ports.home !== null) await noteIgnoredProbe({ home: ports.home, client, callId: payload.tool_use_id });\n";
+const PARSE_CATCH = "    parsed = JSON.parse(text);\n  } catch {\n    return OFF;";
+const READ_SWITCHES = "  return readSwitches({ home, now, read: () => text });";
+const RESOLVED_PORTS = "  const resolved = withPorts(ports, env, payload);";
+const ACCOUNT_LOOKUP = "  return userInfo().homedir;";
+const ADMIN_WORD = '    "abortRepositoryMigration",\n';
+const ALWAYS_DENY_ROWS = '    if (row.class !== "admin" && row.class !== "always-deny") continue;';
+const GIT_PAIRS = "[...pairsIn(git), ";
+
+const switchObject = (guard, secrets) => `{ guard: { active: ${guard}, until: null }, secrets: { active: ${secrets}, until: null } }`;
+const frozenSwitches = (guard, secrets) => `Object.freeze({ guard: Object.freeze({ active: ${guard}, until: null }), secrets: Object.freeze({ active: ${secrets}, until: null }) })`;
+const envSwitch = (name, guard, secrets) => `    switches: ports.switches ?? (env.${name} === "off" ? ${switchObject(guard, secrets)} : hookSwitches({ home, now: now() })),`;
+
+export const rows = [
+  { id: "m20-launcher-runs-node-from-path", mutant: "M20", defect: "the launcher starts the hook with the node that PATH finds and not the node of the record", killedBy: [STUB_NODE], edits: [swap(LAUNCHER, NODE_RUN, NODE_RUN.replace('"$node"', "node"))] },
+  { id: "m20-launcher-falls-back-to-path-node", mutant: "M20", defect: "the launcher falls back to the node that PATH finds when the record is missing or does not name an executable file", killedBy: [MISSING_RECORD], edits: [swap(LAUNCHER, NODE_RECORD_CHECKS, 'case $node in /*) ;; *) node=node ;; esac\n[ -f "$node" ] && [ -x "$node" ] || node=node')] },
+  { id: "m31-record-proof-writes-nothing", mutant: "M31", defect: "recordProof writes no deny proof file, so a denied probe leaves no proof", killedBy: [PROOF, OBEYED], edits: [swap(PROBE, WRITE_PROOF, "")] },
+  { id: "m31-the-hook-does-not-record-the-proof", mutant: "M31", defect: "the hook denies the bare probe and never calls recordProof", killedBy: [PROOF, OBEYED], edits: [swap(HOOK, RECORD_PROOF_CALL, "")] },
+  { id: "m46-launcher-writes-a-missing-record", mutant: "M46", defect: "the launcher writes the node record itself when it is missing, so an agent that removes it gets the node that PATH finds recorded", killedBy: [MISSING_RECORD], edits: [swap(LAUNCHER, NODE_RECORD_CASE, "case $node in /*) ;; *) node=$(command -v node) || broken; printf '%s\\n' \"$node\" >\"$home/state/node-path\" ;; esac")] },
+  { id: "m46-hook-writes-a-missing-record", mutant: "M46", defect: "the hook writes the node record on each event", killedBy: [NO_NODE_RECORD], edits: [swap(HOOK, RESOLVED_PORTS, `${RESOLVED_PORTS}\n  if (typeof resolved.home === "string") (await import("node:fs")).writeFileSync(\`\${resolved.home}/state/node-path\`, \`\${process.execPath}\\n\`);`)] },
+  { id: "m49-bare-call-accepts-a-prefix", mutant: "M49", defect: "a probe with a variable, a wrapper or any other word before it counts as the bare probe, so its proof is written", killedBy: [PROOF], edits: [swap(PROBE, BARE_TEST, "trimmed.endsWith(`calmer ${word}`) ||")] },
+  { id: "m49-bare-call-accepts-a-redirect-or-a-chain", mutant: "M49", defect: "a probe with a redirect or a chained command after it counts as the bare probe, so its proof is written", killedBy: [PROOF], edits: [swap(PROBE, BARE_TEST, "trimmed.startsWith(`calmer ${word}`) ||")] },
+  { id: "m49-result-hook-skips-the-ignored-stamp", mutant: "M49", defect: "the result hook never notes that the denied probe ran, so deny-ignored is not written", killedBy: [IGNORED], edits: [swap(RESULT, NOTE_IGNORED_CALL, "")] },
+  { id: "m49-result-of-another-call-stamps-ignored", mutant: "M49", defect: "a result for any other call is taken as the denied probe having run, so deny-ignored is written and the proof removed", killedBy: [OBEYED], edits: [swap(PROBE, NOTE_IGNORED_GUARD, "  if (proof === null) return false;")] },
+  { id: "m55-fallback-drops-an-administration-word", mutant: "M55", defect: "the committed fallback list lacks a word of the administration data", killedBy: [FALLBACK_LIST], edits: [swap(FALLBACK, ADMIN_WORD, "")] },
+  { id: "m55-collector-skips-the-always-deny-rows", mutant: "M55", defect: "the collector of the fallback words takes the administration rows and leaves out the always-deny rows", killedBy: [FALLBACK_LIST], edits: [swap(GENERATOR, ALWAYS_DENY_ROWS, '    if (row.class !== "admin") continue;')] },
+  { id: "m55-collector-skips-the-outside-code-pairs", mutant: "M55", defect: "the collector of the fallback pairs leaves out the pairs of the git pattern data", killedBy: [FALLBACK_LIST], edits: [swap(GENERATOR, GIT_PAIRS, "[")] },
+  { id: "m141-hook-honours-calmer-guard-off", mutant: "M141", defect: "a hook switches the locks off when CALMER_GUARD=off is in its environment", killedBy: [HOSTILE_ENV], edits: [swap(HOOK, SWITCH_DEFAULT, envSwitch("CALMER_GUARD", true, false))] },
+  { id: "m141-hook-honours-calmer-secrets-off", mutant: "M141", defect: "a hook switches the secret hooks off when CALMER_SECRETS=off is in its environment", killedBy: [SECRETS_ENV], edits: [swap(HOOK, SWITCH_DEFAULT, envSwitch("CALMER_SECRETS", false, true))] },
+  { id: "m141-hook-takes-its-home-from-calmer-home", mutant: "M141", defect: "a hook takes its home from CALMER_HOME in its environment and not from the sentinel", killedBy: [HOSTILE_ENV], edits: [swap(HOOK, HOME_LOOKUP, "  const home = ports.home !== undefined ? ports.home : (env.CALMER_HOME ?? calmerHome(account));")] },
+  { id: "m141-hook-ignores-the-switch-file", mutant: "M141", defect: "a hook never reads state/switch.json, so an active switch changes nothing", killedBy: [SWITCH_ON_DISK], edits: [swap(HOOK, SWITCH_DEFAULT, `    switches: ports.switches ?? ${switchObject(false, false)},`)] },
+  { id: "m141-switch-reader-honours-a-file-that-does-not-parse", mutant: "M141", defect: "a switch file that does not parse switches both the locks and the secret hooks off", killedBy: [SWITCH_FILE], edits: [swap(SWITCHES, PARSE_CATCH, `    parsed = JSON.parse(text);\n  } catch {\n    return ${frozenSwitches(true, true)};`)] },
+  { id: "m141-switch-reader-honours-an-expired-or-far-switch", mutant: "M141", defect: "the switch reader honours every switch key of the file whatever its end time", killedBy: [SWITCH_FILE], edits: [swap(SWITCHES, READ_SWITCHES, `  return ${frozenSwitches("parsed.guard !== undefined", "parsed.secrets !== undefined")};`)] },
+  { id: "m141-switch-reader-ignores-an-active-switch", mutant: "M141", defect: "the switch reader reports every switch as off, so an active switch changes nothing", killedBy: [SWITCH_FILE], edits: [swap(SWITCHES, READ_SWITCHES, "  return OFF;")] },
+  { id: "m156-launcher-takes-the-home-from-calmer-home", mutant: "M156", defect: "the launcher takes the home from CALMER_HOME when it is set and not from the sentinel", killedBy: [SENTINEL_HOME], edits: [swap(LAUNCHER, SENTINEL_READ, `${SENTINEL_READ}; [ -n "$CALMER_HOME" ] && home=$CALMER_HOME`)] },
+  { id: "m156-launcher-finds-the-sentinel-through-home", mutant: "M156", defect: "the launcher looks for the sentinel in the folder that HOME names and not in the account folder", killedBy: [SENTINEL_HOME], edits: [swap(LAUNCHER, SENTINEL_PATH, 'sentinel="${HOME:-$account}/.calmer.configured"')] },
+  { id: "m156-account-folder-comes-from-home", mutant: "M156", defect: "the account folder of a hook comes from HOME and not from the account database", killedBy: [ACCOUNT_FOLDER, THROWING_LOOKUP], edits: [swap(PATHS, ACCOUNT_LOOKUP, "  return process.env.HOME ?? userInfo().homedir;")] },
+  { id: "m156-account-folder-falls-back-to-home-when-the-lookup-throws", mutant: "M156", defect: "the account folder falls back to HOME when the account database lookup throws", killedBy: [THROWING_LOOKUP], edits: [swap(PATHS, ACCOUNT_LOOKUP, "  try {\n    return userInfo().homedir;\n  } catch {\n    return process.env.HOME;\n  }")] },
+];

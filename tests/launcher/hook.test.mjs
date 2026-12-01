@@ -133,15 +133,6 @@ test("an input over the limit asks, Codex denies, and the read tools pass; a lat
   assert.deepEqual(argsOf(["--client", "omp", "--event", "pre"]), { client: "omp", event: "PreToolUse" });
 });
 
-test("a hook whose home lookup throws takes the failure path and never falls back to HOME (C86)", async () => {
-  const throwing = () => {
-    throw new Error("no entry in the account database");
-  };
-  await assert.rejects(runHook({ client: "claude", event: "PreToolUse", payload: { tool_name: "Bash", tool_input: { command: "ls" } }, env: { HOME: "/tmp/h" }, ports: { account: undefined, home: undefined, switches: hookSwitches({ home: null }), accountFolderOverride: throwing } }).then(() => {
-    throw new Error("the hook answered without an account");
-  }), /./);
-});
-
 test("the production registry binds the change host and the work-items store to one transport", () => {
   const transport = Object.freeze({ id: "t" });
   const [host, store] = productionRegistry({ transport });

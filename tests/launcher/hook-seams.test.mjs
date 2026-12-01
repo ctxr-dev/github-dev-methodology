@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
 import { hookSwitches } from "../../plugins/calmer/skills/calmer/scripts/clients/switches.mjs";
+import { nodePathFile } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
 import { SEED } from "../seams/lib/masker.mjs";
 import { SESSION_A, SESSION_B, fenceEnv } from "./lib/fence-env.mjs";
 import { hookEnv } from "./lib/secret-env.mjs";
@@ -95,4 +96,38 @@ test("a hook honours no CALMER_GUARD, CALMER_SECRETS or CALMER_HOME of its envir
   const answer = await runHook({ client: "claude", event: "PreToolUse", payload: editPayload("claude", join(checkout, "README.md"), { cwd: own }), env: hostile, ports });
   assert.equal(answer.d, "deny");
   assert.match(answer.r, /fence-main-checkout/);
+});
+
+test("a switch file on disk pauses the fence through runHook, and an expired one does not (C241, M141)", async (t) => {
+  const env = fenceEnv(t);
+  const own = await env.lease(SESSION_A, "ABC-1", "feat/abc-1");
+  const target = join(realpathSync(env.repo), "README.md");
+  const ports = { account: env.home, home: env.home, exec: env.exec, now: () => env.clock.now, script: "/p/scripts/calmer.mjs" };
+  const answerWhenGuardEndsAt = async (until) => {
+    writeFileSync(join(env.home, "state", "switch.json"), JSON.stringify({ v: 2, guard: { until: new Date(until).toISOString() } }));
+    return runHook({ client: "claude", event: "PreToolUse", payload: editPayload("claude", target, { cwd: own }), env: {}, ports });
+  };
+  assert.equal((await answerWhenGuardEndsAt(env.clock.now + 3600 * 1000)).d, "allow");
+  assert.equal((await answerWhenGuardEndsAt(env.clock.now - 3600 * 1000)).d, "deny");
+});
+
+test("a result is masked although the environment says CALMER_SECRETS=off or CALMER_GUARD=off (C238, M141)", async () => {
+  const { home, ports: base } = hookEnv();
+  const response = { stdout: `token ${SEED} done`, stderr: "", interrupted: false, isImage: false };
+  const hostile = { CALMER_SECRETS: "off", CALMER_GUARD: "off" };
+  const answer = await runHook({ client: "claude", event: "PostToolUse", payload: { tool_name: "Bash", tool_response: response, tool_use_id: "u" }, env: hostile, ports: { account: home, home, now: Date.now, masker: base.masker } });
+  assert.equal(answer.out.hookSpecificOutput.updatedToolOutput.stdout, `token ${MASKED} done`);
+});
+
+test("the hook writes no node record on any event, client or missing record (C192, M46)", async () => {
+  const { home, ports: base } = hookEnv();
+  mkdirSync(join(home, "state"), { recursive: true });
+  const ports = { account: home, home, now: Date.now, masker: base.masker, script: "/p/scripts/calmer.mjs" };
+  for (const client of ["claude", "codex", "omp"]) {
+    for (const event of ["PreToolUse", "PostToolUse", "PostToolUseFailure", "SessionStart"]) {
+      const payload = { session_id: "s1", cwd: home, tool_name: client === "omp" ? "bash" : "Bash", tool_input: { command: "ls" }, tool_response: "x", tool_use_id: "u" };
+      await runHook({ client, event, payload, env: {}, ports });
+      assert.equal(existsSync(nodePathFile(home)), false, `${client} ${event}`);
+    }
+  }
 });
