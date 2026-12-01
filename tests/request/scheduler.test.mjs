@@ -109,26 +109,26 @@ test("a gate one day ahead is waited out for at most 15 minutes, in slices of 60
   assert.ok(clock.sleeps.every((ms) => ms <= LIMITS.sliceMs), clock.sleeps.join());
 });
 
-test("a hook is not held by a gate: it fails within ten seconds and never reaches the network", async () => {
+test("a hook is not held by a gate: it fails within the hook wait limit and never reaches the network", async () => {
   const { scheduler, clock, kv } = setup();
   kv.set("gate:all", T0 + 5 * MINUTE);
-  for (const maxWaitMs of [10 * SECOND, 5 * MINUTE, undefined]) {
+  for (const maxWaitMs of [LIMITS.hookMaxWaitMs, 5 * MINUTE, undefined]) {
     const run = script(outcome("ok"));
     await assert.rejects(scheduler.run({ hook: true, maxWaitMs }, run.execute), (error) => error instanceof RateLimited && error.exitCode === EXIT.notReady && error.untilMs === T0 + 5 * MINUTE);
     assert.equal(run.calls.length, 0);
   }
-  assert.ok(clock.slept() <= 10 * SECOND);
+  assert.ok(clock.slept() <= LIMITS.hookMaxWaitMs);
 });
 
-test("a hook that asks for more than ten seconds is still held to ten, and a short gate is waited out", async () => {
+test("a hook that asks for more than the hook wait limit is still held to it, and a short gate is waited out", async () => {
   const { scheduler, clock, kv } = setup();
-  kv.set("gate:all", T0 + 30 * SECOND);
+  kv.set("gate:all", T0 + 2 * LIMITS.hookMaxWaitMs);
   await assert.rejects(scheduler.run({ hook: true, maxWaitMs: 5 * MINUTE }, script(outcome("ok")).execute), RateLimited);
   kv.set("gate:all", T0 + 4 * SECOND);
   const run = script(outcome("ok"));
   await scheduler.run({ hook: true }, run.execute);
   assert.equal(run.calls.length, 1);
-  assert.ok(clock.slept() <= 10 * SECOND);
+  assert.ok(clock.slept() <= LIMITS.hookMaxWaitMs);
 });
 
 test("a caller with a short maxWaitMs fails rather than sleeps a gate out", async () => {

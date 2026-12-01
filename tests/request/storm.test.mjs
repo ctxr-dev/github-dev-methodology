@@ -4,6 +4,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { openStore } from "../../plugins/calmer/skills/calmer/scripts/core/request/store.mjs";
+import { LIMITS } from "../../plugins/calmer/skills/calmer/scripts/core/request/timing.mjs";
 import { LIB_DIR, tmpDir } from "./lib/paths.mjs";
 import { STORM_TIMING } from "./lib/storm-timing.mjs";
 
@@ -20,7 +21,7 @@ function runWorker(path, count) {
   });
 }
 
-test("four real processes write at once and share one budget: no shared slot, no broken spacing, no broken sustained rate", async (t) => {
+test("four real processes write at once and share one budget: no shared slot, no broken spacing, no broken sustained rate", { timeout: 2 * LIMITS.busyTimeoutMs }, async (t) => {
   const path = join(tmpDir(t), "ratelimit.sqlite");
   (await openStore(path, { ensureDirectory: async (dir) => mkdirSync(dir, { recursive: true }) })).close();
   const batches = await Promise.all([1, 2, 3, 4].map(() => runWorker(path, 60)));

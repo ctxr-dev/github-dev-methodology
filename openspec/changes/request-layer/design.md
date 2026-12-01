@@ -10,13 +10,13 @@ Section 9 of the plan sets the request layer; the decisions D032, D034 and D079 
 
 ## Store
 
-One `ratelimit.sqlite` per host and login, journal DELETE, table `pace(k,v)`. Node 22.22.3 or newer is required because its bundled SQLite has the WAL-reset fix. BUSY is told apart from corrupt. With the store unavailable, reads continue and writes exit 7; `doctor` says the file is damaged, and `calmer cleanup --only state` renames it aside after a preview (hardening case R2).
+One `ratelimit.sqlite` per host and login, journal DELETE, table `pace(k,v)`. Node 22.22.3 or newer is required because its bundled SQLite has the WAL-reset fix. BUSY is told apart from corrupt, and the busy timeout is 30 seconds. With the store unavailable, reads continue and writes exit 7; `doctor` says the file is damaged, and `calmer cleanup --only state` renames it aside after a preview (hardening case R2). Time limits are ceilings, not costs: a slow machine meets them later, and speed is measured by the performance gate, not by `npm test`.
 
 ## Gates and pacing
 
 - A 403 or 429 sets a gate; a secondary gate blocks every call of that host and login.
 - Gates are clipped on read: secondary at most now plus 15 minutes, primary at most now plus 65 minutes.
-- Sleeps are slices of at most 60 seconds. Hook-path callers pass `maxWaitMs` of at most 10 seconds (R1), so a rate limit never makes a hook wait.
+- Sleeps are slices of at most 60 seconds. Hook-path callers pass `maxWaitMs` of at most 30 seconds (R1), so a rate limit never makes a hook wait longer than that; the limit stays below the node hook deadline of 40 seconds.
 - Write pacer: burst 40, then one write per 8 seconds; `--fast` for one run is a flat 1 second.
 - At most three attempts; a write is never retried after a 5xx or a transport error.
 - Polling reads one GraphQL snapshot per pull request every 60 seconds plus or minus 15 percent.
