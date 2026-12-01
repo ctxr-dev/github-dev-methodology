@@ -15,7 +15,7 @@
 ## 3. Canary harness
 
 - [x] 3.1 Write `tests/canary/canary.test.mjs` over the `meta` of the commands that exist, with the throw and split-write fixtures; it fails a command that has no fixture. (`validate-release` has no `meta.canary` and belongs to `core-seams`; it is on a stale-guarded exempt list in `tests/canary/harness.mjs`.)
-- [ ] 3.2 Confirm that the mutants M1, M4 and M9 fail the suite and that M38 fails its case. (open: the mutation runner and the M1, M4, M9 and M38 definitions belong to `mutation-fake-model`; the M38 case is `tests/secrets/core/untrusted.test.mjs`.)
+- [ ] 3.2 Confirm that the mutants M1, M4 and M9 fail the suite and that M38 fails its case. (open, owned by `mutation-fake-model` so it can be re-homed there: task 1.1 writes the mutation runner `tests/mutation/run.mjs` and task 1.3 adds the mutant table with a failing test for each defect, which must define M1, M4, M9 and M38; no task of any change lists these four ids yet. The M38 case is `tests/secrets/core/untrusted.test.mjs`, written here and green.)
 
 ## 4. Class module
 
@@ -26,5 +26,5 @@
 
 ## 5. Sink entry and hand-off
 
-- [ ] 5.1 Write `assets/sinks/secrets-core.json` for the file kinds of this change. (open: this change writes no file, so it has no file kind to list; the allowlist and key kinds belong to `secrets-controls`, and a second declaration of the same kind name would collide. Needs a decision from Main.)
+- [x] 5.1 Confirm that this change declares no sink kind and has no `assets/sinks/secrets-core.json`: `core/secrets` and `core/text-classes.mjs` write no file and call no `writeKind` or `readKind`, which `tests/repo-rules/sinks.test.mjs` enforces (the `files` rule of the sink test fails any file write outside the seam files). The file kinds belong to the changes that write files: `core-seams` (`assets/sinks/core-seams.json`) and `secrets-controls` (`assets/sinks/secrets-controls.json`, its task 2.4: the push record and the block record).
 - [x] 5.2 Hand `shards/v0.jsonl` to `secrets-controls` after the dataset tests pass.
