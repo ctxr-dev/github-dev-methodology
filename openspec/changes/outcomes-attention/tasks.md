@@ -17,7 +17,7 @@
 ## 3. Posted text (slice GO, wave 3a)
 
 - [x] 3.1 Write `core/posted-text.mjs` with `checkPostedText`, importing the shared text-class module, and the posted style file with both rule sets.
-- [ ] 3.2 Write the posted templates and `tests/tools/lint-posted-text.mjs`, and run the lint in `npm test`. Open: the default PR description template (`assets/documents/pr-description*`) is not in the tree yet and belongs to docs-readme; the lint covers it as soon as it exists. A claim is an assignee change and a lease is a local record, so no claim or lease comment line exists to lint.
+- [x] 3.2 Write the posted templates and `tests/tools/lint-posted-text.mjs`, and run the lint in `npm test`. Done: the lint renders the posted reply templates with sample values and the default PR description template (`assets/documents/pr-description.md`, owned by docs-readme) through the naming engine, once with a work key and once without, and `tests/outcomes/lint-posted-text.test.mjs` runs it in `npm test`. A claim is an assignee change and a lease is a local record, so no claim or lease comment line exists to lint, and the spec no longer lists them. The lint passes while docs-readme has not shipped the template; the docs-readme tests require the file.
 - [x] 3.3 Add the text-filter cases (CRLF, NFC, folded lint, refused classes, stubbed `normalize`) and the shared seeded failing text.
 
 ## 4. Slice files
