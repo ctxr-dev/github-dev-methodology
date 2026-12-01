@@ -5,7 +5,9 @@ import { releaseHints, ruleFindings } from "../core/size/pr-rules.mjs";
 import { prSettings } from "../core/size/settings.mjs";
 import { sizeVerdict } from "../core/size/verdict.mjs";
 import { workingDiff } from "../core/size/working-diff.mjs";
-import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
+import { createGit } from "../core/worktrees/git.mjs";
+import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
+import { runtimeOf } from "../core/worktrees/runtime.mjs";
 
 const USAGE = "calmer pr check [<pr>] [--json]";
 export const meta = { summary: "check the size, the title and the disclosure of your change or of a pull request", usage: USAGE, canary: { args: ["--bogus"] } };
@@ -20,10 +22,10 @@ async function pullState({ ctx, ref }) {
 export async function run(args, ctx) {
   const parsed = parseArgs(args, { switches: ["--json"] });
   if (parsed.problems.length > 0 || parsed.positional.length > 1) return usageFailure(...parsed.problems, `usage: ${USAGE}`);
-  const opened = openKit(ctx);
-  if (opened.failure) return opened.failure;
-  const { kit } = opened;
-  const settings = prSettings(kit.config);
+  const built = runtimeOf(ctx);
+  if (built.failure !== undefined) return built.failure;
+  const { runtime } = built;
+  const settings = prSettings(runtime.config);
   let source;
   if (parsed.positional.length === 1) {
     if (!ctx.changeHost) return { exit: EXIT.ok, lines: ["this profile has no change host, so there is no pull request to check"], data: { checked: false } };
@@ -35,7 +37,7 @@ export async function run(args, ctx) {
       return failure(`calmer: the pull request could not be read: ${error.message}`);
     }
   } else {
-    const diff = workingDiff({ git: kit.git, cwd: kit.cwd });
+    const diff = workingDiff({ git: createGit({ exec: runtime.exec }), cwd: runtime.cwd });
     if (diff === null) return failure("calmer: there is no working diff to measure here");
     source = { files: diff.files, complete: diff.complete, pull: null };
   }

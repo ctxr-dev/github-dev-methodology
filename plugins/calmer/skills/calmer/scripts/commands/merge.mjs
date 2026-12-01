@@ -4,7 +4,8 @@ import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
 import { measure } from "../core/size/measure.mjs";
 import { prSettings } from "../core/size/settings.mjs";
 import { sizeVerdict } from "../core/size/verdict.mjs";
-import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
+import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
+import { runtimeOf } from "../core/worktrees/runtime.mjs";
 
 const USAGE = "calmer merge <pr> [--json]";
 export const meta = { summary: "merge one pull request that is ready, and print what the merge was based on", usage: USAGE, canary: { args: ["--bogus"] } };
@@ -46,9 +47,10 @@ export async function run(args, ctx) {
   if (typeof host.merge !== "function" || typeof host.snapshot !== "function") return stop(EXIT.error, ["calmer: this change host cannot merge"], { merged: false });
   const ref = parsePullArgument(parsed.positional[0], ctx.identity);
   if (ref === null) return usageFailure(`calmer: "${parsed.positional[0]}" is not a pull request`);
-  const opened = openKit(ctx);
-  if (opened.failure) return opened.failure;
-  const settings = prSettings(opened.kit.config);
+  const built = runtimeOf(ctx);
+  if (built.failure !== undefined) return built.failure;
+  const { runtime } = built;
+  const settings = prSettings(runtime.config);
   if (settings.mergePermission === "never") return stop(EXIT.error, ["calmer: merging is switched off here (permissions.merge is never)"], { merged: false });
   const printed = [];
   const print = async (text) => (ctx.output?.line ? ctx.output.line(text) : printed.push(text));
@@ -69,7 +71,7 @@ export async function run(args, ctx) {
     if (error?.name === "MergeRefused") return stop(EXIT.notReady, [...printed, `refused: ${error.reason}`], { merged: false, reason: error.reason });
     throw error;
   }
-  const clock = typeof opened.kit.now === "function" ? opened.kit.now : Date.now;
+  const clock = typeof runtime.now === "function" ? runtime.now : Date.now;
   const sleep = ctx.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
   const result = await followMerge({ host, ref, print, clock, sleep });
   return { ...result, lines: [...printed, ...result.lines], data: { ...result.data, sha: snapshot.headSha, method: settings.mergeStyle } };
