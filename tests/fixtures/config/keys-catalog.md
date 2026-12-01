@@ -29,8 +29,12 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `readiness.mode` | `{"enum":["warn","block","ask"]}` | global, org, repo | `"warn"` | work-items | task-quality | work-items |
 | `release.automatic` | `{"enum":["off","on"]}` | global, org, repo | `"off"` | change-host | pull-requests | change-host |
 | `review.draft_first` | `{"enum":["wait","warn","none"]}` | global, org, repo | `"wait"` | change-host | review | reviewers-watch |
+| `review.mode` | `{"type":"object","additionalProperties":{"enum":["blocking","advisory","gate","approvals_count"]}}` | global, org, repo | `{"human":"blocking","team":"blocking","bot":"advisory"}` | change-host | review | outcomes-attention |
 | `review.reviewers` | `object` | org, repo | `{}` | change-host | review | reviewers-watch |
+| `review.round_cap` | `{"type":"object","properties":{"ci":{"type":"integer","minimum":1},"review":{"type":"integer","minimum":1}},"required":["ci","review"],"additionalProperties":false}` | global, org, repo | `{"ci":2,"review":3}` | change-host | review | outcomes-attention |
 | `review.settle_seconds` | `integer` | global, org, repo | `20` | change-host | review | reviewers-watch |
+| `review.severity_map` | `{"type":"object","additionalProperties":{"enum":["top","lower"]}}` | global, org, repo | `{"blocker":"top","critical":"top","high":"top","major":"top","bug":"top","security":"top","medium":"lower","minor":"lower","low":"lower","nit":"lower","nitpick":"lower","style":"lower","suggestion":"lower","refactor":"lower"}` | change-host | review | outcomes-attention |
+| `review.timeout_min` | `{"type":"object","additionalProperties":{"type":"integer","minimum":1}}` | global, org, repo | `{"bot":15,"check":15}` | change-host | review | outcomes-attention |
 | `size.exclude` | `{"type":"array","items":{"type":"string","minLength":1,"maxLength":200},"maxItems":50}` | global, org, repo | `[]` | - | pull-requests | change-host |
 | `size.mode` | `{"enum":["warn","block","off"]}` | global, org, repo | `"warn"` | - | pull-requests | change-host |
 | `splitting.guide` | `{"enum":["on","off"]}` | global, org, repo | `"on"` | - | pull-requests | change-host |

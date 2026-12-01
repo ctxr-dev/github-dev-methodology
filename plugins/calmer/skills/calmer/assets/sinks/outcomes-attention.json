@@ -1,0 +1,17 @@
+{
+  "v": 2,
+  "slice": "outcomes-attention",
+  "kinds": [
+    {
+      "kind": "gate-override",
+      "pattern": "overrides/**/*.json",
+      "mode": "machine",
+      "fields": {
+        "pr": "text",
+        "thread": "id",
+        "who": "text",
+        "at": "text"
+      }
+    }
+  ]
+}
