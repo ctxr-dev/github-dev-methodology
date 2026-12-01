@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { secretsCheck } from "../../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/secrets-controls.mjs";
+import { doctorChecks, secretsCheck } from "../../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/secrets-controls.mjs";
 import { addEntry, readBlockRecord, writeBlockRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/allow.mjs";
-import { DAY, NOW, SECRETS_SRC, dataDirWith, newEnv } from "./helpers.mjs";
+import { DAY, NOW, SECRETS_SRC, dataDirWith, newEnv, tempDir } from "./helpers.mjs";
 
 const HIT = { rule: "github-pat", repo: "github.com/acme/shop", file: "docker-compose.dev.yml", value: "SEED-doctor-line-value-0001", preview: "SEED-d****...(27)" };
 
@@ -27,4 +27,16 @@ test("the Secrets line shows the list age, the switch, a missing key and each li
 test("core/secrets reads no switch", () => {
   const files = readdirSync(SECRETS_SRC).filter((name) => name.endsWith(".mjs"));
   for (const name of files) assert.doesNotMatch(readFileSync(join(SECRETS_SRC, name), "utf8"), /switch/i, name);
+});
+
+test("doctorChecks gives the Secrets line as the bridge did: lines joined, each one in the details, and nothing without a home", () => {
+  const { home, atomic } = newEnv();
+  const assetsDir = tempDir("assets");
+  mkdirSync(join(assetsDir, "data"));
+  cpSync(dataDirWith({ ageDays: 130 }), join(assetsDir, "data", "secrets"), { recursive: true });
+  assert.deepEqual(doctorChecks({ home: null, atomic, assetsDir, now: NOW }), []);
+  const line = doctorChecks({ home, atomic, assetsDir, now: NOW });
+  const found = secretsCheck({ home, atomic, dataDir: join(assetsDir, "data", "secrets"), now: NOW });
+  assert.deepEqual(line, { id: "secrets", level: "warn", message: found.lines.join("; "), details: found.lines });
+  assert.match(line.message, /130 days old.*; switch: the secret checks are on; secrets\.key does not exist yet/);
 });

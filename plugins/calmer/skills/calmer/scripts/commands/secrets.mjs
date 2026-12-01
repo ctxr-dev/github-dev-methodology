@@ -14,8 +14,10 @@ import { scanById } from "../core/secrets/pushscan.mjs";
 import { fill, readCopy } from "../core/secrets/status.mjs";
 
 export const meta = {
-  summary: "allow one value, check a refused push, or switch the secret checks off",
+  description: "allow one value, check a refused push, or switch the secret checks off",
   usage: "calmer secrets allow <id> [--days <n>] | calmer secrets scan <id> | calmer secrets off [--for <duration>]",
+  surfaces: "none",
+  needs: [],
   canary: { args: ["allow", "zz"] },
 };
 
