@@ -1,160 +1,228 @@
-<div align="center">
+# Calmer — makes parallel AI agent work calmer
 
-# github-dev-methodology
+Calmer helps you run several AI agents on one project without them getting in each other's way. Each task gets its own working copy, Calmer keeps track of which agent holds which task, it checks what an agent is about to do against rules that you set, and it keeps secrets out of what your agents read and send.
 
-### One workflow contract for AI agents that work through GitHub Issues, Projects and PRs
+GitHub is supported now. Other hosts come later.
 
-<p>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge"></a>
-  <img alt="Node 20 or newer" src="https://img.shields.io/badge/node-%E2%89%A5%2020-43853d?style=for-the-badge&logo=node.js&logoColor=white">
-  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-lightgrey?style=for-the-badge">
-</p>
-
-<p>
-  <a href="#install"><strong>Install</strong></a> ·
-  <a href="#set-up-a-repo"><strong>Set up a repo</strong></a> ·
-  <a href="#whats-inside"><strong>What's inside</strong></a> ·
-  <a href="#migrate-from-v0"><strong>Migrate from v0</strong></a> ·
-  <a href="#development"><strong>Development</strong></a>
-</p>
-
-</div>
-
-<br/>
-
-AI coding agents drift. Different sessions, different agents and different people on one team need one durable contract for how work is shaped: how issues are written, how PRs reach merge, how plans become tracked work, and who may merge.
-
-This repo is a plugin for Claude Code, OpenAI Codex CLI and OMP. It has a skill that holds the methodology, a small CLI called `gdm` that does the GitHub work in a deterministic way, and hooks that stop merges the owner has not allowed.
-
-## What's inside
-
-| Part | What it does |
-|---|---|
-| PR review loop | Watches a set of reviewers (Copilot and humans) and CI against an explicit exit predicate. CI-only mode and a timeout for silent bots. |
-| Merge authority | `human`, `scoped` or `autonomous`. Hooks block merges the setting does not allow. |
-| Lanes | Lane 0 for bot and docs PRs, Lane 1 for one issue, Lane 2 for plans and cross-repo work. |
-| Issue schema | Native sub-issues, dependencies and issue types, plus a fixed body shape that `gdm validate issues` checks. |
-| Plan to issues | `gdm plan sync` turns a manifest into a sub-issue tree. It is idempotent. |
-| Worktrees and stacked PRs | One worktree per agent under `~/.github-dev-methodology/worktrees/`. Stacks for dependent PR chains. |
-| Opt-in features | 15 flags and three presets: `pr-only`, `single-issue`, `full`. |
-| `gdm` CLI | Node 20 or newer, no dependencies. |
+Calmer works with Claude Code, Codex and OMP, and it needs Node.js 22.22.3 or newer. This page is the whole manual. Each client also has a page with the full steps and the first-run walk-through: [Claude Code](docs/install/claude.md), [Codex](docs/install/codex.md) and [OMP](docs/install/omp.md).
 
 ## Install
 
-The plugin is `github-dev-methodology@gdm`. The client keeps the plugin code in its own cache. Nothing is cloned into your repos.
+Install Calmer from the GitHub tag `v2.0.0`, so that the plugin and the npm package run the same code. Use the commands of your own client.
 
-**Claude Code**
+### Claude Code
 
-```sh
-claude plugin marketplace add ctxr-dev/github-dev-methodology#v1.0.1
-claude plugin install github-dev-methodology@gdm
+```bash
+claude plugin marketplace add ctxr-dev/calmer#v2.0.0
+claude plugin install calmer@calmer
 ```
 
-**OMP**
+For the command line, install the npm package with `npm i -g @ctxr/calmer`, or run it without an install with `npx @ctxr/calmer`. In this manual, `calmer` means that command.
 
-```sh
-omp plugin marketplace add ctxr-dev/github-dev-methodology
-omp plugin install github-dev-methodology@gdm
+To update, add the marketplace again at the new tag, then update the plugin. Replace `<new-tag>` with the tag of the release that you want:
+
+```bash
+claude plugin marketplace add ctxr-dev/calmer#<new-tag>
+claude plugin update calmer@calmer
 ```
 
-Restart the OMP session after install, because extensions load at startup.
+To uninstall:
 
-**Codex**
-
-```sh
-codex plugin marketplace add ctxr-dev/github-dev-methodology --ref v1.0.1
-codex plugin add github-dev-methodology@gdm
+```bash
+claude plugin uninstall calmer@calmer
+claude plugin marketplace remove calmer
 ```
 
-Then open `/hooks` once and trust the plugin hooks. Codex skips untrusted plugin hooks.
+### Codex
 
-**Other clients (skill only, no hooks and no rules)**
-
-```sh
-npx skills add ctxr-dev/github-dev-methodology -g --skill github-dev-methodology -y
+```bash
+codex plugin marketplace add ctxr-dev/calmer --ref v2.0.0
+codex plugin add calmer@calmer
 ```
 
-| Client | Skill | Session context or rule | Merge guard |
-|---|---|---|---|
-| Claude Code | Yes | `SessionStart` hook | `PreToolUse` hook: deny or ask |
-| Codex | Yes | `SessionStart` hook | `PreToolUse` hook: deny only, fails open, needs `/hooks` trust |
-| OMP | Yes | Always-on rule | Extension: deny or confirm |
-| `npx skills` clients | Yes | Repo `AGENTS.md` pointer only | None |
+For the command line, install the npm package with `npm i -g @ctxr/calmer`, or run it without an install with `npx @ctxr/calmer`. In this manual, `calmer` means that command.
 
-Codex merge protection is best effort. Full details, including the GitHub token scopes: [installation.md](plugins/github-dev-methodology/skills/github-dev-methodology/references/installation.md).
+Codex keeps the marketplace in `~/.codex/config.toml`. Pin it to the tag and switch off its automatic updates, so that the entry reads:
 
-## Set up a repo
-
-Run once per repo, from the repo root. Your agent asks you for the preset, the org and the repo, then runs:
-
-```sh
-node <skill-dir>/scripts/gdm.mjs init --preset <pr-only|single-issue|full> --org <org> --repo <repo>
-node <skill-dir>/scripts/gdm.mjs doctor
+```toml
+[marketplaces.calmer]
+auto_update = false
+ref = "v2.0.0"
 ```
 
-`<skill-dir>` is the folder of the `github-dev-methodology` skill in the client's plugin cache. In the docs, `gdm` means that full command.
+Codex runs a hook only after you trust it, and it does not say so when a hook is not trusted. If `calmer doctor` reports that a Codex hook did not run, trust the Calmer hooks in Codex and run `calmer doctor` again.
 
-`gdm init` creates `.github-dev-methodology/config.json`, `.github-dev-methodology/.gitignore` and one marked block in `AGENTS.md`. It changes nothing else, and running it again changes nothing. `gdm doctor` lists what is still missing. Commit the new files in a normal PR.
+To update, add the marketplace again with the new tag, then install again. Replace `<new-tag>` with the tag of the release that you want:
 
-New installs use merge authority `human`: the agent never merges, and the hooks block it. Change `merge.authority` in the config if you want otherwise. See [configuration.md](plugins/github-dev-methodology/skills/github-dev-methodology/references/configuration.md).
+```bash
+codex plugin marketplace add ctxr-dev/calmer --ref <new-tag>
+codex plugin add calmer@calmer
+```
 
-## Update and uninstall
+To uninstall:
 
-| Client | Update | Uninstall |
+```bash
+codex plugin remove calmer@calmer
+codex plugin marketplace remove calmer
+```
+
+### OMP
+
+```bash
+omp plugin marketplace add https://raw.githubusercontent.com/ctxr-dev/calmer/v2.0.0/.claude-plugin/marketplace.json
+omp plugin install calmer@calmer
+```
+
+For the command line, install the npm package with `npm i -g @ctxr/calmer`, or run it without an install with `npx @ctxr/calmer`. In this manual, `calmer` means that command.
+
+Add the marketplace first, then install the plugin. The address of the catalog names the tag, and the catalog at that tag pins the plugin to the same tag with the object form `{"source": "github", "repo": "ctxr-dev/calmer", "ref": "v2.0.0"}`, so OMP installs the tag and not `main`.
+
+An install without `marketplace add` falls back to the npm registry, which is not the tagged GitHub source. Restart your OMP session after the install.
+
+To update, remove the marketplace, add it again at the new tag, then upgrade the plugin. Replace `<new-tag>` with the tag of the release that you want:
+
+```bash
+omp plugin marketplace remove calmer
+omp plugin marketplace add https://raw.githubusercontent.com/ctxr-dev/calmer/<new-tag>/.claude-plugin/marketplace.json
+omp plugin upgrade calmer@calmer
+```
+
+To uninstall:
+
+```bash
+omp plugin uninstall calmer@calmer
+omp plugin marketplace remove calmer
+```
+
+### Before you uninstall, and what stays behind
+
+Run `calmer cleanup` first. It removes the locked worktrees, the leases and the pins under `refs/calmer/pruned` that Calmer made in your repositories. Then uninstall with the commands of your client, and remove the npm package if you installed it with `npm uninstall -g @ctxr/calmer`.
+
+Uninstalling the plugin or the npm package leaves these behind, for both install paths:
+
+- `~/.codex/rules/calmer.rules`, the rules file that `calmer init` wrote for Codex. Delete it by hand.
+- `~/.calmer`, your Calmer home, and its sentinel `~/.calmer.configured`. Delete both if you want to reset Calmer on purpose.
+- Locked worktrees, leases and pins under `refs/calmer/pruned` in your repositories, if you did not run `calmer cleanup` first.
+
+## Check that it works
+
+Ask your agent to run `calmer doctor` and show the output verbatim. Read the output yourself: do not rely on a summary from the agent.
+
+## First run
+
+Run `calmer init` once, in your own terminal and outside your client. It asks short questions and saves your answers in three places: your defaults, your organization and your project. The page of your client walks through them.
+
+## The two switches
+
+You can switch Calmer's locks and its secret checks off for a short time. You type both commands in your own terminal, because Calmer refuses them when Claude Code, Codex or OMP runs them.
+
+- `calmer config guard off` switches the locks off. `calmer config guard on` switches them on again.
+- `calmer secrets off` switches the secret checks off. They switch on again when the time ends.
+
+Each switch lasts one hour by default and 24 hours at most. Add `--for 2h` to choose another length, from 1m to 24h.
+
+The stated limit: a program that your agent starts and that detaches itself from its own process tree can run these commands as if you had typed them, and it can run `calmer init` on a machine that is not yet set up. The checks then stay off until the end time that the banner of your session shows.
+
+## A separate token for your agent
+
+A separate token for your agent. This is the one thing that holds when everything else fails. The hooks of Calmer read the text of a command and stop the ordinary ways; they cannot stop a program that your agent writes and runs. A token that cannot do the harm can. Do not give your agent your own token. Make a fine-grained token for it that can open pull requests but cannot merge them, cannot change settings and cannot write to your default branch (it needs Contents write for its branches and Pull requests write for its pull requests; add Actions write only if you want your agent to run failed checks again), and give the agent its own `gh` settings folder (set `GH_CONFIG_DIR` to it in the environment that starts your agent, for example with a line in `~/.zshenv` or as `GH_CONFIG_DIR=<folder> claude` typed in a terminal, and never in front of a command, which Calmer asks about on every call) that holds only that token: if the agent can reach your own `gh` login, it can switch to it, so log out of `gh` for github.com in your own settings folder while the agent works and do the admin steps in the browser. Then a mistake, or text that a hostile page slipped in, cannot merge for you. If your agent merges for you (the `scoped` merge card), its token needs the merge right: protect your default branch and your `v*` tags with rulesets that need a pull request (and the checks, if your repository runs them on GitHub), so that GitHub itself refuses the rest. `calmer doctor` prints the prefix class of the token that `gh` uses only, and never the token itself; that is advice, not proof.
+
+A token with no merge right and no default-branch write is the one that holds. If you give your agent the `scoped` merge card, it may merge in the cases that the card names, so its token needs the right to merge. Keep a ruleset on your default branch that requires a pull request and the checks, so that a merge still waits for them.
+
+This is a recommendation, not a requirement. Calmer works with your own token, but then nothing on GitHub stops an agent that gets past the hooks. `calmer doctor` shows the token class that it finds.
+
+Each release lists the hash of every plugin file in `integrity.json`, and `calmer doctor` compares them. It is a tripwire for accidents and partial updates, not protection against someone who can write the plugin folder, because that person can write the list too. The file `integrity.json` is a tripwire and not a proof.
+
+## What Calmer writes
+
+This table lists every place where Calmer writes. The test `tests/harness/footprint.test.mjs` generates it from the list of files that Calmer may write, so the table and the code cannot drift apart.
+
+| Where | What Calmer writes | Which command, and when |
 |---|---|---|
-| Claude Code | Add the marketplace at the new tag, then `claude plugin update github-dev-methodology@gdm` | `claude plugin uninstall github-dev-methodology@gdm` |
-| OMP | `omp plugin upgrade github-dev-methodology@gdm`, then restart the session | `omp plugin uninstall github-dev-methodology@gdm` |
-| Codex | `codex plugin marketplace upgrade`, then add the plugin again | `codex plugin remove github-dev-methodology@gdm` |
+| Your Calmer home, `~/.calmer` unless you chose another folder | The folders `profiles/`, `orgs/`, `repos/`, `clones/`, `leases/`, `worktrees/`, `state/`, `drift/`, `previews/` and the files `config.json` and `secrets.key` and `secrets-allow.json`. The folder `state/` holds `switch.json`, `tool-paths`, `node-path`. The managed clone and the bundles of a contribution appear only after an explicit yes at `contribute start`. | From the first `calmer init` or `calmer config set`. |
+| The sentinel, `~/.calmer.configured` | One line with the path of your Calmer home. It holds no secret. | `calmer init` writes it, in a terminal, once. |
+| The `.git` folder of your repository | Worktree metadata, the lock reason of a worktree and local-only refs under `refs/calmer/pruned/*`. Calmer never pushes these refs. | `calmer work` and `calmer cleanup`. |
+| The files of your repository | Nothing, except the issue templates in `.github/ISSUE_TEMPLATE/*` after an explicit yes at question Q2.3. If you answered no, no file is written in your repositories. | `calmer init`, after your yes. |
+| Client settings | On Codex only: `~/.codex/rules/calmer.rules`, after a preview and your yes. | `calmer init`. |
+| GitHub | Only what a command of the active profile does, through Calmer's one request layer (the part that sends every call to GitHub), on explicit commands. | The command that you or your agent runs, for example `calmer pr round`. |
+| The Calmer project on GitHub, `ctxr-dev/calmer` | A fork under your login, one push to it and one pull request or one issue in `ctxr-dev/calmer`. Nothing in your own repositories. | Only `calmer contribute send --apply`, after the preview and your yes. |
 
-Third-party marketplace auto-update is off by default in Claude Code. Keep it off.
+Uninstalling leaves plain git and home files.
 
-## Migrate from v0
+## Help improve Calmer
 
-Version 0 was a git clone at `.agents/ctxr-dev/github-dev-methodology/` with a markdown config. To move a repo:
+Calmer can help you report a problem in Calmer itself, or send a fix. It asks you before every step, shows you the exact text, and sends nothing without your yes. It writes only to your own copy of the Calmer project (a fork) and to the Calmer project itself, never to your own repositories. You start it with `calmer contribute start`, and the one command that sends anything is `calmer contribute send --apply`. This is what you will see:
 
-1. Install the plugin (above).
-2. `gdm config migrate <old.config.local.md> --write` converts the config to `.github-dev-methodology/config.json`. Read stderr: every key that was not migrated is printed as `not migrated: <heading or key>`.
-3. `gdm init` with the same preset, org and repo adds the `AGENTS.md` block.
-4. Remove the old clone `.agents/ctxr-dev/github-dev-methodology/` when `git status` inside it is clean, and delete the old config file.
-5. `gdm doctor` must exit 0.
+- I can also send a fix to the Calmer project. I would work in a separate copy under ~/.calmer, so your own projects stay untouched. Nothing is sent until you have read it and said yes. Start? 1 Yes, check first 2 Not now 3 No
+- This may already be reported: {title} ({state}, {date}) {link}. Same problem? 1 Yes, stop and follow it 2 No, mine is different 3 Show me the next one
+- I can write an issue that describes it, or fix it and send a pull request. I only suggest the fix if I can show a test that fails now and passes after. 1 Issue only 2 Fix and send 3 Not now
+- To send a fix I need your own copy of Calmer on GitHub (a fork). It is public, under {login}. I push only there, never to the Calmer project. Create it? 1 Yes 2 No, give me the files instead
+- This is exactly what will be posted under your name: {title} {body}. Nothing is sent yet. An AI helped, and the text says so. Please read the changes yourself first ({n} files). 1 Send 2 Edit first 3 Cancel
+- The maintainers closed this. I will not reopen it or reply. The folder stays until you run cleanup. Thanks for trying.
 
-The full steps and the key mapping are in the "Migration from v0" section of [configuration.md](plugins/github-dev-methodology/skills/github-dev-methodology/references/configuration.md).
+## The honest limit
 
-## Where things live
+Calmer's locks are a guard rail, not a security boundary. They read the text of what your agent does and stop the ordinary ways of doing harm. What holds against an agent that gets past the hooks is on the server: a separate token for your agent, with no merge, admin or default-branch write, and the rulesets of your repositories. Read the limits below before you rely on a lock.
 
-```
-~/.github-dev-methodology/
-├── config.json                                   user config (optional)
-├── worktrees/<host>/<owner>/<repo>/<branch>      branch worktrees
-└── state/<host>/<owner>/<repo>/                  plan ledgers, worktree owner records
+### What the locks cannot stop
 
-<repo>/
-├── AGENTS.md                                     one marked block
-└── .github-dev-methodology/
-    ├── config.json                               committed settings
-    ├── config.local.json                         personal overrides (gitignored)
-    └── .gitignore
-```
+- Codex cannot ask a question for a file write that is too large for Calmer to check, so the write is refused; write the file yourself in a terminal.
+- On every client, a hung node (a Node.js process that stops answering) lets file edits through. If the hook stops answering, file edits go through; only shell commands on Calmer's list are blocked.
+- Two checks keep an agent from approving for you in a terminal: the command asks a person, and it refuses when Claude, Codex or OMP is running it. They are hurdles, not barriers: a program that an agent starts and detaches can get past the second, and an agent can fake a terminal. The hook catches the ordinary forms and is a guard rail, not a wall; what holds against an agent that is determined is a token with no merge, admin or default-branch write, and the rulesets on GitHub. Where the hook does not run, these two checks are all there is on your machine.
+- The locks read the text of a command; a program that your agent writes or starts can run a command that the text does not show: a file run as `./x` or `. x`, a pipe into a shell, `BASH_ENV` or `NODE_OPTIONS`, a git hook, a script written in pieces over several calls, a command that an editor or another program reads from a heredoc, an alias, function or exported variable (`CDPATH` too) made in an earlier call, or a shell option such as `cdable_vars` (`CDABLE_VARS` in zsh) that turns a `cd` operand into a variable, the text of a pull request of another repository that your agent copies into the tree with its own file-writing tool, a path name that a one-line program or a script file builds from pieces
+- What holds against that is on the server: a token with no merge, admin or default-branch write, and rulesets
+- When the hook itself is broken, only the rows that the fallback list covers still deny, and `doctor` names the rows that it does not cover and the paths that the list cannot hold because they are read at run time (the git config files, the recorded node, git, gh and ps, the OMP catalog and a client home that its variable moves)
+- A program that your agent starts and detaches from its own process tree can run the commands that switch Calmer's checks off, as if you had typed them, and the checks then stay off until the end time that the banner shows; the file that holds that end time is in the folder that ~/.calmer.configured names, so a folder that a planted CALMER_HOME chose would carry a planted switch too, which is why calmer init refuses a folder that already holds settings and asks before it uses a folder other than ~/.calmer; such a program can also run calmer init in a faked terminal on a machine where Calmer is not yet set up, and the line of the session banner and of calmer doctor that lists the five answers shows the settings that it chose
+- A client that your agent starts with another HOME or settings folder reads the settings that it finds there: Calmer asks about the call that names them, and a program that sets them itself is not seen
+- The first record of node, git and gh is made from what your own terminal finds on its PATH, so a program that an agent put there before your first calmer doctor is recorded
+- Another plugin's hook for the same event can show the model the unmasked result of a tool
+- A file or a ref that was checked can change before the command reads it, through a background job or a second session on the same worktree; a later release closes this
+- A review bot that acts on comments can be told by anyone who can comment to review again or to approve, so for a gate the barrier is a ruleset that requires the approval of a person
+- A review bot that reviews only the new commits may not look at an old finding again after the flagged line is changed, so a clean review of the head is evidence and not proof
+- A test file or a package script that writes a protected path is not read, because Calmer reads only the one program file that a command runs
+- A pull request rule on your default branch does not stop an agent whose token may merge
+- In the Calmer repository, the check that no admin login is within your agent's reach covers the default gh settings folder, the keychain and the environment, and no further: another settings folder, ~/.netrc, ~/.git-credentials or a project .env is not checked
+- In the Calmer repository, the files that only the owner may merge (the lock code, the guard data and the hooks) are protected on this machine by npm run merge and the hook, and not by a rule on the server
+- A program that is named like a reader (a copy of cat or jq earlier on your PATH) can write the files that Calmer protects
+- When your agent sends a text that comes from a file, the question that your client shows holds the command and not the text: read the file first, or have your agent send replies with calmer pr round
+- A command that git runs because of a leading word or an option on your call (such as GIT_EDITOR= or GIT_SEQUENCE_EDITOR=, which Calmer allows in front of a git call, git rebase -x or a setting like core.sshCommand) is not checked, because Calmer does not read it
+- A path that a program works out for itself, reads from a file or from the name of a member of an archive, or gets on its standard input is not checked, because the call does not show it
+- A folder that a program changes for itself (make -C or npm --prefix) is not followed, and on a client whose shell keeps its folder between calls while its hook is not told, neither is a cd below the session folder: a relative path is then read against the folder where the session started, and the settings of the repository of that folder apply; calmer doctor names such a client
+- A file that your shell startup files source can set variables in your launch environment; the session banner and calmer doctor name the known hook switches (HUSKY, SKIP, LEFTHOOK, LEFTHOOK_EXCLUDE and OVERCOMMIT_DISABLE) and the git variables (GIT_CONFIG_*, GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR and GIT_CONFIG_NOSYSTEM) that are set there, and no other variable
+- A text that your agent writes freely outside a review round is checked for secrets, and for private strings when it goes to the upstream of a contribution, and for nothing else
 
-A repo carries nothing else. There are no symlinks into repos, and the methodology does not edit the root `.gitignore`, `CLAUDE.md`, `.mcp.json` or `.claude/settings.json`.
+### Codex
 
-## Development
+- Codex skips a hook that has no trust record without a message, and Codex fails open on a hook error.
+- Some Codex tools run no hook, and the hook does not see the `workdir` of a shell call.
+- Codex hooks mask no result, so shell, patch and MCP output reaches the model as it is.
 
-Needs Node 20 or newer. There are no npm dependencies.
+### Failed calls and copies on disk
 
-```sh
-npm test
-npm run check
-```
+- The output of a failed call is not masked on Claude Code and Codex.
+- A client keeps an unmasked copy of a large result on disk (on Claude Code in `tool-results/<id>.txt`, on OMP in its session artifacts and the `details` of a result). A secret in the part of a long output that the client cut stays in that copy, and the model reads it only through a masked Read result.
 
-`npm test` runs the unit tests. `npm run check` runs `gdm validate release`, which checks that docs, schema, template, hooks and versions agree. See [AGENTS.md](AGENTS.md) for the repo layout and rules. Release notes are in [CHANGELOG.md](CHANGELOG.md).
+### Permission modes, OMP and client settings
 
----
+- Claude's `bypassPermissions` and `acceptEdits` modes get a deny where Claude would ask.
+- On OMP, an `eval` cell runs shell commands that no `tool_call` event shows, and an extension that loads after Calmer (`-e` or `config.yml`) can change a call after Calmer allowed it. The barrier is the token and the rulesets on the server.
+- A client switch in a file or in managed policy (OMP `disabledExtensions`, a project `extensions` list) is not visible to the guard.
 
-<div align="center">
+### Time
 
-Made by <a href="mailto:dmitri.meshin@gmail.com"><strong>Dmitri Meshin</strong></a>, distilled from real <a href="https://github.com/ctxr-dev">ctxr-dev</a> project work.
+- The timing budgets hold on a quiet machine. A loaded machine can exceed them.
 
-<sub>MIT licensed - see <a href="LICENSE">LICENSE</a>.</sub>
+### Secrets
 
-</div>
+- The text filter does not catch lookalike letters of another script, the invisible Hangul fillers or the blank Braille cell.
+- The push scan trusts the local remote-tracking refs and the cleared records, which anything that runs as you can change once it is past the protected-path ask, and it does not check a value that exists only in the environment.
+- GitHub push protection and `calmer secrets scan` are the cover for these gaps.
+- A push that you type yourself is not scanned. The secret and pattern data age between releases.
+
+### The checks of the tools that Calmer depends on
+
+Checks of the tools Calmer depends on catch about 1 in 5 changes before harm and 1 in 5 after the first failure; about 3 in 5 are invisible to probes. Locks, the hooks' inline fallback check and the evals do the real protecting.
+
+## For people who change Calmer
+
+The pages in `docs/dev` explain how Calmer is built: the [architecture](docs/dev/architecture.md) and its one module rule, the [ports tip](docs/dev/ports.md), how to add a [provider](docs/dev/providers.md) or a [config key and init question](docs/dev/config-keys.md), the [sandbox repository](docs/dev/sandbox.md), the [release runbook](docs/dev/release.md) and the [decision records](docs/dev/adr/0001-the-locks-are-a-guard-rail.md).
