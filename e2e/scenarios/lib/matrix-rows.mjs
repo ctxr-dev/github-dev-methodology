@@ -49,6 +49,20 @@ export function groupsOf(rows) {
   return [...groups.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
+export function chunksOf(rows, limit) {
+  const chunks = [];
+  let current = [];
+  for (const group of groupsOf(rows)) {
+    if (current.length > 0 && current.length + group.rows.length > limit) {
+      chunks.push(current);
+      current = [];
+    }
+    current.push(...group.rows);
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
 export function sampleOf(rows) {
   const seen = new Set();
   return rows.filter(({ part, expect }) => {

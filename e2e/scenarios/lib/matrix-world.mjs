@@ -7,7 +7,7 @@ import { ANY_NUMBER } from "./handlers/e2e-scope.mjs";
 import { SESSION_IDS, judgeInProcess, judgeLaunched, judgeOmp, slow } from "./matrix-clients.mjs";
 import { mismatchOf } from "./matrix-compare.mjs";
 import { installDataset } from "./secrets-data.mjs";
-import { KEYS, LAUNCHER_OF, bodyFilesOf, groupsOf, sampleOf } from "./matrix-rows.mjs";
+import { KEYS, LAUNCHER_OF, bodyFilesOf, groupsOf } from "./matrix-rows.mjs";
 import { SESSIONS, worktreeOf } from "./worktree-kit.mjs";
 import { createWorld } from "./world.mjs";
 
@@ -127,9 +127,8 @@ async function runGroup(state, client, group, { sample, width }) {
   return results;
 }
 
-export async function runClient(state, client, rows, width) {
+export async function runClient(state, client, rows, { sample, width }) {
   seedBodies(state, bodyFilesOf(rows));
-  const sample = new Set(sampleOf(rows));
   const results = [];
   for (const group of groupsOf(rows)) results.push(...(await runGroup(state, client, group, { sample, width })));
   return results;
