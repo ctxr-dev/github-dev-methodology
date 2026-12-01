@@ -1,0 +1,28 @@
+import { SETTINGS_STATE, homeHoldsSettings, loadSettingsState } from "../authority/sentinel-state.mjs";
+import { switchLine } from "../context/session.mjs";
+import { NOT_FROM_CLIENT } from "../init/home.mjs";
+import { defaultHome, readSentinel } from "../paths.mjs";
+import { readSwitches } from "../switch.mjs";
+import { fail, ok, warn } from "./lines.mjs";
+import { clock } from "./text.mjs";
+
+const SWITCH_COPY = Object.freeze({ guard: "locks", secrets: "secrets" });
+const MISSING = "Calmer's settings are missing, so the locks and answers you had are lost.";
+const RESTORE = "Run calmer init in your own terminal to write new settings; they start from Calmer's defaults. Merge and pull request actions stay blocked until init has written new settings.";
+
+export const vanishedText = (isTerminal) => `${MISSING} This report changed nothing. ${isTerminal === true ? "It ran in a terminal, which is information only, because a program can fake one." : "It did not run in a terminal, which is information only, because a program can fake one."} ${RESTORE}`;
+
+export function sentinelLines(ports) {
+  if (ports.account === null) return [];
+  const found = readSentinel(ports.account);
+  if (found.state === "missing") return [(homeHoldsSettings(defaultHome(ports.account)) ? fail : warn)("sentinel", NOT_FROM_CLIENT)];
+  const settings = loadSettingsState({ account: ports.account });
+  if (settings.state === SETTINGS_STATE.vanished) return [fail("settings.vanished", vanishedText(ports.isTerminal))];
+  return [ok("sentinel", `Calmer keeps its settings in ${found.home}.`)];
+}
+
+export function switchLines(ports) {
+  if (ports.home === null) return [];
+  const found = readSwitches({ home: ports.home, now: ports.now, read: ports.read });
+  return Object.entries(found).filter(([, entry]) => entry.active).map(([kind, entry]) => warn(`switch.${kind}`, switchLine(SWITCH_COPY[kind], clock(Date.parse(entry.until)))));
+}

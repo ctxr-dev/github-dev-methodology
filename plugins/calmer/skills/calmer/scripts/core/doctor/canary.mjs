@@ -62,7 +62,11 @@ export function lastFailure(ports, adapter) {
   return at !== null && ports.now - at <= FAILURE_WINDOW_MS ? at : null;
 }
 
-export const codexCanaryGreen = (ports) => {
+export function codexCanaryGreen(ports) {
   const codex = ports.clients.get("codex");
-  return codex !== undefined && preCanary(ports, codex).state === "green";
-};
+  if (codex === undefined) return false;
+  const live = preCanary(ports, codex);
+  if (live.state !== "not-checked") return live.state === "green";
+  const latest = newest([readStamp(ports, "hook-pre", "codex"), readStamp(ports, "hook-doctor", "codex")]);
+  return Number.isFinite(latest) && ports.now - latest <= CLIENT_IDLE_MS;
+}
