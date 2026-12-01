@@ -54,7 +54,7 @@ out=$(
   if [ "$event" = pre ]; then
     (
       trap 'kill "$sp" 2>/dev/null; exit 0' TERM
-      sleep 5 &
+      sleep 50 &
       sp=$!
       wait "$sp"
       kill -TERM "$np" 2>/dev/null

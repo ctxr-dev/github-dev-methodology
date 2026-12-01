@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bashCall, fakeCtx, fakePi, makeAccount, makeTree, textResult } from "./lib/omp-tree.mjs";
+import { HANG_GUARD_MS } from "./lib/sandbox.mjs";
 
 const BROKEN = "Calmer's hook is broken: run `calmer doctor` in a terminal";
 const FORCED = "git push --force origin feature";
@@ -27,6 +28,7 @@ async function boot(t, { tree = makeTree(t), sandbox = makeAccount(t), tuning = 
 }
 
 const stamps = (sandbox) => readdirSync(sandbox.state).filter((name) => !name.endsWith(".tmp")).sort();
+const withoutDeadlines = (t) => t.mock.timers.enable({ apis: ["setTimeout"] });
 
 test("the extension handles session_start, tool_call, tool_result and input and registers the tool_call handler first", async (t) => {
   const { pi } = await boot(t);
@@ -162,7 +164,7 @@ test("a secret in a result, in its details and in a failed call is replaced and 
   assert.deepEqual((await result({ ...textResult("SECRET-TOKEN-1234"), toolName: "read" })).content, [{ type: "text", text: "[MASKED]" }]);
 });
 
-test("a result whose masking throws or hangs reaches the model as a placeholder, never as the original, and the next result is masked again", async (t) => {
+test("a result whose masking throws or hangs reaches the model as a placeholder, never as the original, and the next result is masked again", { timeout: HANG_GUARD_MS }, async (t) => {
   const { result, sandbox } = await boot(t, { tuning: { handlers: { resultDeadlineMs: 400 } } });
   for (const text of ["THROW", "HANG"]) {
     const patch = await result(textResult(text, { isError: true }));
@@ -171,6 +173,7 @@ test("a result whose masking throws or hangs reaches the model as a placeholder,
     assert.deepEqual(patch.details, {});
     assert.ok(existsSync(join(sandbox.state, "hook-failed.omp")));
   }
+  withoutDeadlines(t);
   assert.deepEqual((await result(textResult("SECRET-TOKEN-1234"))).content, [{ type: "text", text: "[MASKED]" }]);
   assert.ok(existsSync(join(sandbox.state, "hook-post.omp")));
 });

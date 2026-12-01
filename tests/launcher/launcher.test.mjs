@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { after, before, test } from "node:test";
 import { ADAPTERS } from "../../plugins/calmer/skills/calmer/scripts/clients/detect.mjs";
 import { CLEARED_VARIABLES, END_TOKEN, LAUNCHER_EXIT, REASON_MAX } from "../../plugins/calmer/skills/calmer/scripts/core/launcher-contract.mjs";
-import { SHELLS, copyProduct, makeAccount, pointAtAccount, runLauncher, stamp, stubNode } from "./lib/sandbox.mjs";
+import { SHELLS, copyProduct, makeAccount, pointAtAccount, runLauncher, shortenWatchdog, stamp, stubNode } from "./lib/sandbox.mjs";
 
 let product;
 let launcher;
@@ -167,22 +167,21 @@ test("result entries pass the client output object through and stamp hook-post",
   assert.equal(runLauncher({ launcher: empty.launcher, args: ["--client", "claude", "--event", "failure"], input: "{}" }).stdout, "");
 });
 
-test("a node that hangs is stopped by the watchdog and the call takes the broken path", { timeout: 20000 }, () => {
-  const made = fresh("exec sleep 30");
-  const started = Date.now();
-  const result = runLauncher({ launcher: made.launcher, input: "{}", timeout: 15000 });
-  assert.equal(result.status, LAUNCHER_EXIT.broken);
-  assert.equal(Date.now() - started < 9000, true);
+test("a node that hangs is stopped by the watchdog and the call takes the broken path", () => {
+  const made = fresh("exec sleep 3600");
+  shortenWatchdog(made.launcher, 1);
+  const result = runLauncher({ launcher: made.launcher, input: "{}" });
+  assert.deepEqual([result.signal, result.status, result.stdout, result.stderr], [null, LAUNCHER_EXIT.broken, "", ""]);
+  assert.match(stamp(made.state, "hook-failed.claude"), /^\d+$/);
+  assert.equal(stamp(made.state, "hook-pre.claude"), null);
 });
 
-test("a healthy real hook answers in under one second", () => {
+test("a healthy real hook allows a harmless call with no output and stamps hook-pre", () => {
   const made = makeAccount(product.root);
   const real = relaunch(made.account);
   const payload = JSON.stringify({ session_id: "s", cwd: made.account, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } });
-  const started = Date.now();
   const result = runLauncher({ launcher: real, input: payload });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(Date.now() - started < 1000, true);
   assert.equal(result.stdout, "");
   assert.match(stamp(made.state, "hook-pre.claude"), /^\d+$/);
 });
@@ -210,7 +209,7 @@ test("a 60 MB PreToolUse payload is never allowed: Claude asks and Codex denies"
   const real = relaunch(made.account);
   const payload = JSON.stringify({ session_id: "s", cwd: made.account, tool_name: "Bash", tool_input: { command: `echo ${"x".repeat(60 * 1024 * 1024)}` } });
   for (const [client, decision] of [["claude", "ask"], ["codex", "deny"]]) {
-    const result = runLauncher({ launcher: real, args: ["--client", client], input: payload, timeout: 60000 });
+    const result = runLauncher({ launcher: real, args: ["--client", client], input: payload });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, new RegExp(`"permissionDecision":"${decision}"`), client);
   }

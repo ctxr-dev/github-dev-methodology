@@ -10,7 +10,7 @@ import { runSessionCheck, tableOf } from "../core/drift/tiers.mjs";
 import { driftMembersOf, scopeBudgetMs } from "./hook-providers.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
-export const FALLBACK_BUDGET_MS = 2500;
+export const FALLBACK_BUDGET_MS = 20000;
 export const CHECK_FAILED = "Calmer could not check the tools it relies on this time. Run: calmer doctor";
 export const answerLine = (id) => `If the user answers yes, run: calmer drift report ${id}. If the user answers no, do not ask again, run: calmer drift dismiss ${id}.`;
 

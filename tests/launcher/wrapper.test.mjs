@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { spawnSync } from "node:child_process";
 import { BROKEN_REASON, TOO_LARGE_REASON } from "../tools/gen/hook-wiring.mjs";
-import { SHELLS, copyProduct, makeAccount, pointAtAccount } from "./lib/sandbox.mjs";
+import { HANG_GUARD_MS, SHELLS, copyProduct, makeAccount, pointAtAccount } from "./lib/sandbox.mjs";
 
 const OUTER = ["sh", "bash", "dash", "zsh"].filter((name) => name === "sh" || SHELLS.includes(name) || spawnSync("sh", ["-c", `command -v ${name}`]).status === 0);
 const CLIENTS = [["claude", "hooks.json", "CLAUDE_PLUGIN_ROOT"], ["codex", "codex-hooks.json", "PLUGIN_ROOT"]];
@@ -23,7 +23,7 @@ const payload = (command, tool = "Bash") => JSON.stringify({ session_id: "s", cw
 
 function wrap({ file, variable, shell = "sh", input, account }) {
   const env = { PATH: process.env.PATH, [variable]: product.plugin };
-  const result = spawnSync(shell, ["-c", commandOf(file)], { input, encoding: "utf8", env, timeout: 30000, maxBuffer: 1 << 26 });
+  const result = spawnSync(shell, ["-c", commandOf(file)], { input, encoding: "utf8", env, timeout: HANG_GUARD_MS, maxBuffer: 1 << 26 });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr, error: result.error };
 }
 

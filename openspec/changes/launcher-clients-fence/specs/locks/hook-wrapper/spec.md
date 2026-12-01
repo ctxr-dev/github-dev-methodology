@@ -17,7 +17,7 @@ The first line of every Claude and Codex PreToolUse command SHALL be an inline w
 
 ### Requirement: Wrapper: standard input is drained before it exits
 
-The wrapper SHALL drain standard input before it exits, whatever it answers, because a Codex hook that exits before it has read more than 64 KiB of its input fails open even after it has printed a deny. A large payload SHALL not be copied through a shell variable: a bash 3.2 copy of 60 MB takes 5.4 s, above the 5 s watchdog.
+The wrapper SHALL drain standard input before it exits, whatever it answers, because a Codex hook that exits before it has read more than 64 KiB of its input fails open even after it has printed a deny. A large payload SHALL not be copied through a shell variable: a bash 3.2 copy of 60 MB takes 5.4 s on a fast machine and far longer on a slow one, which would spend the time that the 50 s watchdog gives to node.
 
 **Decisions**: D312, D685, D356
 

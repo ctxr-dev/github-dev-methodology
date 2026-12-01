@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { SCRIPTS_DIR } from "../seams/lib/tmp.mjs";
+import { HANG_GUARD_MS } from "./lib/sandbox.mjs";
 
 const HOOK_PROCESS = join(SCRIPTS_DIR, "clients", "hook-process.mjs");
 const lookupPreload = (body) => ['import os from "node:os";', 'import { syncBuiltinESMExports } from "node:module";', `os.userInfo = () => { ${body} };`, "syncBuiltinESMExports();", ""].join("\n");
@@ -33,7 +34,7 @@ after(() => rmSync(root, { recursive: true, force: true }));
 function runHookProcess(env, preload) {
   const args = ["--import", pathToFileURL(preload).href, HOOK_PROCESS, "--client", "claude", "--event", "pre"];
   const input = JSON.stringify({ tool_name: "Bash", tool_input: { command: "ls" }, cwd: root });
-  return spawnSync(process.execPath, args, { input, encoding: "utf8", env: { PATH: process.env.PATH, ...env }, timeout: 15000 });
+  return spawnSync(process.execPath, args, { input, encoding: "utf8", env: { PATH: process.env.PATH, ...env }, timeout: HANG_GUARD_MS });
 }
 
 test("a hook process whose account lookup throws exits with an error, prints no answer and never reads HOME (C86, M156)", () => {

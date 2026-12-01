@@ -130,7 +130,7 @@ The failed-call handler SHALL serve OMP `tool_result`, which replaces content, `
 
 ### Requirement: Secret hooks: the result entries have no fallback
 
-The wrapper of a result entry SHALL hold no payload and have no fallback, pass its standard input on, and use its own `timeout` of 5 s. If the result hook itself fails the client shows the result as it is, which is a stated limit, and the `doctor` canary covers the result hook.
+The wrapper of a result entry SHALL hold no payload and have no fallback, pass its standard input on, and use its own `timeout` of 60 s. If the result hook itself fails the client shows the result as it is, which is a stated limit, and the `doctor` canary covers the result hook.
 
 **Decisions**: D334, D696
 

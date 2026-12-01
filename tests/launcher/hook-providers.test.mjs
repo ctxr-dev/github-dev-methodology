@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { setTimeout as sleep } from "node:timers/promises";
 import { productionRegistry } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+import { SCOPE_WAIT_MS } from "../../plugins/calmer/skills/calmer/scripts/core/authority/lock-facts.mjs";
 import { DEFAULT_DEADLINE_MS, runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
 import { DEADLINE_MARGIN_MS, scopeBudgetMs } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-providers.mjs";
 import { tmpDir } from "../seams/lib/tmp.mjs";
 import { BOT_PULL, IDENTITY, homeWithMerge, recordingHost } from "./lib/scoped-home.mjs";
 
 const MERGE = "gh pr merge 5 --squash --match-head-commit abc1234def";
+const FROZEN_NOW = Date.now();
+const afterMs = (elapsedMs) => ({ now: () => FROZEN_NOW, startedAt: FROZEN_NOW - elapsedMs });
 
 async function preToolUse(t, { merge = "scoped", command = MERGE, providers, identity = IDENTITY, hosts = null, over = {} }) {
   const home = await homeWithMerge(tmpDir(t, "hook-providers-"), merge, { identity, hosts });
@@ -28,29 +30,42 @@ test("a scoped merge of a dependabot pull request is allowed by the scope facts 
   assert.ok(host.reads[0].maxWaitMs > 0 && host.reads[0].maxWaitMs < DEFAULT_DEADLINE_MS, "the read must end before the hook deadline");
 });
 
-test("the scope read gets the time left before the hook deadline minus a margin, never below zero", () => {
-  const clock = (at) => ({ startedAt: 1000, deadlineMs: 3000, now: () => at });
-  assert.equal(scopeBudgetMs(clock(1000)), 3000 - DEADLINE_MARGIN_MS);
-  assert.equal(scopeBudgetMs(clock(1900)), 2100 - DEADLINE_MARGIN_MS);
-  assert.equal(scopeBudgetMs(clock(3900)), 0);
-  assert.equal(scopeBudgetMs({ deadlineMs: 3000, now: Date.now }), null);
-  assert.equal(scopeBudgetMs({ startedAt: 1000, now: Date.now }), null);
-  assert.equal(scopeBudgetMs({ startedAt: 1000, deadlineMs: 3000 }), null);
-});
-
-test("a hook that started late in its deadline hands the scope read a short budget", async (t) => {
+test("a scope read waits at most its own cap, and the time left before the hook deadline minus a margin when that is less", async (t) => {
+  const fresh = recordingHost(BOT_PULL);
+  assert.equal((await preToolUse(t, { providers: [fresh.entry], over: afterMs(0) })).d, "allow");
+  assert.equal(fresh.reads[0].maxWaitMs, SCOPE_WAIT_MS);
   const late = recordingHost(BOT_PULL);
-  assert.equal((await preToolUse(t, { providers: [late.entry], over: { startedAt: Date.now() - 1700 } })).d, "allow");
-  const budget = late.reads[0].maxWaitMs;
-  assert.ok(budget <= DEFAULT_DEADLINE_MS - 1700 - DEADLINE_MARGIN_MS && budget > 0, `budget ${budget}`);
+  const elapsed = DEFAULT_DEADLINE_MS - SCOPE_WAIT_MS + 4000;
+  assert.equal((await preToolUse(t, { providers: [late.entry], over: afterMs(elapsed) })).d, "allow");
+  assert.equal(late.reads[0].maxWaitMs, DEFAULT_DEADLINE_MS - elapsed - DEADLINE_MARGIN_MS);
 });
 
-test("a slow scope read is dropped when the hook has no time left, and the same read is kept with time to spare", async (t) => {
-  const slow = () => ({ scopeFacts: async () => (await sleep(60), BOT_PULL) });
-  const patient = recordingHost(null, { create: slow });
-  assert.equal((await preToolUse(t, { providers: [patient.entry] })).d, "allow");
-  const spent = recordingHost(null, { create: slow });
-  assert.equal((await preToolUse(t, { providers: [spent.entry], over: { startedAt: Date.now() - 2900 } })).d, "ask");
+test("the scope budget is the time left before the hook deadline minus a margin, never below zero", () => {
+  const clock = (elapsedMs) => ({ startedAt: 1000, deadlineMs: DEFAULT_DEADLINE_MS, now: () => 1000 + elapsedMs });
+  assert.equal(scopeBudgetMs(clock(0)), DEFAULT_DEADLINE_MS - DEADLINE_MARGIN_MS);
+  assert.equal(scopeBudgetMs(clock(12_000)), DEFAULT_DEADLINE_MS - 12_000 - DEADLINE_MARGIN_MS);
+  assert.equal(scopeBudgetMs(clock(DEFAULT_DEADLINE_MS - DEADLINE_MARGIN_MS)), 0);
+  assert.equal(scopeBudgetMs(clock(DEFAULT_DEADLINE_MS + 900)), 0);
+  assert.equal(scopeBudgetMs({ deadlineMs: DEFAULT_DEADLINE_MS, now: Date.now }), null);
+  assert.equal(scopeBudgetMs({ startedAt: 1000, now: Date.now }), null);
+  assert.equal(scopeBudgetMs({ startedAt: 1000, deadlineMs: DEFAULT_DEADLINE_MS }), null);
+});
+
+test("a scope read that is still unanswered when the hook has no time left is dropped, and the same read is kept with time to spare", async (t) => {
+  const pending = (answerAtStart) => {
+    let answer;
+    const budgets = [];
+    const gate = new Promise((resolve) => { answer = () => resolve(BOT_PULL); });
+    const host = recordingHost(null, { create: () => ({ scopeFacts: (target) => { budgets.push(target.maxWaitMs); if (answerAtStart) answer(); return gate; } }) });
+    return { host, budgets, answer };
+  };
+  const patient = pending(true);
+  assert.equal((await preToolUse(t, { providers: [patient.host.entry], over: afterMs(0) })).d, "allow");
+  assert.deepEqual(patient.budgets, [SCOPE_WAIT_MS]);
+  const spent = pending(false);
+  assert.equal((await preToolUse(t, { providers: [spent.host.entry], over: afterMs(DEFAULT_DEADLINE_MS) })).d, "ask");
+  assert.deepEqual(spent.budgets, [0]);
+  spent.answer();
 });
 
 test("scope facts that do not hold, or a repo on a host that no provider lists, make a scoped merge ask", async (t) => {

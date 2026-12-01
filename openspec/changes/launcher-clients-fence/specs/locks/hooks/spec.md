@@ -88,7 +88,7 @@ A node-stage failure (node missing from the hook's PATH, too old, slower than th
 
 ### Requirement: Launcher: the watchdog of the node stage
 
-On the PreToolUse entry the launcher SHALL run a watchdog of about 5 s, half of the entry's `timeout`. The watchdog's output SHALL go to `/dev/null`; the launcher SHALL kill it after it has checked that the pid is still its own `sleep`, and SHALL answer at once after `END` without waiting for node. A hit takes the broken-launcher path.
+On the PreToolUse entry the launcher SHALL run a watchdog of about 50 s, which is more than the 40 s deadline of node and less than the entry's `timeout` of 60 s, so that the launcher answers before the client kills the hook. The watchdog's output SHALL go to `/dev/null`; the launcher SHALL kill it after it has checked that the pid is still its own `sleep`, and SHALL answer at once after `END` without waiting for node. A hit takes the broken-launcher path.
 
 **Decisions**: D340, D346, D696
 
@@ -99,7 +99,7 @@ On the PreToolUse entry the launcher SHALL run a watchdog of about 5 s, half of 
 
 ### Requirement: Hook: deadline and size of a PreToolUse input
 
-Node SHALL anchor one deadline of about 3 s at the start of its process and set an input-size limit of about 24 MB that applies to PreToolUse only. Above the limit a write or send-class tool (every tool but `Read`, `Grep` and `Glob`, MCP tools included) gets `ask` with "too large to check", and Codex gets `deny`; the other tools pass. A late judgement gets `ask` with "too slow to check", and the answer is always node's own.
+Node SHALL anchor one deadline of about 40 s at the start of its process and set an input-size limit of about 24 MB that applies to PreToolUse only. Above the limit a write or send-class tool (every tool but `Read`, `Grep` and `Glob`, MCP tools included) gets `ask` with "too large to check", and Codex gets `deny`; the other tools pass. A late judgement gets `ask` with "too slow to check", and the answer is always node's own.
 
 **Decisions**: D350, D356, D702
 
@@ -121,7 +121,7 @@ The hook SHALL take the static guard patterns and the scope facts of a `scoped` 
 
 ### Requirement: Hook: the scope read is lazy and ends before the deadline
 
-The hook SHALL create the provider only when a `scoped` decision asks for scope facts, with one transport that makes no call before the read. The read SHALL get a `maxWaitMs` that ends before the deadline of the hook, so that a slow read makes the lock ask with its own reason and not "too slow to check".
+The hook SHALL create the provider only when a `scoped` decision asks for scope facts, with one transport that makes no call before the read. The read SHALL get a `maxWaitMs` that is the time left before the deadline of the hook minus a margin of 1 s, and never more than 30 s, so that a slow read makes the lock ask with its own reason and not "too slow to check".
 
 **Decisions**: D222, D350
 
@@ -131,7 +131,7 @@ The hook SHALL create the provider only when a `scoped` decision asks for scope 
 - **THEN** no provider is created and no request is made
 
 #### Scenario: A slow read is dropped near the deadline
-- **GIVEN** a hook whose 3 s deadline is nearly spent and a scope read that takes longer than the time left minus 300 ms
+- **GIVEN** a hook whose 40 s deadline is nearly spent and a scope read that takes longer than the time left minus 1 s
 - **WHEN** a `scoped` merge asks for the scope facts
 - **THEN** the read is dropped and the lock asks, and the same read finishes when time is left
 
@@ -230,7 +230,7 @@ The hook SHALL read `state/switch.json`, `{"v": 2, "guard": {"until": <ISO time>
 
 ### Requirement: Wiring: a catch-all matcher with explicit timeouts
 
-hook-wiring.mjs SHALL generate the Claude hook file with a catch-all PreToolUse matcher that excludes `Read`, `Grep` and `Glob` where the client's matcher can say so, a `timeout` of 10 s for PreToolUse and 5 s for result entries, and the SessionStart matcher `startup|resume|clear|compact` (Codex adds `fork`). Every hook command SHALL carry `--client`, because OMP exports `CLAUDECODE=1`. No rule SHALL name the three read tools.
+hook-wiring.mjs SHALL generate the Claude hook file with a catch-all PreToolUse matcher that excludes `Read`, `Grep` and `Glob` where the client's matcher can say so, a `timeout` of 60 s on every entry, and the SessionStart matcher `startup|resume|clear|compact` (Codex adds `fork`). Every hook command SHALL carry `--client`, because OMP exports `CLAUDECODE=1`. No rule SHALL name the three read tools.
 
 **Decisions**: D341, D696, D698
 
@@ -238,6 +238,11 @@ hook-wiring.mjs SHALL generate the Claude hook file with a catch-all PreToolUse 
 - **GIVEN** a pattern row that names `Read`
 - **WHEN** the matcher test runs
 - **THEN** it fails
+
+#### Scenario: Every entry outlasts the launcher
+- **GIVEN** the generated Claude and Codex hook files
+- **WHEN** the `timeout` of each entry is read
+- **THEN** it is 60 s, which is more than the 50 s watchdog of the launcher and the 40 s deadline of node
 
 ### Requirement: Wiring: every generated file is in the staleness test
 
@@ -263,7 +268,7 @@ A wiring test SHALL expand `${CLAUDE_PLUGIN_ROOT}` and `${PLUGIN_ROOT}`, assert 
 
 ### Requirement: Timing: the p95 budgets of the hooks
 
-On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of at most 150 ms with a real process start, and their sum per call at most 300 ms. A miss goes to the owner. The budgets hold on a quiet machine and a loaded machine can exceed them, which the README and `doctor` SHALL state; the budgets are not widened.
+On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of at most 150 ms with a real process start, and their sum per call at most 300 ms, as the performance gate measures it. A miss goes to the owner. The p95 budgets hold on a quiet machine and a loaded machine can exceed them, which the README and `doctor` SHALL state. The time limits of the hook chain are ceilings, not costs; speed is measured by the performance gate and by no limit or test timeout.
 
 **Decisions**: D330, D335, D696
 
@@ -276,6 +281,11 @@ On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of
 - **GIVEN** a machine under load (wave-0 fixtures tests/fixtures/live/clients/claude-timing.json and tests/fixtures/live/clients/codex-timing.json)
 - **WHEN** the hooks are timed
 - **THEN** a p95 above the budget can occur, and the README and `doctor` state that the budgets hold on a quiet machine
+
+#### Scenario: A slow machine still gets an answer
+- **GIVEN** a machine ten times slower than a fast one
+- **WHEN** a hook runs and each step takes ten times its usual time
+- **THEN** it answers inside its limits: the deadline of node of 40 s ends before the launcher watchdog of 50 s, which ends before the client `timeout` of 60 s, and a limit that is reached asks (Codex: denies) and never allows
 
 ### Requirement: Hook: the decision gets the git, lease, ref and preview facts from the hook
 
@@ -295,7 +305,7 @@ The hook SHALL give `decide` the members `gitFacts`, `lease`, `refFacts` and `pr
 
 ### Requirement: Hook: a fact that cannot be read never allows
 
-A git read SHALL run without hooks and with a timeout that ends before the one deadline. A read that cannot finish, a folder that git cannot read, a lease that is not found or a preview that cannot be read SHALL give the answer that the row gives for a fact that cannot be read: an ask (Codex: a deny), and for an apply the deny with the reason of the gate.
+A git read SHALL run without hooks and with a timeout of at most 30 s that also ends before the one deadline. A read that cannot finish, a folder that git cannot read, a lease that is not found or a preview that cannot be read SHALL give the answer that the row gives for a fact that cannot be read: an ask (Codex: a deny), and for an apply the deny with the reason of the gate.
 
 **Decisions**: D222, D350
 

@@ -2,7 +2,7 @@ import { createGit } from "../core/worktrees/git.mjs";
 import { real } from "../core/worktrees/repository.mjs";
 import { scopeBudgetMs } from "./hook-providers.mjs";
 
-export const GIT_READ_LIMIT_MS = 10_000;
+export const GIT_READ_LIMIT_MS = 30_000;
 
 const FOLDER_READ = Object.freeze(["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir", "--symbolic-full-name", "HEAD"]);
 const DEFAULT_REF = "refs/remotes/origin/HEAD";
