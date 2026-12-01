@@ -1,6 +1,6 @@
 ## 1. Upstream port and GitHub adapter
 
-- [ ] 1.1 Write the failing tests for the `Upstream` port stub and the fake gh handlers `forks`, `pulls-cross`, `search` and `repo-policy`
+- [x] 1.1 Write the failing tests for the `Upstream` port stub and the fake gh handlers `forks`, `pulls-cross`, `search` and `repo-policy`
 - [ ] 1.2 Implement the GitHub side of the port in `providers/github/upstream.mjs` with `contracts/contribute.json` and `assets/documents/ct-*.graphql`, through the request layer
 - [ ] 1.3 Implement the repository policy read (`viewerPermission`, `pullRequestCreationPolicy`, `hasPullRequestsEnabled`, `viewerCanCreateIssues`) and the web hand-off for a fine-grained token
 - [ ] 1.4 Implement fork readiness, the `parent` check, the push to `fork` and the cross-fork pull request with `head` `user:branch`

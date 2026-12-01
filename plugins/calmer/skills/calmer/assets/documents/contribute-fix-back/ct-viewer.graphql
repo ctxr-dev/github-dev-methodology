@@ -1,0 +1,9 @@
+query CtViewer($owner: String!, $name: String!) {
+  viewer {
+    id
+    login
+  }
+  repository(owner: $owner, name: $name) {
+    viewerPermission
+  }
+}
