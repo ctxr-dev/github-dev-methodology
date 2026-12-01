@@ -75,7 +75,7 @@ function threadOf(thread, ctx) {
   const comments = nodes(thread.comments);
   const readers = comments.map((comment) => readPerson(comment.author, comment.authorAssociation, ctx));
   const author = readers[0]?.person ?? { ...GHOST };
-  const unavailable = thread.comments?.pageInfo?.hasNextPage === true || readers.some((reader) => reader.unreadable);
+  const unavailable = thread.comments?.pageInfo?.hasNextPage === true || readers.some((reader, index) => reader.unreadable && (index === 0 || reader.person.id !== ctx.authorId));
   return {
     id: thread.id, author, resolved: thread.isResolved, outdated: thread.isOutdated, lastAuthor: readers.at(-1)?.person ?? author,
     commenters: distinct(readers.map((reader) => reader.person), (person) => person.id),
@@ -145,7 +145,7 @@ export function loginsToRead(pull, mapping) {
 export function buildSnapshot(repository, { ref, mapping, permissions = new Map(), severityMap = {}, seen = PROCESS_SEEN, nowIso }) {
   const pull = repository.pullRequest;
   const writeWords = mapping.writePermissions ?? [];
-  const ctx = { mapping, permissions, severityMap, nowIso, isWrite: (words) => words.some((entry) => writeWords.includes(entry.toLowerCase())) };
+  const ctx = { mapping, permissions, severityMap, nowIso, authorId: pull.author ? (pull.author.id ?? pull.author.login) : null, isWrite: (words) => words.some((entry) => writeWords.includes(entry.toLowerCase())) };
   const base = pull.baseRef;
   const timeline = timelineOf(pull, ctx);
   const reviews = nodes(pull.reviews);

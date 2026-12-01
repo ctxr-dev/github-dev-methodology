@@ -66,6 +66,13 @@ test("C203: a failed permission read makes the thread unavailable and never outs
   assert.equal(build(long).threads[0].unavailable, true);
 });
 
+test("a reply by the pull request author does not make a reviewer's thread unavailable when the author's own permission read fails", () => {
+  const reply = comment("octo", { authorAssociation: "COLLABORATOR" });
+  const raw = rawOf({ authorAssociation: "COLLABORATOR", reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [threadOf([comment("rev"), reply]), threadOf([reply], { id: "T2" }), threadOf([comment("rev"), comment("mia", { authorAssociation: "MEMBER" })], { id: "T3" })] } });
+  const snapshot = build(raw, { permissions: new Map() });
+  assert.deepEqual(snapshot.threads.map((thread) => thread.unavailable), [undefined, true, true]);
+});
+
 test("C214: a bot thread's severity comes from its first comment through the map", () => {
   const read = (comments) => build(rawOf({ reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [threadOf(comments)] } })).threads[0].severity;
   assert.equal(read([botComment("Nit: rename")]), "lower");
