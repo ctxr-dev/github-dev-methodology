@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { customProfileUsage } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/config-registry.mjs";
+import { customProfileUsage, doctorChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/config-registry.mjs";
 import { BUILT_IN_PROFILES, ProfileError, checkProfile, loadCustomProfiles, loadProfiles } from "../../plugins/calmer/skills/calmer/scripts/core/registry/profiles.mjs";
 import { SKILL_DIR, layerDoc, read, world, write } from "./lib/world.mjs";
 
@@ -109,7 +109,20 @@ test("doctor lists the repositories that use each custom profile", (t) => {
   write(join(ctx.home, "profiles/flow.json"), custom("flow"));
   const broken = customProfileUsage({ home: ctx.home, builtIn: builtIn() });
   assert.equal(broken.length, 1);
-  assert.equal(broken[0].level, "error");
+  assert.equal(broken[0].level, "fail");
   assert.match(broken[0].message, /flow/);
   assert.deepEqual(read(join(ctx.home, "profiles/mine.json")).id, "mine");
+});
+
+test("doctorChecks lists the custom profiles like the bridge did, is silent without a home and turns a broken profile into a fail line", (t) => {
+  const assetsDir = join(SKILL_DIR, "assets");
+  assert.deepEqual(doctorChecks({ home: null, assetsDir }), []);
+  const ctx = world(t);
+  assert.deepEqual(doctorChecks({ home: ctx.home, assetsDir }), []);
+  write(join(ctx.home, "profiles/mine.json"), custom("mine"));
+  write(join(ctx.home, "repos/github.com/acme/widgets/config.json"), layerDoc("repo:github.com/acme/widgets", { profile: "mine" }, { active: true }));
+  assert.deepEqual(doctorChecks({ home: ctx.home, assetsDir }), [{ id: "custom-profile-mine", level: "ok", message: "custom profile mine is used by github.com/acme/widgets" }]);
+  write(join(ctx.home, "profiles/flow.json"), custom("flow"));
+  const [broken] = doctorChecks({ home: ctx.home, assetsDir });
+  assert.deepEqual([broken.id, broken.level], ["custom-profiles", "fail"]);
 });

@@ -6,8 +6,10 @@ import { configContext } from "../core/config/context.mjs";
 import { failureResult, usageResult } from "../core/config/failure.mjs";
 
 export const meta = {
-  summary: "read and change Calmer settings",
+  description: "read and change Calmer settings",
   usage: "calmer config set|unset|explain|move|guard ...",
+  surfaces: ["claude", "omp", "codex"],
+  needs: [],
   canary: { args: ["explain", "tracker.kind"] },
 };
 
