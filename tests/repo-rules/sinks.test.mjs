@@ -37,6 +37,12 @@ test("an inherited stream and every hidden spelling fail", () => {
   for (const name of ["a", "b", "c", "d", "e", "f", "g"]) assert.ok(found.some((line) => line.startsWith(at(`core/${name}.mjs`))), name);
 });
 
+test("only the dispatcher, the release validator and the doctor loader may import a module by a computed name", () => {
+  const computed = "const loaded = await import(pathToFileURL(file).href);\n";
+  for (const allowed of ["calmer.mjs", "commands/validate-release.mjs", "commands/validate-release/core-seams.mjs", "core/doctor/discover.mjs"]) assert.deepEqual(check({ [allowed]: computed }), [], allowed);
+  for (const refused of ["core/doctor/other.mjs", "core/doctor-checks/core-seams.mjs", "core/doctor/discover-more.mjs", "commands/doctor.mjs"]) assert.equal(check({ [refused]: computed }).length, 1, refused);
+});
+
 test("a seam is exempt only from its own rule", () => {
   assert.deepEqual(check({ "core/exec.mjs": "import { spawn } from 'node:child_process';\nconst bad = 'inherit';\n", "core/fs-atomic.mjs": "writeFileSync(a, b);\n", "core/output.mjs": "process.stdout.write('x');\n" }), []);
   assert.equal(check({ "core/output.mjs": "import { spawn } from 'node:child_process';\n" }).length, 1);

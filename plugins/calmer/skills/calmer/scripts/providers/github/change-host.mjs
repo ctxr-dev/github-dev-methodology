@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createMerge } from "./merge.mjs";
-import { createQueueRead } from "./merge-queue.mjs";
+import { createPullLookup, createQueueRead } from "./merge-queue.mjs";
 import { createReadText } from "./read-text.mjs";
 import { requestReviews } from "./review-requests.mjs";
 import { readSnapshot } from "./snapshot.mjs";
@@ -115,6 +115,24 @@ const PULL = `query($owner: String!, $name: String!, $number: Int!) {
   }
 }`;
 
+const LOAD_QUERY = "query ReviewLoad($search: String!) { search(query: $search, type: ISSUE, first: 1) { issueCount } }";
+const LOAD_LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
+export const MAX_LOAD_READS = 10;
+
+async function readLoads(graphql, { owner, repo }, logins) {
+  const named = (Array.isArray(logins) ? logins : []).filter((login) => typeof login === "string" && LOAD_LOGIN.test(login));
+  const wanted = [...new Map(named.map((login) => [login.toLowerCase(), login]))].slice(0, MAX_LOAD_READS);
+  const counts = await Promise.all(wanted.map(async ([, login]) => {
+    try {
+      const found = (await graphql(LOAD_QUERY, { search: `is:pr is:open review-requested:${login} repo:${owner}/${repo}` }))?.search?.issueCount;
+      return Number.isInteger(found) && found >= 0 ? found : null;
+    } catch {
+      return null;
+    }
+  }));
+  return Object.fromEntries(wanted.flatMap(([key], at) => (counts[at] === null ? [] : [[key, counts[at]]])));
+}
+
 const text = (value, what) => {
   if (typeof value !== "string" || value.trim() === "") throw new TypeError(`calmer: ${what} must be a non-empty string`);
   return value;
@@ -193,13 +211,16 @@ export function createChangeHost({ transport, identity, severityMap = {}, seen =
   };
   const readStack = createStackRead({ graphql, mapEnum });
   const readQueue = createQueueRead({ graphql, mapEnum });
+  const pullFor = createPullLookup({ graphql, mapEnum, identity });
   const mergeInto = createMerge({ transport });
   const readComments = createReadText({ graphql, rest: get, mapEnum, botLogin, writePermissions: tables.writePermissions });
   return {
     refUrl: createRefUrl(identity),
-    async snapshot(ref, { pull = false, stack = false } = {}) {
+    async snapshot(ref, { pull = false, stack = false, loads = [] } = {}) {
       const found = target(ref);
-      const base = await readSnapshot({ graphql, rest: get, ref: found, mapping: tables, severityMap, seen, now });
+      const read = await readSnapshot({ graphql, rest: get, ref: found, mapping: tables, severityMap, seen, now });
+      const counted = await readLoads(graphql, found, loads);
+      const base = Object.keys(counted).length === 0 ? read : { ...read, review: { ...read.review, loads: counted } };
       if (!pull && !stack) return base;
       return Object.freeze({ ...base, ...(pull ? { pull: await readPull(found) } : {}), ...(stack ? { stack: await readStack(found) } : {}) });
     },
@@ -240,5 +261,6 @@ export function createChangeHost({ transport, identity, severityMap = {}, seen =
     merge: async (ref, options) => mergeInto(target(ref), options),
     queue: async (ref) => readQueue(target(ref)),
     readText: async (ref, options) => readComments(target(ref), options),
+    pullFor,
   };
 }

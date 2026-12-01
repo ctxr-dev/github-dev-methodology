@@ -5,10 +5,13 @@ import { basename, delimiter, isAbsolute, sep } from "node:path";
 import { toolPathsFile } from "./paths.mjs";
 
 export const ALLOWED_TOOLS = Object.freeze(["git", "gh", "ps"]);
+export const SHELL = "/bin/sh";
 export const CLIENT_NAMES = Object.freeze(["claude", "codex", "omp"]);
 export const UNKNOWN_CLIENT = "unknown";
 const MAX_DEPTH = 64;
 const MAX_BUFFER = 64 * 1024 * 1024;
+const SYNTAX_TIMEOUT_MS = 10_000;
+const SYNTAX_FALLBACK = "the shell found a syntax error";
 
 export class ExecRefused extends Error {
   constructor(message) {
@@ -56,6 +59,18 @@ function recordedBinary(home, tool, read) {
 
 const asksToInherit = (stdio) => stdio !== undefined && JSON.stringify(stdio).includes("inherit");
 
+function checkedScript(path) {
+  if (typeof path !== "string" || !isAbsolute(path)) throw new ExecRefused("a script to check is given by an absolute path");
+  let isFile = false;
+  try {
+    isFile = statSync(path).isFile();
+  } catch {
+    isFile = false;
+  }
+  if (!isFile) throw new ExecRefused(`${path} is not a file, so there is nothing to check`);
+  return path;
+}
+
 export function createExec({ home, roots = [], env = process.env, read = readFileSync, spawnSyncImpl = spawnSync, spawnImpl = spawn } = {}) {
   const binary = (tool) => recordedBinary(home, tool, read);
   const childEnv = (overlay = {}) => ({ ...env, ...overlay, PATH: cleanPath(overlay.PATH ?? env.PATH, { roots: [...roots, tmpdir()] }) });
@@ -97,6 +112,16 @@ export function createExec({ home, roots = [], env = process.env, read = readFil
     });
   }
 
+  function shellSyntax(path) {
+    const script = checkedScript(path);
+    const result = spawnSyncImpl(SHELL, ["-n", script], {
+      timeout: SYNTAX_TIMEOUT_MS, env: { PATH: cleanPath(env.PATH, { roots: [tmpdir()] }) }, encoding: "utf8", maxBuffer: MAX_BUFFER, stdio: ["ignore", "pipe", "pipe"],
+    });
+    const ok = result.status === 0 && !result.error;
+    if (ok) return { ok, message: "" };
+    return { ok, message: result.error?.message ?? (String(result.stderr ?? "").trim() || SYNTAX_FALLBACK) };
+  }
+
   function processRow(pid) {
     const result = run("ps", ["-o", "ppid=,comm=", "-p", String(pid)]);
     if (result.status !== 0) return null;
@@ -121,5 +146,5 @@ export function createExec({ home, roots = [], env = process.env, read = readFil
     return null;
   }
 
-  return Object.freeze({ run, execStream, clientAncestor, binary });
+  return Object.freeze({ run, execStream, clientAncestor, binary, shellSyntax });
 }
