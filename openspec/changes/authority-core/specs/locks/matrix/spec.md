@@ -189,6 +189,26 @@ For a pull request step `scoped` SHALL hold only for the leased non-default bran
 - **WHEN** `gh pr edit 5 --body x` is judged
 - **THEN** it asks
 
+### Requirement: A REST patch that sets the state to closed is the close step
+A REST patch of a pull request that sets `state=closed` (as `-f`, `-F`, `--field` or `--raw-field`) SHALL be judged and worded as `close`. Any other patch, and a patch whose body is read from `--input`, SHALL stay the edit step.
+
+**Decisions**: D234, D575
+
+#### Scenario: A REST close is the close step
+- **GIVEN** `permissions.pr=never`
+- **WHEN** `gh api -X PATCH repos/o/r/pulls/5 -f state=closed` and `gh api -X PATCH repos/o/r/pulls/5 -f title=x` are judged
+- **THEN** the first is denied as `lock-pr-close` and the second as `lock-pr-edit`
+
+### Requirement: A pull request that does not exist yet is judged by its head
+Under `scoped`, `gh pr create` SHALL hold only when the call runs in the leased work copy on the leased non-default branch, names no other repository, and names no `--head` or names that same branch. Any other `--head` SHALL ask.
+
+**Decisions**: D234, D137
+
+#### Scenario: Create is judged by its head
+- **GIVEN** `permissions.pr=scoped` and a leased work copy on the leased branch `feat/x`
+- **WHEN** `gh pr create -t x -b y`, `gh pr create --fill`, `gh pr create -t x -b y --head feat/x` and `gh pr create -t x -b y --head other` are judged
+- **THEN** the first three are allowed with the evidence named and the last asks
+
 ### Requirement: Cleanup apply, contribution send and authority change always ask
 `calmer cleanup --apply <id>`, `calmer contribute send --apply <id>` (it posts under the user's name) and any `--apply <id>` whose preview touches `permissions.*` or `active` SHALL always ask, with no setting; Codex SHALL deny with the terminal instruction. The sentence of the ask lists what the apply changes.
 

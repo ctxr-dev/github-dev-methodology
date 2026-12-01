@@ -1,7 +1,7 @@
 import { decideLock } from "./lock-matrix.mjs";
 import { ACTIONS, ruleOf } from "./lock-reasons.mjs";
 import { denyReason } from "./reason-text.mjs";
-import { gitFactsOf, pullFactsOf, pushDestination } from "./lock-facts.mjs";
+import { gitFactsOf, pullFactsOf, pushDestination, targetOf } from "./lock-facts.mjs";
 import { strictest } from "./severity.mjs";
 
 const STRICT_WHEN_UNREADABLE = new Set(["commit", "push", "update-branch", "pr-review"]);
@@ -58,6 +58,16 @@ async function judgeIssueStep(hit, context, authority) {
   return [ruleFor(hit.action, authority, context, { pull, leasedBranch: context.lease?.branch ?? null }, {})];
 }
 
+async function createFacts(hit, context) {
+  const git = await gitFactsOf(hit.command, context);
+  const foreign = targetOf(hit).repo !== null || optionValue(hit.command, "repo") !== null;
+  return { create: { head: optionValue(hit.command, "head"), foreign, git }, leasedBranch: context.lease?.branch ?? null };
+}
+
+const SCOPE_FACTS = { commit: commitFacts, merge: mergeFacts, "auto-merge": mergeFacts, "pr-create": createFacts };
+
+const scopeFactsOf = (hit, context) => (SCOPE_FACTS[hit.action] ?? pullScopeFacts)(hit, context);
+
 export async function judgeHit(hit, context, ask = {}) {
   const { action } = hit;
   const authority = authorityOf(action, context);
@@ -66,7 +76,7 @@ export async function judgeHit(hit, context, ask = {}) {
   if (authority === null) return [];
   if (hit.step === "issue") return judgeIssueStep(hit, context, authority);
   if (authority !== "scoped") return [ruleFor(action, authority, context, null, ask)];
-  const facts = action === "commit" ? await commitFacts(hit, context) : action === "merge" || action === "auto-merge" ? await mergeFacts(hit, context) : await pullScopeFacts(hit, context);
+  const facts = await scopeFactsOf(hit, context);
   return [ruleFor(action, authority, context, facts, ask)];
 }
 

@@ -89,7 +89,8 @@ test("scoped merge needs a bot, a patch or minor update, the wait, a green check
 
 test("scoped pull request steps stay on the leased branch, in the base repository, by the authenticated login", () => {
   const step = (facts, action = "pr-edit") => decideLock({ action, authority: "scoped", scopeFacts: facts, client: "claude" });
-  for (const action of Object.keys(ACTIONS).filter((name) => name.startsWith("pr-") || name === "update-branch")) assert.equal(step(ownStep(), action).decision, "allow", action);
+  for (const action of Object.keys(ACTIONS).filter((name) => (name.startsWith("pr-") && name !== "pr-create") || name === "update-branch")) assert.equal(step(ownStep(), action).decision, "allow", action);
+  assert.equal(step(ownStep(), "pr-create").decision, "ask");
   for (const change of [{ headRepo: "fork/b" }, { author: "other" }, { headBranch: "feat/y" }, { headBranch: "main" }, { kind: "unreadable" }, { kind: "issue" }]) {
     const facts = ownStep(change);
     if (change.headBranch === "main") facts.leasedBranch = "main";
@@ -97,6 +98,16 @@ test("scoped pull request steps stay on the leased branch, in the base repositor
   }
   assert.equal(step({ pull: pull(), leasedBranch: null }).decision, "ask");
   assert.equal(step(null).decision, "ask");
+});
+
+test("scoped pr-create holds on the head of the call and not on a pull request that does not exist yet", () => {
+  const git = { leased: true, branch: "feat/x", defaultBranch: "main", detached: false };
+  const create = (change = {}, leasedBranch = "feat/x") => decideLock({ action: "pr-create", authority: "scoped", scopeFacts: { create: { head: null, foreign: false, git, ...change }, leasedBranch }, client: "claude" }).decision;
+  assert.equal(create(), "allow");
+  assert.equal(create({ head: "feat/x" }), "allow");
+  for (const change of [{ head: "other" }, { foreign: true }, { git: { ...git, leased: false } }, { git: { ...git, branch: "feat/y" } }, { git: { ...git, defaultBranch: null } }, { git: null }]) assert.equal(create(change), "ask", JSON.stringify(change));
+  assert.equal(create({ git: { ...git, branch: "main" } }, "main"), "ask");
+  assert.equal(create({}, null), "ask");
 });
 
 test("an unknown action or authority value is an error and not a decision", () => {
