@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadProtectedFacts } from "../../../plugins/calmer/skills/calmer/scripts/core/authority/protected.mjs";
@@ -11,7 +11,10 @@ export function buildHome({ settings = true, sentinel = true, homeName = ".calme
   const cwd = join(account, "work", "repo");
   mkdirSync(join(calmerHome, "state"), { recursive: true });
   mkdirSync(cwd, { recursive: true });
-  if (sentinel) writeFileSync(join(account, ".calmer.configured"), `${calmerHome}\n`);
+  if (sentinel) {
+    writeFileSync(join(account, ".calmer.configured"), `${calmerHome}\n`);
+    symlinkSync(join(account, ".calmer.configured"), join(cwd, "sentinel-link"));
+  }
   if (settings) writeFileSync(join(calmerHome, "config.json"), "{}");
   writeFileSync(join(calmerHome, "state", "switch.json"), "{}");
   return { root, account, calmerHome, cwd, remove: () => rmSync(root, { recursive: true, force: true }) };

@@ -85,9 +85,13 @@ const condition = (command, entry) => entry.optionAny.some((name) => optionPrese
 const wordsOfPath = (command) => [...command.path, ...(command.unknownVerb === null ? [] : [command.unknownVerb.value]), ...command.operands.map((word) => word.value)];
 const sitsOn = (path, words) => path.split(" ").every((word, index) => words[index] === word);
 
+const mayHoldAnOption = (command) => (command.unreadable?.length ?? 0) > 0 || (command.quotedVariables?.length ?? 0) > 0;
+const gatedByOption = (row) => (row.when ?? []).some((entry) => Object.keys(entry).some((key) => key.startsWith("option")));
+const holdsWhen = (command, row) => (row.when ?? []).every((entry) => condition(command, entry)) || (gatedByOption(row) && mayHoldAnOption(command));
+
 export function matchGh(command, patterns) {
   const words = wordsOfPath(command);
-  return patterns.filter((row) => row.form === "gh" && sitsOn(row.path, words) && (row.when ?? []).every((entry) => condition(command, entry)) && !(row.unless ?? []).some((entry) => condition(command, entry)));
+  return patterns.filter((row) => row.form === "gh" && sitsOn(row.path, words) && holdsWhen(command, row) && !(row.unless ?? []).some((entry) => condition(command, entry)));
 }
 
 export function actionOf(row) {
