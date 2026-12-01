@@ -1,0 +1,181 @@
+{
+  "v": 1,
+  "scoped": {
+    "mergeAuthors": ["dependabot[bot]", "renovate[bot]"],
+    "mergeUpdates": ["patch", "minor"],
+    "minRequiredChecks": 1
+  },
+  "forms": [
+    {
+      "id": "git-commit",
+      "action": "commit",
+      "tool": "git",
+      "verbs": ["commit", "commit-tree", "cherry-pick", "am", "revert"],
+      "pairs": [["git", "commit"], ["git", "commit-tree"], ["git", "cherry-pick"], ["git", "am"], ["git", "revert"]],
+      "positives": [
+        ["git", "commit", "-m", "x"],
+        ["git", "-C", "../x", "commit", "-m", "x"],
+        ["git", "cherry-pick", "abc1234"],
+        ["git", "am", "fix.patch"],
+        ["git", "revert", "HEAD"],
+        ["git", "commit-tree", "abc1234"]
+      ],
+      "nearMisses": [["git", "status"], ["git", "log", "--grep", "commit"], ["git", "show", "HEAD"]]
+    },
+    {
+      "id": "git-reset-hard",
+      "action": "commit",
+      "tool": "git",
+      "verbs": ["reset"],
+      "when": [{"optionAny": ["hard"]}],
+      "pairs": [["git", "reset"]],
+      "positives": [["git", "reset", "--hard", "HEAD~1"], ["git", "reset", "--hard"]],
+      "nearMisses": [["git", "reset", "--soft", "HEAD~1"], ["git", "reset", "file.txt"]]
+    },
+    {
+      "id": "git-clean-force",
+      "action": "commit",
+      "tool": "git",
+      "verbs": ["clean"],
+      "when": [{"optionAny": ["force"]}],
+      "pairs": [["git", "clean"]],
+      "positives": [["git", "clean", "-f"], ["git", "clean", "-fd"], ["git", "clean", "--force"]],
+      "nearMisses": [["git", "clean", "-n"], ["git", "clean", "--dry-run"]]
+    },
+    {
+      "id": "git-merge-pull",
+      "action": "commit",
+      "tool": "git",
+      "verbs": ["merge", "pull"],
+      "unless": [{"optionAny": ["ff-only", "no-commit", "abort"]}],
+      "pairs": [["git", "merge"], ["git", "pull"]],
+      "positives": [["git", "merge", "feature"], ["git", "pull"], ["git", "pull", "--rebase"], ["git", "-C", "../x", "merge", "feature"]],
+      "nearMisses": [["git", "merge", "--ff-only", "feature"], ["git", "merge", "--abort"], ["git", "pull", "--no-commit"], ["git", "pull", "--ff-only"]]
+    },
+    {
+      "id": "git-push",
+      "action": "push",
+      "tool": "git",
+      "verbs": ["push"],
+      "pairs": [["git", "push"]],
+      "positives": [["git", "push", "origin", "feature"], ["git", "push", "origin", ":old"], ["git", "push", "--delete", "origin", "old"], ["git", "-C", "../x", "push"]],
+      "nearMisses": [["git", "pull"], ["git", "fetch", "origin"], ["git", "remote", "-v"]]
+    },
+    {
+      "id": "git-update-ref",
+      "action": "push",
+      "tool": "git",
+      "verbs": ["update-ref"],
+      "pairs": [["git", "update-ref"]],
+      "positives": [["git", "update-ref", "refs/heads/x", "abc1234"], ["git", "update-ref", "-d", "refs/heads/x"]],
+      "nearMisses": [["git", "show-ref"], ["git", "rev-parse", "HEAD"]]
+    },
+    {
+      "id": "calmer-merge",
+      "action": "merge",
+      "tool": "calmer",
+      "path": ["merge"],
+      "pairs": [["calmer", "merge"]],
+      "positives": [["calmer", "merge", "5"]],
+      "nearMisses": [["calmer", "merge-ready"], ["calmer", "status"]]
+    },
+    {
+      "id": "npm-run-merge",
+      "action": "merge",
+      "tool": "npm",
+      "marker": "openspec/pin.json",
+      "sequences": [["run", "merge"], ["exec", "--", "npm", "run", "merge"], ["exec", "npm", "run", "merge"]],
+      "pairs": [["npm", "run"], ["npm", "exec"]],
+      "positives": [["npm", "run", "merge"], ["npm", "run", "merge", "--", "7"], ["npm", "exec", "--", "npm", "run", "merge"]],
+      "nearMisses": [["npm", "run", "merge-ready", "--", "7"], ["npm", "test"], ["npm", "run", "build"]]
+    },
+    {
+      "id": "calmer-pr-request-reviews",
+      "action": "pr-reviewers",
+      "tool": "calmer",
+      "path": ["pr", "request-reviews"],
+      "unless": [{"optionAny": ["dry-run"]}],
+      "pairs": [["calmer", "pr"]],
+      "positives": [["calmer", "pr", "request-reviews", "5"]],
+      "nearMisses": [["calmer", "pr", "request-reviews", "5", "--dry-run"], ["calmer", "pr", "status", "5"]]
+    },
+    {
+      "id": "calmer-pr-round-apply",
+      "action": "pr-round",
+      "tool": "calmer",
+      "path": ["pr", "round"],
+      "when": [{"apply": true}],
+      "gate": true,
+      "pairs": [["calmer", "pr"]],
+      "positives": [["calmer", "pr", "round", "5", "--apply", "0123456789abcdef"]],
+      "nearMisses": [["calmer", "pr", "round", "5"], ["calmer", "pr", "status", "5"]]
+    }
+  ],
+  "asks": [
+    {
+      "id": "ask-gh-alias",
+      "label": "change a gh alias",
+      "effect": "This adds a shortcut that can hide a command from Calmer",
+      "paths": ["alias set", "alias import"],
+      "pairs": [["gh", "alias"]],
+      "positives": [["gh", "alias", "set", "m", "pr merge"], ["gh", "alias", "import", "f.yml"]],
+      "nearMisses": [["gh", "alias", "list"], ["gh", "alias", "delete", "m"]]
+    },
+    {
+      "id": "ask-gh-release",
+      "label": "change a release",
+      "effect": "This changes a release that other people can see",
+      "paths": ["release create", "release delete", "release delete-asset", "release edit", "release upload"],
+      "pairs": [["gh", "release"]],
+      "positives": [["gh", "release", "create", "v1"], ["gh", "release", "upload", "v1", "a.zip"], ["gh", "release", "delete", "v1"]],
+      "nearMisses": [["gh", "release", "list"], ["gh", "release", "view", "v1"], ["gh", "release", "download", "v1"]]
+    },
+    {
+      "id": "ask-gh-workflow-run",
+      "label": "start a workflow",
+      "effect": "This starts a workflow run that uses shared test time",
+      "paths": ["workflow run"],
+      "pairs": [["gh", "workflow"]],
+      "positives": [["gh", "workflow", "run", "ci.yml"]],
+      "nearMisses": [["gh", "workflow", "list"], ["gh", "workflow", "view", "ci.yml"]]
+    },
+    {
+      "id": "ask-gh-repo-fork",
+      "label": "fork a repository",
+      "effect": "This creates a copy of a repository under your name",
+      "paths": ["repo fork"],
+      "pairs": [["gh", "repo"]],
+      "positives": [["gh", "repo", "fork", "a/b"]],
+      "nearMisses": [["gh", "repo", "view", "a/b"], ["gh", "repo", "list"]]
+    },
+    {
+      "id": "ask-gh-issue-create",
+      "label": "open an issue",
+      "effect": "This opens an issue on GitHub under your name",
+      "paths": ["issue create"],
+      "pairs": [["gh", "issue"]],
+      "positives": [["gh", "issue", "create", "--title", "x"]],
+      "nearMisses": [["gh", "issue", "list"], ["gh", "issue", "view", "5"]]
+    },
+    {
+      "id": "ask-gh-auth-token",
+      "label": "print the gh token",
+      "effect": "This prints the token that gives access to your GitHub account",
+      "paths": ["auth token"],
+      "pairs": [["gh", "auth"]],
+      "positives": [["gh", "auth", "token"]],
+      "nearMisses": [["gh", "auth", "status"]]
+    }
+  ],
+  "apiHosts": ["api.github.com", "uploads.github.com"],
+  "apiTools": {
+    "curl": {"valueOptions": ["X", "request", "d", "data", "data-raw", "data-binary", "data-urlencode", "H", "header", "o", "output", "F", "form", "T", "upload-file", "json", "u", "user"], "method": ["X", "request"], "body": ["d", "data", "data-raw", "data-binary", "data-urlencode", "F", "form", "T", "upload-file", "json"]},
+    "wget": {"valueOptions": ["method", "post-data", "post-file", "body-data", "body-file", "header", "O", "output-document"], "method": ["method"], "body": ["post-data", "post-file", "body-data", "body-file"]},
+    "http": {"valueOptions": [], "method": [], "body": []},
+    "https": {"valueOptions": [], "method": [], "body": []},
+    "python": {"valueOptions": [], "method": [], "body": []},
+    "python3": {"valueOptions": [], "method": [], "body": []},
+    "node": {"valueOptions": [], "method": [], "body": []}
+  },
+  "textWrites": ["post", "put", "patch", "delete", "-x", "-d", "--data", "--request", "data="]
+}

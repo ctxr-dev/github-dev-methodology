@@ -1,6 +1,6 @@
 import { isAuthorityChange, verifyApply } from "../preview.mjs";
 import { findRefused } from "../text-classes.mjs";
-import { buildQuestion, countLines, fits, tooLongSentence } from "./preview-question.mjs";
+import { buildQuestion, commandOf, countLines, fits, tooLongSentence } from "./preview-question.mjs";
 
 export const GATE_REASON = "The preview you saw is not the one that would run: make a new one";
 
@@ -39,5 +39,5 @@ export async function gatePreview({ id, readPreview, mask, now = Date.now(), rep
   if (hit !== null) return refuse(hit);
   const shown = { text: question.text, chars: question.text.length, lines: countLines(question.text), kind: preview.kind, id: preview.id };
   if (!fits(question.text, limits)) return { decision: "deny", rule: "preview-too-long", reason: tooLongSentence(preview), cause: "too-long", ...shown };
-  return { decision: "ask", rule: "apply-ask", reason: question.text, authorityChange: isAuthorityChange(preview), ...shown };
+  return { decision: "ask", rule: "apply-ask", reason: question.text, authorityChange: isAuthorityChange(preview), command: commandOf(preview), ...shown };
 }

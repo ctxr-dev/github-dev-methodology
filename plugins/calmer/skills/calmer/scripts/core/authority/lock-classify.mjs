@@ -1,0 +1,54 @@
+import { candidateVerbs } from "./commands.mjs";
+import { actionOf, apiWrites, matchApi, matchGh, readApi } from "./gh-operations.mjs";
+import { shippedTables } from "./option-tables.mjs";
+import { commandFormsOf, npmFormsOf } from "./patterns-git.mjs";
+
+const hit = (action, id, segment, command, extra = {}) => ({ action, id, segment, command, api: null, form: "other", step: null, ...extra });
+
+function mergeForm(command, action) {
+  if (action !== "merge" && action !== "auto-merge") return "other";
+  if (command.tool === "calmer") return "calmer-merge";
+  return command.canonical === "pr merge" ? "gh-pr-merge" : "other";
+}
+
+function readingsOf(command, tables) {
+  if (command.tool === "git" && command.verbUnreadable) return candidateVerbs(command, tables).map((verb) => ({ ...command, verb, verbUnreadable: false }));
+  if (command.tool === "gh" && command.verbUnreadable) {
+    const base = command.unknownVerb === null ? command.path.slice(0, -1) : command.path;
+    return candidateVerbs(command, tables).map((verb) => ({ ...command, path: [...base, verb], canonical: [...base, verb].join(" "), unknownVerb: null, verbUnreadable: false }));
+  }
+  return [command];
+}
+
+function fromForms(segment, command) {
+  return commandFormsOf(command).filter((form) => form.gate !== true).map((form) => hit(form.action, form.id, segment, command, { form: mergeForm(command, form.action) }));
+}
+
+function fromPatterns(segment, command, patterns) {
+  if (command.tool !== "gh") return [];
+  const api = command.canonical === "api" ? readApi(command) : null;
+  const rows = api === null ? matchGh(command, patterns) : matchApi(api, patterns);
+  return rows.filter((row) => actionOf(row) !== null).map((row) => {
+    const action = actionOf(row);
+    return hit(action, row.id, segment, command, { api, step: row.issue === true ? "issue" : null, form: api === null ? mergeForm(command, action) : "other" });
+  });
+}
+
+export function lockHits(unit, context, tables = shippedTables()) {
+  if (unit.call === null) return [];
+  const markers = context.markers ?? [];
+  const hits = [];
+  for (const segment of unit.call.segments) {
+    for (const form of npmFormsOf(segment, markers)) hits.push(hit(form.action, form.id, segment, segment.commands[0] ?? null, { form: "other" }));
+    for (const reading of segment.commands) {
+      for (const command of readingsOf(reading, tables)) hits.push(...fromForms(segment, command), ...fromPatterns(segment, command, context.patterns));
+    }
+  }
+  return hits;
+}
+
+export function apiWriteOf(command) {
+  if (command.tool !== "gh" || command.canonical !== "api") return null;
+  const api = readApi(command);
+  return apiWrites(api) ? api : null;
+}

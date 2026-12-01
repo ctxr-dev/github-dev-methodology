@@ -175,6 +175,7 @@ export function readProcessSubstitution(text, at) {
 }
 
 const DYNAMIC_MARK = "\u0000";
+const EXPANSION = /\$(?:\{[^}]*\}|[A-Za-z_][A-Za-z0-9_]*|[0-9@*#?!$-])/g;
 
 function maskedPart(part) {
   if (part.live) return DYNAMIC_MARK;
@@ -192,6 +193,10 @@ export function programName(word) {
 
 export const DYNAMIC = DYNAMIC_MARK;
 
+function maskedWhole(part) {
+  return part.kind === "bare" && !part.live ? part.text.replace(EXPANSION, DYNAMIC_MARK).replace(/[$*?[{}]/g, DYNAMIC_MARK) : maskedPart(part);
+}
+
 export function maskedValue(word) {
-  return word.parts.map(maskedPart).join("");
+  return word.parts.map(maskedWhole).join("");
 }
