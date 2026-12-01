@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import * as index from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/index.mjs";
+import { DEFAULT_BUDGET_MS } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/engine.mjs";
 import { ROOT, githubToken } from "./maskers.mjs";
 
 const SECRETS_DIR = join(ROOT, "plugins", "calmer", "skills", "calmer", "scripts", "core", "secrets");
@@ -35,7 +36,7 @@ test("the default masker masks with the shipped v0 rules and denies sends while 
 
 test("a process that masks through the default masker ends by itself", () => {
   const script = `import { mask } from ${JSON.stringify(`file://${INDEX}`)}; process.stdout.write(await mask("k ${githubToken()}"));`;
-  const written = execFileSync(process.execPath, ["--input-type=module", "-e", script], { timeout: 20_000, encoding: "utf8" });
+  const written = execFileSync(process.execPath, ["--input-type=module", "-e", script], { timeout: 2 * DEFAULT_BUDGET_MS, encoding: "utf8" });
   assert.equal(written, "k ghp_****...(40)");
 });
 

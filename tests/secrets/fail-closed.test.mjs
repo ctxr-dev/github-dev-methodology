@@ -82,7 +82,7 @@ test("three canaries that are not found at load deny every send", async (t) => {
 
 test("a scan that overruns its budget is incomplete, withholds local output and denies the send, and the next scan works", async (t) => {
   const slow = tokenRule(0, { regex: "\\btkn_(?:a+)+b", examples: [["tkn_", "aab"]] });
-  const { masker } = syntheticMasker(t, [slow], { budgetMs: 300 });
+  const { masker } = syntheticMasker(t, [slow], { budgetMs: 1000 });
   const hostile = `tkn_${"a".repeat(60)}`;
   const result = await masker.scan(hostile, { profile: "block" });
   assert.equal(result.complete, false);

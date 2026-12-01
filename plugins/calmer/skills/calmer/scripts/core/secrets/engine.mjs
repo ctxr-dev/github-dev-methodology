@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 
-export const DEFAULT_BUDGET_MS = 2000;
-export const BUDGET_MS_PER_MB = 400;
+export const DEFAULT_BUDGET_MS = 10000;
+export const BUDGET_MS_PER_MB = 2000;
 
 const ROLE = "calmer-secrets-engine";
 const UPPER_A = 65;

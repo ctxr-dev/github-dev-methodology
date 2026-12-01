@@ -24,7 +24,7 @@ The masker SHALL live in `core/secrets`; its index.mjs SHALL export `mask(text, 
 
 ### Requirement: Matching uses a literal prefilter and a bounded window
 
-The engine SHALL run an Aho-Corasick prefilter on each rule's required literal and run a rule only when its literal occurs, on a window of 300 characters before and 3,000 after the hit; the PEM rule SHALL scan from `-----BEGIN` to `-----END`, up to 16 KB. The dataset SHALL load once per process and the scan SHALL run in a worker with a time budget.
+The engine SHALL run an Aho-Corasick prefilter on each rule's required literal and run a rule only when its literal occurs, on a window of 300 characters before and 3,000 after the hit; the PEM rule SHALL scan from `-----BEGIN` to `-----END`, up to 16 KB. The dataset SHALL load once per process and the scan SHALL run in a worker with a time budget of max(10 s, 2 s per MB), a ceiling and not a cost.
 
 **Decisions**: D304, D305
 
@@ -36,7 +36,7 @@ The engine SHALL run an Aho-Corasick prefilter on each rule's required literal a
 
 #### Scenario: A scan over its budget is ended
 
-- **GIVEN** a rule that runs past the time budget
+- **GIVEN** a rule that runs past the time budget (a test injects a small budget, and the speed of a scan is measured by the performance gate, not by an upper bound on elapsed time)
 - **WHEN** the engine scans
 - **THEN** the worker is terminated and the scan reports that it could not finish
 
