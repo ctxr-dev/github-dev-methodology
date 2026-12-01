@@ -1,5 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, realpathSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { LAYER_KIND, emptyLayer, layerPath } from "../config/layers.mjs";
 import { parseRemote } from "../identity.mjs";
 import { UPSTREAM, UPSTREAM_SLUG, UPSTREAM_URL, cloneDir } from "./record.mjs";
@@ -52,8 +51,7 @@ export function prepareClone({ git, home, noreply, clonePath = null }) {
     return { ok: true, path, created: false };
   }
   assertNoreply(noreply);
-  mkdirSync(dirname(path), { recursive: true });
-  const made = git.run(dirname(path), ["clone", "--origin", "origin", "--", UPSTREAM_URL, path], { timeout: CLONE_TIMEOUT_MS, env: NO_PROMPT });
+  const made = git.run(home, ["clone", "--origin", "origin", "--", UPSTREAM_URL, path], { timeout: CLONE_TIMEOUT_MS, env: NO_PROMPT });
   if (made.status !== 0) return { ok: false, reason: `git could not clone ${UPSTREAM_SLUG}: ${first(made.stderr)}` };
   configure(git, path, noreply);
   return { ok: true, path, created: true };

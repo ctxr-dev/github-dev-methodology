@@ -15,12 +15,7 @@ const PATH_CHUNK = 100;
 const TAP_COUNT = /^# (tests|pass|fail) (\d+)$/gm;
 const firstLine = (text) => String(text ?? "").trim().split("\n")[0];
 
-export class ProofError extends Error {
-  constructor(message) {
-    super(`calmer: ${message}`);
-    this.name = "ProofError";
-  }
-}
+const proofError = (message) => Object.assign(new Error(`calmer: ${message}`), { name: "ProofError" });
 
 export function proofEnv(env, home) {
   const kept = {};
@@ -43,7 +38,7 @@ function outcomeOf({ status, output }) {
 }
 
 function checked(done, what) {
-  if (done.status !== 0) throw new ProofError(`git could not ${what}: ${firstLine(done.stderr)}`);
+  if (done.status !== 0) throw proofError(`git could not ${what}: ${firstLine(done.stderr)}`);
 }
 
 function parseStatus(stdout) {
