@@ -73,12 +73,12 @@ test("a Calmer command with an id is the only command that a Codex reason names"
 
 test("the rows receive the unit list and a classifier that names the lock keys and the protected path of a unit", async () => {
   const seen = [];
-  const spy = stub("spy", (unit, context) => { seen.push({ units: context.units.length, id: unit.id, ...context.classify(unit) }); return null; });
+  const spy = stub("spy", async (unit, context) => { seen.push({ units: context.units.length, id: unit.id, ...(await context.classify(unit)) }); return null; });
   const protectedVerdict = () => ({ hits: [{ rule: "policy-files", decision: "ask", reason: "policy-files: q", unit: 1 }], exempt: false });
   await decider(spy)("bash -c 'ls'", contextOf({ protectedVerdict }));
   assert.deepEqual(seen.map((entry) => [entry.units, entry.id, entry.protectedPath]), [[2, 0, false], [2, 1, true]]);
   const single = [];
-  const record = stub("record", (unit, context) => { single.push(context.classify(unit)); return null; });
+  const record = stub("record", async (unit, context) => { single.push(await context.classify(unit)); return null; });
   await decider(record)("git commit -m x", contextOf());
   await decider(record)("gh pr merge 5", contextOf());
   await decider(record)("npm run merge", contextOf({ markers: ["openspec/pin.json"] }));
@@ -90,7 +90,7 @@ test("the rows receive the unit list and a classifier that names the lock keys a
 
 test("the protected verdict is one more input: its hits are findings, sync or async, and a hit marks the unit as protected", async () => {
   const classified = [];
-  const probe = stub("probe", (unit, context) => { classified.push(context.classify(unit).protectedPath); return null; });
+  const probe = stub("probe", async (unit, context) => { classified.push((await context.classify(unit)).protectedPath); return null; });
   const hit = { rule: "policy-files", decision: "ask", reason: "policy-files: Edit a policy file? Why. Continue?", unit: 0, action: "change a policy file" };
   for (const protectedVerdict of [() => ({ hits: [hit], exempt: false }), async () => ({ hits: [hit], exempt: false })]) {
     const result = await decider(probe)("cat x", contextOf({ protectedVerdict }));
