@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "architecture": {
+    "phrases": ["`core` never imports `providers` or `clients`", "only the composition root and the dispatcher import all three", "tests/repo-rules/imports.test.mjs"]
+  },
+  "providers": {
+    "phrases": ["adapter contract suite", "tests/seams/lib/provider-contract.mjs", "`runProviderContract`", "names what is missing"]
+  },
+  "configKeys": {
+    "phrases": ["registry row", "copy file", "key catalog", "`npm run gen`", "tests/fixtures/config/keys-catalog.md"]
+  },
+  "sandbox": {
+    "phrases": ["ctxr-dev/calmer-e2e-sandbox", "live-guard", "tests/helpers/live-guard.mjs", "reset", "stops a call that reaches a repository other than the sandbox"]
+  },
+  "release": {
+    "order": ["Check the release candidate", "Tag the release", "release.yml", "publish.yml", "Verify the published package"]
+  },
+  "adr": {
+    "minimum": 3,
+    "headings": ["Status", "Context", "Decision", "Consequences"]
+  }
+}

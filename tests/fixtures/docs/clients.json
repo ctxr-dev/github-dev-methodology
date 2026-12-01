@@ -1,0 +1,26 @@
+{
+  "v": 1,
+  "tag": "v2.0.0",
+  "npm": ["npm i -g @ctxr/calmer", "npx @ctxr/calmer"],
+  "clients": {
+    "claude": {
+      "name": "Claude Code",
+      "install": ["claude plugin marketplace add ctxr-dev/calmer#v2.0.0", "claude plugin install calmer@calmer"],
+      "update": ["claude plugin marketplace add ctxr-dev/calmer#<new-tag>", "claude plugin update calmer@calmer"],
+      "uninstall": ["claude plugin uninstall calmer@calmer", "claude plugin marketplace remove calmer"]
+    },
+    "codex": {
+      "name": "Codex",
+      "install": ["codex plugin marketplace add ctxr-dev/calmer --ref v2.0.0", "codex plugin add calmer@calmer"],
+      "update": ["codex plugin marketplace add ctxr-dev/calmer --ref <new-tag>", "codex plugin add calmer@calmer"],
+      "uninstall": ["codex plugin remove calmer@calmer", "codex plugin marketplace remove calmer"],
+      "config": ["[marketplaces.calmer]", "auto_update = false", "ref = \"v2.0.0\""]
+    },
+    "omp": {
+      "name": "OMP",
+      "install": ["omp plugin marketplace add https://raw.githubusercontent.com/ctxr-dev/calmer/v2.0.0/.claude-plugin/marketplace.json", "omp plugin install calmer@calmer"],
+      "update": ["omp plugin marketplace remove calmer", "omp plugin marketplace add https://raw.githubusercontent.com/ctxr-dev/calmer/<new-tag>/.claude-plugin/marketplace.json", "omp plugin upgrade calmer@calmer"],
+      "uninstall": ["omp plugin uninstall calmer@calmer", "omp plugin marketplace remove calmer"]
+    }
+  }
+}

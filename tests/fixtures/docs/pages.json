@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "title": "# Calmer — makes parallel AI agent work calmer",
+  "host": ["GitHub is supported now", "other hosts come later"],
+  "omp": {
+    "first": "marketplace add",
+    "then": "plugin install",
+    "fallback": "falls back to the npm registry, which is not the tagged GitHub source"
+  },
+  "switches": ["`calmer config guard off`", "`calmer secrets off`", "one hour by default", "24 hours at most", "detaches itself"],
+  "readme": {
+    "verify": ["ask your agent to run `calmer doctor` and show the output verbatim"],
+    "cleanupFirst": "run `calmer cleanup` first",
+    "residue": ["`~/.codex/rules/calmer.rules`", "`~/.calmer`", "`~/.calmer.configured`", "`refs/calmer/pruned`"],
+    "tokenHeading": "A separate token for your agent",
+    "token": ["fine-grained", "no merge right", "default-branch write", "`scoped`", "a pull request and the checks", "not a requirement", "`calmer doctor`", "token class", "tripwire", "not a proof"],
+    "tableHeading": "What Calmer writes",
+    "tableLine": "Uninstalling leaves plain git and home files.",
+    "contributeHeading": "Help improve Calmer"
+  },
+  "page": {
+    "phrases": ["your defaults", "your organization", "your project", "needs the `ps` program", "an entry in the account database", "a home folder"]
+  }
+}
