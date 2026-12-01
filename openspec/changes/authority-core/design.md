@@ -83,6 +83,7 @@ Slice K of the plan (section 6, rev 45) owns the authority core: the code that t
 
 - Wave 0 measured the option prefixes on git 2.56.1 and Apple git 2.54.0 (item 12), the nested-client switches of each client (item 9) and the Claude ask under an auto-approving mode; the input-size limit (item 15) and the process names that `ps` prints for each client (item 17) stay with the slices that read them.
 
+<<<<<<< HEAD
 ## Decision API: fixed rows
 
 Context fields that the fixed rows of `rows-deny.mjs` and `rows-ask.mjs` read. A row reads no setting, so no field below is a posture or a lock key. Each row module exports `rows`, an array of `{id, match(unit, context)}`; `match` returns `null` or `{decision, rule, reason}`. Every deny of these rows carries `mapped: true`, every ask carries `action`, the closed label of `ASK_ACTIONS` that the generic client mapping uses for Codex, and `deny-canary` adds `bare` (true for the bare probe alone). The reason is built by `reasons.mjs` from the slot sentence of the rule in `sentences.mjs`.
@@ -97,3 +98,13 @@ Context fields that the fixed rows of `rows-deny.mjs` and `rows-ask.mjs` read. A
 ## File-tool rows
 
 `rows-file-tools.mjs` exports `rows`, a list of `{id, match(unit, context)}`. `unit` is `{tool, path}` for a file tool (Edit, Write, MultiEdit, NotebookEdit, `apply_patch`, `edit`, `write`, read in lower case), one unit per path. `context` is `{account, calmerHome, cwd, realpath}`; `account` falls back to the account database home, `calmerHome` may be null, `realpath` is an injectable port (default `realpathSync.native`). The one row, `sentinel-file-tool`, is true when the path is the sentinel `<account>/.calmer.configured` or `<calmerHome>/state/switch.json`, by its literal form or its physical form (links followed one step at a time, so `link/..` is the parent of the link target), compared in lower case. It reads no repository setting and no authority value, so it holds in a repo that is not set up and when the repo cannot be resolved. `decide` answers a true match with deny and the reason of copy item 69. Stated limits: a hard link to the sentinel, and a Unicode normalisation difference in a name.
+=======
+## Decision API
+
+- `context.refFacts(dirs)`: returns the facts that the leased ref-write rows read for the `-C` directories of the call (`tip(name)`, `resolve(name)`, `exists(ref)`, `pins()`, `isAncestor(older, newer)`, `leaseState(branch)`, `unpushed(branch)`, `branches()`); it throws when a fact cannot be read, and the rows then ask. `gitRefFacts({git, cwd, leaseState})` in `ref-facts.mjs` builds it from git and throws on any git status except 0 and 1; the caller supplies a `git` runner with a 10 s limit per read.
+- `context.settingsState`: `never-configured`, `configured` or `vanished`, from `loadSettingsState({account})` in `sentinel-state.mjs`; the rows of `rows-sentinel.mjs` act on `vanished` alone.
+- `context.lockClasses(unit)`: the lock keys (`commit`, `push`, `pr`, `merge`, `auto_merge`) that the unit falls under, a push, a commit or a ref write to the default branch also counting as `merge`; the vanished rule calls it only in the vanished state.
+- `context.protectedVerdict`: when present and not `allow`, the vanished rule treats the call as one that touches a protected path.
+- The rows of `rows-ref.mjs` and `rows-sentinel.mjs` follow the result fields of the fixed rows: every deny carries `mapped: true`, every ask carries `action` (the label of its question, free text because these rules are not in `ASK_ACTIONS`), and the vanished rule builds the Codex deny of its asks itself, in the approved wording of M1 and V1.
+- The leased ref-write rows deny a target that the shell builds in an unquoted word (the unreadable-word reason, naming no part of the call) and read a double-quoted variable as the plain operand that the tokenizer makes of it, so `git branch -D "$B"` names the text `$B`: a stated limit, while the push row of the matrix decides `update-ref` and `push` forms.
+>>>>>>> origin/feat/authority-core-ref

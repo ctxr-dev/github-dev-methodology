@@ -26,8 +26,8 @@
 
 ## 5. Leased refs, vanished state and preview gate
 
-- [ ] 5.1 Implement the leased ref-write row (with `git branch -C`, `--copy --force`, `--delete-merged` and `git symbolic-ref`; `git update-ref --stdin` asks) and its cases against fixture repositories.
-- [ ] 5.2 Implement the vanished-settings rule and the sentinel rules.
+- [x] 5.1 Implement the leased ref-write row (with `git branch -C`, `--copy --force`, `--delete-merged` and `git symbolic-ref`; `git update-ref --stdin` asks) and its cases against fixture repositories.
+- [x] 5.2 Implement the vanished-settings rule and the sentinel rules.
 - [x] 5.3 Write `preview-gate.mjs` and the gate cases for each preview kind.
 
 ## 6. Send class
