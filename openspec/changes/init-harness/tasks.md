@@ -8,7 +8,7 @@
 
 ## 2. Cards
 
-- [ ] 2.1 Test that each card writes exactly its five keys and the first option none; that `postureOf` names a card only for the three exact sets; that an import-rule test fails when the authority module imports it.
+- [x] 2.1 Test that each card writes exactly its five keys and the first option none; that `postureOf` names a card only for the three exact sets; that an import-rule test fails when the authority module imports it.
 - [ ] 2.2 Implement the preview and `--apply` path for a card and for `init --decline` in an activated repository (a preview and no file).
 - [ ] 2.3 Test and implement the five lock answers on the SessionStart line and in `doctor` (capitals for anything but `ask` and `never`).
 
