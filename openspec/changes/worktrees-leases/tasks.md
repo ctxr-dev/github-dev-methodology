@@ -22,3 +22,4 @@
 - [x] 4.1 Add the registry rows, the slice sink file, the doctor check (worktree override, client roots, snippets) and the release check, found by file name.
 - [x] 4.2 Make evidence, claims and the context pack optional capabilities with a git-only default; `work` prints lease lines only until the pack lands.
 - [ ] 4.3 Run the section 7 tests, crash repair included. Open: every listed test runs and passes except two. The client sweep survival is open under 3.3. The no-origin folder move with a root-commit match needs `fingerprint.json` and the orphaned-layer scan, which the config-registry change owns.
+- [x] 4.4 Build the kit from the real seams when the dispatcher context carries no runtime (home from the account sentinel, session from the client's variable, copy list from the config layers) and prove it with a dispatcher test.

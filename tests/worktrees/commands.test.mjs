@@ -7,6 +7,7 @@ import { run as runCleanup } from "../../plugins/calmer/skills/calmer/scripts/co
 import { run as runRelease } from "../../plugins/calmer/skills/calmer/scripts/commands/release.mjs";
 import { run as runWork } from "../../plugins/calmer/skills/calmer/scripts/commands/work.mjs";
 import { run as runWorktrees } from "../../plugins/calmer/skills/calmer/scripts/commands/worktrees.mjs";
+import { NO_HOME_MESSAGE } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/runtime.mjs";
 import { makeEnv, SESSION_B } from "./lib/env.mjs";
 
 const output = { line: async () => {}, lines: async () => {}, errorLine: async () => {}, json: async () => {} };
@@ -42,7 +43,7 @@ test("cleanup previews, applies by id and offers the state mode", async (t) => {
   assert.equal((await runCleanup(["--apply", "0123456789abcdef"], ctxOf(env))).exit, 1);
 });
 
-test("bad usage, a missing runtime and a folder outside a repository all exit 2", async (t) => {
+test("bad usage, an account without a Calmer home and a folder outside a repository all exit 2", async (t) => {
   const env = makeEnv(t);
   assert.equal((await runWork([], ctxOf(env))).exit, 2);
   assert.equal((await runWork(["not a key"], ctxOf(env))).exit, 2);
@@ -52,7 +53,8 @@ test("bad usage, a missing runtime and a folder outside a repository all exit 2"
   assert.equal((await runAdopt([], ctxOf(env))).exit, 2);
   assert.equal((await runRelease([], ctxOf(env))).exit, 2);
   assert.equal((await runCleanup(["--only", "x"], ctxOf(env))).exit, 2);
-  assert.equal((await runWork(["ABC-1"], { output })).exit, 2);
+  const unset = await runWork(["ABC-1"], { output, accountHome: join(env.base, "no-account") });
+  assert.deepEqual([unset.exit, unset.lines], [2, [NO_HOME_MESSAGE]]);
   const outside = await runWork(["ABC-1"], { output, runtime: env.runtime(undefined, { cwd: env.base }) });
   assert.equal(outside.exit, 2);
   assert.match(outside.lines[0], /not inside the work tree/);
