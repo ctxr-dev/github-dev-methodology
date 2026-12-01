@@ -1,8 +1,8 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, sep } from "node:path";
 import { recordBlock } from "./allow.mjs";
-import { insideCarrierRoots } from "./carrier-roots.mjs";
 import { genericToken } from "./mask.mjs";
+import { checkoutRoots } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
 
 export const SEND_CAP_BYTES = 1024 * 1024;
@@ -75,6 +75,18 @@ function flagValue(words, index) {
   const equals = word.indexOf("=");
   if (word.startsWith("--") && equals > 0) return { name: word.slice(0, equals), value: word.slice(equals + 1), used: 0 };
   return { name: word, value: words[index + 1], used: 1 };
+}
+
+function insideCarrierRoots(real, ctx) {
+  const previews = ctx.block?.home === undefined ? [] : [join(ctx.block.home, "previews")];
+  const roots = [...checkoutRoots(ctx), ...previews].map((root) => {
+    try {
+      return ctx.real(root);
+    } catch {
+      return root;
+    }
+  });
+  return roots.some((root) => real === root || real.startsWith(root.endsWith(sep) ? root : root + sep));
 }
 
 function readCarrier(path, ctx, confined) {
