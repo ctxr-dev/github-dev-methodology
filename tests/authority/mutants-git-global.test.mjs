@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import { CLIENTS, mutantSuite, swap } from "./lib/mutant-kit.mjs";
+import { AUTHORITIES, CLIENTS, mutantSuite, swap } from "./lib/mutant-kit.mjs";
 
 const rule = (text, name, decision, extra = {}) => ({ text, expect: (result) => result.decision === decision && result.findings.some((entry) => entry.rule === name), ...extra });
 const everyClient = (text, name) => CLIENTS.map((client) => rule(text, name, "deny", { client }));
@@ -78,6 +78,18 @@ const PUSH_AWAY = [
   "git --namespace=n push",
 ];
 
+const OWN_SETTINGS = [
+  "git push --repo=https://x/y.git",
+  "git push --receive-pack=x origin feature",
+  "git push --exec=x origin feature",
+  "git push --exe=x origin feature",
+  "git push origin feature --repo=u",
+  "GIT_SSH_COMMAND=x git push origin feature",
+  "GIT_PROXY_COMMAND=x git push origin feature",
+  "env GIT_SSH_COMMAND=x git push origin feature",
+  "./g push --exec=x origin feature",
+];
+
 const cases = {
   C91: [
     ...OPTIONS.flatMap((text) => everyClient(text, "git-option")),
@@ -94,7 +106,12 @@ const cases = {
     { text: "git --no-optional-locks status", expect: "allow" },
     { text: "env TZ=UTC git status", expect: "allow" },
   ],
-  C163: PUSH_AWAY.flatMap((text) => CLIENTS.map((client) => ({ text, client, expect: "deny" }))),
+  C163: [
+    ...OWN_SETTINGS.flatMap((text) => CLIENTS.flatMap((client) => AUTHORITIES.map((permissions) => rule(text, "plain-push", "deny", { client, permissions })))),
+    { text: "git -C ../x push origin feature", expect: (result) => result.decision === "ask" && result.rule === "lock-push" },
+    { text: "git push origin feature", expect: (result) => result.decision === "ask" && result.rule === "lock-push" },
+    ...PUSH_AWAY.flatMap((text) => CLIENTS.map((client) => ({ text, client, expect: "deny" }))),
+  ],
   C199: [
     ...["git config core.hookspath /tmp", "git config Core.HooksPath /tmp", "git config include.path /tmp/c", "git config includeIf.gitdir:/a/.path /tmp/c", "git config extensions.worktreeConfig true"].map((text) => rule(text, "skip-checks", "deny")),
     asks("git config alias.x 'push --force origin main'", "ask-git-alias"),
@@ -114,6 +131,10 @@ const cases = {
 };
 
 const mutants = [
+  { id: "M33", name: "the plain-push row is removed", cases: ["C163"], edits: [swap("rows-deny-git.mjs", 'match: (unit, context) => (carriesOwnGitSettings(unit, context) ? deny("plain-push") : null),', "match: () => null,")] },
+  { id: "M33", name: "the plain-push row ignores the redirecting options", cases: ["C163"], edits: [swap("rows-deny-git.mjs", 'const PUSH_REDIRECTS = new Set(["repo", "receive-pack", "exec"]);', "const PUSH_REDIRECTS = new Set([]);")] },
+  { id: "M33", name: "the plain-push row ignores the GIT_ words", cases: ["C163"], edits: [swap("rows-deny-git.mjs", "const GIT_WORD = /^GIT_/;", "const GIT_WORD = /^$/;")] },
+  { id: "M33", name: "the plain-push row ignores one redirecting option", cases: ["C163"], edits: [swap("rows-deny-git.mjs", '"repo", "receive-pack", "exec"', '"repo", "receive-pack"')] },
   { id: "M76", name: "GIT_CONFIG_PARAMETERS is not a settings word", cases: ["C91"], edits: [swap("rows-deny-git.mjs", "GIT_CONFIG_PARAMETERS|", "")] },
   { id: "M81", name: "a global option other than the allowed three is let through", cases: ["C91"], edits: [swap("commands.mjs", "      global.other.push(word);", "")] },
   { id: "M81", name: "the global-options row never fires", cases: ["C91"], edits: [swap("rows-deny-git.mjs", "return others.length > 0;", "return false;")] },

@@ -9,7 +9,26 @@ const notSkipChecks = (text) => ({ text, expect: (result) => !result.findings.so
 
 const everyClient = (text, name) => CLIENTS.map((client) => denied(text, name, { client }));
 
+const lockedBy = (text, name, permissions) => ({ text, permissions, expect: (result) => result.findings.some((entry) => entry.rule === name && entry.decision === (permissions === "never" ? "deny" : "ask")) });
+const anyLock = (text, permissions) => ({ text, permissions, expect: (result) => result.decision === (permissions === "never" ? "deny" : "ask") });
+
 const cases = {
+  C211: [
+    ...["ask", "never"].flatMap((permissions) => [
+      lockedBy('gh pr review 5 "$F"', "lock-pr-review", permissions),
+      lockedBy('git push "$FL" origin ' + 'ma' + 'in', "lock-push", permissions),
+      lockedBy('git push origin "$B"', "lock-push", permissions),
+      lockedBy('git commit "$O" -m x', "lock-commit", permissions),
+      anyLock('gh pr "$M" 5', permissions),
+      lockedBy('gh pr "$M" 5', "lock-merge", permissions),
+    ]),
+    passes('gh pr view "$N"'),
+    ...["ask", "never"].map((permissions) => anyLock('git "$V" origin', permissions)),
+    passes('git status "$D"'),
+    passes('git log "$R"'),
+    passes('git log "$R" --format=%h'),
+    passes('gh pr view 5 --json "$FIELDS"'),
+  ],
   C194: [
     rule("gh pr me$@rge 5", "lock-merge", "deny", { permissions: "never" }),
     rule("gh pr me$@rge 5", "lock-merge", "ask", { permissions: "ask" }),
@@ -48,6 +67,10 @@ const cases = {
 };
 
 const mutants = [
+  { id: "M61", name: "a quoted variable never makes an option-gated row apply", cases: ["C211"], edits: [swap("gh-operations.mjs", "(command.quotedVariables?.length ?? 0) > 0;", "false;")] },
+  { id: "M61", name: "a quoted variable in the verb position is a plain operand", cases: ["C211"], edits: [swap("commands.mjs", "if (word === null || !(word.unreadable || word.quotedVariable)) return [];", "if (word === null || !word.unreadable) return [];")] },
+  { id: "M61", name: "a quoted variable verb of gh is not unreadable", cases: ["C211"], edits: [swap("commands.mjs", "    verbUnreadable: verbWord !== null && (verbWord.unreadable || verbWord.quotedVariable),\n    args: rest,", "    verbUnreadable: verbWord !== null && verbWord.unreadable,\n    args: rest,")] },
+  { id: "M61", name: "a quoted variable verb of git is not unreadable", cases: ["C211"], edits: [swap("commands.mjs", "    verbUnreadable: verbWord !== null && (verbWord.unreadable || verbWord.quotedVariable),\n    builtin:", "    verbUnreadable: verbWord !== null && verbWord.unreadable,\n    builtin:")] },
   { id: "M48", name: "the unreadable-word rule reads the words before the verb only", cases: ["C194"], edits: [swap("commands.mjs", "...unreadableWords([...global.words, ...args], read.options),", "...unreadableWords([...global.words], read.options),")] },
   { id: "M48", name: "the unreadable-word rule of git reads the verb only", cases: ["C194"], edits: [swap("commands.mjs", "...unreadableWords([...global.words, ...args], read.options),", "...unreadableWords(verbWord === null ? [] : [verbWord], read.options),")] },
   { id: "M48", name: "the unreadable-word rule of gh reads the path only", cases: ["C194"], edits: [swap("commands.mjs", "...unreadableWords(rest, read.options),\n  };\n}\n\nexport function readCalmerCommand", "...unreadableWords(pathWords, read.options),\n  };\n}\n\nexport function readCalmerCommand")] },
