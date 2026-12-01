@@ -28,6 +28,6 @@
 
 - [x] 4.1 Write the repo rules (runner, import, size, comment, sink and exit-table rules) except the two that belong to the masker slice.
 - [ ] 4.2 Write `release.yml`, `publish.yml`, `integrity.mjs` and its test: the release tool reads the rulesets and the tarball file list, and checks the `main` ruleset rule (a pull-request rule, no force-push, no deletion, no required status check).
-- [ ] 4.3 Write `evals/BARS.md`, the root files and the owner-merge list entries for the seams.
+- [x] 4.3 Write `evals/BARS.md`, the root files and the owner-merge list entries for the seams.
 - [x] 4.4 Make `validate release` assert every schema against its fixtures and against the real output of its command.
 - [ ] 4.5 Run the identity suite, the wave-1 gate cases and the hardening cases C109, C133, C135, C136, C151, C158, C184 and C240 with the mutants M25, M29, M79, M149 and M157.
