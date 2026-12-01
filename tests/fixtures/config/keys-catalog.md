@@ -19,6 +19,7 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `permissions.pr` | `{"enum":["ask","scoped","never"]}` | global, org, repo | `"ask"` | - | permissions | authority-core |
 | `permissions.push` | `{"enum":["ask","scoped","never"]}` | global, org, repo | `"ask"` | - | permissions | authority-core |
 | `permissions.resolve_person_threads` | `boolean` | global, org, repo | `false` | - | permissions | authority-core |
+| `permissions.write_fence` | `boolean` | global, org, repo | `true` | - | permissions | authority-core |
 | `plan.milestone` | `{"enum":["never","planned","any"]}` | global, org, repo | `"never"` | work-items | work-structure | work-items |
 | `profile` | `{"type":"string","pattern":"^[a-z][a-z0-9-]*$"}` | global, org, repo | `"branches-only"` | - | work-structure | config-registry |
 | `provider.github.hosts` | `{"type":"array","items":{"type":"string"},"minItems":1}` | global | `["github.com"]` | - | work-structure | config-registry |
