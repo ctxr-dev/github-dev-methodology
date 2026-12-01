@@ -1,0 +1,89 @@
+[
+  {
+    "kind": "branch",
+    "option": "calmer",
+    "answer": {
+      "mode": "template"
+    },
+    "preview": "feat/ABC-123-handle-empty-password-at-login"
+  },
+  {
+    "kind": "branch",
+    "option": "custom",
+    "typed": "[<type>/]<key>_<title>_-in-<repo>",
+    "answer": {
+      "mode": "template",
+      "template": "[<type>/]<key>_<title>_-in-<repo>"
+    },
+    "preview": "feat/ABC-123_handle-empty-password-at-login_-in-shop"
+  },
+  {
+    "kind": "branch",
+    "option": "calmer-prefixed",
+    "answer": {
+      "mode": "template",
+      "template": "calmer/[<type>/][<key>-]<title:max40>"
+    },
+    "preview": "calmer/feat/ABC-123-handle-empty-password-at-login"
+  },
+  {
+    "kind": "branch",
+    "option": "own",
+    "answer": {
+      "mode": "own"
+    },
+    "preview": null
+  },
+  {
+    "kind": "title",
+    "option": "calmer",
+    "answer": {
+      "mode": "template"
+    },
+    "preview": "feat(auth): Handle empty password at login"
+  },
+  {
+    "kind": "title",
+    "option": "custom",
+    "typed": "\\[<key>\\] <title>",
+    "answer": {
+      "mode": "template",
+      "template": "\\[<key>\\] <title>"
+    },
+    "preview": "[ABC-123] Handle empty password at login"
+  },
+  {
+    "kind": "title",
+    "option": "own",
+    "answer": {
+      "mode": "own"
+    },
+    "preview": null
+  },
+  {
+    "kind": "body",
+    "option": "calmer",
+    "answer": {
+      "mode": "template"
+    },
+    "preview": "## Summary\n\nHandle empty password at login\n\n## How it was checked\n\nWork item: ABC-123"
+  },
+  {
+    "kind": "body",
+    "option": "custom",
+    "typed": "What changed: <title>\n[Task: <key>]",
+    "answer": {
+      "mode": "template",
+      "template": "What changed: <title>\n[Task: <key>]"
+    },
+    "preview": "What changed: Handle empty password at login\nTask: ABC-123"
+  },
+  {
+    "kind": "body",
+    "option": "own",
+    "answer": {
+      "mode": "own"
+    },
+    "preview": null
+  }
+]

@@ -24,6 +24,6 @@ None.
 ## Impact
 
 - Wave 2. Needs `rename-skeleton`, `core-seams` and `secrets-core`.
-- Files: the naming core modules, the hidden naming command, the naming registry rows, the slice's sink, doctor check and release check.
+- Files: the naming core modules, the hidden naming command, the naming registry rows, the doctor check and the release check. The engine writes no file, so the slice has no sink file.
 - The posted-text lint that reads the built-in description template belongs to another slice (wave 3a); this change writes the template only.
 - The lease that stores the key and the observed branch belongs to `worktrees-leases`.
