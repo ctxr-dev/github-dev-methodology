@@ -164,6 +164,8 @@ Calmer can help you report a problem in Calmer itself, or send a fix. It asks yo
 
 Calmer's locks are a guard rail, not a security boundary. They read the text of what your agent does and stop the ordinary ways of doing harm. What holds against an agent that gets past the hooks is on the server: a separate token for your agent, with no merge, admin or default-branch write, and the rulesets of your repositories. Read the limits below before you rely on a lock.
 
+What the rulesets hold against an agent that gets past the hooks: a change to your default branch needs a pull request, nobody can force-push to it or delete it, and nobody can move or delete a release tag. Calmer runs its own checks on your machine and not on GitHub, so a ruleset does not enforce them.
+
 ### What the locks cannot stop
 
 - Codex cannot ask a question for a file write that is too large for Calmer to check, so the write is refused; write the file yourself in a terminal.
