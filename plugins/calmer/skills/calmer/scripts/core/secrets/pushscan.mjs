@@ -143,7 +143,7 @@ export async function scanRange(ctx, commits) {
   const outcome = { findings: [], tooLarge: false, binaryMerge: false, unreadable: false };
   for (const commit of commits) {
     if (ctx.deadline?.() === true) return { ...outcome, tooLarge: true };
-    const read = await readCommit(ctx, DIFF, commit.id);
+    const [read, message] = await Promise.all([readCommit(ctx, DIFF, commit.id), readMessage(ctx, commit.id)]);
     if (read.overflow) return { ...outcome, tooLarge: true };
     if (read.status === TOO_LARGE_STATUS) return { ...outcome, tooLarge: true };
     if (read.status !== 0 || read.stopped) return { ...outcome, unreadable: true };
@@ -161,7 +161,6 @@ export async function scanRange(ctx, commits) {
         outcome.findings.push(...found.findings.map((finding) => ({ ...finding, commit: commit.id })));
       }
     }
-    const message = await readMessage(ctx, commit.id);
     if (message.overflow) return { ...outcome, tooLarge: true };
     if (message.status !== 0 || message.stopped) return { ...outcome, unreadable: true };
     const heard = await scanPart(message.part, ctx);

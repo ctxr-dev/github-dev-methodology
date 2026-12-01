@@ -49,6 +49,14 @@ test("a clean message and a clean diff push", async () => {
   assert.deepEqual([(await checkPush(s.deps)).decision, (await checkPush(s.deps)).reason], ["allow", null]);
 });
 
+test("a commit whose diff and message both hold the token is reported for its diff first", async () => {
+  const s = setup();
+  commitFile(s.work, "config/dev.env", `DEPLOY_VALUE=${SEED}\n`, `chore: rotate ${SEED}`);
+  const denied = await checkPush(s.deps);
+  assert.equal(denied.decision, "deny");
+  assert.equal(readBlockRecord({ home: s.home, atomic: s.atomic, id: denied.id }).file, "config/dev.env");
+});
+
 test("the message of a commit that the remote already has is not read again", async () => {
   const s = setup();
   await ensureKey({ home: s.home, atomic: s.atomic });
