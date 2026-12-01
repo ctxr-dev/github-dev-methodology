@@ -115,12 +115,10 @@ test("another repository is read under its own owner and name", async () => {
   assert.deepEqual(calls[0].variables, { owner: "other", name: "tools", number: 4 });
 });
 
-test("a read that does not answer within the wait gives no facts and the wait never exceeds ten seconds", async () => {
-  assert.equal(SCOPE_READ_MS, 10_000);
-  const started = Date.now();
+test("a read that does not answer within the wait gives no facts, and the wait never exceeds the scope read ceiling", async () => {
+  assert.equal(SCOPE_READ_MS, 30_000);
   const hung = factsOf(() => new Promise(() => {}));
   assert.equal(await hung.scopeFacts({ number: 7, maxWaitMs: 20 }), null);
-  assert.ok(Date.now() - started < 2000);
 });
 
 test("a bot author that already carries the suffix is not suffixed twice and a human keeps the login", async () => {

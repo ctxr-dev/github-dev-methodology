@@ -46,13 +46,30 @@ test("globs: a name without a slash matches anywhere, a path matches from the ro
   assert.equal(globMatches("a?c", "ac"), false);
 });
 
-test("a pattern that is empty, not text or too long is refused, and a hostile path is cheap to run against many wildcards", () => {
+const timeOf = (run) => {
+  const started = performance.now();
+  run();
+  return performance.now() - started;
+};
+const bestOf = (run) => Math.min(timeOf(run), timeOf(run), timeOf(run));
+const hostile = (size) => () => {
+  isExcluded(`${"a/".repeat(size)}x`, ["**/**/**/**/**/**/y"]);
+  isExcluded("a".repeat(2 * size), ["*a*a*a*a*a*a*a*b"]);
+};
+
+test("a pattern that is empty, not text or too long is refused", () => {
   for (const bad of ["", 7, null, "a".repeat(201)]) assert.throws(() => globMatches(bad, "a"), TypeError, String(bad));
-  const started = Date.now();
+});
+
+test("a hostile path stays false against many wildcards", () => {
   assert.equal(isExcluded(`${"a/".repeat(2000)}x`, ["**/**/**/**/**/**/y"]), false);
   assert.equal(isExcluded(`${"a/".repeat(250)}x`, ["**/**/**/**/**/**/y"]), false);
   assert.equal(isExcluded("a".repeat(4000), ["*a*a*a*a*a*a*a*b"]), false);
-  assert.ok(Date.now() - started < 1000);
+});
+
+test("matching a hostile path against many wildcards grows no faster than linearly with its length", { timeout: 120_000 }, () => {
+  hostile(500)();
+  assert.ok(bestOf(hostile(2000)) < 4 * bestOf(hostile(1000)) + 50);
 });
 
 test("warn mode warns above 200 lines or 10 files, says more above 400 or 20, and always exits 0", () => {
