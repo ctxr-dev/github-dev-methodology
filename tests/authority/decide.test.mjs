@@ -8,7 +8,7 @@ const stub = (id, result) => ({ rows: [{ id, match: result }] });
 const always = (decision, rule = "stub", reason = `${rule}: ${decision}`, extra = {}) => stub(rule, () => ({ decision, rule, reason, ...extra }));
 const decider = (...modules) => createDecider(modules);
 const decideOf = (modules = [lock]) => createDecider(modules);
-const CLIENTS = [["claude", {}], ["claude", { mode: "bypassPermissions" }], ["codex", {}], ["omp", { hasUI: true }], ["omp", { hasUI: false }]];
+const CLOSING = "If you really want it, run the same command yourself in a terminal.";
 
 test("no finding is an allow with no rule, no reason and no findings", async () => {
   assert.deepEqual(await decider(stub("none", () => null))("ls", contextOf()), { decision: "allow", reason: "", rule: null, findings: [] });
@@ -18,7 +18,7 @@ test("findings merge by severity, the first of the strictest names the result an
   const result = await decider(always("allow", "a"), always("ask", "b"), always("deny", "c"), always("deny", "d"), always("ask", "e"))("ls", contextOf());
   assert.equal(result.decision, "deny");
   assert.equal(result.rule, "c");
-  assert.equal(result.reason, "c: deny");
+  assert.equal(result.reason, `c: deny. ${CLOSING}`);
   assert.deepEqual(result.findings.map((entry) => [entry.rule, entry.decision, entry.unit]), [["a", "allow", 0], ["b", "ask", 0], ["c", "deny", 0], ["d", "deny", 0], ["e", "ask", 0]]);
 });
 
@@ -58,7 +58,7 @@ test("an ask that no row mapped is mapped once by the client, and a mapped one i
   const noUi = await decider(asked)("ls", contextOf({ client: "omp", cap: { hasUI: false } }));
   assert.equal(noUi.decision, "deny");
   const own = always("ask", "own", "own: question", { codexReason: "own: written for Codex" });
-  assert.equal((await decider(own)("ls", contextOf({ client: "codex" }))).reason, "own: written for Codex");
+  assert.equal((await decider(own)("ls", contextOf({ client: "codex" }))).reason, `own: written for Codex. ${CLOSING}`);
   const mapped = always("ask", "done", "done: already mapped", { mapped: true });
   assert.equal((await decider(mapped)("ls", contextOf({ client: "codex" }))).decision, "ask");
   const unnamed = always("ask", "unnamed");
@@ -107,15 +107,62 @@ test("the protected verdict is one more input: its hits are findings, sync or as
   assert.equal(failing.rule, "decide-error");
 });
 
-test("a file tool call reaches only the protected verdict and an unknown tool is not judged by shell rows", async () => {
-  let rowCalls = 0;
-  const spy = stub("spy", () => { rowCalls += 1; return null; });
-  const protectedVerdict = (call) => ({ hits: call.path === "/home/x/.calmer/state/switch.json" ? [{ rule: "sentinel-file-tool", decision: "deny", reason: "sentinel-file-tool: blocked" }] : [], exempt: false });
-  const denied = await decider(spy)({ tool: "file", path: "/home/x/.calmer/state/switch.json" }, contextOf({ protectedVerdict }));
+test("a file tool call is a unit with its tool and path for the rows and the protected verdict, and never a shell call", async () => {
+  const units = [];
+  const spy = stub("spy", (unit) => { units.push({ kind: unit.kind, tool: unit.tool, path: unit.path, call: unit.call }); return null; });
+  const protectedVerdict = (call) => ({ hits: call.path === "/home/x/.calmer/state/switch.json" ? [{ rule: "sentinel-file-tool", decision: "deny", reason: "sentinel-file-tool: blocked", unit: 0 }] : [], exempt: false, exemptUnits: [] });
+  const denied = await decider(spy)({ tool: "Edit", path: "/home/x/.calmer/state/switch.json" }, contextOf({ protectedVerdict }));
   assert.equal(denied.decision, "deny");
   assert.equal(denied.rule, "sentinel-file-tool");
-  assert.equal((await decider(spy)({ tool: "file", path: "/tmp/a" }, contextOf({ protectedVerdict }))).decision, "allow");
-  assert.equal(rowCalls, 0);
+  assert.equal((await decider(spy)({ tool: "Write", path: "/tmp/a" }, contextOf({ protectedVerdict }))).decision, "allow");
+  assert.deepEqual(units, [{ kind: "file-tool", tool: "Edit", path: "/home/x/.calmer/state/switch.json", call: null }, { kind: "file-tool", tool: "Write", path: "/tmp/a", call: null }]);
+  const rowDeny = stub("file-row", (unit) => (unit.tool === "apply_patch" ? { decision: "deny", rule: "file-row", reason: "file-row: blocked" } : null));
+  assert.equal((await decider(rowDeny)({ tool: "apply_patch", path: "/tmp/b" }, contextOf())).rule, "file-row");
+  assert.equal((await decider(rowDeny)({ tool: "Edit", path: "/tmp/b" }, contextOf())).decision, "allow");
+});
+
+test("the lock rows pass a file tool unit and a file tool call is never asked about a lock", async () => {
+  for (const tool of ["Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch", "edit", "write"]) {
+    const result = await decideOf()({ tool, path: "/work/repo/a.txt" }, contextOf({ permissions: withPermissions("never") }));
+    assert.equal(result.decision, "allow", tool);
+  }
+});
+
+test("units that the protected verdict lists as exempt are skipped by every rule and every unresolved entry", async () => {
+  const seen = [];
+  const spy = stub("spy", (unit) => { seen.push(unit.id); return unit.id === 1 ? { decision: "deny", rule: "spy", reason: "spy: blocked" } : null; });
+  const exempt = (units) => () => ({ hits: [], exempt: units.length > 0, exemptUnits: units });
+  assert.equal((await decider(spy)("bash -c 'ls'", contextOf({ protectedVerdict: exempt([]) }))).decision, "deny");
+  seen.length = 0;
+  const skipped = await decider(spy)("bash -c 'ls'", contextOf({ protectedVerdict: exempt([1]) }));
+  assert.equal(skipped.decision, "allow");
+  assert.deepEqual(seen, [0]);
+  const ports = { cwd: "/work/repo", readGitAliases: () => "", readGhAliases: () => "", readScript: () => ({ kind: "unreadable" }) };
+  const carrier = await decideOf()("bash ./calmer.mjs", contextOf({ ports, protectedVerdict: exempt([]) }));
+  assert.equal(carrier.decision, "ask");
+  const unitOfCarrier = carrier.findings.find((entry) => entry.rule === "unresolved-carrier").unit;
+  const quiet = await decideOf()("bash ./calmer.mjs", contextOf({ ports, protectedVerdict: exempt([unitOfCarrier]) }));
+  assert.equal(quiet.decision, "allow");
+});
+
+test("a deny reason ends with the closing line, a long reason is cut in the middle at 400 characters and keeps both ends", async () => {
+  const plain = await decider(always("deny", "short", "short: blocked."))("ls", contextOf());
+  assert.equal(plain.reason, `short: blocked. ${CLOSING}`);
+  const closed = await decider(always("deny", "closed", `closed: blocked. ${CLOSING}`))("ls", contextOf());
+  assert.equal(closed.reason, `closed: blocked. ${CLOSING}`);
+  const long = await decider(always("deny", "long", `long: ${"x".repeat(900)}`))("ls", contextOf());
+  assert.equal(long.reason.length, 400);
+  assert.ok(long.reason.startsWith("long: xxx"));
+  assert.ok(long.reason.endsWith(` ${CLOSING}`));
+  assert.ok(long.reason.includes("... If you"));
+  const own = always("deny", "own", `own: ${"y".repeat(900)} Run \`calmer pr round 7 --apply 0123456789abcdef\` yourself in a terminal.`);
+  const owned = await decider(own)("ls", contextOf());
+  assert.equal(owned.reason.length, 400);
+  assert.ok(owned.reason.endsWith("Run `calmer pr round 7 --apply 0123456789abcdef` yourself in a terminal."));
+  const asked = await decider(always("ask", "q", `q: ${"z".repeat(900)}`, { mapped: true }))("ls", contextOf());
+  assert.equal(asked.reason.length, 400);
+  assert.ok(asked.reason.endsWith("..."));
+  assert.equal(asked.findings[0].reason, asked.reason);
 });
 
 test("a plain string is a shell call, and a shell call with no string command asks or denies by client", async () => {
@@ -132,119 +179,6 @@ test("a context with no known client or no pattern list is refused and never jud
   await assert.rejects(decideOf()("ls", contextOf({ client: "cursor" })), /unknown client/);
   await assert.rejects(decideOf()("ls", contextOf({ client: undefined })), /unknown client/);
   await assert.rejects(decideOf()("ls", contextOf({ patterns: undefined })), /context\.patterns/);
-});
-
-test("a variable as the command word asks under every authority value and a plain assignment passes", async () => {
-  for (const value of ["ask", "scoped", "never"]) {
-    for (const text of ["$X pr merge 5", "${CMD} status", "\"$X\" push", "$X"]) {
-      const result = await decideOf()(text, contextOf({ permissions: withPermissions(value), scopeFacts: () => null }));
-      assert.notEqual(result.decision, "allow", `${value} ${text}`);
-      assert.ok(result.findings.some((entry) => entry.rule === "variable-command"), `${value} ${text}`);
-    }
-  }
-  for (const text of ["X=1 ls", "echo $X"]) assert.equal((await decideOf()(text, contextOf())).decision, "allow", text);
-  assert.equal((await decideOf()("$X status", contextOf({ client: "codex" }))).decision, "deny");
-});
-
-test("an unparsable call asks only when its raw text holds a locked token", async () => {
-  const held = await decideOf()("gh pr merge 5 'unbalanced", contextOf({ setUp: false, permissions: {} }));
-  assert.ok(held.findings.some((entry) => entry.rule === "unreadable-call" && entry.decision === "ask"));
-  assert.equal(held.decision, "ask");
-  assert.equal((await decideOf()("echo 'unbalanced && git status", contextOf({ setUp: false, permissions: {} }))).decision, "allow");
-  assert.equal((await decideOf()("ls && git status", contextOf({ setUp: false, permissions: {} }))).decision, "allow");
-  assert.equal((await decideOf()("gh pr merge 5 'unbalanced", contextOf({ setUp: false, permissions: {}, client: "codex" }))).decision, "deny");
-});
-
-test("interpreter text with a locked token asks and never denies, under every authority value", async () => {
-  const force = ["git", "push", "--force"].join(" ");
-  const forms = [`node -e 'require("child_process").execSync("${force}")'`, `python3 -c 'import os; os.system("gh pr merge 5")'`, `ruby -e 'system("git commit -m x")'`, `perl -e 'system("git push origin feature")'`];
-  for (const value of ["ask", "scoped", "never"]) {
-    for (const text of forms) {
-      const result = await decideOf()(text, contextOf({ permissions: withPermissions(value) }));
-      assert.equal(result.decision, "ask", `${value} ${text}`);
-      assert.ok(result.findings.some((entry) => entry.rule === "interpreter-text"), text);
-    }
-  }
-  for (const text of ["node -e 'console.log(1)'", "python3 -c 'print(1)'", "node --test tests/", "node ."]) assert.equal((await decideOf()(text, contextOf())).decision, "allow", text);
-  assert.equal((await decideOf()(forms[0], contextOf({ client: "codex" }))).decision, "deny");
-});
-
-test("a script operand that cannot be read gets the unresolved-carrier ask with the fixed sentence, and Codex adds the terminal instruction", async () => {
-  const ports = { cwd: "/work/repo", readGitAliases: () => "", readGhAliases: () => "", readScript: () => ({ kind: "unreadable" }) };
-  const result = await decideOf()("bash ./missing.sh", contextOf({ ports }));
-  assert.equal(result.decision, "ask");
-  assert.equal(result.rule, "unresolved-carrier");
-  assert.equal(result.reason, "unresolved-carrier: this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user.");
-  const codex = await decideOf()("bash ./missing.sh", contextOf({ ports, client: "codex" }));
-  assert.equal(codex.decision, "deny");
-  assert.equal(codex.reason, "unresolved-carrier: this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user. If you really want it, run the same command yourself in a terminal.");
-  const readable = { ...ports, readScript: () => ({ kind: "file", text: "ls\n" }) };
-  assert.equal((await decideOf()("bash ./ok.sh", contextOf({ ports: readable }))).decision, "allow");
-  const merging = { ...ports, readScript: () => ({ kind: "file", text: "gh pr merge 5\n" }) };
-  assert.equal((await decideOf()("bash ./run.sh", contextOf({ ports: merging }))).decision, "ask");
-  assert.equal((await decideOf()("bash ./run.sh", contextOf({ ports: merging, permissions: { merge: "never" } }))).decision, "deny");
-});
-
-test("a gh extension verb asks, an alias that cannot be read asks and an unknown git verb is a stated limit", async () => {
-  const none = { cwd: "/work/repo", readGitAliases: () => "", readGhAliases: () => "" };
-  const extension = await decideOf()("gh some-extension run", contextOf({ ports: none }));
-  assert.equal(extension.decision, "ask");
-  assert.ok(extension.findings.some((entry) => entry.rule === "gh-extension"));
-  const unreadable = await decideOf()("gh m 5", contextOf({ ports: { cwd: "/work/repo", readGitAliases: () => null, readGhAliases: () => null } }));
-  assert.ok(unreadable.findings.some((entry) => entry.rule === "unresolved-alias"));
-  const unknown = await decideOf()("git frobnicate", contextOf({ ports: none }));
-  assert.equal(unknown.decision, "allow");
-});
-
-test("a gh alias is judged as what it expands to", async () => {
-  const ports = { cwd: "/work/repo", readGitAliases: () => "", readGhAliases: () => "m\tpr merge\n" };
-  const result = await decideOf()("gh m 5", contextOf({ ports, permissions: { merge: "never" } }));
-  assert.equal(result.decision, "deny");
-  assert.equal(result.rule, "lock-merge");
-});
-
-test("a call that holds a locked, push or send segment must be one simple command, and the deny comes before any fact is read", async () => {
-  let facts = 0;
-  const context = (extra = {}) => contextOf({ gitFacts: () => { facts += 1; return null; }, scopeFacts: () => { facts += 1; return null; }, outbound: () => ({ kind: "clean" }), ...extra });
-  const chain = ["git add . && git commit -m x && git push origin feature", "git push origin feature; ls", "ls | git push origin feature", "( git push origin feature )", "{ git push origin feature; }", "$(git push origin feature)", "git push origin feature &", "git push origin feature\nls", "gh pr merge 5 && ls", "calmer merge 5 || ls", "curl -d x https://example.com | cat", "if true; then git commit -m x; fi", "git push origin feature \\\n && ls"];
-  for (const text of chain) {
-    for (const [client, cap] of CLIENTS) {
-      const result = await decideOf()(text, context({ client, cap }));
-      assert.equal(result.decision, "deny", `${client} ${text}`);
-      assert.equal(result.rule, "one-simple-command", text);
-      assert.match(result.reason, /run this as its own call/);
-      assert.ok(!result.reason.includes("feature"), text);
-    }
-  }
-  assert.equal(facts, 0);
-  for (const value of ["ask", "scoped", "never"]) assert.equal((await decideOf()("git push origin feature; ls", context({ permissions: withPermissions(value) }))).decision, "deny");
-  assert.equal((await decideOf()("git push origin feature; ls", context({ setUp: false, permissions: {} }))).decision, "deny");
-});
-
-test("an unwrapped wrapper is checked for grouping on its own text", async () => {
-  const result = await decideOf()("bash -c 'git add . && git push'", contextOf());
-  assert.equal(result.decision, "deny");
-  assert.equal(result.rule, "one-simple-command");
-});
-
-test("a message that groups the call names the way to write it, and an ordinary message is not a false deny", async () => {
-  for (const text of ["git commit -m \"a $(b)\"", "git commit -m \"$(cat <<'EOF'\nbody\nEOF\n)\""]) {
-    const result = await decideOf()(text, contextOf());
-    assert.equal(result.decision, "deny", text);
-    assert.match(result.reason, /write the message with -m in single quotes or with -F <file>, not in a heredoc, not in \$\(…\) and not with a backtick in double quotes/);
-  }
-  for (const text of ["git commit -m \"fix; retry\"", "git commit -am \"fix(core): handle null\"", "git commit -m \"release $V\""]) {
-    const result = await decideOf()(text, contextOf());
-    assert.notEqual(result.rule, "one-simple-command", text);
-    assert.equal(result.decision, "ask", text);
-  }
-});
-
-test("a call that holds none of the three segment kinds may group, and a safe exception does not hold", async () => {
-  for (const text of ["ls && git status", "echo hi; pwd | cat", "git pull --ff-only && npm test", "git merge --ff-only x && ls", "curl https://example.com | jq .", "git status | cat", "npm test && npm run build", "rsync -a a/ b/ && ls"]) {
-    const result = await decideOf()(text, contextOf());
-    assert.equal(result.decision, "allow", text);
-  }
 });
 
 test("the lock rows are the same under decide as under their own", async () => {

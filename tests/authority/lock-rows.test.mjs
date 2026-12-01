@@ -150,7 +150,20 @@ test("the merge target comes from the command: -R, GH_REPO and a pull request UR
   await decide("GH_REPO=a/b gh pr merge 5", context);
   await decide("gh pr merge https://github.com/c/d/pull/9", context);
   await decide("gh pr merge 6", context);
-  assert.deepEqual(seen, [{ repo: "a/b", number: 5, selector: null }, { repo: "a/b", number: 5, selector: null }, { repo: "c/d", number: 9, selector: null }, { repo: null, number: 6, selector: null }]);
+  const bounded = (target) => ({ ...target, maxWaitMs: 10000 });
+  assert.deepEqual(seen, [bounded({ repo: "a/b", number: 5, selector: null }), bounded({ repo: "a/b", number: 5, selector: null }), bounded({ repo: "c/d", number: 9, selector: null }), bounded({ repo: null, number: 6, selector: null })]);
+});
+
+test("the scope facts call carries a wait of at most ten seconds, and a provider that never answers is an ask", async () => {
+  const seen = [];
+  const read = (extra) => contextOf({ permissions: only("merge", "scoped"), scopeFacts: (target) => { seen.push(target.maxWaitMs); return BOT; }, ...extra });
+  const text = "gh pr merge 5 --match-head-commit abc1234def5678";
+  await decide(text, read({}));
+  await decide(text, read({ maxWaitMs: 2500 }));
+  await decide(text, read({ maxWaitMs: 60000 }));
+  assert.deepEqual(seen, [10000, 2500, 10000]);
+  assert.equal(await decide(text, contextOf({ permissions: only("merge", "scoped"), maxWaitMs: 20, scopeFacts: () => new Promise(() => {}) })), "ask");
+  assert.equal(await decide(text, contextOf({ permissions: only("merge", "scoped"), maxWaitMs: 20, scopeFacts: () => new Promise((resolve) => setTimeout(() => resolve(BOT), 200)) })), "ask");
 });
 
 test("the pull request row covers every write step and passes reads", async () => {

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { GUARD_DIR } from "./guard-store.mjs";
 
-const FILE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "assets", "guard", "git-patterns.json");
+const FILE = join(GUARD_DIR, "git-patterns.json");
 
 let loaded = null;
 export const gitPatterns = () => (loaded ??= JSON.parse(readFileSync(FILE, "utf8")));

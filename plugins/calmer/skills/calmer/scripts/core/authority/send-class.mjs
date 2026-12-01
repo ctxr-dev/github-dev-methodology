@@ -2,15 +2,14 @@ import { askFinding } from "./decide-unresolved.mjs";
 import { guard } from "./guard-store.mjs";
 import { mcpTierOf, mcpTiers } from "./hook-data.mjs";
 import { hostSendRows } from "./lock-classify.mjs";
-import { TERMINAL_LINE } from "./lock-reasons.mjs";
+import { TERMINAL_LINE, denyReason, framed } from "./reason-text.mjs";
 import { matchSendForm } from "./send-forms.mjs";
 
 const SCAN_TIERS = [1, 2];
 const TOO_LARGE = "this text is too large or too slow to check before it is sent: shorten it and send it again";
 const CARRIER = "this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user";
 
-const deny = (rule, text, unit) => ({ decision: "deny", rule, reason: `${rule}: ${text}`, unit });
-const blocked = (rule, trigger, unit) => deny(rule, `This send is blocked: ${trigger}. ${TERMINAL_LINE}.`, unit);
+const blocked = (rule, trigger, unit) => ({ decision: "deny", rule, reason: denyReason(rule, "This send", trigger), unit });
 
 function wordsOf(segment, command) {
   if (command?.tool === "git") return ["git", command.verb ?? "", ...command.args.map((word) => word.value)];
@@ -24,10 +23,12 @@ export function sendSegments(unit, context) {
   for (const segment of unit.call.segments) {
     const readings = segment.commands.filter((command) => command.tool === "git");
     const candidates = [wordsOf(segment, null), ...readings.map((command) => wordsOf(segment, command))];
+    const matched = new Map();
     for (const words of candidates) {
       const match = matchSendForm(words, forms);
-      if (match !== null) found.push({ unit, segment, form: match });
+      if (match !== null) matched.set(match.id, match);
     }
+    for (const match of matched.values()) found.push({ unit, segment, form: match });
   }
   for (const entry of hostSendRows(unit, context)) found.push({ unit, segment: entry.segment, form: { id: entry.row.id, class: entry.class } });
   return found;
@@ -42,17 +43,19 @@ async function scan(context, request) {
   }
 }
 
+const codexOf = (rule, text) => (text === undefined ? {} : { codexReason: framed(rule, text) });
+
 function mapVerdict(verdict, send) {
   const unit = send.unit;
   switch (verdict.kind) {
     case "clean":
       return [];
     case "anchored":
-      return [deny("send-secret", verdict.reason ?? `This send is blocked: it holds text that looks like a secret. ${TERMINAL_LINE}.`, unit)];
+      return [verdict.reason === undefined ? blocked("send-secret", "it holds text that looks like a secret", unit) : { decision: "deny", rule: "send-secret", reason: framed("send-secret", verdict.reason), unit }];
     case "contextual":
-      return [askFinding("send-contextual", "send text that may hold a secret", verdict.reason ?? "Send this text? It may hold a secret, but Calmer is not sure. Continue?", unit)];
+      return [askFinding("send-contextual", "send text that may hold a secret", verdict.reason ?? "Send this text? It may hold a secret, but Calmer is not sure. Continue?", unit, codexOf("send-contextual", verdict.codexReason))];
     case "unresolved":
-      return [askFinding("send-unresolved-carrier", "send text from an unreadable place", `${CARRIER}.`, unit, { codexReason: `send-unresolved-carrier: ${CARRIER}. ${TERMINAL_LINE}.` })];
+      return [askFinding("send-unresolved-carrier", "send text from an unreadable place", verdict.reason ?? `${CARRIER}.`, unit, codexOf("send-unresolved-carrier", verdict.codexReason ?? `${CARRIER}. ${TERMINAL_LINE}.`))];
     case "too-large":
       return [blocked("send-too-large", TOO_LARGE, unit)];
     default:

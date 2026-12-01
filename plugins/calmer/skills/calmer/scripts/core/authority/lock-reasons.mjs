@@ -1,5 +1,6 @@
-export { REASON_MAX } from "../launcher-contract.mjs";
-export const TERMINAL_LINE = "If you really want it, run the same command yourself in a terminal";
+import { TERMINAL_LINE, capital, denyReason } from "./reason-text.mjs";
+
+export { REASON_MAX, TERMINAL_LINE } from "./reason-text.mjs";
 
 const action = (key, label, effect) => Object.freeze({ key, label, effect });
 
@@ -26,8 +27,6 @@ export const PR_STEPS = Object.freeze(Object.keys(ACTIONS).filter((name) => ACTI
 
 export const ruleOf = (name) => `lock-${name}`;
 
-const capital = (text) => text[0].toUpperCase() + text.slice(1);
-
 const WHY = Object.freeze({
   codex: "Codex cannot show a question here",
   mode: "Claude is set to run without questions, so Calmer cannot ask",
@@ -36,7 +35,7 @@ const WHY = Object.freeze({
 
 export const askReason = (rule, meta) => `${rule}: ${capital(meta.label)}? ${meta.effect}. Continue?`;
 
-export const neverReason = (rule, meta) => `${rule}: ${capital(meta.label)} is blocked: your setting for it is Never. ${TERMINAL_LINE}.`;
+export const neverReason = (rule, meta) => denyReason(rule, capital(meta.label), "your setting for it is Never");
 
 export const allowReason = (rule, meta, evidence) => `${rule}: ${capital(meta.label)} is allowed by your Narrow cases setting${evidence === "" ? "" : `: ${evidence}`}.`;
 

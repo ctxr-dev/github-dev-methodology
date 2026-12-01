@@ -1,10 +1,11 @@
 import { decideLock } from "./lock-matrix.mjs";
 import { ACTIONS, ruleOf } from "./lock-reasons.mjs";
+import { denyReason } from "./reason-text.mjs";
 import { gitFactsOf, pullFactsOf, pushDestination } from "./lock-facts.mjs";
 import { strictest } from "./severity.mjs";
 
 const STRICT_WHEN_UNREADABLE = new Set(["commit", "push", "update-branch", "pr-review"]);
-const UNREADABLE_REASON = "A word of this call is built by the shell, so Calmer cannot read it. Write the command out in plain words. If you really want it, run the same command yourself in a terminal.";
+const UNREADABLE_TRIGGER = "a word of this command is built by the shell, so Calmer cannot check it: write the word out, or put it in single quotes";
 
 export function authorityOf(action, context) {
   const value = context.config?.permissions?.[ACTIONS[action].key] ?? null;
@@ -60,7 +61,7 @@ async function judgeIssueStep(hit, context, authority) {
 export async function judgeHit(hit, context, ask = {}) {
   const { action } = hit;
   const authority = authorityOf(action, context);
-  if (authority !== null && STRICT_WHEN_UNREADABLE.has(action) && hit.command.unreadable?.length > 0) return [{ decision: "deny", rule: "unreadable-word", reason: `unreadable-word: ${UNREADABLE_REASON}`, mapped: true }];
+  if (authority !== null && STRICT_WHEN_UNREADABLE.has(action) && hit.command.unreadable?.length > 0) return [{ decision: "deny", rule: "unreadable-word", reason: denyReason("unreadable-word", "This call", UNREADABLE_TRIGGER), mapped: true }];
   if (action === "push") return judgePush(hit, context, ask);
   if (authority === null) return [];
   if (hit.step === "issue") return judgeIssueStep(hit, context, authority);

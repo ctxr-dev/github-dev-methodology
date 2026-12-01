@@ -19,7 +19,8 @@ export const STUB_PATTERNS = Object.freeze([
   gh("gh-pr-unlock", "pr unlock", "pr", "lock"),
   gh("gh-run-rerun", "run rerun", "pr", "rerun"),
   gh("gh-pr-update-branch", "pr update-branch", "push", "update-branch"),
-  gh("gh-issue-comment", "issue comment", "pr", "comment", { issue: true }),
+  gh("gh-issue-comment", "issue comment", "pr", "comment", { issue: true, send: true }),
+  gh("gh-issue-create", "issue create", "other", undefined, { send: true }),
   gh("gh-issue-close", "issue close", "pr", "close", { issue: true }),
   gh("gh-issue-edit", "issue edit", "pr", "edit", { issue: true }),
   graphql("mergePullRequest", "merge"),
@@ -34,6 +35,8 @@ export const STUB_PATTERNS = Object.freeze([
   rest("rest-merge", "PUT", "/repos/{owner}/{repo}/pulls/{n}/merge", "merge"),
   rest("rest-update-branch", "PUT", "/repos/{owner}/{repo}/pulls/{n}/update-branch", "push", "update-branch"),
   rest("rest-pr-close", "PATCH", "/repos/{owner}/{repo}/pulls/{n}", "pr", "close"),
+  { ...rest("rest-issue-comment", "POST", "/repos/{owner}/{repo}/issues/{n}/comments", "other"), send: true },
+  { ...graphql("addComment", "other"), send: true },
 ]);
 
 export const PERMISSIONS = Object.freeze({ commit: "ask", push: "ask", pr: "ask", merge: "ask", auto_merge: "ask" });

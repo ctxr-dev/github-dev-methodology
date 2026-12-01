@@ -1,9 +1,9 @@
-import { TERMINAL_LINE } from "./lock-reasons.mjs";
+import { TERMINAL_LINE, framed } from "./reason-text.mjs";
 import { holdsLockedToken } from "./raw-tokens.mjs";
 
 const CARRIER = "this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user";
 
-export const askFinding = (rule, action, text, unit = null, extra = {}) => ({ decision: "ask", rule, reason: `${rule}: ${text}`, action, unit, ...extra });
+export const askFinding = (rule, action, text, unit = null, extra = {}) => ({ decision: "ask", rule, reason: framed(rule, text), action, unit, ...extra });
 
 const question = (rule, action, what, why, unit) => askFinding(rule, action, `${what}? ${why}. Continue?`, unit);
 

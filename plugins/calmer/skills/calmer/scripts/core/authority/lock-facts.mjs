@@ -15,12 +15,13 @@ export function targetOf(hit) {
   return { repo, number: number === undefined ? null : Number(number), selector: number === undefined ? operands[0] ?? null : null };
 }
 
-async function attempt(read) {
-  try {
-    return (await read()) ?? null;
-  } catch {
-    return null;
-  }
+export const SCOPE_WAIT_MS = 10_000;
+
+function attempt(read, limit = null) {
+  return new Promise((resolve) => {
+    const timer = limit === null ? null : setTimeout(() => resolve(null), limit);
+    Promise.resolve().then(read).then((value) => resolve(value ?? null), () => resolve(null)).finally(() => clearTimeout(timer));
+  });
 }
 
 export async function gitFactsOf(command, context) {
@@ -30,7 +31,8 @@ export async function gitFactsOf(command, context) {
 
 export async function pullFactsOf(hit, context) {
   if (typeof context.scopeFacts !== "function") return null;
-  return attempt(() => context.scopeFacts(targetOf(hit)));
+  const maxWaitMs = Math.min(context.maxWaitMs ?? SCOPE_WAIT_MS, SCOPE_WAIT_MS);
+  return attempt(() => context.scopeFacts({ ...targetOf(hit), maxWaitMs }), maxWaitMs);
 }
 
 const REMOTE_BRANCH = /^refs\/heads\//;
