@@ -90,7 +90,7 @@ A second rule set, `contribution`, in the same style file SHALL serve `contribut
 
 ### Requirement: The template lint covers every shipped text
 
-The lint `tests/tools/lint-posted-text.mjs` SHALL cover the posted assets (read through `loadFolder`: the reply and round templates and the claim and lease comment lines, linted as rendered with sample values) and the default pull request description template, and run in `npm test`. `pr round` runs the same check on every reply at run time.
+The lint `tests/tools/lint-posted-text.mjs` SHALL cover the posted assets (the reply templates, linted as rendered with sample values; a claim is an assignee change and a lease is a local record, so no claim or lease text is posted) and the default pull request description template (rendered by the naming engine with and without a work key), and run in `npm test`. `pr round` runs the same check on every reply at run time.
 
 **Decisions**: D227
 
