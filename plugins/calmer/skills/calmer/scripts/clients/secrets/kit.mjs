@@ -7,7 +7,7 @@ import { readCopy } from "../../core/secrets/status.mjs";
 const SKILL = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const DATA_DIR = join(SKILL, "assets", "data", "secrets");
 const SINKS_DIR = join(SKILL, "assets", "sinks");
-const DEFAULT_DEADLINE_MS = 3000;
+const DEFAULT_DEADLINE_MS = 40000;
 const kits = new WeakMap();
 
 function build(ports) {
