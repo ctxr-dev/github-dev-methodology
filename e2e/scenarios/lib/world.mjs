@@ -6,6 +6,7 @@ import { createFakeGh } from "../../../tests/helpers/fake-gh/install.mjs";
 import { seedWorld } from "../../../tests/helpers/fake-gh/seed.mjs";
 import { createSandbox } from "../../../tests/helpers/sandbox-env.mjs";
 import { findOnPath, firstRecordPs } from "../../../tests/tools/gate/client-ancestor.mjs";
+import { STAMPS_ENV } from "./dispatch-stamp.mjs";
 import { installProduct } from "./product.mjs";
 
 const COMMAND_TIMEOUT_MS = 120_000;
@@ -43,6 +44,8 @@ function writeRecords({ home, tools, pathValue }) {
   return findOnPath("git", pathValue);
 }
 
+const jsonLines = (path) => readFileSync(path, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+
 function collect(child, input, timeout) {
   return new Promise((resolve) => {
     let stdout = "";
@@ -65,9 +68,11 @@ export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured
   const handlersDir = mergeHandlers({ dir: join(sandbox.root, "handlers"), local: handlers });
   const gh = createFakeGh(t, { world: seedWorld({ repos: slugs, ...seed }), handlersDir });
   const timingFile = join(sandbox.root, "gh-timing.jsonl");
+  const stampsFile = join(sandbox.root, "gh-stamps.jsonl");
   writeFileSync(timingFile, "");
+  writeFileSync(stampsFile, "");
   const product = installProduct({ root: sandbox.root, account: sandbox.account });
-  const env = { ...sandbox.env, ...gh.env, E2E_GH_TIMING: timingFile, PATH: `${join(sandbox.root, "e2e-bin")}:${sandbox.env.PATH}` };
+  const env = { ...sandbox.env, ...gh.env, E2E_GH_TIMING: timingFile, [STAMPS_ENV]: stampsFile, PATH: `${join(sandbox.root, "e2e-bin")}:${sandbox.env.PATH}` };
   if (configured) writeRecords({ home: sandbox.calmerHome, tools, pathValue: sandbox.env.PATH });
   const spawnOptions = (options) => ({ cwd: options.cwd ?? sandbox.dirs.home, env: { ...env, ...(options.extra ?? {}) } });
   const run = (command, args, options = {}) => {
@@ -111,6 +116,9 @@ export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured
     claim: (number, { cwd, actor = "agent" }) => JSON.parse(run(process.execPath, [CLAIM, product.scripts, String(number), actor], { cwd }).stdout),
     killAfter: (subcommand) => ({ E2E_KILL_ON: subcommand }),
     calls: () => gh.calls(),
-    timing: () => readFileSync(timingFile, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)),
+    timing: () => {
+      const stamps = new Map(jsonLines(stampsFile).map((stamp) => [stamp.call, stamp]));
+      return jsonLines(timingFile).map((entry) => ({ ...entry, ...stamps.get(entry.call) }));
+    },
   };
 }
