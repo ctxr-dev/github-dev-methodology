@@ -108,7 +108,6 @@ export async function assertKilled(label, mutation, probes) {
   const api = await stage(mutation);
   try {
     const seen = await failures(api, probes);
-    if (process.env.MUTANT_TRACE) console.log(`TRACE ${label} :: ${seen.length} :: ${seen[0]}`);
     assert.equal(seen.length > 0, true, `no probe noticed the mutant: ${label}`);
   } finally {
     api.cleanup();
