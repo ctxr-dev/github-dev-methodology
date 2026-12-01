@@ -25,9 +25,14 @@ The Calmer home and everything below it (except the working files), every ancest
 **Decisions**: D214, D525
 
 #### Scenario: A path below the home asks
-- **GIVEN** `rm ~/.calmer/config.json` and `find ~/.calmer/state -name x -delete`
+- **GIVEN** `rm ~/.calmer/config.json` and `find ~/.calmer/repos -name x -delete`
 - **WHEN** the calls are judged
 - **THEN** each asks, and an ancestor of the home is not matched by a verb that does not act on it as a whole
+
+#### Scenario: The state folder as a whole is denied and a call inside it asks
+- **GIVEN** `rm -rf ~/.calmer/state` and `find ~/.calmer/state -name x -delete`
+- **WHEN** the calls are judged
+- **THEN** the first is denied by the always-deny row for the state folder, because it removes the folder as a whole and the strictest row that a path matches wins, and the second asks, because the folder stays
 
 ### Requirement: Client hook settings, plugin roots and registries are protected
 The user-level client files SHALL be protected by full path (Claude `settings*.json`, Codex `config.toml`, hooks.json and `rules`, OMP config.yml), and so SHALL each client's whole plugin root, its plugin registry and blocklist and the catalog file that `catalogPath` of the OMP marketplaces file names. Project files SHALL match by the client's own relative path below any folder, never by a bare file name.
@@ -105,7 +110,7 @@ A shell segment SHALL be a write when its verb is `rm`, `rmdir`, `unlink`, `tras
 - **THEN** it asks, because the move removes a protected path
 
 ### Requirement: Every redirect that opens a file for writing is an output redirect
-Every operator that holds `>`, and `<>`, with or without a descriptor number (`>`, `>>`, `>|`, `&>`, `&>>`, `>&word`, zsh `>!` and `>>!`, `1<>`), SHALL be an output redirect. `>&` or `<&` followed by a digit or `-` SHALL NOT be one, and neither SHALL `>(`, which starts a process substitution.
+Every operator that holds `>`, and `<>`, with or without a descriptor number (`>`, `>>`, `>|`, `&>`, `&>>`, `>&word`, zsh `>!` and `>>!`, `1<>`), SHALL be an output redirect. `>&` or `<&` followed by a digit or `-` SHALL NOT be one, and neither SHALL `>(`, which starts a process substitution. `>!` and `>>!` SHALL be operators of their own, and the word after them SHALL be their target.
 
 **Decisions**: D504, D515
 
@@ -114,23 +119,33 @@ Every operator that holds `>`, and `<>`, with or without a descriptor number (`>
 - **WHEN** the calls are judged
 - **THEN** each asks as a write
 
+#### Scenario: A clobber redirect names the word after it
+- **GIVEN** `echo x >! ~/.zshrc`, `echo x >>!~/.zshrc` and `echo x > ! ~/.zshrc`
+- **WHEN** the calls are judged
+- **THEN** the first two ask with `~/.zshrc` as the target and no argument of `echo`, and in the third `!` is the file name, so it passes
+
 #### Scenario: A descriptor copy opens no file
 - **GIVEN** `echo x 2>&1` and `echo x >&2`
 - **WHEN** the calls are judged
 - **THEN** they pass
 
 ### Requirement: A write argument that cannot be resolved asks
-A write argument that holds a variable other than the expanded ones, a glob, a backtick or a `cd` target that the hook cannot resolve SHALL ask.
+A write argument that holds a variable other than the expanded ones, a glob, a backtick or a `cd` target that the hook cannot resolve SHALL ask. A glob that matches a protected entry SHALL be judged as that entry, and the strictest row that it matches wins.
 
 **Decisions**: D214
 
-#### Scenario: A glob and an unresolvable folder ask
-- **GIVEN** `rm -rf ~/.calmer/st*` and `cd $X && rm -rf *`
+#### Scenario: An unresolvable folder asks
+- **GIVEN** `cd $X && rm -rf *` and `rm -rf $X`
 - **WHEN** the calls are judged
 - **THEN** each asks
 
+#### Scenario: A glob that matches the state folder is denied
+- **GIVEN** `rm -rf ~/.calmer/st*`
+- **WHEN** the call is judged
+- **THEN** it is denied, because the glob matches the state folder and the strictest row wins
+
 ### Requirement: One resolver serves every protected-path rule
-One function, `resolveTargets` in protected.mjs, SHALL turn the text of a call into the paths its words can name, and the write half, the any-verb half, the value of a leading `VAR=` word and the interpreter rule SHALL all call it. A test SHALL hand each of them a resolver that records its calls and fails when one judges a word that it did not resolve.
+One function, `resolveTargets` in protected.mjs, SHALL turn the text of a call into the paths its words can name, and the write half, the any-verb half, the value of a leading `VAR=` word and the interpreter rule SHALL all call it. A test SHALL hand each of them a resolver that records its calls and fails when one judges a word that it did not resolve. A path that matches several protected entries SHALL list every id in the verdict.
 
 **Decisions**: D499, D505
 
@@ -180,9 +195,14 @@ A segment whose words name a protected path or an ancestor of the home SHALL ask
 - **THEN** each asks, while `cat ~/.calmer/config.json`, `grep x ~/.zshrc` and `jq . ~/.calmer/config.json` pass
 
 #### Scenario: Price of the any-verb half
-- **GIVEN** `find ~ -name x` and `du -sh ~`
+- **GIVEN** `find ~ -name x`, `du -sh ~` and `git status $HOME`
 - **WHEN** the calls are judged
-- **THEN** each asks, a false ask for a harmless verb that the stated price accepts
+- **THEN** each asks, a false ask for a harmless verb that the stated price accepts, and the lock rows pass `git status $HOME` on their own while this rule asks, because `$HOME` names an ancestor of the home and `git` is not a bare reader
+
+#### Scenario: A wrapper is unwrapped first
+- **GIVEN** `env cat ~/.zshrc` and `time cat ~/.zshrc`, and `env ed ~/.zshrc`
+- **WHEN** the calls are judged
+- **THEN** the first two reach the rule as `cat ~/.zshrc` and pass as a bare reader, which is intended, and the third asks
 
 ### Requirement: A heredoc body is data and source is not a reader
 `source` and `.` SHALL NOT be readers, because they run the file. A heredoc into a consumer that is not a shell SHALL be judged by the same rule over the words of its command line, and its body SHALL be data, because a commit message or a pull request text may name a protected path.
@@ -192,7 +212,7 @@ A segment whose words name a protected path or an ancestor of the home SHALL ask
 #### Scenario: The command line is judged and the body is not
 - **GIVEN** `ed ~/.zshrc <<EOF`, `cat <<EOF` and `git commit -F - <<EOF` with a protected path in the body, and `ed x.txt` whose body holds `w ~/.zshrc`
 - **WHEN** the calls are judged
-- **THEN** the first asks, the next two pass, and the last passes as a stated limit
+- **THEN** the first asks, `cat <<EOF` passes, and the last passes as a stated limit; no protected-path rule fires on `git commit -F - <<EOF`, which the one-simple-command rule denies on its own as a commit message that is not in `-m` or a file
 
 ### Requirement: Working files of a worktree and a managed clone are not protected
 A worktree folder `~/.calmer/worktrees/<host>/<owner>/<repo>/<folder>` and a managed clone `~/.calmer/clones/<host>/<owner>/<repo>`, the folder or the clone root itself and everything below it, SHALL NOT be protected, apart from a `.git` entry and the client hook settings that a project folder holds. The folders above them and every other part of the home SHALL stay protected.
@@ -240,7 +260,7 @@ A `cd` or `pushd` operand that does not start with `/`, `./`, `../` or `~` and i
 - **THEN** each asks even with no `CDPATH`
 
 ### Requirement: Interpreter text and its script file are checked for protected paths
-A shell or interpreter SHALL ask when its argument text, or the one regular file that it runs as its program, names a protected path: the matcher runs over each quoted string and each word of the text that holds a `/`, as written and as a path below the home, through the one resolver. A path name built from pieces or read from elsewhere SHALL be a stated limit.
+A shell or interpreter SHALL ask when its argument text, or the one regular file that it runs as its program, names a protected path: the matcher runs over each quoted string and each word of the text that holds a `/`, as written, as a path below the home, and from the `/` that follows the closing `}` of an interpolation (`$ENV{HOME}/`, `#{ENV["HOME"]}/`, `${home}/`), through the one resolver. A path name built from pieces or read from elsewhere SHALL be a stated limit.
 
 **Decisions**: D466, D472, D727
 
@@ -249,13 +269,18 @@ A shell or interpreter SHALL ask when its argument text, or the one regular file
 - **WHEN** the calls are judged
 - **THEN** each asks under every authority value
 
+#### Scenario: An interpolated home asks
+- **GIVEN** `perl -e 'open F, ">$ENV{HOME}/.calmer/stamp"'` and `ruby -e 'File.write("#{ENV["HOME"]}/.calmer/x","")'`
+- **WHEN** the calls are judged
+- **THEN** each asks as the node and python one-liners do, while `perl -e 'print "$ENV{HOME}/notes.txt"'` passes
+
 #### Scenario: Harmless text and built names pass
 - **GIVEN** `node -e 'console.log(1)'`, a path below a worktree folder, a path of `/` or `~` only, and `"/.cal"+"mer"`
 - **WHEN** the calls are judged
 - **THEN** they pass, and the built name is a stated limit
 
 ### Requirement: A grouped call with a protected word asks
-A call that groups and holds a write verb or a redirect together with `cd`, `pushd`, a variable, a glob or a backtick SHALL ask. A call that groups and holds a verb that is not a bare reader together with a word naming a protected path or an ancestor of the home SHALL ask, the word read by the one resolver.
+A call that groups and holds a write verb or a redirect together with `cd`, `pushd`, a variable, a glob or a backtick SHALL ask. A call that groups and holds a verb that is not a bare reader together with a word naming a protected path or an ancestor of the home SHALL ask, the word read by the one resolver. Brace expansion inside a word (`~/.calm{e,x}r`) is no grouping form; only a `{ }` command group is.
 
 **Decisions**: D521
 
@@ -270,14 +295,14 @@ A call that groups and holds a write verb or a redirect together with `cd`, `pus
 - **THEN** it asks, and the agent sends the reader and the other command as two calls
 
 ### Requirement: The real calmer.mjs is exempt from the protected-path rule
-A shell call that runs `calmer` SHALL be exempt from the protected-path rule only when the `realpath` of the script is calmer.mjs in the `scripts` folder of the plugin root that launched the hook (on OMP the plugin folder of the running extension) and the call carries no `NODE_*`, `LD_PRELOAD` or `DYLD_*` word and no node flag before the script other than `--no-warnings`. Any other file named calmer.mjs SHALL be an ordinary write.
+A shell call that runs `calmer` SHALL be exempt from the protected-path rule only when the `realpath` of the script is calmer.mjs in the `scripts` folder of the plugin root that launched the hook (on OMP the plugin folder of the running extension), no word of the call names a variable of the launcher's clear list and no node flag precedes the script but `--no-warnings`. Any other calmer.mjs, and the bare `calmer` with such a word, SHALL be an ordinary write.
 
 **Decisions**: D455, D451, D517
 
 #### Scenario: A copy and a loader word are not exempt
-- **GIVEN** a copy of calmer.mjs in a temp folder, and the real script with `NODE_OPTIONS=--import=file:///tmp/e.mjs` or `node --import /tmp/e.mjs`
+- **GIVEN** a copy of calmer.mjs in a temp folder, the real script with `NODE_OPTIONS=--import=file:///tmp/e.mjs` or `node --import /tmp/e.mjs`, and the bare `calmer status` with `LD_PRELOAD=/tmp/x.so` or `DYLD_INSERT_LIBRARIES=/tmp/x.dylib` in front
 - **WHEN** the calls are judged
-- **THEN** each is judged as a write to the home and asks, and the real script passes
+- **THEN** each is judged as a write to the home and asks, and the real script and the bare `calmer status` pass
 
 ### Requirement: The exemption covers the whole rule and the grouping clause
 The exemption SHALL cover the whole protected-path rule (the any-verb half and the script-file read included), the grouping clause of the one-simple-command rule and row (b) of the always-deny row for the sentinel or the Calmer home. There the word that names the real script and its text SHALL count as no protected word, and every other word SHALL be judged as before.

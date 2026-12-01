@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "match": "lowercase-substring",
+  "tokens": [
+    "merge",
+    "push_files",
+    "create_or_update_file",
+    "create_pull_request",
+    "update_pull_request",
+    "delete_file",
+    "create_branch"
+  ],
+  "tiers": {"read":[1],"write":[1,2]},
+  "positives": [
+    "mcp__github__create_pull_request",
+    "create_or_update_file",
+    "merge_pull_request",
+    "push_files",
+    "delete_file",
+    "create_branch",
+    "update_pull_request",
+    "Merge_PR"
+  ],
+  "nearMisses": [
+    "get_file_contents",
+    "list_pull_requests",
+    "search_code",
+    "get_pull_request",
+    "list_branches",
+    "create_issue"
+  ]
+}

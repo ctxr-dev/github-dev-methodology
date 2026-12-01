@@ -115,7 +115,7 @@ A shell or interpreter (`node -e`, `python -c`, `ruby -e`, `perl -e`) whose argu
 - **THEN** it asks, while `ls && git status` passes
 
 ### Requirement: A call with a locked segment must be one simple command
-A call that holds a locked, push or send segment SHALL be one simple command. When it also groups (`&&`, `||`, `;`, `|`, `&`, a newline, a backslash-newline, `(`, `)`, `{`, `}`, a backtick, `$(`, `${` or a shell keyword such as `if`, `for`, `while` or `case`), it SHALL be denied on every client and for every authority value before any git process starts, with the fixed reason "run this as its own call".
+A call that holds a locked, push or send segment SHALL be one simple command. When it also groups (`&&`, `||`, `;`, `|`, `&`, a newline, a backslash-newline, `(`, `)`, a command-group `{` or `}` (a word of its own), a backtick, `$(`, `${` or a shell keyword such as `if`, `for`, `while` or `case`), it SHALL be denied on every client and for every authority value before any git process starts, with the fixed reason "run this as its own call".
 
 **Decisions**: D446, D718
 
@@ -128,6 +128,11 @@ A call that holds a locked, push or send segment SHALL be one simple command. Wh
 - **GIVEN** `git push origin feature; ls`, `ls | git push origin feature`, `( git push origin feature )`, `{ git push origin feature; }` and `$(git push origin feature)`
 - **WHEN** each is judged for a push, a send, a lock and a Calmer lock command
 - **THEN** each is denied with the fixed reason, while `ls && git status` passes
+
+#### Scenario: A brace expansion is not a group
+- **GIVEN** `git push origin feature-{a,b}` and `git push origin ~/.calm{e,x}r`
+- **WHEN** each is judged for grouping
+- **THEN** neither groups, while `{ git push origin feature; }` does
 
 ### Requirement: The segment test reads the text of the call
 "Holds a locked, push or send segment" SHALL mean that the call text matches a row pattern or a command word of fallback.json anywhere. The one-simple-command rule SHALL run on the call text and again on the text of each unwrapped wrapper (`sh -c`, `eval`, `$(…)`, a heredoc to a shell). A call that holds none of the three segment kinds SHALL be allowed as before.
@@ -257,7 +262,7 @@ A word of a `git`, `gh` or `calmer` call that holds an unquoted `$`, backtick, b
 #### Scenario: A plain operand passes
 - **GIVEN** `git status $HOME` and `git log --format=%h`
 - **WHEN** the calls are judged
-- **THEN** they pass
+- **THEN** the lock rows pass both, because `status` and `log` hold no row; the protected-path rule judges `git status $HOME` on its own and asks, because `$HOME` names an ancestor of the home and `git` is not a bare reader
 
 ### Requirement: A double-quoted variable takes the decision of a locked verb
 A word that holds `$` only inside double quotes SHALL be a plain operand and not unreadable when the verb has no locked or always-deny row. When the verb has one (`merge`, `push`, `commit`, `review` and the sends), every `"$X"` word SHALL take that row's decision, and a `"$X"` in the verb position SHALL be unreadable.

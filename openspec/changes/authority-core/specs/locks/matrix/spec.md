@@ -45,13 +45,13 @@ A repo that is not set up SHALL get only the merge, auto-merge, push-to-default-
 - **THEN** the first two are denied and the third is allowed, while a global file with no `permissions` entries allows `gh pr merge 5`
 
 ### Requirement: One pure function decides and reads the five lock keys only
-`decide({action, authority, scopeFacts, client, cap})` in decide.mjs SHALL be pure and return `{decision: allow|ask|deny, reason}`, with `scopeFacts` from `provider.scopeFacts()`. It SHALL read the five lock keys (`permissions.commit`, `.push`, `.pr`, `.merge`, `.auto_merge`) and nothing else. A posture is never an input, and a card only changes the values of the keys.
+`decideLock({action, authority, scopeFacts, client, cap})` in decide.mjs SHALL be pure and return `{decision: allow|ask|deny, reason}`, with `scopeFacts` from `provider.scopeFacts()`. It SHALL read the five lock keys (`permissions.commit`, `.push`, `.pr`, `.merge`, `.auto_merge`) and nothing else. A posture is never an input, and a card only changes the values of the keys.
 
 **Decisions**: D231, D311
 
 #### Scenario: A card is five values through the same function
 - **GIVEN** each card written through `init --answers`
-- **WHEN** its five values run through `decide`
+- **WHEN** its five values run through `decideLock`
 - **THEN** no card-specific code runs
 
 ### Requirement: ask has one native form on each client
@@ -198,6 +198,11 @@ For a pull request step `scoped` SHALL hold only for the leased non-default bran
 - **GIVEN** a global file with all five keys `scoped`
 - **WHEN** `calmer contribute send --apply <id>` is judged
 - **THEN** it asks (Codex: denies)
+
+#### Scenario: The preview of an authority change passes and its apply asks
+- **GIVEN** `calmer config set permissions.merge scoped` with no `--apply`, and the same command with `--apply <id>` of a stored preview
+- **WHEN** the calls are judged
+- **THEN** the first passes, because it only writes a preview, and the second asks (Codex: denies) with each key, its old value and its new value
 
 ### Requirement: The generic asks cover writes that no row names
 These SHALL ask: `gh alias set` and `import`; `git config alias.*`; any non-GET `gh api` call and any `graphql` call with a non-inline body; `gh repo fork`, `gh issue create`; `gh auth token` and a raw `GH_TOKEN`; `curl`, `wget`, `http`, `python` or `node` naming a GitHub API host with a non-GET method, `-d`, `--data` or `-X`; MCP write tools; and `gh release` and `gh workflow run` whatever `scoped` says. A Bash-like call with no string command asks or denies.

@@ -1,0 +1,188 @@
+{
+  "v": 1,
+  "namespace": "refs/remotes/",
+  "forms": [
+    {
+      "id": "update-ref-tracking",
+      "verb": "update-ref",
+      "match": "first-operand-under-namespace",
+      "valueOptions": ["m"],
+      "pairs": [["git","update-ref"]],
+      "positives": [
+        ["git","update-ref","refs/remotes/origin/x","HEAD"],
+        ["git","update-ref","-d","refs/remotes/origin/x"],
+        ["git","update-ref","refs/remotes/origin/x","HEAD","-m","why"],
+        ["git","update-ref","--no-deref","refs/remotes/origin/HEAD","refs/remotes/origin/main"]
+      ],
+      "nearMisses": [
+        ["git","update-ref","refs/heads/feature","HEAD"],
+        ["git","update-ref","-d","refs/heads/feature"],
+        ["git","update-ref","refs/tags/v1","HEAD"]
+      ]
+    },
+    {
+      "id": "fetch-refspec-tracking",
+      "verb": "fetch",
+      "match": "refspec-destination-under-namespace",
+      "valueOptions": [
+        "o",
+        "j",
+        "jobs",
+        "depth",
+        "deepen",
+        "upload-pack",
+        "refmap",
+        "filter",
+        "server-option",
+        "shallow-since",
+        "shallow-exclude",
+        "negotiation-tip",
+        "submodule-prefix",
+        "recurse-submodules-default"
+      ],
+      "pairs": [["git","fetch"]],
+      "positives": [
+        ["git","fetch",".","HEAD:refs/remotes/origin/x"],
+        ["git","fetch","origin","+refs/heads/main:refs/remotes/origin/main"]
+      ],
+      "nearMisses": [
+        ["git","fetch"],
+        ["git","fetch","origin"],
+        ["git","fetch","origin","main"],
+        ["git","fetch","origin","refs/heads/main:refs/heads/copy"],
+        ["git","fetch","--all"]
+      ]
+    },
+    {
+      "id": "pull-refspec-tracking",
+      "verb": "pull",
+      "match": "refspec-destination-under-namespace",
+      "valueOptions": [
+        "o",
+        "j",
+        "jobs",
+        "depth",
+        "deepen",
+        "upload-pack",
+        "refmap",
+        "filter",
+        "server-option",
+        "shallow-since",
+        "shallow-exclude",
+        "negotiation-tip",
+        "submodule-prefix",
+        "recurse-submodules-default",
+        "s",
+        "strategy",
+        "X",
+        "strategy-option",
+        "cleanup"
+      ],
+      "pairs": [["git","pull"]],
+      "positives": [
+        ["git","pull",".","HEAD:refs/remotes/origin/x"],
+        ["git","pull","origin","main:refs/remotes/origin/main"]
+      ],
+      "nearMisses": [["git","pull"],["git","pull","origin"],["git","pull","--rebase","origin","main"]]
+    },
+    {
+      "id": "push-refspec-tracking",
+      "verb": "push",
+      "match": "refspec-destination-under-namespace",
+      "valueOptions": ["o","push-option","receive-pack","exec","repo"],
+      "pairs": [["git","push"]],
+      "positives": [
+        ["git","push",".","HEAD:refs/remotes/origin/x"],
+        ["git","push",".",":refs/remotes/origin/x"],
+        ["git","push","--force",".","+HEAD:refs/remotes/origin/x"]
+      ],
+      "nearMisses": [
+        ["git","push"],
+        ["git","push","origin","feature"],
+        ["git","push","origin","HEAD:refs/heads/feature"],
+        ["git","push",".","HEAD:refs/heads/x"]
+      ]
+    },
+    {
+      "id": "config-remote-write",
+      "verb": "config",
+      "match": "config-write-to-remote-section",
+      "valueOptions": ["f","file","blob","type","default","comment"],
+      "pairs": [["git","config"]],
+      "positives": [
+        ["git","config","remote.origin.url","https://x/y.git"],
+        ["git","config","--add","remote.origin.fetch","+refs/heads/*:refs/remotes/origin/*"],
+        ["git","config","--unset","remote.origin.url"],
+        ["git","config","--unset-all","remote.origin.pushurl"],
+        ["git","config","--replace-all","remote.origin.url","u"],
+        ["git","config","--global","Remote.Origin.URL","u"],
+        ["git","config","-f","x.cfg","remote.origin.url","u"],
+        ["git","config","set","remote.origin.url","u"],
+        ["git","config","set","--append","remote.origin.fetch","x"],
+        ["git","config","unset","remote.origin.url"],
+        ["git","config","rename-section","remote.origin","remote.upstream"],
+        ["git","config","rename-section","x","remote.up"],
+        ["git","config","rename-section","remote.up","x"],
+        ["git","config","--rename-section","remote.origin","x"],
+        ["git","config","remove-section","remote.origin"],
+        ["git","config","--remove-section","remote.origin"]
+      ],
+      "nearMisses": [
+        ["git","config","--get","remote.origin.url"],
+        ["git","config","get","remote.origin.url"],
+        ["git","config","remote.origin.url"],
+        ["git","config","--list"],
+        ["git","config","list"],
+        ["git","config","--get-regexp","^remote\\."],
+        ["git","config","set","user.name","x"],
+        ["git","config","user.name","x"],
+        ["git","config","rename-section","x","y"],
+        ["git","config","--unset","user.name"]
+      ]
+    },
+    {
+      "id": "remote-subcommand",
+      "verb": "remote",
+      "match": "subcommand-in-list",
+      "subcommands": ["add","set-url","rename","remove"],
+      "valueOptions": ["t","m"],
+      "pairs": [["git","remote"]],
+      "positives": [
+        ["git","remote","add","upstream","https://x/y.git"],
+        ["git","remote","set-url","origin","u"],
+        ["git","remote","set-url","--add","origin","u"],
+        ["git","remote","set-url","--delete","origin","u"],
+        ["git","remote","set-url","--push","origin","u"],
+        ["git","remote","rename","origin","up"],
+        ["git","remote","remove","origin"]
+      ],
+      "nearMisses": [
+        ["git","remote"],
+        ["git","remote","-v"],
+        ["git","remote","show"],
+        ["git","remote","show","origin"],
+        ["git","remote","get-url","origin"],
+        ["git","remote","get-url","--push","origin"]
+      ]
+    }
+  ],
+  "files": {
+    "bases": ["{gitdir}","{commondir}"],
+    "patterns": ["refs/remotes/**","packed-refs","config"],
+    "positives": [
+      "{gitdir}/refs/remotes/origin/x",
+      "{gitdir}/packed-refs",
+      "{gitdir}/config",
+      "{commondir}/refs/remotes/origin/x",
+      "{commondir}/config"
+    ],
+    "nearMisses": [
+      "{gitdir}/refs/heads/feature",
+      "{gitdir}/refs/tags/v1",
+      "{gitdir}/HEAD",
+      "{gitdir}/config.worktree",
+      "{gitdir}/refs/remotesx/y",
+      "{gitdir}/description"
+    ]
+  }
+}

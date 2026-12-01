@@ -1,0 +1,86 @@
+import { askFinding } from "./decide-unresolved.mjs";
+import { guard } from "./guard-store.mjs";
+import { mcpTierOf, mcpTiers } from "./hook-data.mjs";
+import { hostSendRows } from "./lock-classify.mjs";
+import { TERMINAL_LINE, denyReason, framed } from "./reason-text.mjs";
+import { matchSendForm } from "./send-forms.mjs";
+
+const SCAN_TIERS = [1, 2];
+const TOO_LARGE = "this text is too large or too slow to check before it is sent: shorten it and send it again";
+const CARRIER = "this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user";
+
+const blocked = (rule, trigger, unit) => ({ decision: "deny", rule, reason: denyReason(rule, "This send", trigger), unit });
+
+function wordsOf(segment, command) {
+  if (command?.tool === "git") return ["git", command.verb ?? "", ...command.args.map((word) => word.value)];
+  return [segment.program?.name ?? "", ...segment.words.slice(1).map((word) => word.value)];
+}
+
+export function sendSegments(unit, context) {
+  if (unit.call === null) return [];
+  const forms = guard().sendForms.forms;
+  const found = [];
+  for (const segment of unit.call.segments) {
+    const readings = segment.commands.filter((command) => command.tool === "git");
+    const candidates = [wordsOf(segment, null), ...readings.map((command) => wordsOf(segment, command))];
+    const matched = new Map();
+    for (const words of candidates) {
+      const match = matchSendForm(words, forms);
+      if (match !== null) matched.set(match.id, match);
+    }
+    for (const match of matched.values()) found.push({ unit, segment, form: match });
+  }
+  for (const entry of hostSendRows(unit, context)) found.push({ unit, segment: entry.segment, form: { id: entry.row.id, class: entry.class } });
+  return found;
+}
+
+async function scan(context, request) {
+  if (typeof context.outbound !== "function") return null;
+  try {
+    return (await context.outbound(request)) ?? { kind: "error" };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
+const codexOf = (rule, text) => (text === undefined ? {} : { codexReason: framed(rule, text) });
+
+function mapVerdict(verdict, send) {
+  const unit = send.unit;
+  switch (verdict.kind) {
+    case "clean":
+      return [];
+    case "anchored":
+      return [verdict.reason === undefined ? blocked("send-secret", "it holds text that looks like a secret", unit) : { decision: "deny", rule: "send-secret", reason: framed("send-secret", verdict.reason), unit }];
+    case "contextual":
+      return [askFinding("send-contextual", "send text that may hold a secret", verdict.reason ?? "Send this text? It may hold a secret, but Calmer is not sure. Continue?", unit, codexOf("send-contextual", verdict.codexReason))];
+    case "unresolved":
+      return [askFinding("send-unresolved-carrier", "send text from an unreadable place", verdict.reason ?? `${CARRIER}.`, unit, codexOf("send-unresolved-carrier", verdict.codexReason ?? `${CARRIER}. ${TERMINAL_LINE}.`))];
+    case "too-large":
+      return [blocked("send-too-large", TOO_LARGE, unit)];
+    default:
+      return send.class === "local" ? [] : [blocked("send-cannot-check", "Calmer could not check this text for secrets, so nothing was sent", unit)];
+  }
+}
+
+export async function sendFindings(units, context) {
+  const found = [];
+  for (const unit of units) {
+    for (const send of sendSegments(unit, context)) {
+      const request = { class: send.form.class, id: send.form.id, text: unit.call.text, tiers: SCAN_TIERS, unit: unit.id };
+      const verdict = await scan(context, request);
+      if (verdict !== null) found.push(...mapVerdict(verdict, { class: send.form.class, unit: unit.id }));
+    }
+  }
+  return found;
+}
+
+export async function mcpFindings(call, context) {
+  const name = typeof call.name === "string" ? call.name : "";
+  const data = guard().mcpWriteTools;
+  const found = [];
+  if (mcpTierOf(name, data) === "write") found.push(askFinding("ask-mcp-write", "call a tool that writes", "Call a tool that writes? It can change something outside this computer. Continue?"));
+  const verdict = await scan(context, { class: "mcp", id: "mcp", name, fields: call.fields ?? {}, tiers: mcpTiers(name, data) });
+  if (verdict !== null) found.push(...mapVerdict(verdict, { class: "mcp", unit: null }));
+  return found;
+}

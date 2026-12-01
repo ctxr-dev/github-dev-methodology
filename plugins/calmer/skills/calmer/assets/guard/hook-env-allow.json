@@ -1,0 +1,38 @@
+{
+  "v": 1,
+  "verbs": ["commit","push","merge","rebase","pull","am"],
+  "allow": [
+    {"name":"GIT_AUTHOR_","match":"prefix"},
+    {"name":"GIT_COMMITTER_","match":"prefix"},
+    {"name":"TZ","match":"exact"},
+    {"name":"LANG","match":"exact"},
+    {"name":"LC_","match":"prefix"},
+    {"name":"GIT_EDITOR","match":"exact"},
+    {"name":"GIT_SEQUENCE_EDITOR","match":"exact"}
+  ],
+  "positives": [
+    "GIT_AUTHOR_NAME",
+    "GIT_AUTHOR_DATE",
+    "GIT_COMMITTER_EMAIL",
+    "TZ",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "GIT_EDITOR",
+    "GIT_SEQUENCE_EDITOR"
+  ],
+  "nearMisses": [
+    "LEFTHOOK",
+    "OVERCOMMIT_DISABLE",
+    "LANGUAGE",
+    "TZX",
+    "GIT_EDITORX",
+    "GIT_AUTHOR",
+    "lc_all",
+    "LC",
+    "GIT_COMMITTER",
+    "PATH",
+    "GIT_SSH_COMMAND",
+    "GIT_CONFIG_COUNT"
+  ]
+}
