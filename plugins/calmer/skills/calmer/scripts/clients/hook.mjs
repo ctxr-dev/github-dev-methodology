@@ -20,7 +20,7 @@ import { resolveState } from "./state.mjs";
 import { hookSwitches } from "./switches.mjs";
 
 export const CALMER_SCRIPT = fileURLToPath(new URL("../calmer.mjs", import.meta.url));
-export const DEFAULT_DEADLINE_MS = 3000;
+export const DEFAULT_DEADLINE_MS = 40000;
 
 function withPorts(ports, env, payload) {
   const account = ports.account ?? accountFolder();

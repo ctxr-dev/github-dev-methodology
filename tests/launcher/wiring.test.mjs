@@ -19,22 +19,22 @@ test("every generated output exists and the staleness check names a stale one", 
   for (const path of [CLAUDE_HOOKS, CODEX_HOOKS, FALLBACK, STAGE1]) assert.equal(stale.includes(path), false, `${path} is stale`);
 });
 
-test("the Claude hook file has a catch-all pre matcher that excludes the read tools and explicit timeouts", () => {
+test("the Claude hook file has a catch-all pre matcher that excludes the read tools and a 60 s timeout on every entry", () => {
   const { hooks } = readJson(CLAUDE_HOOKS);
   assert.equal(hooks.PreToolUse[0].matcher, "^(?!(?:Read|Grep|Glob)$).*");
-  assert.equal(hooks.PreToolUse[0].hooks[0].timeout, 10);
-  for (const name of ["PostToolUse", "PostToolUseFailure", "SessionStart"]) assert.equal(hooks[name][0].hooks[0].timeout, 5);
+  for (const name of ["PreToolUse", "PostToolUse", "PostToolUseFailure", "SessionStart"]) assert.equal(hooks[name][0].hooks[0].timeout, 60, name);
   assert.equal(hooks.SessionStart[0].matcher, "startup|resume|clear|compact");
   const matcher = new RegExp(hooks.PreToolUse[0].matcher);
   for (const tool of READ_TOOLS) assert.equal(matcher.test(tool), false, tool);
   for (const tool of ["Bash", "Edit", "Write", "MultiEdit", "NotebookEdit", "mcp__x__y", "WebFetch"]) assert.equal(matcher.test(tool), true, tool);
 });
 
-test("the Codex hook file adds fork, carries no failed-call entry and uses a matcher that Rust accepts", () => {
+test("the Codex hook file adds fork, carries no failed-call entry, uses a matcher that Rust accepts and a 60 s timeout on every entry", () => {
   const { hooks } = readJson(CODEX_HOOKS);
   assert.equal(hooks.SessionStart[0].matcher, "startup|resume|clear|compact|fork");
   assert.equal(hooks.PostToolUseFailure, undefined);
   assert.equal(hooks.PreToolUse[0].matcher.includes("(?"), false);
+  for (const name of ["PreToolUse", "PostToolUse", "SessionStart"]) assert.equal(hooks[name][0].hooks[0].timeout, 60, name);
 });
 
 test("every hook command names its client and no entry sets onFailure", () => {

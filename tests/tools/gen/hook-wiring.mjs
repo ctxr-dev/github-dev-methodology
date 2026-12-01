@@ -16,7 +16,7 @@ export const WRITE_SHAPES = Object.freeze([">", "rm", "mv", "cp", "sed[[:space:]
 export const RAW_TRIGGERS = Object.freeze(["\\$'", "\\\\\\\\x[0-9a-fA-F]", "base64", "eval", "bash[[:space:]]+-c"]);
 export const API_WRITE_FLAGS = Object.freeze(["-X", "--method", "-f", "-F", "--field", "--raw-field", "--input", "graphql"]);
 export const READ_TOOLS = Object.freeze(["Read", "Grep", "Glob"]);
-const TIMEOUT = Object.freeze({ pre: 10, result: 5 });
+const CLIENT_TIMEOUT_SECONDS = 60;
 const MAX_WRAPPER_INPUT = 1048576;
 const JOIN_SH = "[[:space:]]+";
 const ERE_META = /[.+*?()[\]{}^$|\\]/g;
@@ -108,17 +108,17 @@ export function preCommand({ root, form, patterns }) {
   return `sh -c ${shQuote(wrapperBody())} calmer-hook ${launcher} ${client} ${form} ${data}`;
 }
 
-const entry = (command, timeout) => ({ type: "command", command, timeout });
+const entry = (command) => ({ type: "command", command, timeout: CLIENT_TIMEOUT_SECONDS });
 const launcherCommand = (root, client, event) => `"${root}/skills/calmer/scripts/clients/launcher.sh" --client ${client} --event ${event}`;
 
 function hookFile({ client, root, matchers, patterns }) {
   const pre = preCommand({ root, form: "json", patterns });
   return {
     hooks: {
-      SessionStart: [{ matcher: matchers.session, hooks: [entry(launcherCommand(root, client, "session"), TIMEOUT.result)] }],
-      PreToolUse: [{ matcher: matchers.pre, hooks: [entry(pre, TIMEOUT.pre)] }],
-      PostToolUse: [{ matcher: ".*", hooks: [entry(launcherCommand(root, client, "post"), TIMEOUT.result)] }],
-      ...(client === "claude" ? { PostToolUseFailure: [{ matcher: ".*", hooks: [entry(launcherCommand(root, client, "failure"), TIMEOUT.result)] }] } : {}),
+      SessionStart: [{ matcher: matchers.session, hooks: [entry(launcherCommand(root, client, "session"))] }],
+      PreToolUse: [{ matcher: matchers.pre, hooks: [entry(pre)] }],
+      PostToolUse: [{ matcher: ".*", hooks: [entry(launcherCommand(root, client, "post"))] }],
+      ...(client === "claude" ? { PostToolUseFailure: [{ matcher: ".*", hooks: [entry(launcherCommand(root, client, "failure"))] }] } : {}),
     },
   };
 }

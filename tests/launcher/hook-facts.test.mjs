@@ -5,6 +5,9 @@ import { UPSTREAM_ID } from "../../plugins/calmer/skills/calmer/scripts/core/con
 import { release } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/work.mjs";
 import { SEND_KIND } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/preview.mjs";
 import { CONTRIBUTION_KIND } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-gate.mjs";
+import { DEFAULT_DEADLINE_MS } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
+import { GIT_READ_LIMIT_MS } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-git.mjs";
+import { DEADLINE_MARGIN_MS } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-providers.mjs";
 import { recordingHost } from "./lib/scoped-home.mjs";
 import { ASK_ANSWER, CLIENTS, SESSION_A, SESSION_B, allLocks, countingExec, hookWorld, judge, sh, storePreview } from "./lib/hook-world.mjs";
 import { SEND_STORED_FIELDS } from "../authority/lib/preview-kit.mjs";
@@ -14,6 +17,7 @@ const OWN_PULL = Object.freeze({ kind: "pull-request", headBranch: "feat/x", hea
 const TERMINAL = /Codex cannot show a question here/;
 const SECRETS_OFF = Object.freeze({ guard: Object.freeze({ active: false, until: null }), secrets: Object.freeze({ active: true, until: "2099-01-01T00:00:00.000Z" }) });
 const CONTRIBUTION = Object.freeze({ kind: "contribute-send", repo: UPSTREAM_ID, touches: [{ type: "remote", ref: "push calmer-fix/x" }], extra: { ...SEND_STORED_FIELDS, title: "Fix a typo", body: "One word.", commits: ["abc1234 fix a typo"], diffStat: "1 file changed", redaction: { masked: 0 }, writes: ["push calmer-fix/x"] } });
+const isFactRead = ({ args }) => args.includes("--symbolic-full-name") || args.includes("--is-inside-work-tree") || args.includes("symbolic-ref");
 
 const OUTSIDE = Object.freeze({
   "the main checkout": (world) => ({ cwd: world.main }),
@@ -142,7 +146,7 @@ for (const { client, session } of CLIENTS) {
 
   test(`a spent deadline leaves no time for a git read, so a scoped commit asks on ${client}`, async (t) => {
     const world = await hookWorld(t, { session });
-    const ports = { startedAt: world.env.clock.now - 10_000, deadlineMs: 3000, switches: SECRETS_OFF };
+    const ports = { startedAt: world.env.clock.now - DEFAULT_DEADLINE_MS, deadlineMs: DEFAULT_DEADLINE_MS, switches: SECRETS_OFF };
     const answer = await judge(world, client, "git commit -m x", { ports });
     assert.equal(answer.d, ASK_ANSWER[client], answer.r);
     assert.equal(ruleOf(answer), "lock-commit");
@@ -160,12 +164,23 @@ for (const { client, session } of CLIENTS) {
     const world = await hookWorld(t, { session });
     const counted = countingExec(world.env.exec);
     assert.deepEqual(await judge(world, client, "git commit -m x", { ports: { exec: counted.exec } }), { d: "allow" });
-    const reads = counted.calls.filter(({ args }) => args.includes("--symbolic-full-name") || args.includes("--is-inside-work-tree") || args.includes("symbolic-ref"));
+    const reads = counted.calls.filter(isFactRead);
     assert.ok(reads.length > 0);
     for (const { args, options } of reads) {
       assert.ok(args.includes("core.fsmonitor=false"), args.join(" "));
-      assert.ok(options.timeout > 0 && options.timeout <= 10_000, String(options.timeout));
+      assert.equal(options.timeout, GIT_READ_LIMIT_MS, String(options.timeout));
     }
+  });
+
+  test(`a git read gets the time left before the hook deadline minus a margin when that is less than its own cap on ${client}`, async (t) => {
+    const world = await hookWorld(t, { session });
+    const counted = countingExec(world.env.exec);
+    const leftMs = 9000;
+    const ports = { exec: counted.exec, startedAt: world.env.clock.now - (DEFAULT_DEADLINE_MS - DEADLINE_MARGIN_MS - leftMs), deadlineMs: DEFAULT_DEADLINE_MS };
+    assert.deepEqual(await judge(world, client, "git commit -m x", { ports }), { d: "allow" });
+    const reads = counted.calls.filter(isFactRead);
+    assert.ok(reads.length > 0);
+    for (const { options } of reads) assert.equal(options.timeout, leftMs);
   });
 }
 

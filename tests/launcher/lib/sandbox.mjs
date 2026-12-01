@@ -46,9 +46,22 @@ export function stubNode(dir, body) {
   return path;
 }
 
-export function runLauncher({ launcher, shell = "sh", args = ["--client", "claude"], input = "", env = {}, timeout = 15000 }) {
+export const HANG_GUARD_MS = 120000;
+
+export function runLauncher({ launcher, shell = "sh", args = ["--client", "claude"], input = "", env = {}, timeout = HANG_GUARD_MS }) {
   const result = spawnSync(shell, [launcher, ...args], { input, encoding: "utf8", timeout, env: { PATH: process.env.PATH, ...env } });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr, signal: result.signal };
+}
+
+const WATCHDOG_LINE = /^( *)sleep (\d+) &$/m;
+
+export const watchdogSecondsOf = (text) => Number(WATCHDOG_LINE.exec(text)?.[2]);
+
+export function shortenWatchdog(launcher, seconds) {
+  const text = readFileSync(launcher, "utf8");
+  const patched = text.replace(WATCHDOG_LINE, `$1sleep ${seconds} &`);
+  if (patched === text) throw new Error("the watchdog line is gone from launcher.sh");
+  writeFileSync(launcher, patched);
 }
 
 export const stamp = (state, name) => (existsSync(join(state, name)) ? readFileSync(join(state, name), "utf8").trim() : null);

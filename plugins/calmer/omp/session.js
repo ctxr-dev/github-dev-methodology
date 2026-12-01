@@ -1,9 +1,10 @@
 import { sessionIdOf } from "./calls.js";
 import { withDeadline } from "./deadline.js";
+import { WATCHDOG_MS } from "./handlers.js";
 
 export const BANNER_TYPE = "calmer-session";
 
-export function createSession({ portsOf, runHook, stamps, env = process.env, now = Date.now, watchdogMs = 5000 }) {
+export function createSession({ portsOf, runHook, stamps, env = process.env, now = Date.now, watchdogMs = WATCHDOG_MS }) {
   let owed = null;
 
   async function bannerFor(ctx) {

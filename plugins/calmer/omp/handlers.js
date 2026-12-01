@@ -3,8 +3,8 @@ import { isReadTool, payloadOf, resultPayloadOf } from "./calls.js";
 import { withDeadline } from "./deadline.js";
 
 export const CLIENT = "omp";
-export const WATCHDOG_MS = 5000;
-export const RESULT_DEADLINE_MS = 4500;
+export const WATCHDOG_MS = 50000;
+export const RESULT_DEADLINE_MS = 45000;
 export const BROKEN_REASON = "Calmer's hook is broken: run `calmer doctor` in a terminal";
 export const DECLINED_REASON = "Calmer: the owner declined this call";
 export const UNCHECKED_RESULT = "Calmer could not check this result for secrets, so it is not shown. Run `calmer doctor` in a terminal.";
