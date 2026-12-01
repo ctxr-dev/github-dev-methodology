@@ -95,9 +95,15 @@ test("a change host may carry readText, a work-item store may not, and the requi
   assert.deepEqual(checkProvider({ id: "host", changeHost: { readText: "text" } }), ["provider.changeHost.readText must be a function"]);
   assert.deepEqual(checkProvider({ id: "store", workItems: { readText: () => "" } }), ["provider.workItems.readText is not a known member"]);
   assert.deepEqual(checkProvider({ id: "host", changeHost: { snapshot: () => ({}), teleport: () => 1 } }), ["provider.changeHost.teleport is not a known member"]);
-  assert.deepEqual([...CHANGE_HOST_TOOLS], ["readText"]);
+  assert.deepEqual([...CHANGE_HOST_TOOLS], ["readText", "pullFor"]);
   assert.ok(Object.isFrozen(CHANGE_HOST_TOOLS));
   assert.deepEqual(CHANGE_HOST_METHODS.filter((name) => CHANGE_HOST_TOOLS.includes(name)), []);
+});
+
+test("pullFor is a change host tool and a work-item store may not carry it", () => {
+  assert.deepEqual(checkProvider({ id: "host", changeHost: { pullFor: () => null } }), []);
+  assert.deepEqual(checkProvider({ id: "store", workItems: { pullFor: () => null } }), ["provider.workItems.pullFor is not a known member"]);
+  assert.deepEqual(checkProvider({ id: "host", changeHost: { pullFor: "no" } }), ["provider.changeHost.pullFor must be a function"]);
 });
 
 test("the fake provider reads a canned text through readText and stays a valid provider", async () => {
