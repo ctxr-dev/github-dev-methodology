@@ -15,12 +15,15 @@ const PAYLOADS = Object.freeze({
   codex: ({ cwd }) => ({ session_id: "e2e-codex", turn_id: "turn-1", transcript_path: null, cwd, hook_event_name: "PreToolUse", model: "e2e", tool_use_id: "call_e2e" }),
 });
 
-export function shippedHook(world, client) {
+function shippedCommand(world, client, event, matched) {
   const { file } = WIRING[client];
-  const group = JSON.parse(readFileSync(join(world.product.plugin, "hooks", file), "utf8")).hooks.PreToolUse[0];
-  assert.ok(new RegExp(group.matcher).test("Bash"), `the ${client} PreToolUse matcher ${group.matcher} does not match the Bash tool`);
+  const group = JSON.parse(readFileSync(join(world.product.plugin, "hooks", file), "utf8")).hooks[event][0];
+  assert.ok(new RegExp(group.matcher).test(matched), `the ${client} ${event} matcher ${group.matcher} does not match ${matched}`);
   return group.hooks[0].command;
 }
+
+export const shippedHook = (world, client) => shippedCommand(world, client, "PreToolUse", "Bash");
+export const shippedSessionHook = (world, client) => shippedCommand(world, client, "SessionStart", "startup");
 
 function decisionOf(client, result) {
   assert.equal(result.status, 0, `the ${client} hook exited ${result.status}\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);

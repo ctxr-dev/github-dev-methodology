@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
-import { WIRING, shippedHook } from "./clients.mjs";
-import { claudePayload, codexPayload } from "./payloads.mjs";
+import { WIRING, shippedHook, shippedSessionHook } from "./clients.mjs";
+import { claudePayload, claudeSessionStart, codexPayload, codexSessionStart } from "./payloads.mjs";
 
 const OMP_HOST = fileURLToPath(new URL("./omp-host.mjs", import.meta.url));
 const BATCH_HOOK = fileURLToPath(new URL("./matrix-batch.mjs", import.meta.url));
@@ -72,6 +72,12 @@ export async function judgeLaunched(world, client, { commands, cwd, width }) {
     const payload = JSON.stringify((client === "claude" ? claudePayload : codexPayload)({ command, cwd, session: SESSION_IDS[client], callId: `call-${at}` }));
     return decisionOf(await world.runAsync("sh", ["-c", hook], { cwd, input: payload, extra }));
   });
+}
+
+export function startSession(world, client, { cwd }) {
+  if (client.startsWith("omp")) return world.runAsync(process.execPath, [OMP_HOST, world.product.plugin], { cwd, input: JSON.stringify({ calls: [], hasUI: client === "omp", confirm: false, start: true }) });
+  const payload = (client === "claude" ? claudeSessionStart : codexSessionStart)({ cwd, session: SESSION_IDS[client] });
+  return world.runAsync("sh", ["-c", shippedSessionHook(world, client)], { cwd, input: JSON.stringify(payload), extra: { [WIRING[client].root]: world.product.plugin } });
 }
 
 function ompAnswer(answer) {

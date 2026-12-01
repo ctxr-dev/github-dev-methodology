@@ -10,7 +10,7 @@ Run with the fake `gh` and the sandbox environment:
 2. `branches-only` end to end with 0 GitHub calls, with the default config so that the footprint checks apply;
 3. plan sync, validate, claim with blockers refused;
 4. the add race, handoff and the crash repair of a killed prune and a killed create;
-5. the lock matrix (generated and printed by the tests): every row through the product hook entry point of each client, and one row of each part, decision and rule through the shipped launcher of each client, with the real pattern data and recorded per-client payloads;
+5. the lock matrix (generated and printed by the tests): each client fires its session start event first, as a real session does, on a healthy machine (the offline gh answers the drift probes as the real gh does, so no drift caps a scoped lock); then every row through the product hook entry point of each client, and one row of each part, decision and rule through the shipped launcher of each client, with the real pattern data and recorded per-client payloads;
 6. cleanup preview and apply with ignored files, pins, the foreign table and sweep survival;
 7. a secondary-limit storm with 4 processes and 0 violations;
 8. format skew;

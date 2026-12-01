@@ -18,8 +18,9 @@ export function mismatchOf(row, actual) {
 }
 
 export function flipped(row) {
-  const { decision } = row.expect;
-  return decision === undefined ? null : { ...row, expect: { ...row.expect, decision: OPPOSITE[decision], stricterDenyOk: false } };
+  const { decision, absent } = row.expect;
+  if (decision !== undefined) return { ...row, expect: { ...row.expect, decision: OPPOSITE[decision], stricterDenyOk: false } };
+  return absent === undefined ? null : { ...row, expect: { decision: "deny", rule: absent } };
 }
 
 export function summaryOf(results) {

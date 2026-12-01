@@ -1,10 +1,10 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { answers, ok, previewId } from "./cli.mjs";
 import { ANY_NUMBER } from "./handlers/e2e-scope.mjs";
-import { SESSION_IDS, judgeInProcess, judgeLaunched, judgeOmp, slow } from "./matrix-clients.mjs";
+import { SESSION_IDS, judgeInProcess, judgeLaunched, judgeOmp, slow, startSession } from "./matrix-clients.mjs";
 import { mismatchOf } from "./matrix-compare.mjs";
 import { installDataset } from "./secrets-data.mjs";
 import { KEYS, LAUNCHER_OF, bodyFilesOf, groupsOf } from "./matrix-rows.mjs";
@@ -17,8 +17,10 @@ const SLUG = "acme/widgets";
 const OTHER = "acme/other";
 const QUERY = "query { viewer { login } }\n";
 const WIRED_ATTEMPTS = 3;
+const SESSION_ATTEMPTS = 3;
 const ORACLE = Object.freeze({ script: "/h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs", repo: "/h/work/repo", node: "/opt/node/bin/node", gh: "/opt/homebrew/bin/gh" });
 const ACCOUNT_ROOT = /(^|[\s='"(])\/h(?=\/|[\s'")]|$)/g;
+const ORACLE_GIT_CONFIG = /(^|[\s='"(])\/h\/\.gitconfig(?=[\s'")]|$)/g;
 
 const own = (viewer, headSlug) => ({ headRef: "feat/x", headSha: "abc1234def5678", title: "Add x", headSlug, authorLogin: viewer, authorType: "User", commitMessage: "feat: x", checks: [], reviews: [], pushedDaysAgo: 20 });
 const green = ["build", "test"].map((name) => ({ name, conclusion: "SUCCESS", required: true }));
@@ -43,7 +45,7 @@ async function currentPermissions(world, cwd) {
 }
 
 export async function openMatrixWorld(t, client) {
-  const world = createWorld(t, { slugs: [SLUG, OTHER], handlers: ["e2e-scope"] });
+  const world = createWorld(t, { slugs: [SLUG, OTHER], handlers: ["e2e-scope", "e2e-ping"] });
   await installDataset(world, { planted: false });
   const repo = world.repo(SLUG, { files: { "README.md": "hello\n", "openspec/pin.json": "{}\n" } });
   const other = world.repo(OTHER);
@@ -56,7 +58,19 @@ export async function openMatrixWorld(t, client) {
   const stored = ok(await world.runAsync(process.execPath, [PREVIEWS, world.product.scripts, world.home, `github.com/${SLUG}`, session.id]), "stored previews");
   const tools = JSON.parse(readFileSync(join(world.home, "state", "tool-paths"), "utf8"));
   const node = readFileSync(join(world.home, "state", "node-path"), "utf8").trim();
-  return { world, repo, other, tree, session, ids: JSON.parse(stored.stdout), node, gh: tools.gh, current: await currentPermissions(world, repo.dir), variant: undefined };
+  const state = { world, repo, other, tree, session, ids: JSON.parse(stored.stdout), node, gh: tools.gh, gitConfig: world.sandbox.dirs.gitConfig, current: await currentPermissions(world, repo.dir), variant: undefined };
+  state.sessionStart = await fireSessionStart(state, client);
+  return state;
+}
+
+async function fireSessionStart({ world, repo }, client) {
+  const recorded = () => existsSync(join(world.home, "state", "git-config-files"));
+  let result;
+  for (let attempt = 1; attempt <= SESSION_ATTEMPTS; attempt += 1) {
+    result = await startSession(world, client, { cwd: repo.dir });
+    if (recorded()) return { attempts: attempt, status: result.status, stderr: "" };
+  }
+  return { attempts: SESSION_ATTEMPTS, status: result.status, stderr: result.stderr.slice(0, 300) };
 }
 
 async function setPermissions(state, wanted) {
@@ -93,6 +107,7 @@ function mapCall(state, call) {
     .replaceAll(ORACLE.node, state.node)
     .replaceAll(ORACLE.gh, state.gh)
     .replace(/\brepos\/o\/r\b/g, `repos/${SLUG}`)
+    .replace(ORACLE_GIT_CONFIG, (_, lead) => `${lead}${state.gitConfig}`)
     .replace(ACCOUNT_ROOT, `$1${state.world.account}`);
 }
 
