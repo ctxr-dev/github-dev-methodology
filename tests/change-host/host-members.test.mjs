@@ -143,9 +143,9 @@ test("checks returns one row per check with the workflow run id to rerun, or nul
   ];
   const { host } = hostOver({ graphql: [[/statusCheckRollup/, rollup(nodes)]] });
   assert.deepEqual(await host.checks(REVIEWERS_REF), [
-    { id: "501", name: "build", required: true, state: "completed", result: "failure", attempt: 1, failureClass: "infra" },
-    { id: null, name: "lint", required: false, state: "running", result: null, attempt: null, failureClass: null },
-    { id: null, name: "ci/legacy", required: false, state: "completed", result: "success", attempt: null, failureClass: null },
+    { id: "501", runId: 501, name: "build", required: true, state: "completed", result: "failure", attempt: 1, failureClass: "infra" },
+    { id: null, runId: null, name: "lint", required: false, state: "running", result: null, attempt: null, failureClass: null },
+    { id: null, runId: null, name: "ci/legacy", required: false, state: "completed", result: "success", attempt: null, failureClass: null },
   ]);
 });
 

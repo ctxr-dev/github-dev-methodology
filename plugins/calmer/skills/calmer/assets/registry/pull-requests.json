@@ -3,9 +3,9 @@
     "id": "size.mode",
     "type": {
       "enum": [
-        "advisory",
-        "strict",
-        "none"
+        "warn",
+        "block",
+        "off"
       ]
     },
     "layers": [
@@ -13,14 +13,14 @@
       "org",
       "repo"
     ],
-    "default": "advisory",
+    "default": "warn",
     "requires": [],
     "since": 1,
     "category": "pull-requests",
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
-    "copy": null
+    "copy": "Q3.1"
   },
   {
     "id": "size.exclude",
@@ -66,7 +66,7 @@
     "category": "pull-requests",
     "profile_derived": false,
     "per_reviewer": false,
-    "yield": null,
+    "yield": "off",
     "copy": null
   },
   {
@@ -92,7 +92,7 @@
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
-    "copy": null
+    "copy": "Q3.2"
   },
   {
     "id": "release.automatic",
@@ -116,6 +116,6 @@
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
-    "copy": null
+    "copy": "Q3.3"
   }
 ]

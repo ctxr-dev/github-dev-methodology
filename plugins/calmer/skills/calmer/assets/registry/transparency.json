@@ -21,7 +21,7 @@
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
-    "copy": null
+    "copy": "Q6.1"
   },
   {
     "id": "disclosure.trailer",
@@ -43,7 +43,7 @@
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
-    "copy": null
+    "copy": "Q6.2"
   },
   {
     "id": "claim.mode",
@@ -68,6 +68,6 @@
     "profile_derived": false,
     "per_reviewer": false,
     "yield": null,
-    "copy": null
+    "copy": "Q6.3"
   }
 ]

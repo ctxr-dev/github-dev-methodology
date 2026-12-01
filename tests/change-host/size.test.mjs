@@ -8,7 +8,7 @@ import { guideLines, sizeRuleLines } from "../../plugins/calmer/skills/calmer/sc
 import { LIMITS, SPLITTING_GUIDE } from "../../plugins/calmer/skills/calmer/scripts/core/size/limits.mjs";
 import { globMatches, isExcluded, measure } from "../../plugins/calmer/skills/calmer/scripts/core/size/measure.mjs";
 import { sizeVerdict } from "../../plugins/calmer/skills/calmer/scripts/core/size/verdict.mjs";
-import { countLines, parseNumstat, workingDiff } from "../../plugins/calmer/skills/calmer/scripts/core/size/working-diff.mjs";
+import { parseNumstat, workingDiff } from "../../plugins/calmer/skills/calmer/scripts/core/size/working-diff.mjs";
 import { createGit } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/git.mjs";
 import { REPO } from "../tools/classify-operations.mjs";
 
@@ -55,9 +55,9 @@ test("a pattern that is empty, not text or too long is refused, and a hostile pa
   assert.ok(Date.now() - started < 1000);
 });
 
-test("advisory warns above 200 lines or 10 files, says more above 400 or 20, and always exits 0", () => {
+test("warn mode warns above 200 lines or 10 files, says more above 400 or 20, and always exits 0", () => {
   assert.deepEqual([LIMITS.warn, LIMITS.loud], [{ lines: 200, files: 10 }, { lines: 400, files: 20 }]);
-  const run = (files) => sizeVerdict({ mode: "advisory", measured: measure(files) });
+  const run = (files) => sizeVerdict({ mode: "warn", measured: measure(files) });
   assert.deepEqual([run(spread(10, 20)).level, run(spread(10, 20)).exit], ["ok", 0]);
   assert.deepEqual([run(spread(1, 201)).level, run(spread(11, 1)).level, run(spread(1, 400)).level, run(spread(20, 1)).level], ["warn", "warn", "warn", "warn"]);
   const quiet = run([file("a.mjs", 250)]);
@@ -69,30 +69,30 @@ test("advisory warns above 200 lines or 10 files, says more above 400 or 20, and
   assert.equal(run(spread(21, 1)).level, "loud");
 });
 
-test("strict exits 3 only above 400 lines or 20 files and says to split first", () => {
-  const run = (files) => sizeVerdict({ mode: "strict", measured: measure(files) });
+test("block mode exits 3 only above 400 lines or 20 files and says to split first", () => {
+  const run = (files) => sizeVerdict({ mode: "block", measured: measure(files) });
   assert.deepEqual([run(spread(1, 400)).exit, run(spread(20, 1)).exit, run(spread(1, 300)).exit], [0, 0, 0]);
   const over = run(spread(21, 1));
   assert.equal(over.exit, 3);
-  assert.match(over.lines.join("\n"), /over the strict limit of 400 lines or 20 files: split the work/);
+  assert.match(over.lines.join("\n"), /over the limit of 400 lines or 20 files: split the work/);
   assert.equal(run([file("a.mjs", 401)]).exit, 3);
 });
 
-test("none prints nothing and exits 0 whatever the size", () => {
-  const verdict = sizeVerdict({ mode: "none", measured: measure(spread(300, 100)) });
+test("off prints nothing and exits 0 whatever the size", () => {
+  const verdict = sizeVerdict({ mode: "off", measured: measure(spread(300, 100)) });
   assert.deepEqual([verdict.exit, verdict.level, verdict.lines], [0, "silent", []]);
 });
 
 test("the size line says at least when the file list was cut and names what was excluded", () => {
-  const cut = sizeVerdict({ mode: "advisory", measured: measure([file("a.mjs", 5), file("lock.json", 99)], ["lock.json"]), complete: false });
+  const cut = sizeVerdict({ mode: "warn", measured: measure([file("a.mjs", 5), file("lock.json", 99)], ["lock.json"]), complete: false });
   assert.equal(cut.lines[0], "size: at least 5 changed lines in 1 files, 1 excluded");
 });
 
 test("the warning points to the guide unless the guide is off, and off leaves no word of it anywhere", () => {
   const measured = measure([file("a.mjs", 500)]);
-  const on = sizeVerdict({ mode: "advisory", measured, guide: true }).lines.join("\n");
+  const on = sizeVerdict({ mode: "warn", measured, guide: true }).lines.join("\n");
   assert.match(on, new RegExp(`if you have no rule of your own for splitting, the default guide is ${SPLITTING_GUIDE}`));
-  const off = sizeVerdict({ mode: "advisory", measured, guide: false }).lines.join("\n");
+  const off = sizeVerdict({ mode: "warn", measured, guide: false }).lines.join("\n");
   assert.doesNotMatch(off, /guide|splitting\.md|rule of your own/i);
   assert.deepEqual(guideLines("off"), []);
   assert.ok(guideLines("on").length >= 1 && guideLines("on").length <= 2);
@@ -120,18 +120,9 @@ test("a rule about pull request size in the user's own files is listed with its 
   assert.deepEqual(sizeRuleLines([]), []);
 });
 
-test("numstat records parse, a binary file is zero lines, and a line count handles a missing last newline and a binary file", () => {
+test("numstat records parse and a binary file is zero lines", () => {
   assert.deepEqual(parseNumstat("3\t1\ta.mjs\0-\t-\tlogo.png\0\0"), [{ path: "a.mjs", additions: 3, deletions: 1 }, { path: "logo.png", additions: 0, deletions: 0 }]);
-  const dir = mkdtempSync(join(tmpdir(), "size-count-"));
-  try {
-    writeFileSync(join(dir, "a"), "one\ntwo\n");
-    writeFileSync(join(dir, "b"), "one\ntwo");
-    writeFileSync(join(dir, "c"), Buffer.from([1, 2, 0, 3, 10]));
-    writeFileSync(join(dir, "d"), "");
-    assert.deepEqual(["a", "b", "c", "d"].map((name) => countLines(join(dir, name))), [2, 2, 0, 0]);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  assert.deepEqual(parseNumstat(""), []);
 });
 
 const sh = (cwd, tool, ...args) => {
@@ -180,6 +171,18 @@ test("the working diff of a branch counts its commits against the default branch
   writeFileSync(join(work, "ignored.txt"), lines(900));
   const measured = measure(workingDiff({ git: gitOf(), cwd: work }).files);
   assert.deepEqual([measured.lines, measured.files], [251, 2]);
+});
+
+test("an untracked file counts its lines whether or not the last line ends with a newline, and a binary, an empty and a dash-named file are safe", (t) => {
+  const { work } = repository(t);
+  writeFileSync(join(work, "a.txt"), "one\ntwo\n");
+  writeFileSync(join(work, "b.txt"), "one\ntwo");
+  writeFileSync(join(work, "c.bin"), Buffer.from([1, 2, 0, 3, 10]));
+  writeFileSync(join(work, "d.txt"), "");
+  writeFileSync(join(work, "--stat"), "x\n");
+  writeFileSync(join(work, "sp ace.txt"), "x\ny\nz\n");
+  const files = Object.fromEntries(workingDiff({ git: gitOf(), cwd: work }).files.map((entry) => [entry.path, entry.additions]));
+  assert.deepEqual(files, { "a.txt": 2, "b.txt": 2, "c.bin": 0, "d.txt": 0, "--stat": 1, "sp ace.txt": 3 });
 });
 
 test("a folder that is not a repository gives no diff, and a very long untracked list is marked cut", (t) => {

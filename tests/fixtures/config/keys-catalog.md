@@ -32,7 +32,7 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `review.reviewers` | `object` | org, repo | `{}` | change-host | review | reviewers-watch |
 | `review.settle_seconds` | `integer` | global, org, repo | `20` | change-host | review | reviewers-watch |
 | `size.exclude` | `{"type":"array","items":{"type":"string","minLength":1,"maxLength":200},"maxItems":50}` | global, org, repo | `[]` | - | pull-requests | change-host |
-| `size.mode` | `{"enum":["advisory","strict","none"]}` | global, org, repo | `"advisory"` | - | pull-requests | change-host |
+| `size.mode` | `{"enum":["warn","block","off"]}` | global, org, repo | `"warn"` | - | pull-requests | change-host |
 | `splitting.guide` | `{"enum":["on","off"]}` | global, org, repo | `"on"` | - | pull-requests | change-host |
 | `tracker.hint` | `{"type":["string","null"],"maxLength":200}` | global, org, repo | `null` | - | work-structure | config-registry |
 | `tracker.kind` | `{"enum":["none","github","other"]}` | global, org, repo | `"none"` | - | work-structure | config-registry |

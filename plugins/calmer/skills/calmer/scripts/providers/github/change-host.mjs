@@ -232,7 +232,10 @@ export function createChangeHost({ transport, identity, severityMap = {}, seen =
       const rollup = data.repository.pullRequest.commits.nodes[0]?.commit?.statusCheckRollup ?? null;
       if (rollup === null) return [];
       if (rollup.contexts.pageInfo.hasNextPage === true) throw new Error("calmer: this pull request has more checks than one read can hold");
-      return rollup.contexts.nodes.map((node) => ({ id: runIdOf(node), ...checkOf(flat(node)) }));
+      return rollup.contexts.nodes.map((node) => {
+        const id = runIdOf(node);
+        return { id, runId: id === null ? null : Number(id), ...checkOf(flat(node)) };
+      });
     },
     merge: async (ref, options) => mergeInto(target(ref), options),
     queue: async (ref) => readQueue(target(ref)),

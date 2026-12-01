@@ -1,4 +1,4 @@
-export const SIZE_MODES = Object.freeze(["advisory", "strict", "none"]);
+export const SIZE_MODES = Object.freeze(["warn", "block", "off"]);
 export const LIMITS = Object.freeze({
   warn: Object.freeze({ lines: 200, files: 10 }),
   loud: Object.freeze({ lines: 400, files: 20 }),
