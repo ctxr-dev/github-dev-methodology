@@ -29,12 +29,12 @@ export const refOf = (kit, pull) => ({ id: kit.repository.id + "#" + pull, ...ki
 
 async function readState(env) {
   const snapshot = await env.changeHost.snapshot(env.ref);
-  return { snapshot, runs: (await env.changeHost.checks({ sha: snapshot.headSha })) ?? [] };
+  return { snapshot, runs: (await env.changeHost.checks(env.ref)) ?? [] };
 }
 
 async function portsOf(env, head) {
   const { kit } = env;
-  const prUrl = await env.changeHost.refUrl({ kind: "pull", number: env.pull });
+  const prUrl = await env.changeHost.refUrl({ kind: "pr", number: env.pull });
   return {
     refUrl: (spec) => env.changeHost.refUrl(spec),
     repoUrl: prUrl.split("/").slice(0, -2).join("/"),

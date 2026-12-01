@@ -1,3 +1,4 @@
+import { IncompatibleFormat } from "../fs-atomic.mjs";
 import { repoId } from "../identity.mjs";
 import { EXIT } from "../output.mjs";
 import { previewFile } from "../paths.mjs";
@@ -98,8 +99,8 @@ async function applyPreview(id, env) {
   let stored = null;
   try {
     stored = readStoredPreview({ atomic: env.atomic, home: env.home, id });
-  } catch {
-    stored = null;
+  } catch (error) {
+    if (error instanceof IncompatibleFormat) throw error;
   }
   if (stored === null) return { exit: EXIT.error, lines: [`calmer: there is no preview with the id ${id}`] };
   const verdict = verifyApply({ preview: stored, id, now: env.now, repo: repoLabel(env), session: env.session, home: env.home });

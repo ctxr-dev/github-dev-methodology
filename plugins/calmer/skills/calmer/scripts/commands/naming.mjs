@@ -95,6 +95,6 @@ export async function run(args, ctx) {
     throw new NamingError("usage", "use one of: render, check, find-key, own");
   } catch (error) {
     if (!(error instanceof NamingError)) throw error;
-    return { exit: error.code === "usage" ? EXIT.usage : EXIT.error, errors: [{ message: error.message }] };
+    return { exit: error.code === "usage" ? EXIT.usage : EXIT.error, lines: [error.message], errors: [{ message: error.message }] };
   }
 }

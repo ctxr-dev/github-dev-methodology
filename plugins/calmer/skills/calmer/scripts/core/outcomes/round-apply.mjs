@@ -40,10 +40,10 @@ function bucketsOf(login, plan) {
 
 async function perform(step, { changeHost, ref, texts, plan }) {
   const [verb, target] = splitStep(step);
-  if (verb === "reply") return changeHost.reply({ threadId: target, body: texts.get(target) });
-  if (verb === "resolve") return changeHost.resolveThread({ threadId: target });
+  if (verb === "reply") return changeHost.reply(ref, target, texts.get(target));
+  if (verb === "resolve") return changeHost.resolveThread(ref, target);
   if (verb === "re-request") return changeHost.requestReviews(ref, bucketsOf(target, plan));
-  return changeHost.rerunChecks({ runId: Number(target) });
+  return changeHost.rerunChecks(ref, [Number(target)]);
 }
 
 export async function sendSteps({ preview, done, env, plan, texts }) {

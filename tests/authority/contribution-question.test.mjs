@@ -7,7 +7,7 @@ import { PREVIEW_HOME, PREVIEW_REPO, PREVIEW_SESSION, T0, makePreview } from "./
 const DIFF = "diff --git a/docs/a.md b/docs/a.md\n--- a/docs/a.md\n+++ b/docs/a.md\n@@ -1 +1 @@\n-old line\n+new line\n";
 const MESSAGE = "fix(docs): correct a line\n\nAssisted-by: claude:opus";
 const PULL = {
-  mode: "pull", title: "Fix a typo", body: "One word.\nSecond line.", branch: "calmer-fix/x", commits: ["abc1234 fix(docs): correct a line"], messages: [MESSAGE],
+  mode: "pull", title: "Fix a typo", body: "One word.\nSecond line.", branch: "calmer-fix/x", commits: ["abc1234 fix(docs): correct a line"], shas: ["a".repeat(40)], messages: [MESSAGE],
   diffStat: "1 file changed, 1 insertion(+)", diff: DIFF, paths: ["docs/a.md", "docs/b.md"], redaction: { masked: 0 }, writes: ["push calmer-fix/x", "open a pull request"],
 };
 
