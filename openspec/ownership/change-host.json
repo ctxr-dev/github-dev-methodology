@@ -32,7 +32,9 @@
     "tests/helpers/fake-gh/handlers/thread-reply.mjs",
     "tests/helpers/fake-gh/handlers/thread-resolve.mjs",
     "tests/helpers/fake-gh/handlers/rerun-failed-jobs.mjs",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/change-host.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/change-host.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/merge",
+    "tests/mutation/table/change-host.mjs"
   ],
   "wave": "3a",
   "needs": [

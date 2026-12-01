@@ -18,7 +18,8 @@
     "tests/config",
     "tests/fixtures/config",
     "tests/fixtures/resolution",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/config-registry.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/config-registry.mjs",
+    "tests/mutation/table/config-registry.mjs"
   ],
   "wave": 2,
   "needs": [

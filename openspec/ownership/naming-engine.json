@@ -11,7 +11,8 @@
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/naming-engine.mjs",
     "tests/naming",
     "tests/fixtures/naming",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/naming-engine.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/naming-engine.mjs",
+    "tests/mutation/table/naming-engine.mjs"
   ],
   "wave": 2,
   "needs": [

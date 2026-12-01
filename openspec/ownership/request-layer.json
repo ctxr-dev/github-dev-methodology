@@ -10,7 +10,8 @@
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/request-layer.mjs",
     "tests/request",
     "tests/fixtures/request",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/request-layer.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/request-layer.mjs",
+    "tests/mutation/table/request-layer.mjs"
   ],
   "wave": 2,
   "needs": [

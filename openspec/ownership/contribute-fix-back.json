@@ -32,7 +32,8 @@
     "tests/tools/dev/bootstrap.mjs",
     "plugins/calmer/skills/calmer/assets/sinks/contribute-fix-back.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/contribute-fix-back.mjs",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/contribute-fix-back.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/contribute-fix-back.mjs",
+    "tests/mutation/table/contribute-fix-back.mjs"
   ],
   "wave": 4,
   "needs": [
