@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { main } from "../../plugins/calmer/skills/calmer/scripts/calmer.mjs";
 import { EVERYDAY, MAINTENANCE, helpLines } from "../../plugins/calmer/skills/calmer/scripts/commands/help.mjs";
 import { createOutput } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
-import { tmpDir } from "../seams/lib/tmp.mjs";
+import { REPO_ROOT, tmpDir } from "../seams/lib/tmp.mjs";
 
 const SPEC_EVERYDAY = ["init", "status", "work", "release", "adopt", "cleanup", "plan sync", "pr check", "pr request-reviews", "pr watch", "pr round", "pr read", "merge", "config set", "doctor", "drift", "contribute", "validate"];
 const SPEC_MAINTENANCE = ["worktrees add", "worktrees list", "worktrees repair", "config explain", "config move", "config guard off", "config guard on", "doctor --all", "iterations extend", "stack status", "secrets allow", "secrets off", "secrets scan", "validate release"];
@@ -70,4 +71,18 @@ test("an argument that help does not know is a usage error", async () => {
   const result = await run(["help", "--bogus"]);
   assert.equal(result.exit, 2);
   assert.match(result.text, /usage: calmer help \[--all\]/);
+});
+
+test("the real entry point prints the tiered help and does not deadlock on its own import", () => {
+  const entry = join(REPO_ROOT, "plugins/calmer/skills/calmer/scripts/calmer.mjs");
+  const plain = spawnSync(process.execPath, [entry, "help"], { encoding: "utf8" });
+  assert.equal(plain.status, 0, plain.stderr);
+  assert.match(plain.stdout, /Everyday commands:/);
+  assert.doesNotMatch(plain.stdout, /calmer stack status/);
+  const all = spawnSync(process.execPath, [entry, "help", "--all"], { encoding: "utf8" });
+  assert.equal(all.status, 0, all.stderr);
+  assert.match(all.stdout, /calmer stack status/);
+  const listing = spawnSync(process.execPath, [entry, "--help"], { encoding: "utf8" });
+  assert.equal(listing.status, 0, listing.stderr);
+  assert.match(listing.stdout, /help: list the everyday commands/);
 });

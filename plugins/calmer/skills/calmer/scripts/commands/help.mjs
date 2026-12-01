@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { COMMANDS_DIR, loadCommand } from "../calmer.mjs";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { usageFailure } from "../core/worktrees/command.mjs";
+
+const COMMANDS_DIR = dirname(fileURLToPath(import.meta.url));
 
 const USAGE = "calmer help [--all]";
 
@@ -17,6 +19,8 @@ export const MAINTENANCE = Object.freeze([
   "iterations extend", "stack status", "secrets allow", "secrets off", "secrets scan", "validate release",
 ]);
 
+const summaryOf = async (file) => (await import(pathToFileURL(file).href)).meta.summary;
+
 function fileOf(commandsDir, form) {
   const words = form.split(" ").filter((word) => !word.startsWith("-"));
   for (let used = words.length; used >= 1; used -= 1) {
@@ -30,7 +34,7 @@ async function rowsOf(forms, commandsDir) {
   const rows = [];
   for (const form of forms) {
     const file = fileOf(commandsDir, form);
-    if (file !== null) rows.push(`  calmer ${form}: ${(await loadCommand(file)).meta.summary}`);
+    if (file !== null) rows.push(`  calmer ${form}: ${await summaryOf(file)}`);
   }
   return rows;
 }
