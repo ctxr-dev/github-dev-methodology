@@ -6,7 +6,7 @@ The neutral core talks to hosts and clients only through ports: a provider with 
 
 ### Requirement: The provider port is neutral and every capability is optional
 
-Core SHALL reach a host only through `Provider{id, capabilities, changeHost, workItems, governance, probes(), contracts(), guardPatterns(), scopeFacts()}`. `changeHost` holds `snapshot, merge, requestReviews, reply, resolveThread, rerunChecks, checks, queue, refUrl`; `workItems` holds `get, list, create, claim` and the optional `WORK_ITEM_TOOLS`. Every capability SHALL be optional, the work-item store and the change host SHALL be separate, and core code SHALL never name a provider.
+Core SHALL reach a host only through `Provider{id, capabilities, changeHost, workItems, governance, probes(), contracts(), guardPatterns(), scopeFacts()}`. `changeHost` holds `snapshot, merge, requestReviews, reply, resolveThread, rerunChecks, checks, queue, refUrl`; `workItems` holds `get, list, create, claim`. Every capability SHALL be optional, the work-item store and the change host SHALL be separate, and core code SHALL never name a provider.
 
 **Decisions**: D036, D222
 
@@ -16,17 +16,29 @@ Core SHALL reach a host only through `Provider{id, capabilities, changeHost, wor
 - **WHEN** core asks for `changeHost.merge`
 - **THEN** the capability reads as absent and no host call is made
 
-#### Scenario: A work-item store carries the optional tools
-
-- **GIVEN** a provider whose `workItems` holds the four methods and `syncPlan`
-- **WHEN** the provider shape check runs
-- **THEN** it passes, and a member on neither list is still refused
-
 #### Scenario: Core never imports a provider
 
 - **GIVEN** every file of the neutral core
 - **WHEN** the import-rule test runs
 - **THEN** no file imports a GitHub module
+
+### Requirement: A store may carry optional tools
+
+A change host MAY carry the optional tool `readText` (`CHANGE_HOST_TOOLS`) and a work-item store the optional tools of `WORK_ITEM_TOOLS`. The provider shape check SHALL accept a member of either list for its own store, SHALL refuse any other member, and SHALL NOT require a tool.
+
+**Decisions**: D036, D222
+
+#### Scenario: A change host carries readText
+
+- **GIVEN** a provider whose `changeHost` holds `readText` and nothing else
+- **WHEN** the provider shape check runs
+- **THEN** it passes, and `readText` on `workItems` is refused
+
+#### Scenario: A work-item store carries the optional tools
+
+- **GIVEN** a provider whose `workItems` holds the four methods and `syncPlan`
+- **WHEN** the provider shape check runs
+- **THEN** it passes, and a member on neither list is still refused
 
 ### Requirement: Test doubles stand in for every port
 
