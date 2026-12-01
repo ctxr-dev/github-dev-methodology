@@ -82,11 +82,11 @@ The cleanup scenario SHALL cover preview and apply with ignored files, pins, the
 
 **Decisions**: D068, D271
 
-#### Scenario: Ignored files block a prune
+#### Scenario: Ignored files are summarised and a prune waits for its confirmation
 
-- **GIVEN** a worktree that holds an ignored file
+- **GIVEN** a merged worktree that holds ignored files
 - **WHEN** cleanup previews and applies
-- **THEN** the worktree is kept and the preview says why
+- **THEN** the preview lists the ignored files by folder and size and removes nothing, and the apply removes the worktree after its pin
 
 ### Requirement: Offline e2e proves a secondary-limit storm
 
