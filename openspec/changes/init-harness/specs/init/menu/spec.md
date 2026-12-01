@@ -370,6 +370,24 @@ The menu SHALL have seven categories, Q1 work structure, Q2 task quality, Q3 pul
 - **WHEN** `init --menu --json` runs
 - **THEN** no category 8 is listed, not even an inert one
 
+### Requirement: The epic marker and the per-person limit are bound
+
+Q1.2 SHALL be bound to `plan.epic_marker` (`label` and `type`) and Q4.9 to `review.per_person_cap` (`warn` to 5, `none` to `off`, and `number` takes a typed whole number as in Q4.10). Q4.9 SHALL keep its condition that Q4.1 is `reviewers`, and Q1.2 SHALL be asked only where the epic type is missing.
+
+**Decisions**: D132, D161, D165
+
+#### Scenario: The epic marker
+
+- **GIVEN** the profile `flow` and an organization without the Epic type
+- **WHEN** `init --answers` gives Q1.2 "type" and later the first option
+- **THEN** the repository layer holds `plan.epic_marker` "type" and then no value
+
+#### Scenario: The per-person limit
+
+- **GIVEN** reviews are on
+- **WHEN** `init --answers` gives Q4.9 "none", "warn" and "number" with the text "3"
+- **THEN** the repository layer holds `review.per_person_cap` `off`, 5 and then 3, and the text "0" is refused with nothing written
+
 ### Requirement: A category is listed from the rows of its name
 
 The menu SHALL list a category when the registry holds a row whose `category` is the name that the category carries in `CATEGORIES` and the profile has that row's capabilities. The rows of Q5 SHALL be those named `permissions`, so that Q5.0 to Q5.8 are reachable on the registry that ships.
