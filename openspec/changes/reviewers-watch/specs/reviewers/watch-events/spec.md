@@ -2,6 +2,8 @@
 
 The watch loop is the one waiting primitive: it polls one neutral snapshot per pull request, hands it to `attention`, and prints a line and fires an event only when the verdict tuple changes. This capability also holds the snapshot query and the review facts that the snapshot carries, so a second host inherits the event contract.
 
+Known limit: `core/reviewers/context.mjs` reads `permissions.merge` as the settings hold it and passes it to `attention` without the drift cap (`capAuthority`). The cap is applied where the PreToolUse hook builds its lock state (`clients/drift-cap.mjs`), because the merge itself is judged only there. `attention` uses the authority only to decide whether a ready pull request needs the user (`needs_you`), so with `scoped` and a broken lock row of the client the watch line can say that the agent may merge while the hook still answers the merge with ask. No merge is allowed by this; the line is only too hopeful.
+
 ## ADDED Requirements
 
 ### Requirement: Watch: one snapshot query serves every reader
@@ -57,6 +59,12 @@ A person SHALL carry `association` from `authorAssociation`, `id` and `writeAcce
 - **GIVEN** a permission read that fails for one login
 - **WHEN** the snapshot is built
 - **THEN** the thread that person wrote is `unavailable` and is not listed as outsider text
+
+#### Scenario: A reply by the pull request author
+
+- **GIVEN** a thread that a reviewer started and that the pull request author answered, and the author is a `MEMBER` or `COLLABORATOR` whose permission read fails
+- **WHEN** the snapshot is built
+- **THEN** the thread is not `unavailable` because of that reply, since the author's reply is not review text and the permission of the author is not needed to read it; a thread that the author started, or a reply by another person whose read fails, is still `unavailable`
 
 ### Requirement: Watch: thread severity is read from the bot's first comment
 
