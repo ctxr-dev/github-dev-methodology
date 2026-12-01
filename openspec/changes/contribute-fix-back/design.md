@@ -55,6 +55,29 @@ Outsider limits that shape the adapter: REST issue creation silently drops label
 - **Pushes.** `send --apply` runs the push range and the push scan over exactly the commits it pushes before any push. A plain push is denied by the git common dir of a managed clone and by the push URL identity held for the `fork` remote, so a second clone is caught. On Codex, where a failed hook lets a call through, one `forbidden` prefix rule covers `calmer contribute send --apply`, which is exact because the CLI accepts `--apply <id>` only directly after `send`.
 - **Question size.** The native question holds the diff, every commit message, every changed path and the branch name; one that does not fit `askTextMax` or `askLinesMax` is denied with copy item (35) and goes to the terminal path, where the diff prints through the `\u` escaper.
 
+## Core module signatures
+
+Three files of `core/contribute/` belong to the checks agent and the flow consumes them. Each takes every outside fact as an argument, reads no switch (`CALMER_GUARD`, `CALMER_SECRETS`, the switch file) and returns plain data. No result holds a private string.
+
+- **`private-strings.mjs`** (synchronous)
+  - `checkPrivateStrings(ports, parts)` returns `{ ok, hits: [{ kind, place }], lines }`, one hit for each distinct kind and place.
+  - `ports` is `{ home, exec, env, who, sessionRoot, upstream }`: the Calmer home; the recorded-tool exec; the caller's environment, used only to name the variables to drop from git's environment; `who`, which is `{ home, user }` from the account database (default `os.userInfo()`); `sessionRoot`, the root of the repository that the session started in or `null`, where a root whose git common dir is below `<home>/clones` counts as `null`; and `upstream`, which is `{ host, owner, repo }` (default the target of `UPSTREAM_TARGET`) and is never a private string.
+  - `parts` is a list of `{ place, text }` with `place` one of `PLACES`: `diff`, `commit message`, `branch name`, `text`.
+  - `PRIVATE_KINDS` holds `home-path`, `user-name`, `git-setting`, `owner`, `repository`, `login`, `team`, `host`, `tracker` and `config-key`. `MIN_TOKEN` is 6, the least length of a single name that is checked alone; an `owner/repo` pair is checked at any length.
+  - `privateStringsReason(result)` is the one stop text that `send`, `pr round` and the outbound guard print: the kind and the place, never the string.
+  - `gitEnvOverlay(env, accountHome)` is the environment overlay for a recorded-git call that must not see the caller's settings: `HOME` from the account database and each deny-list variable set to `undefined`.
+- **`commit-checks.mjs`**
+  - `checkCommits({ exec, env, who, worktree, base, head, noreply, requireAssistedBy })` reads `base..head` in the worktree with the recorded git and returns `{ ok, commits: [{ sha, subject, failures, fix }], lines }`. `failures` lists `identity`, `signing`, `date`, `trailer` and `disclosure`; `fix` is the one amend command, or `null` when only the message can change. `noreply` is `<id>+<login>@users.noreply.github.com`.
+  - `judgeCommits({ commits, noreply, worktree, requireAssistedBy })` is the pure half, for commits already read.
+  - `requireAssistedBy` defaults to `true`: every commit that is not a merge carries an `Assisted-by` trailer.
+- **`preview.mjs`**
+  - `checkContribution({ checks, facts })` runs the private-strings check over the diff, every commit message, the branch name and the title and body, and the per-commit check over the range. It returns `{ ok, lines }`, and it is the one call that `send` and `send --apply` make before a preview or a push. `checks` is `{ home, exec, env, who, sessionRoot, upstream, worktree, noreply, requireAssistedBy }`.
+  - `contributePreview({ kit, repo, facts, checks })` runs `checkContribution`, then builds, masks and stores the `contribute-send` preview through `core/preview`, and returns `{ ok, preview, lines }`. With a failed check it stores nothing and returns `{ ok: false, lines }`. `kit` holds `home`, `atomic`, `masker`, `now` and `holder`; `repo` is the id that `--apply` passes to `verifyApply`.
+  - `facts` is `{ mode, title, body, branch, baseTip, headSha, forkLogin, forkExists, draft, commits: [{ sha, subject, message }], diffStat, diff, paths, redaction: { masked } }`. `mode` is `pull` or `issue`, and an issue has no branch, tip, head or commits.
+  - `readSendPreview({ kit, repo, id })` returns `{ ok: true, preview }` or `{ ok: false, message }`, through `readStoredPreview` and `verifyApply`, and refuses a stored preview of another kind.
+  - `previewDrift({ preview, facts })` lists what moved since the preview, from `baseTip`, `headSha`, `forkLogin`, `forkExists`, `branch` and the commit list. An empty list lets the apply go on, and a moved base gives a new preview.
+  - `sendPreviewLines(preview)` is the printed preview, with the marker lines of `pr round`.
+
 ## Maintainer side
 
 No CI means nothing to approve. The maintainer fetches the head, runs `npm run check` in a plain worktree and merges with `npm run merge -- N`. Contributor records are never trusted. Outside pull requests that touch lock or hook code are owner-merged: the owner-merge list carries `core/authority/**`, `assets/guard/**`, `assets/contracts/clients.json`, the launcher and the plugin hooks, plus the contribute core and assets as outbound-text controls. An outside contribution is not checked by `prefix`, and the maintainer archives its OpenSpec change after the merge.
