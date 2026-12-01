@@ -39,6 +39,7 @@ const CASES = [
   ["RateLimited", [["RateLimited", "core/request/errors.mjs"]], "new RateLimited(Date.now() + 60000)", 3],
   ["NamingError", [["NamingError", "core/naming/errors.mjs"]], 'new NamingError("bad-name", "the branch name has no key")', 2],
   ["LeaseError", [["LeaseError", "core/leases/record.mjs"]], 'new LeaseError("the head is held", 5)', 5],
+  ["UpstreamRefused", [["UpstreamRefused", "providers/github/upstream.mjs"]], 'new UpstreamRefused("fork_name_taken", "the fork name is taken by a repository that is not a fork")', 1],
 ];
 
 for (const [label, imports, expression, exit] of CASES) {

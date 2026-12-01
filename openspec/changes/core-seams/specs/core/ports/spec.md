@@ -256,17 +256,29 @@ The composed fields SHALL be non-enumerable. `identity`, `profile`, `resolution`
 - **WHEN** `ctx.contextPack({key: "42"})` is called
 - **THEN** the fake `gh` records one `GET` of the collaborator permission of `octo` on `acme/widgets`
 
-### Requirement: The production upstream refuses until contribute supplies one
+### Requirement: The production upstream is the GitHub adapter, built on its first call
 
-`ctx.upstream` SHALL pass the upstream port check and SHALL refuse every call with the sentence "contributing a change upstream is not available in this build", until the `contribute` change supplies the real upstream.
+`ctx.upstream` SHALL pass the upstream port check and SHALL build the GitHub adapter for `github.com/ctxr-dev/calmer` on its first call, with a transport of its own for `github.com` that is made from the account home, the atomic writer and `assertSendable`, whatever the host or the remote of the current repository. Building the context SHALL make no call. On a machine that is not set up every method SHALL reject with the sentence "calmer is not set up on this machine: run calmer init".
 
-**Decisions**: D222, D036
+**Decisions**: D222, D036, D331
 
-#### Scenario: The upstream refuses
+#### Scenario: Nothing is called until the upstream is used
 
-- **GIVEN** a production context
+- **GIVEN** a production context and the fake `gh`
+- **WHEN** the context is built and `ctx.upstream` is read
+- **THEN** the fake `gh` records 0 invocations
+
+#### Scenario: The first call reaches github.com
+
+- **GIVEN** a repository on another host and the fake `gh`
+- **WHEN** `ctx.upstream.repoPolicy()` is called
+- **THEN** the fake `gh` records one GraphQL call with no `--hostname`
+
+#### Scenario: A machine that is not set up refuses
+
+- **GIVEN** a machine with no home
 - **WHEN** any method of `ctx.upstream` is called
-- **THEN** it rejects with that sentence
+- **THEN** it rejects with that sentence and the fake `gh` records 0 invocations
 
 ### Requirement: Registry keys gate on capability names
 

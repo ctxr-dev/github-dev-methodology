@@ -129,6 +129,7 @@ export const USER_FACING_ERRORS = Object.freeze({
   MergeRefused: always(EXIT.error),
   ReviewRequestError: always(EXIT.error),
   SnapshotLimitError: always(EXIT.error),
+  UpstreamRefused: always(EXIT.error),
 });
 
 const PREFIX = "calmer: ";

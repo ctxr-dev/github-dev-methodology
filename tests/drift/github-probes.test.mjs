@@ -35,7 +35,7 @@ const probe = (transport, id) => probesOf(transport).find((found) => found.row.i
 test("the GitHub rows pass the row check and reach the table through the provider", () => {
   assert.deepEqual(validateRows(githubRows(), { root: REPO_ROOT }), []);
   const provider = createGithubProvider({ identity: { host: "github.com" }, transport: fakeTransport(), members: githubDriftMembers({ transport: fakeTransport() }) });
-  assert.deepEqual(provider.contracts().map((row) => row.id), ["github.rest-versions", "github.rest-rate-limit", "github.graphql-documents", "github.graphql-merge-class", "github.graphql-deprecations"]);
+  assert.deepEqual(provider.contracts().map((row) => row.id), ["github.contribute-repository", "github.contribute-issue", "github.rest-versions", "github.rest-rate-limit", "github.graphql-documents", "github.graphql-merge-class", "github.graphql-deprecations"]);
   assert.deepEqual(provider.probes().map((found) => found.row.id), provider.contracts().map((row) => row.id));
 });
 
@@ -46,6 +46,21 @@ test("a provider without these members offers no row and no probe", () => {
 
 test("the two GitHub checks of a session are the versions and the documents", () => {
   assert.deepEqual(githubRows().filter((row) => row.tier === "session").map((row) => row.id), ["github.rest-versions", "github.graphql-documents"]);
+});
+
+test("the contribute rows reach the provider as doctor checks and pass or fail on what GitHub answers", async () => {
+  const ids = ["github.contribute-repository", "github.contribute-issue"];
+  assert.deepEqual(githubRows().filter((row) => ids.includes(row.id)).map((row) => row.tier), ["doctor", "doctor"]);
+  const page = { full_name: "ctxr-dev/calmer", default_branch: "main", fork: false };
+  const good = fakeTransport({ rest: (method, path) => ({ status: 200, body: path.endsWith("/issues/1") ? { number: 1, title: "t", body: null, state: "open", html_url: "u" } : page }) });
+  for (const id of ids) assert.deepEqual(await probe(good, id).run(), { status: "ok" }, id);
+  assert.deepEqual(good.calls.map((call) => [call.method, call.path]), [["GET", "repos/ctxr-dev/calmer"], ["GET", "repos/ctxr-dev/calmer/issues/1"]]);
+  const moved = fakeTransport({ rest: () => ({ status: 200, body: { ...page, full_name: "other/calmer" } }) });
+  const result = await probe(moved, "github.contribute-repository").run();
+  assert.equal(result.status, "broken");
+  assert.match(result.detail, /full_name differs/);
+  const missing = fakeTransport({ rest: () => { throw failure("404", { status: 404 }); } });
+  assert.equal((await probe(missing, "github.contribute-issue").run()).status, "unknown");
 });
 
 test("the version check passes when the version in use is still offered, and fails when it is not", async () => {

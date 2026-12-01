@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { UNAVAILABLE_UPSTREAM, unavailableUpstream } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
-import { UPSTREAM_METHODS, checkUpstream } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
+import { UPSTREAM_TARGET, checkUpstream } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { IDENTITY, composeWorld, layerOf } from "./lib/compose-world.mjs";
 
 const COMPOSED = ["resolution", "profile", "changeHost", "workItems", "providerOff", "probes", "requires"];
@@ -149,9 +148,49 @@ test("a repository with no remote has a local identity and no provider", async (
   assert.equal(ctx.changeHost, null);
 });
 
-test("the upstream refuses every call with one clear sentence until the contribute change supplies it", async () => {
-  const upstream = unavailableUpstream();
-  assert.deepEqual(checkUpstream(upstream), []);
-  for (const name of UPSTREAM_METHODS) await assert.rejects(upstream[name](), (error) => error.message === UNAVAILABLE_UPSTREAM, name);
-  assert.equal(Object.isFrozen(upstream), true);
+const CALMER = "ctxr-dev/calmer";
+const calmerWorld = (t, options = {}) => composeWorld(t, { repos: ["acme/widgets", CALMER], ...options });
+
+test("the production upstream is the Calmer repository, passes the port check and calls nothing until it is used", async (t) => {
+  const w = calmerWorld(t);
+  const ctx = await w.context();
+  assert.equal(ctx.upstream.target, UPSTREAM_TARGET);
+  assert.deepEqual(checkUpstream(ctx.upstream), []);
+  assert.equal(Object.isFrozen(ctx.upstream), true);
+  w.fake.assertNoCalls();
+});
+
+test("the first call of the upstream reaches github.com through a transport of its own, whatever the host of the repository", async (t) => {
+  const host = "git.example.com";
+  const w = calmerWorld(t, { origin: `https://${host}/acme/widgets.git`, host, layer: layerOf({ profile: "solo" }, true, host) });
+  const ctx = await w.context();
+  assert.equal(ctx.changeHost, null);
+  assert.equal((await ctx.upstream.repoPolicy()).repo, CALMER);
+  const calls = w.fake.calls();
+  assert.deepEqual(calls.map((entry) => entry.graphql?.operation), ["CtRepoPolicy"]);
+  assert.deepEqual(calls.filter((entry) => entry.argv.includes("--hostname")), []);
+  assert.equal(existsSync(join(w.home, "state", "github.com", "meshin-dev", "ratelimit.sqlite")), true);
+});
+
+test("a repository with no origin reaches the same upstream", async (t) => {
+  const w = calmerWorld(t, { origin: null });
+  const ctx = await w.context();
+  assert.equal(ctx.identity.host, "local");
+  assert.equal((await ctx.upstream.repoPolicy()).repo, CALMER);
+});
+
+test("the text of an upstream call goes through assertSendable before it leaves", async (t) => {
+  const seen = [];
+  const w = calmerWorld(t, { assertSendable: async (text) => { seen.push(text); throw new Error("calmer: refused by the secrets check"); } });
+  const ctx = await w.context();
+  await assert.rejects(ctx.upstream.repoPolicy(), /refused by the secrets check/);
+  assert.equal(seen.length > 0 && seen.every((text) => text.includes("CtRepoPolicy")), true);
+  w.fake.assertNoCalls();
+});
+
+test("on a machine that is not set up the upstream refuses with the init sentence and calls nothing", async (t) => {
+  const w = calmerWorld(t, { configured: false });
+  const ctx = await w.context();
+  await assert.rejects(ctx.upstream.viewer(), /calmer is not set up on this machine: run calmer init/);
+  w.fake.assertNoCalls();
 });

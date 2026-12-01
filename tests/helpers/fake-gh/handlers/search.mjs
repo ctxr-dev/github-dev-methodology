@@ -66,7 +66,8 @@ function listIssues(request, world) {
 
 function oneIssue(request, world) {
   const { owner, repo, number } = matchPath(ONE_ROUTE, request.path);
-  const found = everything(world, `${owner}/${repo}`).find((item) => item.number === Number(number));
+  const slug = `${owner}/${repo}`;
+  const found = world.repos?.[slug] === undefined ? undefined : everything(world, slug).find((item) => item.number === Number(number));
   return found === undefined ? notFound() : jsonResponse(200, found);
 }
 
