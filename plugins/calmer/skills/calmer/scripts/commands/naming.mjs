@@ -9,8 +9,10 @@ import { EXIT } from "../core/output.mjs";
 import { accountFolder, calmerHome } from "../core/paths.mjs";
 
 export const meta = {
-  summary: "render and check the branch, title and description names",
+  description: "render and check the branch, title and description names",
   usage: "calmer naming <render|check|find-key|own> ...",
+  surfaces: "none",
+  needs: [],
   hidden: true,
   canary: { args: ["render", "branch", "--key", "ABC-123", "--type", "feat", "--title", "Handle empty password at login"] },
 };
