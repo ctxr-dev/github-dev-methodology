@@ -3,10 +3,11 @@ import { test } from "node:test";
 import { BRANCH_PREFIX, PIN_PREFIX, refWrites } from "../../plugins/calmer/skills/calmer/scripts/core/authority/ref-writes.mjs";
 import { unwrap } from "../../plugins/calmer/skills/calmer/scripts/core/authority/unwrap.mjs";
 
+const EMPTY = { stdin: false, allBranches: false, writes: [] };
 const gitCommand = (text) => unwrap(text, {}).units[0].call.segments.flatMap((segment) => segment.commands).find((command) => command.tool === "git");
 const plan = (text) => {
   const command = gitCommand(text);
-  return command === undefined ? { stdin: false, allBranches: false, writes: [] } : refWrites(command);
+  return command === undefined ? EMPTY : refWrites(command);
 };
 const refs = (text) => plan(text).writes.map((entry) => [entry.ref, entry.value, entry.deleted]);
 const heads = (name) => `${BRANCH_PREFIX}${name}`;
@@ -29,14 +30,14 @@ test("several names and a -C directory are read", () => {
 });
 
 test("a delete without force, a read and a creation write nothing", () => {
-  for (const text of ["git branch -d b", "git branch --delete b", "git branch -r", "git branch -a", "git branch --list", "git branch b2", "git branch b2 main", "git branch -m b c", "git branch --move b c", "git branch -c a b", "git branch --copy a b", "git branch -Dr origin/x", "git branch -r -D origin/x"]) {
+  for (const text of ["git branch -d b", "git branch --delete b", "git branch -r", "git branch -a", "git branch --list", "git branch b2", "git branch b2 main", "git branch -m b c", "git branch --move b c", "git branch -c a b", "git branch --copy a b", "git branch -Dr origin/x", "git branch -r -D origin/x", "git branch -d $B", 'git branch -d "$B"']) {
     assert.deepEqual(refs(text), [], text);
   }
 });
 
-test("a forced move or copy overwrites its last operand with the first", () => {
+test("a forced move or copy overwrites its last operand with the branch of its first", () => {
   for (const text of ["git branch -M a b", "git branch -C a b", "git branch --copy --force a b", "git branch --move --force a b", "git branch -m -f a b", "git branch --cop --force a b"]) {
-    assert.deepEqual(refs(text), [[heads("b"), "a", false]], text);
+    assert.deepEqual(refs(text), [[heads("b"), heads("a"), false]], text);
   }
 });
 
@@ -46,9 +47,11 @@ test("a single operand of a forced move or copy takes the value of HEAD", () => 
   assert.deepEqual(refs("git branch -M"), []);
 });
 
-test("branch -f overwrites the branch with the start point or HEAD", () => {
+test("branch -f overwrites the branch with the start point or HEAD and an unknown start point stays unknown", () => {
   for (const text of ["git branch -f b abc", "git branch --force b abc", "git branch --forc b abc"]) assert.deepEqual(refs(text), [[heads("b"), "abc", false]], text);
   assert.deepEqual(refs("git branch -f b"), [[heads("b"), "HEAD", false]]);
+  assert.deepEqual(refs("git branch -f b $X"), [[heads("b"), null, false]]);
+  assert.deepEqual(refs('git branch -f b "$X"'), [[heads("b"), null, false]]);
   assert.deepEqual(refs("git branch -f"), []);
 });
 
@@ -59,7 +62,7 @@ test("--delete-merged deletes branches that the text does not name, and a dry ru
   assert.equal(plan("git branch --list").allBranches, false);
 });
 
-test("update-ref writes, deletes and reads its batch input as unreadable", () => {
+test("update-ref writes, deletes and reads its batch input as a question", () => {
   assert.deepEqual(refs("git update-ref -d refs/heads/b"), [[heads("b"), null, true]]);
   assert.deepEqual(refs("git update-ref -d refs/heads/b abc"), [[heads("b"), null, true]]);
   assert.deepEqual(refs("git update-ref refs/heads/b abc"), [[heads("b"), "abc", false]]);
@@ -85,25 +88,41 @@ test("push to the dot repository deletes or overwrites a branch and push elsewhe
   assert.deepEqual(refs("git push . abc:b"), [[heads("b"), "abc", false]]);
   assert.deepEqual(refs("git push . +abc:refs/heads/b"), [[heads("b"), "abc", false]]);
   assert.deepEqual(refs("git push --delete . b"), [[heads("b"), null, true]]);
+  assert.deepEqual(refs("git push -d . b"), [[heads("b"), null, true]]);
   assert.deepEqual(refs("git push . :b :c"), [[heads("b"), null, true], [heads("c"), null, true]]);
-  for (const text of ["git push origin :b", "git push origin abc:b", "git push --delete origin b", "git push . b", "git push .", "git push"]) assert.deepEqual(refs(text), [], text);
+  for (const text of ["git push origin :b", "git push origin abc:b", "git push --delete origin b", "git push . b", "git push .", "git push", "git push . abc:"]) assert.deepEqual(refs(text), [], text);
 });
 
 test("a fetch overwrites a branch only with a forced refspec, and the value is not known before it runs", () => {
   assert.deepEqual(refs("git fetch origin +x:b"), [[heads("b"), null, false]]);
   assert.deepEqual(refs("git fetch . +main:feat"), [[heads("feat"), null, false]]);
   assert.deepEqual(refs("git fetch origin +refs/heads/other:refs/heads/feat"), [[heads("feat"), null, false]]);
-  for (const text of ["git fetch origin x:b", "git fetch origin", "git fetch", "git fetch --all", "git fetch origin main"]) assert.deepEqual(refs(text), [], text);
+  assert.deepEqual(refs("git fetch origin +x:b +y:c"), [[heads("b"), null, false], [heads("c"), null, false]]);
+  for (const text of ["git fetch origin x:b", "git fetch origin", "git fetch", "git fetch --all", "git fetch origin main", "git fetch origin +x:"]) assert.deepEqual(refs(text), [], text);
 });
 
-test("a word that the shell builds is an unknown target, and a double-quoted variable is a plain word", () => {
+test("a word that the shell builds in the place of a target is an unknown target", () => {
   assert.deepEqual(refs("git branch -D $B"), [[null, null, true]]);
   assert.deepEqual(refs("git branch -D feat-*"), [[null, null, true]]);
   assert.deepEqual(refs("git update-ref -d $R"), [[null, null, true]]);
   assert.deepEqual(refs("git push . :$B"), [[null, null, false]]);
-  assert.deepEqual(refs("git fetch origin $S"), [[null, null, false]]);
+  assert.deepEqual(refs("git push . $S"), [[null, null, false]]);
+  assert.deepEqual(refs("git fetch origin +x:$B"), [[null, null, false]]);
+  assert.deepEqual(refs("git fetch origin +$S"), [[null, null, false]]);
   assert.deepEqual(refs("git update-ref refs/heads/b $(git rev-parse HEAD)"), [[heads("b"), null, false]]);
-  assert.deepEqual(refs('git branch -D "$B"'), [[heads("$B"), null, true]]);
+  assert.deepEqual(refs('git update-ref refs/heads/b "$(git rev-parse HEAD)"'), [[heads("b"), null, false]]);
+});
+
+test("a double-quoted variable in the place of a target is an unknown target too", () => {
+  assert.deepEqual(refs('git branch -D "$B"'), [[null, null, true]]);
+  assert.deepEqual(refs('git branch -M "$A" b'), [[heads("b"), null, false]]);
+  assert.deepEqual(refs('git branch -M a "$B"'), [[null, heads("a"), false]]);
+  assert.deepEqual(refs('git update-ref -d "$R"'), [[null, null, true]]);
+  assert.deepEqual(refs('git fetch origin "+x:$B"'), [[null, null, false]]);
+});
+
+test("an unreadable word that stands where no target stands is not read", () => {
+  for (const text of ["git fetch origin $S", "git fetch origin $S:$D", "git fetch $R", "git branch $F b", "git branch --contains $SHA", "git push origin :$B", "git update-ref"]) assert.deepEqual(refs(text), [], text);
 });
 
 test("a renamed copy of git is read the same way", () => {
@@ -112,7 +131,7 @@ test("a renamed copy of git is read the same way", () => {
 
 test("the forms that the row does not match write nothing", () => {
   const texts = ["rm -rf node_modules", "git pull --ff-only", "git merge --abort", "git merge --no-commit", "git rebase main b", "git rebase main", "git checkout -B b main", "git switch -C b main", "git reset --hard", "git reflog expire --all", "git gc --prune=now", "git status", "git branch --show-current", "echo git branch -D b"];
-  for (const text of texts) assert.deepEqual(plan(text), { stdin: false, allBranches: false, writes: [] }, text);
+  for (const text of texts) assert.deepEqual(plan(text), EMPTY, text);
 });
 
 test("a ref outside the two namespaces is reported as it is and left to the row to ignore", () => {
@@ -121,6 +140,6 @@ test("a ref outside the two namespaces is reported as it is and left to the row 
 });
 
 test("a command that is not git has no plan", () => {
-  assert.deepEqual(refWrites({ tool: "gh", verb: null }), { stdin: false, allBranches: false, writes: [] });
-  assert.deepEqual(refWrites({ tool: "git", verb: null }), { stdin: false, allBranches: false, writes: [] });
+  assert.deepEqual(refWrites({ tool: "gh", verb: null }), EMPTY);
+  assert.deepEqual(refWrites({ tool: "git", verb: null }), EMPTY);
 });

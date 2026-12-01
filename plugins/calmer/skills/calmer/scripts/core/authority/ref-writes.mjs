@@ -5,18 +5,20 @@ const NONE = Object.freeze({ stdin: false, allBranches: false, writes: Object.fr
 const HEAD = "HEAD";
 
 const any = (options, names, letters = []) => options.some((option) => names.some((name) => option.names.includes(name)) || letters.includes(option.letter));
-const textOf = (word) => (word === undefined || word.unreadable ? null : word.value);
+const known = (word) => word !== undefined && !word.unreadable && !word.quotedVariable;
+const textOf = (word) => (known(word) ? word.value : null);
 const branchRef = (name) => (name.startsWith("refs/") ? name : `${BRANCH_PREFIX}${name}`);
 const branchTarget = (word) => {
   const name = textOf(word);
   return name === null ? null : branchRef(name);
 };
+const valueAt = (operands, index) => (operands.length > index ? textOf(operands[index]) : HEAD);
 const write = (ref, value, deleted = false) => ({ ref, value, deleted });
 const only = (writes) => ({ ...NONE, writes });
 
 function overwrite(operands) {
   if (operands.length === 0) return [];
-  const source = operands.length > 1 ? textOf(operands[0]) : HEAD;
+  const source = operands.length > 1 ? branchTarget(operands[0]) : HEAD;
   return [write(branchTarget(operands.at(-1)), source)];
 }
 
@@ -29,7 +31,7 @@ function branchWrites({ options, operands }) {
     return only(force && local ? operands.map((word) => write(branchTarget(word), null, true)) : []);
   }
   if (any(options, ["move", "copy"], ["M", "C"])) return only(force ? overwrite(operands) : []);
-  if (force && operands.length > 0) return only([write(branchTarget(operands[0]), textOf(operands[1]) ?? HEAD)]);
+  if (force && operands.length > 0) return only([write(branchTarget(operands[0]), valueAt(operands, 1))]);
   return NONE;
 }
 
@@ -43,12 +45,12 @@ const updateRefWrites = (command) => (any(command.options, ["stdin"]) ? { ...NON
 const symbolicRefWrites = (command) => refWrite(command, { names: ["delete"], letters: ["d"] });
 
 function refspecOf(word) {
-  const text = textOf(word);
-  if (text === null) return { unknown: true };
-  const forced = text.startsWith("+");
-  const body = forced ? text.slice(1) : text;
+  const forced = word.value.startsWith("+");
+  if (!known(word)) return { unknown: true, forced };
+  const body = forced ? word.value.slice(1) : word.value;
   const colon = body.indexOf(":");
-  return colon < 0 ? null : { unknown: false, forced, source: body.slice(0, colon), destination: branchRef(body.slice(colon + 1)) };
+  const destination = body.slice(colon + 1);
+  return colon < 0 || destination === "" ? null : { unknown: false, forced, source: body.slice(0, colon), destination: branchRef(destination) };
 }
 
 function pushWrites({ options, operands }) {
@@ -69,7 +71,7 @@ function fetchWrites({ operands }) {
   const writes = [];
   for (const word of operands.slice(1)) {
     const spec = refspecOf(word);
-    if (spec === null || (!spec.unknown && !spec.forced)) continue;
+    if (spec === null || !spec.forced) continue;
     writes.push(write(spec.unknown ? null : spec.destination, null));
   }
   return only(writes);
