@@ -19,14 +19,6 @@ Option reading follows git's parse-options: in a short cluster the first letter 
 
 Stated limits. The tokenizer reads words; it does not run a shell. Interpreter text (`node -e`, `python -c`, an interpreter reading stdin) and the text of an interpreter script are carried as text with `call: null` and are never parsed as a shell call; the decision module applies the spec rules to them (a locked token in interpreter text asks and never denies; a pattern hit in script text answers with its row's decision). A heredoc read by a program that is not a shell stays data. The specs say that `node .` passes unread and that a directory gets `unresolved-carrier`, which clash for `node .`: the unwrapper passes `.` and `..` unread and reports `unresolved-carrier` for any other operand that is not a readable regular file. A form that the specs do not cover is not read. Where git rejects an abbreviation that the matcher accepts (`git commit --no`), the matcher errs towards the lock.
 
-## Decision API
-
-- `context.refFacts(dirs)` returns the facts of the leased ref-write rows for the `-C` directories of the call (`tip(name)`, `resolve(name)`, `exists(ref)`, `pins()`, `isAncestor(older, newer)`, `leaseState(branch)`, `unpushed(branch)`, `branches()`) and throws when a fact cannot be read, which makes the rows ask; `gitRefFacts({git, cwd, leaseState})` in `ref-facts.mjs` builds it from git and throws on any git status except 0 and 1.
-- `context.settingsState` is `never-configured`, `configured` or `vanished`, from `loadSettingsState({account})` in `sentinel-state.mjs`; the rows of `rows-sentinel.mjs` act on `vanished` alone.
-- `context.lockClasses(unit)` returns the lock keys (`commit`, `push`, `pr`, `merge`, `auto_merge`) that the unit falls under, a push to the default branch counting as `merge`; the vanished rule calls it only in the vanished state.
-- `context.protectedVerdict`, when present and not `allow`, makes the vanished rule treat the call as one that touches a protected path.
-- A row result may carry `mapped: true` (the row has applied the client mapping itself: every deny, and the Codex deny of a vanished-state ask) or `action: <label>` (a bare ask that the generic client mapping turns into a deny where the client cannot ask).
-
 ## Context
 
 Slice K of the plan (section 6, rev 45) owns the authority core: the code that turns a tool call into a decision. The launcher (slice H1) gathers facts and calls it. The change host (slice GC) supplies the GitHub operation data. The secrets slices own the outbound scan. This change owns the pure parts: the tokenizer, the unwrapper, the protected-path matcher, the decision function, the pattern data and the test matrix.
@@ -66,3 +58,12 @@ Slice K of the plan (section 6, rev 45) owns the authority core: the code that t
 ## Open Questions
 
 - Wave 0 measured the option prefixes on git 2.56.1 and Apple git 2.54.0 (item 12), the nested-client switches of each client (item 9) and the Claude ask under an auto-approving mode; the input-size limit (item 15) and the process names that `ps` prints for each client (item 17) stay with the slices that read them.
+
+## Decision API
+
+- `context.refFacts(dirs)`: returns the facts that the leased ref-write rows read for the `-C` directories of the call (`tip(name)`, `resolve(name)`, `exists(ref)`, `pins()`, `isAncestor(older, newer)`, `leaseState(branch)`, `unpushed(branch)`, `branches()`); it throws when a fact cannot be read, and the rows then ask. `gitRefFacts({git, cwd, leaseState})` in `ref-facts.mjs` builds it from git and throws on any git status except 0 and 1; the caller supplies a `git` runner with a 10 s limit per read.
+- `context.settingsState`: `never-configured`, `configured` or `vanished`, from `loadSettingsState({account})` in `sentinel-state.mjs`; the rows of `rows-sentinel.mjs` act on `vanished` alone.
+- `context.lockClasses(unit)`: the lock keys (`commit`, `push`, `pr`, `merge`, `auto_merge`) that the unit falls under, a push, a commit or a ref write to the default branch also counting as `merge`; the vanished rule calls it only in the vanished state.
+- `context.protectedVerdict`: when present and not `allow`, the vanished rule treats the call as one that touches a protected path.
+- The rows of `rows-ref.mjs` and `rows-sentinel.mjs` follow the result fields of the fixed rows: every deny carries `mapped: true`, every ask carries `action` (the label of its question, free text because these rules are not in `ASK_ACTIONS`), and the vanished rule builds the Codex deny of its asks itself, in the approved wording of M1 and V1.
+- The leased ref-write rows deny a target that the shell builds in an unquoted word (the unreadable-word reason, naming no part of the call) and read a double-quoted variable as the plain operand that the tokenizer makes of it, so `git branch -D "$B"` names the text `$B`: a stated limit, while the push row of the matrix decides `update-ref` and `push` forms.

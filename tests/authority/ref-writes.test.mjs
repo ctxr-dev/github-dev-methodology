@@ -51,7 +51,7 @@ test("branch -f overwrites the branch with the start point or HEAD and an unknow
   for (const text of ["git branch -f b abc", "git branch --force b abc", "git branch --forc b abc"]) assert.deepEqual(refs(text), [[heads("b"), "abc", false]], text);
   assert.deepEqual(refs("git branch -f b"), [[heads("b"), "HEAD", false]]);
   assert.deepEqual(refs("git branch -f b $X"), [[heads("b"), null, false]]);
-  assert.deepEqual(refs('git branch -f b "$X"'), [[heads("b"), null, false]]);
+  assert.deepEqual(refs('git branch -f b "$X"'), [[heads("b"), "$X", false]]);
   assert.deepEqual(refs("git branch -f"), []);
 });
 
@@ -113,12 +113,19 @@ test("a word that the shell builds in the place of a target is an unknown target
   assert.deepEqual(refs('git update-ref refs/heads/b "$(git rev-parse HEAD)"'), [[heads("b"), null, false]]);
 });
 
-test("a double-quoted variable in the place of a target is an unknown target too", () => {
-  assert.deepEqual(refs('git branch -D "$B"'), [[null, null, true]]);
-  assert.deepEqual(refs('git branch -M "$A" b'), [[heads("b"), null, false]]);
-  assert.deepEqual(refs('git branch -M a "$B"'), [[null, heads("a"), false]]);
-  assert.deepEqual(refs('git update-ref -d "$R"'), [[null, null, true]]);
-  assert.deepEqual(refs('git fetch origin "+x:$B"'), [[null, null, false]]);
+test("a double-quoted variable is a plain operand that stands for the text it spells", () => {
+  assert.deepEqual(refs('git branch -D "$B"'), [[heads("$B"), null, true]]);
+  assert.deepEqual(refs('git branch -M "$A" b'), [[heads("b"), heads("$A"), false]]);
+  assert.deepEqual(refs('git branch -M a "$B"'), [[heads("$B"), heads("a"), false]]);
+  assert.deepEqual(refs('git update-ref -d "$R"'), [["$R", null, true]]);
+  assert.deepEqual(refs('git update-ref refs/heads/b "$V"'), [[heads("b"), "$V", false]]);
+  assert.deepEqual(refs('git fetch origin "+x:$B"'), [[heads("$B"), null, false]]);
+});
+
+test("a double-quoted substitution is unreadable and an unknown target like an unquoted word", () => {
+  assert.deepEqual(refs('git branch -D "$(git rev-parse HEAD)"'), [[null, null, true]]);
+  assert.deepEqual(refs('git branch -D "${B}"'), [[null, null, true]]);
+  assert.deepEqual(refs('git update-ref refs/heads/b "$(git rev-parse HEAD)"'), [[heads("b"), null, false]]);
 });
 
 test("an unreadable word that stands where no target stands is not read", () => {
@@ -142,4 +149,20 @@ test("a ref outside the two namespaces is reported as it is and left to the row 
 test("a command that is not git has no plan", () => {
   assert.deepEqual(refWrites({ tool: "gh", verb: null }), EMPTY);
   assert.deepEqual(refWrites({ tool: "git", verb: null }), EMPTY);
+});
+
+test("a call with no operand writes nothing, and a fetch takes its first operand for the remote", () => {
+  for (const text of ["git update-ref", "git update-ref -d", "git symbolic-ref", "git symbolic-ref -d", "git fetch +x:b", "git push .", "git push . :", "git branch -D", "git branch -f", "git branch -M"]) assert.deepEqual(refs(text), [], text);
+});
+
+test("symbolic-ref deletes the ref that it names in the short and the long spelling", () => {
+  assert.deepEqual(refs("git symbolic-ref -d refs/heads/b"), [[heads("b"), null, true]]);
+  assert.deepEqual(refs("git symbolic-ref --delete refs/heads/b"), [[heads("b"), null, true]]);
+});
+
+test("a reading of another tool has no plan even when its words look like a git branch call", () => {
+  const word = (value) => ({ value, unreadable: false, quotedVariable: false });
+  const lookalike = { verb: "branch", options: [{ names: ["force"], letter: "f" }, { names: [], letter: "D" }], operands: [word("b")], global: { dirs: [] } };
+  for (const tool of ["gh", "calmer"]) assert.deepEqual(refWrites({ tool, ...lookalike }), EMPTY, tool);
+  assert.equal(refWrites({ tool: "git", ...lookalike }).writes.length, 1);
 });

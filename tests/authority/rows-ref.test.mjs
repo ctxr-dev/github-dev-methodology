@@ -182,7 +182,7 @@ test("the rows run on every unit that unwrap finds and on every command of a seg
 
 test("a branch name or a directory that the shell builds is denied with the unreadable-word reason and names no part of the call", () => {
   const context = world({ tips: {}, leases: {} });
-  for (const text of ["git branch -D $B", "git branch -D feat-*", "git update-ref -d $R", "git push . :$B", "git fetch origin +x:$B", "git -C $D branch -D b", 'git branch -D "$B"', 'git -C "$D" branch -D b']) {
+  for (const text of ["git branch -D $B", "git branch -D feat-*", "git update-ref -d $R", "git push . :$B", "git fetch origin +x:$B", "git -C $D branch -D b", 'git branch -D "$(git rev-parse HEAD)"', 'git branch -D "${B}"', 'git -C "$(pwd)" branch -D b']) {
     const hit = run(text, context, "leased-ref-write");
     assert.equal(hit?.decision, "deny", text);
     assert.equal(hit.mapped, true, text);
@@ -194,6 +194,14 @@ test("a branch name or a directory that the shell builds is denied with the unre
 test("a word that the shell builds where no target stands passes", () => {
   const context = world();
   for (const text of ["git fetch origin $S", "git branch --contains $SHA", "git branch -d $B", 'git branch -d "$B"', "git push origin :$B", 'git -C "$D" branch -d b', 'git -C "$D" status']) assert.equal(decisionOf(text, context), null, text);
+});
+
+test("a double-quoted variable is a plain operand: it names no branch, and a -C folder that it spells is handed over as written", () => {
+  const context = world({ tips: { b: TIP }, leases: { b: "active" } });
+  for (const text of ['git branch -D "$B"', 'git update-ref -d "$R"', 'git fetch origin "+x:$B"', 'git branch -M b "$B"']) assert.equal(decisionOf(text, context), null, text);
+  for (const text of ['git branch -f b "$X"', 'git update-ref refs/heads/b "$V"', 'git branch -M "$A" b']) assert.equal(decisionOf(text, context), "deny", text);
+  run('git -C "$D" branch -D b', context);
+  assert.deepEqual(context.calls.at(-1), ["$D"]);
 });
 
 test("the -C directories of the call are handed to the facts", () => {
@@ -246,4 +254,18 @@ test("every reason of the rows fits the reason cap of the launcher", () => {
   const hits = [run("git branch -D b", world()), run("git branch -D $B", world()), run(`git update-ref -d ${pinRef("b", TIP)}`, world({ pins: [pin("b", TIP)] })), run("git update-ref --stdin", world()), run("git branch -D b", {}), run(`git update-ref ${pinRef("b", TIP)} ${TIP}`, {})];
   assert.deepEqual(hits.map((hit) => hit.rule), ["leased-ref-write", "leased-ref-write", "leased-ref-pins", "update-ref-stdin", "leased-ref-write", "leased-ref-pins"]);
   for (const hit of hits) assert.ok(hit.reason.length <= REASON_MAX, `${hit.rule} has ${hit.reason.length} characters`);
+});
+
+test("a write to a ref outside the branches never reads the lease of a branch with the same last name", () => {
+  const context = world({ tips: { b: TIP, other: OTHER }, leases: { b: "active" } });
+  assert.equal(decisionOf("git push . x:other :refs/notes/b", context), null);
+  assert.equal(decisionOf("git update-ref refs/notes/b abc", context), null);
+  assert.equal(decisionOf("git push . x:other :b", context), "deny");
+});
+
+test("the strictest finding of the commands of one call wins, in either order", () => {
+  const inner = world({ tips: { b: TIP }, leases: { b: "active" } });
+  const context = { refFacts: (dirs) => { if (dirs.includes("/bad")) throw new Error("unreadable"); return inner.refFacts(dirs); } };
+  for (const text of ["git -C /bad branch -D b; git branch -D b", "git branch -D b; git -C /bad branch -D b"]) assert.equal(decisionOf(text, context, "leased-ref-write"), "deny", text);
+  assert.equal(decisionOf("git -C /bad branch -D b", context, "leased-ref-write"), "ask");
 });

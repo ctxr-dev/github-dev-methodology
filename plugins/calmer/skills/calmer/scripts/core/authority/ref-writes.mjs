@@ -5,7 +5,7 @@ const NONE = Object.freeze({ stdin: false, allBranches: false, writes: Object.fr
 const HEAD = "HEAD";
 
 const any = (options, names, letters = []) => options.some((option) => names.some((name) => option.names.includes(name)) || letters.includes(option.letter));
-const known = (word) => word !== undefined && !word.unreadable && !word.quotedVariable;
+const known = (word) => word !== undefined && !word.unreadable;
 const textOf = (word) => (known(word) ? word.value : null);
 const branchRef = (name) => (name.startsWith("refs/") ? name : `${BRANCH_PREFIX}${name}`);
 const branchTarget = (word) => {

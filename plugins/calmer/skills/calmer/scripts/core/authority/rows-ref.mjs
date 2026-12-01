@@ -24,7 +24,7 @@ const question = (rule, { label, effect }) => ({ decision: "ask", rule, reason: 
 const strictest = (findings) => findings.find((entry) => entry.decision === "deny") ?? findings[0] ?? null;
 const gitCommands = (unit) => (unit.call?.segments ?? []).flatMap((segment) => segment.commands ?? []).filter((command) => command.tool === "git");
 const dirsOf = (command) => command.global.dirs.map((word) => word.value);
-const unknownRepository = (command) => command.global.dirs.some((word) => word.unreadable || word.quotedVariable);
+const unknownRepository = (command) => command.global.dirs.some((word) => word.unreadable);
 const isBranchRef = (ref) => ref !== null && ref.startsWith(BRANCH_PREFIX);
 
 function isPinId(id, tip) {

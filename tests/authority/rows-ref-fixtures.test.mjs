@@ -12,7 +12,7 @@ import { unwrap } from "../../plugins/calmer/skills/calmer/scripts/core/authorit
 const UTC = "20261123T101530Z";
 const git = (args, cwd) => {
   const done = spawnSync("git", args, { cwd, encoding: "utf8" });
-  return { status: done.status ?? 1, stdout: done.stdout ?? "" };
+  return { status: done.status, stdout: done.stdout ?? "" };
 };
 
 function fixture(t) {
@@ -152,4 +152,14 @@ test("a name that git does not know is a branch that does not exist and a name t
   const context = contextFor(root, { feat: "active" });
   assert.equal(judge("git branch -D nosuch", context), null);
   assert.equal(judge("git update-ref -- refs/heads/feat --version", context).decision, "deny");
+});
+
+test("a double-quoted variable is a plain operand as the tokenizer states: it names no branch, and as a directory git cannot enter it", (t) => {
+  const { root } = fixture(t);
+  const context = contextFor(root, { feat: "active" });
+  assert.equal(judge('git branch -D "$B"', context), null);
+  assert.equal(judge('git branch -M other "$B"', context), null);
+  const unchecked = judge('git -C "$D" branch -D feat', context);
+  assert.deepEqual([unchecked.decision, unchecked.rule], ["ask", "leased-ref-write"]);
+  assert.equal(judge('git -C "$D" status', context), null);
 });
