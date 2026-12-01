@@ -11,7 +11,7 @@ Slice GC of wave 3a (plan §8 PR rules, §6 operation classes, §3 provider port
 - **Scope facts.** One read of at most 10 s tells a pull request from an issue and from an unreadable number, and returns head branch, head repository and author; a failure means ask.
 - **Merge.** The verdict is bound to the head: `calmer merge` uses `merge-async` with the judged `sha`, one merge per command; `gh pr merge` carries `--match-head-commit`. A scoped dependency merge needs an allowlisted bot login, a patch or minor update, 14 days from the last head push and one successful required check. A null or empty rollup is `no checks`, not ready on automatic paths.
 - **Queue and stacks are reads.** The snapshot adds `isInMergeQueue`, `isMergeQueueEnabled` and `mergeQueueEntry`; only `merged` counts as a merge. Stack writes wait for v2.1 (D083).
-- **PR rules.** `calmer pr check [<n>]` reads the neutral snapshot: size (advisory above 200 lines or 10 files, louder above 400 or 20; strict exits 3 above 400 or 20; none is silent), title lint per merge style and the disclosure answer.
+- **PR rules.** `calmer pr check [<n>]` reads the neutral snapshot: size (`size.mode` holds the init answer ids: `warn` warns above 200 lines or 10 files and louder above 400 or 20; `block` also exits 3 above 400 or 20; `off` is silent), title lint per merge style and the disclosure answer.
 - **Governance in `doctor`** is read-only. An unreadable source is an error and never updates `fingerprint.json`; the fingerprint hashes merge methods, delete-branch, auto-merge, required checks, issue types and the locked label set.
 - **Splitting guide.** The guide is a default method under the user's own rules; one init question turns it off with `splitting.guide = off`.
 

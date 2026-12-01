@@ -75,6 +75,11 @@
    "MERGEABLE",
    "QUEUED",
    "UNMERGEABLE"
+  ],
+  "PullRequestState": [
+   "CLOSED",
+   "MERGED",
+   "OPEN"
   ]
  }
 }
