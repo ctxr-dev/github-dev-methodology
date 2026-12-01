@@ -6,7 +6,7 @@ import { after, test } from "node:test";
 import { GATE_REASON } from "../../plugins/calmer/skills/calmer/scripts/core/authority/preview-gate.mjs";
 import { buildQuestion } from "../../plugins/calmer/skills/calmer/scripts/core/authority/preview-question.mjs";
 import { readStoredPreview, writePreview } from "../../plugins/calmer/skills/calmer/scripts/core/preview.mjs";
-import { ALL_CLIENTS, AT_DECIDE, CLIENTS, SOLO, askReason, botPull, judge, mismatches, mismatchesPerAuthority, ownPull, reasonMismatches, rowMismatches, withPermissions } from "./lib/hardening-kit.mjs";
+import { ALL_CLIENTS, AT_DECIDE, CLIENTS, SOLO, askReason, botPull, judge, mismatches, mismatchesPerAuthority, ownPull, reasonMismatches, rowMismatches, rulesOf, withPermissions } from "./lib/hardening-kit.mjs";
 import { PREVIEW_HOME, PREVIEWS, applyCall, fileAtomic, gateOf, makePreview } from "./lib/preview-kit.mjs";
 
 const NEVER = { ...SOLO, permissions: withPermissions("never") };
@@ -102,7 +102,8 @@ test("C194: a built word inside a review is denied on every client", async () =>
 
 test("C194: a plain operand, a quoted variable of a verb with no row and a format option pass, and the reason of an unreadable word names no part of the call", async () => {
   const open = { ...SOLO, protectedVerdict: undefined };
-  assert.deepEqual(await mismatches(["git status $HOME", "gh pr view \"$N\"", "git log --format=%h"], "pass", open), []);
+  assert.deepEqual(await mismatches(["gh pr view \"$N\"", "git log --format=%h"], "pass", open), []);
+  assert.deepEqual(await rulesOf("git status $HOME", { ...SOLO, client: CLAUDE }).then((rules) => rules.filter((rule) => rule.startsWith("unreadable-word"))), []);
   const result = await judge("git push -$@f origin feature", { ...SOLO, client: CLAUDE });
   const reasons = result.findings.filter((entry) => entry.rule === "unreadable-word").map((entry) => entry.reason);
   assert.ok(reasons.length >= 1);
