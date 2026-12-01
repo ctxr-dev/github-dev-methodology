@@ -42,9 +42,10 @@ export async function run(args, ctx = {}) {
   const built = runtimeOf(ctx);
   if (built.failure !== undefined) return built.failure;
   const answer = configValue(ctx, "plan.milestone", "never");
+  const epicMarker = configValue(ctx, "plan.epic_marker", "label");
   const ledger = ledgerFor({ atomic: built.runtime.atomic, home: built.runtime.home, identity: ctx.identity, planId: manifest.planId });
   try {
-    return await ctx.workItems.syncPlan({ manifest, ledger, dryRun: parsed.options["dry-run"] === true, milestone: answer });
+    return await ctx.workItems.syncPlan({ manifest, ledger, dryRun: parsed.options["dry-run"] === true, milestone: answer, epicMarker });
   } catch (error) {
     if (error instanceof ManifestError) return { exit: EXIT.error, lines: [`refused: ${error.message}`], errors: [{ message: error.message }] };
     throw error;

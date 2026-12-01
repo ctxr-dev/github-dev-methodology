@@ -19,6 +19,7 @@ const ROWS = [
   { id: "readiness.mode", file: "q2-task-quality.json", question: "Q2.2", category: "task-quality" },
   { id: "issue_forms.generate", file: "q2-task-quality.json", question: "Q2.3", category: "task-quality" },
   { id: "plan.milestone", file: "q1-work-split.json", question: "Q1.3", category: "work-structure" },
+  { id: "plan.epic_marker", file: "q1-work-split.json", question: "Q1.2", category: "work-structure" },
 ];
 
 test("the four rows load through the registry and need the work-item capability", () => {
