@@ -155,3 +155,14 @@ test("the push verb is found behind -C and -c options and a command that only na
   const aimed = await judgeSecrets({ client: "claude", payload: {}, call: call({ text: `git -C ${work} push origin main`, cwd }), ports });
   assert.equal(aimed.d, "deny");
 });
+
+test("the outbound guard runs the extra check of its ports, and none without one", async () => {
+  const { ports } = hookEnv();
+  const request = comment("private-name");
+  assert.deepEqual(await createOutbound({ client: "claude", ports })(request), { kind: "clean" });
+  const seen = [];
+  const extraCheck = async (given) => (seen.push(given.words), { denied: true, reason: "a private string" });
+  assert.deepEqual(await createOutbound({ client: "claude", ports: { ...ports, extraCheck } })(request), { kind: "anchored", reason: "a private string" });
+  assert.deepEqual(seen, [["gh", "pr", "comment", "5", "--body", "private-name"]]);
+  assert.equal((await createOutbound({ client: "claude", ports: { ...ports, extraCheck: "not a function" } })(request)).kind, "clean");
+});

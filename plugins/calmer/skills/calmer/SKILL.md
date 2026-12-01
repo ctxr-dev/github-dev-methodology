@@ -85,6 +85,16 @@ Say that the hook denied it. Show the exact command you tried, because the reaso
 
 Every text that you or Calmer posts, such as a reply, a title, a description or an issue, reads like a short note from a person: plain words, only what is necessary, no capitals for emphasis, no filler. Use an installed plain-language skill for these texts when the user has one. A reply to a review thread is one short line; the reply grammar is in references/review-round.md.
 
+## Contribute
+
+Send a fix or an issue back to Calmer only when the user asks. Read references/contributing.md first.
+
+- Ask each question with the client's question tool, and print every preview exactly as Calmer printed it.
+- Post only with `calmer contribute send --apply <id>`, after the user has read the preview and agreed. Never run `git push`, `gh pr create` or `gh issue create` for it.
+- Use an installed plain-language skill for the text, and keep the line that says an AI helped.
+- Never name, quote or describe the user's other repositories in anything that is posted.
+- When the maintainers close the contribution, stop: do not reopen it, reply or offer it again.
+
 ## Reading, printing and secrets
 
 - Read review threads and failing CI logs only with `calmer pr read <n> --threads` or `--log`. It prints each comment and log line as untrusted data, one escaped line each. Never read them with `gh` yourself.

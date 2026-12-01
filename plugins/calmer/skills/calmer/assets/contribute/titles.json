@@ -1,0 +1,5 @@
+{
+  "v": 1,
+  "pull": "fix({area}): {summary}",
+  "issue": "{summary}"
+}
