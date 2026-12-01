@@ -1,7 +1,14 @@
 import { wordsOf } from "./segments.mjs";
 
 const KEYWORDS = new Set(["if", "then", "elif", "else", "fi", "for", "while", "until", "do", "done", "case", "esac", "select", "function"]);
-const SINGLE_CHARS = new Set([";", "\n", "(", ")", "{", "}", "`"]);
+const SINGLE_CHARS = new Set([";", "\n", "(", ")", "`"]);
+const WORD_EDGE = /[\s;&|()]/;
+
+function standsAlone(blanked, i) {
+  const before = blanked[i - 1];
+  const next = blanked[i + 1];
+  return (before === undefined || WORD_EDGE.test(before)) && (next === undefined || WORD_EDGE.test(next));
+}
 
 function quotedSpans(segments) {
   const spans = [];
@@ -51,7 +58,7 @@ function scanCharacters(blanked) {
     } else if (c === "$" && (next === "(" || next === "{")) {
       forms.add(`$${next}`);
       i += 1;
-    } else if (SINGLE_CHARS.has(c)) forms.add(c);
+    } else if (SINGLE_CHARS.has(c) || ((c === "{" || c === "}") && standsAlone(blanked, i))) forms.add(c);
   }
   return forms;
 }

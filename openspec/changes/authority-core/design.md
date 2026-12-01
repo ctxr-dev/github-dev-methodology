@@ -83,7 +83,7 @@ Slice K of the plan (section 6, rev 45) owns the authority core: the code that t
 
 - Wave 0 measured the option prefixes on git 2.56.1 and Apple git 2.54.0 (item 12), the nested-client switches of each client (item 9) and the Claude ask under an auto-approving mode; the input-size limit (item 15) and the process names that `ps` prints for each client (item 17) stay with the slices that read them.
 
-## Decision API
+## Decision API: fixed rows
 
 Context fields that the fixed rows of `rows-deny.mjs` and `rows-ask.mjs` read. A row reads no setting, so no field below is a posture or a lock key. Each row module exports `rows`, an array of `{id, match(unit, context)}`; `match` returns `null` or `{decision, rule, reason}`. Every deny of these rows carries `mapped: true`, every ask carries `action`, the closed label of `ASK_ACTIONS` that the generic client mapping uses for Codex, and `deny-canary` adds `bare` (true for the bare probe alone). The reason is built by `reasons.mjs` from the slot sentence of the rule in `sentences.mjs`.
 
@@ -93,3 +93,7 @@ Context fields that the fixed rows of `rows-deny.mjs` and `rows-ask.mjs` read. A
 - `context.calmerRepo`: `true` when the repository of the call holds `openspec/pin.json`. The dev-script literal of the lifecycle row and the outside-code row run only then.
 - `context.worktreeRoots`: `{leased: string[], main: string | null}`, the absolute roots of the leased worktrees and of the main checkout. Absent, the worktree-removal row matches only `git worktree remove` with two force options.
 - `context.readFile(path, cwd)`: returns `{kind: "file", text}` or `{kind: "unreadable"}`, like the `readScript` port. The `gh api` rows read `@file` and `--input` bodies of at most 1 MiB with it; without it a body is unreadable.
+
+## File-tool rows
+
+`rows-file-tools.mjs` exports `rows`, a list of `{id, match(unit, context)}`. `unit` is `{tool, path}` for a file tool (Edit, Write, MultiEdit, NotebookEdit, `apply_patch`, `edit`, `write`, read in lower case), one unit per path. `context` is `{account, calmerHome, cwd, realpath}`; `account` falls back to the account database home, `calmerHome` may be null, `realpath` is an injectable port (default `realpathSync.native`). The one row, `sentinel-file-tool`, is true when the path is the sentinel `<account>/.calmer.configured` or `<calmerHome>/state/switch.json`, by its literal form or its physical form (links followed one step at a time, so `link/..` is the parent of the link target), compared in lower case. It reads no repository setting and no authority value, so it holds in a repo that is not set up and when the repo cannot be resolved. `decide` answers a true match with deny and the reason of copy item 69. Stated limits: a hard link to the sentinel, and a Unicode normalisation difference in a name.
