@@ -22,45 +22,45 @@ The size check SHALL run on the working diff before a pull request exists and on
 - **WHEN** the size is counted
 - **THEN** the lockfile's lines are not in the total
 
-### Requirement: Size check: advisory warns and says more when louder
+### Requirement: Size check: warn mode warns and says more when louder
 
-In the mode `advisory` the check SHALL warn above 200 changed lines or 10 files and say so louder above 400 lines or 20 files. It SHALL never change an exit code.
+In the mode `warn` (the answer "Warn only" of the init question) the check SHALL warn above 200 changed lines or 10 files and say so louder above 400 lines or 20 files. It SHALL never change an exit code.
 
 **Decisions**: D021
 
 #### Scenario: Just over the first limit
 
-- **GIVEN** `advisory` and a change of 250 lines in 5 files
+- **GIVEN** `warn` and a change of 250 lines in 5 files
 - **WHEN** the check runs
 - **THEN** it warns and exits 0
 
 #### Scenario: Over the louder limit
 
-- **GIVEN** `advisory` and a change of 500 lines
+- **GIVEN** `warn` and a change of 500 lines
 - **WHEN** the check runs
 - **THEN** it prints the louder warning and exits 0
 
-### Requirement: Size check: strict exits 3 and refuses the merge
+### Requirement: Size check: block mode exits 3 and refuses the merge
 
-In the mode `strict` the check SHALL exit 3 above 400 changed lines or 20 files, and `calmer merge` SHALL refuse such a pull request.
+In the mode `block` (the answer "Block above the limit") the check SHALL exit 3 above 400 changed lines or 20 files, and `calmer merge` SHALL refuse such a pull request.
 
 **Decisions**: D021
 
-#### Scenario: A strict check over the limit
+#### Scenario: A block check over the limit
 
-- **GIVEN** `strict` and a change of 21 files
+- **GIVEN** `block` and a change of 21 files
 - **WHEN** the check runs
 - **THEN** it exits 3
 
-### Requirement: Size check: none is silent
+### Requirement: Size check: off is silent
 
-In the mode `none` the check SHALL print nothing and exit 0.
+In the mode `off` (the answer "No limit") the check SHALL print nothing and exit 0.
 
 **Decisions**: D021
 
 #### Scenario: No limit
 
-- **GIVEN** size mode `none` and a change of 5000 lines
+- **GIVEN** size mode `off` and a change of 5000 lines
 - **WHEN** the check runs
 - **THEN** it prints nothing and exits 0
 

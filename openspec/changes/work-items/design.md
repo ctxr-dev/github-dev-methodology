@@ -19,7 +19,7 @@ Everything printed from GitHub into agent context is wrapped as untrusted. HTML 
 
 - Acceptance rules AC, A, B and C: commands, Gherkin or both; at most five WHEN/THEN scenarios, each with at least one `VERIFY:` command or a limited `manual(...)` line; exactly one Unchanged scenario; a bug fix needs a red-on-base check; the validator never executes issue text.
 - Readiness rubric: ten points, at least eight plus two hard gates, per mode (strict, advisory, dynamic), each failing point with a one-line fix (A14). With tracker `other` the advisory runs on the `--brief-file` text.
-- Sizes per profile: children target 10, warn 25, fail 90 counting closed; epic at most 6 weeks, feature 2 weeks, task 1 week and one pull request; a successor epic through Relates-to at 90. The flow profile accepts two or three levels.
+- Sizes per profile: children target 10, warn 25, fail 90 counting closed; a successor epic through Relates-to at 90. The flow profile accepts two or three levels. Stated limit: epic at most 6 weeks, feature 2 weeks, task 1 week and one pull request are guidance for the author; `validate` does not measure them, because no field of the work-item model holds a duration (Effort is a size and dates are optional per organization) and no mechanism is added for it.
 - Labels: about 11 locked flags plus extensible `area:*`, delimiter `:`, kind, priority and size native, every label with a plain-language description; replaced labels are archived through REST and old issues are never rewritten (E8).
 - Claiming an issue with open blockers is refused; dependency enforcement lives in the CLI and no workflow file is written into the user repo (E5).
 

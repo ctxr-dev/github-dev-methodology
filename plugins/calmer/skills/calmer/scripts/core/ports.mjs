@@ -26,7 +26,12 @@ export const SNAPSHOT_KEYS = names(
 );
 export const PERSON_KEYS = names("id", "login", "kind", "association", "writeAccess");
 export const CHANGE_HOST_METHODS = names("snapshot", "merge", "requestReviews", "reply", "resolveThread", "rerunChecks", "checks", "queue", "refUrl");
+export const CHANGE_HOST_TOOLS = names("readText");
 export const WORK_ITEM_METHODS = names("get", "list", "create", "claim");
+export const WORK_ITEM_TOOLS = names(
+  "preflight", "addBlockedBy", "readback", "findMarked", "ensureMilestone", "syncPlan", "labels", "createLabel", "archiveLabel",
+  "validateIssues", "validateTree", "validateUp", "validateLabels", "fixLabels", "iterationField", "updateIterations",
+);
 export const PROVIDER_FUNCTIONS = names("probes", "contracts", "guardPatterns", "scopeFacts");
 export const UPSTREAM_METHODS = names("viewer", "repoPolicy", "fork", "push", "createPull", "createIssue", "search");
 export const UPSTREAM_TARGET = "github.com/ctxr-dev/calmer";
@@ -117,8 +122,8 @@ export function checkProvider(provider) {
   const problems = [];
   if (!isText(provider.id)) problems.push("provider.id must be a non-empty string");
   if (provider.capabilities !== undefined && !Array.isArray(provider.capabilities)) problems.push("provider.capabilities must be an array of names");
-  problems.push(...checkMembers(provider.changeHost, CHANGE_HOST_METHODS, "provider.changeHost"));
-  problems.push(...checkMembers(provider.workItems, WORK_ITEM_METHODS, "provider.workItems"));
+  problems.push(...checkMembers(provider.changeHost, [...CHANGE_HOST_METHODS, ...CHANGE_HOST_TOOLS], "provider.changeHost"));
+  problems.push(...checkMembers(provider.workItems, [...WORK_ITEM_METHODS, ...WORK_ITEM_TOOLS], "provider.workItems"));
   for (const name of PROVIDER_FUNCTIONS) {
     if (provider[name] !== undefined && typeof provider[name] !== "function") problems.push(`provider.${name} must be a function`);
   }

@@ -72,7 +72,7 @@ A `scoped` merge SHALL hold only when the author login is in the allowlist (`dep
 
 ### Requirement: Merge rules: calmer merge merges one pull request and prints its evidence
 
-`calmer merge <n>` SHALL re-read the snapshot once, merge only the pull request it was given, and print the head sha, the checks and the reviewer verdicts. A pull request over the `strict` size limit SHALL be refused.
+`calmer merge <n>` SHALL re-read the snapshot once, merge only the pull request it was given, and print the head sha, the checks and the reviewer verdicts. A pull request over the `block` size limit SHALL be refused.
 
 **Decisions**: D136, D053
 
@@ -82,9 +82,9 @@ A `scoped` merge SHALL hold only when the author login is in the allowlist (`dep
 - **WHEN** `calmer merge` allows the merge
 - **THEN** it prints the head sha, the checks and the reviewer verdicts before it merges
 
-#### Scenario: A strict size limit refuses
+#### Scenario: A block size limit refuses
 
-- **GIVEN** `strict` size and a pull request of 450 lines
+- **GIVEN** size mode `block` and a pull request of 450 lines
 - **WHEN** `calmer merge` runs
 - **THEN** it refuses with the size finding
 

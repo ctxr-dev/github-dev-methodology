@@ -22,6 +22,7 @@
     "plugins/calmer/skills/calmer/assets/sinks/change-host.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/change-host.mjs",
     "plugins/calmer/skills/calmer/scripts/providers/github/adapter.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/read-text.mjs",
     "plugins/calmer/skills/calmer/assets/documents/change-host",
     "tests/change-host",
     "tests/fixtures/change-host",
@@ -31,7 +32,8 @@
     "tests/helpers/fake-gh/handlers/thread-reply.mjs",
     "tests/helpers/fake-gh/handlers/thread-resolve.mjs",
     "tests/helpers/fake-gh/handlers/rerun-failed-jobs.mjs",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/change-host.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/change-host.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/merge"
   ],
   "wave": "3a",
   "needs": [
