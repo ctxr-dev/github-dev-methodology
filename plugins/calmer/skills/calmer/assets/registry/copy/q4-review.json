@@ -1,0 +1,112 @@
+{
+  "Q4.1": {
+    "short": "Reviews",
+    "question": "Should Calmer ask people or tools to review pull requests that agents open?",
+    "why": "A review is a second look before a merge. Without one, only automatic checks look at the change before it reaches your main branch.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Automatic checks only","text":"see \"The first option of every question\"."},
+      {"id":"ci-only","label":"Automatic checks only","text":"Calmer asks nobody to review. Only automatic checks, which are tests that GitHub runs by itself, judge the change. Fast and quiet, but Calmer asks no second reader.","default":true},
+      {"id":"reviewers","label":"Yes, ask reviewers","text":"Calmer asks the reviewers you choose next, once a pull request is ready. It only adds names; review requests that GitHub already sends still happen."}
+    ]
+  },
+  "Q4.2": {
+    "short": "Reviewers",
+    "question": "Who should review the pull requests that agents open here?",
+    "why": "Reviews catch problems early, but too many slow everyone down. Calmer only adds names. It never removes someone GitHub already asked.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Nobody extra","text":"see \"The first option of every question\"."},
+      {"id":"nobody","label":"Nobody extra","text":"GitHub's own rules decide who reviews: a CODEOWNERS file, which lists who owns which files, team rules, or a review bot. Fits teams that already assign reviewers automatically.","default":true},
+      {"id":"copilot","label":"Only Copilot","text":"Calmer asks Copilot, GitHub's AI reviewer. It usually answers within minutes. Each review can cost money, so check your GitHub plan. It never replaces a person's approval."},
+      {"id":"people","label":"These people","text":"Calmer asks the people you name. It suggests anyone who reviewed 3 or more of your last 30 pull requests. You choose next when each person is asked."},
+      {"id":"other","label":"Someone else","text":"You describe another reviewer, such as a team or a review bot. You choose its kind next."}
+    ]
+  },
+  "Q4.3": {
+    "short": "Review kind",
+    "question": "What kind of reviewer is this?",
+    "why": "Calmer asks each kind in its own way. People, teams and review bots get a GitHub review request. The other kinds run from your coding tool and notify nobody.",
+    "options": [
+      {"id":"human","label":"A person","text":"A GitHub username, such as dana-lead. Calmer sends a normal review request."},
+      {"id":"team","label":"A team","text":"A GitHub team, written like acme/security. Calmer asks the whole team, and GitHub may choose members."},
+      {"id":"bot","label":"A review bot","text":"An automatic reviewer on GitHub, such as CodeRabbit. Calmer asks it like a person. Its approval never counts as a person's approval."}
+    ]
+  },
+  "Q4.4": {
+    "short": "Who exactly",
+    "question": "What is its exact name? Type a username, a team like acme/security, or the command or tool name.",
+    "why": "Calmer needs the exact text. Separate several people with commas. If GitHub does not accept a name, Calmer tells you.",
+    "options": [
+    ]
+  },
+  "Q4.5": {
+    "short": "When to ask",
+    "question": "When should Calmer ask <name> to review?",
+    "why": "GitHub may already ask code owners and teams. Asking too often overloads one person. Asking only when it fits keeps reviews with the right people.",
+    "options": [
+      {"id":"always","label":"Every time","text":"Calmer asks <name> on every ready pull request, on top of anyone GitHub already asked. Reliable, but a busy person gets extra work.","default":true},
+      {"id":"files","label":"Only for some files","text":"Calmer asks <name> only when the pull request changes files you list next, such as the login code. Keeps reviews with the right expert."},
+      {"id":"if-nobody","label":"Only if nobody asked","text":"Calmer waits a short time, then asks <name> only if GitHub asked no person or team. A good backup for pull requests that nobody has taken."}
+    ]
+  },
+  "Q4.6": {
+    "short": "Which files",
+    "question": "For which files should <name> be asked? Type folders or files, one per line.",
+    "why": "Calmer compares your list with the files each pull request changes. Use * as a wildcard, like src/login/*.",
+    "options": [
+    ]
+  },
+  "Q4.6.1": {
+    "short": "More people",
+    "question": "Add another reviewer?",
+    "why": "You can ask a person, a team and a review bot together. Calmer asks each one the way you set it, and only adds names; it never removes someone GitHub already asked. More reviewers can slow a pull request down, so add only those you need.",
+    "options": [
+      {"id":"no","label":"No, done","text":"The reviewers you chose so far are all. Calmer goes on to the next question.","default":true},
+      {"id":"yes","label":"Yes, add another","text":"You choose the next reviewer the same way: a person, a team or a review bot, then when Calmer asks it. Reviewers already chosen stay."}
+    ]
+  },
+  "Q4.7": {
+    "short": "AI reviews",
+    "question": "How should agents treat comments from AI reviewers?",
+    "why": "AI reviewers find real bugs but also raise false alarms. Choose whether their comments are advice, a blocker, or an approval. You can override this in one session.",
+    "extras": ["If the AI reviewer does not answer within 15 minutes: with \"Advice only\", work carries on without it. With \"Must fix first\" or \"Counts as approval\", Calmer asks it once more, waits 15 more minutes, and then asks you."],
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Advice only","text":"see \"The first option of every question\"."},
+      {"id":"advice","label":"Advice only","text":"Agents read AI comments, fix what makes sense and answer the rest. Nothing blocks a merge. Safe against false alarms, but a real finding can be ignored.","default":true},
+      {"id":"must-fix","label":"Must fix first","text":"Serious AI findings must be fixed, or answered with a reason, before a merge. You can override this in a session by telling the agent. Calmer logs it."},
+      {"id":"approval","label":"Counts as approval","text":"An AI approval counts as an approval, where GitHub allows it. It covers one version of the code and must be repeated after new changes. Risky: AI can approve flawed code."}
+    ]
+  },
+  "Q4.8": {
+    "short": "Draft first",
+    "question": "Should Calmer wait until a pull request is ready before asking people to review it?",
+    "why": "A draft is a pull request marked \"not ready for review yet\". Asking too early wastes people's time and notifies them about unfinished work.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Wait until ready","text":"see \"The first option of every question\"."},
+      {"id":"wait","label":"Wait until ready","text":"Calmer asks no person, team or review bot while the pull request is a draft. It asks when the agent marks it ready. Reviews on your own computer can still run earlier.","default":true},
+      {"id":"warn","label":"Warn if asked earlier","text":"Calmer warns you, then asks anyway while the pull request is still a draft. Good if you sometimes want an early opinion."},
+      {"id":"none","label":"No rule","text":"Calmer asks whenever the agent opens the pull request, draft or not. People may get notices about unfinished work."}
+    ]
+  },
+  "Q4.9": {
+    "short": "Per person",
+    "question": "How many reviews may wait on one person before Calmer warns you?",
+    "why": "Too many waiting reviews slow everyone down and lower review quality. Calmer only warns; it never blocks.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Warn at 5","text":"see \"The first option of every question\"."},
+      {"id":"warn","label":"Warn at 5","text":"Calmer warns when a named person already has 5 reviews waiting. It skips a backup reviewer over the limit. People you asked every time, or for some files, are still asked.","default":true},
+      {"id":"number","label":"Another number","text":"You type a different number. Calmer warns at that number and treats it the same way."},
+      {"id":"none","label":"No limit","text":"Calmer never counts waiting reviews per person. One busy reviewer can end up with a very long list."}
+    ]
+  },
+  "Q4.10": {
+    "short": "Review queue",
+    "question": "How many pull requests from agents may wait for you at once before Calmer warns you?",
+    "why": "Review is often the slowest step. A growing list of work that waits for you hides problems and delays feedback. Calmer only warns.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Warn at 5","text":"see \"The first option of every question\"."},
+      {"id":"warn","label":"Warn at 5","text":"The status screen warns when 5 agent pull requests wait for review, and the agent asks you before it starts more work. Nothing is blocked.","default":true},
+      {"id":"number","label":"Another number","text":"You type a different number. It works the same way."},
+      {"id":"none","label":"No limit","text":"Calmer never counts waiting pull requests. Agents keep starting new work however long the waiting list grows."}
+    ]
+  }
+}

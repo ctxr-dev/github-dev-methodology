@@ -1,0 +1,99 @@
+{
+  "Q3.1": {
+    "short": "PR size",
+    "question": "How big may one pull request be before Calmer steps in?",
+    "why": "Small pull requests are easier to review and to undo. Size does not predict how fast a merge happens, so treat the numbers as a guide.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Warn only","text":"see \"The first option of every question\"."},
+      {"id":"warn","label":"Warn only","text":"Calmer warns above 200 lines or 10 files, and again above 400 lines or 20 files, and points your agent to the splitting guide. It never blocks. Tool-made files, such as lock files, can be left out.","default":true},
+      {"id":"block","label":"Block above the limit","text":"Calmer warns above 200 lines or 10 files. Above 400 lines or 20 files, the agent must first split the work into smaller pull requests. Tool-made files can be left out."},
+      {"id":"off","label":"No limit","text":"Calmer never checks size. Large changes are opened as they are, take longer to review and are harder to undo."}
+    ]
+  },
+  "Q3.2": {
+    "short": "Merge style",
+    "question": "How should an approved pull request join the main branch?",
+    "why": "This decides how your history, the list of past changes, looks and how easy a change is to undo. Pick what your team already expects.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: One combined commit","text":"see \"The first option of every question\"."},
+      {"id":"squash","label":"One combined commit","text":"GitHub calls this squash. The whole pull request becomes one commit, named by its title. The title must start with a type word, like fix:, if you use Calmer's title pattern. Easy to undo, but small steps are lost.","default":true},
+      {"id":"rebase","label":"Replay each commit","text":"GitHub calls this rebase. Each commit is copied onto the main branch in order, so history stays a straight line. Every commit message must start with a type word like fix:."},
+      {"id":"merge","label":"Keep a merge commit","text":"GitHub calls this merge. Every commit stays, plus one extra commit that joins them. It shows where each pull request landed, but history fills with extra entries."}
+    ]
+  },
+  "Q3.3": {
+    "short": "Releases",
+    "question": "Do you use automatic version releases from pull request titles (for example, release-please)?",
+    "why": "A tool such as release-please reads pull request titles that start with a type word like feat: or fix:. It then raises the version number and writes the list of changes. Titles must follow a pattern for this to work.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Not used","text":"see \"The first option of every question\"."},
+      {"id":"off","label":"Not used","text":"Calmer does nothing special for releases and never installs or changes release tools in your project.","default":true},
+      {"id":"on","label":"Used","text":"Calmer checks that titles follow the pattern the tool reads and suggests the one-commit merge style. It never installs or edits the tool itself."}
+    ]
+  },
+  "Q3.4": {
+    "short": "Branch names",
+    "question": "How should branches that agents create be named?",
+    "why": "A branch name is the label people see in lists and on GitHub. A steady pattern makes work easy to find and to tie to a task. Pick what your team already uses. Calmer's pattern is fix/42-handle-empty-password, or fix/handle-empty-password when there is no task key. Calmer adds no name of its own to your branches unless you choose the prefix option.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Calmer's pattern","text":"see \"The first option of every question\"."},
+      {"id":"calmer","label":"Calmer's pattern","text":"The kind of work, the task key if there is one, then a short title. The task key is the task's code, such as 42 or ABC-123. Calmer uses only letters, digits, dots, dashes, underscores and slashes, so git, your shell and web addresses accept every name.","default":true},
+      {"id":"custom","label":"My pattern","text":"You type a pattern. Example: [<type>/]<key>_<title>_-in-<repo> gives feat/ABC-123_handle-empty-password-at-login_-in-shop. The square brackets make the kind of work optional, so with none the name starts with ABC-123. Calmer shows 4 sample names and checks that git accepts them before it saves anything."},
+      {"id":"calmer-prefixed","label":"Calmer's pattern with a calmer/ prefix","text":"Same as Calmer's pattern, with calmer/ in front: calmer/fix/42-handle-empty-password. The prefix marks branches made by agents, so people can spot them in a list. Some companies do not allow such a prefix, so Calmer never uses it unless you pick it here."},
+      {"id":"own","label":"Follow my own rules","text":"Calmer makes no branch names and checks none. It only tells the agent the task key. Your own rules decide the name."}
+    ]
+  },
+  "Q3.4.1": {
+    "short": "Branch rule",
+    "question": "Type your branch pattern.",
+    "why": "Calmer fills in the parts for each task, shows 4 sample names and checks that git accepts them before anything is saved. Names that git cannot use, such as names with spaces, are rejected. In a branch name Calmer turns the title into lowercase words joined by dashes. Shared text P (section 2) follows the question.",
+    "options": [
+    ]
+  },
+  "Q3.5": {
+    "short": "PR titles",
+    "question": "How should the title of a pull request look?",
+    "why": "People see the title in every list. With the one-commit merge style it also becomes the entry in your history, the list of past changes. If your tracker links a pull request to its task by the task key in the title, as Jira does, put the key in the title with your own pattern.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Calmer's pattern","text":"see \"The first option of every question\"."},
+      {"id":"calmer","label":"Calmer's pattern","text":"A type word, then a short title: fix: Handle empty password at login. With an area: feat(auth): Handle empty password at login. The parentheses and the area appear only when there is an area.","default":true},
+      {"id":"custom","label":"My pattern","text":"You type a pattern. Example: \\[<key>\\] <title> gives [ABC-123] Handle empty password at login. The backslashes make the square brackets show up in the title. Calmer shows 4 sample titles and checks them before it saves anything."},
+      {"id":"own","label":"Follow my own rules","text":"Calmer writes no titles and checks none. It only tells the agent the task key. Your own rules decide the title."}
+    ]
+  },
+  "Q3.5.1": {
+    "short": "Title rule",
+    "question": "Type your pull request title pattern.",
+    "why": "Calmer shows 4 sample titles before it saves anything. A title keeps its capital letters and spaces. Shared text P (section 2) follows the question.",
+    "options": [
+    ]
+  },
+  "Q3.6": {
+    "short": "PR details",
+    "question": "What should the description of a pull request say?",
+    "why": "The description tells the reviewer what changed and how it was checked. If your project has a pull request form file or your own rules about descriptions, choose \"Follow my own rules\".",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Calmer's pattern","text":"see \"The first option of every question\"."},
+      {"id":"calmer","label":"Calmer's pattern","text":"Three parts: what changed and why, how it was checked, and a Work item line with the task key, which is left out when there is no task.","default":true},
+      {"id":"custom","label":"My pattern","text":"You type a pattern, on one line or several. Example: the two lines \"What changed: <title>\" and \"[Task: <key>]\" give \"What changed: Handle empty password at login\" and, when there is a task key, \"Task: ABC-123\". Without a key the second line disappears. Calmer shows 4 sample descriptions and checks them before it saves anything."},
+      {"id":"own","label":"Follow my own rules","text":"Calmer writes no descriptions and checks none. It only tells the agent the task key. Your own rules, or your project's pull request form, decide."}
+    ]
+  },
+  "Q3.6.1": {
+    "short": "Detail rule",
+    "question": "Type your pull request description pattern.",
+    "why": "Calmer shows 4 sample descriptions before it saves anything. You can use several lines, and other words in angle brackets stay as you typed them. Shared text P (section 2) follows the question.",
+    "options": [
+    ]
+  },
+  "Q3.7": {
+    "short": "Splitting",
+    "question": "Should Calmer guide your agent on how to split a big change?",
+    "why": "One big change is hard to read and hard to undo. Several small pull requests are easier to review, but each needs its own review, so cutting badly can mean more work. In order of authority: what you ask in the chat comes first, then your own rules (AGENTS.md, CONTRIBUTING.md, the pull request form and the skills you installed), then Calmer's size setting, and last Calmer's guide.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Yes, guide","text":"see \"The first option of every question\"."},
+      {"id":"yes","label":"Yes, guide my agent","text":"When a change is over the size limit, the agent plans smaller pieces before it writes code. Each piece must work and be tested on its own. If you have no rule of your own about splitting, the agent follows this default way.","default":true,"short":"Yes, guide"},
+      {"id":"no","label":"No, I have my own way","text":"Calmer still warns when a change is large, but says nothing about how to split it. Your own instructions and skills decide."}
+    ]
+  }
+}

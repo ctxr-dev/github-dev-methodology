@@ -1,0 +1,34 @@
+{
+  "Q2.1": {
+    "short": "Done wording",
+    "question": "How should each task describe what \"done\" looks like?",
+    "why": "Agents work best with a check that clearly passes or fails. Clear wording also lets a person confirm that the right behavior was built.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Scenarios plus commands","text":"see \"The first option of every question\"."},
+      {"id":"scenarios-commands","label":"Scenarios plus commands","text":"A scenario is one situation: \"WHEN this happens, THEN that results\". Each scenario has a command that proves it. Chores, docs and bugs with known steps use only commands. Takes the longest to write.","default":true},
+      {"id":"commands","label":"Commands only","text":"A checklist of commands an agent can run, each with the result to expect. Quick to write, but it does not say in words what behavior you want."},
+      {"id":"scenarios","label":"Scenarios only","text":"Plain \"WHEN … THEN …\" sentences with no commands. Easy to read, but nothing proves them. Calmer never treats such a task as ready for an agent."}
+    ]
+  },
+  "Q2.2": {
+    "short": "Task checks",
+    "question": "Before an agent starts a task, how strictly should Calmer check that the task is clear?",
+    "why": "Unclear tasks lead to wrong or rejected work. Calmer scores clarity on a ten-point checklist and gives a one-line fix for each missed point.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Warn only","text":"see \"The first option of every question\"."},
+      {"id":"warn","label":"Warn only","text":"Calmer scores each task and warns when the score is low. The agent may still start. Quick, but unclear tasks can still reach an agent.","default":true},
+      {"id":"block","label":"Block unclear tasks","text":"Agents may start only at a score of 8 or more. Two checks must also pass: one clear outcome, and no risky work like sign-in code, passwords and keys, database changes or wide rewrites."},
+      {"id":"ask","label":"Ask me each time","text":"Right before work starts, the agent asks you whether to check this task strictly or only warn. Flexible, but you answer one more question each time."}
+    ]
+  },
+  "Q2.3": {
+    "short": "Task forms",
+    "question": "May Calmer add fill-in forms for new tasks to your project?",
+    "why": "GitHub can show a form when someone opens a new task, which it calls an issue. These form files are the only project files Calmer ever writes.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: No forms","text":"see \"The first option of every question\"."},
+      {"id":"no","label":"No forms","text":"Calmer writes nothing into your project. Agents use Calmer's built-in task outline. People who open a task on GitHub see a plain text box.","default":true},
+      {"id":"yes","label":"Yes, add forms","text":"Calmer adds form files in the folder .github/ISSUE_TEMPLATE. People get guided fields; agents still use the plain outline. The forms work on GitHub once the files are merged into the main branch."}
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "Q6.1": {
+    "short": "AI notice",
+    "question": "Should pull requests say that an AI helped write them?",
+    "why": "Some teams require this. Calmer never adds a Signed-off-by line for an agent, because only a person can make that promise. The line at the end of each commit message is the next question.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Say nothing","text":"see \"The first option of every question\"."},
+      {"id":"hidden","label":"Say nothing","text":"Calmer adds no label or note. Simplest, but reviewers cannot tell from Calmer which pull requests an agent wrote.","default":true},
+      {"id":"label","label":"Label and note","text":"Calmer adds an AI label and an Authorship note to each agent pull request: who or what wrote it, and what a person checked. Commit messages are set in the next question."}
+    ]
+  },
+  "Q6.2": {
+    "short": "Commit line",
+    "question": "Which line should agent commits carry at the end of the message?",
+    "why": "A line at the end of a commit message, called a trailer, can say that an AI helped. Tools differ: Claude Code adds its own line and Codex adds none. A line from Calmer is the same in every tool, but a few projects reject any such line. Calmer never adds a Signed-off-by line for an agent.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: The tool's own line","text":"see \"The first option of every question\"."},
+      {"id":"tool","label":"The tool's own line","text":"Calmer adds nothing. Your coding tool keeps the line it already adds, such as Co-Authored-By. Codex adds none, so Codex commits carry no line.","default":true},
+      {"id":"assisted-by","label":"An Assisted-by line","text":"Calmer adds Assisted-by: with the tool and model name to agent commits. It is the same in every tool. A few projects reject any such line."}
+    ]
+  },
+  "Q6.3": {
+    "short": "Claiming",
+    "question": "When an agent starts a task, should Calmer mark the task as taken?",
+    "why": "Marking a task as taken helps stop two agents, or an agent and a colleague, from doing the same work. Everyone on GitHub can see the mark.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Mark and warn","text":"see \"The first option of every question\"."},
+      {"id":"warn","label":"Mark and warn","text":"Calmer assigns the task to you and, if you use a planning board, sets it to In progress. If someone already has the task, Calmer only warns you. Two agents could still clash.","default":true},
+      {"id":"stop","label":"Mark, stop on clashes","text":"Calmer marks the task the same way. If another agent or person already has it, Calmer stops and asks you first."},
+      {"id":"none","label":"Do not mark","text":"Calmer assigns nobody and sets no status. Others on GitHub cannot see that the task is taken. Agents may repeat each other's work."}
+    ]
+  },
+  "Q7.1": {
+    "short": "Copy files",
+    "question": "Which extra files should Calmer copy into each new separate work copy?",
+    "why": "Git leaves out ignored files, such as the private settings file .env, so a new copy may not run. Copied private settings then exist in more than one folder.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Nothing extra","text":"see \"The first option of every question\"."},
+      {"id":"nothing","label":"Nothing extra","text":"Calmer copies no files from your own list. It still copies files named in the project's own .worktreeinclude file, if the project has one. Some projects may not start in a new copy.","default":true},
+      {"id":"own","label":"My own list","text":"You type the file names next. Calmer keeps your list in its own settings, not in your project. It copies files, never links them, and never overwrites an existing file."}
+    ]
+  },
+  "Q7.2": {
+    "short": "File names",
+    "question": "Which files should Calmer copy? Type one file or folder per line.",
+    "why": "Calmer copies exactly what you list, and only from inside your project. A file you forget will be missing in new copies.",
+    "options": [
+    ]
+  }
+}

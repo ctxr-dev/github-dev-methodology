@@ -1,0 +1,100 @@
+{
+  "Q5.0": {
+    "short": "On their own",
+    "question": "How much may agents do on their own?",
+    "why": "Agents can save and send changes, open pull requests, ask reviewers, answer comments, run failed checks again and merge. Other people see these steps and get notices, and a second run uses shared test time. This one choice fills in five answers at once: Commit, Push, Pull request steps, Merge and Auto-merge. A card never overrides a lock: steps that always ask you, such as removing a work copy, changing Calmer's own settings or making a release, ask under every card. Your organization and your own defaults can choose different cards, for example Careful team for the organization and Solo autopilot for your own projects. The narrower place wins.",
+    "extras": ["**Same under every card:** Agents never approve or dismiss a review. The guard also blocks agents from overwriting sent history by force, from skipping the checks git runs before a commit and from pushing an empty commit to restart checks, whichever card you choose. Which review threads an agent may resolve is its own question (Resolve).","**Changing it later:** You can run init again at any time to change this card or any single answer."],
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Careful team","text":"see \"The first option of every question\". With a place above: \"Keep what <layer> uses: <Careful team, Balanced, Solo autopilot or Your own mix>\"."},
+      {"id":"careful","label":"Careful team","text":"You stay in charge of every step that leaves your computer or that other people see. Fills in: Commit, Push, Pull request steps, Merge and Auto-merge all \"Ask every time\". By itself the agent only reads, edits and tests in its own work copy, and writes replies for you to approve. It opens pull requests as drafts, so nobody gets a notice. Codex cannot ask, so it blocks the step and tells you what to run. Example: a check fails on a test-server timeout; the agent tells you why and asks \"Run the failed jobs again?\" first.","default":true},
+      {"id":"balanced","label":"Balanced","text":"Fills in: Commit and Push \"Narrow cases only\"; Pull request steps, Merge and Auto-merge \"Ask every time\". By itself the agent saves and sends changes, only on the branch Calmer made for the task, so it can fix failing checks and review comments without stopping. It still asks before it opens a pull request, asks or re-asks reviewers, answers comments, runs checks again and merges. After a review round you see all replies together and say yes once. Example: a reviewer asks for two changes; the agent fixes and sends both, then asks \"Post these two replies and ask Dana to look again?\""},
+      {"id":"solo","label":"Solo autopilot","text":"Fills in: all five answers \"Narrow cases only\". By itself the agent saves, sends, opens the pull request, answers comments, resolves bot threads, runs a failed check again once, and merges small dependency-bot updates that pass the safety rules and the 14-day wait, all on its own branch. It reports each step afterward with how to undo it. It still asks before merging your own pull requests. Only for projects where nobody else needs to review. For a work project, choose Careful team for that organization."},
+      {"id":"own-mix","label":"Your own mix","text":"You answer the five questions yourself, one at a time, so each can differ. Choose this if no card fits."}
+    ]
+  },
+  "Q5.1": {
+    "short": "Commit",
+    "question": "May agents save changes, called a commit, without asking you first?",
+    "why": "A commit adds a saved step to your project's history, its list of past changes. Asking first lets you check what is saved, such as unrelated files or passwords.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Ask every time","text":"see \"The first option of every question\"."},
+      {"id":"ask","label":"Ask every time","text":"A Yes or No question appears before each commit, so expect many. Codex cannot show one, so it blocks the commit and the agent tells you to run it in a terminal.","default":true},
+      {"id":"scoped","label":"Narrow cases only","text":"Agents commit alone only on the branch Calmer made for the task, never on the main branch. Anywhere else, the guard asks you first."},
+      {"id":"never","label":"Never","text":"The guard blocks every agent commit. You save the changes yourself. Safest, but agents cannot finish a task alone."}
+    ]
+  },
+  "Q5.2": {
+    "short": "Push",
+    "question": "May agents send commits to GitHub, called a push, without asking you first?",
+    "why": "A push shares work on GitHub, where others can see it and automatic checks start. Updating a pull request's branch from GitHub, with the Update branch button or gh pr update-branch, counts as a push, because it adds commits to that branch. Pushes to the main branch also follow your merge answer.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Ask every time","text":"see \"The first option of every question\"."},
+      {"id":"ask","label":"Ask every time","text":"A Yes or No question appears before each push. Codex cannot show one, so it blocks the push and the agent tells you to run it in a terminal.","default":true},
+      {"id":"scoped","label":"Narrow cases only","text":"Agents push alone only the branch Calmer made for the task, never the main branch. Anywhere else, the guard asks you first."},
+      {"id":"never","label":"Never","text":"The guard blocks every agent push. You send the commits yourself. Safest, but work stays on this computer until you do."}
+    ]
+  },
+  "Q5.7": {
+    "short": "PR steps",
+    "question": "May agents work on a pull request on GitHub without asking you first?",
+    "why": "Working on a pull request means these steps: opening it, marking it ready for review or back to draft, closing or reopening it; changing its title, description, labels or other details; asking reviewers, and asking them again after a fix; writing comments and replies; resolving comment threads, which are conversations on one part of the code; and running failed checks again. Others see each step, reviewers get notices, and a second run uses shared test time. Asking first lets you check the title, the description and every reply. Merging and pushing have their own questions.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Ask every time","text":"see \"The first option of every question\"."},
+      {"id":"ask","label":"Ask every time","text":"A Yes or No question appears before these steps. The replies, re-requests and thread closings of one review round come together, so you answer once. Codex cannot show one, so it blocks the step and the agent tells you what to run in a terminal.","default":true},
+      {"id":"scoped","label":"Narrow cases only","text":"Agents do these steps alone, only for a pull request from the branch Calmer made for the task. Which threads they may resolve is set in the Resolve question. For any other pull request, and for any step Calmer does not recognize, Calmer asks you first."},
+      {"id":"never","label":"Never","text":"Calmer blocks these steps. The agent writes the replies and next steps for you, and you post them yourself."}
+    ]
+  },
+  "Q5.3": {
+    "short": "Merge",
+    "question": "May agents merge a pull request into the main branch without asking you first?",
+    "why": "A merge puts the change into the main branch, and it is hard to undo. Asking first keeps the last decision with you.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Ask every time","text":"see \"The first option of every question\"."},
+      {"id":"ask","label":"Ask every time","text":"A Yes or No question appears before each merge. Codex cannot show one, so it blocks the merge and the agent tells you to run it in a terminal.","default":true},
+      {"id":"scoped","label":"Narrow cases only","text":"Small updates from a dependency bot (an account like Dependabot that updates your libraries) merge alone. They must pass the bot's waiting period of 14 days and the checks your project requires. Bigger version jumps ask first."},
+      {"id":"never","label":"Never","text":"The guard blocks every agent merge. It cannot stop an agent set on avoiding it; only merge rules set in GitHub itself can."}
+    ]
+  },
+  "Q5.4": {
+    "short": "Auto-merge",
+    "question": "May agents switch on auto-merge, so GitHub merges later by itself?",
+    "why": "Auto-merge is a GitHub switch. Once the checks your project requires pass, GitHub merges by itself, even when nobody is watching.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Ask every time","text":"see \"The first option of every question\"."},
+      {"id":"ask","label":"Ask every time","text":"A Yes or No question appears before auto-merge is switched on. Codex cannot show one, so it blocks the switch and the agent tells you to do it yourself.","default":true},
+      {"id":"scoped","label":"Narrow cases only","text":"Agents switch it on alone only for the dependency-bot updates described in the merge question. Every other pull request asks first."},
+      {"id":"never","label":"Never","text":"The guard blocks agents from switching on auto-merge. You can still switch it on yourself in GitHub."}
+    ]
+  },
+  "Q5.8": {
+    "short": "Resolve",
+    "question": "Which review threads may an agent mark as resolved?",
+    "why": "A thread is a conversation on one part of the code in a review. The default is safer because some projects require every thread to be resolved before a merge, so an agent that closed a person's thread could open that gate for its own work.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Only bot threads","text":"see \"The first option of every question\"."},
+      {"id":"bots","label":"Only bot threads; a person's thread stays for them to close","text":"The agent still answers a person's comment, but the person who wrote it closes the thread. Threads from review bots get a one-line reason and are closed.","default":true,"short":"Only bot threads"},
+      {"id":"people","label":"Also a person's thread the agent fixed","text":"After the agent fixes what a person asked, it also marks that thread as resolved and says so in its reply. Faster, but it is the agent, not the person, who decides the point is settled."}
+    ]
+  },
+  "Q5.5": {
+    "short": "Write guard",
+    "question": "Should Calmer stop agents from editing your main project folder while they work in separate copies?",
+    "why": "Agents sometimes write into the folder you opened instead of their own copy. That can overwrite your work. This guard works in Claude Code and OMP, not in Codex.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Block edits","text":"see \"The first option of every question\"."},
+      {"id":"block","label":"Block edits","text":"While an agent holds a task in its own copy, Calmer blocks edits aimed at your main folder or another agent's copy. It also blocks git commands that can hide or discard changes there.","default":true},
+      {"id":"allow","label":"Allow edits","text":"Agents may edit any folder. Choose this only if you want agents to work directly in your main folder. Risk: you and an agent, or two agents, can overwrite each other's files without warning."}
+    ]
+  },
+  "Q5.6": {
+    "short": "Codex rules",
+    "question": "May Calmer add a small rules file to your Codex settings so Codex cannot merge or push by itself?",
+    "why": "If Calmer's guard fails, Codex lets the command run. A rules file adds a second lock. It is the only Codex file Calmer writes, and only after your yes. Codex applies this file in every project on this computer, not only in projects where Calmer is set up.",
+    "options": [
+      {"id":"inherit","label":"Use Calmer's default: Add the file","text":"see \"The first option of every question\"."},
+      {"id":"add","label":"Add the file","text":"Calmer writes ~/.codex/rules/calmer.rules. For merging and pushing, the file holds rules only if you set those answers at your defaults. If you did not, it holds rules only for the actions you answered \"Never\" at your defaults. It also makes Calmer's own merge command ask before it runs. Delete the file to undo. Other Codex settings stay as they are.","default":true},
+      {"id":"leave","label":"Leave Codex alone","text":"Calmer writes nothing to Codex's settings. Merge protection in Codex then relies on Calmer's guard alone, which Codex skips if the guard fails."}
+    ]
+  }
+}
