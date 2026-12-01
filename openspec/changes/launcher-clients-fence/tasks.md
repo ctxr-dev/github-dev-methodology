@@ -26,9 +26,9 @@
 
 ## 5. Secret hooks
 
-- [ ] 5.1 Wire the outbound guard, the write guard and the push scan into the PreToolUse path.
-- [ ] 5.2 Wire the result handler to PostToolUse and OMP `tool_result` (content, `details`, `isError`), and to Claude `PostToolUseFailure` for the `post` stamp only, with its own 5 s `timeout` and no fallback; Codex has no failed-call event and masks no result.
-- [ ] 5.3 Cases: a seeded token in a tool result (Claude and OMP) and in an OMP failed call never reaches the model request; the Claude failed-call and Codex result limits are stated; a read-then-write-back is denied and an edit of a fixture that already holds a token passes; a 60 MB PreToolUse payload is never allowed; an early-exit fixture per client.
+- [ ] 5.1 Wire the outbound guard, the write guard and the push scan into the PreToolUse path. Open: the seam bodies `createOutbound` and `judgeSecrets` are done and tested in `clients/secret-hooks.mjs`; the call from `runHook` (before the answer is printed) belongs to slice A of this change.
+- [ ] 5.2 Wire the result handler to PostToolUse and OMP `tool_result` (content, `details`, `isError`), and to Claude `PostToolUseFailure` for the `post` stamp only, with its own 5 s `timeout` and no fallback; Codex has no failed-call event and masks no result. Open: the seam body `maskResult` is done and tested (Claude result, OMP content, `details` and `isError`, Claude failed call and Codex unchanged); the call from `runHook`, the `post` stamp and the 5 s `timeout` of the entry belong to slice A.
+- [ ] 5.3 Cases: a seeded token in a tool result (Claude and OMP) and in an OMP failed call never reaches the model request; the Claude failed-call and Codex result limits are stated; a read-then-write-back is denied and an edit of a fixture that already holds a token passes; a 60 MB PreToolUse payload is never allowed; an early-exit fixture per client. Open: the seam cases for a seeded result (Claude and OMP), an OMP failed call, the read-then-write-back and the edit next to a token are done in `tests/launcher/secret-*.test.mjs`; the 60 MB payload and the early-exit fixtures run through `launcher.sh` and `runHook` (slice A), and the stated limits belong to the README and `doctor` text (owned elsewhere).
 
 ## 6. Hardening cases and mutants
 
