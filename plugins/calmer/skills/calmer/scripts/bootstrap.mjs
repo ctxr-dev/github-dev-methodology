@@ -147,15 +147,7 @@ function settled(make) {
   };
 }
 
-const orNull = (read) => {
-  try {
-    return read();
-  } catch {
-    return null;
-  }
-};
-
-async function loadParts() {
+async function loadParts(seams) {
   const { ASSETS_DIR, configContext } = await import("./core/config/context.mjs");
   const { readLayers } = await import("./core/config/layers.mjs");
   const { isActive } = await import("./core/config/activation.mjs");
@@ -164,8 +156,10 @@ async function loadParts() {
   const { loadProfiles } = await import("./core/registry/profiles.mjs");
   const { ADAPTERS, detectClient } = await import("./clients/detect.mjs");
   const { createExec } = await import("./core/exec.mjs");
-  const registry = await productionRegistry();
-  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, registry };
+  const { createContextPack } = await import("./core/context/pack.mjs");
+  const { permissionReader } = await import("./core/acceptance/untrusted.mjs");
+  const registry = seams.registry ?? (await productionRegistry());
+  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, createContextPack, permissionReader, registry };
 }
 
 const adaptersOf = (parts) => Object.values(parts.ADAPTERS);
@@ -181,11 +175,9 @@ function structuralResolution({ parts, identity, layers, active, rows, profiles 
   return { profile, structural, resolution: active ? { identity, profile: id, tracker, facts: {} } : notSetUp(identity) };
 }
 
-function effectiveConfig({ parts, layers, rows, profile, built, active }) {
-  const capabilities = profile.uses.filter((name) => built.requires([name]).active);
-  const facts = { profile, capabilities, clients: [] };
-  const resolved = Object.fromEntries([...rows.keys()].map((key) => [key, parts.resolve(layers, rows, facts, key).value]));
-  return Object.freeze({ ...resolved, active });
+function configReaderOf({ parts, layers, rows, profile, structural, context }) {
+  const facts = settled(() => ({ profile, capabilities: profile.uses.filter((name) => context().requires([name]).active), clients: [] }));
+  return (key) => (Object.hasOwn(structural, key) ? structural[key] : parts.resolve(layers, rows, facts(), key).value);
 }
 
 function composeRepository({ parts, home, identity, view, env, exec, assertSendable }) {
@@ -196,8 +188,12 @@ function composeRepository({ parts, home, identity, view, env, exec, assertSenda
   const profiles = home === null ? parts.loadProfiles(join(parts.ASSETS_DIR, "profiles")) : view.profiles;
   const { profile, structural, resolution } = structuralResolution({ parts, identity, layers: applying, active, rows, profiles });
   const transport = resolution.profile === BRANCHES_ONLY ? null : productionTransport({ home, host: identity.host, env, atomic: view.atomic, exec, assertSendable });
-  const built = buildContext({ resolution, config: structural, registry: parts.registry, upstreamFactory: unavailableUpstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env), transport });
-  return { built, config: effectiveConfig({ parts, layers: applying, rows, profile, built, active }) };
+  let context = null;
+  const config = configReaderOf({ parts, layers: applying, rows, profile, structural, context: () => context });
+  const permissionOf = transport === null ? null : parts.permissionReader(transport, identity);
+  const contextPack = (request) => parts.createContextPack({ config, workItems: context.workItems, permissionOf })(request);
+  context = buildContext({ resolution, config: structural, registry: parts.registry, upstreamFactory: unavailableUpstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env), contextPack, transport });
+  return { built: context, config };
 }
 
 function composition({ seams, env, cwd, parts }) {
@@ -205,14 +201,21 @@ function composition({ seams, env, cwd, parts }) {
   const home = settled(() => calmerHome(account()));
   const exec = settled(() => seams.exec ?? parts.createExec({ home: home(), env }));
   const view = settled(() => parts.configContext({ account: account(), home: home(), cwd, env, exec: exec() }));
-  const identity = settled(() => orNull(() => (home() === null ? null : view().identity)));
-  const repository = settled(() => composeRepository({ parts, home: home(), identity: identity(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable }));
+  const identityRead = settled(() => view().identity);
+  const identity = () => {
+    try {
+      return home() === null ? undefined : identityRead();
+    } catch {
+      return undefined;
+    }
+  };
+  const repository = settled(() => composeRepository({ parts, home: home(), identity: home() === null ? null : identityRead(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable }));
   return { account, identity, repository };
 }
 
 export function productionContext(seams = {}) {
   return async (base) => {
-    const parts = await loadParts();
+    const parts = await loadParts(seams);
     const env = seams.env ?? process.env;
     const cwd = seams.cwd ?? process.cwd();
     const standalone = buildContext({ resolution: notSetUp(null), registry: [], upstreamFactory: unavailableUpstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env) });
@@ -220,15 +223,17 @@ export function productionContext(seams = {}) {
     const fixed = (value) => ({ value, enumerable: false });
     const lazy = (read) => ({ get: read, enumerable: false });
     const fromRepository = (name) => lazy(() => repository().built[name]);
+    const configKey = (key) => repository().config(key);
+    const packFor = async (request) => repository().built.contextPack(request);
     return Object.defineProperties({ ...base, env, cwd }, {
       accountHome: lazy(account),
       identity: lazy(identity),
       facts: fixed(standalone.facts),
-      contextPack: fixed(standalone.contextPack),
+      contextPack: fixed(packFor),
       upstream: fixed(standalone.upstream),
       clients: fixed(standalone.clients),
       client: fixed(standalone.client),
-      config: lazy(() => repository().config),
+      config: fixed(configKey),
       resolution: fromRepository("resolution"),
       profile: fromRepository("profile"),
       changeHost: fromRepository("changeHost"),

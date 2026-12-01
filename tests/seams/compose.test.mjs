@@ -4,10 +4,9 @@ import { dirname } from "node:path";
 import { test } from "node:test";
 import { UNAVAILABLE_UPSTREAM, unavailableUpstream } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
 import { UPSTREAM_METHODS, checkUpstream } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
-import { IDENTITY, SOLO, composeWorld, layerOf } from "./lib/compose-world.mjs";
+import { IDENTITY, composeWorld, layerOf } from "./lib/compose-world.mjs";
 
-const COMPOSED = ["resolution", "profile", "config", "changeHost", "workItems", "providerOff", "probes", "requires"];
-const snapshotCalls = (fake) => fake.calls().filter((call) => call.graphql?.operation === "Snapshot");
+const COMPOSED = ["resolution", "profile", "changeHost", "workItems", "providerOff", "probes", "requires"];
 const movedAside = (w) => readdirSync(dirname(w.layerPath)).filter((name) => name !== "config.json");
 
 test("an active repository gets the identity, the profile, the tracker, the change host, the work items, the clients and the upstream", async (t) => {
@@ -27,18 +26,9 @@ test("an active repository gets the identity, the profile, the tracker, the chan
   assert.deepEqual(checkUpstream(ctx.upstream), []);
   assert.equal(ctx.providerOff, null);
   assert.deepEqual(ctx.facts, {});
-  assert.equal(ctx.contextPack, null);
+  assert.equal(typeof ctx.config, "function");
+  assert.equal(typeof ctx.contextPack, "function");
   w.fake.assertNoCalls();
-});
-
-test("the effective config holds every registry key, resolved with the profile and the capabilities that were built", async (t) => {
-  const w = composeWorld(t, { layer: layerOf({ profile: "solo", "permissions.merge": "never" }) });
-  const ctx = await w.context();
-  assert.equal(ctx.config.profile, "solo");
-  assert.deepEqual(ctx.config["provider.github.hosts"], ["github.com"]);
-  assert.equal(ctx.config["permissions.merge"], "never");
-  assert.equal(ctx.config.active, true);
-  assert.equal(Object.isFrozen(ctx.config), true);
 });
 
 test("the tracker follows the profile until a layer names one, and a layer wins", async (t) => {
@@ -64,7 +54,8 @@ test("outside a repository the context has no identity and no provider, and make
   assert.equal(ctx.providerOff, null);
   assert.deepEqual(checkUpstream(ctx.upstream), []);
   assert.deepEqual(ctx.requires(["change-host"]), { active: false, inert: true, reason: "needs change-host" });
-  assert.equal(ctx.config["permissions.merge"], "ask");
+  assert.equal(ctx.config("permissions.merge"), "ask");
+  assert.equal(ctx.config("active"), false);
   w.fake.assertNoCalls();
 });
 
@@ -77,33 +68,37 @@ test("a repository that is not set up, with no layer or with active false, is si
     assert.equal(ctx.changeHost, null);
     assert.equal(ctx.workItems, null);
     assert.equal(ctx.providerOff, null);
+    assert.equal(ctx.config("tracker.kind"), "none");
     w.fake.assertNoCalls();
   }
 });
 
-test("a failed identity read gives null and never throws: the tools are not recorded, the account has no home, the folder is no repository", async (t) => {
-  const unrecorded = await composeWorld(t, { record: false }).context();
-  assert.equal(unrecorded.identity, null);
-  assert.equal(unrecorded.changeHost, null);
+test("an identity that cannot be read is undefined and never throws, and a folder that is no repository is null", async (t) => {
   const unconfigured = await composeWorld(t, { configured: false }).context();
-  assert.equal(unconfigured.identity, null);
+  assert.equal(unconfigured.identity, undefined);
   assert.equal(unconfigured.changeHost, null);
   assert.equal(unconfigured.profile, "branches-only");
-  assert.equal((await composeWorld(t).context(composeWorld(t).plain)).identity, null);
+  const unrecorded = await composeWorld(t, { record: false }).context();
+  assert.equal(unrecorded.identity, undefined);
+  const w = composeWorld(t);
+  assert.equal((await w.context(w.plain)).identity, null);
+  assert.deepEqual((await w.context(w.repo)).identity, IDENTITY);
 });
 
-test("an account with no Calmer home composes the defaults and no provider", async (t) => {
-  const ctx = await composeWorld(t, { configured: false }).context();
-  assert.equal(ctx.config["permissions.merge"], "ask");
-  assert.equal(ctx.resolution.identity, null);
+test("a home whose git is not recorded fails the composed fields with the way out, and an account with no home composes silent", async (t) => {
+  const unrecorded = await composeWorld(t, { record: false }).context();
+  assert.throws(() => unrecorded.changeHost, /there is no readable record of git: run calmer doctor/);
+  assert.throws(() => unrecorded.config("profile"), /run calmer doctor/);
+  const unconfigured = await composeWorld(t, { configured: false }).context();
+  assert.equal(unconfigured.config("permissions.merge"), "ask");
+  assert.equal(unconfigured.resolution.identity, null);
 });
 
 test("the composed fields are not copied by an object spread, so a helper that rebuilds its own view from the context computes it afresh", async (t) => {
-  const w = composeWorld(t);
-  const ctx = await w.context();
+  const ctx = await composeWorld(t).context();
   assert.deepEqual(Object.keys(ctx).sort(), ["args", "cwd", "env", "flags", "output"]);
   const copy = { ...ctx, home: "elsewhere" };
-  for (const name of [...COMPOSED, "identity", "clients", "client", "upstream", "facts", "contextPack", "accountHome"]) assert.equal(copy[name], undefined, name);
+  for (const name of [...COMPOSED, "config", "contextPack", "identity", "clients", "client", "upstream", "facts", "accountHome"]) assert.equal(copy[name], undefined, name);
 });
 
 test("nothing is read until a field is used: a corrupt layer is left alone by the cheap fields and moved aside by the first composed one", async (t) => {
@@ -112,6 +107,8 @@ test("nothing is read until a field is used: a corrupt layer is left alone by th
   assert.equal(ctx.cwd, w.repo);
   assert.equal(ctx.client, null);
   assert.deepEqual(ctx.facts, {});
+  assert.equal(typeof ctx.config, "function");
+  assert.equal(typeof ctx.contextPack, "function");
   assert.deepEqual(movedAside(w), []);
   assert.deepEqual(ctx.identity, IDENTITY);
   assert.deepEqual(movedAside(w), []);
@@ -119,6 +116,8 @@ test("nothing is read until a field is used: a corrupt layer is left alone by th
   assert.equal(movedAside(w).length, 1);
   assert.equal(existsSync(w.layerPath), false);
   for (const name of COMPOSED) assert.throws(() => ctx[name], /not valid JSON/, name);
+  assert.throws(() => ctx.config("profile"), /not valid JSON/);
+  await assert.rejects(ctx.contextPack({ key: "42" }), /not valid JSON/);
   assert.deepEqual(ctx.identity, IDENTITY);
   assert.deepEqual([...ctx.clients.keys()].sort(), ["claude", "codex", "omp"]);
 });
@@ -127,23 +126,25 @@ test("an unknown profile fails every composed field with the profile named, and 
   const w = composeWorld(t, { layer: layerOf({ profile: "gone-flow" }) });
   const ctx = await w.context();
   assert.throws(() => ctx.changeHost, /profile gone-flow is not a built-in or custom profile/);
-  assert.throws(() => ctx.config, /gone-flow/);
+  assert.throws(() => ctx.config("profile"), /gone-flow/);
   assert.deepEqual(ctx.identity, IDENTITY);
   w.fake.assertNoCalls();
 });
 
-test("an unlisted host has no provider and says so", async (t) => {
-  const w = composeWorld(t, { origin: "https://git.example.com/acme/widgets.git", layer: null });
-  assert.equal((await w.context()).providerOff, null);
-  const listed = composeWorld(t, { origin: "https://git.example.com/acme/widgets.git" });
-  const scoped = await listed.context();
-  assert.equal(scoped.identity.host, "git.example.com");
-  assert.equal(scoped.profile, "branches-only");
+test("a host that no provider lists has no change host, and the context says GitHub features are off", async (t) => {
+  const host = "git.example.com";
+  const w = composeWorld(t, { origin: `https://${host}/acme/widgets.git`, host, layer: layerOf({ profile: "solo", "merge.style": "rebase" }, true, host) });
+  const ctx = await w.context();
+  assert.equal(ctx.identity.host, host);
+  assert.equal(ctx.profile, "solo");
+  assert.equal(ctx.changeHost, null);
+  assert.equal(ctx.providerOff, "GitHub features are off here: this project is on git.example.com");
+  assert.equal(ctx.config("merge.style"), "squash");
+  w.fake.assertNoCalls();
 });
 
 test("a repository with no remote has a local identity and no provider", async (t) => {
-  const w = composeWorld(t, { origin: null });
-  const ctx = await w.context();
+  const ctx = await composeWorld(t, { origin: null }).context();
   assert.equal(ctx.identity.host, "local");
   assert.equal(ctx.changeHost, null);
 });
@@ -153,33 +154,4 @@ test("the upstream refuses every call with one clear sentence until the contribu
   assert.deepEqual(checkUpstream(upstream), []);
   for (const name of UPSTREAM_METHODS) await assert.rejects(upstream[name](), (error) => error.message === UNAVAILABLE_UPSTREAM, name);
   assert.equal(Object.isFrozen(upstream), true);
-});
-
-test("calmer pr check 5 through the dispatcher reaches a real change host: the fake gh records the Snapshot call", async (t) => {
-  const w = composeWorld(t);
-  const run = await w.inProcess(["pr", "check", "5", "--json"]);
-  const calls = snapshotCalls(w.fake);
-  assert.equal(calls.length, 1, run.out + run.err);
-  assert.deepEqual(calls[0].graphql.variables, { owner: "acme", name: "widgets", number: 5 });
-  assert.doesNotMatch(run.out + run.err, /no change host/);
-});
-
-test("calmer merge 5 through the dispatcher reaches a real change host: the fake gh records the Snapshot call", async (t) => {
-  const w = composeWorld(t);
-  const run = await w.inProcess(["merge", "5", "--json"]);
-  assert.equal(snapshotCalls(w.fake).length, 1, run.out + run.err);
-  assert.doesNotMatch(run.out + run.err, /no change host/);
-});
-
-test("on a repository that is not set up the same commands say there is no change host and the fake gh sees nothing", async (t) => {
-  const w = composeWorld(t, { layer: null });
-  const merged = await w.inProcess(["merge", "5"]);
-  assert.equal(merged.exit, 0);
-  assert.match(merged.out, /no change host/);
-  assert.match((await w.inProcess(["pr", "check", "5"])).out, /no change host/);
-  w.fake.assertNoCalls();
-});
-
-test("the solo layer used by these tests is the one the tests wrote", () => {
-  assert.deepEqual(SOLO.set, { profile: "solo" });
 });

@@ -15,7 +15,7 @@ export const GIT_ENV = Object.freeze({ GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFI
 export const ORIGIN = "https://github.com/acme/widgets.git";
 export const IDENTITY = Object.freeze({ host: "github.com", owner: "acme", repo: "widgets" });
 export const CALMER = join(SCRIPTS_DIR, "calmer.mjs");
-export const layerOf = (set, active = true) => ({ v: 2, scope: "repo:github.com/acme/widgets", set, active });
+export const layerOf = (set, active = true, host = "github.com") => ({ v: 2, scope: `repo:${host}/acme/widgets`, set, active });
 export const SOLO = layerOf({ profile: "solo" });
 
 const PRELOAD = pathToFileURL(join(import.meta.dirname, "scoped-account.preload.mjs")).href;
@@ -30,7 +30,7 @@ function loginShim(dir, fakeBin, login) {
   return path;
 }
 
-export function composeWorld(t, { configured = true, record = true, layer = SOLO, layerText = null, origin = ORIGIN, extraEnv = {} } = {}) {
+export function composeWorld(t, { configured = true, record = true, layer = SOLO, layerText = null, origin = ORIGIN, host = "github.com", extraEnv = {}, registry } = {}) {
   const base = tmpDir(t, "compose-");
   const account = join(base, "account");
   const home = join(account, ".calmer");
@@ -39,7 +39,7 @@ export function composeWorld(t, { configured = true, record = true, layer = SOLO
   const shimDir = join(base, "shim");
   const fake = createFakeGh(t, { world: seedWorld({ viewer: { login: "meshin-dev" }, repos: ["acme/widgets"] }) });
   const env = { PATH: SAFE_PATH, ...GIT_ENV, ...fake.env, ...extraEnv };
-  const layerPath = join(home, "repos", "github.com", "acme", "widgets", "config.json");
+  const layerPath = join(home, "repos", host, "acme", "widgets", "config.json");
   for (const dir of [repo, plain, shimDir]) mkdirSync(dir, { recursive: true });
   gitIn(repo, "init", "-q", "-b", "trunk");
   if (origin !== null) gitIn(repo, "remote", "add", "origin", origin);
@@ -59,7 +59,7 @@ export function composeWorld(t, { configured = true, record = true, layer = SOLO
     const output = createOutput({ out: (text) => written.out.push(text), err: (text) => written.err.push(text), masker: seededMasker() });
     return { output, written };
   };
-  const seams = (cwd) => ({ account, env, cwd, assertSendable: async () => {} });
+  const seams = (cwd) => ({ account, env, cwd, assertSendable: async () => {}, ...(registry === undefined ? {} : { registry }) });
   const context = async (cwd = repo) => productionContext(seams(cwd))({ output: captured().output, flags: { json: false, help: false }, args: [] });
   async function inProcess(argv, { cwd = repo } = {}) {
     const { output, written } = captured();
