@@ -102,6 +102,32 @@ The worktree code SHALL take PR-merged evidence and issue claims from optional p
 - **WHEN** the merged evidence of a branch is computed
 - **THEN** it comes from `git merge-tree` and no claim is made
 
+### Requirement: Work claims the tracker issue before it writes the lease
+
+When the profile has a work-item store and the key is an issue number, `work` SHALL claim that issue before it writes the lease or runs git. A refused claim SHALL stop `work` with exit 3 and leave no lease, no worktree and no assignee.
+
+**Decisions**: D013, D036, D169
+
+#### Scenario: A blocked issue stops work
+- **GIVEN** a tracker issue with an open blocker
+- **WHEN** `work` runs with its number
+- **THEN** it exits 3 and names the blocker, and no lease, worktree or assignee exists
+
+#### Scenario: A free issue is claimed first
+- **GIVEN** a tracker issue without open blockers
+- **WHEN** `work` runs with its number
+- **THEN** the issue is assigned to the login before the lease record and the worktree exist
+
+#### Scenario: Git-only keys skip the claim
+- **GIVEN** a profile with no tracker, a key that is not an issue number, or `claim.mode` set to `none`
+- **WHEN** `work` runs
+- **THEN** the tracker is not called
+
+#### Scenario: A held key is not claimed again
+- **GIVEN** a key that the session already holds
+- **WHEN** `work` runs again
+- **THEN** the issue is not claimed a second time
+
 ### Requirement: The copy list copies and never links
 
 A new worktree SHALL receive the files of `worktrees.copy_list` and of a read-only `.worktreeinclude`. The copy SHALL be a copy and never a symlink, SHALL refuse `..`, SHALL never overwrite and SHALL copy `.env` only when it is listed. The setup command is not part of v2.0.0.

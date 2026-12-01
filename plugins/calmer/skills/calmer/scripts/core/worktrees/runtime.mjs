@@ -40,6 +40,15 @@ function configFeed(ctx, seams) {
   return (key) => (Object.hasOwn(given, key) ? given[key] : resolved(key));
 }
 
+function trackerClaims(ctx) {
+  return Object.freeze({
+    claim: async (number) => {
+      const store = ctx.profile === "branches-only" ? null : ctx.workItems;
+      return store === null || store === undefined ? null : store.claim(number);
+    },
+  });
+}
+
 export function runtimeOf(ctx = {}) {
   if (ctx.runtime !== undefined) return { runtime: ctx.runtime };
   const accountHome = ctx.accountHome ?? accountFolder();
@@ -58,7 +67,7 @@ export function runtimeOf(ctx = {}) {
       now: clockOf(ctx.now),
       config: configFeed(ctx, { home, cwd, exec, atomic, registry: ctx.registry, profiles: ctx.profiles, identity: ctx.identity }),
       evidence: ctx.evidence,
-      claims: ctx.claims,
+      claims: ctx.claims ?? trackerClaims(ctx),
       contextPack: ctx.contextPack,
       login: ctx.login,
       keyPattern: ctx.keyPattern,

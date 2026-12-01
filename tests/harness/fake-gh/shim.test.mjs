@@ -118,7 +118,7 @@ test("a body can come from stdin or from a file and the request is logged with i
 
 test("a call that is unknown to every handler is a 404 for rest and the log names it", (t) => {
   const fake = createFakeGh(t, { world: world() });
-  const out = fake.run(["api", "repos/acme/widgets/issues"]);
+  const out = fake.run(["api", "repos/acme/widgets/labels"]);
   assert.equal(out.status, 1);
   assert.equal(out.stderr, "gh: Not Found (HTTP 404)\n");
   assert.deepEqual(fake.calls().map(({ handler, status }) => ({ handler, status })), [{ handler: null, status: 404 }]);

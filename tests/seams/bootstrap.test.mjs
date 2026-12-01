@@ -4,8 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { BRANCHES_ONLY, buildContext, featuresOffMessage, hookContext, lazyTransport, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
-import { UPSTREAM_TARGET, createClientAdapter } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
+import { BRANCHES_ONLY, buildContext, featuresOffMessage, hookContext, lazyTransport, lazyUpstream, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+import { UPSTREAM_METHODS, UPSTREAM_TARGET, checkUpstream, createClientAdapter } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { githubHost } from "../../plugins/calmer/skills/calmer/scripts/providers/github/adapter.mjs";
 import { githubIssues } from "../../plugins/calmer/skills/calmer/scripts/providers/github/work-items.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
@@ -167,6 +167,28 @@ test("a lazy transport builds nothing until its first call, builds once, and bui
   });
   await assert.rejects(flaky.graphql("q"), /not ready/);
   assert.equal(await flaky.graphql("q"), "g");
+  assert.equal(attempts, 2);
+});
+
+test("a lazy upstream names its target, passes the port check, builds nothing until its first call and builds again after a failed build", async () => {
+  const real = Object.fromEntries(UPSTREAM_METHODS.map((name) => [name, async (...args) => [name, ...args]]));
+  let builds = 0;
+  const lazy = lazyUpstream(() => ((builds += 1), real));
+  assert.equal(lazy.target, UPSTREAM_TARGET);
+  assert.deepEqual(checkUpstream(lazy), []);
+  assert.equal(Object.isFrozen(lazy), true);
+  assert.equal(builds, 0);
+  assert.deepEqual(await lazy.search({ kind: "issue", terms: ["x"] }), ["search", { kind: "issue", terms: ["x"] }]);
+  assert.deepEqual(await lazy.viewer(), ["viewer"]);
+  assert.equal(builds, 1);
+  let attempts = 0;
+  const flaky = lazyUpstream(() => {
+    attempts += 1;
+    if (attempts === 1) throw new Error("not ready");
+    return real;
+  });
+  await assert.rejects(flaky.viewer(), /not ready/);
+  assert.deepEqual(await flaky.viewer(), ["viewer"]);
   assert.equal(attempts, 2);
 });
 

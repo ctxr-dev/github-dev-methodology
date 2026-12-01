@@ -24,6 +24,13 @@ function allowlistRules(script) {
   ];
 }
 
+function contributeRules(script) {
+  return [
+    rule("contribute-send", "forbidden", ["calmer", "contribute", "send", "--apply"], TERMINAL_ONLY, ["calmer", "contribute", "send", "--apply", "7f3a"]),
+    rule("contribute-send-long", "forbidden", ["node", script, "contribute", "send", "--apply"], TERMINAL_ONLY, ["node", script, "contribute", "send", "--apply", "7f3a"]),
+  ];
+}
+
 function mergeRules(script) {
   return [
     rule("merge-gh", "forbidden", ["gh", "pr", "merge"], MERGE_WHY, ["gh", "pr", "merge", "5"]),
@@ -68,7 +75,7 @@ export function renderCodexRules({ global, scriptPath, versionlessPath = null, t
   if (typeof script !== "string" || !isAbsolute(script)) throw new RangeError("calmer: the Codex rules need the absolute path of the plugin's calmer.mjs");
   const set = global ?? {};
   const hasMerge = MERGE_KEYS.some((key) => set[key] !== undefined && set[key] !== null);
-  const rules = [...allowlistRules(script), ...(hasMerge ? mergeRules(script) : []), ...neverRules(set)];
+  const rules = [...allowlistRules(script), ...contributeRules(script), ...(hasMerge ? mergeRules(script) : []), ...neverRules(set)];
   const body = rules.map(renderRule).join("\n\n");
   return { text: template.replace(PLACEHOLDER, () => body), rules, hasMergeRules: hasMerge };
 }

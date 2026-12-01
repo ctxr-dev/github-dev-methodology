@@ -5,6 +5,7 @@ import { newRecord } from "../leases/record.mjs";
 import { NamingError } from "../naming/errors.mjs";
 import { EXIT } from "../output.mjs";
 import { worktreesDir } from "../paths.mjs";
+import { claimTrackerIssue } from "./claim.mjs";
 import { copyIntoWorktree } from "./copy-list.mjs";
 import { mergedEvidence } from "./evidence.mjs";
 import { defaultRefOf, listWorktrees } from "./git.mjs";
@@ -130,6 +131,8 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   const placed = place(kit, { key, head, wanted, plan: planned.plan, ownRules, worktrees });
   if (placed.failure) return placed.failure;
   const { path, present } = placed;
+  const claimed = await claimTrackerIssue(kit, key);
+  if (claimed.refused !== undefined) return fail(EXIT.notReady, ...claimed.refused);
   const claim = newRecord({ key, branch: wanted, path, commonDir: repo.commonDir, epoch: (head?.epoch ?? 0) + 1, state: "creating", client: kit.holder.client, sessionId: kit.holder.holder, now: kit.now(), creator: kit.creator() });
   if (!(await chains.append(dir, { head, record: claim })).ok) return fail(STALE_EXIT, staleMessage(key));
   let added = { status: 0, stderr: "" };
@@ -145,7 +148,7 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   if (!held.ok) return fail(STALE_EXIT, staleMessage(key));
   const copied = copyIntoWorktree({ atomic: kit.atomic, sourceRoot: repo.mainRoot, destRoot: path, listed });
   const contextLine = ownRules ? contextLineOf(kit, key) : null;
-  const lines = [leaseLine(held.record), ...(wanted === null ? [] : [`branch: ${wanted}`]), `worktree: ${path}`, ...copyLines(copied), ...(contextLine === null ? [] : [contextLine])];
+  const lines = [...claimed.lines, leaseLine(held.record), ...(wanted === null ? [] : [`branch: ${wanted}`]), `worktree: ${path}`, ...copyLines(copied), ...(contextLine === null ? [] : [contextLine])];
   const pack = typeof kit.contextPack === "function" ? await kit.contextPack(briefFile === null ? { key, path } : { key, path, briefFile }) : null;
   return { exit: EXIT.ok, lines: [...lines, ...(pack ?? [])], data: { lease: held.record, copied: copied.copied, detached, contextLine } };
 }

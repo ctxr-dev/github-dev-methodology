@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { runFakeGh } from "../helpers/fake-gh/cli.mjs";
 import { createFakeGh } from "../helpers/fake-gh/install.mjs";
 import { viewerPermission } from "../helpers/fake-gh/handlers/repo-policy.mjs";
-import { nodeId, seedWorld } from "../helpers/fake-gh/seed.mjs";
+import { seedWorld } from "../helpers/fake-gh/seed.mjs";
 
 const HANDLERS = new URL("../helpers/fake-gh/handlers/", import.meta.url).pathname;
 const DOCUMENTS = new URL("../../plugins/calmer/skills/calmer/assets/documents/contribute-fix-back/", import.meta.url);
@@ -41,7 +41,7 @@ test("the policy document answers the four policy fields of an open repository f
   const { data } = JSON.parse(await graphql("ct-repo-policy.graphql"));
   assert.deepEqual(data.repository, {
     nameWithOwner: UPSTREAM, isArchived: false, forkingAllowed: true, viewerPermission: "READ", pullRequestCreationPolicy: "ALL", hasPullRequestsEnabled: true,
-    hasIssuesEnabled: true, viewerCanCreateIssues: true, defaultBranchRef: { name: "main" }, latestRelease: { tagName: "v2.0.0" },
+    hasIssuesEnabled: true, viewerCanCreateIssues: true, defaultBranchRef: { name: "main", target: { oid: "0123456789abcdef0123456789abcdef01234567" } }, latestRelease: { tagName: "v2.0.0" },
   });
 });
 
@@ -51,10 +51,10 @@ test("a repository can close pull requests and issues to outsiders and have no r
   assert.deepEqual([data.repository.pullRequestCreationPolicy, data.repository.hasPullRequestsEnabled, data.repository.viewerCanCreateIssues, data.repository.forkingAllowed, data.repository.latestRelease], ["COLLABORATORS_ONLY", false, false, false, null]);
 });
 
-test("the viewer document answers the login, the node id and the permission, and a plain viewer query still reaches the viewer handler", async (t) => {
+test("the viewer document answers the login, the database id and the permission, and a plain viewer query still reaches the viewer handler", async (t) => {
   const { graphql, call } = setUp(t);
   const { data } = JSON.parse(await graphql("ct-viewer.graphql"));
-  assert.deepEqual(data, { viewer: { id: nodeId("User", 7), login: "alice" }, repository: { viewerPermission: "READ" } });
+  assert.deepEqual(data, { viewer: { login: "alice", databaseId: 7 }, repository: { viewerPermission: "READ" } });
   const plain = JSON.parse((await call(["api", "graphql", "-f", "query=query { viewer { login } }"])).stdout);
   assert.deepEqual(plain.data, { viewer: { login: "alice" } });
 });

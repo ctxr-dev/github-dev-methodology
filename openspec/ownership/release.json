@@ -22,7 +22,8 @@
     "tests/fixtures/release",
     "plugins/calmer/skills/calmer/assets/sinks/release.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/release.mjs",
-    "plugins/calmer/skills/calmer/scripts/commands/validate-release/release.mjs"
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/release.mjs",
+    "tests/mutation/table/release.mjs"
   ],
   "wave": 5,
   "needs": [
