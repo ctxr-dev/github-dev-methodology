@@ -46,6 +46,13 @@ for (const { client, session } of CLIENTS) {
     });
   }
 
+  test(`a ${client} payload without session_id is not denied by the canary, which reads only cwd and the command`, async (t) => {
+    const world = await hookWorld(t, { session });
+    const answer = await call(world, client, without(whole(world), "session_id", "hook_event_name"));
+    assert.notEqual(answer.r, DENIAL_REASON);
+    assert.equal(rowOf(world, client), undefined);
+  });
+
   test(`with the guard switch on ${client} a payload without cwd is not denied by the canary`, async (t) => {
     const world = await hookWorld(t, { session });
     const switches = { guard: { active: true, until: "2099-01-01T00:00:00.000Z" }, secrets: { active: false, until: null } };
