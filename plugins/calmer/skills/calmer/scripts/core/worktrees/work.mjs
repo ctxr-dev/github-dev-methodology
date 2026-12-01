@@ -97,7 +97,7 @@ async function workKeyless(kit, { base, listed }) {
   return { exit: EXIT.ok, lines, data: { lease: null, path: plan.path, detached: true, contextLine: plan.contextLine, copied: copied.copied } };
 }
 
-export async function work(kit, { key = null, branch = null, base = null, briefFile = null, listed = [] }) {
+export async function work(kit, { key = null, branch = null, base = null, briefFile = null, listed = [], confirm = false }) {
   const { git, chains, repository: repo } = kit;
   const mode = ownRulesOf(kit);
   if (mode.failure) return mode.failure;
@@ -131,8 +131,9 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   const placed = place(kit, { key, head, wanted, plan: planned.plan, ownRules, worktrees });
   if (placed.failure) return placed.failure;
   const { path, present } = placed;
-  const claimed = await claimTrackerIssue(kit, key);
+  const claimed = await claimTrackerIssue(kit, key, { confirm });
   if (claimed.refused !== undefined) return fail(EXIT.notReady, ...claimed.refused);
+  if (claimed.asks !== undefined) return fail(EXIT.needsUser, ...claimed.asks);
   const claim = newRecord({ key, branch: wanted, path, commonDir: repo.commonDir, epoch: (head?.epoch ?? 0) + 1, state: "creating", client: kit.holder.client, sessionId: kit.holder.holder, now: kit.now(), creator: kit.creator() });
   if (!(await chains.append(dir, { head, record: claim })).ok) return fail(STALE_EXIT, staleMessage(key));
   let added = { status: 0, stderr: "" };

@@ -133,6 +133,27 @@ When the profile has a work-item store and the key is an issue number, `work` SH
 - **WHEN** `work` runs again
 - **THEN** the issue is not claimed a second time
 
+### Requirement: The claim mode decides what work does about another holder
+
+When the issue already has an assignee other than the login, `claim.mode` `warn` SHALL claim it and print one warning, and `stop` SHALL stop `work` with exit 4 before any write and name the holder. `work <key> --confirm` SHALL take the issue after the owner agreed.
+
+**Decisions**: D013, D036
+
+#### Scenario: Warn claims and warns
+- **GIVEN** `claim.mode` `warn` and an issue that another login holds
+- **WHEN** `work` runs with its number
+- **THEN** the issue is claimed too, one warning names the holder and `work` goes on
+
+#### Scenario: Stop asks first
+- **GIVEN** `claim.mode` `stop` and an issue that another login holds
+- **WHEN** `work` runs with its number
+- **THEN** it exits 4, names the holder, and no assignee, lease or worktree changes
+
+#### Scenario: Confirm takes it
+- **GIVEN** the stop refusal above
+- **WHEN** the owner agrees and `work` runs again with `--confirm`
+- **THEN** the issue is claimed, the warning names the holder and `work` goes on
+
 ### Requirement: The copy list copies and never links
 
 A new worktree SHALL receive the files of `worktrees.copy_list` and of a read-only `.worktreeinclude`. The copy SHALL be a copy and never a symlink, SHALL refuse `..`, SHALL never overwrite and SHALL copy `.env` only when it is listed. The setup command is not part of v2.0.0.
