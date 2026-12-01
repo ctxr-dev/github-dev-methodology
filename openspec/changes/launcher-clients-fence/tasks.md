@@ -43,3 +43,9 @@
 ## 8. Session context lines
 
 - [x] 8.1 Feed the SessionStart context its `splitting` lines (`guideLines` of the resolved `splitting.guide`, none when `off`) and, on Codex only, the `codexRules` path comparison of the rules file in the account's Codex folder against the running plugin; `tests/launcher/session-lines.test.mjs` runs `runHook` SessionStart on a throwaway home for all three clients.
+
+## 9. Drift in the hooks
+
+- [x] 9.1 PreToolUse lowers every scoped lock through `capAuthority` over the saved check results (`clients/drift-cap.mjs`); a missing, corrupt or newer file caps, and the hook never moves or rewrites it
+- [x] 9.2 SessionStart runs the session tier at most once per 24 hours inside the hook time budget and adds the first open group's notice once (`clients/drift-session.mjs`)
+- [ ] 9.3 The hook-payload canary on every hook call (a payload without `cwd` or `tool_input.command` is a deny and a broken lock row). Open: `core/drift/hook-payload.mjs` exists but no hook calls it; the spec of `selfheal-drift` assigns it to the runtime tier, owned by `launcher-clients-fence`

@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { GITHUB_HOSTS_KEY } from "../bootstrap.mjs";
+import { BRANCHES_ONLY, GITHUB_HOSTS_KEY } from "../bootstrap.mjs";
 import { ASSETS_DIR } from "../core/config/context.mjs";
 import { isActive } from "../core/config/activation.mjs";
 import { identityFeed } from "../core/config/identity-feed.mjs";
@@ -55,5 +55,6 @@ export function resolveState({ home, cwd, ports }) {
   }
   for (const key of [FENCE_KEY, GITHUB_HOSTS_KEY]) if (rowsOf(registry).has(key)) effective[key] = resolve(layers, registry, facts, key).value;
   const splittingGuide = rowsOf(registry).has("splitting.guide") ? resolve(layers, registry, facts, "splitting.guide").value : "on";
-  return { setUp: true, permissions, effective, layers, identity, registry, splittingGuide };
+  const profile = rowsOf(registry).has("profile") ? resolve(layers, registry, undefined, "profile").value : BRANCHES_ONLY;
+  return { setUp: true, permissions, effective, layers, identity, registry, splittingGuide, profile };
 }

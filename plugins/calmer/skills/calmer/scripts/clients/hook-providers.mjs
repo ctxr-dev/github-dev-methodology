@@ -1,4 +1,4 @@
-import { productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../bootstrap.mjs";
+import { BRANCHES_ONLY, hostsOf, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../bootstrap.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
 export const DEADLINE_MARGIN_MS = 300;
@@ -11,8 +11,10 @@ export function scopeBudgetMs({ startedAt, deadlineMs, now }) {
   return Math.max(0, startedAt + deadlineMs - now() - DEADLINE_MARGIN_MS);
 }
 
+const transportOf = ({ ports, env, identity, exec }) => productionTransport({ home: ports.home, host: identity.host, env, atomic: sharedAtomicOf(), exec, assertSendable: sendableBy(ports.masker) });
+
 function openScopeFacts({ providers, ports, state, env, identity }) {
-  const transport = productionTransport({ home: ports.home, host: identity.host, env, atomic: sharedAtomicOf(), exec: ports.exec, assertSendable: sendableBy(ports.masker) });
+  const transport = transportOf({ ports, env, identity, exec: ports.exec });
   return scopeFactsOf({ registry: providers, identity, config: state.effective, transport }) ?? noFacts;
 }
 
@@ -32,4 +34,13 @@ export async function providerPortsOf({ ports, state, env }) {
     patterns: ports.patterns ?? staticGuardPatterns(providers),
     scopeFacts: ports.scopeFacts ?? scopeFactsReader({ providers, ports, state, env }),
   };
+}
+
+export async function driftMembersOf({ ports, state, env, exec }) {
+  const identity = state.identity ?? null;
+  const providers = identity === null ? [] : (ports.providers ?? (await productionRegistry()));
+  const entry = identity === null ? undefined : providers.find((candidate) => hostsOf(candidate, state.effective).includes(identity.host));
+  if (entry === undefined) return { contracts: [], probes: [] };
+  const provider = entry.create({ identity, config: state.effective, transport: transportOf({ ports, env, identity, exec }) });
+  return { contracts: provider.contracts(), probes: state.profile === BRANCHES_ONLY ? [] : provider.probes() };
 }
