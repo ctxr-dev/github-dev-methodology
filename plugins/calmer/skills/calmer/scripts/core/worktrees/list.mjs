@@ -1,12 +1,41 @@
 import { homedir } from "node:os";
+import { LeaseError, newRecord } from "../leases/record.mjs";
 import { worktreesDir } from "../paths.mjs";
 import { foreignTable, loadForeignRoots, resolveRoots } from "./foreign.mjs";
 import { listWorktrees } from "./git.mjs";
+import { stateRecord } from "./kit.mjs";
+import { branchLabel } from "./names.mjs";
 import { listPins } from "./pin.mjs";
 import { VANISHED } from "./repair.mjs";
 import { leaseForPath, real } from "./repository.mjs";
 
 const inside = (path, dir) => real(path) === real(dir) || real(path).startsWith(`${real(dir)}/`);
+
+async function recordBranch(kit, dir, head, observed) {
+  const record = newRecord(stateRecord(kit, head, { state: "held", branch: observed, client: head.client, sessionId: head.session_id }));
+  try {
+    return (await kit.chains.append(dir, { head, record })).record ?? null;
+  } catch (error) {
+    if (error instanceof LeaseError) return null;
+    throw error;
+  }
+}
+
+async function leasedRow(kit, summary, trees, alerts) {
+  const head = summary.head;
+  const tree = trees.find((item) => real(item.path) === real(head.path)) ?? null;
+  const observed = tree?.branch ?? head.branch;
+  const changed = observed !== head.branch;
+  const row = { key: summary.key, state: head.state, branch: observed, recordedBranch: head.branch, path: head.path, client: head.client, session: head.session_id, epoch: head.epoch, branchChanged: changed };
+  if (head.state === "held" && tree === null) {
+    const pin = head.branch === null ? undefined : listPins(kit.git, kit.repository.root, head.branch).at(-1);
+    alerts.push(`${head.key}: ${VANISHED}${pin ? `; newest pin ${pin.ref}` : ""}`);
+  }
+  if (!changed) return row;
+  alerts.push(`${head.key}: branch changed: ${branchLabel(head.branch)} to ${branchLabel(observed)}`);
+  const written = head.state === "held" ? await recordBranch(kit, summary.dir, head, observed) : null;
+  return written === null ? row : { ...row, recordedBranch: written.branch, epoch: written.epoch };
+}
 
 export async function listAll(kit, { sizeOf } = {}) {
   const { repository: repo, git, chains } = kit;
@@ -15,18 +44,8 @@ export async function listAll(kit, { sizeOf } = {}) {
   const summaries = chains.summary(repo.identity);
   const heads = summaries.map((summary) => summary.head);
   const alerts = [];
-  const leased = summaries.filter((summary) => summary.head !== null).map((summary) => {
-    const head = summary.head;
-    const tree = trees.find((item) => real(item.path) === real(head.path)) ?? null;
-    const observed = tree?.branch ?? head.branch;
-    const row = { key: summary.key, state: head.state, branch: observed, recordedBranch: head.branch, path: head.path, client: head.client, session: head.session_id, epoch: head.epoch, branchChanged: observed !== head.branch };
-    if (head.state === "held" && tree === null) {
-      const pin = listPins(git, repo.root, head.branch).at(-1);
-      alerts.push(`${head.key}: ${VANISHED}${pin ? `; newest pin ${pin.ref}` : ""}`);
-    }
-    if (row.branchChanged) alerts.push(`${head.key}: branch changed: ${head.branch} to ${observed}`);
-    return row;
-  });
+  const leased = [];
+  for (const summary of summaries.filter((item) => item.head !== null)) leased.push(await leasedRow(kit, summary, trees, alerts));
   const roots = resolveRoots({ roots: loadForeignRoots(), repoRoot: repo.mainRoot, accountHome: account, env: kit.env ?? {} });
   const unleased = trees.filter((item) => real(item.path) !== real(repo.mainRoot) && !item.bare && leaseForPath(heads, { path: item.path, commonDir: repo.commonDir }) === null);
   const layout = worktreesDir(kit.home, repo.identity);

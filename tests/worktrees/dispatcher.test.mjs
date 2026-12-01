@@ -85,3 +85,67 @@ test("an account without a Calmer home and a folder outside a repository fail wi
   assert.equal(existsSync(join(env.home, "leases")), false);
   assert.equal(existsSync(join(env.home, "worktrees")), false);
 });
+
+const OWN_LAYER = JSON.stringify({ v: 2, scope: "repo:github.com/acme/widgets", set: { "naming.branch": { mode: "own" } }, active: true });
+const OWN_LINE = "Name the branch, the PR title and the description with your own rules; Calmer checks none of them.";
+const detachedHead = (path) => sh(path, "rev-parse", "--abbrev-ref", "HEAD") === "HEAD";
+
+test("with naming.branch set to own in the repo layer, work through the dispatcher makes a detached locked worktree named by the key", async (t) => {
+  const env = configured(t);
+  writeFiles(env.home, { "repos/github.com/acme/widgets/config.json": OWN_LAYER });
+  const path = join(env.home, "worktrees/github.com/acme/widgets/ABC-5");
+  const worked = await dispatch(env, ["work", "ABC-5"]);
+  assert.deepEqual([worked.code, worked.err], [0, ""]);
+  assert.match(worked.out, /^lease: ABC-5 held by claude session sess-dispatch-1 at .*\/ABC-5 \(epoch 2\)$/m);
+  assert.ok(worked.out.split("\n").includes(`Work key: ABC-5. ${OWN_LINE}`));
+  assert.equal(detachedHead(path), true);
+  assert.equal(sh(path, "rev-parse", "HEAD"), sh(env.repo, "rev-parse", "origin/main"));
+  const listed = sh(env.repo, "worktree", "list", "--porcelain");
+  assert.ok(listed.split("\n\n").some((block) => block.includes(`/ABC-5\n`) && block.includes("detached") && block.includes("locked calmer key=ABC-5")));
+  assert.equal(sh(env.repo, "branch", "--format=%(refname:short)"), "main");
+  const kit = env.kit();
+  assert.deepEqual(readdirSync(kit.chains.dirOf(kit.repository.identity, "ABC-5")).sort(), ["1.json", "2.json"]);
+  const json = JSON.parse((await dispatch(env, ["work", "ABC-5", "--json"])).out);
+  assert.deepEqual([json.ok, json.data.reused, json.data.contextLine], [true, true, `Work key: ABC-5. ${OWN_LINE}`]);
+});
+
+test("after the agent runs git switch -c, worktrees list through the dispatcher prints branch changed once and records the branch", async (t) => {
+  const env = configured(t);
+  writeFiles(env.home, { "repos/github.com/acme/widgets/config.json": OWN_LAYER });
+  await dispatch(env, ["work", "ABC-6"]);
+  sh(join(env.home, "worktrees/github.com/acme/widgets/ABC-6"), "switch", "-q", "-c", "agent-six");
+  const first = await dispatch(env, ["worktrees", "list"]);
+  assert.equal(first.code, 0);
+  assert.match(first.out, /alert: ABC-6: branch changed: \(detached\) to agent-six/);
+  assert.match(first.out, /ABC-6 held agent-six /);
+  const second = await dispatch(env, ["worktrees", "list"]);
+  assert.doesNotMatch(second.out, /branch changed/);
+  const kit = env.kit();
+  const records = kit.chains.read(kit.chains.dirOf(kit.repository.identity, "ABC-6")).records;
+  assert.deepEqual(records.map((record) => [record.epoch, record.state, record.branch]), [[1, "creating", null], [2, "held", null], [3, "held", "agent-six"]]);
+});
+
+test("own-rules work with no key through the dispatcher makes a slug-and-suffix folder and no lease, and template mode refuses it", async (t) => {
+  const env = configured(t);
+  const refused = await dispatch(env, ["work"]);
+  assert.deepEqual([refused.code, existsSync(join(env.home, "worktrees"))], [2, false]);
+  assert.match(refused.out, /a work key is needed unless your own rules name the branch/);
+  writeFiles(env.home, { "repos/github.com/acme/widgets/config.json": OWN_LAYER });
+  const worked = await dispatch(env, ["work"]);
+  assert.deepEqual([worked.code, worked.err], [0, ""]);
+  const folders = readdirSync(join(env.home, "worktrees/github.com/acme/widgets"));
+  assert.equal(folders.length, 1);
+  assert.match(folders[0], /^work-[a-z0-9]{4}$/);
+  assert.equal(detachedHead(join(env.home, "worktrees/github.com/acme/widgets", folders[0])), true);
+  assert.match(worked.out, /no lease: this worktree has no work key/);
+  assert.ok(worked.out.split("\n").includes(OWN_LINE));
+  assert.deepEqual(env.kit().chains.keys(env.kit().repository.identity), []);
+});
+
+test("a bad naming answer in the layer fails the work command with exit 2 and creates nothing", async (t) => {
+  const env = configured(t);
+  writeFiles(env.home, { "repos/github.com/acme/widgets/config.json": JSON.stringify({ v: 2, scope: "repo:github.com/acme/widgets", set: { "naming.branch": { mode: "own", template: 5 } }, active: true }) });
+  const worked = await dispatch(env, ["work", "ABC-7"]);
+  assert.notEqual(worked.code, 0);
+  assert.equal(existsSync(join(env.home, "worktrees")), false);
+});
