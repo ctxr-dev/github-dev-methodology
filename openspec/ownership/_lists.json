@@ -444,7 +444,7 @@
     "plugins/calmer/skills/calmer/scripts/core/posted-text.mjs",
     "plugins/calmer/skills/calmer/assets/posted/**",
     "plugins/calmer/skills/calmer/scripts/core/text-classes.mjs",
-    "plugins/calmer/skills/calmer/assets/data/unicode-classes.json",
+    "plugins/calmer/skills/calmer/assets/data/unicode/unicode-classes.json",
     "plugins/calmer/skills/calmer/scripts/core/preview.mjs",
     "plugins/calmer/skills/calmer/scripts/core/contribute/**",
     "plugins/calmer/skills/calmer/assets/contribute/**",
