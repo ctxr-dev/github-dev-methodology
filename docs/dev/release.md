@@ -6,11 +6,11 @@ This is the order of a release, from the check of the candidate to the clean-up 
 
 Run these checks on the candidate. Every check must be green. None may be skipped, and none may be reordered to make it pass.
 
-- `npm run check` runs the unit tests, the end-to-end scenarios, the OpenSpec guards and the mutation run.
+- `npm run check` runs the unit tests, the end-to-end scenarios, the OpenSpec guards, the mutation run and the plugin validation of Claude Code.
 - `npm run check:matrix` runs the platform matrix: macOS natively, and Linux arm64 at Node 22.22.3, 24 and 26 in containers that run as a non-root user and are pinned by digest. The end-to-end scenarios run on the packed tarball.
 - `e2e:live` runs on the token of your agent. `e2e:clients` and `npm run evals` start real clients, and the evals use real model calls on the owner's account. The owner runs them in a terminal, and an agent session never does.
 - `npm run openspec -- guard skills-exclusion` needs the network, so it runs in this step and not in `npm run check`.
-- `calmer validate release` names every release file that is wrong: the README and the docs, the version files, the two catalogs, the changelog, the integrity list and the files that v2.0.0 must not ship.
+- `calmer validate release` names every release file that is wrong: the README and the docs, the version files, the two catalogs, the hook and extension paths, the files list of the package, the changelog, the integrity list and the files that v2.0.0 must not ship.
 
 Each check writes its own section of one record. The record is the file evidence/release.json, and it holds the sections `check`, `matrix`, `e2e-live`, `e2e-clients` and `evals` for the fingerprint of the release tree.
 
