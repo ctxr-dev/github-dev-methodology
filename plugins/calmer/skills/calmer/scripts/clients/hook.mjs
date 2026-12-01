@@ -8,6 +8,7 @@ import { ADAPTERS } from "./detect.mjs";
 import { engineCalls, normalizeCall } from "./call.mjs";
 import { buildDecideContext } from "./context.mjs";
 import { cappedState } from "./drift-cap.mjs";
+import { hookFactPorts } from "./hook-facts.mjs";
 import { providerPortsOf } from "./hook-providers.mjs";
 import { isBareCall, recordProof } from "./probe.mjs";
 import { REASONS } from "./reasons.mjs";
@@ -64,7 +65,7 @@ async function preToolUse({ client, adapter, payload, env, ports }) {
   const state = read === null ? null : await cappedState({ state: read, client, ports, env });
   if (state !== null) {
     ports.config = state.effective;
-    Object.assign(ports, await providerPortsOf({ ports, state, env }));
+    Object.assign(ports, await providerPortsOf({ ports, state, env }), hookFactPorts({ client, call, ports, state }));
     const locked = await judgeLocks({ client, call, ports, env, state });
     if (locked !== null) return locked;
     const fenced = client === "codex" ? null : await judgeFence({ client, payload, call, ports });

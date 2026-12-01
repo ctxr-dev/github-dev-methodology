@@ -53,3 +53,7 @@
 ## 10. Contribution guard
 
 - [x] 10.1 Compose the outbound `extraCheck` from the `contrib/<id>` records and `checkPrivateStrings` (`clients/secrets/upstream-guard.mjs`; the kit now carries `exec`): a text to the upstream is denied with the private-strings stop under every permission value and reads no switch. The target comes from `-R`, `--repo`, `GH_REPO` (also inline), a URL, a REST path, an unmappable path or node id, and the `owner` and `repo` of a GitHub MCP call; a call with no target is decided by the remotes of the working directory; a heredoc on the sending command is read too. Case C222 in `tests/launcher/upstream-guard*.test.mjs`. The record list comes from `listRecords` in `core/contribute/record.mjs`.
+
+## 11. Facts of the hook
+
+- [x] 11.1 Build the git, lease, ref and preview facts in the hook path from the existing seams (`clients/hook-facts.mjs`, `hook-git.mjs`, `hook-leases.mjs`, `hook-gate.mjs`): `gitFacts`, `lease`, `refFacts` and `previewGate` of the decide context, each read on first use, bounded by the time left before the deadline and closed on a failure. `tests/launcher/hook-facts.test.mjs` runs `runHook` PreToolUse on a throwaway home with a real repository and a real lease, for Claude and Codex payloads.

@@ -40,6 +40,7 @@ export function buildDecideContext({ client, call, ports, env, secretsOn, state 
     ...(ports.scopeFacts === undefined ? {} : { scopeFacts: ports.scopeFacts }),
     ...(scopeBudget === null ? {} : { maxWaitMs: scopeBudget }),
     ...(ports.gitFacts === undefined ? {} : { gitFacts: ports.gitFacts }),
+    ...(ports.refFacts === undefined ? {} : { refFacts: ports.refFacts }),
     ...(ports.previewGate === undefined ? {} : { previewGate: ports.previewGate }),
     ...(secretsOn ? { outbound: createOutbound({ client, ports }) } : {}),
   };
