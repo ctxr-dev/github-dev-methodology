@@ -7,6 +7,7 @@ import { codexCanaryGreen } from "./canary.mjs";
 import { ok, warn } from "./lines.mjs";
 
 const PREFIX_LENGTH = 12;
+const PREFIXES = new WeakMap();
 
 export function guardOf(ports) {
   try {
@@ -21,13 +22,18 @@ export function launchLines(ports) {
   return launchEnvironmentLines({ env: ports.env, account: ports.account ?? "", guard: guardOf(ports) }).map((message) => warn(`launch-environment.${message.split(" ")[0]}`, message));
 }
 
-export function tokenPrefixOf(ports) {
+function readTokenPrefix(ports) {
   try {
     const result = ports.exec.run("gh", ["auth", "token"], { cwd: ports.cwd, timeout: 60_000 });
     return result.status === 0 ? String(result.stdout).trim().slice(0, PREFIX_LENGTH) : "";
   } catch {
     return "";
   }
+}
+
+export function tokenPrefixOf(ports) {
+  if (!PREFIXES.has(ports)) PREFIXES.set(ports, readTokenPrefix(ports));
+  return PREFIXES.get(ports);
 }
 
 export function tokenLines(ports) {
