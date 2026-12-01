@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { checkGuardData, loadGuardData } from "../authority/guard-data.mjs";
 import { collectGitConfigFiles, compareGitConfigRecord, loadGitConfigRecord } from "../authority/git-config-record.mjs";
 
@@ -30,4 +31,25 @@ export function authorityCheck({ dataDir, atomic, home, git, cwd, account, exist
   const level = found.reduce((worst, line) => (RANK[line.level] > RANK[worst] ? line.level : worst), "ok");
   const lines = found.map((line) => line.text);
   return { id: "authority", level, message: lines.join("\n"), lines };
+}
+
+function gitWorks(exec) {
+  try {
+    exec.binary("git");
+    return true;
+  } catch (error) {
+    if (error?.name === "ExecRefused") return false;
+    throw error;
+  }
+}
+
+const UNRECORDED_GIT = "git config files: not compared, because Calmer has not recorded git yet; run calmer doctor in your own terminal once";
+
+export function doctorChecks(ports) {
+  if (ports.home === null) return [];
+  if (!gitWorks(ports.exec)) return [{ id: "authority", level: "warn", message: UNRECORDED_GIT }];
+  const { dataDir = join(ports.assetsDir, "guard") } = ports;
+  const git = (args, cwd) => ports.exec.run("git", args, { cwd });
+  const { id, level, lines } = authorityCheck({ dataDir, atomic: ports.atomic, home: ports.home, git, cwd: ports.cwd, account: ports.account, exists: ports.exists, read: ports.read });
+  return [{ id, level, message: lines.join("; "), details: lines }];
 }
