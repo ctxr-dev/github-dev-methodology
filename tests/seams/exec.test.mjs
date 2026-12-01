@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { test } from "node:test";
 import { ALLOWED_TOOLS, ExecRefused, UNKNOWN_CLIENT, cleanPath, createExec } from "../../plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 import { tmpDir, writeFiles } from "./lib/tmp.mjs";
@@ -49,6 +49,22 @@ test("a missing, unreadable or non-executable record makes the seam refuse", (t)
   assert.throws(() => exec.run("gh", []), /no recorded gh/);
   chmodSync(record.git, 0o644);
   assert.throws(() => exec.run("git", []), /missing or not executable/);
+});
+
+test("M29: a relative record is refused as no recorded program, even when its file exists below the working directory", (t) => {
+  const { home, record } = stubHome(t, { git: "echo relative-git" });
+  writeFiles(home, { "state/tool-paths": JSON.stringify({ git: relative(process.cwd(), record.git) }) });
+  const exec = createExec({ home, env: { PATH: SAFE_PATH } });
+  assert.throws(() => exec.run("git", []), (error) => error instanceof ExecRefused && /there is no recorded git/.test(error.message));
+});
+
+test("M29: a directory recorded for a program is refused as missing or not executable", (t) => {
+  const { home } = stubHome(t, { git: "echo x" });
+  const directory = join(home, "recorded-as-directory");
+  mkdirSync(directory);
+  writeFiles(home, { "state/tool-paths": JSON.stringify({ git: directory }) });
+  const exec = createExec({ home, env: { PATH: SAFE_PATH } });
+  assert.throws(() => exec.run("git", []), (error) => error instanceof ExecRefused && /missing or not executable/.test(error.message));
 });
 
 test("a child is always piped and a request to inherit is refused", (t) => {

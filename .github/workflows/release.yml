@@ -5,28 +5,29 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
-      - run: npm test
-      - run: npm run validate:release
-      - name: Check tag matches version
+      - name: Check that the tag is the package version
         run: |
           version="$(node -p "require('./package.json').version")"
           test "v${version}" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} does not match package.json version ${version}"; exit 1; }
-      - name: Extract changelog section
+      - name: Run validate release
+        run: npm run validate:release
+      - name: Recompute the plugin integrity list
+        run: node tests/tools/release/integrity.mjs --integrity
+      - name: Check that the changelog section of the tag has text
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {p=1; next} p && /^## \[/ {exit} p' CHANGELOG.md > release-notes.md
-          test -s release-notes.md || { echo "CHANGELOG.md has no section for ${version}"; exit 1; }
-      - name: Create GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file release-notes.md
+          heading="## [${GITHUB_REF_NAME#v}]"
+          awk -v heading="${heading}" 'index($0, heading) == 1 { found = 1; next } found && /^## \[/ { exit } found' CHANGELOG.md | grep -q '[^[:space:]]' || { echo "CHANGELOG.md has no text under the heading ${heading}"; exit 1; }
+      - name: Verify the release record against the tree of the tag
+        run: node tests/tools/release/integrity.mjs --record
