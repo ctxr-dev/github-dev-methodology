@@ -78,7 +78,7 @@ The file operands of `gh gist create`, `gh gist edit --add`, `gh release create`
 
 ### Requirement: A send that is too large or too late is denied with no ask
 
-A send over the size cap, or one whose judgement is not finished at the deadline, SHALL be denied on every client with the too-large reason, never asked; a write tool that is not a send SHALL keep its ask. The deadline SHALL be one deadline of about 3 s anchored at the start of the process, and a PreToolUse input above about 24 MB SHALL not be parsed.
+A send over the size cap, or one whose judgement is not finished at the deadline, SHALL be denied on every client with the too-large reason, never asked; a write tool that is not a send SHALL keep its ask. The deadline SHALL be one deadline of 40 s anchored at the start of the process (a ceiling, not a cost; inside a hook the hook's remaining budget replaces it), and a PreToolUse input above about 24 MB SHALL not be parsed.
 
 **Decisions**: D311, D457
 

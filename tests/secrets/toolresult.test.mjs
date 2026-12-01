@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { createMasker } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
-import { CHUNK_CHARS, maskOmpResult, maskToolResult } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/toolresult.mjs";
+import { CHUNK_CHARS, DEADLINE_MS, maskOmpResult, maskToolResult } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/toolresult.mjs";
 import { DATA_DIR } from "./controls/helpers.mjs";
 import { SEED } from "../seams/lib/masker.mjs";
 
@@ -82,18 +82,18 @@ test("a deadline that has run out cuts the rest with the notice and shows no key
 });
 
 test("a deadline that counts from the start of the process replaces every leaf once it has passed", async () => {
-  const { value, cut } = await mask({ stdout: "visible text", stderr: "more" }, { startedAt: 0, now: () => 5000 });
+  const { value, cut } = await mask({ stdout: "visible text", stderr: "more" }, { startedAt: 0, now: () => DEADLINE_MS + 1 });
   assert.equal(cut, true);
   assert.match(value.stdout, /MB were not checked/);
   assert.match(value.stderr, /MB were not checked/);
 });
 
-test("a 10 MB result as Claude delivers an MCP result is answered under 5 seconds", async () => {
+test("a 10 MB result as Claude delivers an MCP result is answered within twice the deadline", async () => {
   const big = "lorem ipsum dolor sit amet ".repeat(Math.ceil((10 * 1024 * 1024) / 27));
   const started = Date.now();
   const { value, cut } = await mask([{ type: "text", text: big }]);
   const elapsed = Date.now() - started;
-  assert.ok(elapsed < 5000, `took ${elapsed} ms`);
+  assert.ok(elapsed < 2 * DEADLINE_MS, `took ${elapsed} ms`);
   assert.ok(cut || value[0].text.length > 10 * 1024 * 1024 - 100);
   assert.equal(value.length, 1);
 });

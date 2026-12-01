@@ -8,7 +8,7 @@ import { fill } from "./status.mjs";
 import { GIT_ENV } from "./pushrange.mjs";
 
 export const PART_CAP_BYTES = 10 * 1024 * 1024;
-export const DEADLINE_MS = 3000;
+export const DEADLINE_MS = 40000;
 const COMMIT_MESSAGE_FILE = "commit message";
 const DIFF = ["diff-tree", "-r", "-p", "--root", "-c", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];
 const MERGE_DIFF = ["diff-tree", "-r", "-p", "--root", "-m", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];

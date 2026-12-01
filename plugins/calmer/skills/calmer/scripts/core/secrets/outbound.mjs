@@ -5,7 +5,7 @@ import { genericToken } from "./mask.mjs";
 import { fill } from "./status.mjs";
 
 export const SEND_CAP_BYTES = 1024 * 1024;
-export const DEADLINE_MS = 3000;
+export const DEADLINE_MS = 40000;
 export const INPUT_LIMIT_BYTES = 24 * 1024 * 1024;
 const CONTEXTUAL_TIER = 2;
 const SEND_TOOLS = new Set(["curl", "wget", "ssh", "scp", "rsync", "nc", "ncat"]);
