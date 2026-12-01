@@ -230,7 +230,7 @@ The per-person cap of 5 pull requests and the one limit "how many agent PRs may 
 
 The registry topic `review-people` SHALL hold `review.enabled`, a boolean that is off by default, and `wip.review_queue`, a whole number of at least 1 or the word `off`, 5 by default. Both rows SHALL live on the global, organization and repository layers and need a change host. `review.enabled` SHALL switch only Calmer's own review requests, and `wip.review_queue` SHALL be the one limit of agent pull requests that wait for you.
 
-**Decisions**: D123, D131, D132
+**Decisions**: D123, D131, D161
 
 #### Scenario: Nothing answered
 
