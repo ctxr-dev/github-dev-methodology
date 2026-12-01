@@ -1,0 +1,25 @@
+{
+  "provenance": {
+    "source": "hand-written",
+    "reason": "the wave 0 recordings need the agent's token and the sandbox repository, which do not exist yet",
+    "endpoint": "GET /repos/{owner}/{repo}",
+    "subset": "id, node_id, name, full_name, private, owner, html_url, url, default_branch, visibility, archived, fork, has_issues, delete_branch_on_merge, permissions"
+  },
+  "body": {
+    "id": 100,
+    "node_id": "MDEwOlJlcG9zaXRvcnkxMDA=",
+    "name": "repo",
+    "full_name": "owner/repo",
+    "private": true,
+    "owner": { "login": "owner", "id": 10, "node_id": "MDEyOk9yZ2FuaXphdGlvbjEw", "type": "Organization" },
+    "html_url": "https://github.com/owner/repo",
+    "url": "https://api.github.com/repos/owner/repo",
+    "default_branch": "main",
+    "visibility": "private",
+    "archived": false,
+    "fork": false,
+    "has_issues": true,
+    "delete_branch_on_merge": false,
+    "permissions": { "admin": false, "maintain": false, "push": true, "triage": true, "pull": true }
+  }
+}
