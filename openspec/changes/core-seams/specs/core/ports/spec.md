@@ -178,6 +178,78 @@ Each adapter SHALL hold `denyForm`, the result and failed-call events, whether e
 - **WHEN** `bootstrap` builds `ctx`
 - **THEN** both entries were created with that same transport and with the identity of the repo, and no process has run
 
+### Requirement: The dispatcher gives every command a production context
+
+When `calmer.mjs` is started as a program, the dispatcher SHALL await the context factory `productionContext` that `bootstrap` exports and SHALL pass its result to every command. The context SHALL carry `output`, `flags`, `args`, `env` and `cwd` as plain fields, and `identity`, `profile`, `resolution`, `config`, `changeHost`, `workItems`, `providerOff`, `probes`, `requires`, `accountHome`, `clients`, `client`, `upstream`, `facts` and `contextPack` as composed fields.
+
+**Decisions**: D222, D036
+
+#### Scenario: A command gets a real change host
+
+- **GIVEN** a repository with an origin on `github.com`, an active repository layer with the profile `solo`, and the fake `gh`
+- **WHEN** `calmer merge 5 --json` runs through the dispatcher
+- **THEN** the fake `gh` records one `Snapshot` call for `acme/widgets#5`, and the answer does not say that the profile has no change host
+
+### Requirement: Composed fields are built on first use and left out of a copy
+
+The composed fields SHALL be non-enumerable getters. `identity`, `profile`, `resolution`, `config`, `changeHost`, `workItems`, `providerOff`, `probes`, `requires` and `accountHome` SHALL be built when first read and kept for the run, and nothing SHALL be read or moved before. A copy `{...ctx, home}` SHALL hold the plain fields only, so that `init` builds its own view after it records the tools.
+
+**Decisions**: D222, D036
+
+#### Scenario: A copy of the context leaves the composed fields out
+
+- **GIVEN** a production context
+- **WHEN** a helper builds `{...ctx, home}`
+- **THEN** the copy holds `output`, `flags`, `args`, `env`, `cwd` and `home`, so the helper computes its own identity afresh
+
+#### Scenario: A layer is not read before a field needs it
+
+- **GIVEN** a repository layer that is not JSON
+- **WHEN** a command reads `ctx.cwd`, `ctx.identity` and then `ctx.changeHost`
+- **THEN** the first two answer and the file is not touched, and the third fails with "is not valid JSON" and the path of the moved file
+
+### Requirement: The identity and the provider come from the working directory
+
+`identity` SHALL come from the git remote of `cwd` and SHALL be `null`, never an error, when it cannot be read. A folder that is no repository and a repository that is not set up, with no repository layer or `active` false, SHALL compose as `branches-only` with no change host, no work-item store and no call to the host. The tracker kind SHALL be the one a layer names, else the tracker of the profile.
+
+**Decisions**: D222, D036
+
+#### Scenario: A repository that is not set up is silent
+
+- **GIVEN** a repository with an origin on `github.com` and no repository layer
+- **WHEN** `calmer merge 5` and `calmer pr check 5` run through the dispatcher
+- **THEN** both say that there is no change host, and the fake `gh` records 0 invocations
+
+#### Scenario: A command that needs no repository needs no repository
+
+- **GIVEN** a folder that is no git repository and no `gh` on the path
+- **WHEN** `calmer --help` and `calmer config explain tracker.kind` run as a program
+- **THEN** both answer as they answer with no production context, and `identity` is `null`
+
+### Requirement: The effective config is resolved with what was built, and a broken layer fails only what needs it
+
+The effective `config` SHALL resolve every registry key with the capabilities that the built provider offers and the profile uses, and `active` SHALL come from the repository layer. A layer that cannot be read, or a profile that does not exist, SHALL fail each field that needs it with the problem named, and SHALL leave `identity`, `clients`, `client`, `upstream`, `facts`, `contextPack`, `env` and `cwd` readable.
+
+**Decisions**: D222, D169
+
+#### Scenario: An unknown profile names itself
+
+- **GIVEN** an active repository layer with the profile `gone-flow`
+- **WHEN** a command reads `ctx.changeHost` or `ctx.config`
+- **THEN** each fails with "the profile gone-flow is not a built-in or custom profile", and `ctx.identity` still answers
+
+### Requirement: The production upstream refuses until contribute supplies one
+
+`ctx.upstream` SHALL pass the upstream port check and SHALL refuse every call with the sentence "contributing a change upstream is not available in this build", until the `contribute` change supplies the real upstream.
+
+**Decisions**: D222, D036
+
+#### Scenario: The upstream refuses
+
+- **GIVEN** a production context
+- **WHEN** any method of `ctx.upstream` is called
+- **THEN** it rejects with that sentence
+
 ### Requirement: Registry keys gate on capability names
 
 A registry key SHALL carry `requires` in capability names: `change-host`, `work-items`, `merge-methods>1` and client facts such as `codex`. A key whose requirement fails SHALL resolve to inert with a reason and its question SHALL be skipped. With no capability in use there SHALL be no probe, so on `branches-only` no GitHub probe runs.

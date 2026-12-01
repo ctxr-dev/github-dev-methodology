@@ -196,6 +196,24 @@ exec.mjs SHALL run only the `git`, `gh` and `ps` binaries recorded in the tool-p
 - **WHEN** a command spawns `gh`
 - **THEN** the seam refuses and the caller's failure path applies
 
+### Requirement: exec checks the syntax of a shell script and never runs it
+
+`exec` SHALL offer `shellSyntax(path)`, which the doctor uses on the launcher. It SHALL spawn exactly `/bin/sh -n <path>` with no shell, a closed stdin, piped output, a timeout and an environment that holds `PATH` only, and SHALL return `{ok, message}`, where `message` is empty on success and holds the shell's own words on a syntax error, a timeout or a spawn failure. It SHALL refuse with `ExecRefused` a path that is not absolute or not a file. It SHALL NOT widen the programs that `run` accepts.
+
+**Decisions**: D626, D536
+
+#### Scenario: A script is parsed and never run
+
+- **GIVEN** a script that writes a marker file, once with a syntax error and once without
+- **WHEN** `shellSyntax` checks each
+- **THEN** the first answers `ok` false with the message of the shell, the second answers `ok` true, and neither marker file exists
+
+#### Scenario: A relative or missing path is refused
+
+- **GIVEN** a relative path, a missing path and a folder
+- **WHEN** `shellSyntax` is called with each
+- **THEN** it throws `ExecRefused` and no process starts
+
 ### Requirement: execStream hands output over in chunks
 
 `execStream(command, args, {onChunk, signal, env})` SHALL hand the child's output to `onChunk` chunk by chunk, kill the child when the caller aborts `signal`, and always resolve with `{status, stopped}`, where `stopped` is true only when the caller aborted.
