@@ -1,6 +1,6 @@
 import { StringDecoder } from "node:string_decoder";
 import { homedir } from "node:os";
-import { allowDigest, ensureKey, loadKey, recordBlock } from "./allow.mjs";
+import { allowDigest, ensureKey, loadAllowlist, loadKey, recordBlock } from "./allow.mjs";
 import { genericToken } from "./mask.mjs";
 import { changesGitlink, git, listRange, recurseMode, resolvePush } from "./pushrange.mjs";
 import { clearPushRecord, exactDigestOf, fileValues, findClearedRecord, pluginVersion, readPushRecord, recordRemote, remoteStatus, scanEpoch, secretsTreeDigest, writePushRecord } from "./scanrecord.mjs";
@@ -9,6 +9,7 @@ import { GIT_ENV } from "./pushrange.mjs";
 
 export const PART_CAP_BYTES = 10 * 1024 * 1024;
 export const DEADLINE_MS = 3000;
+const COMMIT_MESSAGE_FILE = "commit message";
 const DIFF = ["diff-tree", "-r", "-p", "--root", "-c", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];
 const MERGE_DIFF = ["diff-tree", "-r", "-p", "--root", "-m", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];
 const HUNK = /^(@{2,}) (.*?) @{2,}/;
@@ -94,12 +95,10 @@ async function scanPart(part, ctx) {
   return { incomplete: false, findings };
 }
 
-async function readCommit(ctx, args, commit) {
-  const parts = [];
-  const reader = createReader((part) => parts.push(part), ctx.cap);
+async function streamGit(ctx, args, reader) {
   const decoder = new StringDecoder("utf8");
   const controller = new AbortController();
-  const result = await ctx.exec.execStream("git", [...args, commit], {
+  const result = await ctx.exec.execStream("git", args, {
     cwd: ctx.cwd,
     env: GIT_ENV,
     signal: controller.signal,
@@ -108,14 +107,43 @@ async function readCommit(ctx, args, commit) {
     },
   });
   const overflow = reader.end(decoder.end());
-  return { parts, overflow, status: result.status, stopped: result.stopped === true };
+  return { overflow, status: result.status, stopped: result.stopped === true };
+}
+
+async function readCommit(ctx, args, commit) {
+  const parts = [];
+  const reader = createReader((part) => parts.push(part), ctx.cap);
+  return { parts, ...(await streamGit(ctx, [...args, commit], reader)) };
+}
+
+function createMessageReader(cap) {
+  let object = "";
+  const take = (text) => {
+    object += text;
+    return object.length > cap;
+  };
+  return {
+    feed: take,
+    end: take,
+    part() {
+      const at = object.indexOf("\n\n");
+      const lines = (at < 0 ? "" : object.slice(at + 2)).split("\n").map((line) => (line.endsWith("\r") ? line.slice(0, -1) : line));
+      return { file: COMMIT_MESSAGE_FILE, combined: false, binary: false, added: lines.map((text, index) => ({ line: index + 1, text })) };
+    },
+  };
+}
+
+async function readMessage(ctx, commit) {
+  const reader = createMessageReader(ctx.cap);
+  const read = await streamGit(ctx, ["cat-file", "commit", commit], reader);
+  return { ...read, part: reader.part() };
 }
 
 export async function scanRange(ctx, commits) {
   const outcome = { findings: [], tooLarge: false, binaryMerge: false, unreadable: false };
   for (const commit of commits) {
     if (ctx.deadline?.() === true) return { ...outcome, tooLarge: true };
-    const read = await readCommit(ctx, DIFF, commit.id);
+    const [read, message] = await Promise.all([readCommit(ctx, DIFF, commit.id), readMessage(ctx, commit.id)]);
     if (read.overflow) return { ...outcome, tooLarge: true };
     if (read.status === TOO_LARGE_STATUS) return { ...outcome, tooLarge: true };
     if (read.status !== 0 || read.stopped) return { ...outcome, unreadable: true };
@@ -133,6 +161,11 @@ export async function scanRange(ctx, commits) {
         outcome.findings.push(...found.findings.map((finding) => ({ ...finding, commit: commit.id })));
       }
     }
+    if (message.overflow) return { ...outcome, tooLarge: true };
+    if (message.status !== 0 || message.stopped) return { ...outcome, unreadable: true };
+    const heard = await scanPart(message.part, ctx);
+    if (heard.incomplete) return { ...outcome, tooLarge: true };
+    outcome.findings.push(...heard.findings.map((finding) => ({ ...finding, commit: commit.id })));
   }
   return outcome;
 }
@@ -151,6 +184,7 @@ export async function computeEpoch({ home, atomic, masker, root, engines = [], n
 }
 
 const deny = (reason, id = null) => ({ decision: "deny", reason, id });
+const allowOf = ({ allow, home, now }) => (allow === undefined ? loadAllowlist({ home, now }) : allow);
 
 async function refuse(deps, resolved, kind, now) {
   const key = await ensureKey(deps).catch(() => null);
@@ -186,7 +220,7 @@ export async function checkPush(deps) {
   const cleared = findClearedRecord({ home, atomic, key, push });
   if (cleared !== null) return { decision: "allow", reason: null, id: cleared.id };
   if (["on-demand", "only"].includes(recurseMode(exec, cwd, resolved.parsed)) && changesGitlink(exec, cwd, resolved.commits)) return deny(texts.pushSubmodule);
-  const ctx = { exec, cwd, masker, allow: deps.allow ?? null, repo, cap: PART_CAP_BYTES, rereadMerges: false, deadline: () => clock() - startedAt > deadlineMs };
+  const ctx = { exec, cwd, masker, allow: allowOf({ allow: deps.allow, home, now }), repo, cap: PART_CAP_BYTES, rereadMerges: false, deadline: () => clock() - startedAt > deadlineMs };
   const outcome = await scanRange(ctx, commitsFor({ deps, resolved, key }));
   if (outcome.unreadable) return refuse(deps, resolved, "pushUnreadable", now);
   if (outcome.binaryMerge) return refuse(deps, resolved, "pushBinaryMerge", now);
@@ -201,7 +235,7 @@ export async function checkPush(deps) {
   return deny(saved.id === null ? `${base} ${texts.blockNotSaved}` : `${base} ${fill(texts.codex, { id: saved.id })}`, saved.id);
 }
 
-export async function scanById({ id, exec, cwd, masker, home, atomic, root, repo, texts, allow = null, engines = [], now = Date.now() }) {
+export async function scanById({ id, exec, cwd, masker, home, atomic, root, repo, texts, allow, engines = [], now = Date.now() }) {
   const key = loadKey(home);
   const found = readPushRecord({ home, atomic, key, id });
   if (found.status !== "ok") return { exit: 1, lines: [texts.scanUnknownId] };
@@ -212,7 +246,7 @@ export async function scanById({ id, exec, cwd, masker, home, atomic, root, repo
   const listed = git(exec, cwd, record.remote === "(url)" ? ["rev-list", "--parents", ...record.tips] : ["rev-list", "--parents", ...record.tips, "--not", `--remotes=${record.remote}`]);
   if (listed.status !== 0 || target === null) return { exit: 1, lines: [texts.scanUnreadable] };
   const commits = String(listed.stdout).split("\n").filter(Boolean).map((row) => ({ id: row.split(" ")[0] }));
-  const ctx = { exec, cwd, masker, allow, repo, cap: Infinity, rereadMerges: true, deadline: null };
+  const ctx = { exec, cwd, masker, allow: allowOf({ allow, home, now }), repo, cap: Infinity, rereadMerges: true, deadline: null };
   const outcome = await scanRange(ctx, commits);
   if (outcome.unreadable || outcome.tooLarge || outcome.binaryMerge) return { exit: 1, lines: [texts.scanUnreadable] };
   if (outcome.findings.length > 0) {

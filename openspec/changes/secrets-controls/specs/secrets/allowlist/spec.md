@@ -58,6 +58,24 @@ An entry SHALL cover one value in one file of one repository: a push that adds t
 - **WHEN** the value appears in a `gh pr comment` body
 - **THEN** the send is denied
 
+### Requirement: The push scan and secrets scan apply the allowlist of the home
+
+The push scan of the hook and `calmer secrets scan <id>` SHALL read `secrets-allow.json` and `secrets.key` of the home on every run and let a hit pass only when an unexpired entry covers its rule, value, repository and file. An allowlist that cannot be read (a missing key, a file that is missing, damaged or of another version) and an entry with a wrong MAC SHALL allow nothing.
+
+**Decisions**: D305, D383
+
+#### Scenario: A refused push passes in its own file only
+
+- **GIVEN** a push that was denied for a value in `config/dev.env` and an entry made from its block record
+- **WHEN** the same push is judged again, and then the value is pushed in `docs/notes.md`
+- **THEN** the first passes and the second is denied
+
+#### Scenario: An unreadable allowlist allows nothing
+
+- **GIVEN** an entry whose file is then damaged, whose MAC is wrong, or whose key is gone
+- **WHEN** the push is judged
+- **THEN** it is denied
+
 ### Requirement: The key is made at the first record the hook writes
 
 `secrets.key` (32 random bytes, mode 0600) SHALL be created at the first record that the hook writes, a block record or a push record, whichever comes first, by writing a temporary file and `link()`ing it into place so that a process that gets EEXIST reads the winner's finished file; it SHALL NOT be created at install or init, and a hook that only reads SHALL NOT create it. Without the key every entry is inert and `doctor` says so.
