@@ -4,8 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const PINNED_GIT = "2.56.1";
+export const PINNED_GH = "2.104.0";
 export const OPTIONS_PATH = "plugins/calmer/skills/calmer/assets/guard/git-options.json";
-export const outputs = [OPTIONS_PATH];
+export const GH_OPTIONS_PATH = "plugins/calmer/skills/calmer/assets/guard/gh-options.json";
+export const outputs = [OPTIONS_PATH, GH_OPTIONS_PATH];
 export const TABLE_VERSION = 1;
 
 export const VERBS = Object.freeze([
@@ -76,7 +78,9 @@ export function deriveTable(run, version) {
   for (const verb of VERBS) {
     verbs[verb] = { options: mergeVerb(parseUsage(run([verb, "-h"])), parseHelper(run([verb, "--git-completion-helper-all"])), ALIASES[verb]) };
   }
-  return { v: TABLE_VERSION, git: version, verbs };
+  const names = String(run(["--list-cmds=builtins"])).split("\n").map((name) => name.trim());
+  const builtins = [...new Set(names.filter((name) => /^[a-z][a-z0-9-]*$/.test(name)))].sort();
+  return { v: TABLE_VERSION, git: version, builtins, verbs };
 }
 
 export function renderTable(table) {
@@ -84,7 +88,8 @@ export function renderTable(table) {
     const rows = entry.options.map((option) => `      ${JSON.stringify(option)}`).join(",\n");
     return `    ${JSON.stringify(verb)}: {\n      "options": [\n${rows}\n      ]\n    }`;
   });
-  return `{\n  "v": ${table.v},\n  "git": ${JSON.stringify(table.git)},\n  "verbs": {\n${verbs.join(",\n")}\n  }\n}\n`;
+  const builtins = table.builtins.map((name) => `    ${JSON.stringify(name)}`).join(",\n");
+  return `{\n  "v": ${table.v},\n  "git": ${JSON.stringify(table.git)},\n  "builtins": [\n${builtins}\n  ],\n  "verbs": {\n${verbs.join(",\n")}\n  }\n}\n`;
 }
 
 function gitRunner(cwd) {
@@ -107,18 +112,113 @@ export function installedVersion() {
   }
 }
 
-export async function generate(root) {
-  if (installedVersion() === PINNED_GIT) {
-    const dir = mkdtempSync(join(tmpdir(), "git-options-"));
-    try {
-      const run = gitRunner(dir);
-      run(["init", "-q", "."]);
-      return new Map([[OPTIONS_PATH, renderTable(deriveTable(run, PINNED_GIT))]]);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
+const GH_HEADING = /^#{2,4} gh (.+)$/;
+const GH_FLAG = /^ {2}(?:-(?<short>[A-Za-z0-9]), | {4})--(?<long>[A-Za-z0-9][A-Za-z0-9-]*)(?<optional>\[=[^\]]*\])?(?<tail>.*)$/;
+
+function headingPath(text) {
+  const words = text.split(" ");
+  const stop = words.findIndex((word) => /^[<[{-]/.test(word));
+  return (stop < 0 ? words : words.slice(0, stop)).join(" ");
+}
+
+function ghKind({ optional, tail }) {
+  if (optional !== undefined) return "optional";
+  return /^ \S/.test(tail) ? "required" : "none";
+}
+
+export function parseGhReference(text) {
+  const entries = new Map();
+  let current = null;
+  let expectAliases = false;
+  for (const line of text.split("\n")) {
+    const heading = GH_HEADING.exec(line);
+    const flag = GH_FLAG.exec(line);
+    if (heading !== null) {
+      current = headingPath(heading[1]);
+      if (!entries.has(current)) entries.set(current, { aliases: [], own: [] });
+      expectAliases = false;
+    } else if (current === null) {
+      continue;
+    } else if (line === "Aliases") {
+      expectAliases = true;
+    } else if (flag !== null) {
+      entries.get(current).own.push({ long: flag.groups.long, short: flag.groups.short ?? null, value: ghKind(flag.groups), negatable: false });
+      expectAliases = false;
+    } else if (expectAliases && line.startsWith("gh ")) {
+      for (const alias of line.split(", ")) entries.get(current).aliases.push(alias.replace(/^gh /, ""));
+      expectAliases = false;
     }
   }
-  const committed = join(root, OPTIONS_PATH);
-  if (!existsSync(committed)) throw new Error(`the git option table can be generated only with git ${PINNED_GIT}; this machine has ${installedVersion()}`);
-  return new Map([[OPTIONS_PATH, readFileSync(committed, "utf8")]]);
+  return entries;
+}
+
+function inheritedOptions(entries, path) {
+  const words = path.split(" ");
+  const chain = words.map((_, index) => words.slice(0, index + 1).join(" ")).filter((name) => entries.has(name));
+  const byLong = new Map();
+  for (const name of chain) for (const option of entries.get(name).own) byLong.set(option.long, option);
+  return [...byLong.values()].sort((a, b) => (orderKey(a) < orderKey(b) ? -1 : orderKey(a) > orderKey(b) ? 1 : 0));
+}
+
+export function deriveGhTable(text, version) {
+  const entries = parseGhReference(text);
+  const commands = {};
+  for (const path of [...entries.keys()].sort()) {
+    commands[path] = { aliases: [...new Set(entries.get(path).aliases)].sort(), options: inheritedOptions(entries, path) };
+  }
+  return { v: TABLE_VERSION, gh: version, commands };
+}
+
+export function renderGhTable(table) {
+  const rows = Object.entries(table.commands).map(([path, entry]) => {
+    const options = entry.options.map((option) => `        ${JSON.stringify(option)}`).join(",\n");
+    const body = entry.options.length === 0 ? "[]" : `[\n${options}\n      ]`;
+    return `    ${JSON.stringify(path)}: {\n      "aliases": ${JSON.stringify(entry.aliases)},\n      "options": ${body}\n    }`;
+  });
+  return `{\n  "v": ${table.v},\n  "gh": ${JSON.stringify(table.gh)},\n  "commands": {\n${rows.join(",\n")}\n  }\n}\n`;
+}
+
+function ghRun(args, cwd) {
+  const env = { PATH: process.env.PATH, HOME: cwd, GH_CONFIG_DIR: cwd, NO_COLOR: "1", GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1", LC_ALL: "C" };
+  return execFileSync("gh", args, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+}
+
+export function installedGhVersion() {
+  try {
+    return /^gh version (\d+\.\d+\.\d+)/.exec(ghRun(["--version"], tmpdir()).trim())?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function committedOr(root, path, tool, pinned, installed) {
+  const committed = join(root, path);
+  if (!existsSync(committed)) throw new Error(`the ${tool} option table can be generated only with ${tool} ${pinned}; this machine has ${installed}`);
+  return readFileSync(committed, "utf8");
+}
+
+function gitTable(root) {
+  if (installedVersion() !== PINNED_GIT) return committedOr(root, OPTIONS_PATH, "git", PINNED_GIT, installedVersion());
+  const dir = mkdtempSync(join(tmpdir(), "git-options-"));
+  try {
+    const run = gitRunner(dir);
+    run(["init", "-q", "."]);
+    return renderTable(deriveTable(run, PINNED_GIT));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function ghTable(root) {
+  if (installedGhVersion() !== PINNED_GH) return committedOr(root, GH_OPTIONS_PATH, "gh", PINNED_GH, installedGhVersion());
+  const dir = mkdtempSync(join(tmpdir(), "gh-options-"));
+  try {
+    return renderGhTable(deriveGhTable(ghRun(["reference"], dir), PINNED_GH));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export async function generate(root) {
+  return new Map([[OPTIONS_PATH, gitTable(root)], [GH_OPTIONS_PATH, ghTable(root)]]);
 }

@@ -173,3 +173,19 @@ export function readProcessSubstitution(text, at) {
   word.raw = text.slice(at, stop + 1);
   return { word, next: stop + 1, closed: end >= 0 };
 }
+
+const DYNAMIC_MARK = "\u0000";
+
+function maskedPart(part) {
+  if (part.live) return DYNAMIC_MARK;
+  if (part.kind === "double") return part.hasDollar ? DYNAMIC_MARK : part.text;
+  if (part.kind !== "bare") return part.text;
+  return part.text.replace(/[$*?[{}]/g, DYNAMIC_MARK);
+}
+
+export function programName(word) {
+  const masked = word.parts.map(maskedPart).join("");
+  const tail = masked.slice(masked.lastIndexOf("/") + 1);
+  return { word, name: tail, dynamic: tail.includes(DYNAMIC_MARK) };
+}
+

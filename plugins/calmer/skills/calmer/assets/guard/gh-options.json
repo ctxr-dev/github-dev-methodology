@@ -1,0 +1,2174 @@
+{
+  "v": 1,
+  "gh": "2.104.0",
+  "commands": {
+    "agent-task": {
+      "aliases": ["agent","agent-tasks","agents"],
+      "options": []
+    },
+    "agent-task create": {
+      "aliases": [],
+      "options": [
+        {"long":"base","short":"b","value":"required","negatable":false},
+        {"long":"custom-agent","short":"a","value":"required","negatable":false},
+        {"long":"follow","short":null,"value":"optional","negatable":false},
+        {"long":"from-file","short":"F","value":"required","negatable":false}
+      ]
+    },
+    "agent-task list": {
+      "aliases": [],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "agent-task view": {
+      "aliases": [],
+      "options": [
+        {"long":"follow","short":null,"value":"optional","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"log","short":null,"value":"optional","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "alias": {
+      "aliases": [],
+      "options": []
+    },
+    "alias delete": {
+      "aliases": [],
+      "options": []
+    },
+    "alias import": {
+      "aliases": [],
+      "options": []
+    },
+    "alias list": {
+      "aliases": ["alias ls"],
+      "options": []
+    },
+    "alias set": {
+      "aliases": [],
+      "options": [
+        {"long":"clobber","short":null,"value":"optional","negatable":false},
+        {"long":"shell","short":"s","value":"optional","negatable":false}
+      ]
+    },
+    "api": {
+      "aliases": [],
+      "options": [
+        {"long":"allow-escape-sequences","short":null,"value":"optional","negatable":false},
+        {"long":"cache","short":null,"value":"required","negatable":false},
+        {"long":"field","short":"F","value":"required","negatable":false},
+        {"long":"header","short":"H","value":"required","negatable":false},
+        {"long":"hostname","short":null,"value":"required","negatable":false},
+        {"long":"include","short":"i","value":"optional","negatable":false},
+        {"long":"input","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"method","short":"X","value":"required","negatable":false},
+        {"long":"paginate","short":null,"value":"optional","negatable":false},
+        {"long":"preview","short":"p","value":"required","negatable":false},
+        {"long":"raw-field","short":"f","value":"required","negatable":false},
+        {"long":"silent","short":null,"value":"optional","negatable":false},
+        {"long":"slurp","short":null,"value":"optional","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"verbose","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "attestation": {
+      "aliases": ["at"],
+      "options": []
+    },
+    "attestation download": {
+      "aliases": [],
+      "options": [
+        {"long":"digest-alg","short":"d","value":"required","negatable":false},
+        {"long":"hostname","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"owner","short":"o","value":"required","negatable":false},
+        {"long":"predicate-type","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false}
+      ]
+    },
+    "attestation trusted-root": {
+      "aliases": [],
+      "options": []
+    },
+    "attestation verify": {
+      "aliases": [],
+      "options": [
+        {"long":"bundle","short":"b","value":"required","negatable":false},
+        {"long":"bundle-from-oci","short":null,"value":"optional","negatable":false},
+        {"long":"cert-identity","short":null,"value":"required","negatable":false},
+        {"long":"cert-identity-regex","short":"i","value":"required","negatable":false},
+        {"long":"cert-oidc-issuer","short":null,"value":"required","negatable":false},
+        {"long":"custom-trusted-root","short":null,"value":"required","negatable":false},
+        {"long":"deny-self-hosted-runners","short":null,"value":"optional","negatable":false},
+        {"long":"digest-alg","short":"d","value":"required","negatable":false},
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"hostname","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"no-public-good","short":null,"value":"optional","negatable":false},
+        {"long":"owner","short":"o","value":"required","negatable":false},
+        {"long":"predicate-type","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"signer-digest","short":null,"value":"required","negatable":false},
+        {"long":"signer-repo","short":null,"value":"required","negatable":false},
+        {"long":"signer-workflow","short":null,"value":"required","negatable":false},
+        {"long":"source-digest","short":null,"value":"required","negatable":false},
+        {"long":"source-ref","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "auth": {
+      "aliases": [],
+      "options": []
+    },
+    "auth login": {
+      "aliases": [],
+      "options": [
+        {"long":"clipboard","short":"c","value":"optional","negatable":false},
+        {"long":"expiring","short":null,"value":"optional","negatable":false},
+        {"long":"git-protocol","short":"p","value":"required","negatable":false},
+        {"long":"hostname","short":"h","value":"required","negatable":false},
+        {"long":"insecure-storage","short":null,"value":"optional","negatable":false},
+        {"long":"scopes","short":"s","value":"required","negatable":false},
+        {"long":"skip-ssh-key","short":null,"value":"optional","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false},
+        {"long":"with-token","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "auth logout": {
+      "aliases": [],
+      "options": [
+        {"long":"hostname","short":"h","value":"required","negatable":false},
+        {"long":"user","short":"u","value":"required","negatable":false}
+      ]
+    },
+    "auth refresh": {
+      "aliases": [],
+      "options": [
+        {"long":"clipboard","short":"c","value":"optional","negatable":false},
+        {"long":"expiring","short":null,"value":"optional","negatable":false},
+        {"long":"hostname","short":"h","value":"required","negatable":false},
+        {"long":"insecure-storage","short":null,"value":"optional","negatable":false},
+        {"long":"remove-scopes","short":"r","value":"required","negatable":false},
+        {"long":"reset-scopes","short":null,"value":"optional","negatable":false},
+        {"long":"scopes","short":"s","value":"required","negatable":false}
+      ]
+    },
+    "auth setup-git": {
+      "aliases": [],
+      "options": [
+        {"long":"force","short":"f","value":"optional","negatable":false},
+        {"long":"hostname","short":"h","value":"required","negatable":false}
+      ]
+    },
+    "auth status": {
+      "aliases": [],
+      "options": [
+        {"long":"active","short":"a","value":"optional","negatable":false},
+        {"long":"hostname","short":"h","value":"required","negatable":false},
+        {"long":"jq","short":null,"value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"no-refresh","short":null,"value":"optional","negatable":false},
+        {"long":"show-token","short":"t","value":"optional","negatable":false},
+        {"long":"template","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "auth switch": {
+      "aliases": [],
+      "options": [
+        {"long":"hostname","short":"h","value":"required","negatable":false},
+        {"long":"user","short":"u","value":"required","negatable":false}
+      ]
+    },
+    "auth token": {
+      "aliases": [],
+      "options": [
+        {"long":"hostname","short":"h","value":"required","negatable":false},
+        {"long":"no-refresh","short":null,"value":"optional","negatable":false},
+        {"long":"user","short":"u","value":"required","negatable":false}
+      ]
+    },
+    "browse": {
+      "aliases": [],
+      "options": [
+        {"long":"actions","short":"a","value":"optional","negatable":false},
+        {"long":"blame","short":null,"value":"optional","negatable":false},
+        {"long":"branch","short":"b","value":"required","negatable":false},
+        {"long":"commit","short":"c","value":"required","negatable":false},
+        {"long":"no-browser","short":"n","value":"optional","negatable":false},
+        {"long":"projects","short":"p","value":"optional","negatable":false},
+        {"long":"releases","short":"r","value":"optional","negatable":false},
+        {"long":"settings","short":"s","value":"optional","negatable":false},
+        {"long":"wiki","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "cache": {
+      "aliases": [],
+      "options": []
+    },
+    "cache delete": {
+      "aliases": [],
+      "options": [
+        {"long":"all","short":"a","value":"optional","negatable":false},
+        {"long":"ref","short":"r","value":"required","negatable":false},
+        {"long":"succeed-on-no-caches","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "cache list": {
+      "aliases": ["cache ls"],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"key","short":"k","value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"order","short":"O","value":"required","negatable":false},
+        {"long":"ref","short":"r","value":"required","negatable":false},
+        {"long":"sort","short":"S","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "co": {
+      "aliases": [],
+      "options": []
+    },
+    "codespace": {
+      "aliases": ["cs"],
+      "options": []
+    },
+    "codespace code": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"insiders","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "codespace cp": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"expand","short":"e","value":"optional","negatable":false},
+        {"long":"profile","short":"p","value":"required","negatable":false},
+        {"long":"recursive","short":"r","value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "codespace create": {
+      "aliases": [],
+      "options": [
+        {"long":"branch","short":"b","value":"required","negatable":false},
+        {"long":"default-permissions","short":null,"value":"optional","negatable":false},
+        {"long":"devcontainer-path","short":null,"value":"required","negatable":false},
+        {"long":"display-name","short":"d","value":"required","negatable":false},
+        {"long":"idle-timeout","short":null,"value":"required","negatable":false},
+        {"long":"location","short":"l","value":"required","negatable":false},
+        {"long":"machine","short":"m","value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"retention-period","short":null,"value":"required","negatable":false},
+        {"long":"status","short":"s","value":"optional","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "codespace delete": {
+      "aliases": [],
+      "options": [
+        {"long":"all","short":null,"value":"optional","negatable":false},
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"days","short":null,"value":"required","negatable":false},
+        {"long":"force","short":"f","value":"optional","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false},
+        {"long":"user","short":"u","value":"required","negatable":false}
+      ]
+    },
+    "codespace edit": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"display-name","short":"d","value":"required","negatable":false},
+        {"long":"machine","short":"m","value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "codespace jupyter": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "codespace list": {
+      "aliases": ["codespace ls","cs ls"],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"user","short":"u","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "codespace logs": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"follow","short":"f","value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "codespace ports": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "codespace ports forward": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "codespace ports visibility": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "codespace rebuild": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"full","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "codespace ssh": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"config","short":null,"value":"optional","negatable":false},
+        {"long":"debug","short":"d","value":"optional","negatable":false},
+        {"long":"debug-file","short":null,"value":"required","negatable":false},
+        {"long":"profile","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false},
+        {"long":"server-port","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "codespace stop": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false},
+        {"long":"user","short":"u","value":"required","negatable":false}
+      ]
+    },
+    "codespace view": {
+      "aliases": [],
+      "options": [
+        {"long":"codespace","short":"c","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"repo-owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "completion": {
+      "aliases": [],
+      "options": [
+        {"long":"shell","short":"s","value":"required","negatable":false}
+      ]
+    },
+    "config": {
+      "aliases": [],
+      "options": []
+    },
+    "config clear-cache": {
+      "aliases": [],
+      "options": []
+    },
+    "config get": {
+      "aliases": [],
+      "options": [
+        {"long":"host","short":"h","value":"required","negatable":false}
+      ]
+    },
+    "config list": {
+      "aliases": ["config ls"],
+      "options": [
+        {"long":"host","short":"h","value":"required","negatable":false}
+      ]
+    },
+    "config set": {
+      "aliases": [],
+      "options": [
+        {"long":"host","short":"h","value":"required","negatable":false}
+      ]
+    },
+    "copilot": {
+      "aliases": [],
+      "options": []
+    },
+    "discussion": {
+      "aliases": [],
+      "options": []
+    },
+    "discussion comment": {
+      "aliases": [],
+      "options": [
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"delete","short":null,"value":"optional","negatable":false},
+        {"long":"edit","short":null,"value":"optional","negatable":false},
+        {"long":"yes","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "discussion create": {
+      "aliases": [],
+      "options": [
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"category","short":"c","value":"required","negatable":false},
+        {"long":"label","short":"l","value":"required","negatable":false},
+        {"long":"title","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "discussion edit": {
+      "aliases": [],
+      "options": [
+        {"long":"add-label","short":null,"value":"required","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"category","short":"c","value":"required","negatable":false},
+        {"long":"remove-label","short":null,"value":"required","negatable":false},
+        {"long":"title","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "discussion list": {
+      "aliases": ["discussion ls"],
+      "options": [
+        {"long":"after","short":null,"value":"required","negatable":false},
+        {"long":"answered","short":null,"value":"optional","negatable":false},
+        {"long":"author","short":"A","value":"required","negatable":false},
+        {"long":"category","short":"c","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"label","short":"l","value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"order","short":null,"value":"required","negatable":false},
+        {"long":"search","short":"S","value":"required","negatable":false},
+        {"long":"sort","short":null,"value":"required","negatable":false},
+        {"long":"state","short":"s","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "discussion view": {
+      "aliases": [],
+      "options": [
+        {"long":"after","short":null,"value":"required","negatable":false},
+        {"long":"comments","short":"c","value":"optional","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"order","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "extension": {
+      "aliases": ["ext","extensions"],
+      "options": []
+    },
+    "extension browse": {
+      "aliases": [],
+      "options": [
+        {"long":"debug","short":null,"value":"optional","negatable":false},
+        {"long":"single-column","short":"s","value":"optional","negatable":false}
+      ]
+    },
+    "extension create": {
+      "aliases": [],
+      "options": []
+    },
+    "extension exec": {
+      "aliases": [],
+      "options": []
+    },
+    "extension install": {
+      "aliases": [],
+      "options": []
+    },
+    "extension list": {
+      "aliases": ["ext ls","extension ls","extensions ls"],
+      "options": []
+    },
+    "extension remove": {
+      "aliases": ["ext uninstall","extension uninstall","extensions uninstall"],
+      "options": []
+    },
+    "extension search": {
+      "aliases": [],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"license","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"order","short":null,"value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"sort","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "extension upgrade": {
+      "aliases": [],
+      "options": []
+    },
+    "gist": {
+      "aliases": [],
+      "options": []
+    },
+    "gist clone": {
+      "aliases": [],
+      "options": []
+    },
+    "gist create": {
+      "aliases": ["gist new"],
+      "options": [
+        {"long":"desc","short":"d","value":"required","negatable":false},
+        {"long":"filename","short":"f","value":"required","negatable":false},
+        {"long":"public","short":"p","value":"optional","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "gist delete": {
+      "aliases": [],
+      "options": []
+    },
+    "gist edit": {
+      "aliases": [],
+      "options": [
+        {"long":"add","short":"a","value":"required","negatable":false},
+        {"long":"desc","short":"d","value":"required","negatable":false},
+        {"long":"filename","short":"f","value":"required","negatable":false},
+        {"long":"remove","short":"r","value":"required","negatable":false}
+      ]
+    },
+    "gist list": {
+      "aliases": ["gist ls"],
+      "options": [
+        {"long":"filter","short":null,"value":"required","negatable":false},
+        {"long":"include-content","short":null,"value":"optional","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"public","short":null,"value":"optional","negatable":false},
+        {"long":"secret","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "gist rename": {
+      "aliases": [],
+      "options": []
+    },
+    "gist view": {
+      "aliases": [],
+      "options": [
+        {"long":"allow-escape-sequences","short":null,"value":"optional","negatable":false},
+        {"long":"filename","short":"f","value":"required","negatable":false},
+        {"long":"files","short":null,"value":"optional","negatable":false},
+        {"long":"raw","short":"r","value":"optional","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "gpg-key": {
+      "aliases": [],
+      "options": []
+    },
+    "gpg-key add": {
+      "aliases": [],
+      "options": [
+        {"long":"title","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "gpg-key delete": {
+      "aliases": [],
+      "options": [
+        {"long":"yes","short":"y","value":"optional","negatable":false}
+      ]
+    },
+    "gpg-key list": {
+      "aliases": ["gpg-key ls"],
+      "options": []
+    },
+    "issue": {
+      "aliases": [],
+      "options": []
+    },
+    "issue artifact": {
+      "aliases": [],
+      "options": []
+    },
+    "issue artifact create": {
+      "aliases": ["issue artifact new"],
+      "options": [
+        {"long":"attach","short":null,"value":"required","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"name","short":null,"value":"required","negatable":false},
+        {"long":"type","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "issue artifact delete": {
+      "aliases": [],
+      "options": []
+    },
+    "issue artifact download": {
+      "aliases": [],
+      "options": [
+        {"long":"clobber","short":null,"value":"optional","negatable":false},
+        {"long":"dir","short":"D","value":"required","negatable":false},
+        {"long":"output","short":"O","value":"required","negatable":false},
+        {"long":"skip-existing","short":null,"value":"optional","negatable":false},
+        {"long":"version","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "issue artifact edit": {
+      "aliases": [],
+      "options": [
+        {"long":"attach","short":null,"value":"required","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"name","short":null,"value":"required","negatable":false},
+        {"long":"restore-version","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "issue artifact list": {
+      "aliases": ["issue artifact ls"],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"type","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "issue artifact view": {
+      "aliases": [],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"version","short":null,"value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "issue close": {
+      "aliases": [],
+      "options": [
+        {"long":"comment","short":"c","value":"required","negatable":false},
+        {"long":"duplicate-of","short":null,"value":"required","negatable":false},
+        {"long":"reason","short":"r","value":"required","negatable":false}
+      ]
+    },
+    "issue comment": {
+      "aliases": [],
+      "options": [
+        {"long":"attach","short":null,"value":"required","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"create-if-none","short":null,"value":"optional","negatable":false},
+        {"long":"delete-last","short":null,"value":"optional","negatable":false},
+        {"long":"edit-last","short":null,"value":"optional","negatable":false},
+        {"long":"editor","short":"e","value":"optional","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false},
+        {"long":"yes","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "issue create": {
+      "aliases": ["issue new"],
+      "options": [
+        {"long":"assignee","short":"a","value":"required","negatable":false},
+        {"long":"attach","short":null,"value":"required","negatable":false},
+        {"long":"blocked-by","short":null,"value":"required","negatable":false},
+        {"long":"blocking","short":null,"value":"required","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"editor","short":"e","value":"optional","negatable":false},
+        {"long":"label","short":"l","value":"required","negatable":false},
+        {"long":"milestone","short":"m","value":"required","negatable":false},
+        {"long":"parent","short":null,"value":"required","negatable":false},
+        {"long":"project","short":"p","value":"required","negatable":false},
+        {"long":"recover","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"T","value":"required","negatable":false},
+        {"long":"title","short":"t","value":"required","negatable":false},
+        {"long":"type","short":null,"value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "issue delete": {
+      "aliases": [],
+      "options": []
+    },
+    "issue develop": {
+      "aliases": [],
+      "options": [
+        {"long":"base","short":"b","value":"required","negatable":false},
+        {"long":"branch-repo","short":null,"value":"required","negatable":false},
+        {"long":"checkout","short":"c","value":"optional","negatable":false},
+        {"long":"list","short":"l","value":"optional","negatable":false},
+        {"long":"name","short":"n","value":"required","negatable":false},
+        {"long":"worktree","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "issue edit": {
+      "aliases": [],
+      "options": [
+        {"long":"add-assignee","short":null,"value":"required","negatable":false},
+        {"long":"add-blocked-by","short":null,"value":"required","negatable":false},
+        {"long":"add-blocking","short":null,"value":"required","negatable":false},
+        {"long":"add-label","short":null,"value":"required","negatable":false},
+        {"long":"add-project","short":null,"value":"required","negatable":false},
+        {"long":"add-sub-issue","short":null,"value":"required","negatable":false},
+        {"long":"attach","short":null,"value":"required","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"milestone","short":"m","value":"required","negatable":false},
+        {"long":"parent","short":null,"value":"required","negatable":false},
+        {"long":"remove-assignee","short":null,"value":"required","negatable":false},
+        {"long":"remove-blocked-by","short":null,"value":"required","negatable":false},
+        {"long":"remove-blocking","short":null,"value":"required","negatable":false},
+        {"long":"remove-label","short":null,"value":"required","negatable":false},
+        {"long":"remove-milestone","short":null,"value":"optional","negatable":false},
+        {"long":"remove-parent","short":null,"value":"optional","negatable":false},
+        {"long":"remove-project","short":null,"value":"required","negatable":false},
+        {"long":"remove-sub-issue","short":null,"value":"required","negatable":false},
+        {"long":"remove-type","short":null,"value":"optional","negatable":false},
+        {"long":"title","short":"t","value":"required","negatable":false},
+        {"long":"type","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "issue list": {
+      "aliases": ["issue ls"],
+      "options": [
+        {"long":"app","short":null,"value":"required","negatable":false},
+        {"long":"assignee","short":"a","value":"required","negatable":false},
+        {"long":"author","short":"A","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"label","short":"l","value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"mention","short":null,"value":"required","negatable":false},
+        {"long":"milestone","short":"m","value":"required","negatable":false},
+        {"long":"search","short":"S","value":"required","negatable":false},
+        {"long":"state","short":"s","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"type","short":null,"value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "issue lock": {
+      "aliases": [],
+      "options": [
+        {"long":"reason","short":"r","value":"required","negatable":false}
+      ]
+    },
+    "issue pin": {
+      "aliases": [],
+      "options": []
+    },
+    "issue reopen": {
+      "aliases": [],
+      "options": [
+        {"long":"comment","short":"c","value":"required","negatable":false}
+      ]
+    },
+    "issue status": {
+      "aliases": [],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "issue transfer": {
+      "aliases": [],
+      "options": []
+    },
+    "issue unlock": {
+      "aliases": [],
+      "options": []
+    },
+    "issue unpin": {
+      "aliases": [],
+      "options": []
+    },
+    "issue view": {
+      "aliases": [],
+      "options": [
+        {"long":"comments","short":"c","value":"optional","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "label": {
+      "aliases": [],
+      "options": []
+    },
+    "label clone": {
+      "aliases": [],
+      "options": [
+        {"long":"force","short":"f","value":"optional","negatable":false}
+      ]
+    },
+    "label create": {
+      "aliases": [],
+      "options": [
+        {"long":"color","short":"c","value":"required","negatable":false},
+        {"long":"description","short":"d","value":"required","negatable":false},
+        {"long":"force","short":"f","value":"optional","negatable":false}
+      ]
+    },
+    "label delete": {
+      "aliases": [],
+      "options": []
+    },
+    "label edit": {
+      "aliases": [],
+      "options": [
+        {"long":"color","short":"c","value":"required","negatable":false},
+        {"long":"description","short":"d","value":"required","negatable":false},
+        {"long":"name","short":"n","value":"required","negatable":false}
+      ]
+    },
+    "label list": {
+      "aliases": ["label ls"],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"order","short":null,"value":"required","negatable":false},
+        {"long":"search","short":"S","value":"required","negatable":false},
+        {"long":"sort","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "licenses": {
+      "aliases": [],
+      "options": []
+    },
+    "org": {
+      "aliases": [],
+      "options": []
+    },
+    "org list": {
+      "aliases": ["org ls"],
+      "options": [
+        {"long":"limit","short":"L","value":"required","negatable":false}
+      ]
+    },
+    "pr": {
+      "aliases": [],
+      "options": [
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false}
+      ]
+    },
+    "pr checkout": {
+      "aliases": ["pr co"],
+      "options": [
+        {"long":"branch","short":"b","value":"required","negatable":false},
+        {"long":"detach","short":null,"value":"optional","negatable":false},
+        {"long":"force","short":"f","value":"optional","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"recurse-submodules","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"worktree","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "pr checks": {
+      "aliases": [],
+      "options": [
+        {"long":"fail-fast","short":null,"value":"optional","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"interval","short":"i","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"required","short":null,"value":"optional","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"watch","short":null,"value":"optional","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "pr close": {
+      "aliases": [],
+      "options": [
+        {"long":"comment","short":"c","value":"required","negatable":false},
+        {"long":"delete-branch","short":"d","value":"optional","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false}
+      ]
+    },
+    "pr comment": {
+      "aliases": [],
+      "options": [
+        {"long":"attach","short":null,"value":"required","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"create-if-none","short":null,"value":"optional","negatable":false},
+        {"long":"delete-last","short":null,"value":"optional","negatable":false},
+        {"long":"edit-last","short":null,"value":"optional","negatable":false},
+        {"long":"editor","short":"e","value":"optional","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false},
+        {"long":"yes","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "pr create": {
+      "aliases": ["pr new"],
+      "options": [
+        {"long":"assignee","short":"a","value":"required","negatable":false},
+        {"long":"attach","short":null,"value":"required","negatable":false},
+        {"long":"base","short":"B","value":"required","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"draft","short":"d","value":"optional","negatable":false},
+        {"long":"dry-run","short":null,"value":"optional","negatable":false},
+        {"long":"editor","short":"e","value":"optional","negatable":false},
+        {"long":"fill","short":"f","value":"optional","negatable":false},
+        {"long":"fill-first","short":null,"value":"optional","negatable":false},
+        {"long":"fill-verbose","short":null,"value":"optional","negatable":false},
+        {"long":"head","short":"H","value":"required","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"label","short":"l","value":"required","negatable":false},
+        {"long":"milestone","short":"m","value":"required","negatable":false},
+        {"long":"no-maintainer-edit","short":null,"value":"optional","negatable":false},
+        {"long":"project","short":"p","value":"required","negatable":false},
+        {"long":"recover","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"reviewer","short":"r","value":"required","negatable":false},
+        {"long":"template","short":"T","value":"required","negatable":false},
+        {"long":"title","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "pr diff": {
+      "aliases": [],
+      "options": [
+        {"long":"allow-escape-sequences","short":null,"value":"optional","negatable":false},
+        {"long":"color","short":null,"value":"required","negatable":false},
+        {"long":"exclude","short":"e","value":"required","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"name-only","short":null,"value":"optional","negatable":false},
+        {"long":"patch","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "pr edit": {
+      "aliases": [],
+      "options": [
+        {"long":"add-assignee","short":null,"value":"required","negatable":false},
+        {"long":"add-label","short":null,"value":"required","negatable":false},
+        {"long":"add-project","short":null,"value":"required","negatable":false},
+        {"long":"add-reviewer","short":null,"value":"required","negatable":false},
+        {"long":"attach","short":null,"value":"required","negatable":false},
+        {"long":"base","short":"B","value":"required","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"milestone","short":"m","value":"required","negatable":false},
+        {"long":"remove-assignee","short":null,"value":"required","negatable":false},
+        {"long":"remove-label","short":null,"value":"required","negatable":false},
+        {"long":"remove-milestone","short":null,"value":"optional","negatable":false},
+        {"long":"remove-project","short":null,"value":"required","negatable":false},
+        {"long":"remove-reviewer","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"title","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "pr list": {
+      "aliases": ["pr ls"],
+      "options": [
+        {"long":"app","short":null,"value":"required","negatable":false},
+        {"long":"assignee","short":"a","value":"required","negatable":false},
+        {"long":"author","short":"A","value":"required","negatable":false},
+        {"long":"base","short":"B","value":"required","negatable":false},
+        {"long":"draft","short":"d","value":"optional","negatable":false},
+        {"long":"head","short":"H","value":"required","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"label","short":"l","value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"search","short":"S","value":"required","negatable":false},
+        {"long":"state","short":"s","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "pr lock": {
+      "aliases": [],
+      "options": [
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"reason","short":"r","value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false}
+      ]
+    },
+    "pr merge": {
+      "aliases": [],
+      "options": [
+        {"long":"admin","short":null,"value":"optional","negatable":false},
+        {"long":"author-email","short":"A","value":"required","negatable":false},
+        {"long":"auto","short":null,"value":"optional","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"delete-branch","short":"d","value":"optional","negatable":false},
+        {"long":"disable-auto","short":null,"value":"optional","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"match-head-commit","short":null,"value":"required","negatable":false},
+        {"long":"merge","short":"m","value":"optional","negatable":false},
+        {"long":"rebase","short":"r","value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"squash","short":"s","value":"optional","negatable":false},
+        {"long":"subject","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "pr ready": {
+      "aliases": [],
+      "options": [
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false}
+      ]
+    },
+    "pr reopen": {
+      "aliases": [],
+      "options": [
+        {"long":"comment","short":"c","value":"required","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false}
+      ]
+    },
+    "pr revert": {
+      "aliases": [],
+      "options": [
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"draft","short":"d","value":"optional","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"title","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "pr review": {
+      "aliases": [],
+      "options": [
+        {"long":"approve","short":"a","value":"optional","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"body-file","short":"F","value":"required","negatable":false},
+        {"long":"comment","short":"c","value":"optional","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"request-changes","short":"r","value":"optional","negatable":false}
+      ]
+    },
+    "pr status": {
+      "aliases": [],
+      "options": [
+        {"long":"conflict-status","short":"c","value":"optional","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "pr unlock": {
+      "aliases": [],
+      "options": [
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false}
+      ]
+    },
+    "pr update-branch": {
+      "aliases": [],
+      "options": [
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false}
+      ]
+    },
+    "pr view": {
+      "aliases": [],
+      "options": [
+        {"long":"comments","short":"c","value":"optional","negatable":false},
+        {"long":"help","short":null,"value":"optional","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "preview": {
+      "aliases": [],
+      "options": []
+    },
+    "preview prompter": {
+      "aliases": [],
+      "options": []
+    },
+    "project": {
+      "aliases": [],
+      "options": []
+    },
+    "project close": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"undo","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "project copy": {
+      "aliases": [],
+      "options": [
+        {"long":"drafts","short":null,"value":"optional","negatable":false},
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"source-owner","short":null,"value":"required","negatable":false},
+        {"long":"target-owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"title","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "project create": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"title","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "project delete": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "project edit": {
+      "aliases": [],
+      "options": [
+        {"long":"description","short":"d","value":"required","negatable":false},
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"readme","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"title","short":null,"value":"required","negatable":false},
+        {"long":"visibility","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "project field-create": {
+      "aliases": [],
+      "options": [
+        {"long":"data-type","short":null,"value":"required","negatable":false},
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"name","short":null,"value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"single-select-options","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "project field-delete": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"id","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "project field-list": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "project item-add": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"url","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "project item-archive": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"id","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"undo","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "project item-create": {
+      "aliases": [],
+      "options": [
+        {"long":"body","short":null,"value":"required","negatable":false},
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"title","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "project item-delete": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"id","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "project item-edit": {
+      "aliases": [],
+      "options": [
+        {"long":"body","short":null,"value":"required","negatable":false},
+        {"long":"clear","short":null,"value":"optional","negatable":false},
+        {"long":"date","short":null,"value":"required","negatable":false},
+        {"long":"field","short":null,"value":"required","negatable":false},
+        {"long":"field-id","short":null,"value":"required","negatable":false},
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"id","short":null,"value":"required","negatable":false},
+        {"long":"iteration-id","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"number","short":null,"value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"project-id","short":null,"value":"required","negatable":false},
+        {"long":"single-select-option-id","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"text","short":null,"value":"required","negatable":false},
+        {"long":"title","short":null,"value":"required","negatable":false},
+        {"long":"url","short":null,"value":"required","negatable":false},
+        {"long":"value","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "project item-list": {
+      "aliases": [],
+      "options": [
+        {"long":"field","short":null,"value":"required","negatable":false},
+        {"long":"field-id","short":null,"value":"required","negatable":false},
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"query","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "project link": {
+      "aliases": [],
+      "options": [
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"team","short":"T","value":"required","negatable":false}
+      ]
+    },
+    "project list": {
+      "aliases": ["project ls"],
+      "options": [
+        {"long":"closed","short":null,"value":"optional","negatable":false},
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "project mark-template": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"undo","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "project unlink": {
+      "aliases": [],
+      "options": [
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"team","short":"T","value":"required","negatable":false}
+      ]
+    },
+    "project view": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "release": {
+      "aliases": [],
+      "options": []
+    },
+    "release create": {
+      "aliases": ["release new"],
+      "options": [
+        {"long":"discussion-category","short":null,"value":"required","negatable":false},
+        {"long":"draft","short":"d","value":"optional","negatable":false},
+        {"long":"fail-on-no-commits","short":null,"value":"optional","negatable":false},
+        {"long":"generate-notes","short":null,"value":"optional","negatable":false},
+        {"long":"latest","short":null,"value":"optional","negatable":false},
+        {"long":"notes","short":"n","value":"required","negatable":false},
+        {"long":"notes-file","short":"F","value":"required","negatable":false},
+        {"long":"notes-from-tag","short":null,"value":"optional","negatable":false},
+        {"long":"notes-start-tag","short":null,"value":"required","negatable":false},
+        {"long":"prerelease","short":"p","value":"optional","negatable":false},
+        {"long":"target","short":null,"value":"required","negatable":false},
+        {"long":"title","short":"t","value":"required","negatable":false},
+        {"long":"verify-tag","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "release delete": {
+      "aliases": [],
+      "options": [
+        {"long":"cleanup-tag","short":null,"value":"optional","negatable":false},
+        {"long":"yes","short":"y","value":"optional","negatable":false}
+      ]
+    },
+    "release delete-asset": {
+      "aliases": [],
+      "options": [
+        {"long":"yes","short":"y","value":"optional","negatable":false}
+      ]
+    },
+    "release download": {
+      "aliases": [],
+      "options": [
+        {"long":"allow-escape-sequences","short":null,"value":"optional","negatable":false},
+        {"long":"archive","short":"A","value":"required","negatable":false},
+        {"long":"clobber","short":null,"value":"optional","negatable":false},
+        {"long":"dir","short":"D","value":"required","negatable":false},
+        {"long":"output","short":"O","value":"required","negatable":false},
+        {"long":"pattern","short":"p","value":"required","negatable":false},
+        {"long":"skip-existing","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "release edit": {
+      "aliases": [],
+      "options": [
+        {"long":"discussion-category","short":null,"value":"required","negatable":false},
+        {"long":"draft","short":null,"value":"optional","negatable":false},
+        {"long":"latest","short":null,"value":"optional","negatable":false},
+        {"long":"notes","short":"n","value":"required","negatable":false},
+        {"long":"notes-file","short":"F","value":"required","negatable":false},
+        {"long":"prerelease","short":null,"value":"optional","negatable":false},
+        {"long":"tag","short":null,"value":"required","negatable":false},
+        {"long":"target","short":null,"value":"required","negatable":false},
+        {"long":"title","short":"t","value":"required","negatable":false},
+        {"long":"verify-tag","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "release list": {
+      "aliases": ["release ls"],
+      "options": [
+        {"long":"exclude-drafts","short":null,"value":"optional","negatable":false},
+        {"long":"exclude-pre-releases","short":null,"value":"optional","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"order","short":"O","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "release upload": {
+      "aliases": [],
+      "options": []
+    },
+    "release verify": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "release verify-asset": {
+      "aliases": [],
+      "options": [
+        {"long":"format","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "release view": {
+      "aliases": [],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "repo": {
+      "aliases": [],
+      "options": []
+    },
+    "repo archive": {
+      "aliases": [],
+      "options": [
+        {"long":"yes","short":"y","value":"optional","negatable":false}
+      ]
+    },
+    "repo autolink": {
+      "aliases": [],
+      "options": []
+    },
+    "repo autolink create": {
+      "aliases": ["repo autolink new"],
+      "options": [
+        {"long":"numeric","short":"n","value":"optional","negatable":false}
+      ]
+    },
+    "repo autolink delete": {
+      "aliases": [],
+      "options": []
+    },
+    "repo autolink list": {
+      "aliases": ["repo autolink ls"],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "repo autolink view": {
+      "aliases": [],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "repo clone": {
+      "aliases": [],
+      "options": [
+        {"long":"no-upstream","short":null,"value":"optional","negatable":false},
+        {"long":"upstream-remote-name","short":"u","value":"required","negatable":false}
+      ]
+    },
+    "repo create": {
+      "aliases": ["repo new"],
+      "options": [
+        {"long":"add-readme","short":null,"value":"optional","negatable":false},
+        {"long":"clone","short":"c","value":"optional","negatable":false},
+        {"long":"description","short":"d","value":"required","negatable":false},
+        {"long":"disable-issues","short":null,"value":"optional","negatable":false},
+        {"long":"disable-wiki","short":null,"value":"optional","negatable":false},
+        {"long":"gitignore","short":"g","value":"required","negatable":false},
+        {"long":"homepage","short":"h","value":"required","negatable":false},
+        {"long":"include-all-branches","short":null,"value":"optional","negatable":false},
+        {"long":"internal","short":null,"value":"optional","negatable":false},
+        {"long":"license","short":"l","value":"required","negatable":false},
+        {"long":"private","short":null,"value":"optional","negatable":false},
+        {"long":"public","short":null,"value":"optional","negatable":false},
+        {"long":"push","short":null,"value":"optional","negatable":false},
+        {"long":"remote","short":"r","value":"required","negatable":false},
+        {"long":"source","short":"s","value":"required","negatable":false},
+        {"long":"team","short":"t","value":"required","negatable":false},
+        {"long":"template","short":"p","value":"required","negatable":false}
+      ]
+    },
+    "repo delete": {
+      "aliases": [],
+      "options": []
+    },
+    "repo deploy-key": {
+      "aliases": [],
+      "options": []
+    },
+    "repo deploy-key add": {
+      "aliases": [],
+      "options": [
+        {"long":"allow-write","short":"w","value":"optional","negatable":false},
+        {"long":"title","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "repo deploy-key delete": {
+      "aliases": [],
+      "options": []
+    },
+    "repo deploy-key list": {
+      "aliases": ["repo deploy-key ls"],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "repo edit": {
+      "aliases": [],
+      "options": [
+        {"long":"accept-visibility-change-consequences","short":null,"value":"optional","negatable":false},
+        {"long":"add-topic","short":null,"value":"required","negatable":false},
+        {"long":"allow-forking","short":null,"value":"optional","negatable":false},
+        {"long":"allow-update-branch","short":null,"value":"optional","negatable":false},
+        {"long":"default-branch","short":null,"value":"required","negatable":false},
+        {"long":"delete-branch-on-merge","short":null,"value":"optional","negatable":false},
+        {"long":"description","short":"d","value":"required","negatable":false},
+        {"long":"enable-advanced-security","short":null,"value":"optional","negatable":false},
+        {"long":"enable-auto-merge","short":null,"value":"optional","negatable":false},
+        {"long":"enable-discussions","short":null,"value":"optional","negatable":false},
+        {"long":"enable-issues","short":null,"value":"optional","negatable":false},
+        {"long":"enable-merge-commit","short":null,"value":"optional","negatable":false},
+        {"long":"enable-projects","short":null,"value":"optional","negatable":false},
+        {"long":"enable-rebase-merge","short":null,"value":"optional","negatable":false},
+        {"long":"enable-secret-scanning","short":null,"value":"optional","negatable":false},
+        {"long":"enable-secret-scanning-push-protection","short":null,"value":"optional","negatable":false},
+        {"long":"enable-squash-merge","short":null,"value":"optional","negatable":false},
+        {"long":"enable-wiki","short":null,"value":"optional","negatable":false},
+        {"long":"homepage","short":"h","value":"required","negatable":false},
+        {"long":"remove-topic","short":null,"value":"required","negatable":false},
+        {"long":"squash-merge-commit-message","short":null,"value":"required","negatable":false},
+        {"long":"template","short":null,"value":"optional","negatable":false},
+        {"long":"visibility","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "repo fork": {
+      "aliases": [],
+      "options": []
+    },
+    "repo gitignore": {
+      "aliases": [],
+      "options": []
+    },
+    "repo gitignore list": {
+      "aliases": ["repo gitignore ls"],
+      "options": []
+    },
+    "repo gitignore view": {
+      "aliases": [],
+      "options": []
+    },
+    "repo license": {
+      "aliases": [],
+      "options": []
+    },
+    "repo license list": {
+      "aliases": ["repo license ls"],
+      "options": []
+    },
+    "repo license view": {
+      "aliases": [],
+      "options": [
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "repo list": {
+      "aliases": ["repo ls"],
+      "options": [
+        {"long":"archived","short":null,"value":"optional","negatable":false},
+        {"long":"fork","short":null,"value":"optional","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"language","short":"l","value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"no-archived","short":null,"value":"optional","negatable":false},
+        {"long":"source","short":null,"value":"optional","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"topic","short":null,"value":"required","negatable":false},
+        {"long":"visibility","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "repo read-dir": {
+      "aliases": [],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"ref","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "repo read-file": {
+      "aliases": [],
+      "options": [
+        {"long":"allow-escape-sequences","short":null,"value":"optional","negatable":false},
+        {"long":"clobber","short":null,"value":"optional","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"output","short":"o","value":"required","negatable":false},
+        {"long":"ref","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "repo rename": {
+      "aliases": [],
+      "options": [
+        {"long":"yes","short":"y","value":"optional","negatable":false}
+      ]
+    },
+    "repo set-default": {
+      "aliases": [],
+      "options": [
+        {"long":"unset","short":"u","value":"optional","negatable":false},
+        {"long":"view","short":"v","value":"optional","negatable":false}
+      ]
+    },
+    "repo sync": {
+      "aliases": [],
+      "options": [
+        {"long":"branch","short":"b","value":"required","negatable":false},
+        {"long":"force","short":null,"value":"optional","negatable":false},
+        {"long":"source","short":"s","value":"required","negatable":false}
+      ]
+    },
+    "repo unarchive": {
+      "aliases": [],
+      "options": [
+        {"long":"yes","short":"y","value":"optional","negatable":false}
+      ]
+    },
+    "repo view": {
+      "aliases": [],
+      "options": [
+        {"long":"branch","short":"b","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "ruleset": {
+      "aliases": ["rs"],
+      "options": []
+    },
+    "ruleset check": {
+      "aliases": [],
+      "options": [
+        {"long":"default","short":null,"value":"optional","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "ruleset list": {
+      "aliases": ["rs ls","ruleset ls"],
+      "options": [
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"parents","short":"p","value":"optional","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "ruleset view": {
+      "aliases": [],
+      "options": [
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"parents","short":"p","value":"optional","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "run": {
+      "aliases": [],
+      "options": []
+    },
+    "run cancel": {
+      "aliases": [],
+      "options": []
+    },
+    "run delete": {
+      "aliases": [],
+      "options": []
+    },
+    "run download": {
+      "aliases": [],
+      "options": [
+        {"long":"dir","short":"D","value":"required","negatable":false},
+        {"long":"name","short":"n","value":"required","negatable":false},
+        {"long":"pattern","short":"p","value":"required","negatable":false}
+      ]
+    },
+    "run list": {
+      "aliases": ["run ls"],
+      "options": [
+        {"long":"all","short":"a","value":"optional","negatable":false},
+        {"long":"branch","short":"b","value":"required","negatable":false},
+        {"long":"commit","short":"c","value":"required","negatable":false},
+        {"long":"created","short":null,"value":"required","negatable":false},
+        {"long":"event","short":"e","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"status","short":"s","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"user","short":"u","value":"required","negatable":false},
+        {"long":"workflow","short":"w","value":"required","negatable":false}
+      ]
+    },
+    "run rerun": {
+      "aliases": [],
+      "options": [
+        {"long":"debug","short":"d","value":"optional","negatable":false},
+        {"long":"failed","short":null,"value":"optional","negatable":false},
+        {"long":"job","short":"j","value":"required","negatable":false}
+      ]
+    },
+    "run view": {
+      "aliases": [],
+      "options": [
+        {"long":"attempt","short":"a","value":"required","negatable":false},
+        {"long":"exit-status","short":null,"value":"optional","negatable":false},
+        {"long":"job","short":"j","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"log","short":null,"value":"optional","negatable":false},
+        {"long":"log-failed","short":null,"value":"optional","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"verbose","short":"v","value":"optional","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "run watch": {
+      "aliases": [],
+      "options": [
+        {"long":"compact","short":null,"value":"optional","negatable":false},
+        {"long":"exit-status","short":null,"value":"optional","negatable":false},
+        {"long":"interval","short":"i","value":"required","negatable":false}
+      ]
+    },
+    "search": {
+      "aliases": [],
+      "options": []
+    },
+    "search code": {
+      "aliases": [],
+      "options": [
+        {"long":"extension","short":null,"value":"required","negatable":false},
+        {"long":"filename","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"language","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"match","short":null,"value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"size","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "search commits": {
+      "aliases": [],
+      "options": [
+        {"long":"author","short":null,"value":"required","negatable":false},
+        {"long":"author-date","short":null,"value":"required","negatable":false},
+        {"long":"author-email","short":null,"value":"required","negatable":false},
+        {"long":"author-name","short":null,"value":"required","negatable":false},
+        {"long":"committer","short":null,"value":"required","negatable":false},
+        {"long":"committer-date","short":null,"value":"required","negatable":false},
+        {"long":"committer-email","short":null,"value":"required","negatable":false},
+        {"long":"committer-name","short":null,"value":"required","negatable":false},
+        {"long":"hash","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"merge","short":null,"value":"optional","negatable":false},
+        {"long":"order","short":null,"value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"parent","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"sort","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"tree","short":null,"value":"required","negatable":false},
+        {"long":"visibility","short":null,"value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "search issues": {
+      "aliases": [],
+      "options": [
+        {"long":"app","short":null,"value":"required","negatable":false},
+        {"long":"archived","short":null,"value":"optional","negatable":false},
+        {"long":"assignee","short":null,"value":"required","negatable":false},
+        {"long":"author","short":null,"value":"required","negatable":false},
+        {"long":"closed","short":null,"value":"required","negatable":false},
+        {"long":"commenter","short":null,"value":"required","negatable":false},
+        {"long":"comments","short":null,"value":"required","negatable":false},
+        {"long":"created","short":null,"value":"required","negatable":false},
+        {"long":"include-prs","short":null,"value":"optional","negatable":false},
+        {"long":"interactions","short":null,"value":"required","negatable":false},
+        {"long":"involves","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"label","short":null,"value":"required","negatable":false},
+        {"long":"language","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"locked","short":null,"value":"optional","negatable":false},
+        {"long":"match","short":null,"value":"required","negatable":false},
+        {"long":"mentions","short":null,"value":"required","negatable":false},
+        {"long":"milestone","short":null,"value":"required","negatable":false},
+        {"long":"no-assignee","short":null,"value":"optional","negatable":false},
+        {"long":"no-label","short":null,"value":"optional","negatable":false},
+        {"long":"no-milestone","short":null,"value":"optional","negatable":false},
+        {"long":"no-project","short":null,"value":"optional","negatable":false},
+        {"long":"order","short":null,"value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"project","short":null,"value":"required","negatable":false},
+        {"long":"reactions","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"search-type","short":null,"value":"required","negatable":false},
+        {"long":"sort","short":null,"value":"required","negatable":false},
+        {"long":"state","short":null,"value":"required","negatable":false},
+        {"long":"team-mentions","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"updated","short":null,"value":"required","negatable":false},
+        {"long":"visibility","short":null,"value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "search prs": {
+      "aliases": [],
+      "options": [
+        {"long":"app","short":null,"value":"required","negatable":false},
+        {"long":"archived","short":null,"value":"optional","negatable":false},
+        {"long":"assignee","short":null,"value":"required","negatable":false},
+        {"long":"author","short":null,"value":"required","negatable":false},
+        {"long":"base","short":"B","value":"required","negatable":false},
+        {"long":"checks","short":null,"value":"required","negatable":false},
+        {"long":"closed","short":null,"value":"required","negatable":false},
+        {"long":"commenter","short":null,"value":"required","negatable":false},
+        {"long":"comments","short":null,"value":"required","negatable":false},
+        {"long":"created","short":null,"value":"required","negatable":false},
+        {"long":"draft","short":null,"value":"optional","negatable":false},
+        {"long":"head","short":"H","value":"required","negatable":false},
+        {"long":"interactions","short":null,"value":"required","negatable":false},
+        {"long":"involves","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"label","short":null,"value":"required","negatable":false},
+        {"long":"language","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"locked","short":null,"value":"optional","negatable":false},
+        {"long":"match","short":null,"value":"required","negatable":false},
+        {"long":"mentions","short":null,"value":"required","negatable":false},
+        {"long":"merged","short":null,"value":"optional","negatable":false},
+        {"long":"merged-at","short":null,"value":"required","negatable":false},
+        {"long":"milestone","short":null,"value":"required","negatable":false},
+        {"long":"no-assignee","short":null,"value":"optional","negatable":false},
+        {"long":"no-label","short":null,"value":"optional","negatable":false},
+        {"long":"no-milestone","short":null,"value":"optional","negatable":false},
+        {"long":"no-project","short":null,"value":"optional","negatable":false},
+        {"long":"order","short":null,"value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"project","short":null,"value":"required","negatable":false},
+        {"long":"reactions","short":null,"value":"required","negatable":false},
+        {"long":"repo","short":"R","value":"required","negatable":false},
+        {"long":"review","short":null,"value":"required","negatable":false},
+        {"long":"review-requested","short":null,"value":"required","negatable":false},
+        {"long":"reviewed-by","short":null,"value":"required","negatable":false},
+        {"long":"sort","short":null,"value":"required","negatable":false},
+        {"long":"state","short":null,"value":"required","negatable":false},
+        {"long":"team-mentions","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"updated","short":null,"value":"required","negatable":false},
+        {"long":"visibility","short":null,"value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "search repos": {
+      "aliases": [],
+      "options": [
+        {"long":"archived","short":null,"value":"optional","negatable":false},
+        {"long":"created","short":null,"value":"required","negatable":false},
+        {"long":"followers","short":null,"value":"required","negatable":false},
+        {"long":"forks","short":null,"value":"required","negatable":false},
+        {"long":"good-first-issues","short":null,"value":"required","negatable":false},
+        {"long":"help-wanted-issues","short":null,"value":"required","negatable":false},
+        {"long":"include-forks","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"language","short":null,"value":"required","negatable":false},
+        {"long":"license","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"match","short":null,"value":"required","negatable":false},
+        {"long":"number-topics","short":null,"value":"required","negatable":false},
+        {"long":"order","short":null,"value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"size","short":null,"value":"required","negatable":false},
+        {"long":"sort","short":null,"value":"required","negatable":false},
+        {"long":"stars","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"topic","short":null,"value":"required","negatable":false},
+        {"long":"updated","short":null,"value":"required","negatable":false},
+        {"long":"visibility","short":null,"value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false}
+      ]
+    },
+    "secret": {
+      "aliases": [],
+      "options": []
+    },
+    "secret delete": {
+      "aliases": ["secret remove"],
+      "options": [
+        {"long":"app","short":"a","value":"required","negatable":false},
+        {"long":"env","short":"e","value":"required","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"user","short":"u","value":"optional","negatable":false}
+      ]
+    },
+    "secret list": {
+      "aliases": ["secret ls"],
+      "options": [
+        {"long":"app","short":"a","value":"required","negatable":false},
+        {"long":"env","short":"e","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false},
+        {"long":"user","short":"u","value":"optional","negatable":false}
+      ]
+    },
+    "secret set": {
+      "aliases": [],
+      "options": [
+        {"long":"app","short":"a","value":"required","negatable":false},
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"env","short":"e","value":"required","negatable":false},
+        {"long":"env-file","short":"f","value":"required","negatable":false},
+        {"long":"no-repos-selected","short":null,"value":"optional","negatable":false},
+        {"long":"no-store","short":null,"value":"optional","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"repos","short":"r","value":"required","negatable":false},
+        {"long":"user","short":"u","value":"optional","negatable":false},
+        {"long":"visibility","short":"v","value":"required","negatable":false}
+      ]
+    },
+    "skill": {
+      "aliases": ["skills"],
+      "options": []
+    },
+    "skill install": {
+      "aliases": ["skill add","skills add"],
+      "options": [
+        {"long":"agent","short":null,"value":"required","negatable":false},
+        {"long":"all","short":null,"value":"optional","negatable":false},
+        {"long":"allow-hidden-dirs","short":null,"value":"optional","negatable":false},
+        {"long":"dir","short":null,"value":"required","negatable":false},
+        {"long":"force","short":"f","value":"optional","negatable":false},
+        {"long":"from-local","short":null,"value":"optional","negatable":false},
+        {"long":"pin","short":null,"value":"required","negatable":false},
+        {"long":"scope","short":null,"value":"required","negatable":false},
+        {"long":"upstream","short":null,"value":"optional","negatable":false}
+      ]
+    },
+    "skill list": {
+      "aliases": ["skill ls","skills ls"],
+      "options": [
+        {"long":"agent","short":null,"value":"required","negatable":false},
+        {"long":"dir","short":null,"value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"scope","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "skill preview": {
+      "aliases": ["skill show","skills show"],
+      "options": []
+    },
+    "skill publish": {
+      "aliases": [],
+      "options": []
+    },
+    "skill search": {
+      "aliases": [],
+      "options": [
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"owner","short":null,"value":"required","negatable":false},
+        {"long":"page","short":null,"value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "skill update": {
+      "aliases": [],
+      "options": []
+    },
+    "ssh-key": {
+      "aliases": [],
+      "options": []
+    },
+    "ssh-key add": {
+      "aliases": [],
+      "options": [
+        {"long":"title","short":"t","value":"required","negatable":false},
+        {"long":"type","short":null,"value":"required","negatable":false}
+      ]
+    },
+    "ssh-key delete": {
+      "aliases": [],
+      "options": [
+        {"long":"yes","short":"y","value":"optional","negatable":false}
+      ]
+    },
+    "ssh-key list": {
+      "aliases": ["ssh-key ls"],
+      "options": []
+    },
+    "status": {
+      "aliases": [],
+      "options": [
+        {"long":"exclude","short":"e","value":"required","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false}
+      ]
+    },
+    "variable": {
+      "aliases": [],
+      "options": []
+    },
+    "variable delete": {
+      "aliases": ["variable remove"],
+      "options": [
+        {"long":"env","short":"e","value":"required","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false}
+      ]
+    },
+    "variable get": {
+      "aliases": [],
+      "options": [
+        {"long":"env","short":"e","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "variable list": {
+      "aliases": ["variable ls"],
+      "options": [
+        {"long":"env","short":"e","value":"required","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "variable set": {
+      "aliases": [],
+      "options": [
+        {"long":"body","short":"b","value":"required","negatable":false},
+        {"long":"env","short":"e","value":"required","negatable":false},
+        {"long":"env-file","short":"f","value":"required","negatable":false},
+        {"long":"org","short":"o","value":"required","negatable":false},
+        {"long":"repos","short":"r","value":"required","negatable":false},
+        {"long":"visibility","short":"v","value":"required","negatable":false}
+      ]
+    },
+    "workflow": {
+      "aliases": [],
+      "options": []
+    },
+    "workflow disable": {
+      "aliases": [],
+      "options": []
+    },
+    "workflow enable": {
+      "aliases": [],
+      "options": []
+    },
+    "workflow list": {
+      "aliases": ["workflow ls"],
+      "options": [
+        {"long":"all","short":"a","value":"optional","negatable":false},
+        {"long":"jq","short":"q","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"required","negatable":false},
+        {"long":"limit","short":"L","value":"required","negatable":false},
+        {"long":"template","short":"t","value":"required","negatable":false}
+      ]
+    },
+    "workflow run": {
+      "aliases": [],
+      "options": [
+        {"long":"field","short":"F","value":"required","negatable":false},
+        {"long":"json","short":null,"value":"optional","negatable":false},
+        {"long":"raw-field","short":"f","value":"required","negatable":false},
+        {"long":"ref","short":"r","value":"required","negatable":false}
+      ]
+    },
+    "workflow view": {
+      "aliases": [],
+      "options": [
+        {"long":"ref","short":"r","value":"required","negatable":false},
+        {"long":"web","short":"w","value":"optional","negatable":false},
+        {"long":"yaml","short":"y","value":"optional","negatable":false}
+      ]
+    }
+  }
+}
