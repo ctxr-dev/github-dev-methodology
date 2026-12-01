@@ -14,8 +14,14 @@ test("the module offers exactly mask, scan and assertSendable", () => {
   for (const name of Object.keys(index)) assert.equal(typeof index[name], "function", name);
 });
 
-test("only the six documented files exist in core/secrets", () => {
-  assert.deepEqual(readdirSync(SECRETS_DIR).sort(), ["allow-read.mjs", "engine.mjs", "exact.mjs", "index.mjs", "mask.mjs", "rules-core.mjs"]);
+test("core/secrets holds the six core files and otherwise only files that secrets-controls owns", () => {
+  const core = ["allow-read.mjs", "engine.mjs", "exact.mjs", "index.mjs", "mask.mjs", "rules-core.mjs"];
+  const owned = JSON.parse(readFileSync(new URL("../../../openspec/ownership/secrets-controls.json", import.meta.url), "utf8")).prefixes;
+  const files = readdirSync(SECRETS_DIR).sort();
+  for (const name of core) assert.ok(files.includes(name), name);
+  for (const name of files.filter((file) => !core.includes(file))) {
+    assert.ok(owned.includes(`plugins/calmer/skills/calmer/scripts/core/secrets/${name}`), `${name} is neither a core file nor owned by secrets-controls`);
+  }
 });
 
 test("the default masker masks with the shipped v0 rules and denies sends while the dataset is below the floor", async () => {
