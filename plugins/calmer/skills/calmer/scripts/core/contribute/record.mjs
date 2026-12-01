@@ -7,6 +7,8 @@ import { UPSTREAM_TARGET } from "../ports.mjs";
 export const RECORD_KIND = "contribute-record";
 export const BUNDLE_KIND = "contribute-bundle";
 export const PROOF_KIND = "contribute-proof";
+export const TEXT_KIND = "contribute-text";
+export const RECORD_VERSION = 2;
 export const UPSTREAM = Object.freeze(parseRemote(`https://${UPSTREAM_TARGET}`));
 export const UPSTREAM_SLUG = `${UPSTREAM.owner}/${UPSTREAM.repo}`;
 export const UPSTREAM_URL = `https://${UPSTREAM_TARGET}.git`;
@@ -56,6 +58,9 @@ export const readProof = ({ home, id }) => readObject(proofFile(home, id));
 export const writeRecord = ({ atomic, home, record }) => atomic.writeKind(RECORD_KIND, recordFile(home, record.id), record);
 export const writeBundle = ({ atomic, home, id, bundle }) => atomic.writeKind(BUNDLE_KIND, bundleFile(home, id), bundle);
 export const writeProof = ({ atomic, home, id, proof }) => atomic.writeKind(PROOF_KIND, proofFile(home, id), proof);
+export const storedTextFile = (home, id) => join(contribDir(home, id), "text.json");
+export const readStoredText = ({ home, id }) => readObject(storedTextFile(home, id));
+export const writeStoredText = ({ atomic, home, id, text }) => atomic.writeKind(TEXT_KIND, storedTextFile(home, id), { v: RECORD_VERSION, ...text });
 
 export function nextFixKey({ home }) {
   const numbers = listRecords({ home }).map((record) => FIX_KEY.exec(String(record.key))?.[1]).filter((digits) => digits !== undefined).map(Number);
