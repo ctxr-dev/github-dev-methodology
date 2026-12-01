@@ -8,6 +8,8 @@ const GIT = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
 
 export const NOREPLY = "424242+patricia-pat@users.noreply.github.com";
 export const OFFSET_DATE = "2026-12-01T10:00:00+0200";
+export const UTC_DATE = "2026-12-01T10:00:00+0000";
+const FIXED_DATES = { GIT_AUTHOR_DATE: UTC_DATE, GIT_COMMITTER_DATE: UTC_DATE };
 
 export function sandbox(t, label = "w") {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), `calmer-ct-${label}-`)));
@@ -58,14 +60,14 @@ export function contribution(t, options = {}) {
   git(clone, ["init", "-q", "-b", "main"]);
   for (const [key, value] of [["user.name", NOREPLY], ["user.email", NOREPLY], ["commit.gpgsign", "false"], ["tag.gpgsign", "false"]]) git(clone, ["config", key, value]);
   git(clone, ["add", "-A"]);
-  git(clone, ["commit", "-q", "-m", "chore: start"]);
+  git(clone, ["commit", "-q", "-m", "chore: start"], FIXED_DATES);
   const base = git(clone, ["rev-parse", "HEAD"]);
   const worktree = join(sandbox(t, "wt"), "fix");
   git(clone, ["worktree", "add", "-q", "-b", "fix/x", worktree]);
   const commit = ({ file = "a.txt", text = "a\n", message = "fix: a thing", env = {} } = {}) => {
     put(join(worktree, file), text);
     git(worktree, ["add", "-A"]);
-    git(worktree, ["commit", "-q", "-m", message], env);
+    git(worktree, ["commit", "-q", "-m", message], { ...FIXED_DATES, ...env });
     return git(worktree, ["rev-parse", "HEAD"]);
   };
   const check = (overrides = {}) => ({ exec: w.exec, env: w.ports.env, who: w.who, worktree, base, head: "HEAD", noreply: NOREPLY, ...overrides });
