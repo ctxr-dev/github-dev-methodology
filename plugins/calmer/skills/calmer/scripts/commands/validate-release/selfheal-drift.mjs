@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { loadRows, validateRows } from "../../core/drift/contracts.mjs";
 import { loadCopy, loadLimit, textsOf } from "../../core/drift/copy.mjs";
@@ -8,7 +8,7 @@ const SKILL = "plugins/calmer/skills/calmer";
 const BANNED = /\b(?:probe|contract|surface|payload|hook|schema|mutation|introspection|signature|drift|json|graphql|sha|stderr|exit code)s?\b/i;
 const CLAIMS = ["1 in 5 changes before harm", "1 in 5 after the first failure", "3 in 5", "Locks", "inline fallback check", "evals"];
 
-const githubRows = (root) => JSON.parse(readFileSync(join(root, SKILL, "scripts/providers/github/contracts/github.json"), "utf8")).rows;
+const githubRows = (root) => loadRows(join(root, SKILL, "scripts/providers/github/contracts"));
 const allRows = (root) => [...loadRows(join(root, SKILL, "assets/contracts")), ...githubRows(root)];
 
 function countDocuments(dir) {
