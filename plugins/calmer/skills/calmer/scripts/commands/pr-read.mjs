@@ -5,7 +5,7 @@ import { refOf } from "../core/outcomes/round-run.mjs";
 import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
 const USAGE = "calmer pr read <n> [--threads] [--log]";
-export const meta = { summary: "read the comments, review summaries and logs of a pull request as untrusted text", usage: USAGE, canary: { args: ["--bogus"] } };
+export const meta = { description: "read the comments, review summaries and logs of a pull request as untrusted text", surfaces: "none", needs: ["github"], usage: USAGE, canary: { args: ["--bogus"] } };
 
 const OUTSIDER = "outsider text";
 const labelled = (comment) => ({ who: comment.who, association: comment.writeAccess === true || comment.association === "owner" ? comment.association : OUTSIDER, text: comment.text });
