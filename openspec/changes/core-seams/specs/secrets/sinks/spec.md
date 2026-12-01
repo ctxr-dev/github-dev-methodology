@@ -142,6 +142,17 @@ fs-atomic.mjs SHALL refuse a symlink as the target of a write.
 - **WHEN** a second caller creates it with other bytes
 - **THEN** it gets `{created: false}` and the file keeps the first bytes with mode 0600
 
+### Requirement: fs-atomic copies a file exactly once without masking
+
+`copyFileKind(kind, source, dest)` SHALL copy the raw bytes and the mode bits of the source to a new dest, unmasked, through the same exclusive create, and return `{status: "copied"}` or `{status: "exists"}` with the dest kept. It SHALL refuse a symlink source or dest and an unmapped kind.
+
+**Decisions**: D305, D311
+
+#### Scenario: A copy-list file is copied once
+- **GIVEN** a source file with mode 0640 and bytes that hold a token
+- **WHEN** it is copied twice, the second time after the source changed
+- **THEN** the dest holds the first bytes unmasked with mode 0640, and the second call returns `exists`
+
 ### Requirement: Crash handlers print through the masker
 
 The dispatcher SHALL install `uncaughtException` and `unhandledRejection` handlers that print through the masker, so that a thrown value that holds a token never reaches the terminal.

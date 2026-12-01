@@ -155,3 +155,27 @@ test("createExclusive makes a 0600 file once and reports the loser of a race", a
   symlinkSync(path, link);
   assert.throws(() => atomic.createExclusive("record", link, bytes), SinkError);
 });
+
+test("copyFileKind copies raw bytes once, keeps the mode and refuses symlinks", async (t) => {
+  const { root, atomic } = setup(t);
+  const source = join(root, "src.json");
+  const bytes = Buffer.from(`TOKEN=${SEED}\n\u0000\u00ff`, "latin1");
+  writeFileSync(source, bytes, { mode: 0o640 });
+  const dest = join(root, "records", "deep", "copy.json");
+  assert.deepEqual(atomic.copyFileKind("record", source, dest), { status: "copied" });
+  assert.deepEqual(readFileSync(dest), bytes);
+  assert.equal(statSync(dest).mode & 0o777, 0o640);
+  assert.equal(statSync(join(root, "records", "deep")).mode & 0o777, 0o700);
+  writeFileSync(source, "other");
+  assert.deepEqual(atomic.copyFileKind("record", source, dest), { status: "exists" });
+  assert.deepEqual(readFileSync(dest), bytes);
+  assert.deepEqual(readdirSync(join(root, "records", "deep")), ["copy.json"]);
+  const link = join(root, "link.json");
+  symlinkSync(source, link);
+  assert.throws(() => atomic.copyFileKind("record", link, join(root, "records", "x.json")), SinkError);
+  const destLink = join(root, "records", "dest-link.json");
+  symlinkSync(join(root, "elsewhere.json"), destLink);
+  assert.throws(() => atomic.copyFileKind("record", source, destLink), SinkError);
+  assert.equal(existsSync(join(root, "elsewhere.json")), false);
+  assert.throws(() => atomic.copyFileKind("unknown", source, join(root, "records", "y.json")), SinkError);
+});
