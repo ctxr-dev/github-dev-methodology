@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "page": "docs/dev/ports.md",
+  "minLines": 6,
+  "maxLines": 16,
+  "must": ["different dev-server ports", "Calmer allocates none"],
+  "mustNot": [
+    "allocates? (?:a |one |the |each )?ports?",
+    "port (?:allocator|pool|range|registry|broker|lease)",
+    "assigns? (?:a |each |every )?ports?",
+    "reserves? (?:a )?ports?",
+    "\\bPORT="
+  ]
+}
