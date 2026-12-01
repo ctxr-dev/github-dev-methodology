@@ -17,6 +17,10 @@ const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
 const NO_ID = killer(PEOPLE_TEST, "C207: an entry with no id is unavailable");
+const DOCTOR = `${SCRIPTS}/core/doctor-checks/reviewers-watch.mjs`;
+const DOCTOR_TEST = "tests/reviewers/doctor-check.test.mjs";
+const DOCTOR_NO_ID = killer(DOCTOR_TEST, "C207: an entry with no id is red and names the step that stores the id");
+const DOCTOR_CHANGED = killer(DOCTOR_TEST, "a changed id is red and names both ids and the step");
 const FAILED_READ = [
   killer(FACTS_TEST, "a member or collaborator is read once: write counts, read does not, a missing or failed read is unreadable"),
   killer(SNAPSHOT_TEST, "C203: a failed permission read makes the thread unavailable and never outsider text"),
@@ -43,4 +47,6 @@ export const rows = [
   { id: "m163-the-runner-drops-union", mutant: "M163", defect: "the runner sends a gap request without union true", killedBy: [UNION_RUN], edits: [swap(RUN, "{ ...wanted, union: true });", "{ ...wanted });")] },
   { id: "m163-the-plan-drops-union", mutant: "M163", defect: "the request plan no longer carries union true", killedBy: [UNION_PLAN], edits: [swap(PLAN, "union: true, skipped: [], notes: []", "skipped: [], notes: []")] },
   { id: "m264-author-reply-makes-the-thread-unavailable", mutant: "M264", defect: "a reply by the pull request author whose own permission read fails makes the reviewer's thread unavailable, so the watch says reviewer_unavailable and needs you", killedBy: [killer(SNAPSHOT_TEST, "a reply by the pull request author does not make a reviewer's thread unavailable")], edits: [swap(`${SCRIPTS}/providers/github/snapshot.mjs`, "reader.unreadable && (index === 0 || reader.person.id !== ctx.authorId)", "reader.unreadable")] },
+  { id: "m60-the-doctor-passes-an-entry-with-no-id", mutant: "M60", defect: "the doctor check passes a reviewer entry that has no id", killedBy: [DOCTOR_NO_ID], edits: [swap(DOCTOR, "if (!filled(entry?.id)) return", "if (false) return")] },
+  { id: "m60-the-doctor-passes-a-changed-id", mutant: "M60", defect: "the doctor check passes a reviewer whose id no longer matches the account behind its login", killedBy: [DOCTOR_CHANGED], edits: [swap(DOCTOR, "if (current.id !== entry.id) return", "if (false) return")] },
 ];
