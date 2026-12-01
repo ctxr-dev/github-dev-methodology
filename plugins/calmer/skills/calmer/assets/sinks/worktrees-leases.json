@@ -1,0 +1,14 @@
+{
+  "v": 2,
+  "slice": "worktrees-leases",
+  "kinds": [
+    {
+      "kind": "lease",
+      "pattern": "leases/**/*.json",
+      "mode": "machine",
+      "fields": { "key": "id", "branch": "path", "path": "path", "common_dir": "path", "state": "enum", "client": "enum", "session_id": "id", "created_at": "text", "creator_start": "text" }
+    },
+    { "kind": "lease-quarantine", "pattern": "leases/**/*", "mode": "document" },
+    { "kind": "worktree-copy", "pattern": "worktrees/**", "mode": "document" }
+  ]
+}

@@ -1,0 +1,84 @@
+[
+  {
+    "id": "profile",
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "branches-only",
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "tracker.kind",
+    "type": {
+      "enum": [
+        "none",
+        "github",
+        "other"
+      ]
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": "none",
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "tracker.hint",
+    "type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "layers": [
+      "global",
+      "org",
+      "repo"
+    ],
+    "default": null,
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null,
+    "sessionContext": true
+  },
+  {
+    "id": "active",
+    "type": "boolean",
+    "layers": [
+      "repo"
+    ],
+    "default": false,
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  }
+]

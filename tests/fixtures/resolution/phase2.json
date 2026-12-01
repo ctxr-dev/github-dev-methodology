@@ -1,0 +1,472 @@
+{
+  "cases": [
+    {
+      "name": "a higher layer cannot lift the gate on branches-only",
+      "key": "review.enabled",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "review.enabled": true
+          }
+        }
+      ],
+      "expect": {
+        "value": false,
+        "source": "default",
+        "inert": true,
+        "reason": "this profile does not use reviews",
+        "ignored": {
+          "value": true,
+          "source": "global"
+        }
+      },
+      "facts": {
+        "profile": {
+          "id": "branches-only",
+          "flags": {},
+          "uses": [],
+          "inertReasons": {
+            "review": "this profile does not use reviews",
+            "default": "this profile does not use a tracker"
+          }
+        },
+        "capabilities": [],
+        "clients": []
+      }
+    },
+    {
+      "name": "a key with no gate is not inert on branches-only",
+      "key": "size.limit",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {
+            "size.limit": 200
+          }
+        }
+      ],
+      "expect": {
+        "value": 200,
+        "source": "repo"
+      },
+      "facts": {
+        "profile": {
+          "id": "branches-only",
+          "flags": {},
+          "uses": [],
+          "inertReasons": {
+            "review": "this profile does not use reviews",
+            "default": "this profile does not use a tracker"
+          }
+        },
+        "capabilities": [],
+        "clients": []
+      }
+    },
+    {
+      "name": "the gate opens when the capability exists",
+      "key": "review.enabled",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "review.enabled": true
+          }
+        }
+      ],
+      "expect": {
+        "value": true,
+        "source": "global"
+      },
+      "facts": {
+        "profile": {
+          "id": "flow",
+          "flags": {
+            "worktrees.enabled": false,
+            "review.enabled": true
+          },
+          "uses": [
+            "change-host",
+            "work-items"
+          ],
+          "inertReasons": {}
+        },
+        "capabilities": [
+          "change-host",
+          "work-items"
+        ],
+        "clients": [
+          "claude"
+        ]
+      }
+    },
+    {
+      "name": "a profile default feeds a profile-derived key",
+      "key": "worktrees.enabled",
+      "layers": [],
+      "expect": {
+        "value": false,
+        "source": "profile"
+      },
+      "facts": {
+        "profile": {
+          "id": "flow",
+          "flags": {
+            "worktrees.enabled": false,
+            "review.enabled": true
+          },
+          "uses": [
+            "change-host",
+            "work-items"
+          ],
+          "inertReasons": {}
+        },
+        "capabilities": [
+          "change-host",
+          "work-items"
+        ],
+        "clients": []
+      }
+    },
+    {
+      "name": "a layer wins over the profile default",
+      "key": "worktrees.enabled",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {
+            "worktrees.enabled": true
+          }
+        }
+      ],
+      "expect": {
+        "value": true,
+        "source": "repo"
+      },
+      "facts": {
+        "profile": {
+          "id": "flow",
+          "flags": {
+            "worktrees.enabled": false,
+            "review.enabled": true
+          },
+          "uses": [
+            "change-host",
+            "work-items"
+          ],
+          "inertReasons": {}
+        },
+        "capabilities": [
+          "change-host",
+          "work-items"
+        ],
+        "clients": []
+      }
+    },
+    {
+      "name": "a profile default is not read for a key that is not profile-derived",
+      "key": "size.limit",
+      "layers": [],
+      "expect": {
+        "value": 400,
+        "source": "default"
+      },
+      "facts": {
+        "profile": {
+          "id": "x",
+          "flags": {
+            "size.limit": 1
+          },
+          "uses": [],
+          "inertReasons": {}
+        },
+        "capabilities": [],
+        "clients": []
+      }
+    },
+    {
+      "name": "a category reason covers every key of its category",
+      "key": "reviewers",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "reviewers": {
+              "a": {
+                "mode": "own"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "value": {},
+        "source": "default",
+        "inert": true,
+        "reason": "this profile does not use reviews",
+        "ignored": {
+          "value": {
+            "a": {
+              "mode": "own"
+            }
+          },
+          "source": "global"
+        }
+      },
+      "facts": {
+        "profile": {
+          "id": "branches-only",
+          "flags": {},
+          "uses": [],
+          "inertReasons": {
+            "review": "this profile does not use reviews",
+            "default": "this profile does not use a tracker"
+          }
+        },
+        "capabilities": [],
+        "clients": []
+      }
+    },
+    {
+      "name": "a tombstone drops one inherited reviewer",
+      "key": "reviewers",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "reviewers": {
+              "a": {
+                "mode": "own"
+              },
+              "b": {
+                "mode": "own"
+              }
+            }
+          }
+        },
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {
+            "reviewers": {
+              "b": null
+            }
+          }
+        }
+      ],
+      "expect": {
+        "value": {
+          "a": {
+            "mode": "own"
+          }
+        },
+        "source": "repo"
+      },
+      "facts": {
+        "profile": {
+          "id": "flow",
+          "flags": {
+            "worktrees.enabled": false,
+            "review.enabled": true
+          },
+          "uses": [
+            "change-host",
+            "work-items"
+          ],
+          "inertReasons": {}
+        },
+        "capabilities": [
+          "change-host"
+        ],
+        "clients": []
+      }
+    },
+    {
+      "name": "objects merge by entry across the layers",
+      "key": "reviewers",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "reviewers": {
+              "a": {
+                "mode": "own"
+              }
+            }
+          }
+        },
+        {
+          "v": 2,
+          "scope": "org:github.com/acme",
+          "set": {
+            "reviewers": {
+              "b": {
+                "mode": "all"
+              }
+            }
+          }
+        },
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {
+            "reviewers": {
+              "a": {
+                "extra": 1
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "value": {
+          "a": {
+            "mode": "own",
+            "extra": 1
+          },
+          "b": {
+            "mode": "all"
+          }
+        },
+        "source": "repo"
+      },
+      "facts": {
+        "profile": {
+          "id": "flow",
+          "flags": {
+            "worktrees.enabled": false,
+            "review.enabled": true
+          },
+          "uses": [
+            "change-host",
+            "work-items"
+          ],
+          "inertReasons": {}
+        },
+        "capabilities": [
+          "change-host"
+        ],
+        "clients": []
+      }
+    },
+    {
+      "name": "a scalar on a lower layer is replaced whole",
+      "key": "naming.pattern",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "global",
+          "set": {
+            "naming.pattern": "a"
+          }
+        },
+        {
+          "v": 2,
+          "scope": "org:github.com/acme",
+          "set": {
+            "naming.pattern": "b"
+          }
+        }
+      ],
+      "expect": {
+        "value": "b",
+        "source": "org"
+      },
+      "facts": {
+        "profile": {
+          "id": "branches-only",
+          "flags": {},
+          "uses": [],
+          "inertReasons": {
+            "review": "this profile does not use reviews",
+            "default": "this profile does not use a tracker"
+          }
+        },
+        "capabilities": [],
+        "clients": []
+      }
+    },
+    {
+      "name": "a key on a wrong layer is ignored in phase 2",
+      "key": "naming.pattern",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {
+            "naming.pattern": "z"
+          }
+        }
+      ],
+      "expect": {
+        "value": "{type}/{key}",
+        "source": "default"
+      },
+      "facts": {
+        "profile": {
+          "id": "branches-only",
+          "flags": {},
+          "uses": [],
+          "inertReasons": {
+            "review": "this profile does not use reviews",
+            "default": "this profile does not use a tracker"
+          }
+        },
+        "capabilities": [],
+        "clients": []
+      }
+    },
+    {
+      "name": "a profile with no reason text names the missing capability",
+      "key": "reviewers",
+      "layers": [],
+      "expect": {
+        "value": {},
+        "source": "default",
+        "inert": true,
+        "reason": "needs change-host"
+      },
+      "facts": {
+        "profile": {
+          "id": "x",
+          "flags": {},
+          "uses": [],
+          "inertReasons": {}
+        },
+        "capabilities": [],
+        "clients": []
+      }
+    },
+    {
+      "name": "the default reason covers a category without its own sentence",
+      "key": "reviewers",
+      "layers": [],
+      "expect": {
+        "value": {},
+        "source": "default",
+        "inert": true,
+        "reason": "this profile does not use a tracker"
+      },
+      "facts": {
+        "profile": {
+          "id": "x",
+          "flags": {},
+          "uses": [],
+          "inertReasons": {
+            "default": "this profile does not use a tracker"
+          }
+        },
+        "capabilities": [],
+        "clients": []
+      }
+    }
+  ]
+}

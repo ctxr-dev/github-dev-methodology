@@ -118,6 +118,24 @@ The merge, auto-merge, push-to-default-branch and pull-request locks that the us
 - **WHEN** `config set --scope global` runs
 - **THEN** the preview lists the changed repositories and the overriding one as unaffected, and nothing is written until `--apply`
 
+### Requirement: Inheriting again is config unset
+
+`calmer config unset --scope global|org|repo <key> [<entry>]` SHALL delete the key, or one entry of an object key, from that layer, so that the value is inherited again. It SHALL refuse `active`, which is set to true or false, and every `permissions.*` key, which a person changes with `config set` and its question.
+
+**Decisions**: D128, D126
+
+#### Scenario: Inheriting one reviewer again
+
+- **GIVEN** a repository layer with the tombstone `b: null` in its reviewers
+- **WHEN** `config unset --scope repo reviewers b` runs
+- **THEN** the tombstone is deleted and the inherited `b` returns
+
+#### Scenario: A lock is not unset
+
+- **GIVEN** a repository layer that sets `permissions.merge`
+- **WHEN** `config unset --scope repo permissions.merge` runs
+- **THEN** it is refused and the layer is unchanged
+
 ### Requirement: A permissions write never applies directly
 
 A write that touches a `permissions.*` key, through `config set` or `init --answers` (a card included), SHALL never apply directly. It SHALL print a preview and exit 4, and `--apply <preview-id>` SHALL be the authority change behind the native confirmation.
@@ -129,6 +147,36 @@ A write that touches a `permissions.*` key, through `config set` or `init --answ
 - **GIVEN** a request to set `permissions.merge`
 - **WHEN** `config set` runs
 - **THEN** it prints a preview, exits 4 and changes nothing until `--apply` is confirmed
+
+### Requirement: The guard switch is written from a terminal only
+
+`calmer config guard off [--for <length>]` SHALL switch the locks off by writing `state/switch.json` through the switch writer of the core seams, for 1 hour by default and at most 24 hours. It SHALL run only in a terminal and SHALL change nothing under a client ancestor. `calmer config guard on` SHALL remove the guard entry and SHALL work everywhere.
+
+**Decisions**: D547, D536
+
+#### Scenario: Off for the default hour
+
+- **GIVEN** a terminal and no client ancestor
+- **WHEN** `config guard off` runs
+- **THEN** the guard entry ends one hour ahead and the output is copy item 75
+
+#### Scenario: Off under a client, with no terminal or with an unreadable process table
+
+- **GIVEN** a client ancestor, no terminal, or a process table that cannot be read
+- **WHEN** `config guard off` runs
+- **THEN** copy item 36 is printed, the exit is 1 and no file is written
+
+#### Scenario: A length outside 1m to 24h
+
+- **GIVEN** a terminal
+- **WHEN** `config guard off --for 25h` runs
+- **THEN** copy item 76 is printed and nothing is changed
+
+#### Scenario: On under a client
+
+- **GIVEN** a guard entry, a secrets entry and a client ancestor
+- **WHEN** `config guard on` runs
+- **THEN** the guard entry is removed and the secrets entry stays
 
 ### Requirement: A session-context key writes through the preview
 

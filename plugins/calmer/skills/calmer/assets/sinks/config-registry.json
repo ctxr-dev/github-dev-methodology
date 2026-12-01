@@ -1,0 +1,14 @@
+{
+  "v": 2,
+  "slice": "config-registry",
+  "kinds": [
+    {
+      "kind": "config-layer",
+      "pattern": "config.json, orgs/<host>/<owner>/config.json, repos/<host>/<owner>/<repo>/config.json",
+      "mode": "machine",
+      "fields": {
+        "scope": "text"
+      }
+    }
+  ]
+}

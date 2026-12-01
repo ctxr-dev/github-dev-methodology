@@ -1,29 +1,38 @@
 ## 1. Fake gh
 
-- [ ] 1.1 Write the fake `gh` core: a `gh` on PATH backed by a JSON world, with `gh api -i` exit and stdout semantics, rate-limit headers, secondary-limit injection, GraphQL partial errors and 304
-- [ ] 1.2 Log every invocation and test the "0 calls" proof
-- [ ] 1.3 Write the first handlers and validate the fixtures against the live schema dump
-- [ ] 1.4 Self-test the fake `gh` semantics
+- [x] 1.1 Write the fake `gh` core: a `gh` on PATH backed by a JSON world, with `gh api -i` exit and stdout semantics, rate-limit headers, secondary-limit injection, GraphQL partial errors and 304
+- [x] 1.2 Log every invocation and test the "0 calls" proof
+- [x] 1.3 Write the first handlers (`viewer`, `repository`, `rate-limit`) with fixtures that are hand-written and carry a `provenance` field that names why, until recordings replace them
+- [x] 1.4 Self-test the fake `gh` semantics against the measured behaviour of `gh` 2.104.0
+- [ ] 1.5 Validate the fixtures against the live schema dump: open because the wave 0 recordings (`tests/fixtures/live/api/**`) and the schema dump (`tests/tools/fetch-schema.mjs`) do not exist in the repository, so the fixtures cannot yet come from recordings
 
 ## 2. Sandbox environment and copy
 
-- [ ] 2.1 Write `tests/helpers/sandbox-env.mjs`: temp `HOME`, client configuration folders, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_NOSYSTEM`, `GH_CONFIG_DIR`, no inherited token, sandbox-only `insteadOf`, pre-flight that `gh auth status` fails
-- [ ] 2.2 Give each in-process call its account folder as a parameter and each started client a sandbox copy, so that no `HOME` moves a sentinel (case C94)
-- [ ] 2.3 Write `tests/helpers/sandbox-copy.mjs` from the `git archive` export and the blob-id check of `check`
-- [ ] 2.4 Test that the copy equals the export apart from the two lookup sites and fails on a third changed file
-- [ ] 2.5 Test that on the host only the lookup's answer is checked (C94, M156)
+- [x] 2.1 Write `tests/helpers/sandbox-env.mjs`: temp `HOME`, client configuration folders, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_NOSYSTEM`, `GH_CONFIG_DIR`, no inherited token, sandbox-only `insteadOf`, pre-flight that `gh auth status` fails
+- [x] 2.2 Give each in-process call its account folder as a parameter, so that no `HOME` moves a sentinel (case C94)
+- [x] 2.3 Write `tests/helpers/sandbox-copy.mjs` from the `git archive` export and the blob-id check of `check`, with the node lookup module as the first lookup site
+- [x] 2.4 Test that the copy equals the export apart from the lookup sites and fails on a third changed file
+- [x] 2.5 Test that on the host only the lookup's answer is checked (C94; the node lookup half)
+- [ ] 2.6 Install the sandbox copy for each client that a test starts: open because the client starts belong to `launcher-clients-fence` and `e2e`
+- [ ] 2.7 Add the launcher home-lookup site to `DEFAULT_SITES` and test the launcher half of the lookup answer (M156): open because `plugins/calmer/skills/calmer/scripts/clients/launcher.sh` does not exist yet and belongs to `launcher-clients-fence`; the builder already takes extra sites and records an absent one
 
 ## 3. Footprint
 
-- [ ] 3.1 Write `tests/helpers/footprint.mjs` with the allowlist, which lists every state file of the home tree
-- [ ] 3.2 Add the three checks: no `refs/calmer/**` pushed, no Calmer name on a remote (with the `calmer-prefixed` run that must fail), nothing written on a fresh install
-- [ ] 3.3 Test that the footprint catches a stray file, a pushed `refs/calmer/**` ref and a Calmer-named branch, title, body or label (hardening case C189)
+- [x] 3.1 Write `tests/helpers/footprint.mjs` with the allowlist, which lists every state file of the home tree
+- [x] 3.2 Add the three checks: no `refs/calmer/**` pushed, no Calmer name on a remote, nothing written on a fresh install
+- [x] 3.3 Test that the footprint catches a stray file, a pushed `refs/calmer/**` ref and a Calmer-named branch, tag, commit message, title, body, label or comment (hardening case C189)
+- [ ] 3.4 Run the default-config scenario and the `calmer-prefixed` scenario against the product and the hook call on a fresh account: open because the naming cards and the hook commands belong to other changes and the scenario runs belong to `e2e`
 
 ## 4. Live-guard
 
-- [ ] 4.1 Write `tests/helpers/live-guard.mjs` with the call-shape allowlist, node-id tracking, body scan, endpoint and variable checks, PATH shim and the startup negative control
-- [ ] 4.2 Test each live-guard case of section 13
+- [x] 4.1 Write `tests/helpers/live-guard.mjs` with the call-shape allowlist, node-id tracking, body scan, endpoint and variable checks, PATH shim and the startup negative control
+- [x] 4.2 Test each live-guard scenario of the spec against the fake `gh` as the wrapped `gh`
+- [ ] 4.3 Run the live-guard against the real `gh` with the agent's fine-grained token after the two token reads of `bootstrap:check` pass: open because the sandbox repository `ctxr-dev/calmer-e2e-sandbox`, the agent token and `bootstrap:check` do not exist yet
 
 ## 5. Sinks file
 
-- [ ] 5.1 Write the sinks file of the slice under `plugins/calmer/skills/calmer/assets/sinks/`
+- [x] 5.1 Confirm that this change declares no sink kind and has no `assets/sinks/test-harness.json`: the helpers write only into temp folders of a test and the product code of this change writes no file, which `tests/repo-rules/sinks.test.mjs` enforces; a sink file needs at least one kind that a `writeKind` call uses
+
+## 6. Layer commands
+
+- [ ] 6.1 Add the seven layer scripts to the root `package.json` and compose `npm run check` from the unit, e2e and mutation steps with `absent` for a missing runner: open because `package.json` is outside the ownership prefixes of this change; `e2e`, `e2e:clients`, `e2e:live`, `evals`, `mutate` and `check:matrix` belong to the changes that add their runners
