@@ -1,22 +1,22 @@
 ## 1. Store and pacer (core/request)
 
-- [ ] 1.1 Port the prototype tests of `api-scheduler-proto/mini` as failing tests, then port the store: one `ratelimit.sqlite` per host and login, journal DELETE, table `pace(k,v)`
-- [ ] 1.2 Gates on 403 and 429 with clipping on read, and sleeps in slices of at most 60 seconds
-- [ ] 1.3 Write pacer with burst 40, one write per 8 seconds and `--fast` per run
-- [ ] 1.4 Attempt rule: at most three attempts, no write retry on 5xx or transport errors
-- [ ] 1.5 BUSY versus corrupt, reads continue and writes exit 7 with the store unavailable
-- [ ] 1.6 Four-process storm test and the import test that keeps core free of providers
+- [x] 1.1 Port the prototype tests of `api-scheduler-proto/mini` as failing tests, then port the store: one `ratelimit.sqlite` per host and login, journal DELETE, table `pace(k,v)`
+- [x] 1.2 Gates on 403 and 429 with clipping on read, and sleeps in slices of at most 60 seconds
+- [x] 1.3 Write pacer with burst 40, one write per 8 seconds and `--fast` per run
+- [x] 1.4 Attempt rule: at most three attempts, no write retry on 5xx or transport errors
+- [x] 1.5 BUSY versus corrupt, reads continue and writes exit 7 with the store unavailable
+- [x] 1.6 Four-process storm test and the import test that keeps core free of providers
 
 ## 2. Transport (providers/github/transport.mjs)
 
-- [ ] 2.1 `gh api -i` with stdout parsed whatever the exit code, GraphQL `errors` as failure, and the version header from one constant
-- [ ] 2.2 The pure classifier and the short error text with status, first error and request id
-- [ ] 2.3 `assertSendable` before every spawn that carries text; a body with a seeded token never reaches the fake transport
-- [ ] 2.4 `maxWaitMs` of at most 10 seconds for hook-path callers; a rate limit never makes the hook wait
-- [ ] 2.5 Hardening case C150
+- [x] 2.1 `gh api -i` with stdout parsed whatever the exit code, GraphQL `errors` as failure, and the version header from one constant
+- [x] 2.2 The pure classifier and the short error text with status, first error and request id
+- [x] 2.3 `assertSendable` before every spawn that carries text; a body with a seeded token never reaches the fake transport
+- [x] 2.4 `maxWaitMs` of at most 10 seconds for hook-path callers; a rate limit never makes the hook wait
+- [x] 2.5 Hardening case C150
 
 ## 3. Doctor and release checks
 
-- [ ] 3.1 Doctor check in core/doctor-checks/request-layer.mjs that says the store file is damaged
-- [ ] 3.2 Release check in commands/validate-release/request-layer.mjs and the sink file assets/sinks/request-layer.json
-- [ ] 3.3 Confirm the wave-0 changelog record before the slice starts
+- [x] 3.1 Doctor check in core/doctor-checks/request-layer.mjs that says the store file is damaged
+- [x] 3.2 Release check in commands/validate-release/request-layer.mjs and the sink file assets/sinks/request-layer.json
+- [ ] 3.3 Confirm the wave-0 changelog record before the slice starts (open: the wave-0 record is on no remote branch and not in this tree, so it cannot be confirmed here)
