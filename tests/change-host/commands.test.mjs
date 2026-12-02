@@ -88,12 +88,14 @@ test("pr check in block mode exits 3 above the limit and is quiet in off mode, a
 test("pr check reports a squash title that is not Conventional with exit 3, and a merge-commit style reports no title finding", async () => {
   const bad = await prCheck.run(["7"], world({ pull: { title: "update stuff" } }).ctx);
   assert.equal(bad.exit, 3);
-  assert.match(bad.lines.join("\n"), /finding: the title "update stuff" is not Conventional/);
+  assert.match(bad.lines.join("\n"), /finding: the title is not Conventional/);
+  assert.doesNotMatch(bad.lines.join("\n"), /update stuff/);
   const merged = await prCheck.run(["7"], world({ config: { "merge.style": "merge" }, pull: { title: "update stuff" } }).ctx);
   assert.deepEqual([merged.exit, merged.data.findings], [0, []]);
   const rebase = await prCheck.run(["7"], world({ config: { "merge.style": "rebase" }, pull: { title: "anything", commits: [{ sha: SHA, message: "fix: ok" }, { sha: `${SHA.slice(0, 8)}${"b".repeat(32)}`, message: "oops" }] } }).ctx);
   assert.equal(rebase.data.findings.length, 1);
-  assert.match(rebase.data.findings[0], /^commit 0123456 ?|^commit [0-9a-f]{7} "oops" is not Conventional/);
+  assert.match(rebase.data.findings[0], /^commit [0-9a-f]{7} is not Conventional/);
+  assert.doesNotMatch(rebase.data.findings[0], /oops/);
 });
 
 test("automatic releases make the title count under any style and hint at squash", async () => {
