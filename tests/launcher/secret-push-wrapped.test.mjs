@@ -30,6 +30,10 @@ const WRAPPED = [
   'eval "git push"',
   "xargs git push",
   "git -C . push",
+  "find . -exec git push origin HEAD \\;",
+  "find . -execdir git push origin HEAD \\;",
+  "find . -ok git push origin HEAD \\;",
+  "git push origin @",
 ];
 const SECRET = /seems to contain a secret/;
 const ports = (world) => ({ account: world.home, home: world.home, identity: IDENTITY, exec: world.exec, masker, now: world.now, script: "/p/scripts/calmer.mjs", ...world.extra });

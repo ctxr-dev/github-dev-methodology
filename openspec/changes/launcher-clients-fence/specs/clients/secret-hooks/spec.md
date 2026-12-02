@@ -44,13 +44,13 @@ For a push the hook SHALL read the cleared record of exactly this push first and
 
 ### Requirement: Secret hooks: the push scan finds a push wherever the authority finds it
 
-The hook SHALL find the pushes of a shell command with the same unwrapping that the authority layer uses for the locks, so a push under `env`, `timeout`, `command`, `sudo`, `nice`, `nohup`, `time`, `exec`, `xargs`, `eval`, `bash -c`, a path to git, a variable assignment, a git alias or `git -C <dir>` is scanned in the repository that the push belongs to. A command that names a push and that the unwrapping cannot resolve SHALL be denied with the reason that asks the owner to run a plain `git push`.
+The hook SHALL find the pushes of a shell command with the unwrapping that the authority layer uses for the locks, so a push under `env`, `timeout`, `command`, `sudo`, `nohup`, `xargs`, `eval`, `bash -c`, a `find -exec` clause, a path to git, a variable assignment, a git alias or `git -C <dir>` is scanned in its own repository. A command that names a push and cannot be unwrapped SHALL be denied with the reason that asks the owner to run a plain `git push`.
 
 **Decisions**: D383, D425
 
 #### Scenario: A wrapped push with a token
 - **GIVEN** a set-up repository, any lock at `ask` or `scoped`, and a commit to push that adds a token
-- **WHEN** the hook judges `env git push origin HEAD`, `timeout 60 git push`, `bash -c 'git push'`, `sudo git push` or `git -C . push`
+- **WHEN** the hook judges `env git push origin HEAD`, `timeout 60 git push`, `bash -c 'git push'`, `sudo git push`, `find . -exec git push origin HEAD \;`, `git push origin @` or `git -C . push`
 - **THEN** the hook denies with the secret reason, as for a plain `git push`
 
 #### Scenario: A push that cannot be unwrapped
