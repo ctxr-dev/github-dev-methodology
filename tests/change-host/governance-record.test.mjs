@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { IncompatibleFormat, SinkError, createFsAtomic, loadSinks } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
 import { RECORD_FILE, RECORD_KIND, fingerprintFile, loadRecord, storeRecord } from "../../plugins/calmer/skills/calmer/scripts/core/merge/governance-record.mjs";
-import { seededMasker } from "../seams/lib/masker.mjs";
+import { SEED, seededMasker } from "../seams/lib/masker.mjs";
 import { SKILL_DIR } from "../seams/lib/tmp.mjs";
 import { IDENTITY } from "./transport-stub.mjs";
 
@@ -32,13 +32,14 @@ const put = (path, text) => {
 };
 const parsed = (path) => JSON.parse(readFileSync(path, "utf8"));
 
-test("the sink file named change-host maps the fingerprint kind as a machine file with the node id and the digest kept as they are", () => {
+test("the sink file named change-host maps the fingerprint kind as a machine file whose node id and digest refuse token-shaped values", () => {
   const sink = sinks.kinds.get(RECORD_KIND);
   assert.equal(RECORD_KIND, "change-host-fingerprint");
   assert.equal(sink.mode, "machine");
+  assert.equal(sink.file.endsWith("change-host.json"), true);
   assert.equal(sink.fields.nodeId, "id");
   assert.equal(sink.fields.fingerprint, "digest");
-  assert.deepEqual([...sink.integrity].sort(), ["fingerprint", "nodeId"]);
+  assert.equal(sink.integrity, undefined);
 });
 
 test("the file sits in the repository layer folder, next to config.json", () => {
@@ -107,11 +108,13 @@ test("a record whose node id is null is valid, and one written by a newer calmer
   assert.throws(() => loadRecord({ atomic, path: newer }), IncompatibleFormat);
 });
 
-test("a fingerprint that looks like a token is refused, and the old file is intact", async () => {
+test("a fingerprint or a node id that looks like a token is refused, and the old file is intact", async () => {
   const path = pathIn(tmpHome());
   await storeRecord({ atomic, path, previous: null, facts: FACTS, readAt: READ_AT });
   const before = readFileSync(path, "utf8");
-  await assert.rejects(storeRecord({ atomic, path, previous: loadRecord({ atomic, path }).record, facts: { ...FACTS, fingerprint: "ghp_0123456789abcdefghijklmnopqrstuvwxyz0123" }, readAt: LATER }), SinkError);
+  const previous = loadRecord({ atomic, path }).record;
+  await assert.rejects(storeRecord({ atomic, path, previous, facts: { ...FACTS, fingerprint: SEED }, readAt: LATER }), SinkError);
+  await assert.rejects(storeRecord({ atomic, path, previous, facts: { ...FACTS, nodeId: SEED }, readAt: LATER }), SinkError);
   assert.equal(readFileSync(path, "utf8"), before);
 });
 

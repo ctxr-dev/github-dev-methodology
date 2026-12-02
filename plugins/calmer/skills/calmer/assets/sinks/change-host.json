@@ -1,0 +1,20 @@
+{
+  "v": 2,
+  "slice": "change-host",
+  "kinds": [
+    {
+      "kind": "change-host-fingerprint",
+      "pattern": "repos/**/fingerprint.json",
+      "mode": "machine",
+      "fields": {
+        "nodeId": "id",
+        "fingerprint": "digest",
+        "readAt": "text",
+        "watched.mergeMethods[]": "enum",
+        "watched.requiredChecks[]": "text",
+        "watched.issueTypes[]": "text",
+        "watched.lockedLabels[]": "text"
+      }
+    }
+  ]
+}
