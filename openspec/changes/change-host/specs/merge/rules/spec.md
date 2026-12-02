@@ -180,7 +180,7 @@ The disclosure of agent work SHALL be hidden by default, or a label plus an Auth
 
 ### Requirement: Merge rules: doctor prints the governance table and writes only the fingerprint
 
-`doctor` SHALL read the effective rules of the branch, the merge methods, auto-merge, delete-branch-on-merge, issue types and fields, labels, the approvals GitHub requires and `current_user_can_bypass`, and print them in plain lines such as "GitHub requires 1 approval here, so agents cannot merge without a person". It SHALL skip the section on a profile without GitHub. The only file it SHALL write is `fingerprint.json` of the repository layer, in the cases of the requirements below.
+`doctor` SHALL read the effective rules of the branch, the merge methods, auto-merge, delete-branch-on-merge, issue types and fields, labels, the approvals GitHub requires and `current_user_can_bypass`, and print them in plain lines such as "GitHub requires 1 approval here, so agents cannot merge without a person". It SHALL skip the section on a profile without GitHub. The only file it SHALL write is `<layer>/fingerprint.json` of the repository layer, in the cases of the requirements below.
 
 **Decisions**: D023, D136
 
@@ -192,13 +192,13 @@ The disclosure of agent work SHALL be hidden by default, or a label plus an Auth
 
 ### Requirement: Merge rules: doctor keeps the fingerprint of the rules in the repository layer
 
-The fingerprint SHALL hash only merge methods, delete-branch, auto-merge, required checks, issue types and the locked label set. `doctor` SHALL keep it in `fingerprint.json` of the repository layer as `{"v": 2, nodeId, fingerprint, watched, readAt}`, through the sink kind `change-host-fingerprint` and the atomic writer, and SHALL keep every other key of the file, because the lease change keeps the root commit of the repository there.
+The fingerprint SHALL hash only merge methods, delete-branch, auto-merge, required checks, issue types and the locked label set. `doctor` SHALL keep it in `<layer>/fingerprint.json` of the repository layer as `{"v": 2, nodeId, fingerprint, watched, readAt}`, through the sink kind `change-host-fingerprint` and the atomic writer, and SHALL keep every other key of the file, because the lease change keeps the root commit of the repository there.
 
 **Decisions**: D023
 
 #### Scenario: The file holds the record and the keys of other changes
 
-- **GIVEN** a `fingerprint.json` that holds only the root commit of the repository
+- **GIVEN** a `<layer>/fingerprint.json` that holds only the root commit of the repository
 - **WHEN** `doctor` stores the fingerprint
 - **THEN** the file holds the node id, the fingerprint, the six inputs and the time of the read, and still holds the root commit
 
@@ -210,7 +210,7 @@ The first readable read SHALL store the baseline and say so. A read that gives t
 
 #### Scenario: The first read stores the baseline
 
-- **GIVEN** a readable rule source and no `fingerprint.json`
+- **GIVEN** a readable rule source and no `<layer>/fingerprint.json`
 - **WHEN** `doctor` runs
 - **THEN** it stores the baseline and says that Calmer will ask when the rules change
 
@@ -234,7 +234,7 @@ A read that gives another fingerprint SHALL print a warning with the diff and th
 
 ### Requirement: Merge rules: an unreadable governance source is an error
 
-An unreadable governance source SHALL be an error and SHALL leave `fingerprint.json` with the same bytes.
+An unreadable governance source SHALL be an error and SHALL leave `<layer>/fingerprint.json` with the same bytes.
 
 **Decisions**: D023
 
@@ -270,19 +270,19 @@ A file that is not JSON SHALL be moved aside with the suffix `.corrupt-<time>` a
 
 #### Scenario: A file that is not JSON is moved aside
 
-- **GIVEN** a `fingerprint.json` that is not JSON
+- **GIVEN** a `<layer>/fingerprint.json` that is not JSON
 - **WHEN** `doctor` runs
 - **THEN** the old file is kept under a name with the suffix `.corrupt-<time>`, the baseline is stored, and the line names where the old file went
 
 #### Scenario: A file written by a newer calmer is not changed
 
-- **GIVEN** a `fingerprint.json` written with a newer on-disk version
+- **GIVEN** a `<layer>/fingerprint.json` written with a newer on-disk version
 - **WHEN** `doctor` runs
 - **THEN** it reports an error that says to update calmer and the file has the same bytes as before
 
 ### Requirement: Merge rules: doctor finds a repository that was renamed
 
-When the layer of the current name has neither `config.json` nor `fingerprint.json`, `doctor` SHALL compare the node id of the repository with the node ids stored in the other layers of the same host whose `config.json` still exists, and SHALL print one warning for each match, in name order, that names the old layer and `calmer config move <old> <new>`.
+When the layer of the current name has neither `<layer>/config.json` nor `<layer>/fingerprint.json`, `doctor` SHALL compare the node id of the repository with the node ids stored in the other layers of the same host whose `<layer>/config.json` still exists, and SHALL print one warning for each match, in name order, that names the old layer and `calmer config move <old> <new>`.
 
 **Decisions**: D023
 
@@ -294,7 +294,7 @@ When the layer of the current name has neither `config.json` nor `fingerprint.js
 
 #### Scenario: A repository that already has a layer is not looked up
 
-- **GIVEN** a repository whose layer under its current name holds a `config.json` or a `fingerprint.json`
+- **GIVEN** a repository whose layer under its current name holds a `<layer>/config.json` or a `<layer>/fingerprint.json`
 - **WHEN** `doctor` runs
 - **THEN** it asks GitHub nothing about renames
 
