@@ -1,0 +1,23 @@
+{
+  "change": "archive-outputs",
+  "openspec": "1.14.1",
+  "time": "2026-12-02T05:20:30.979Z",
+  "delta": "0c2a44f5ec0cb425c00e7600d8f1902ca8acef317fcdcb7881c129847b9c3c66",
+  "checks": [
+    "tree",
+    "tasks",
+    "delta-lint",
+    "fingerprint",
+    "disjoint",
+    "refs",
+    "ledger",
+    "receipts",
+    "order",
+    "validate",
+    "specs"
+  ],
+  "before": {},
+  "after": {
+    "specs/process/archive-outputs/spec.md": "aca1954a589c12b611ebf30d8e5f8386b4f145349be65ca49c4d616f30bb2b26"
+  }
+}
