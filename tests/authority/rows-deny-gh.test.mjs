@@ -203,6 +203,50 @@ test("a read, a comment review and a mutation that no row names pass the deny ro
   }
 });
 
+test("dot segments, repeated slashes and escaped letters name the same approval, comment edit, ruleset or unreadable field", () => {
+  const dismissal = '(input: {pullRequestReviewId: "x", message: "m"})';
+  assertHits(rows, "review-approve", "deny", [
+    "gh api -X POST repos/o/r/pulls/5/./reviews -f event=APPROVE",
+    "gh api -X POST repos/o/r/x/../pulls/5/reviews -f event=APPROVE",
+    "gh api -X POST repos//o/r/pulls/5/reviews -f event=APPROVE",
+    "gh api -X POST repos/o/r/pulls/5/%72eviews -f event=APPROVE",
+    "gh api -X PUT repos/o/r/pulls/5/reviews/9/%64ismissals -f message=x",
+    "gh api -X POST https://api.github.com/repos/o/r/x/%2e%2E/pulls/5/reviews -f event=APPROVE",
+    mutationAt("./graphql", "dismissPullRequestReview", dismissal),
+    mutationAt("x/../graphql", "dismissPullRequestReview", dismissal),
+    mutationAt("https://ghe.example.com/api/v3/../graphql", "dismissPullRequestReview", dismissal),
+  ]);
+  assertHits(rows, "comment-edit", "deny", [
+    "gh api -X PATCH repos/o/r/issues/comments/./9 -f body=x",
+    "gh api -X DELETE repos/o/r//issues/comments/9",
+    "gh api -X DELETE repos/o/r/pulls/5/%72eviews/9",
+  ]);
+  assertHits(rows, "barrier", "deny", [
+    "gh api -X DELETE repos/o/r/rule%73ets/1",
+    "gh api -X DELETE repos/o/r/x/../rulesets/1",
+    "gh api -X DELETE repos/o/r/x/../branches/dev/protection",
+    "gh api -X POST repos/o/r/actions/runs/7/./pending_deployments -f state=approved",
+  ]);
+  assertHits(rows, "api-unreadable", "deny", ["gh api -X POST repos/o/r/pulls/5/./reviews -f event=$EVENT", "gh api ./graphql -F query=@-"]);
+});
+
+test("an escaped slash, a dot segment that leaves the route and a malformed escape do not name an approval, a comment edit or a ruleset", () => {
+  for (const rule of ["review-approve", "comment-edit", "barrier", "api-unreadable"]) {
+    assertMisses(rows, rule, [
+      "gh api -X POST repos/o/r/pulls/5%2Freviews -f event=APPROVE",
+      "gh api -X POST repos/o/r/pulls/5/%2Freviews -f event=APPROVE",
+      "gh api -X POST repos/o/r/pulls/5/reviews/../comments -f event=APPROVE",
+      "gh api -X POST repos/o/r/pulls/5/reviews/./comments -f event=APPROVE",
+      "gh api -X POST repos/o/r/pulls/5/%zzreviews -f event=APPROVE",
+      "gh api -X DELETE repos/o/r/x/%252e%252e/rulesets/1",
+      "gh api -X DELETE repos/o%2Fr/rulesets/1",
+      "gh api -X POST repos/o/r/pulls%2F5/reviews -f event=APPROVE",
+      "gh api -X DELETE repos/o/r/issues/comments/9/../../5/comments",
+      mutationAt("graphql%2Fx", "dismissPullRequestReview"),
+    ]);
+  }
+});
+
 test("every row id is unique", () => {
   assert.equal(new Set(rows.map((row) => row.id)).size, rows.length);
 });

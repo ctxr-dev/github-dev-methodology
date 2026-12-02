@@ -62,7 +62,7 @@ test("a deciding field is absent, read, or unreadable because the body is", () =
   assert.equal(decidingField(blind, "event").readable, false);
 });
 
-test("a full URL, a GitHub Enterprise URL, a shouted scheme and a fragment give the endpoint of the plain call, in both readers", () => {
+test("a full URL, a GitHub Enterprise URL, a shouted scheme, a fragment, dot segments and escaped letters give the endpoint of the plain call, in both readers", () => {
   const route = "repos/o/r/pulls/5/reviews";
   const spellings = [
     "https://api.github.com/repos/o/r/pulls/5/reviews",
@@ -70,6 +70,11 @@ test("a full URL, a GitHub Enterprise URL, a shouted scheme and a fragment give 
     "https://user:pw@api.github.com:443/repos/o/r/pulls/5/reviews?x=1",
     "https://ghe.example.com/api/v3/repos/o/r/pulls/5/reviews",
     "/repos/o/r/pulls/5/reviews#note",
+    "repos/o/r/pulls/5/./reviews",
+    "repos/o/r/x/../pulls/5/reviews",
+    "repos//o/r/pulls/5/reviews",
+    "repos/o/r/pulls/5/%72eviews",
+    "https://api.github.com/repos/o/r/x/%2e%2E/pulls/5/reviews",
   ];
   for (const spelling of spellings) {
     const text = `gh api -X POST '${spelling}' -f event=APPROVE`;
@@ -79,7 +84,7 @@ test("a full URL, a GitHub Enterprise URL, a shouted scheme and a fragment give 
 });
 
 test("a GraphQL URL of GitHub or of a GitHub Enterprise Server is the graphql endpoint, in both readers", () => {
-  for (const spelling of ["https://api.github.com/graphql", "https://ghe.example.com/api/graphql", "graphql#note", "/graphql?x=1"]) {
+  for (const spelling of ["https://api.github.com/graphql", "https://ghe.example.com/api/graphql", "graphql#note", "/graphql?x=1", "./graphql", "x/../graphql", "https://ghe.example.com/api/v3/../graphql"]) {
     const text = `gh api '${spelling}' -f query='mutation { x }'`;
     assert.equal(apiOf(text).endpoint, "graphql", spelling);
     assert.equal(readOperation(commandOf(text)).endpoint, "graphql", spelling);
