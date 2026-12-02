@@ -2,7 +2,7 @@
 
 The watch loop is the one waiting primitive: it polls one neutral snapshot per pull request, hands it to `attention`, and prints a line and fires an event only when the verdict tuple changes. This capability also holds the snapshot query and the review facts that the snapshot carries, so a second host inherits the event contract.
 
-Known limit: `core/reviewers/context.mjs` reads `permissions.merge` as the settings hold it and passes it to `attention` without the drift cap (`capAuthority`). The cap is applied where the PreToolUse hook builds its lock state (`clients/drift-cap.mjs`), because the merge itself is judged only there. `attention` uses the authority only to decide whether a ready pull request needs the user (`needs_you`), so with `scoped` and a broken lock row of the client the watch line can say that the agent may merge while the hook still answers the merge with ask. No merge is allowed by this; the line is only too hopeful.
+Known limit: `plugins/calmer/skills/calmer/scripts/core/reviewers/context.mjs` reads `permissions.merge` as the settings hold it and passes it to `attention` without the drift cap (`capAuthority`). The cap is applied where the PreToolUse hook builds its lock state (`plugins/calmer/skills/calmer/scripts/clients/drift-cap.mjs`), because the merge itself is judged only there. `attention` uses the authority only to decide whether a ready pull request needs the user (`needs_you`), so with `scoped` and a broken lock row of the client the watch line can say that the agent may merge while the hook still answers the merge with ask. No merge is allowed by this; the line is only too hopeful.
 
 ## ADDED Requirements
 
