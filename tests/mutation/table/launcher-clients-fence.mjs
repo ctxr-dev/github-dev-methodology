@@ -69,6 +69,15 @@ const ACCOUNT_LOOKUP = "  return userInfo().homedir;";
 const ADMIN_WORD = '    "abortRepositoryMigration",\n';
 const ALWAYS_DENY_ROWS = '    if (row.class !== "admin" && row.class !== "always-deny") continue;';
 const GIT_PAIRS = "[...pairsIn(git), ";
+const ORDER_TEST = "tests/launcher/secret-order.test.mjs";
+const TERMINAL_SECRET = killer(ORDER_TEST, "a push whose diff holds a token is denied for the secret, not sent to the terminal");
+const TERMINAL_RECORD = killer(ORDER_TEST, "the denied secret leaves its block record before the answer");
+const PLAIN_ANSWER = killer(ORDER_TEST, "a clean push still gets the terminal instruction of the lock, in the plain answer");
+const NEVER_KEEPS_REASON = killer(ORDER_TEST, "a lock that never allows the push keeps its own reason, whatever the diff holds");
+const ASKED_QUESTION = killer(ORDER_TEST, "a clean push still gets the question of the lock");
+const WAS_ASKED = 'const wasAsked = (verdict) => verdict.decision === "ask" || verdict.asked === true;';
+const ANSWER_OF = "const answerOf = (verdict) => ({ d: verdict.decision, r: verdict.reason });";
+const SECRET_OR_LOCK = 'return found?.d === "deny" ? found : locked.answer;';
 
 const switchObject = (guard, secrets) => `{ guard: { active: ${guard}, until: null }, secrets: { active: ${secrets}, until: null } }`;
 const frozenSwitches = (guard, secrets) => `Object.freeze({ guard: Object.freeze({ active: ${guard}, until: null }), secrets: Object.freeze({ active: ${secrets}, until: null }) })`;
@@ -111,4 +120,8 @@ export const rows = [
   { id: "m263-canary-denies-a-whole-payload", mutant: "M263", defect: "the canary reads every key of the contract row, so a payload without a session id, which the lease check answers, is denied by the canary", killedBy: [CANARY_NO_SESSION], edits: [swap(HOOK_PAYLOAD, "narrowed(rows, client)", "rows")] },
   { id: "m263-canary-writes-no-broken-row", mutant: "M263", defect: "the canary denies but leaves no broken hook-payload row, so the scoped locks of the client are not capped", killedBy: [CANARY_NO_CWD, CANARY_NO_COMMAND], edits: [swap(HOOK_PAYLOAD, "await recordBroken({ finding, ports }).catch(() => undefined);", "")] },
   { id: "m263-canary-ignores-the-guard-switch", mutant: "M263", defect: "the canary denies and records while the guard switch is on", killedBy: [CANARY_GUARD_OFF], edits: [swap(HOOK_PAYLOAD, "if (ports.switches.guard.active === true) return null;", "")] },
+  { id: "m271-hook-checks-secrets-only-when-the-lock-asks", mutant: "M271", defect: "the hook runs the secret check only when the lock asks, so a push that the client cannot ask about goes to the terminal of the owner with a secret in it and no secret reason", killedBy: [TERMINAL_SECRET, TERMINAL_RECORD], edits: [swap(HOOK, WAS_ASKED, 'const wasAsked = (verdict) => verdict.decision === "ask";')] },
+  { id: "m271-hook-checks-secrets-after-every-lock-answer", mutant: "M271", defect: "the hook runs the secret check after every answer of a lock, so a lock that is set to Never loses its own reason to the secret reason", killedBy: [NEVER_KEEPS_REASON], edits: [swap(HOOK, WAS_ASKED, 'const wasAsked = (verdict) => verdict.decision !== "allow";')] },
+  { id: "m271-hook-answers-the-lock-after-a-secret-is-found", mutant: "M271", defect: "the hook runs the secret check of a push that the client cannot ask about, finds the secret and still answers with the lock", killedBy: [TERMINAL_SECRET, TERMINAL_RECORD], edits: [swap(HOOK, SECRET_OR_LOCK, "return locked.answer;")] },
+  { id: "m271-hook-prints-the-asked-marker", mutant: "M271", defect: "the answer of the hook carries the asked marker of the verdict, so the printed answer of a lock gains a key", killedBy: [PLAIN_ANSWER, ASKED_QUESTION], edits: [swap(HOOK, ANSWER_OF, "const answerOf = (verdict) => ({ d: verdict.decision, r: verdict.reason, asked: verdict.asked });")] },
 ];
