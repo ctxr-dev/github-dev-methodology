@@ -24,7 +24,7 @@ The allowlist lets a person, and only a person, let one specific value through, 
 
 ### Requirement: Allow refuses under a client ancestor
 
-`secrets allow` SHALL refuse when `clientAncestor()` of `core/exec.mjs` finds `claude`, `codex` or `omp` among the process's ancestors; this is a hint and not a barrier, because a daemonised child escapes it, and the README SHALL say so.
+`secrets allow` SHALL refuse when `clientAncestor()` of `plugins/calmer/skills/calmer/scripts/core/exec.mjs` finds `claude`, `codex` or `omp` among the process's ancestors; this is a hint and not a barrier, because a daemonised child escapes it, and the README SHALL say so.
 
 **Decisions**: D305, D547
 
@@ -60,14 +60,14 @@ An entry SHALL cover one value in one file of one repository: a push that adds t
 
 ### Requirement: The push scan and secrets scan apply the allowlist of the home
 
-The push scan of the hook and `calmer secrets scan <id>` SHALL read `secrets-allow.json` and `secrets.key` of the home on every run and let a hit pass only when an unexpired entry covers its rule, value, repository and file. An allowlist that cannot be read (a missing key, a file that is missing, damaged or of another version) and an entry with a wrong MAC SHALL allow nothing.
+The push scan of the hook and `calmer secrets scan <id>` SHALL read `<home>/secrets-allow.json` and `<home>/secrets.key` on every run and let a hit pass only when an unexpired entry covers its rule, value, repository and file. An allowlist that cannot be read (a missing key, a file that is missing, damaged or of another version) and an entry with a wrong MAC SHALL allow nothing.
 
 **Decisions**: D305, D383
 
 #### Scenario: A refused push passes in its own file only
 
-- **GIVEN** a push that was denied for a value in `config/dev.env` and an entry made from its block record
-- **WHEN** the same push is judged again, and then the value is pushed in `docs/notes.md`
+- **GIVEN** a push that was denied for a value in `<repo>/config/dev.env` and an entry made from its block record
+- **WHEN** the same push is judged again, and then the value is pushed in `<repo>/docs/notes.md`
 - **THEN** the first passes and the second is denied
 
 #### Scenario: An unreadable allowlist allows nothing
@@ -210,7 +210,7 @@ The exact-layer HMAC and the values of the push scan and of `calmer secrets scan
 
 ### Requirement: A ref name is checked, then cut, then escaped
 
-refname.mjs SHALL run the masker on the full ref name first and print the label `<ref>` with no number when the masker would change it; any other name SHALL be printed as `heads/<first 40 characters>` (the ref without `refs/`, the part after its first slash cut at 40 characters and ended with `...` when cut, after the check), with every character that text-classes.mjs refuses as a `\u` escape.
+refname.mjs SHALL run the masker on the full ref name first and print the label `<ref>` with no number when the masker would change it; any other name SHALL be printed as `heads/<first 40 characters>` (the ref without `"refs/"`, the part after its first slash cut at 40 characters and ended with `...` when cut, after the check), with every character that text-classes.mjs refuses as a `\u` escape.
 
 **Decisions**: D392, D398, D672
 
@@ -270,7 +270,7 @@ The Secrets line of `doctor` SHALL show the date and age of the pattern list (ov
 
 ### Requirement: The record HMAC stops stray writes and not the agent
 
-The HMAC of a record and the key SHALL guard against stale, corrupt and stray writes only: an agent that runs as the user can read the 0600 key and the commit ids of other repositories' pushes in `state/scan/push/`, and a forged record can only select another range; the README SHALL say so, and the protected-path ask of the authority table stops a forged cleared record.
+The HMAC of a record and the key SHALL guard against stale, corrupt and stray writes only: an agent that runs as the user can read the 0600 key and the commit ids of other repositories' pushes in `<home>/state/scan/push/`, and a forged record can only select another range; the README SHALL say so, and the protected-path ask of the authority table stops a forged cleared record.
 
 **Decisions**: D368, D390
 

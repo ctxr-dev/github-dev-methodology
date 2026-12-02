@@ -114,7 +114,7 @@ Refresh SHALL print a per-source diff report for the pull request and SHALL diff
 
 ### Requirement: The generated data keeps the 300-line rule and its notices
 
-Refresh SHALL write shards of at most 250 lines, manifest.json (per source `name`, `spdx`, `ref`, `retrievedAt`, `rules`, `sha256`, plus `datasetSha256` over the shards in name order, `generatedAt`, `ruleCount` and `requiredSources`), prefixes.json, `notices/` (the MIT and Apache-2.0 texts, each Apache NOTICE file and the sentence "converted to JavaScript regular expressions") and copy.json with the ten masker texts; Calmer's own code SHALL stay MIT.
+Refresh SHALL write shards of at most 250 lines, manifest.json (per source `name`, `spdx`, `ref`, `retrievedAt`, `rules`, `sha256`, plus `datasetSha256` over the shards in name order, `generatedAt`, `ruleCount` and `requiredSources`), prefixes.json, a `notices` folder (the MIT and Apache-2.0 texts, each Apache NOTICE file and the sentence "converted to JavaScript regular expressions") and copy.json with the ten masker texts; Calmer's own code SHALL stay MIT.
 
 **Decisions**: D308, D613
 
