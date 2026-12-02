@@ -56,3 +56,7 @@
 ## history §R, point 15: Plan rev 11 full review: what this plan reads
 
 - **D639** `plan-reading` 15(h) **The upstream port.** `ctx.upstream` always targets `github.com/ctxr-dev/calmer` with the user's GitHub credentials, whatever the current repository, so a user with no credentials cannot `contribute` anywhere and `doctor` says so.
+
+## Unavailable live and client steps (2026-12-02)
+
+- **D745** `active` An unavailable `e2e:clients` or `e2e:live` step is reported as not run, never as passed, and it never makes a contribution record partial.
