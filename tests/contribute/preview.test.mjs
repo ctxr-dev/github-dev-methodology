@@ -110,6 +110,14 @@ test("the printed preview has the marker lines of pr round, the whole text, ever
   assert.deepEqual(sendPreviewLines(preview), lines);
 });
 
+test("the commit messages heading counts commits, not the lines of their messages", async (t) => {
+  const s = setUp(t);
+  const message = "fix: handle the case\n\nThe first line of the body.\nThe second line of the body.";
+  const { lines } = await send(s, { commits: [{ ...s.facts.commits[0], message }] });
+  assert.ok(lines.includes("**Commits (1)**"));
+  assert.ok(lines.includes("**Commit messages (1)**"), lines.filter((line) => line.startsWith("**Commit")).join("|"));
+});
+
 test("a private string stops the preview with the kind and the place and stores nothing", async (t) => {
   const s = setUp(t);
   put(join(s.c.home, "repos", "github.com", "acme-corp", "payroll-service", "marker"), "");
