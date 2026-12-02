@@ -51,7 +51,7 @@ function withHiddenMembers(ports, ctx) {
   return Object.defineProperties(ports, Object.fromEntries(hidden.map((name) => [name, forwarded(name)])));
 }
 
-export function doctorPorts(ctx = {}, { all = ctx.all === true } = {}) {
+export function doctorPorts(ctx = {}, { all = ctx.all === true, acceptRules = false } = {}) {
   const env = ctx.env ?? process.env;
   const account = ctx.account !== undefined ? ctx.account : accountOrNull();
   const sentinel = lazy(() => (account === null ? { state: "missing", path: null, home: null } : readSentinel(account)));
@@ -81,6 +81,7 @@ export function doctorPorts(ctx = {}, { all = ctx.all === true } = {}) {
     now: ctx.now ?? Date.now(),
     isTerminal: ctx.isTerminal ?? (isatty(0) && isatty(1)),
     all: all === true,
+    acceptRules: acceptRules === true,
     read: ctx.read ?? readFileSync,
     exists: ctx.exists ?? existsSync,
     clients: ctx.clients instanceof Map ? ctx.clients : new Map(),
