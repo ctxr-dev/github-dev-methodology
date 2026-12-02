@@ -46,7 +46,7 @@ For a push the hook SHALL read the cleared record of exactly this push first and
 
 The hook SHALL find the pushes of a shell command with the unwrapping that the authority layer uses for the locks, so a push under `env`, `timeout`, `command`, `sudo`, `nohup`, `xargs`, `eval`, `bash -c`, a `find -exec` clause, a path to git, a variable assignment, a git alias or `git -C <dir>` is scanned in its own repository. A command that names a push and cannot be unwrapped SHALL be denied with the reason that asks the owner to run a plain `git push`.
 
-**Decisions**: D383, D425
+**Decisions**: D416, D425, D457
 
 #### Scenario: A wrapped push with a token
 - **GIVEN** a set-up repository, any lock at `ask` or `scoped`, and a commit to push that adds a token
