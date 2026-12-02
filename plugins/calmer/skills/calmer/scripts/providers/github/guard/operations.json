@@ -1,5 +1,7 @@
 {"v":1,"sources":{"graphql":"https://docs.github.com/public/fpt/schema.docs.graphql","rest":"https://github.com/github/rest-api-description api.github.com.json 1.1.4","fetched":"2026-12-01"},
 "forms":[
+{"id":"gh-gist-create","form":"gh","path":"gist create","class":"other","reason":"a gist is a paste of text that no work item owns","send":true},
+{"id":"gh-gist-edit","form":"gh","path":"gist edit","class":"other","reason":"a gist is a paste of text that no work item owns","send":true},
 {"id":"gh-issue-close","form":"gh","path":"issue close","class":"pr","step":"close","issue":true},
 {"id":"gh-issue-comment","form":"gh","path":"issue comment","class":"pr","step":"comment","issue":true,"send":true},
 {"id":"gh-issue-create","form":"gh","path":"issue create","class":"other","reason":"a new issue is a work item that the work-item store owns","send":true},
@@ -20,6 +22,9 @@
 {"id":"gh-pr-review-approve","form":"gh","path":"pr review","class":"always-deny","when":[{"optionAny":["approve"]}]},
 {"id":"gh-pr-unlock","form":"gh","path":"pr unlock","class":"pr","step":"lock"},
 {"id":"gh-pr-update-branch","form":"gh","path":"pr update-branch","class":"push","step":"update-branch"},
+{"id":"gh-release-create","form":"gh","path":"release create","class":"other","reason":"a release publishes notes and files under a tag that the release lock asks about","send":true},
+{"id":"gh-release-edit","form":"gh","path":"release edit","class":"other","reason":"a release publishes notes and files under a tag that the release lock asks about","send":true},
+{"id":"gh-release-upload","form":"gh","path":"release upload","class":"other","reason":"a release publishes notes and files under a tag that the release lock asks about","send":true},
 {"id":"gh-repo-archive","form":"gh","path":"repo archive","class":"admin"},
 {"id":"gh-repo-delete","form":"gh","path":"repo delete","class":"admin"},
 {"id":"gh-repo-deploy-key-add","form":"gh","path":"repo deploy-key add","class":"admin"},
