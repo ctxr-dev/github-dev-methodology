@@ -1,5 +1,4 @@
 import { existsSync } from "node:fs";
-import { homedir, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -12,7 +11,7 @@ import { manifestVersion } from "../core/contribute/facts.mjs";
 import { driftSource } from "../core/contribute/from-drift.mjs";
 import { cloneHistory } from "../core/contribute/history.mjs";
 import { checkContribution, contributePreview, previewDrift, readSendPreview, sendPreviewLines } from "../core/contribute/preview.mjs";
-import { checkPrivateStrings, privateStringsReason } from "../core/contribute/private-strings.mjs";
+import { accountOf, checkPrivateStrings, privateStringsReason } from "../core/contribute/private-strings.mjs";
 import { UPSTREAM, cloneDir } from "../core/contribute/record.mjs";
 import { previewSend } from "../core/contribute/send.mjs";
 import { startContribution } from "../core/contribute/start.mjs";
@@ -61,7 +60,7 @@ async function dependencies(ctx) {
   const { runtime } = built;
   const kit = createKit(runtime);
   const git = createGit({ exec: runtime.exec });
-  const who = ctx.who ?? { home: homedir(), user: userInfo().username };
+  const who = ctx.who ?? accountOf();
   const clone = cloneDir(runtime.home);
   return {
     deps: {
