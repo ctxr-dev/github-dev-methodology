@@ -208,3 +208,7 @@ test("splitExample accepts the stored v0 pairs once they are joined, and cuts th
     }
   }
 });
+
+test("sampleFor gives up on a repetition that needs a very long walk even when it adds no text", () => {
+  assert.equal(sampleFor("(?:(?:(?:){1000}){1000}){1000}"), null);
+});

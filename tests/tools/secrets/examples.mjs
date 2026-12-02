@@ -3,6 +3,7 @@ import { joinExample } from "./rules.mjs";
 export { joinExample };
 
 const MAX_LENGTH = 1000;
+const MAX_STEPS = 100000;
 const SPLIT_AT = 2;
 const PADDING = ["", "a", " "];
 const QUANTIFIER = /\{(\d+)(?:,\d*)?\}/y;
@@ -187,6 +188,8 @@ function push(state, text) {
 }
 
 function emit(node, state) {
+  state.steps += 1;
+  if (state.steps > MAX_STEPS) throw new Unsupported("too many repetitions");
   if (node.type === "seq") for (const item of node.items) emit(item, state);
   else if (node.type === "alt") emit(node.options[0], state);
   else if (node.type === "rep") {
@@ -207,7 +210,7 @@ function compile(regex, flags) {
 }
 
 function build(tester) {
-  const state = { parts: [], length: 0, picked: 0, candidates: new Map(), flags: [...tester.flags].filter((flag) => "isu".includes(flag)).join("") };
+  const state = { parts: [], length: 0, steps: 0, picked: 0, candidates: new Map(), flags: [...tester.flags].filter((flag) => "isu".includes(flag)).join("") };
   try {
     emit(parse(tester.source, tester.unicode), state);
   } catch (error) {
