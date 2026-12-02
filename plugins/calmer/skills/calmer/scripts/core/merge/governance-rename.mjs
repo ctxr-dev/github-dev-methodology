@@ -7,7 +7,6 @@ import { repoLayerDir } from "../paths.mjs";
 import { fingerprintFileIn, loadRecord } from "./governance-record.mjs";
 
 const NODE_ID_TIMEOUT_MS = 120_000;
-const NO_ID_ANSWERS = Object.freeze(["", "null"]);
 const GITHUB = "github.com";
 
 function ownLayerDir(home, identity) {
@@ -40,13 +39,17 @@ export function renamesOf({ layers, nodeId, identity }) {
   return layers.filter((layer) => layer.nodeId === nodeId).map((layer) => ({ from: layer.id, to: repoId(identity) }));
 }
 
+function nodeIdOf(stdout) {
+  const id = JSON.parse(String(stdout)).node_id;
+  return typeof id === "string" && id !== "" ? id : null;
+}
+
 export function currentNodeId({ exec, cwd, identity }) {
   const hostArgs = identity.host === GITHUB ? [] : ["--hostname", identity.host];
   const endpoint = `repos/${encodeURIComponent(identity.owner)}/${encodeURIComponent(identity.repo)}`;
   try {
-    const result = exec.run("gh", ["api", ...hostArgs, endpoint, "--jq", ".node_id"], { cwd, timeout: NODE_ID_TIMEOUT_MS });
-    const id = result.status === 0 ? String(result.stdout).trim() : "";
-    return NO_ID_ANSWERS.includes(id) ? null : id;
+    const result = exec.run("gh", ["api", ...hostArgs, endpoint], { cwd, timeout: NODE_ID_TIMEOUT_MS });
+    return result.status === 0 ? nodeIdOf(result.stdout) : null;
   } catch {
     return null;
   }
