@@ -11,7 +11,7 @@
 ## Settings
 
 - `calmer config explain <key>` shows the value that applies and the place that it comes from.
-- `calmer config move <old> <new>` renames the settings of a repository whose remote moved.
+- `calmer config move <old> <new>` renames the settings of a repository whose remote moved. It prints a preview and moves nothing. Show the preview, and run it again with `--apply <preview-id>` only after the user agrees; the client asks once more at that call.
 - `calmer config guard off` and `calmer config guard on` switch the locks off for a limited time and back. Only the user runs them, in their own terminal, and they refuse under a client. Never run them yourself.
 
 ## Doctor
