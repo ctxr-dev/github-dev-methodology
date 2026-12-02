@@ -85,6 +85,19 @@ const switchObject = (guard, secrets) => `{ guard: { active: ${guard}, until: nu
 const frozenSwitches = (guard, secrets) => `Object.freeze({ guard: Object.freeze({ active: ${guard}, until: null }), secrets: Object.freeze({ active: ${secrets}, until: null }) })`;
 const envSwitch = (name, guard, secrets) => `    switches: ports.switches ?? (env.${name} === "off" ? ${switchObject(guard, secrets)} : hookSwitches({ home, now: now() })),`;
 
+const GUARD_OFF_TEST = "tests/launcher/guard-off-secrets.test.mjs";
+const SENDS_DENIED = killer(GUARD_OFF_TEST, "with the guard paused and secrets on, a send of a seeded secret is denied on every client");
+const UNREADABLE_DENIED = killer(GUARD_OFF_TEST, "with the guard paused and secrets on, a command that cannot be read is denied as a send that cannot be checked");
+const SCRIPT_SCANNED = killer(GUARD_OFF_TEST, "with the guard paused and secrets on, a script that can be read is scanned and a clean one runs");
+const LOCKS_STAY_OFF = killer(GUARD_OFF_TEST, "with the guard paused, a call that a lock holds and a clean call are allowed and no lock asks");
+const SECRETS_OFF_ALLOWS = killer(GUARD_OFF_TEST, "with the guard paused and secrets off, every call is allowed as before");
+const SENDS_SCAN_CALL = "  const sent = paused ? await judgeSends({ client, call, ports, env }) : null;\n";
+const SENT_ANSWER = "  if (sent !== null) return sent.answer;\n";
+const SENDS_SWITCH_GUARD = "async function judgeSends({ client, call, ports, env }) {\n  if (ports.switches.secrets.active === true) return null;\n";
+const SENDS_DECIDER = "judgeCalls(decideSecretsOnly,";
+const SENDS_PATTERNS = "ports: { ...ports, patterns }, env, state: PAUSED_STATE";
+const PAUSED_STATE_READ = "  const read = paused ? null : resolveState({ home: ports.home, cwd: call.cwd, ports });\n";
+
 export const rows = [
   { id: "m20-launcher-runs-node-from-path", mutant: "M20", defect: "the launcher starts the hook with the node that PATH finds and not the node of the record", killedBy: [STUB_NODE], edits: [swap(LAUNCHER, NODE_RUN, NODE_RUN.replace('"$node"', "node"))] },
   { id: "m20-launcher-falls-back-to-path-node", mutant: "M20", defect: "the launcher falls back to the node that PATH finds when the record is missing or does not name an executable file", killedBy: [MISSING_RECORD], edits: [swap(LAUNCHER, NODE_RECORD_CHECKS, 'case $node in /*) ;; *) node=node ;; esac\n[ -f "$node" ] && [ -x "$node" ] || node=node')] },
@@ -136,4 +149,10 @@ export const rows = [
   { id: "m271-hook-prints-the-asked-marker", mutant: "M271", defect: "the answer of the hook carries the asked marker of the verdict, so the printed answer of a lock gains a key", killedBy: [PLAIN_ANSWER, ASKED_QUESTION], edits: [swap(HOOK, ANSWER_OF, "const answerOf = (verdict) => ({ d: verdict.decision, r: verdict.reason, asked: verdict.asked });")] },
   { id: "m279-push-scan-reads-only-the-first-unit", mutant: "M279", defect: "the push scan reads only the first unit of the call, so a push behind a wrapper such as env or timeout is not scanned for secrets", killedBy: [killer(WRAPPED_TEST, "a seeded commit is denied for env git push origin HEAD when the lock asks")], edits: [swap(PUSH_SCAN, "  for (const unit of units) {", "  for (const unit of units.slice(0, 1)) {")] },
   { id: "m280-unreadable-wrapper-is-allowed", mutant: "M280", defect: "a call that names a push behind more wrappers than can be read is let through, so a hidden push is not scanned for secrets", killedBy: [killer(WRAPPED_TEST, "a push hidden under more wrappers than can be read is denied closed")], edits: [swap(PUSH_SCAN, "  return hidden ? { d: \"deny\", r: kit.texts.hiddenPush } : null;", "  return null;")] },
+  { id: "m307-paused-hook-skips-the-send-scan", mutant: "M307", defect: "the PreToolUse hook never runs the send-only decision while the guard is paused, so a send of a secret, a command that hides behind a variable and a script run all pass", killedBy: [SENDS_DENIED, UNREADABLE_DENIED, SCRIPT_SCANNED], edits: [swap(HOOK, SENDS_SCAN_CALL, "  const sent = null;\n")] },
+  { id: "m307-paused-hook-drops-the-send-answer", mutant: "M307", defect: "the hook runs the send-only decision while the guard is paused and then answers as if it had found nothing", killedBy: [SENDS_DENIED, UNREADABLE_DENIED, SCRIPT_SCANNED], edits: [swap(HOOK, SENT_ANSWER, "")] },
+  { id: "m307-paused-send-scan-ignores-the-secrets-switch", mutant: "M307", defect: "the send-only decision runs while the secrets switch is off too, so pausing the secret hooks does not pause the send scan", killedBy: [SECRETS_OFF_ALLOWS], edits: [swap(HOOK, SENDS_SWITCH_GUARD, "async function judgeSends({ client, call, ports, env }) {\n")] },
+  { id: "m307-paused-hook-judges-the-locks", mutant: "M307", defect: "the hook reads the state and judges the locks while the guard is paused, so a call that a lock holds asks again", killedBy: [LOCKS_STAY_OFF], edits: [swap(HOOK, PAUSED_STATE_READ, "  const read = resolveState({ home: ports.home, cwd: call.cwd, ports });\n")] },
+  { id: "m307-paused-send-scan-runs-the-full-decision", mutant: "M307", defect: "the paused branch judges the call with the full decision and not the send-only one, so a command that cannot be read is asked about and not denied", killedBy: [UNREADABLE_DENIED], edits: [swap(HOOK, SENDS_DECIDER, "judgeCalls(decide,")] },
+  { id: "m307-paused-send-scan-gets-no-patterns", mutant: "M307", defect: "the send-only decision gets no secret patterns from the providers, so no send of a token is found", killedBy: [SENDS_DENIED, SCRIPT_SCANNED], edits: [swap(HOOK, SENDS_PATTERNS, "ports, env, state: PAUSED_STATE")] },
 ];
