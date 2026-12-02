@@ -188,7 +188,7 @@ A `git push` without a refspec SHALL scan the refs that git would push for its c
 
 The reader of a `git commit` or `git tag` call SHALL skip the value of every global option that takes one (`-C`, `-c`, `--git-dir`, `--work-tree`, `--namespace`, `--super-prefix`, `--config-env`, `--attr-source`) before it takes the verb, and SHALL read a message or message file joined to its option (`-mTEXT`, `-amTEXT`, `--message=TEXT`, `-Ffile`, `--file=file`) as it reads a separate one.
 
-**Decisions**: D308
+**Decisions**: D305, D308
 
 #### Scenario: A message behind a global option
 
