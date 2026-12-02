@@ -29,7 +29,15 @@ function changeQuestion(preview) {
   return { parts: touchedText(preview), text: asked.join(" ") + " " + tail(preview) };
 }
 
-const BUILDERS = { "pr-round": roundQuestion, "contribute-send": (preview) => contributionQuestion(preview, tail) };
+const isName = (value) => typeof value === "string" && value !== "";
+
+function moveQuestion(preview) {
+  const { from, to, keys } = preview;
+  if (!isName(from) || !isName(to) || !Array.isArray(keys) || keys.length === 0 || !keys.every(isName)) return null;
+  return { parts: [from, to, ...keys], text: "Move the settings of " + from + " to " + to + "? " + from + " keeps none of them: " + keys.join(", ") + ". " + tail(preview) };
+}
+
+const BUILDERS = { "pr-round": roundQuestion, "contribute-send": (preview) => contributionQuestion(preview, tail), "config-move": moveQuestion };
 
 export const buildQuestion = (preview) => (BUILDERS[preview.kind] ?? changeQuestion)(preview);
 
@@ -37,6 +45,7 @@ const COMMANDS = {
   "pr-round": (preview) => "calmer pr round " + preview.pull + " --apply " + preview.id,
   "contribute-send": (preview) => "calmer contribute send --apply " + preview.id,
   cleanup: (preview) => "calmer cleanup --apply " + preview.id,
+  "config-move": (preview) => "calmer config move " + preview.from + " " + preview.to + " --apply " + preview.id,
 };
 
 function changeCommand(preview) {
