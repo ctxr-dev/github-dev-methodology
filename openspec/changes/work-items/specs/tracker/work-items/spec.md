@@ -16,6 +16,18 @@ Everything that Calmer prints from GitHub into agent context SHALL be wrapped as
 - **WHEN** Calmer prints the issue
 - **THEN** the marker is gone and the text is wrapped as untrusted
 
+### Requirement: Work items: Calmer's own lines never quote a title
+
+A line that Calmer writes itself, such as a question, a finding or a problem, SHALL name a GitHub item by its number, link or position and SHALL NOT quote its title or body. A repository test SHALL scan `commands` and `core` for a title or a body interpolated outside the wrapper and SHALL fail on any use that is not in its allow list, where every entry states why the text is not from GitHub or is printed inside the wrapper.
+
+**Decisions**: D744
+
+#### Scenario: A title is not quoted outside the wrapper
+
+- **GIVEN** a source file that interpolates the title of a GitHub item into a printed line
+- **WHEN** the repository test scans `commands` and `core`
+- **THEN** the test fails and names the file, the line and the expression
+
 ### Requirement: Work items: a VERIFY line from a ticket is never run unasked
 
 A `VERIFY:` line of an issue SHALL be flagged "from the ticket: ask before running" and SHALL NOT run without asking, unless the issue's author has write access by the permission read; a failed read counts as untrusted, and a collaborator with permission `read` is flagged.

@@ -3,7 +3,6 @@ const MAX_DAYS = 366;
 const DAY_MS = 86400000;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TITLE_NUMBER = /^Iteration (\d{1,4})$/;
-const TITLE_SHOWN = 60;
 
 const refuse = (reason) => ({ ok: false, reason });
 const isoOf = (time) => new Date(time).toISOString().slice(0, 10);
@@ -16,13 +15,13 @@ function dayOf(text) {
   return isoOf(time) === text ? time : null;
 }
 
-function readSlots(list, label) {
-  if (!Array.isArray(list)) return { problem: `the ${label} are not readable` };
+function readSlots(list, kind) {
+  if (!Array.isArray(list)) return { problem: `the ${kind} iterations are not readable` };
   const slots = [];
-  for (const item of list) {
+  for (const [index, item] of list.entries()) {
     const start = dayOf(item?.startDate);
     if (start === null || !validLength(item?.duration) || typeof item?.title !== "string") {
-      return { problem: `the iteration ${JSON.stringify(String(item?.title ?? "").slice(0, TITLE_SHOWN))} has no valid start date or length` };
+      return { problem: `the ${kind} iteration ${index + 1} has no valid start date or length` };
     }
     slots.push({ title: item.title, startDate: item.startDate, duration: item.duration, start });
   }
@@ -35,8 +34,8 @@ const written = ({ title, startDate, duration }) => ({ title, startDate, duratio
 export function planExtension(configuration, count) {
   if (!Number.isInteger(count) || count < 1 || count > MAX_COUNT) return refuse(`--count is a whole number from 1 to ${MAX_COUNT}`);
   if (configuration === null || typeof configuration !== "object") return refuse("the iteration field has no readable configuration");
-  const active = readSlots(configuration.iterations, "active iterations");
-  const completed = readSlots(configuration.completedIterations ?? [], "completed iterations");
+  const active = readSlots(configuration.iterations, "active");
+  const completed = readSlots(configuration.completedIterations ?? [], "completed");
   const problem = active.problem ?? completed.problem;
   if (problem !== undefined) return refuse(problem);
   const known = [...active.slots, ...completed.slots];

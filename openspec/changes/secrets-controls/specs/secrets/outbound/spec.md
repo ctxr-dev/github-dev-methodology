@@ -42,13 +42,13 @@ In every send segment `$NAME` and `${NAME}` SHALL be expanded against the hook's
 
 ### Requirement: A value attached to its flag is read as the separate flag and value are
 
-A text or file flag whose value is attached to it (`-mTEXT`, `-bTEXT`, `-b=TEXT`, `-Ffile`, `-fkey=TEXT`, `-d@file`, `--data-binary=@file`) SHALL be read as the same flag followed by its value, for `git commit`, `git tag`, the `gh` text sends, `gh api` fields, curl and wget.
+A text or file flag whose value is attached to it (`-bTEXT`, `-b=TEXT`, `-Ffile`, `-F=file`, `-fkey=TEXT`, `-d@file`, `--data-binary=@file`) SHALL be read as the same flag followed by its value, for the `gh` text sends, `gh api` fields, curl and wget. The same rule for `git commit` and `git tag` is the requirement on the joined message options below.
 
 **Decisions**: D311, D457
 
 #### Scenario: A token in an attached flag value
 
-- **GIVEN** `git commit -m<token>` or `gh pr comment 5 -b<token>`
+- **GIVEN** `gh pr comment 5 -b<token>` or `curl <url> -d@file`
 - **WHEN** the hook judges it
 - **THEN** the call is denied as it is for the separate flag and value
 
@@ -183,6 +183,60 @@ The push scan SHALL read `git rev-list --parents <pushed refs> --not --remotes=<
 - **GIVEN** a secret in a `refs/calmer/pruned` pin
 - **WHEN** `git push origin feature` runs
 - **THEN** the push is not blocked by the pin
+
+### Requirement: A value that a push option takes is never read as the remote or a refspec
+
+The push reader SHALL take the value of `-o`, `--push-option`, `--receive-pack`, `--exec`, `--recurse-submodules` and `--repo` as that option's value in every written form (a separate word, `=`, or the end of a short cluster such as `-uo x`), so the remote and the refspecs are the operands that remain. An option the reader does not know SHALL make the push unreadable, and an unreadable push SHALL be denied.
+
+**Decisions**: D360, D378, D457
+
+#### Scenario: A push option in front of a commit that no branch holds
+
+- **GIVEN** a commit with a secret that no branch holds, and `git push -uo x origin <commit>:refs/heads/leak`
+- **WHEN** the hook judges it, whatever the lock says
+- **THEN** it is denied with "seems to contain a secret", as it is without `-uo x`
+
+#### Scenario: A push option that the reader does not know
+
+- **GIVEN** `git push --push-opt x origin`
+- **WHEN** the hook judges it
+- **THEN** it is denied as a push that could not be read
+
+### Requirement: A push with no refspec scans what its configuration makes git send
+
+A `git push` without a refspec SHALL scan the refs that git would push for its configuration: `HEAD` for `push.default` of `simple`, `current` or `upstream`; every local branch for `push.default=matching` or a `remote.<name>.push` refspec of `:`; every ref for `remote.<name>.mirror`; and the sources of the `remote.<name>.push` refspecs, a glob being expanded against the local refs. A source that cannot be listed SHALL make the push unreadable.
+
+**Decisions**: D360, D378
+
+#### Scenario: A configured glob refspec
+
+- **GIVEN** `remote.origin.push=refs/heads/*:refs/heads/*` and a secret on a branch other than the current one
+- **WHEN** a bare `git push` runs
+- **THEN** it is denied with "seems to contain a secret"
+
+#### Scenario: The default configuration
+
+- **GIVEN** `push.default` of `simple`, `current` or `upstream` and a secret on a branch other than the current one
+- **WHEN** a bare `git push` runs
+- **THEN** only the current branch is scanned
+
+### Requirement: A commit or tag message is read behind every global option and in every written form
+
+The reader of a `git commit` or `git tag` call SHALL skip the value of every global option that takes one (`-C`, `-c`, `--git-dir`, `--work-tree`, `--namespace`, `--super-prefix`, `--config-env`, `--attr-source`) before it takes the verb, and SHALL read a message or message file joined to its option (`-mTEXT`, `-amTEXT`, `--message=TEXT`, `-Ffile`, `--file=file`) as it reads a separate one.
+
+**Decisions**: D305, D308
+
+#### Scenario: A message behind a global option
+
+- **GIVEN** `git --git-dir /x commit -m <secret>`, with the guard switched off
+- **WHEN** the hook judges it
+- **THEN** it is denied with "seems to contain a secret"
+
+#### Scenario: A message joined to its option
+
+- **GIVEN** `git commit -m<secret>`
+- **WHEN** the hook judges it
+- **THEN** it is denied with "seems to contain a secret", as it is for `-m <secret>`
 
 ### Requirement: The diff command is fixed and one reader parses every part
 

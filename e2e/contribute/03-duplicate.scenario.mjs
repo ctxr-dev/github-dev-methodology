@@ -30,12 +30,13 @@ test("matching issues and pull requests, open and closed, stop the flow as at mo
   const result = stoppedWith(enter(c, "no"), 3, /--distinct <number>/, "the entry with matching reports");
   assert.deepEqual(searchQueries(c), [ISSUE_QUERY, PULL_QUERY], "the searches are not keyed on the drift id, the command and the first error line");
   assert.deepEqual(hitLines(result), [
-    `hit: issue #11 (closed) ${MATCHING_TITLE} ${ADDRESS}/issues/11`,
-    `hit: issue #12 (open) ${MATCHING_TITLE} ${ADDRESS}/issues/12`,
-    `hit: issue #13 (closed) ${MATCHING_TITLE} ${ADDRESS}/issues/13`,
-    `hit: pull #21 (closed) ${MATCHING_TITLE} ${ADDRESS}/pull/21`,
-    `hit: pull #22 (open) ${MATCHING_TITLE} ${ADDRESS}/pull/22`,
+    `hit: issue #11 (closed) ${ADDRESS}/issues/11`,
+    `hit: issue #12 (open) ${ADDRESS}/issues/12`,
+    `hit: issue #13 (closed) ${ADDRESS}/issues/13`,
+    `hit: pull #21 (closed) ${ADDRESS}/pull/21`,
+    `hit: pull #22 (open) ${ADDRESS}/pull/22`,
   ]);
+  assert.ok(result.stdout.includes(`issue #11 (title): ${MATCHING_TITLE}`), "the title of a hit is not shown inside the untrusted block");
   assert.match(result.stdout, /This may already be reported: .*\/issues\/11\. Same problem\?/);
   assert.doesNotMatch(result.stdout, /Issue only/, "the flow offered a choice while a duplicate stood");
   assertStoppedBeforeAnyWrite(c, userRepo, upstream);
@@ -97,9 +98,10 @@ test("once the local copy exists, its log and changelog are searched too, and a 
   const after = stoppedWith(enter(c, "no"), 3, /Same problem\?/, "the entry once the local copy exists");
   assert.doesNotMatch(after.stdout, /history search: skipped/);
   assert.deepEqual(hitLines(after), [
-    "hit: log (merged) fix: read the version that gh@9.9.9 prints",
-    "hit: changelog (merged) - Calmer reads the output of gh --version again.",
+    "hit: a log entry (merged)",
+    "hit: a changelog entry (merged)",
   ]);
+  assert.match(after.stdout, /a log entry \(title\): fix: read the version that gh@9\.9\.9 prints/);
   assert.match(after.stdout, /in the history of the local copy/);
   assert.deepEqual(writeNames(c.world), []);
 });

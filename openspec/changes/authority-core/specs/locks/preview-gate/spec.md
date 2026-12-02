@@ -123,3 +123,18 @@ The matrix SHALL test the gate for each preview kind: an apply is denied when th
 - **GIVEN** the preview kinds `pr-round`, `contribute-send`, `cleanup` and the authority change
 - **WHEN** the matrix is expanded
 - **THEN** each kind has a case for each state of the preview on every client
+
+### Requirement: The apply of a config move asks with the move named
+The gate SHALL build the question of a `config-move` preview from its stored names and settings, so that it names the old and the new repository and every setting that the old one loses. A stored move without both names or without a list of settings SHALL be refused with no question. On Codex the terminal instruction SHALL be the `calmer config move <old> <new> --apply <id>` command of that preview.
+
+**Decisions**: D249, D451
+
+#### Scenario: A move apply asks and Codex gets the command
+- **GIVEN** a stored `config-move` preview and a `calmer config move <old> <new> --apply <id>` call
+- **WHEN** the hook judges the call
+- **THEN** Claude and OMP ask the question that names both repositories and the settings, and Codex denies with the terminal instruction that names that command
+
+#### Scenario: A move without its names is refused
+- **GIVEN** a stored `config-move` preview that lacks `from`, `to` or `keys`
+- **WHEN** the hook judges its apply
+- **THEN** it is denied with the gate reason and no question is shown

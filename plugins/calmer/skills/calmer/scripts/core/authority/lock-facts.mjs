@@ -36,11 +36,14 @@ export async function pullFactsOf(hit, context) {
 }
 
 const REMOTE_BRANCH = /^refs\/heads\//;
+const HEAD_ALIAS = /^@(?=:|$)/;
+const PATTERN = /[*?[]/;
 
 function refspecOf(text, facts) {
-  const spec = text.replace(/^\+/, "");
+  const spec = text.replace(/^\+/, "").replace(HEAD_ALIAS, "HEAD");
   const target = spec.includes(":") ? spec.slice(spec.indexOf(":") + 1) : spec;
   if (target === "HEAD" || (target === "" && spec === "HEAD")) return facts.detached === true || facts.branch == null ? null : facts.branch;
+  if (PATTERN.test(target)) return null;
   if (target.startsWith("refs/") && !REMOTE_BRANCH.test(target)) return null;
   return target.replace(REMOTE_BRANCH, "") === "" ? null : target.replace(REMOTE_BRANCH, "");
 }

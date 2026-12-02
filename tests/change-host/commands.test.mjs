@@ -88,12 +88,14 @@ test("pr check in block mode exits 3 above the limit and is quiet in off mode, a
 test("pr check reports a squash title that is not Conventional with exit 3, and a merge-commit style reports no title finding", async () => {
   const bad = await prCheck.run(["7"], world({ pull: { title: "update stuff" } }).ctx);
   assert.equal(bad.exit, 3);
-  assert.match(bad.lines.join("\n"), /finding: the title "update stuff" is not Conventional/);
+  assert.match(bad.lines.join("\n"), /finding: the title is not Conventional/);
+  assert.doesNotMatch(bad.lines.join("\n"), /update stuff/);
   const merged = await prCheck.run(["7"], world({ config: { "merge.style": "merge" }, pull: { title: "update stuff" } }).ctx);
   assert.deepEqual([merged.exit, merged.data.findings], [0, []]);
   const rebase = await prCheck.run(["7"], world({ config: { "merge.style": "rebase" }, pull: { title: "anything", commits: [{ sha: SHA, message: "fix: ok" }, { sha: `${SHA.slice(0, 8)}${"b".repeat(32)}`, message: "oops" }] } }).ctx);
   assert.equal(rebase.data.findings.length, 1);
-  assert.match(rebase.data.findings[0], /^commit 0123456 ?|^commit [0-9a-f]{7} "oops" is not Conventional/);
+  assert.match(rebase.data.findings[0], /^commit [0-9a-f]{7} is not Conventional/);
+  assert.doesNotMatch(rebase.data.findings[0], /oops/);
 });
 
 test("automatic releases make the title count under any style and hint at squash", async () => {
@@ -240,6 +242,9 @@ test("stack status prints the stack and makes no write call, and says when there
   assert.equal(result.exit, 0);
   assert.equal(result.lines[0], "#7 is entry 2 of 2 in stack 3, on main");
   assert.deepEqual(calls, [[7, { stack: true }]]);
+  assert.equal(result.data.stack.entries.every((row) => !("title" in row)), true);
+  assert.deepEqual([result.data.stack.number, result.data.entry], [3, { position: 2 }]);
+  assert.match(result.data.untrusted, /^untrusted text from [^\n]+\n#6 \(title\): feat: a\n#7 \(title\): feat: b\nend of untrusted text$/);
   const none = await stackStatus.run(["7"], { changeHost: { snapshot: async () => ({ stack: { stack: null, entry: null } }) }, identity });
   assert.deepEqual(none.lines, ["#7 is not part of a stack"]);
   const broken = await stackStatus.run(["7"], { changeHost: { snapshot: async () => { throw new Error("down"); } }, identity });

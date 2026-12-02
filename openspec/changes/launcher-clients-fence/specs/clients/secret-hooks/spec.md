@@ -42,6 +42,22 @@ For a push the hook SHALL read the cleared record of exactly this push first and
 - **WHEN** the hook judges `git push`
 - **THEN** it allows the push without a new scan
 
+### Requirement: Secret hooks: the push scan finds a push wherever the authority finds it
+
+The hook SHALL find the pushes of a shell command with the unwrapping that the authority layer uses for the locks, so a push under `env`, `timeout`, `command`, `sudo`, `nohup`, `xargs`, `eval`, `bash -c`, a `find -exec` clause, a path to git, a variable assignment, a git alias or `git -C <dir>` is scanned in its own repository. A command that names a push and cannot be unwrapped SHALL be denied with the reason that asks the owner to run a plain `git push`.
+
+**Decisions**: D416, D425, D457
+
+#### Scenario: A wrapped push with a token
+- **GIVEN** a set-up repository, any lock at `ask` or `scoped`, and a commit to push that adds a token
+- **WHEN** the hook judges `env git push origin HEAD`, `timeout 60 git push`, `bash -c 'git push'`, `sudo git push`, `find . -exec git push origin HEAD \;`, `git push origin @` or `git -C . push`
+- **THEN** the hook denies with the secret reason, as for a plain `git push`
+
+#### Scenario: A push that cannot be unwrapped
+- **GIVEN** a command that names a push under more wrappers than the unwrapping reads
+- **WHEN** the hook judges it
+- **THEN** the hook denies with the reason that asks the owner to run a plain `git push`
+
 ### Requirement: Secret hooks: a secret deny outranks a lock that only asks, or whose ask the client cannot show
 
 When a lock asks, or denies only because the client cannot show its ask (Codex, Claude in `bypassPermissions` or `acceptEdits`, OMP with no UI), the hook SHALL still run the write guard and the push scan, unless the `secrets` switch is active, and a deny of theirs SHALL be the answer. A lock that denies for its own reason SHALL stand and no secret hook SHALL run after it; an ask of the secret hooks SHALL NOT replace the lock's ask.

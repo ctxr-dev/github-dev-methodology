@@ -189,6 +189,27 @@ A `gh api` write whose deciding field cannot be read SHALL be denied under every
 - **WHEN** the calls are judged
 - **THEN** each is denied rather than asked, because one habitual yes would approve a review or delete a ruleset
 
+### Requirement: A gh api call names the same route in every spelling that a server reads as one route
+Every row that reads the route of a `gh api` call, and the classifier of the merge-class and pull request steps, SHALL read it through one function, so that a call is judged the same in each spelling of its route: a full URL, a GitHub Enterprise Server URL, a query, a fragment, a dot segment, a repeated slash and an escaped letter. An escaped slash, an escaped percent sign and a malformed escape SHALL stay as written.
+
+**Decisions**: D236, D240, D462, D472, D479
+
+#### Scenario: A full URL names the same approval, dismissal or ruleset as the plain route
+- **GIVEN** `gh api -X PUT https://api.github.com/repos/o/r/pulls/5/reviews/9/dismissals -f message=x`, `gh api https://ghe.example.com/api/v3/repos/o/r/pulls/5/reviews -f event=APPROVE`, `gh api -X DELETE https://api.github.com/repos/o/r/rulesets/1` and `gh api https://api.github.com/graphql -f query='mutation { dismissPullRequestReview(input: {}) { clientMutationId } }'`
+- **WHEN** the calls are judged
+- **THEN** each is denied on every client, as its plain route is, while a read of the same URL passes
+
+#### Scenario: A dot segment, a repeated slash and an escaped letter name the same route
+- **GIVEN** `gh api -X POST repos/o/r/x/../pulls/5/./reviews -f event=APPROVE`, `gh api -X DELETE repos//o/r/rule%73ets/1` and `gh api -X POST repos/o/r/pulls/5%2Freviews -f event=APPROVE`
+- **WHEN** the calls are judged
+- **THEN** the first two are denied as their plain routes are, and the third is read as no approval and asks as a generic API write, because an escaped slash stays as written
+
+#### Scenario: The function cuts what a server cuts and nothing else
+- **GIVEN** the route of a call written with a scheme in capital letters, a user, a host and a port, the `api/v3` mount or the `api/graphql` mount of a GitHub Enterprise Server, a query, a fragment, leading, trailing and repeated slashes, the segments `.` and `..`, and escaped letters, digits, dots, dashes, underscores and tildes
+- **WHEN** the function reads it
+- **THEN** it gives the route that a server reads, with the `api/graphql` mount read as `graphql`
+- **AND** a mount path is cut only from a full URL and only as a whole prefix, so a plain route that starts with `api/v30` keeps its words
+
 ### Requirement: The deny canary is always denied and leaves a proof
 `calmer probe`, a no-op command that exists only to be denied, SHALL be always-deny, with a reason that says it was denied as designed. When the hook denies the bare probe it SHALL write a proof stamp for the client with its version, and if the probe ever runs, the result hook SHALL write the red `deny-ignored` stamp for that client.
 
