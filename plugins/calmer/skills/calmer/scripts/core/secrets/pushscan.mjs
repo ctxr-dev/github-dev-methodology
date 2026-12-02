@@ -2,7 +2,7 @@ import { StringDecoder } from "node:string_decoder";
 import { homedir } from "node:os";
 import { allowDigest, ensureKey, loadAllowlist, loadKey, recordBlock } from "./allow.mjs";
 import { genericToken } from "./mask.mjs";
-import { changesGitlink, git, listRange, recurseMode, resolvePush } from "./pushrange.mjs";
+import { changesGitlink, git, listRange, recurseMode, resolvePush, tagObjects } from "./pushrange.mjs";
 import { clearPushRecord, exactDigestOf, fileValues, findClearedRecord, pluginVersion, readPushRecord, recordRemote, remoteStatus, scanEpoch, secretsTreeDigest, writePushRecord } from "./scanrecord.mjs";
 import { fill } from "./status.mjs";
 import { GIT_ENV } from "./pushrange.mjs";
@@ -10,6 +10,7 @@ import { GIT_ENV } from "./pushrange.mjs";
 export const PART_CAP_BYTES = 10 * 1024 * 1024;
 export const DEADLINE_MS = 40000;
 const COMMIT_MESSAGE_FILE = "commit message";
+const TAG_MESSAGE_FILE = "tag message";
 const DIFF = ["diff-tree", "-r", "-p", "--root", "-c", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];
 const MERGE_DIFF = ["diff-tree", "-r", "-p", "--root", "-m", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];
 const HUNK = /^(@{2,}) (.*?) @{2,}/;
@@ -116,7 +117,7 @@ async function readCommit(ctx, args, commit) {
   return { parts, ...(await streamGit(ctx, [...args, commit], reader)) };
 }
 
-function createMessageReader(cap) {
+function createMessageReader(cap, file) {
   let object = "";
   const take = (text) => {
     object += text;
@@ -128,22 +129,35 @@ function createMessageReader(cap) {
     part() {
       const at = object.indexOf("\n\n");
       const lines = (at < 0 ? "" : object.slice(at + 2)).split("\n").map((line) => (line.endsWith("\r") ? line.slice(0, -1) : line));
-      return { file: COMMIT_MESSAGE_FILE, combined: false, binary: false, added: lines.map((text, index) => ({ line: index + 1, text })) };
+      return { file, combined: false, binary: false, added: lines.map((text, index) => ({ line: index + 1, text })) };
     },
   };
 }
 
-async function readMessage(ctx, commit) {
-  const reader = createMessageReader(ctx.cap);
-  const read = await streamGit(ctx, ["cat-file", "commit", commit], reader);
+async function readMessage(ctx, kind, id) {
+  const reader = createMessageReader(ctx.cap, kind === "tag" ? TAG_MESSAGE_FILE : COMMIT_MESSAGE_FILE);
+  const read = await streamGit(ctx, ["cat-file", kind, id], reader);
   return { ...read, part: reader.part() };
 }
 
-export async function scanRange(ctx, commits) {
+async function scanTags(ctx, tags, outcome) {
+  for (const tag of tags) {
+    if (ctx.deadline?.() === true) return { ...outcome, tooLarge: true };
+    const tagRead = await readMessage(ctx, "tag", tag);
+    if (tagRead.overflow) return { ...outcome, tooLarge: true };
+    if (tagRead.status !== 0 || tagRead.stopped) return { ...outcome, unreadable: true };
+    const heard = await scanPart(tagRead.part, ctx);
+    if (heard.incomplete) return { ...outcome, tooLarge: true };
+    outcome.findings.push(...heard.findings.map((finding) => ({ ...finding, commit: tag })));
+  }
+  return outcome;
+}
+
+export async function scanRange(ctx, commits, tags = []) {
   const outcome = { findings: [], tooLarge: false, binaryMerge: false, unreadable: false };
   for (const commit of commits) {
     if (ctx.deadline?.() === true) return { ...outcome, tooLarge: true };
-    const [read, message] = await Promise.all([readCommit(ctx, DIFF, commit.id), readMessage(ctx, commit.id)]);
+    const [read, message] = await Promise.all([readCommit(ctx, DIFF, commit.id), readMessage(ctx, "commit", commit.id)]);
     if (read.overflow) return { ...outcome, tooLarge: true };
     if (read.status === TOO_LARGE_STATUS) return { ...outcome, tooLarge: true };
     if (read.status !== 0 || read.stopped) return { ...outcome, unreadable: true };
@@ -167,7 +181,7 @@ export async function scanRange(ctx, commits) {
     if (heard.incomplete) return { ...outcome, tooLarge: true };
     outcome.findings.push(...heard.findings.map((finding) => ({ ...finding, commit: commit.id })));
   }
-  return outcome;
+  return scanTags(ctx, tags, outcome);
 }
 
 export async function computeEpoch({ home, atomic, masker, root, engines = [], now = Date.now() }) {
@@ -221,7 +235,7 @@ export async function checkPush(deps) {
   if (cleared !== null) return { decision: "allow", reason: null, id: cleared.id };
   if (["on-demand", "only"].includes(recurseMode(exec, cwd, resolved.parsed)) && changesGitlink(exec, cwd, resolved.commits)) return deny(texts.pushSubmodule);
   const ctx = { exec, cwd, masker, allow: allowOf({ allow: deps.allow, home, now }), repo, cap: PART_CAP_BYTES, rereadMerges: false, deadline: () => clock() - startedAt > deadlineMs };
-  const outcome = await scanRange(ctx, commitsFor({ deps, resolved, key }));
+  const outcome = await scanRange(ctx, commitsFor({ deps, resolved, key }), resolved.tags);
   if (outcome.unreadable) return refuse(deps, resolved, "pushUnreadable", now);
   if (outcome.binaryMerge) return refuse(deps, resolved, "pushBinaryMerge", now);
   if (outcome.tooLarge) return refuse(deps, resolved, "pushTooLarge", now);
@@ -245,9 +259,11 @@ export async function scanById({ id, exec, cwd, masker, home, atomic, root, repo
   const target = record.remote === "(url)" ? { kind: "url" } : { kind: "named", name: record.remote };
   const listed = listRange({ exec, cwd, target, tips: record.tips, mirror: false });
   if (!listed.ok || listed.shallow) return { exit: 1, lines: [texts.scanUnreadable] };
+  const tags = tagObjects((args, extra) => git(exec, cwd, args, extra), record.tips);
+  if (tags === null) return { exit: 1, lines: [texts.scanUnreadable] };
   const commits = listed.commits;
   const ctx = { exec, cwd, masker, allow: allowOf({ allow, home, now }), repo, cap: Infinity, rereadMerges: true, deadline: null };
-  const outcome = await scanRange(ctx, commits);
+  const outcome = await scanRange(ctx, commits, tags);
   if (outcome.unreadable || outcome.tooLarge || outcome.binaryMerge) return { exit: 1, lines: [texts.scanUnreadable] };
   if (outcome.findings.length > 0) {
     const shown = outcome.findings.slice(0, 50).map((item) => `${item.commit.slice(0, 12)} ${item.file}:${item.line} ${item.label}: ${item.preview}`);

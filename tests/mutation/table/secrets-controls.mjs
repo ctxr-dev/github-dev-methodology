@@ -81,6 +81,13 @@ const FIRST_RULE = '{"id":"github/pat-classic",';
 const FIRST_LITERALS = '"literals":["ghp_"],"regex":"\\\\bghp_[A-Za-z0-9]{36,}\\\\b"';
 const FIRST_ID = '"id":"github/pat-classic"';
 
+const TAGS_TEST = "tests/secrets/controls/push-tags.test.mjs";
+const TAG_MESSAGE_READ = killer(TAGS_TEST, "the hit of a tag message is saved under its own file label and no value");
+const TAG_OF_TAG = killer(TAGS_TEST, "the secret of the inner tag of a tag of a tag is found when the outer tag is pushed");
+const TAG_CAP = killer(TAGS_TEST, "a chain of tags deeper than the cap is denied as unreadable");
+const TAG_RECORD = killer(TAGS_TEST, "a cleared record of a push of the commit does not clear a push of an annotated tag at that commit");
+const FOLLOW_FLAG = killer(TAGS_TEST, "a push by --follow-tags reads the message of an annotated tag and is denied with the reason of a commit message");
+
 export const rows = [
   { id: "m2-shard-byte-flipped", mutant: "M2", defect: "one byte of the shipped dataset is flipped", killedBy: [DIGEST_PIN], edits: [swap(SHARD, FIRST_ID, '"id":"github/pat-classiC"')] },
   { id: "m2-shard-deleted", mutant: "M2", defect: "the shipped shard file is deleted", killedBy: [DIGEST_PIN], edits: [{ file: SHARD, remove: true }] },
@@ -128,4 +135,9 @@ export const rows = [
   { id: "m86-unreadable-enforcement-is-not-deciding", mutant: "M86", defect: "a gh api write whose enforcement cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "event"]);')] },
   { id: "m34-a-glob-operand-is-read-as-clean", mutant: "M34", defect: "a glob operand of gh release create is not an unresolved carrier", killedBy: [GLOB_AND_ARCHIVE], edits: [swap(OUTBOUND, 'if (/[*?[]/.test(path) || path === "-")', 'if (path === "-")')] },
   { id: "m17-the-scan-by-id-treats-a-shallow-boundary-as-clean", mutant: "M17", defect: "the scan by id clears a push record whose range holds a shallow boundary commit", killedBy: [SCAN_SHALLOW], edits: [swap(PUSHSCAN, "if (!listed.ok || listed.shallow) return", "if (!listed.ok) return")] },
+  { id: "m17-tag-messages-are-not-read", mutant: "M17", defect: "the push scan reads no tag message, so a token in an annotated tag passes", killedBy: [TAG_MESSAGE_READ], edits: [swap(PUSHSCAN, "  return scanTags(ctx, tags, outcome);", "  return outcome;")] },
+  { id: "m17-tag-of-tag-is-not-peeled", mutant: "M17", defect: "the push scan reads the outer tag only, so a token in the inner tag of a tag of a tag passes", killedBy: [TAG_OF_TAG], edits: [swap(PUSHRANGE, '    id = header[2] === "tag" ? header[1] : null;', "    id = null;")] },
+  { id: "m17-tag-chain-over-the-cap-is-clean", mutant: "M17", defect: "a chain of tags deeper than the cap is read as far as the cap and then taken as clean", killedBy: [TAG_CAP], edits: [swap(PUSHRANGE, "    if (chain.length === TAG_CHAIN_CAP) return null;", "    if (chain.length === TAG_CHAIN_CAP) return chain;")] },
+  { id: "m17-tag-objects-are-not-in-the-record", mutant: "M17", defect: "the record of a push leaves out its tag objects, so the cleared record of a commit push clears a tag push", killedBy: [TAG_RECORD], edits: [swap(PUSHRANGE, "    tips: sorted([...tips, ...tags]),", "    tips: sorted(tips),")] },
+  { id: "m17-follow-tags-flag-is-ignored", mutant: "M17", defect: "the --follow-tags flag of git push is not read, so the tags it sends are not scanned", killedBy: [FOLLOW_FLAG], edits: [swap(PUSHRANGE, '    else if (word === "--follow-tags") flags.followTags = true;', '    else if (word === "--follow-tags") flags.followTags = null;')] },
 ];

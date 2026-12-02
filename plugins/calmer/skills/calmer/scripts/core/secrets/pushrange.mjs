@@ -10,19 +10,32 @@ const lines = (text) => String(text).split("\n").filter((line) => line !== "");
 
 export const git = (exec, cwd, args, extra = {}) => exec.run("git", args, { cwd, env: GIT_ENV, ...extra });
 
+function tagShorthand(specs) {
+  const expanded = [];
+  for (let at = 0; at < specs.length; at += 1) {
+    if (specs[at] === "tag" && at + 1 < specs.length) {
+      at += 1;
+      expanded.push(`refs/tags/${specs[at]}`);
+    } else expanded.push(specs[at]);
+  }
+  return expanded;
+}
+
 export function parsePush(words) {
   const at = words.indexOf("push");
   const operands = [];
-  const flags = { mirror: false, all: false, tags: false, recurse: null };
+  const flags = { mirror: false, all: false, tags: false, followTags: null, recurse: null };
   for (const word of words.slice(at + 1)) {
     if (word === "--mirror") flags.mirror = true;
     else if (word === "--all" || word === "--branches") flags.all = true;
     else if (word === "--tags") flags.tags = true;
+    else if (word === "--follow-tags") flags.followTags = true;
+    else if (word === "--no-follow-tags") flags.followTags = false;
     else if (word === "--no-recurse-submodules") flags.recurse = "no";
     else if (word.startsWith("--recurse-submodules")) flags.recurse = word.split("=")[1] ?? "check";
     else if (!word.startsWith("-")) operands.push(word);
   }
-  return { remoteArg: operands[0] ?? null, refspecs: operands.slice(1), flags };
+  return { remoteArg: operands[0] ?? null, refspecs: tagShorthand(operands.slice(1)), flags };
 }
 
 const config = (exec, cwd, key) => {
@@ -44,15 +57,61 @@ function resolveTarget(exec, cwd, remoteArg) {
   return { kind: "named", name, url: git(exec, cwd, ["remote", "get-url", "--push", name]).stdout.trim() };
 }
 
+const followsTags = (exec, cwd, parsed) => parsed.flags.followTags ?? git(exec, cwd, ["config", "--type=bool", "--get", "push.followTags"]).stdout.trim() === "true";
+
+function refsMatching(exec, cwd, pattern) {
+  const all = refsUnder(exec, cwd, []);
+  const at = pattern.indexOf("*");
+  const head = pattern.slice(0, at);
+  const tail = pattern.slice(at + 1);
+  return all === null ? null : all.filter((ref) => ref.length >= head.length + tail.length && ref.startsWith(head) && ref.endsWith(tail));
+}
+
+export const TAG_CHAIN_CAP = 16;
+const TAG_HEADER = /^object ([0-9a-f]{40,64})\ntype (\S+)\n/;
+const OBJECT_ROW = /^(\S+) ([0-9a-f]{40,64})$/;
+
+function tagChain(read, start) {
+  const chain = [];
+  for (let id = start; id !== null; ) {
+    if (chain.length === TAG_CHAIN_CAP) return null;
+    chain.push(id);
+    const body = read(["cat-file", "tag", id]);
+    const header = TAG_HEADER.exec(body.stdout);
+    if (body.status !== 0 || header === null) return null;
+    id = header[2] === "tag" ? header[1] : null;
+  }
+  return chain;
+}
+
+export function tagObjects(read, names) {
+  if (names.length === 0) return [];
+  const checked = read(["cat-file", "--batch-check=%(objecttype) %(objectname)"], { input: names.map((name) => `${name}\n`).join("") });
+  const rows = String(checked.stdout).split("\n").slice(0, -1);
+  if (checked.status !== 0 || rows.length !== names.length) return null;
+  const found = new Set();
+  for (const row of rows) {
+    const object = OBJECT_ROW.exec(row);
+    if (object === null) return null;
+    if (object[1] !== "tag") continue;
+    const chain = tagChain(read, object[2]);
+    if (chain === null) return null;
+    for (const id of chain) found.add(id);
+  }
+  return sorted([...found]);
+}
+
 function pushedRefs(exec, cwd, parsed) {
   const { flags, refspecs } = parsed;
   if (flags.mirror) return refsUnder(exec, cwd, []);
   const refs = [];
   if (flags.all) refs.push(...(refsUnder(exec, cwd, ["refs/heads"]) ?? []));
-  if (flags.tags || config(exec, cwd, "push.followTags") === "true") refs.push(...(refsUnder(exec, cwd, ["refs/tags"]) ?? []));
+  if (flags.tags || followsTags(exec, cwd, parsed)) refs.push(...(refsUnder(exec, cwd, ["refs/tags"]) ?? []));
   for (const spec of refspecs) {
     const source = spec.replace(/^\+/, "").split(":")[0];
-    if (source !== "") refs.push(source);
+    const matched = source.includes("*") ? refsMatching(exec, cwd, source) : [source];
+    if (matched === null) return null;
+    refs.push(...matched.filter((ref) => ref !== ""));
   }
   if (refspecs.length === 0 && !flags.all && !flags.tags) refs.push("HEAD");
   return refs;
@@ -92,6 +151,8 @@ export function resolvePush({ exec, cwd, words }) {
     if (found.status !== 0) return { ok: false, problem: `ref ${ref}` };
     tips.push(found.stdout.trim());
   }
+  const tags = tagObjects((args, extra) => git(exec, cwd, args, extra), refs);
+  if (tags === null) return { ok: false, problem: "tags" };
   const tracking = target.kind === "named" ? refsUnder(exec, cwd, [`refs/remotes/${target.name}`]) : [];
   const trackingTips = [];
   for (const ref of tracking ?? []) trackingTips.push(git(exec, cwd, ["rev-parse", "--verify", "--quiet", ref]).stdout.trim());
@@ -101,7 +162,8 @@ export function resolvePush({ exec, cwd, words }) {
     problem: range.ok ? null : "range",
     parsed,
     target,
-    tips: sorted(tips),
+    tips: sorted([...tips, ...tags]),
+    tags,
     trackingTips: sorted(trackingTips.filter((tip) => tip !== "")),
     remote: target.name ?? "(url)",
     urlIdentity: urlIdentity(target.url ?? ""),
