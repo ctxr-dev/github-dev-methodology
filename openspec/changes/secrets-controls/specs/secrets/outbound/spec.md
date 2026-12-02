@@ -72,7 +72,7 @@ The file named by `-F f=@file`, `-F f=<file`, `-T`, `--upload-file`, `--data-url
 
 ### Requirement: The local sources of scp and rsync are carriers
 
-Every local source operand that `scp` or `rsync` sends to a remote destination SHALL be read before the scan, under the same outside-path rule as `--body-file`, and a source that is a directory or a glob SHALL give the one contextual result with the unresolved-carrier reason. A source that names a remote host, and a copy with no remote destination, SHALL NOT be read as a carrier, and the value of a flag that takes one (`-P`, `-i`, `-o`, `-e`, `--exclude` and the like) SHALL NOT be read as a source.
+Every local source operand that `scp` or `rsync` sends to a remote destination SHALL be read before the scan, under the same outside-path rule as `--body-file`, and a source that is a directory or a glob SHALL give the one contextual result with the unresolved-carrier reason.
 
 **Decisions**: D311, D457
 
@@ -87,6 +87,12 @@ Every local source operand that `scp` or `rsync` sends to a remote destination S
 - **GIVEN** `scp -r sub user@host:/srv/x` or `rsync -a '*.txt' user@host:/srv/x`
 - **WHEN** the hook judges it on Claude Code
 - **THEN** it asks with the unresolved-carrier reason
+
+#### Scenario: Operands that are not uploaded sources
+
+- **GIVEN** `scp user@host:/srv/x .`, `rsync -a user@host:/srv/x .`, a copy with no remote destination, or the value of a flag such as `-P`, `-i`, `-o`, `-e` or `--exclude`
+- **WHEN** the hook judges it
+- **THEN** none of them is read as a carrier
 
 ### Requirement: A UTF-16 carrier file is decoded by its byte-order mark
 
@@ -114,7 +120,7 @@ A send whose text comes from standard input (`-F -`, `--body-file -`, `@-`, a `<
 
 ### Requirement: Release and gist operands and text flags are class-1 sends
 
-The file operands of `gh gist create`, `gh gist edit` (the local file after the gist id, and `--add` or `-a`), `gh release create` and `gh release upload` (an asset may carry a `#label` suffix, which is not part of the path) SHALL be read as class-1 sends under the 1 MB cap, and the flags `--notes`, `-n`, `--notes-file`, `-F`, `--title`, `-t` and `--desc` (`-d` of a gist) SHALL be class-1 text like `--body`. The send-secret answer SHALL come before the release ask of the lock, and clean text SHALL keep that ask.
+The file operands of `gh gist create`, `gh gist edit`, `gh release create` and `gh release upload` SHALL be read as class-1 sends under the 1 MB cap, and the flags `--notes`, `-n`, `--notes-file`, `--title`, `-t` and `--desc` SHALL be class-1 text like `--body`. The send-secret answer SHALL come before the release ask of the lock, and clean text SHALL keep that ask.
 
 **Decisions**: D457
 
