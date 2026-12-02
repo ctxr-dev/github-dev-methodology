@@ -69,7 +69,7 @@
     {
       "name": "calmer-doctor",
       "description": "Check that Calmer works on this machine and say what to fix.",
-      "argumentHint": "[--json]",
+      "argumentHint": "[--accept-rules] [--json]",
       "explicitOnly": false,
       "prompt": "Run the Calmer `doctor` command for the user. What they typed: {args}\n\n- Run `calmer doctor {args}`.\n- Print every table exactly as Calmer printed it, and never sum up a failing row.\n\nFollow the `calmer` skill. Print tables, previews and doctor output exactly as Calmer printed them, and never sum them up."
     },

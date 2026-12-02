@@ -1,6 +1,6 @@
 ---
 description: "Check that Calmer works on this machine and say what to fix."
-argument-hint: "[--json]"
+argument-hint: "[--accept-rules] [--json]"
 ---
 
 Run the Calmer `doctor` command for the user. What they typed: $ARGUMENTS
