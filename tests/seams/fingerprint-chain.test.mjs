@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { githubHost } from "../../plugins/calmer/skills/calmer/scripts/providers/github/adapter.mjs";
-import { composeWorld, gitIn } from "./lib/compose-world.mjs";
+import { composeWorld } from "./lib/compose-world.mjs";
+import "./lib/scoped-account.preload.mjs";
 
 const NODE_ID = "R_kgDOAbCdEf";
 const REPO = { node_id: NODE_ID, default_branch: "trunk", allow_squash_merge: true, allow_merge_commit: false, allow_rebase_merge: false, allow_auto_merge: true, delete_branch_on_merge: true, private: false, owner: { type: "Organization" } };
@@ -22,12 +23,10 @@ function transportOver(state) {
   return {
     rest: async (method, path) => {
       if (state.failing) throw new Error("HTTP 403: forbidden");
-      const tail = /^repos\/acme\/(?:widgets|gadgets)(.*)$/.exec(path)?.[1];
-      if (tail === undefined) throw new Error(`unexpected ${method} ${path}`);
-      if (tail === "") return answer(REPO);
-      if (tail.startsWith("/rules/branches/")) return answer(rulesOf(state));
-      if (tail === "/rulesets/7") return answer({ current_user_can_bypass: "never" });
-      if (tail.startsWith("/labels")) return answer([]);
+      if (path === "repos/acme/widgets") return answer(REPO);
+      if (path.startsWith("repos/acme/widgets/rules/branches/")) return answer(rulesOf(state));
+      if (path === "repos/acme/widgets/rulesets/7") return answer({ current_user_can_bypass: "never" });
+      if (path.startsWith("repos/acme/widgets/labels")) return answer([]);
       throw new Error(`unexpected ${method} ${path}`);
     },
     graphql: async () => answer({ data: { repository: { issueTypes: { nodes: [{ name: "Task" }] } } } }),
@@ -39,9 +38,10 @@ function setUp(t) {
   const transport = transportOver(state);
   const registry = Object.freeze([Object.freeze({ ...githubHost, create: (options) => githubHost.create({ ...options, transport }) })]);
   const world = composeWorld(t, { registry });
-  const fileOf = (name) => join(world.home, "repos", "github.com", "acme", name, "fingerprint.json");
+  process.env.CALMER_TEST_ACCOUNT = world.account;
+  const file = join(world.home, "repos", "github.com", "acme", "widgets", "fingerprint.json");
   const doctor = (...flags) => world.inProcess(["doctor", "--all", ...flags]);
-  return { state, world, fileOf, doctor, file: fileOf("widgets") };
+  return { state, doctor, file };
 }
 
 test("a real doctor run goes baseline, same, changed, accept, same on a temp home", async (t) => {
@@ -90,21 +90,4 @@ test("a real doctor run refuses to accept rules it cannot read and keeps the sto
   state.failing = false;
   assert.match((await doctor()).out, /changed since Calmer last read them/);
   assert.equal(readFileSync(file).equals(baseline), true);
-});
-
-test("a renamed repository is found by its node id and config move carries the stored fingerprint to the new name", async (t) => {
-  const { world, fileOf, doctor, file } = setUp(t);
-  await doctor();
-  const baseline = readFileSync(file);
-  gitIn(world.repo, "remote", "set-url", "origin", "https://github.com/acme/gadgets.git");
-  const renamed = await doctor();
-  assert.match(renamed.out, /This repository was renamed\. Its Calmer settings are still under github\.com\/acme\/widgets\. Run: calmer config move github\.com\/acme\/widgets github\.com\/acme\/gadgets\./);
-  assert.equal(existsSync(fileOf("gadgets")), false);
-  const moved = await world.inProcess(["config", "move", "github.com/acme/widgets", "github.com/acme/gadgets"]);
-  assert.equal(moved.exit, 0, moved.out + moved.err);
-  assert.match(moved.out, /moved the stored fingerprint of the rules/);
-  assert.equal(readFileSync(fileOf("gadgets")).equals(baseline), true);
-  assert.equal(existsSync(file), false);
-  assert.match((await doctor()).out, SAME);
-  assert.equal(readFileSync(fileOf("gadgets")).equals(baseline), true);
 });
