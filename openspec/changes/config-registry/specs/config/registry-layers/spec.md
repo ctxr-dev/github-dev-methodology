@@ -18,13 +18,13 @@ A registry key row SHALL be `{id, type, layers, default, requires, since, catego
 
 ### Requirement: The registry loads through one folder loader
 
-The registry loader SHALL read the registry folder through `loadFolder` and SHALL reject a duplicate id. The key-row files SHALL sit at the top level of the folder. Its `copy/` subfolder holds the copy files of the init slice, which are not key rows, and the loader SHALL leave them out of the rows because `loadFolder` reads every folder below the one it is given.
+The registry loader SHALL read the registry folder through `loadFolder` and SHALL reject a duplicate id. The key-row files SHALL sit at the top level of the folder. Its `plugins/calmer/skills/calmer/assets/registry/copy/` subfolder holds the copy files of the init slice, which are not key rows, and the loader SHALL leave them out of the rows because `loadFolder` reads every folder below the one it is given.
 
 **Decisions**: D432, D311
 
 #### Scenario: Copy files are not key rows
 
-- **GIVEN** a registry folder with a topic file and a file under `copy/`
+- **GIVEN** a registry folder with a topic file and a file under `<registry>/copy/`
 - **WHEN** the registry is loaded
 - **THEN** the rows come from the topic file only and the copy file does not fail the row check
 
@@ -150,7 +150,7 @@ The key catalog, a generated reference and not a spec, SHALL be generated from t
 
 ### Requirement: The key catalog sits in a folder of this change
 
-The catalog SHALL be committed at `tests/fixtures/config/keys-catalog.md`, because `references/` belongs to the skill-surfaces change. Its owner column SHALL be read from the ownership files under `openspec/ownership`, and a topic file that no ownership file names SHALL be listed as `unowned`.
+The catalog SHALL be committed at `tests/fixtures/config/keys-catalog.md`, because `plugins/calmer/skills/calmer/references/` belongs to the skill-surfaces change. Its owner column SHALL be read from the ownership files under `openspec/ownership`, and a topic file that no ownership file names SHALL be listed as `unowned`.
 
 **Decisions**: D222, D311
 
