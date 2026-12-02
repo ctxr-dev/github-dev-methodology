@@ -6,6 +6,7 @@ import { run } from "../../plugins/calmer/skills/calmer/scripts/commands/config.
 import { EXIT } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { HOOKLESS } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/git.mjs";
 import { readSwitches } from "../../plugins/calmer/skills/calmer/scripts/core/switch.mjs";
+import { moveBoth } from "./lib/move.mjs";
 import { GLOBAL_STAMP, ORG_STAMP, REPO_STAMP, fakeExec, globalFile, layerDoc, orgFile, read, repoFile, world, write } from "./lib/world.mjs";
 
 const text = (result) => result.lines.join("\n");
@@ -61,7 +62,7 @@ test("config move moves the repository layer and the worktree paths to the new n
     return original(tool, args, options);
   })(exec.run);
   write(repoFile(ctx.home), layerDoc(REPO_STAMP, { profile: "flow" }, { active: true }));
-  const result = await run(["move", "github.com/acme/widgets", "github.com/acme/calmer"], ctx);
+  const result = await moveBoth(ctx, "github.com/acme/widgets", "github.com/acme/calmer");
   assert.equal(result.exit, EXIT.ok, text(result));
   assert.equal(existsSync(repoFile(ctx.home)), false);
   const moved = join(ctx.home, "repos/github.com/acme/calmer/config.json");

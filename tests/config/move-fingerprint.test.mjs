@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { run } from "../../plugins/calmer/skills/calmer/scripts/commands/config.mjs";
 import { EXIT } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { git as sh, makeEnv } from "../worktrees/lib/env.mjs";
+import { moveBoth } from "./lib/move.mjs";
 import { REPO_STAMP, layerDoc, read, repoFile, write } from "./lib/world.mjs";
 
 const OLD = "github.com/acme/widgets";
@@ -25,7 +25,7 @@ function configured(t) {
   return env;
 }
 
-const move = (env) => run(["move", OLD, NEW], { home: env.home, cwd: env.repo, exec: env.exec, atomic: env.atomic, mask: env.masker.mask, masker: env.masker });
+const move = (env) => moveBoth({ home: env.home, cwd: env.repo, exec: env.exec, atomic: env.atomic, mask: env.masker.mask, masker: env.masker }, OLD, NEW);
 
 test("config move carries the stored fingerprint with the layer, byte for byte, keys of other changes included", async (t) => {
   const env = configured(t);
