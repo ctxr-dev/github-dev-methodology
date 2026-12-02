@@ -7,12 +7,14 @@ import { writeNames, writesTo } from "./lib/calls.mjs";
 import { watchUpstream } from "./lib/footprint.mjs";
 import { PULL_TEXT, applyPreview, commitFix, contribute, enter, previewPull, startFix, writeText } from "./lib/flow.mjs";
 import { MAINTAINER, THREAD, createOutsideWorld, minutesAgo, mutationsNamed, mutationsOf, openOutsidePull, openThread, oidOf, pushHead, requestChanges } from "./lib/outside-pull.mjs";
+import { DEFAULT_REF, commitUpstreamFile } from "./lib/upstream-commit.mjs";
 import { BRANCH, KEY } from "./lib/world.mjs";
 
 const NEEDS_YOU = 4;
 const REPLY_LINE = "the name now says what it holds";
 const HEADS = ["a1", "b2", "c3", "d4", "e5"].map(oidOf);
 const FIXES = { "src/answer.mjs": 'export const answer = 42;\nexport const unit = "none";\n' };
+const MOVED = { name: "docs/notes.md", text: "notes\n", subject: "docs: add notes" };
 
 const watch = (c) => c.world.calmerGh(["pr", "watch", "1", "--bounded", "1"], { cwd: c.worktree });
 const round = (c, ...args) => c.world.calmerGh(["pr", "round", "1", ...args], { cwd: c.worktree });
@@ -94,3 +96,51 @@ for (const [reds, asksAgain] of [[3, true], [4, false]]) {
     assert.deepEqual(roots, asksAgain ? ["addPullRequestReviewThreadReply", "requestReviewsByLogin"] : ["addPullRequestReviewThreadReply"]);
   });
 }
+
+test("the base moved: the merge of the default branch is pushed on top of the earlier push and nothing is forced", async (t) => {
+  const c = await createOutsideWorld(t);
+  ok(enter(c, "no"), "the entry with the answer no");
+  startFix(c);
+  const first = commitFix(c);
+  ok(applyPreview(c, previewPull(c).id), "the first send --apply");
+  openOutsidePull(c.world, { number: 1, head: first });
+  requestChanges(c.world, 1, { head: first });
+  openThread(c.world, 1);
+  const second = commitFix(c, { files: FIXES, message: "fix(answer): name the unit" });
+  const moved = commitUpstreamFile(c.world, c.upstream, MOVED);
+  const upstream = watchUpstream(c.world, c.upstream.bare);
+  c.world.gitOk(["fetch", "origin"], { cwd: c.worktree });
+  c.world.gitOk(["merge", "--no-edit", DEFAULT_REF], { cwd: c.worktree });
+  const merged = c.world.gitOk(["rev-parse", "HEAD"], { cwd: c.worktree });
+  assert.deepEqual(c.world.gitOk(["rev-list", "--parents", "-n1", merged], { cwd: c.worktree }).split(" "), [merged, second, moved]);
+
+  const preview = ok(contribute(c, ["send", "--text-file", writeText(c, "pull", PULL_TEXT), KEY]), "the send preview after the merge");
+  assert.match(preview.stdout, /push fix\/fix-1/);
+  assert.deepEqual(c.world.gitOk(["ls-remote", c.fork.path]).split("\n"), [`${first}\trefs/heads/${BRANCH}`], "the preview pushed");
+  ok(applyPreview(c, previewId(preview)), "the send --apply after the merge");
+  assert.deepEqual(c.world.gitOk(["ls-remote", c.fork.path]).split("\n"), [`${merged}\trefs/heads/${BRANCH}`]);
+  for (const earlier of [first, second]) {
+    assert.equal(c.world.git(["merge-base", "--is-ancestor", earlier, merged], { cwd: c.fork.path }).status, 0, "the push rewrote history");
+  }
+  assert.deepEqual(writeNames(c.world), ["POST /repos/ctxr-dev/calmer/forks", "POST /repos/ctxr-dev/calmer/pulls"]);
+  upstream.assertUntouched();
+});
+
+test("the branch was rebased after the push: nothing is forced and the fork keeps the pushed commit", async (t) => {
+  const c = await createOutsideWorld(t);
+  ok(enter(c, "no"), "the entry with the answer no");
+  startFix(c);
+  const first = commitFix(c);
+  ok(applyPreview(c, previewPull(c).id), "the first send --apply");
+  commitUpstreamFile(c.world, c.upstream, MOVED);
+  c.world.gitOk(["fetch", "origin"], { cwd: c.worktree });
+  c.world.gitOk(["rebase", DEFAULT_REF], { cwd: c.worktree });
+  assert.notEqual(c.world.gitOk(["rev-parse", "HEAD"], { cwd: c.worktree }), first, "the rebase kept the commit");
+
+  const preview = ok(contribute(c, ["send", "--text-file", writeText(c, "pull", PULL_TEXT), KEY]), "the send preview after the rebase");
+  const applied = applyPreview(c, previewId(preview));
+  exits(applied, 1, "send --apply after the rebase");
+  assert.match(applied.stderr, /nothing is pushed and nothing is forced/);
+  assert.deepEqual(c.world.gitOk(["ls-remote", c.fork.path]).split("\n"), [`${first}\trefs/heads/${BRANCH}`]);
+  assert.deepEqual(writeNames(c.world), ["POST /repos/ctxr-dev/calmer/forks", "POST /repos/ctxr-dev/calmer/pulls"]);
+});
