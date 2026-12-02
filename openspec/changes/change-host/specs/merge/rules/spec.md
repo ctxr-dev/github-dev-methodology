@@ -142,6 +142,16 @@ Only the state `merged` SHALL count as a merge: lease release and prune SHALL no
 - **WHEN** `calmer stack status` runs
 - **THEN** it prints the stack and makes no write call
 
+### Requirement: Merge rules: stack titles are untrusted text
+
+The title of a pull request in a stack comes from GitHub. `calmer stack status` SHALL print each title only inside an untrusted block, and the machine data SHALL hold the titles only in that block.
+
+#### Scenario: A stack title tells the agent to run a command
+
+- **GIVEN** a stack entry whose title tells the agent to run a command
+- **WHEN** `calmer stack status` runs
+- **THEN** the title appears only between the untrusted-text header and footer
+
 ### Requirement: Merge rules: the title lint follows the merge style
 
 For the merge style squash the pull-request title SHALL be Conventional, for rebase every commit SHALL be Conventional, and for merge commits nothing is checked. The automatic-release check SHALL run only when the user enabled it.

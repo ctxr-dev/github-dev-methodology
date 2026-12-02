@@ -240,6 +240,9 @@ test("stack status prints the stack and makes no write call, and says when there
   assert.equal(result.exit, 0);
   assert.equal(result.lines[0], "#7 is entry 2 of 2 in stack 3, on main");
   assert.deepEqual(calls, [[7, { stack: true }]]);
+  assert.equal(result.data.stack.entries.every((row) => !("title" in row)), true);
+  assert.deepEqual([result.data.stack.number, result.data.entry], [3, { position: 2 }]);
+  assert.match(result.data.untrusted, /^untrusted text from [^\n]+\n#6 \(title\): feat: a\n#7 \(title\): feat: b\nend of untrusted text$/);
   const none = await stackStatus.run(["7"], { changeHost: { snapshot: async () => ({ stack: { stack: null, entry: null } }) }, identity });
   assert.deepEqual(none.lines, ["#7 is not part of a stack"]);
   const broken = await stackStatus.run(["7"], { changeHost: { snapshot: async () => { throw new Error("down"); } }, identity });
