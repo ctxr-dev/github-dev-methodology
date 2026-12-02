@@ -77,3 +77,13 @@ test("a thrown value prints through the masker and falls back to a fixed text wi
   await printThrown(new Error(SEEDED), bare.output());
   assert.deepEqual(bare.err, [`${WITHHELD}\n`]);
 });
+
+test("a thrown value that cannot be printed anywhere still gives its exit code", async () => {
+  const gone = () => {
+    throw Object.assign(new Error("write EPIPE"), { code: "EPIPE" });
+  };
+  const dead = createOutput({ out: gone, err: gone, masker: seededMasker });
+  assert.equal(await printThrown(new Error("boom"), dead), EXIT.error);
+  assert.equal(await printThrown(Object.assign(new Error("bad allow"), { name: "AllowError" }), dead), EXIT.usage);
+  assert.equal(await printThrown(new Error(SEEDED), createOutput({ out: gone, err: gone })), EXIT.error);
+});

@@ -141,13 +141,21 @@ function userFacingFailure(value) {
   return { message, exit: exitOf(value) };
 }
 
+function printWithheld(output) {
+  try {
+    output.fixedError(WITHHELD);
+  } catch {
+    return;
+  }
+}
+
 export async function printThrown(value, output) {
   const known = userFacingFailure(value);
   const line = known === null ? `${PREFIX}unexpected error: ${value instanceof Error ? (value.stack ?? value.message) : String(value)}` : known.message;
   try {
     await output.errorLine(line);
   } catch {
-    output.fixedError(WITHHELD);
+    printWithheld(output);
   }
   return known === null ? EXIT.error : known.exit;
 }
