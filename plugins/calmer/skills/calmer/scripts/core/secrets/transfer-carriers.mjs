@@ -1,6 +1,30 @@
+import { SPECS } from "./carrier-forms.mjs";
+
 const PATH_FLAGS = { curl: ["-T", "--upload-file", "-K", "--config"], wget: ["--post-file", "--body-file"] };
 const FORM_FLAGS = ["-F", "--form"];
+const REMOTE_OPERAND = /^(?:[a-z][a-z0-9+.-]*:\/\/|(?:[^\s/@:]+@)?[^\s/:]+:)/i;
+const GH_BASE = { text: ["--body", "-b", "--notes", "-n", "--title", "-t", "--desc", "--message"], file: ["--body-file", "-F", "--notes-file", "--add"], value: [] };
+const GH_MORE = {
+  gist: { text: ["-d"], file: ["-a"], value: ["-f", "--filename", "-r", "--remove"] },
+  release: { text: [], file: [], value: ["--target", "-R", "--repo", "--discussion-category", "--notes-start-tag", "--tag"] },
+};
 const unquote = (name) => name.replace(/^"(.*)"$/, "$1");
+
+export function ghFlagKinds(sub) {
+  const more = GH_MORE[sub] ?? { text: [], file: [], value: [] };
+  return { text: new Set([...GH_BASE.text, ...more.text]), file: new Set([...GH_BASE.file, ...more.file]), value: new Set(more.value) };
+}
+
+function withoutLabel(path) {
+  const at = path.indexOf("#");
+  return at > 0 ? path.slice(0, at) : path;
+}
+
+export function ghFileOperands(sub, verb, operands) {
+  if (sub === "gist") return verb === "create" ? operands : operands.slice(1);
+  if (sub === "release" && verb !== "edit") return operands.slice(1).map(withoutLabel);
+  return [];
+}
 
 function formFiles(field) {
   const equals = field.indexOf("=");
@@ -15,8 +39,27 @@ function encodedFile(field) {
   return field.includes("=") || at < 0 ? [] : [field.slice(at + 1)];
 }
 
+function operandsOf(words, spec) {
+  const found = [];
+  for (let at = 1; at < words.length; at += 1) {
+    const word = words[at];
+    if (word === "--") return [...found, ...words.slice(at + 1)];
+    const short = /^-[^-]$/.test(word);
+    if (short ? spec.carry.includes(word[1]) : spec.longs.includes(word)) at += 1;
+    else if (!word.startsWith("-")) found.push(word);
+  }
+  return found;
+}
+
+function uploadedSources(words) {
+  const operands = operandsOf(words, SPECS[words[0]]);
+  if (operands.length < 2 || !REMOTE_OPERAND.test(operands.at(-1))) return [];
+  return operands.slice(0, -1).filter((operand) => !REMOTE_OPERAND.test(operand));
+}
+
 export function transferFiles(words) {
   const command = words[0];
+  if (command === "scp" || command === "rsync") return uploadedSources(words);
   const paths = [];
   words.forEach((word, at) => {
     const value = words[at + 1];
