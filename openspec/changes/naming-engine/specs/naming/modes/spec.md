@@ -72,7 +72,7 @@ The mode `own` SHALL mean that Calmer proposes, checks and enforces no names for
 
 ### Requirement: No built-in text carries a Calmer name
 
-No built-in pattern, example, label or default text SHALL carry a Calmer name. The prefix `calmer/` or any Calmer-branded prefix SHALL be used only when the user picks the explicit prefix card at init. The same SHALL hold for every name that a remote can see: PR titles, labels, commit trailers, issue bodies and forms. Local-only names, such as `refs/calmer/*` pins that are never pushed and `~/.calmer`, are unaffected.
+No built-in pattern, example, label or default text SHALL carry a Calmer name. The prefix `calmer/*` or any Calmer-branded prefix SHALL be used only when the user picks the explicit prefix card at init. The same SHALL hold for every name that a remote can see: PR titles, labels, commit trailers, issue bodies and forms. Local-only names, such as `refs/calmer/*` pins that are never pushed and `~/.calmer`, are unaffected.
 
 **Decisions**: D211
 
@@ -84,7 +84,7 @@ No built-in pattern, example, label or default text SHALL carry a Calmer name. T
 #### Scenario: Only the prefix card starts with the product name
 - **GIVEN** every naming fixture
 - **WHEN** the branch previews are compared
-- **THEN** only the prefix card starts with `calmer/` and its name passes `git check-ref-format`
+- **THEN** only the prefix card matches `calmer/*` and its name passes `git check-ref-format`
 
 ### Requirement: Own-rules mode creates a detached locked worktree named by the key
 

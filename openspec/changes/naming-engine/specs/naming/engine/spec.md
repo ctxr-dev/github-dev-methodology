@@ -13,7 +13,7 @@ The branch name, the PR title and the PR description SHALL be rendered by one en
 #### Scenario: The optional group is dropped without a value
 - **GIVEN** the pattern `[<type>/]<key>_<title>_-in-<repo>` and values for key, title and repo but none for type
 - **WHEN** the engine renders it
-- **THEN** the result has no `type/` part and no stray slash
+- **THEN** the result has no `<type>/` part and no stray slash
 
 #### Scenario: An escape prints the character
 - **GIVEN** the pattern `\<<key>\>`
