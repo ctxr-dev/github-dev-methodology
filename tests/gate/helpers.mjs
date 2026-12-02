@@ -74,7 +74,14 @@ export async function check({ root, base, head, branch }) {
 
 const REPORT_SCRIPT = `node -e "require('node:fs').writeFileSync(process.env.GATE_REPORT, JSON.stringify({ total: 3, failed: 0, skipped: 0 }))"`;
 
-export const BASE_SCRIPTS = { test: "node --test", e2e: "node --test", "openspec:check": REPORT_SCRIPT, mutate: REPORT_SCRIPT };
+export const BASE_SCRIPTS = {
+  test: "node --test",
+  e2e: "node --test",
+  "openspec:check": REPORT_SCRIPT,
+  mutate: REPORT_SCRIPT,
+  "e2e:clients": "node -e 0",
+  "e2e:live": "node -e 0",
+};
 
 export function makeRepo({ scripts = BASE_SCRIPTS, ownerMerge = OWNER_MERGE, extra = {} } = {}) {
   const base = tempDir();

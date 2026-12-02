@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CHECK_STEPS, MATRIX_LEGS, entryProblems, entryShapeProblems, nodeAtLeast, verify } from "../tools/gate/verify.mjs";
+import { CHECK_STEPS, MATRIX_LEGS, UNAVAILABLE_ALLOWED, entryProblems, entryShapeProblems, nodeAtLeast, verify } from "../tools/gate/verify.mjs";
 
 const FINGERPRINT = "a".repeat(64);
 const passing = (name) => ({ name, total: 4, failed: 0, skipped: 0 });
@@ -107,4 +107,42 @@ test("a step listed twice, a missing gateDigest and a wrong version fail", () =>
   assert.match(problemsText(verdict(twice)), /unit is listed twice/);
   assert.equal(verdict(completeRecord({ gateDigest: "x" })).ok, false);
   assert.equal(verdict(completeRecord({ v: 2 })).ok, false);
+});
+
+const unavailable = (name, reason = "no token") => ({ name, notRun: `unavailable: ${reason}` });
+
+test("the check names the two runners as steps", () => {
+  assert.ok(CHECK_STEPS.includes("e2e:clients"));
+  assert.ok(CHECK_STEPS.includes("e2e:live"));
+});
+
+test("an unavailable step does not fail a push record, and a plain not-run step still does", () => {
+  const check = checkWith(unavailable("e2e:live"));
+  assert.deepEqual(verdict(completeRecord({ check })), { ok: true, problems: [] });
+  const both = completeRecord({ check: check.map((entry) => (entry.name === "e2e:clients" ? unavailable("e2e:clients", "run under a client") : entry)) });
+  assert.equal(verdict(both).ok, true);
+  const plain = checkWith({ name: "e2e:live", notRun: "no e2e:live script in package.json" });
+  assert.match(problemsText(verdict(completeRecord({ check: plain }))), /e2e:live: not run \(no e2e:live script/);
+});
+
+test("a release refuses an unavailable step in any section, naming the step and the reason", () => {
+  const inCheck = verdict(completeRecord({ check: checkWith(unavailable("e2e:live", "no token")) }), true);
+  assert.equal(inCheck.ok, false);
+  assert.match(problemsText(inCheck), /check: e2e:live: unavailable \(no token\), and a release needs every step to run/);
+  const inSection = verdict(completeRecord({ "e2e-live": [unavailable("live scenarios", "plan cannot run")] }), true);
+  assert.match(problemsText(inSection), /e2e-live: live scenarios: unavailable \(plan cannot run\), and a release needs every step to run/);
+});
+
+test("the list of steps that a release lets be unavailable is empty", () => {
+  assert.deepEqual(UNAVAILABLE_ALLOWED, []);
+});
+
+test("a step on the explicit list may be unavailable in a release, and only that step", () => {
+  const options = { section: "check", release: true, unavailableAllowed: ["e2e:live"] };
+  assert.deepEqual(entryProblems(unavailable("e2e:live"), options), []);
+  assert.match(entryProblems(unavailable("e2e:clients"), options)[0], /unavailable/);
+});
+
+test("an unavailable entry needs a reason after the prefix to count as unavailable", () => {
+  assert.match(problemsText(verdict(completeRecord({ check: checkWith({ name: "plugin", notRun: "unavailable: " }) }))), /plugin: not run/);
 });
