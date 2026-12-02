@@ -1,0 +1,26 @@
+{
+  "change": "amend-archive-validates",
+  "openspec": "1.14.1",
+  "time": "2026-12-02T05:21:00.731Z",
+  "delta": "c92a061d985afebd0fdba9637b212841e9f1ebc5d640251a9010e9035cec6799",
+  "base": "a5e2701c745827160924a158bd2d2b0d732c655453caa9f9e1015718da2bd49b",
+  "checks": [
+    "tree",
+    "tasks",
+    "delta-lint",
+    "fingerprint",
+    "disjoint",
+    "refs",
+    "ledger",
+    "receipts",
+    "order",
+    "validate",
+    "specs"
+  ],
+  "before": {
+    "specs/process/archive-chain/spec.md": "ec334711b325f4f8b70112e5653b9d98baef24baad2cc8940dd7dea2fc3515e8"
+  },
+  "after": {
+    "specs/process/archive-chain/spec.md": "a13d0d0eadb81abbad8f3eee2e701b91faa4d5dd62f0c6ce799d6b44b6ea7992"
+  }
+}
