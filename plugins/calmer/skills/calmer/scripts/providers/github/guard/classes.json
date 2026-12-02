@@ -875,6 +875,46 @@
    "send": true
   },
   {
+   "id": "gh-gist-create",
+   "form": "gh",
+   "path": "gist create",
+   "class": "other",
+   "reason": "a gist is a paste of text that no work item owns",
+   "send": true
+  },
+  {
+   "id": "gh-gist-edit",
+   "form": "gh",
+   "path": "gist edit",
+   "class": "other",
+   "reason": "a gist is a paste of text that no work item owns",
+   "send": true
+  },
+  {
+   "id": "gh-release-create",
+   "form": "gh",
+   "path": "release create",
+   "class": "other",
+   "reason": "a release publishes notes and files under a tag that the release lock asks about",
+   "send": true
+  },
+  {
+   "id": "gh-release-edit",
+   "form": "gh",
+   "path": "release edit",
+   "class": "other",
+   "reason": "a release publishes notes and files under a tag that the release lock asks about",
+   "send": true
+  },
+  {
+   "id": "gh-release-upload",
+   "form": "gh",
+   "path": "release upload",
+   "class": "other",
+   "reason": "a release publishes notes and files under a tag that the release lock asks about",
+   "send": true
+  },
+  {
    "id": "gh-repo-edit",
    "form": "gh",
    "path": "repo edit",

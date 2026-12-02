@@ -64,6 +64,12 @@ Every mutation or route with a text field SHALL have the class `send` or a one-l
 - **WHEN** the hook judges the call
 - **THEN** it is denied by the outbound scan with the secret reason, and no reason holds the token
 
+#### Scenario: A gist or a release made by the gh commands is a send and keeps its lock answer
+
+- **GIVEN** `gh gist create`, `gh gist edit`, `gh release create`, `gh release edit` and `gh release upload`, each with a seeded token in a file operand or in the notes
+- **WHEN** the hook judges the call
+- **THEN** the gist and release rows are `other` rows that carry `send`, the call is denied by the outbound scan with the secret reason ahead of the release ask on every client, and clean text keeps its own answer: a gist is allowed and a release still asks
+
 ### Requirement: Operation classes: every pull-request write is a pr step
 
 Every write to a pull request that is not a merge, a push or an always-deny row SHALL be class `pr`. Update-branch (`gh pr update-branch`, `updatePullRequestBranch` and the REST update-branch route) SHALL be class `push`. A `gh issue` write SHALL count as `pr` when the number is a pull request or cannot be read.

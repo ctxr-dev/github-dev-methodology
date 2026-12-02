@@ -18,6 +18,10 @@ const NESTED_GRAPHQL = killer(SEND_TEXT_TEST, "a text field nested in an input o
 const NESTED_REST = killer(SEND_TEXT_TEST, "a text field nested in a REST body, behind a $ref, in a free-form object or in a raw body is found, and typed fields are not");
 const EVERY_TEXT_SENDS = killer(SEND_TEXT_TEST, "every operation with a free-text field is a send, unless its row gives a justified reason that it sends no user text");
 const GRAPHQL_TEXT_DENIED = killer(SEND_TEXT_HOOK_TEST, "a seeded token in the text of a GraphQL mutation that posts text is denied by the outbound scan");
+const GIST_RELEASE_DENIED = killer("tests/change-host/send-class-hook.test.mjs", "a seeded token in a gist or a release send is denied by the outbound scan, ahead of the release ask");
+const gistRow = (verb) => `{"id":"gh-gist-${verb}","form":"gh","path":"gist ${verb}","class":"other","reason":"a gist is a paste of text that no work item owns","send":true}`;
+const releaseRow = (verb) => `{"id":"gh-release-${verb}","form":"gh","path":"release ${verb}","class":"other","reason":"a release publishes notes and files under a tag that the release lock asks about","send":true}`;
+const noSend = (row) => row.replace(',"send":true', "");
 
 const GRAPHQL_DESCENT = "    if (inputs.has(type)) found.push(...graphqlText({ typeName: type, inputs, path: here, trail: [...trail, typeName] }));\n";
 const FREE_FORM_NAME = "(TEXT_FIELDS.includes(name) || isFreeForm(spec, child, seen))";
@@ -53,4 +57,6 @@ export const rows = [
   { id: "m285-the-generator-does-not-read-nested-input-text", mutant: "M285", defect: "the GraphQL reduction stops at the top level of an input, so a check run summary or an annotation message is not listed as text and its mutation is not a send", killedBy: [NESTED_GRAPHQL], edits: [swap(REDUCER, GRAPHQL_DESCENT, "")] },
   { id: "m286-the-generator-lists-only-fields-named-like-text", mutant: "M286", defect: "the REST reduction lists a field only by its name, so a dispatch client_payload, a workflow input map or a snapshot metadata object is not listed as text", killedBy: [NESTED_REST], edits: [swap(REDUCER, FREE_FORM_NAME, "TEXT_FIELDS.includes(name)")] },
   { id: "m287-a-check-run-mutation-is-not-a-send", mutant: "M287", defect: "the row for createCheckRun carries no send, so a token in its output summary reaches the generic ask and is not denied", killedBy: [EVERY_TEXT_SENDS, GRAPHQL_TEXT_DENIED], edits: [swap(OPERATIONS, CHECK_RUN_ROW, CHECK_RUN_ROW.replace(',"send":true', ""))] },
+  { id: "m301-a-gist-write-is-not-a-send", mutant: "M301", defect: "the rows of gh gist create and gh gist edit carry no send, so a gist call is never scanned and a token in its file operands or description is uploaded", killedBy: [GIST_RELEASE_DENIED], edits: [swap(OPERATIONS, gistRow("create"), noSend(gistRow("create"))), swap(OPERATIONS, gistRow("edit"), noSend(gistRow("edit")))] },
+  { id: "m302-a-release-write-is-not-a-send", mutant: "M302", defect: "the rows of gh release create, edit and upload carry no send, so the release ask is the only answer and the notes, title and asset files of a release are never scanned", killedBy: [GIST_RELEASE_DENIED], edits: ["create", "edit", "upload"].map((verb) => swap(OPERATIONS, releaseRow(verb), noSend(releaseRow(verb)))) },
 ];
