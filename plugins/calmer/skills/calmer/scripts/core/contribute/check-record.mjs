@@ -4,8 +4,10 @@ import { join } from "node:path";
 import { repoLayerDir } from "../paths.mjs";
 import { UPSTREAM } from "./record.mjs";
 
-export const CHECK_STEPS = Object.freeze(["unit", "e2e", "openspec", "mutate", "plugin"]);
+export const CHECK_STEPS = Object.freeze(["unit", "e2e", "openspec", "mutate", "e2e:clients", "e2e:live", "plugin"]);
 const ABSENT_ALLOWED = Object.freeze(["e2e", "mutate"]);
+const UNAVAILABLE_ALLOWED = Object.freeze(["e2e:clients", "e2e:live"]);
+const UNAVAILABLE_PREFIX = "unavailable: ";
 const RELEASE_RECORD = "evidence/release.json";
 const RECORD_VERSION = 1;
 const NO_RECORD = "no record covers this tree";
@@ -27,6 +29,8 @@ export function treeFingerprint(git, cwd, commit) {
   return hash.digest("hex");
 }
 
+const isUnavailable = (name, reason) => UNAVAILABLE_ALLOWED.includes(name) && reason.startsWith(UNAVAILABLE_PREFIX);
+
 function readRecordFile(path) {
   try {
     const value = JSON.parse(readFileSync(path, "utf8"));
@@ -39,7 +43,7 @@ function readRecordFile(path) {
 function stepOf(name, entries) {
   const entry = entries.find((item) => isObject(item) && item.name === name);
   if (entry === undefined) return { name, state: "missing", reason: `the record has no ${name} step` };
-  if (isReason(entry.notRun)) return { name, state: "notRun", reason: entry.notRun };
+  if (isReason(entry.notRun)) return { name, state: isUnavailable(name, entry.notRun) ? "unavailable" : "notRun", reason: entry.notRun };
   if (isReason(entry.absent)) return ABSENT_ALLOWED.includes(name) ? { name, state: "absent", reason: entry.absent } : { name, state: "notRun", reason: `absent: ${entry.absent}` };
   const { total, failed, skipped } = entry;
   if (![total, failed, skipped].every(Number.isInteger)) return { name, state: "missing", reason: `the ${name} step has no counts` };
@@ -62,9 +66,10 @@ export function readCheckRecord({ git, cwd, head, home }) {
     return { found: false, complete: false, treeId, steps: [], notRun: [{ name: "check", reason: NO_RECORD }], problems: [] };
   }
   const steps = CHECK_STEPS.map((name) => stepOf(name, record.check));
-  const notRun = steps.filter((step) => step.state === "notRun" || step.state === "missing").map(({ name, reason }) => ({ name, reason }));
+  const notRun = steps.filter((step) => ["notRun", "missing", "unavailable"].includes(step.state)).map(({ name, reason }) => ({ name, reason }));
   const problems = steps.flatMap(problemsOf);
-  return { found: true, complete: notRun.length === 0 && problems.length === 0, treeId, steps, notRun, problems };
+  const blocked = steps.some((step) => step.state === "notRun" || step.state === "missing");
+  return { found: true, complete: !blocked && problems.length === 0, treeId, steps, notRun, problems };
 }
 
 function stepLine(step) {
