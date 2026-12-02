@@ -12,7 +12,7 @@ const REPO = { default_branch: "trunk", allow_squash_merge: true, allow_merge_co
 const answer = (body) => ({ body });
 const STORED = /Calmer stored the fingerprint of the rules it read \(([0-9a-f]{12})\)\. It will ask you when they change\./;
 const SAME = /governance fingerprint [0-9a-f]{12}, the same as the one Calmer stored/;
-const RENAMED = /This repository was renamed\. Its Calmer settings are still under github\.com\/acme\/widgets\. Run: calmer config move github\.com\/acme\/widgets github\.com\/acme\/gadgets\./;
+const RENAMED = /This repository was renamed\. Its Calmer settings are still under github\.com\/acme\/widgets\. Run: calmer config move github\.com\/acme\/widgets github\.com\/acme\/gadgets/;
 
 function rulesOf(state) {
   return [
