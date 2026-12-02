@@ -42,7 +42,7 @@ The user commands SHALL be the same ten in every client: init, status, work, pla
 
 ### Requirement: Surface names are namespaced per client
 
-Claude Code SHALL expose `/calmer:<cmd>` from the plugin's command files and OMP `/calmer-<cmd>` as extension commands. Codex SHALL expose thin skills `calmer-<cmd>` in the plugin's one `skills/` folder, because its manifest takes one skills path, invoked as `$calmer:calmer-<cmd>`. OMP's `init` SHALL use the native form dialog guarded by `ctx.hasUI` with safe defaults preselected and a numbered list without a UI.
+Claude Code SHALL expose `/calmer:<cmd>` from the plugin's command files and OMP `/calmer-<cmd>` as extension commands. Codex SHALL expose thin skills `calmer-<cmd>` in the plugin's one `plugins/calmer/skills/` folder, because its manifest takes one skills path, invoked as `$calmer:calmer-<cmd>`. OMP's `init` SHALL use the native form dialog guarded by `ctx.hasUI` with safe defaults preselected and a numbered list without a UI.
 
 **Decisions**: D096
 
