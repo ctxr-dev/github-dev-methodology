@@ -8,8 +8,11 @@ import { matchSendForm } from "./send-forms.mjs";
 const SCAN_TIERS = [1, 2];
 const TOO_LARGE = "this text is too large or too slow to check before it is sent: shorten it and send it again";
 const CARRIER = "this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user";
+const CANNOT_CHECK = "Calmer could not check this text for secrets, so nothing was sent";
 
 const blocked = (rule, trigger, unit) => ({ decision: "deny", rule, reason: denyReason(rule, "This send", trigger), unit });
+
+export const cannotCheck = (unit) => blocked("send-cannot-check", CANNOT_CHECK, unit);
 
 function wordsOf(segment, command) {
   if (command?.tool === "git") return ["git", command.verb ?? "", ...command.args.map((word) => word.value)];
@@ -59,7 +62,7 @@ function mapVerdict(verdict, send) {
     case "too-large":
       return [blocked("send-too-large", TOO_LARGE, unit)];
     default:
-      return send.class === "local" ? [] : [blocked("send-cannot-check", "Calmer could not check this text for secrets, so nothing was sent", unit)];
+      return send.class === "local" ? [] : [cannotCheck(unit)];
   }
 }
 
@@ -75,12 +78,17 @@ export async function sendFindings(units, context) {
   return found;
 }
 
+const nameOf = (call) => (typeof call.name === "string" ? call.name : "");
+
+export async function mcpSendFindings(call, context) {
+  const name = nameOf(call);
+  const verdict = await scan(context, { class: "mcp", id: "mcp", name, fields: call.fields ?? {}, tiers: mcpTiers(name, guard().mcpWriteTools) });
+  return verdict === null ? [] : mapVerdict(verdict, { class: "mcp", unit: null });
+}
+
 export async function mcpFindings(call, context) {
-  const name = typeof call.name === "string" ? call.name : "";
-  const data = guard().mcpWriteTools;
   const found = [];
-  if (mcpTierOf(name, data) === "write") found.push(askFinding("ask-mcp-write", "call a tool that writes", "Call a tool that writes? It can change something outside this computer. Continue?"));
-  const verdict = await scan(context, { class: "mcp", id: "mcp", name, fields: call.fields ?? {}, tiers: mcpTiers(name, data) });
-  if (verdict !== null) found.push(...mapVerdict(verdict, { class: "mcp", unit: null }));
+  if (mcpTierOf(nameOf(call), guard().mcpWriteTools) === "write") found.push(askFinding("ask-mcp-write", "call a tool that writes", "Call a tool that writes? It can change something outside this computer. Continue?"));
+  found.push(...(await mcpSendFindings(call, context)));
   return found;
 }
