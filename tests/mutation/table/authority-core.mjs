@@ -8,6 +8,7 @@ const ENDPOINT = `${AUTHORITY}/gh-endpoint.mjs`;
 const API = `${AUTHORITY}/gh-api.mjs`;
 const OPERATIONS = `${AUTHORITY}/gh-operations.mjs`;
 const FACTS = `${AUTHORITY}/lock-facts.mjs`;
+const UNWRAP = `${AUTHORITY}/unwrap.mjs`;
 
 const TERMINAL_TEST = "tests/authority/terminal-ask.test.mjs";
 const APPLY_TEST = "tests/authority/lock-apply.test.mjs";
@@ -28,6 +29,14 @@ const CANONICAL_ROUTE = killer(ENDPOINT_TEST, "dot segments, repeated slashes an
 const KEPT_AS_WRITTEN = killer(ENDPOINT_TEST, "an escaped slash, an escaped percent sign and a malformed escape stay as written");
 const AT_SIGN_IS_HEAD = killer("tests/authority/lock-rows.test.mjs", "the alias @ names the checked-out branch like HEAD");
 const HEAD_ALIAS_USE = '.replace(HEAD_ALIAS, "HEAD")';
+const PATTERN_IS_UNRESOLVED = killer("tests/authority/lock-rows.test.mjs", "a pattern refspec can reach the default branch");
+const PATTERN_USE = "if (PATTERN.test(target)) return null;";
+const FIND_EXEC_UNWRAPPED = killer("tests/authority/unwrap.test.mjs", "find runs the command of each -exec, -execdir, -ok and -okdir clause");
+const FIND_PUSH_JUDGED = killer("tests/authority/lock-rows.test.mjs", "find -exec runs a push");
+const FIND_BRANCH = 'else if (name === "find") visitFind(state, unit, segment, stdin);';
+const FIND_PRIMARIES = 'new Set(["-exec", "-execdir", "-ok", "-okdir"])';
+const FIND_FIRST_CLAUSE = "if (FIND_EXEC.has(word.value)) clause = [];";
+const FIND_PLUS = ' || (word.value === "+" && clause.at(-1)?.value === "{}")';
 const ROUTE_IN_BOTH_READERS = killer(API_TEST, "give the endpoint of the plain call, in both readers");
 const GRAPHQL_IN_BOTH_READERS = killer(API_TEST, "is the graphql endpoint, in both readers");
 const APPROVAL_BY_URL = killer(DENY_TEST, "review-approve: a full URL, a GitHub Enterprise URL, a shouted scheme and a fragment");
@@ -92,5 +101,10 @@ export const rows = [
   { id: "m278-endpoint-keeps-escaped-letters", mutant: "M278", defect: "an escaped letter, digit or mark stays escaped, so a route that spells a word with an escape matches no row though a server reads the word", killedBy: [CANONICAL_ROUTE, CANONICAL_DENY, ROUTE_IN_BOTH_READERS], edits: [swap(ENDPOINT, ESCAPE_DECODED, "return escape;")] },
   { id: "m278-endpoint-reads-an-escape-in-lower-case-only", mutant: "M278", defect: "an escape whose hex digits are capital letters stays escaped, so a route that hides a dot segment or a letter behind such an escape matches no row", killedBy: [CANONICAL_ROUTE], edits: [swap(ENDPOINT, ESCAPE_PATTERN, "const ESCAPE = /%([0-9a-f]{2})/g;")] },
   { id: "m278-endpoint-decodes-an-escaped-slash", mutant: "M278", defect: "an escaped slash becomes a slash of the route, so a route that holds one name with an escaped slash in it is read as two names and matches a row that no server routes it to", killedBy: [KEPT_AS_WRITTEN, CANONICAL_MISS], edits: [swap(ENDPOINT, ESCAPE_DECODED, "return character;")] },
-  { id: "m279-push-reads-the-at-sign-as-a-branch-name", mutant: "M279", defect: "the alias @ of HEAD is read as the name of a branch, so a push of @ from a repository that is on the default branch passes as the push of another branch", killedBy: [AT_SIGN_IS_HEAD], edits: [swap(FACTS, HEAD_ALIAS_USE, "")] },
+  { id: "m291-push-reads-the-at-sign-as-a-branch-name", mutant: "M291", defect: "the alias @ of HEAD is read as the name of a branch, so a push of @ from a repository that is on the default branch passes as the push of another branch", killedBy: [AT_SIGN_IS_HEAD], edits: [swap(FACTS, HEAD_ALIAS_USE, "")] },
+  { id: "m292-push-reads-a-pattern-as-a-branch-name", mutant: "M292", defect: "a refspec with a pattern, which pushes every branch that it matches, is read as the name of one branch, so a push of a pattern passes as the push of a branch that is not the default branch", killedBy: [PATTERN_IS_UNRESOLVED], edits: [swap(FACTS, PATTERN_USE, "")] },
+  { id: "m293-find-exec-is-not-unwrapped", mutant: "M293", defect: "find is not read as a wrapper, so a push that runs inside an exec clause of find is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_BRANCH, "")] },
+  { id: "m293-find-reads-only-exec", mutant: "M293", defect: "only -exec is an exec primary, so a push that runs in an -execdir, -ok or -okdir clause is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_PRIMARIES, 'new Set(["-exec"])')] },
+  { id: "m293-find-reads-the-first-clause-only", mutant: "M293", defect: "only the first exec clause of a find call is read, so a push behind a harmless clause is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_FIRST_CLAUSE, "if (FIND_EXEC.has(word.value) && clauses.length === 0) clause = [];")] },
+  { id: "m293-find-clause-ignores-the-plus-terminator", mutant: "M293", defect: "a plus does not end an exec clause, so the plus becomes a word of the pushed command", killedBy: [FIND_EXEC_UNWRAPPED], edits: [swap(UNWRAP, FIND_PLUS, "")] },
 ];
