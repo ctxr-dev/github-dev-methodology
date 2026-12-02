@@ -32,3 +32,7 @@
   - `core.hooksPath` is an absolute path to the base-tip copy, and `bootstrap:check` refuses a relative one.
   - `merge` takes the changed paths from `git diff --name-only -z <base>...<sha>`, never from `gh … files`; test: 101 files with lock code last.
   - `ownerMerge` widens to cover the catalogs, the three plugin manifests, the root `package.json`, `.github/workflows/**`, the merge and guard providers, `commands/merge.mjs`, the operation classifier, the Codex rules writer and `assets/codex/**`, `core/{config,registry}/**`, `assets/profiles/**`, and the outbound-text controls; the completeness test covers them.
+
+## Untrusted forge titles (2026-12-02)
+
+- **D744** `active` Untrusted forge titles in Calmer's own lines: a pull request, issue or hit title appears only inside the untrusted block, never in a line Calmer writes itself. The pull request title, work item and contribute hit-title requirements cite this row.
