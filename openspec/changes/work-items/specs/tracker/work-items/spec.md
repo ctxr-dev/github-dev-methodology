@@ -20,6 +20,8 @@ Everything that Calmer prints from GitHub into agent context SHALL be wrapped as
 
 A line that Calmer writes itself, such as a question, a finding or a problem, SHALL name a GitHub item by its number, link or position and SHALL NOT quote its title or body. A repository test SHALL scan `commands` and `core` for a title or a body interpolated outside the wrapper and SHALL fail on any use that is not in its allow list, where every entry states why the text is not from GitHub or is printed inside the wrapper.
 
+**Decisions**: D744
+
 #### Scenario: A title is not quoted outside the wrapper
 
 - **GIVEN** a source file that interpolates the title of a GitHub item into a printed line
