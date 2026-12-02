@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { discoverNames } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/discover.mjs";
 import { doctorChecks, governanceChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/change-host.mjs";
+import { bytesOf, portsOf, storedRecord, tmpHome } from "./record-world.mjs";
 
 const FACTS = { branch: "main", mergeMethods: ["squash", "merge"], autoMerge: true, deleteBranchOnMerge: false, requiredApprovals: 2, requiredChecks: ["build", "lint"], bypass: ["never"], queue: "available", fingerprint: "0123456789abcdef".repeat(4) };
 const readerOf = (facts, calls = []) => ({ read: async (...args) => { calls.push(args); return { ...FACTS, ...facts }; } });
@@ -61,6 +62,17 @@ test("an unreadable source is one failing line with the first line of the error,
   assert.equal(lines[0].id, "change-host.governance");
   assert.equal(lines[0].level, "fail");
   assert.equal(lines[0].message, "the rules of this repository could not be read: HTTP 403: forbidden; the stored fingerprint was not changed");
+});
+
+test("the line that says the stored fingerprint was not changed is true: the stored file keeps its exact bytes", async () => {
+  const home = tmpHome();
+  const path = await storedRecord(home);
+  const before = bytesOf(path);
+  const governance = { read: async () => { throw new Error("HTTP 403: forbidden"); } };
+  const lines = await governanceChecks(portsOf(home, governance));
+  assert.match(lines[0].message, /; the stored fingerprint was not changed$/);
+  assert.equal(bytesOf(path), before);
+  assert.notEqual(before, "");
 });
 
 test("doctorChecks reads the reader from the ports", async () => {

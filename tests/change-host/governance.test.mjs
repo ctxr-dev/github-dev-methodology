@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { fingerprintOf, createGovernance } from "../../plugins/calmer/skills/calmer/scripts/providers/github/governance.mjs";
 import { LOCKED } from "../../plugins/calmer/skills/calmer/scripts/providers/github/labels.mjs";
@@ -101,6 +102,30 @@ test("fingerprintOf does not change the lists it is given", () => {
   const before = JSON.stringify(facts);
   fingerprintOf(facts);
   assert.equal(JSON.stringify(facts), before);
+});
+
+test("read gives the node id of the repository, and null when GitHub gave none", async () => {
+  assert.equal((await read({ repo: { node_id: "R_kgDOAbCdEf" } })).nodeId, "R_kgDOAbCdEf");
+  assert.equal((await read()).nodeId, null);
+  assert.equal((await read({ repo: { node_id: "" } })).nodeId, null);
+  assert.equal((await read({ repo: { node_id: 7 } })).nodeId, null);
+});
+
+test("read gives the six watched inputs sorted, and the fingerprint is the sha256 of exactly that object", async () => {
+  const facts = await read();
+  assert.deepEqual(Object.keys(facts.watched), ["mergeMethods", "deleteBranchOnMerge", "autoMerge", "requiredChecks", "issueTypes", "lockedLabels"]);
+  assert.deepEqual(facts.watched.mergeMethods, ["merge", "squash"]);
+  assert.deepEqual(facts.watched.requiredChecks, ["build", "lint"]);
+  assert.deepEqual(facts.watched.issueTypes, ["Bug", "Task"]);
+  assert.equal(facts.watched.autoMerge, true);
+  assert.equal(facts.watched.deleteBranchOnMerge, false);
+  assert.equal(facts.watched.lockedLabels.length, LABELS.length);
+  assert.ok(facts.watched.lockedLabels.every((entry) => entry.split("|").length >= 3));
+  assert.equal(facts.fingerprint, createHash("sha256").update(JSON.stringify(facts.watched)).digest("hex"));
+});
+
+test("the node id is not part of the fingerprint, so a rename or a transfer keeps the same rules", async () => {
+  assert.equal((await read({ repo: { node_id: "R_kgDOAbCdEf" } })).fingerprint, (await read()).fingerprint);
 });
 
 test("a missing transport is refused at the composition root", () => {
