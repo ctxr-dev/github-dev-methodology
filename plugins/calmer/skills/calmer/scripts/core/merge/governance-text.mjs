@@ -35,4 +35,4 @@ export const unreadableText = (error, accepted) => `the rules of this repository
 
 export const noReaderText = () => "--accept-rules did nothing: this repository has no rules that Calmer can read, so the stored fingerprint was not changed";
 
-export const renamedText = ({ from, to }) => `This repository was renamed. Its Calmer settings are still under ${from}. Run: calmer config move ${from} ${to}.`;
+export const renamedText = ({ from, to }) => `This repository was renamed. Its Calmer settings are still under ${from}. Run: calmer config move ${from} ${to} to see a preview. Nothing moves until the user agrees and you run it again with --apply <preview-id>.`;
