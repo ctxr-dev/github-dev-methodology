@@ -54,7 +54,7 @@ The body SHALL label three kinds: (a) what anyone can verify, namely the test in
 
 ### Requirement: A partial record makes a draft with a Not run here line
 
-When the `check` record misses a step, for example no Claude Code for the `plugin` step, `send` SHALL open the pull request as a draft with a "Not run here" line naming the steps. It SHALL open a non-draft pull request only when a complete green `check` record covers the head.
+The `check` record of a contribution SHALL name the same steps as the gate record, in the same order: `unit`, `e2e`, `openspec`, `mutate`, `e2e:clients`, `e2e:live` and `plugin`. When it misses a step, for example no Claude Code for the `plugin` step, `send` SHALL open the pull request as a draft with a "Not run here" line naming the steps. It SHALL open a non-draft pull request only when a complete green `check` record covers the head.
 
 **Decisions**: D296
 
@@ -63,6 +63,22 @@ When the `check` record misses a step, for example no Claude Code for the `plugi
 - **GIVEN** a `check` record with no `plugin` step
 - **WHEN** `send` previews the pull request
 - **THEN** it is a draft and the body has a "Not run here" line for that step
+
+### Requirement: An unavailable live or client step is reported and never counted as run
+
+A contribution's own check needs only the offline steps. An `e2e:clients` or `e2e:live` step that the gate recorded as `unavailable` with a reason SHALL NOT make the record partial, and `send` SHALL name it in the "Not run here" line with its reason and SHALL NOT count it as run or passed. An `unavailable` entry on any other step is a missed step.
+
+#### Scenario: An unavailable live step is reported and does not give a draft
+
+- **GIVEN** a green `check` record whose `e2e:live` step is `unavailable: no token`
+- **WHEN** `send` previews the pull request
+- **THEN** it is not a draft because of that step, and the body has a "Not run here" line `e2e:live: unavailable: no token` and shows no run count for it
+
+#### Scenario: An unavailable offline step gives a draft
+
+- **GIVEN** a `check` record whose `unit` step is `unavailable: no disk`
+- **WHEN** `send` previews the pull request
+- **THEN** it is a draft and the body has a "Not run here" line for `unit`
 
 ### Requirement: The private-strings check covers the whole contribution
 
