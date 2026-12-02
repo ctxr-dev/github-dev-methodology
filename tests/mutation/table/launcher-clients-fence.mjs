@@ -7,12 +7,14 @@ const SWITCHES = `${SCRIPTS}/clients/switches.mjs`;
 const PATHS = `${SCRIPTS}/core/paths.mjs`;
 const FALLBACK = "plugins/calmer/skills/calmer/assets/guard/fallback.json";
 const GENERATOR = "tests/tools/gen/hook-wiring.mjs";
+const PUSH_SCAN = `${SCRIPTS}/clients/secrets/push.mjs`;
 
 const LAUNCHER_TEST = "tests/launcher/launcher.test.mjs";
 const HOOK_TEST = "tests/launcher/hook.test.mjs";
 const SEAMS_TEST = "tests/launcher/hook-seams.test.mjs";
 const ACCOUNT_TEST = "tests/launcher/hook-account.test.mjs";
 const WIRING_TEST = "tests/launcher/wiring.test.mjs";
+const WRAPPED_TEST = "tests/launcher/secret-push-wrapped.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -132,4 +134,6 @@ export const rows = [
   { id: "m271-hook-checks-secrets-after-every-lock-answer", mutant: "M271", defect: "the hook runs the secret check after every answer of a lock, so a lock that is set to Never loses its own reason to the secret reason", killedBy: [NEVER_KEEPS_REASON], edits: [swap(HOOK, WAS_ASKED, 'const wasAsked = (verdict) => verdict.decision !== "allow";')] },
   { id: "m271-hook-answers-the-lock-after-a-secret-is-found", mutant: "M271", defect: "the hook runs the secret check of a push that the client cannot ask about, finds the secret and still answers with the lock", killedBy: [TERMINAL_SECRET, TERMINAL_RECORD], edits: [swap(HOOK, SECRET_OR_LOCK, "return locked.answer;")] },
   { id: "m271-hook-prints-the-asked-marker", mutant: "M271", defect: "the answer of the hook carries the asked marker of the verdict, so the printed answer of a lock gains a key", killedBy: [PLAIN_ANSWER, ASKED_QUESTION], edits: [swap(HOOK, ANSWER_OF, "const answerOf = (verdict) => ({ d: verdict.decision, r: verdict.reason, asked: verdict.asked });")] },
+  { id: "m279-push-scan-reads-only-the-first-unit", mutant: "M279", defect: "the push scan reads only the first unit of the call, so a push behind a wrapper such as env or timeout is not scanned for secrets", killedBy: [killer(WRAPPED_TEST, "a seeded commit is denied for env git push origin HEAD when the lock asks")], edits: [swap(PUSH_SCAN, "  for (const unit of units) {", "  for (const unit of units.slice(0, 1)) {")] },
+  { id: "m280-unreadable-wrapper-is-allowed", mutant: "M280", defect: "a call that names a push behind more wrappers than can be read is let through, so a hidden push is not scanned for secrets", killedBy: [killer(WRAPPED_TEST, "a push hidden under more wrappers than can be read is denied closed")], edits: [swap(PUSH_SCAN, "  return hidden ? { d: \"deny\", r: kit.texts.hiddenPush } : null;", "  return null;")] },
 ];
