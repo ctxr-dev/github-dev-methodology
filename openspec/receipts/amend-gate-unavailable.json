@@ -1,0 +1,26 @@
+{
+  "change": "amend-gate-unavailable",
+  "openspec": "1.14.1",
+  "time": "2026-12-02T05:19:59.385Z",
+  "delta": "00a904aaeaf9b8f28e723c9e716d7ddd3ccb5ab52c078fb6ead11090326b6b13",
+  "base": "9aed2244db9ecbc07226abcc07fd42fc91f6f15f4adb36aecff4fe917f2b4151",
+  "checks": [
+    "tree",
+    "tasks",
+    "delta-lint",
+    "fingerprint",
+    "disjoint",
+    "refs",
+    "ledger",
+    "receipts",
+    "order",
+    "validate",
+    "specs"
+  ],
+  "before": {
+    "specs/process/local-gate/spec.md": "4108d4c16e9ca75ea96f3f369d3cb871038a057084bed4a737d7abc8566f894a"
+  },
+  "after": {
+    "specs/process/local-gate/spec.md": "916f3d6d1229651547df6cff349184d404b893be4191a163f8877fdbb0cda0f5"
+  }
+}
