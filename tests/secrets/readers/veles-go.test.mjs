@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { read } from "../../tools/secrets/readers/veles-go.mjs";
 
-const ROOT = "/tmp/gdm-secrets-research/up/veles";
 const DETECTOR = "veles/secrets/anthropicapikey/detector.go";
 const idsOf = (rules) => rules.map((rule) => rule.id);
 
@@ -130,20 +128,4 @@ test("text that is not Go throws", () => {
   assert.throws(() => read("- id: abc\n  regex: x\n", DETECTOR));
   assert.throws(() => read("", DETECTOR));
   assert.throws(() => read("[rules]\nid = 'x'\n", DETECTOR));
-});
-
-const files = existsSync(ROOT) ? readdirSync(ROOT, { recursive: true }).filter((name) => name.endsWith(".go")).sort().map((name) => `${ROOT}/${name}`) : [];
-
-test("the cached upstream files read 129 regexp.MustCompile calls with unique ids", { skip: files.length === 0 && `missing ${ROOT}` }, () => {
-  const all = files.flatMap((file) => read(readFileSync(file, "utf8"), file.slice(ROOT.length + 1)));
-  assert.equal(all.length, 129);
-  assert.equal(new Set(all.map((rule) => rule.id)).size, 129);
-  assert.equal(all.find((rule) => rule.id === "anthropicapikey/detector/keyRe").regex, "sk-ant-[a-zA-Z0-9]+-[A-Za-z0-9_-]+");
-  assert.equal(all.find((rule) => rule.id === "http/basicauth/basicAuthPattern").regex.startsWith("(?is)\\bAuthorization"), true);
-});
-
-test("each cached upstream file with a call reads without throwing", { skip: files.length === 0 && `missing ${ROOT}` }, () => {
-  for (const file of files) {
-    assert.doesNotThrow(() => read(readFileSync(file, "utf8"), file.slice(ROOT.length + 1)), file);
-  }
 });

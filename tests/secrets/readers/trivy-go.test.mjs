@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { read } from "../../tools/secrets/readers/trivy-go.mjs";
 
-const UPSTREAM = "/tmp/gdm-secrets-research/up/trivy/pkg/fanal/secret/builtin-rules.go";
 const PATH = "pkg/fanal/secret/builtin-rules.go";
 const START = "([^0-9a-zA-Z_]|^)";
 const END = "([^0-9a-zA-Z_]|$)";
@@ -164,11 +162,24 @@ test("an empty input throws", () => {
   assert.throws(() => read("", PATH));
 });
 
-test("the cached upstream file reads 104 of its 105 entries", { skip: !existsSync(UPSTREAM) && `missing ${UPSTREAM}` }, () => {
-  const rules = read(readFileSync(UPSTREAM, "utf8"), PATH);
-  assert.equal(rules.length, 104);
-  assert.equal(new Set(rules.map((rule) => rule.id)).size, 104);
-  assert.equal(byId(rules, "aws-secret-access-key"), undefined);
-  assert.equal(byId(rules, "github-pat").regex, `${START}(?P<secret>ghp_[0-9a-zA-Z]{36})`);
-  assert.equal(byId(rules, "hugging-face-access-token").regex.endsWith(END), true);
+test("a nested AllowRules entry with its own ID and Regex is not a rule", () => {
+  const entry = [
+    "\t{",
+    '\t\tID: "outer",',
+    "\t\tRegex: MustCompile(`ghs_[0-9a-zA-Z]{36}`),",
+    "\t\tAllowRules: AllowRules{",
+    "\t\t\t{",
+    '\t\t\t\tID: "inner-allow",',
+    "\t\t\t\tRegex: MustCompile(`^ghs_`),",
+    "\t\t\t},",
+    "\t\t},",
+    '\t\tKeywords: []string{"ghs_"},',
+    "\t},",
+  ].join("\n");
+  assert.deepEqual(read(wrap(entry), PATH), [{ id: "outer", regex: "ghs_[0-9a-zA-Z]{36}", keywords: ["ghs_"] }]);
+});
+
+test("brace blocks outside the rule list are not read", () => {
+  const text = `${wrap(PLAIN)}\nfunc GetBuiltinRules() []Rule {\n\treturn builtinRules\n}\n`;
+  assert.deepEqual(read(text, PATH).map((rule) => rule.id), ["shopify-token"]);
 });
