@@ -40,6 +40,42 @@ In every send segment `$NAME` and `${NAME}` SHALL be expanded against the hook's
 - **WHEN** the hook judges it
 - **THEN** the value is scanned and the call is denied
 
+### Requirement: A value attached to its flag is read as the separate flag and value are
+
+A text or file flag whose value is attached to it (`-mTEXT`, `-bTEXT`, `-b=TEXT`, `-Ffile`, `-fkey=TEXT`, `-d@file`, `--data-binary=@file`) SHALL be read as the same flag followed by its value, for `git commit`, `git tag`, the `gh` text sends, `gh api` fields, curl and wget.
+
+**Decisions**: D311, D457
+
+#### Scenario: A token in an attached flag value
+
+- **GIVEN** `git commit -m<token>` or `gh pr comment 5 -b<token>`
+- **WHEN** the hook judges it
+- **THEN** the call is denied as it is for the separate flag and value
+
+### Requirement: The file operands of curl and wget are carriers
+
+The file named by `-F f=@file`, `-F f=<file`, `-T`, `--upload-file`, `--data-urlencode name@file`, `-K`, `--post-file` or `--body-file` SHALL be read before the scan, under the same outside-path rule as `--body-file`.
+
+**Decisions**: D311, D457
+
+#### Scenario: A token in a curl file operand
+
+- **GIVEN** `curl <url> -F f=@file`, `curl <url> -T file` or `wget <url> --post-file file`, and a file that holds a token
+- **WHEN** the hook judges it
+- **THEN** the call is denied, and a file whose real path is outside the checkout is denied with the outside-path reason
+
+### Requirement: A UTF-16 carrier file is decoded by its byte-order mark
+
+A carrier file that starts with a UTF-16 byte-order mark SHALL be decoded as UTF-16 before the scan; a file with no byte-order mark in which at least one byte in eight is a NUL SHALL be an unresolved carrier; and the text of any file that holds a NUL SHALL be scanned a second time with its NULs removed.
+
+**Decisions**: D311, D457
+
+#### Scenario: A token in a UTF-16 file
+
+- **GIVEN** a file that starts with a UTF-16 byte-order mark and holds a token, read by a send
+- **WHEN** the hook judges it
+- **THEN** the call is denied, and a file full of NULs with no byte-order mark asks with the unresolved-carrier reason
+
 ### Requirement: An unreadable text source is an unresolved carrier
 
 A send whose text comes from standard input (`-F -`, `--body-file -`, `@-`, a `<` redirect), a non-regular file, a path that cannot be read, a glob operand or a variable that the hook cannot resolve, or a `$(…)` or backtick, SHALL give the one contextual result with its own reason; a file that starts with a gzip, zip, xz, zstd, bzip2 or 7z signature SHALL give the same result.

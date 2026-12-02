@@ -71,6 +71,7 @@ test("F5: curl and wget file operands are read before the scan: -d@file, -F f=@f
     `curl ${URL} -d@${file}`, `curl ${URL} -F f=@${file}`, `curl ${URL} -Ff=@${file}`, `curl ${URL} --form f=@${file}`, `curl ${URL} -F 'f=@${file};type=text/plain'`,
     `curl ${URL} -F 'f=<${file}'`, `curl ${URL} -T ${file}`, `curl ${URL} -T${file}`, `curl ${URL} --upload-file ${file}`, `curl ${URL} --data-urlencode x@${file}`,
     `wget ${URL} --post-file ${file}`, `wget ${URL} --post-file=${file}`, `wget ${URL} --body-file ${file}`,
+    `curl ${URL} -d x -K ${file}`, `curl ${URL} -d x --config ${file}`, `curl ${URL} -d x --config=${file}`,
   ];
   await denies([...forms("t.txt"), `curl ${URL} -d @t.txt`, `curl ${URL} --data-binary @t.txt`], dir, CLIENTS);
   await allows(forms("clean.txt"), dir);

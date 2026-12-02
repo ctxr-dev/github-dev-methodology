@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { recordBlock } from "./allow.mjs";
+import { SPECS, decodeCarrier, separateAttached, transferFiles } from "./carrier-forms.mjs";
 import { genericToken } from "./mask.mjs";
 import { checkoutRoots } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
@@ -116,7 +117,7 @@ function readCarrier(path, ctx, confined) {
     return { unresolved: "a file that cannot be read" };
   }
   if (SIGNATURES.some((signature) => signature.every((byte, at) => bytes[at] === byte))) return { unresolved: "a compressed file" };
-  return { text: bytes.toString("utf8") };
+  return decodeCarrier(bytes);
 }
 
 const empty = () => ({ pieces: [], unresolved: [], tooLarge: false, push: false, deny: null, deciding: false });
@@ -142,8 +143,9 @@ function addValue(out, value, ctx, deciding = false) {
   else out.pieces.push(given.text);
 }
 
-function extractGh(words, ctx, out) {
-  const [, sub, verb] = words;
+function extractGh(given, ctx, out) {
+  const [, sub, verb] = given;
+  const words = separateAttached(given, sub === "api" ? 2 : 3, sub === "api" ? SPECS.ghApi : SPECS.gh);
   if (sub === "api") {
     for (let at = 2; at < words.length; at += 1) {
       const { name, value, used } = flagValue(words, at);
@@ -192,21 +194,23 @@ function extractGit(words, ctx, out) {
     return;
   }
   if (verb !== "commit" && verb !== "tag") return;
-  for (let index = at + 1; index < words.length; index += 1) {
-    const word = words[index];
-    if (/^-[a-zA-Z]*m$/.test(word) || word === "--message") addValue(out, words[(index += 1)], ctx);
-    else if (word.startsWith("--message=")) addValue(out, word.slice(10), ctx);
-    else if (word === "-F" || word === "--file") addFile(out, expand(words[(index += 1)] ?? "-", ctx.env).text, ctx, false, false);
+  const given = separateAttached(words, at + 1, SPECS.git);
+  for (let index = at + 1; index < given.length; index += 1) {
+    const word = given[index];
+    if (/^-[a-zA-Z]*m$/.test(word) || word === "--message") addValue(out, given[(index += 1)], ctx);
+    else if (word === "-F" || word === "--file") addFile(out, expand(given[(index += 1)] ?? "-", ctx.env).text, ctx, false, false);
   }
 }
 
-function extractWords(words, ctx, out) {
+function extractWords(given, ctx, out) {
+  const words = separateAttached(given, 1, SPECS[given[0]]);
   for (let at = 0; at < words.length; at += 1) {
     if (words[at] === "<") {
       out.unresolved.push("a redirect from standard input");
       at += 1;
     } else addValue(out, words[at], ctx);
   }
+  for (const path of transferFiles(words)) addFile(out, expand(path, ctx.env).text, ctx);
 }
 
 function extract(words, ctx) {

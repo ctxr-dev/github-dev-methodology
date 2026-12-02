@@ -41,6 +41,16 @@ const EPOCH_PARTS = killer(EPOCH_TEST, "the epoch of a push is made of the plugi
 const REMOTE_STATUS = killer(REMOTE_TEST, "a named remote that is not recorded is read with the bare-URL range, and a recorded one only for what it lacks");
 const MERGE_BINARY = killer(MERGE_TEST, "a binary file that a merge commit changes is denied on the push and read again by scan by id");
 const TREE_EPOCH = killer(SCANRECORD_TEST, "the epoch changes with an edit anywhere under core/secrets and ignores the folder");
+const CARRIER_FORMS = `${SECRETS}/carrier-forms.mjs`;
+const FORMS_TEST = "tests/secrets/controls/outbound-carrier-forms.test.mjs";
+const ATTACHED_TEXT = killer(FORMS_TEST, "F4: an attached text flag carries its text, so a token in -mTEXT, -bTEXT or -b=TEXT is denied on every client and clean text is not stopped");
+const ATTACHED_FILE = killer(FORMS_TEST, "F4: an attached file flag is read like its separate form: -Ffile, -F=file, --file=file and -fbody=TEXT");
+const TRANSFER_FILES = killer(FORMS_TEST, "F5: curl and wget file operands are read before the scan: -d@file, -F f=@file, -F f=<file, -T, --upload-file, --post-file and --body-file");
+const TRANSFER_OUTSIDE = killer(FORMS_TEST, "C147: the new file forms are denied when the real path is outside the repository, through a symlink too, and read when it points inside");
+const UTF16_FILE = killer(FORMS_TEST, "CAND-C: a UTF-16 file with a byte-order mark is decoded and scanned, and a file full of NULs without one asks");
+const ATTACHED_SPLIT = "      return { parts: [...head, `-${letter}`, rest.startsWith(\"=\") ? rest.slice(1) : rest], takes: false };\n";
+const TRANSFER_READ = "  for (const path of transferFiles(words)) addFile(out, expand(path, ctx.env).text, ctx);\n";
+const UTF16_LE_READ = "  if (hasMark(bytes, UTF16_LE)) return { text: withoutNuls(utf16Body(bytes).toString(\"utf16le\")) };\n";
 const PART_EPOCH = killer(SCANRECORD_TEST, "each part of the epoch changes it, in any engine order");
 const CHANGED_URL = killer(SCANRECORD_TEST, "a changed URL, a missing entry and a bad MAC get the bare-URL rule");
 const SEEDED_RESULT = killer(TOOLRESULT_TEST, "a seeded token in any string is masked while keys, other values and array lengths stay");
@@ -140,4 +150,7 @@ export const rows = [
   { id: "m17-tag-chain-over-the-cap-is-clean", mutant: "M267", defect: "a chain of tags deeper than the cap is read as far as the cap and then taken as clean", killedBy: [TAG_CAP], edits: [swap(PUSHRANGE, "    if (chain.length === TAG_CHAIN_CAP) return null;", "    if (chain.length === TAG_CHAIN_CAP) return chain;")] },
   { id: "m17-tag-objects-are-not-in-the-record", mutant: "M268", defect: "the record of a push leaves out its tag objects, so the cleared record of a commit push clears a tag push", killedBy: [TAG_RECORD], edits: [swap(PUSHRANGE, "    tips: sorted([...tips, ...tags]),", "    tips: sorted(tips),")] },
   { id: "m17-follow-tags-flag-is-ignored", mutant: "M269", defect: "the --follow-tags flag of git push is not read, so the tags it sends are not scanned", killedBy: [FOLLOW_FLAG], edits: [swap(PUSHRANGE, '    else if (word === "--follow-tags") flags.followTags = true;', '    else if (word === "--follow-tags") flags.followTags = null;')] },
+  { id: "m288-an-attached-flag-value-is-not-separated", mutant: "M288", defect: "a value attached to its flag, as -mTEXT, -bTEXT, -b=TEXT or -Ffile, is left in one word, so the text is not scanned and the file is not read", killedBy: [ATTACHED_TEXT, ATTACHED_FILE], edits: [swap(CARRIER_FORMS, ATTACHED_SPLIT, "      return { parts: [word], takes: false };\n")] },
+  { id: "m289-curl-and-wget-file-operands-are-not-read", mutant: "M289", defect: "the file named by -F f=@file, -T, --upload-file or --post-file is never read, so a token in it is sent and a path outside the repository is not refused", killedBy: [TRANSFER_FILES, TRANSFER_OUTSIDE], edits: [swap(OUTBOUND, TRANSFER_READ, "")] },
+  { id: "m290-a-utf16-file-is-not-decoded-by-its-mark", mutant: "M290", defect: "a file that starts with a UTF-16 byte-order mark is read as it is, so its text is not decoded and the call only asks instead of denying the token", killedBy: [UTF16_FILE], edits: [swap(CARRIER_FORMS, UTF16_LE_READ, "")] },
 ];
