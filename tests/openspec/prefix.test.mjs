@@ -211,8 +211,10 @@ test("a head commit and branch name check the pull request, not the checkout", a
   ]);
 });
 
+const DELTA = "openspec/changes/skill-surfaces/specs/clients/skill/spec.md";
+
 test("the archive outputs of the branch's own change pass, another change's do not", async (t) => {
-  const root = branchRepo(t, "chore/skill-surfaces");
+  const root = branchRepo(t, "chore/skill-surfaces", { [DELTA]: "d\n" });
   work(root, {
     "openspec/changes/archive/2026-12-01-skill-surfaces/proposal.md": "p\n",
     "openspec/receipts/skill-surfaces.json": "{}\n",
@@ -227,4 +229,63 @@ test("the archive outputs of the branch's own change pass, another change's do n
     `openspec/receipts/contribute-fix-back.json: outside the prefixes of skill-surfaces ${at}`,
     `openspec/specs/contribute/flow/spec.md: outside the prefixes of skill-surfaces ${at}`,
   ]);
+});
+
+const AMEND_BASE = {
+  "openspec/ownership/amend-local.json": ownershipJson({ prefixes: ["tests/tools/amend-local"], needs: ["process-tooling"] }),
+  "openspec/changes/amend-local/specs/process/flow/spec.md": "d\n",
+  "openspec/changes/amend-local/specs/process/new-thing/spec.md": "d\n",
+  "openspec/specs/process/flow/spec.md": "s\n",
+  "openspec/specs/process/local-gate/spec.md": "s\n",
+  "openspec/specs/process/archive-chain/spec.md": "s\n",
+};
+const AMEND_AT = "in openspec/ownership/amend-local.json at main";
+
+test("an archive writes the main specs that the deltas of its change name, existing or new", async (t) => {
+  const root = branchRepo(t, "chore/amend-local", AMEND_BASE);
+  work(root, {
+    "openspec/changes/archive/2026-12-02-amend-local/specs/process/flow/spec.md": "d\n",
+    "openspec/changes/archive/2026-12-02-amend-local/specs/process/new-thing/spec.md": "d\n",
+    "openspec/receipts/amend-local.json": "{}\n",
+    "openspec/specs/process/flow/spec.md": "s2\n",
+    "openspec/specs/process/new-thing/spec.md": "s2\n",
+  }, [
+    "openspec/changes/amend-local/specs/process/flow/spec.md",
+    "openspec/changes/amend-local/specs/process/new-thing/spec.md",
+  ]);
+  assert.deepEqual(await run(root), []);
+});
+
+test("an archive that writes a main spec its deltas do not name is refused", async (t) => {
+  const root = branchRepo(t, "chore/amend-local", AMEND_BASE);
+  work(root, {
+    "openspec/specs/process/flow/spec.md": "s2\n",
+    "openspec/specs/process/local-gate/spec.md": "s2\n",
+    "openspec/specs/process/archive-chain/spec.md": "s2\n",
+  });
+  assert.deepEqual(await run(root), [
+    `openspec/specs/process/archive-chain/spec.md: outside the prefixes of amend-local ${AMEND_AT}`,
+    `openspec/specs/process/local-gate/spec.md: outside the prefixes of amend-local ${AMEND_AT}`,
+  ]);
+});
+
+test("owning a capability does not let an archive write a file of it that no delta names", async (t) => {
+  const root = branchRepo(t, "chore/skill-surfaces", {
+    [DELTA]: "d\n",
+    "openspec/specs/clients/skill/spec.md": "s\n",
+    "openspec/specs/clients/skill/notes.md": "n\n",
+  });
+  work(root, { "openspec/specs/clients/skill/spec.md": "s2\n", "openspec/specs/clients/skill/notes.md": "n2\n" });
+  assert.deepEqual(await run(root), [
+    "openspec/specs/clients/skill/notes.md: outside the prefixes of skill-surfaces in openspec/ownership/skill-surfaces.json at main",
+  ]);
+});
+
+test("the deltas are read at the base tip, so a branch cannot name a main spec by adding a delta", async (t) => {
+  const root = branchRepo(t, "chore/amend-local", AMEND_BASE);
+  work(root, {
+    "openspec/changes/amend-local/specs/process/local-gate/spec.md": "d\n",
+    "openspec/specs/process/local-gate/spec.md": "s2\n",
+  });
+  assert.deepEqual(await run(root), [`openspec/specs/process/local-gate/spec.md: outside the prefixes of amend-local ${AMEND_AT}`]);
 });

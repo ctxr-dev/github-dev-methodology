@@ -1,0 +1,15 @@
+{
+  "capabilities": [
+    "process/archive-outputs"
+  ],
+  "prefixes": [
+    "tests/tools/openspec/guards/prefix.mjs",
+    "tests/tools/openspec/lib/git.mjs",
+    "tests/openspec/prefix.test.mjs",
+    "docs/dev/openspec.md"
+  ],
+  "wave": 1,
+  "needs": [
+    "amend-prefix-archive"
+  ]
+}
