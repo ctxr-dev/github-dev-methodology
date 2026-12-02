@@ -2,6 +2,7 @@ const NATIVE_INDEX_OF = String.prototype.indexOf;
 
 const GROWTH = 4;
 const ALLOWED_STEP_RATIO = 5;
+const BASE_STEP_BUDGET = 50_000_000;
 
 class BudgetExceeded extends Error {}
 
@@ -108,7 +109,8 @@ export function measure(work, size, limit = Infinity) {
 }
 
 export function growth(work, size) {
-  const base = measure(work, size);
+  const base = measure(work, size, BASE_STEP_BUDGET);
+  if (base.exceeded) return { linear: false, base, grown: base };
   const budget = ALLOWED_STEP_RATIO * base.steps;
   const grown = measure(work, GROWTH * size, budget);
   const linear = !grown.exceeded && grown.steps <= budget && grown.widest <= base.widest;
