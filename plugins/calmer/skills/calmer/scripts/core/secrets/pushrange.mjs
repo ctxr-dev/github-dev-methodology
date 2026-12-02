@@ -21,21 +21,81 @@ function tagShorthand(specs) {
   return expanded;
 }
 
-export function parsePush(words) {
-  const at = words.indexOf("push");
-  const operands = [];
-  const flags = { mirror: false, all: false, tags: false, followTags: null, recurse: null };
-  for (const word of words.slice(at + 1)) {
-    if (word === "--mirror") flags.mirror = true;
-    else if (word === "--all" || word === "--branches") flags.all = true;
-    else if (word === "--tags") flags.tags = true;
-    else if (word === "--follow-tags") flags.followTags = true;
-    else if (word === "--no-follow-tags") flags.followTags = false;
-    else if (word === "--no-recurse-submodules") flags.recurse = "no";
-    else if (word.startsWith("--recurse-submodules")) flags.recurse = word.split("=")[1] ?? "check";
-    else if (!word.startsWith("-")) operands.push(word);
+const BOOLEAN_NAMES = ["force", "force-if-includes", "dry-run", "quiet", "verbose", "delete", "set-upstream", "ipv4", "ipv6", "verify", "atomic", "prune", "porcelain", "thin", "progress", "signed", "force-with-lease"];
+const KNOWN_LONG = new Set(BOOLEAN_NAMES.flatMap((name) => [`--${name}`, `--no-${name}`]));
+const VALUE_LONG = new Set(["--push-option", "--receive-pack", "--exec"]);
+const SHORT_FLAGS = new Set("nvqfdu46");
+const SUBMODULE_MODES = new Set(["check", "on-demand", "only", "no"]);
+
+function shortCluster(word, flags) {
+  for (let at = 1; at < word.length; at += 1) {
+    if (word[at] === "o") return at === word.length - 1 ? 1 : 0;
+    if (!SHORT_FLAGS.has(word[at])) {
+      flags.unknown ??= word;
+      return 0;
+    }
   }
-  return { remoteArg: operands[0] ?? null, refspecs: tagShorthand(operands.slice(1)), flags };
+  return 0;
+}
+
+export function parsePush(words) {
+  const rest = words.slice(words.indexOf("push") + 1);
+  const operands = [];
+  const flags = { mirror: false, all: false, tags: false, followTags: null, recurse: null, unknown: null };
+  let repo = null;
+  for (let at = 0; at < rest.length; at += 1) {
+    const word = rest[at];
+    const [name, ...tail] = word.split("=");
+    const inline = tail.length === 0 ? null : tail.join("=");
+    if (word === "--") {
+      operands.push(...rest.slice(at + 1));
+      break;
+    }
+    if (name === "--mirror") flags.mirror = true;
+    else if (name === "--all" || name === "--branches") flags.all = true;
+    else if (name === "--tags") flags.tags = true;
+    else if (name === "--follow-tags") flags.followTags = true;
+    else if (name === "--no-follow-tags") flags.followTags = false;
+    else if (name === "--no-recurse-submodules") flags.recurse = "no";
+    else if (name === "--recurse-submodules") flags.recurse = inline ?? (SUBMODULE_MODES.has(rest[at + 1]) ? rest[(at += 1)] : "check");
+    else if (name === "--repo") repo = inline ?? rest[(at += 1)] ?? null;
+    else if (VALUE_LONG.has(name)) at += inline === null ? 1 : 0;
+    else if (/^-[^-]/.test(word)) at += shortCluster(word, flags);
+    else if (word.startsWith("--")) flags.unknown ??= KNOWN_LONG.has(name) ? null : word;
+    else operands.push(word);
+  }
+  return { remoteArg: operands[0] ?? repo, refspecs: tagShorthand(operands.slice(1)), flags };
+}
+
+const GIT_VALUE_OPTIONS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env", "--attr-source"]);
+const SHORT_VALUE = /^-[a-zA-Z]*?([mF])(.*)$/s;
+const LONG_VALUE = /^--(message|file)(?:=(.*))?$/s;
+
+export function gitVerb(words) {
+  for (let at = 1; at < words.length; at += 1) {
+    if (GIT_VALUE_OPTIONS.has(words[at])) at += 1;
+    else if (!words[at].startsWith("-")) return { verb: words[at], at };
+  }
+  return { verb: null, at: words.length };
+}
+
+function valueOption(word) {
+  const short = SHORT_VALUE.exec(word);
+  if (short !== null) return { kind: short[1] === "m" ? "messages" : "files", inline: short[2] === "" ? null : short[2] };
+  const long = LONG_VALUE.exec(word);
+  return long === null ? null : { kind: long[1] === "message" ? "messages" : "files", inline: long[2] ?? null };
+}
+
+export function messageOperands(words, from) {
+  const found = { messages: [], files: [] };
+  for (let at = from; at < words.length; at += 1) {
+    const option = valueOption(words[at]);
+    if (option === null) continue;
+    const value = option.inline ?? words[(at += 1)];
+    if (option.kind === "files") found.files.push(value ?? "-");
+    else if (value !== undefined) found.messages.push(value);
+  }
+  return found;
 }
 
 const config = (exec, cwd, key) => {
@@ -101,26 +161,49 @@ export function tagObjects(read, names) {
   return sorted([...found]);
 }
 
-function pushedRefs(exec, cwd, parsed) {
-  const { flags, refspecs } = parsed;
-  if (flags.mirror) return refsUnder(exec, cwd, []);
+const configAll = (exec, cwd, key) => {
+  const found = git(exec, cwd, ["config", "--get-all", key]);
+  return found.status === 0 ? lines(found.stdout) : [];
+};
+
+const mirrors = (exec, cwd, name) => git(exec, cwd, ["config", "--type=bool", "--get", `remote.${name}.mirror`]).stdout.trim() === "true";
+
+function sourcesOf(exec, cwd, specs) {
   const refs = [];
-  if (flags.all) refs.push(...(refsUnder(exec, cwd, ["refs/heads"]) ?? []));
-  if (flags.tags || followsTags(exec, cwd, parsed)) refs.push(...(refsUnder(exec, cwd, ["refs/tags"]) ?? []));
-  for (const spec of refspecs) {
+  for (const spec of specs) {
     const source = spec.replace(/^\+/, "").split(":")[0];
     const matched = source.includes("*") ? refsMatching(exec, cwd, source) : [source];
     if (matched === null) return null;
     refs.push(...matched.filter((ref) => ref !== ""));
   }
-  if (refspecs.length === 0 && !flags.all && !flags.tags) refs.push("HEAD");
   return refs;
+}
+
+function configuredRefs(exec, cwd, target) {
+  const name = target.kind === "named" ? target.name : null;
+  if (name !== null && mirrors(exec, cwd, name)) return refsUnder(exec, cwd, []);
+  const specs = name === null ? [] : configAll(exec, cwd, `remote.${name}.push`);
+  const matching = specs.length === 0 ? config(exec, cwd, "push.default") === "matching" : specs.some((spec) => /^\+?:$/.test(spec));
+  if (matching) return refsUnder(exec, cwd, ["refs/heads"]);
+  return specs.length === 0 ? ["HEAD"] : sourcesOf(exec, cwd, specs);
+}
+
+function pushedRefs(exec, cwd, parsed, target) {
+  const { flags, refspecs } = parsed;
+  if (flags.mirror) return refsUnder(exec, cwd, []);
+  const refs = [];
+  if (flags.all) refs.push(...(refsUnder(exec, cwd, ["refs/heads"]) ?? []));
+  if (flags.tags || followsTags(exec, cwd, parsed)) refs.push(...(refsUnder(exec, cwd, ["refs/tags"]) ?? []));
+  let listed = [];
+  if (refspecs.length > 0) listed = sourcesOf(exec, cwd, refspecs);
+  else if (!flags.all && !flags.tags) listed = configuredRefs(exec, cwd, target);
+  return listed === null ? null : [...refs, ...listed];
 }
 
 export function revListArgs({ target, tips, mirror = false }) {
   if (target.kind === "named") return ["rev-list", "--parents", ...tips, "--not", `--remotes=${target.name}`];
   if (target.kind === "url") return ["rev-list", "--parents", ...tips];
-  return mirror ? ["rev-list", "--parents", ...tips, "--not", "--remotes"] : ["rev-list", "--parents", "--branches", "--tags", "--not", "--remotes"];
+  return mirror ? ["rev-list", "--parents", ...tips, "--not", "--remotes"] : ["rev-list", "--parents", ...tips, "--branches", "--tags", "--not", "--remotes"];
 }
 
 export function listRange({ exec, cwd, target, tips, mirror }) {
@@ -142,8 +225,9 @@ export function listRange({ exec, cwd, target, tips, mirror }) {
 
 export function resolvePush({ exec, cwd, words }) {
   const parsed = parsePush(words);
+  if (parsed.flags.unknown !== null) return { ok: false, problem: `option ${parsed.flags.unknown}` };
   const target = resolveTarget(exec, cwd, parsed.remoteArg);
-  const refs = pushedRefs(exec, cwd, parsed);
+  const refs = pushedRefs(exec, cwd, parsed, target);
   if (refs === null) return { ok: false, problem: "refs" };
   const tips = [];
   for (const ref of refs) {
