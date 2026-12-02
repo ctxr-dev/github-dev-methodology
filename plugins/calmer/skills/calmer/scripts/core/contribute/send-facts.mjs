@@ -42,7 +42,7 @@ export function bundleOf({ deps, key, text }) {
 }
 
 export const checksArgument = ({ deps, viewer, worktree }) => ({
-  home: deps.home, exec: deps.exec, env: deps.env, who: deps.who, sessionRoot: deps.kit.repository?.root ?? null, upstream: UPSTREAM, worktree, noreply: viewer.noreply,
+  home: deps.home, exec: deps.exec, env: deps.env, who: deps.who, sessionRoot: deps.kit.repository?.root ?? null, upstream: UPSTREAM, worktree, noreply: viewer.noreply, masker: deps.masker,
 });
 
 export const previewKit = (deps) => ({ home: deps.home, atomic: deps.atomic, masker: deps.masker, now: deps.now, holder: deps.kit.holder });

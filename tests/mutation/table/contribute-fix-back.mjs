@@ -5,6 +5,7 @@ const SEND = `${SCRIPTS}/core/contribute/send.mjs`;
 const DUPLICATES = `${SCRIPTS}/core/contribute/duplicates.mjs`;
 const PR_TEMPLATE = "plugins/calmer/skills/calmer/assets/contribute/pr.md";
 const CLONE = `${SCRIPTS}/core/contribute/clone.mjs`;
+const PUSH_SCAN_FILE = `${SCRIPTS}/core/contribute/push-scan.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -23,9 +24,17 @@ const FAILED_SEARCH_STOPS = killer("tests/contribute/flow.test.mjs", "a failed s
 const FAILED_SEARCH_TRUSTS_NO_HIT = killer("tests/contribute/entry.test.mjs", "a failed search stops the flow and no hit is trusted");
 const INCOMPLETE_SEARCH = killer("tests/contribute/upstream-reads.test.mjs", "a failed search rejects and an incomplete answer is refused as not clean");
 const SIGNING_OFF = killer("tests/contribute/clone.test.mjs", "a global config that turns signing on still gives an unsigned commit with the noreply identity in a managed clone");
+const SECRET_IN_MESSAGE_STOP = killer("tests/contribute/push-scan.test.mjs", "checkContribution refuses a pull whose commit message holds a token, with every switch on");
+const SECRET_IN_DIFF_STOP = killer("tests/contribute/push-scan.test.mjs", "checkContribution refuses a pull whose diff holds a token on an added line, with every switch on");
+const LIMITED_MASKER_STOP = killer("tests/contribute/push-scan.test.mjs", "a masker that has not loaded its full pattern list stops the scan before any commit is read");
+const UNREADABLE_COMMIT_STOP = killer("tests/contribute/push-scan.test.mjs", "a read that git fails never passes as clean");
+const MISSING_COMMIT_STOP = killer("tests/contribute/push-scan.test.mjs", "a commit that git cannot find never passes as clean");
 
 const PRIVATE_CHECK = "if (!privates.ok) lines.push(privateStringsReason(privates));";
 const COMMIT_CHECK = "if (facts.mode === \"pull\") lines.push(...checkCommits({ ...checks, base: facts.baseTip, head: facts.headSha }).lines);";
+const SECRET_SCAN = "if (facts.mode === \"pull\") lines.push(...(await scanCommits({ ...checks, commits: facts.commits ?? [] })));";
+const MASKER_LOADED = "if (!(await loaded(masker))) return [CANNOT_RUN];";
+const UNCHECKED_RANGE = "const unchecked = outcome.unreadable || outcome.tooLarge || outcome.binaryMerge;";
 const PUSH_REMOTE = "\"push\", \"--porcelain\", REMOTE,";
 const POST_HEAD = "head: `${login}:${branch}`, base, draft,";
 const PREVIEW_RETURN = "return issueOnly ? previewIssue({ deps, pre, key, text }) : previewPull({ deps, pre, key, text });";
@@ -37,6 +46,10 @@ const SIGNING_SETTING = "[\"commit.gpgsign\", \"false\"]";
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
   { id: "m214-the-commit-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the identity, signature, date and trailer check of every commit it pushes", killedBy: [COMMIT_STOP], edits: [swap(PREVIEW, COMMIT_CHECK, COMMIT_CHECK.replace("facts.mode === \"pull\"", "false"))] },
+  { id: "m214-the-secret-scan-of-the-commits-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the secret scan of every commit message and every added line that it pushes", killedBy: [SECRET_IN_MESSAGE_STOP, SECRET_IN_DIFF_STOP], edits: [swap(PREVIEW, SECRET_SCAN, SECRET_SCAN.replace("facts.mode === \"pull\"", "false"))] },
+  { id: "m214-a-masker-without-its-pattern-list-passes-the-commits", mutant: "M214", defect: "the secret scan of the commits goes on with a masker that has not loaded its full pattern list, so every commit passes as clean", killedBy: [LIMITED_MASKER_STOP], edits: [swap(PUSH_SCAN_FILE, MASKER_LOADED, MASKER_LOADED.replace("!(await loaded(masker))", "false"))] },
+  { id: "m214-a-commit-that-git-cannot-read-passes-the-secret-scan", mutant: "M214", defect: "a range of commits that git cannot read gives no finding and no stop, so the secret scan passes what it did not read", killedBy: [UNREADABLE_COMMIT_STOP], edits: [swap(PUSH_SCAN_FILE, UNCHECKED_RANGE, UNCHECKED_RANGE.replace("outcome.unreadable || ", ""))] },
+  { id: "m214-a-range-that-git-cannot-find-passes-the-secret-scan", mutant: "M214", defect: "a commit that git cannot find gives no finding and no stop, so the secret scan passes what it did not read", killedBy: [MISSING_COMMIT_STOP], edits: [swap(PUSH_SCAN_FILE, UNCHECKED_RANGE, UNCHECKED_RANGE.replace("outcome.tooLarge || ", ""))] },
   { id: "m215-the-push-goes-to-origin-instead-of-the-fork", mutant: "M215", defect: "the push names the origin remote, which is the upstream, instead of the fork remote", killedBy: [PUSH_TO_FORK, NO_UNLISTED_REMOTE], edits: [swap(UPSTREAM, PUSH_REMOTE, PUSH_REMOTE.replace("REMOTE", "\"origin\""))] },
   { id: "m216-the-pull-request-head-has-no-owner", mutant: "M216", defect: "the pull request is posted with the bare branch as its head, so it names no fork owner", killedBy: [HEAD_OWNER], edits: [swap(UPSTREAM, POST_HEAD, "head: branch, base, draft,")] },
   { id: "m217-the-preview-makes-the-fork", mutant: "M217", defect: "a preview makes the fork of the upstream, which is a public write before the user said yes", killedBy: [PREVIEW_NO_WRITE, ISSUE_PREVIEW_NO_WRITE], edits: [swap(SEND, PREVIEW_RETURN, `await deps.upstream.fork();\n  ${PREVIEW_RETURN}`)] },

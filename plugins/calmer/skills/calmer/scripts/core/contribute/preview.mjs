@@ -5,6 +5,7 @@ import { UPSTREAM_TARGET } from "../ports.mjs";
 import { escapeRefused, findRefused } from "../text-classes.mjs";
 import { checkCommits } from "./commit-checks.mjs";
 import { checkPrivateStrings, privateStringsReason } from "./private-strings.mjs";
+import { scanCommits } from "./push-scan.mjs";
 
 export const SEND_KIND = "contribute-send";
 
@@ -31,11 +32,12 @@ const partsOf = (facts) => [
   { place: "text", text: facts.body ?? "" },
 ];
 
-export function checkContribution({ checks, facts }) {
+export async function checkContribution({ checks, facts }) {
   const lines = hiddenText(facts);
   const privates = checkPrivateStrings({ ...checks, public: [checks.noreply, facts.forkLogin].filter(Boolean) }, partsOf(facts));
   if (!privates.ok) lines.push(privateStringsReason(privates));
   if (facts.mode === "pull") lines.push(...checkCommits({ ...checks, base: facts.baseTip, head: facts.headSha }).lines);
+  if (facts.mode === "pull") lines.push(...(await scanCommits({ ...checks, commits: facts.commits ?? [] })));
   return { ok: lines.length === 0, lines };
 }
 
@@ -79,7 +81,7 @@ export function sendPreviewLines(preview) {
 }
 
 export async function contributePreview({ kit, repo, facts, checks }) {
-  const checked = checkContribution({ checks, facts });
+  const checked = await checkContribution({ checks, facts });
   if (!checked.ok) return { ok: false, lines: checked.lines };
   const writes = writesOf(facts);
   const masker = kit.masker ?? currentMasker();
