@@ -45,7 +45,7 @@ Push the release branch and open the pull request with no reviewer requested. Me
 
 ## 6. Rename the repository and tag the release
 
-The owner renames the repository to `ctxr-dev/calmer` in the browser, because the token of your agent has no Administration permission. Then update the local remote, check that the old name redirects, and do not reuse the old name. Move the state with `npm run dev:calmer -- config move github.com/ctxr-dev/github-dev-methodology github.com/ctxr-dev/calmer`.
+The owner renames the repository to `ctxr-dev/calmer` in the browser, because the token of your agent has no Administration permission. Then update the local remote, check that the old name redirects, and do not reuse the old name. Move the state in two steps. First run `npm run dev:calmer -- config move github.com/ctxr-dev/github-dev-methodology github.com/ctxr-dev/calmer`, which prints a preview and moves nothing. Show the preview to the owner, and after the owner agrees run the same command again with `--apply <preview-id>` at the end.
 
 The owner adds two rulesets with no bypass. One ruleset stops updates and deletions of `v*` tags. The other stops force-pushes and deletions of the default branch and needs a pull request, with no required status check.
 
