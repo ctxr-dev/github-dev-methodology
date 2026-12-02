@@ -120,7 +120,7 @@ A hook payload missing `cwd` or `tool_input.command` SHALL be a deny and a broke
 
 ### Requirement: Drift: the session notice is short and in Calmer's own words
 
-The session notice SHALL be at most 500 characters, built only from Calmer's own copy in `assets/drift-copy/`, shown once per group, with three options: yes, write the report; not now; no, do not ask again.
+The session notice SHALL be at most 500 characters, built only from Calmer's own copy in `plugins/calmer/skills/calmer/assets/drift-copy/`, shown once per group, with three options: yes, write the report; not now; no, do not ask again.
 
 **Decisions**: D191
 
@@ -180,13 +180,13 @@ A drift report SHALL be filed upstream only through `calmer contribute --from-dr
 
 ### Requirement: Drift: the stated limit is kept in assets/drift-copy and checked there
 
-The stated limit SHALL be kept in `assets/drift-copy/limit.json`: that probes catch about 1 in 5 changes before harm and 1 in 5 after the first failure, that about 3 in 5 are invisible to probes, and that locks, the hooks' inline fallback check and the evals do the real protecting. The release check SHALL read that file. The README sentence that quotes it belongs to `docs-readme`.
+The stated limit SHALL be kept in `plugins/calmer/skills/calmer/assets/drift-copy/limit.json`: that probes catch about 1 in 5 changes before harm and 1 in 5 after the first failure, that about 3 in 5 are invisible to probes, and that locks, the hooks' inline fallback check and the evals do the real protecting. The release check SHALL read that file. The README sentence that quotes it belongs to `docs-readme`.
 
 **Decisions**: D194
 
 #### Scenario: The sentence is present
 
-- **GIVEN** `assets/drift-copy/limit.json`
+- **GIVEN** `plugins/calmer/skills/calmer/assets/drift-copy/limit.json`
 - **WHEN** the release check reads it
 - **THEN** the stated limit is present
 
