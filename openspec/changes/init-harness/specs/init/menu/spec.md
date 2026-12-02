@@ -126,7 +126,7 @@ The agent SHALL ask each question with the client's native question tool and the
 
 ### Requirement: A question names the registry row it answers
 
-Each question that init asks SHALL name the one registry row it answers, by `key` in `assets/registry/copy/structure.json` or by the `copy` link of the row, and the two SHALL never name different rows. An answer SHALL store the option id as the value of the row, or the entry of the question's `values` map for that id.
+Each question that init asks SHALL name the one registry row it answers, by `key` in `plugins/calmer/skills/calmer/assets/registry/copy/structure.json` or by the `copy` link of the row, and the two SHALL never name different rows. An answer SHALL store the option id as the value of the row, or the entry of the question's `values` map for that id.
 
 **Decisions**: D085, D168
 
