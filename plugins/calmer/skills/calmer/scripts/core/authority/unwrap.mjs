@@ -81,6 +81,7 @@ function visitSegment(state, unit, segment, inherited) {
   for (const command of segment.commands) resolveAlias(state, unit, command);
   if (WRAPPERS.has(name)) visitWrapper(state, unit, segment, name, stdin);
   else if (isShellName(name)) visitShell(state, unit, segment, name, stdin);
+  else if (name === "find") visitFind(state, unit, segment, stdin);
   else if (readInterpreter(name, []) !== null && !segment.commands.some((command) => command.tool === "calmer")) visitInterpreter(state, unit, segment, name, stdin);
 }
 
@@ -94,6 +95,28 @@ function visitWrapper(state, unit, segment, name, stdin) {
   const wrapper = { name, options: out.options };
   if (out.split !== null) visit(state, child(unit, "inner", `${name} -S`, joined(out.split.text, rawOf(out.inner)), { wrapper, stdin }));
   else if (out.inner.length > 0) visit(state, child(unit, "inner", name, rawOf(out.inner), { wrapper, stdin }));
+}
+
+const FIND_EXEC = new Set(["-exec", "-execdir", "-ok", "-okdir"]);
+
+function execClauses(words) {
+  const clauses = [];
+  let clause = null;
+  for (const word of words.slice(1)) {
+    if (clause === null) {
+      if (FIND_EXEC.has(word.value)) clause = [];
+    } else if (word.value === ";" || (word.value === "+" && clause.at(-1)?.value === "{}")) {
+      clauses.push(clause);
+      clause = null;
+    } else clause.push(word);
+  }
+  if (clause !== null) clauses.push(clause);
+  return clauses.filter((entry) => entry.length > 0);
+}
+
+function visitFind(state, unit, segment, stdin) {
+  const wrapper = { name: "find", options: [] };
+  for (const clause of execClauses(segment.words)) visit(state, child(unit, "inner", "find -exec", rawOf(clause), { wrapper, stdin }));
 }
 
 function visitShell(state, unit, segment, name, stdin) {

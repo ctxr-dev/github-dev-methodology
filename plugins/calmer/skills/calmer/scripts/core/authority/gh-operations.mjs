@@ -1,3 +1,4 @@
+import { endpointOf } from "./gh-endpoint.mjs";
 import { optionPresent } from "./patterns-git.mjs";
 import { ACTIONS } from "./lock-reasons.mjs";
 
@@ -11,8 +12,6 @@ function splitField(text) {
   const at = text.indexOf("=");
   return at < 0 ? { name: text, value: "" } : { name: text.slice(0, at), value: text.slice(at + 1) };
 }
-
-const endpointOf = (word) => (word === undefined ? null : word.value.replace(/^https?:\/\/[^/]+\//, "").replace(/^\/+/, "").replace(/\?.*$/, ""));
 
 function skipString(text, from) {
   let at = from + 1;
@@ -57,7 +56,7 @@ function readGraphql(command, fields, hasInput) {
 }
 
 export function readApi(command) {
-  const endpoint = endpointOf(command.operands[0]);
+  const endpoint = command.operands[0] === undefined ? null : endpointOf(command.operands[0].value);
   const explicit = valuesOf(command, "method").at(-1);
   const fields = [...valuesOf(command, "field"), ...valuesOf(command, "raw-field")].map(splitField);
   const hasInput = valuesOf(command, "input").length > 0;

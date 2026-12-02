@@ -5,7 +5,10 @@ import { TERMINAL_LINE } from "../../plugins/calmer/skills/calmer/scripts/core/a
 import { rows } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-deny-gh.mjs";
 import { assertFrame, assertHits, assertMisses, hitBy, judge } from "./rows-judge.mjs";
 
-const mutation = (name, body = '(input: {id: "x"})') => `gh api graphql -f query='mutation { ${name}${body} { clientMutationId } }'`;
+const mutationAt = (endpoint, name, body = '(input: {id: "x"})') => `gh api ${endpoint} -f query='mutation { ${name}${body} { clientMutationId } }'`;
+const mutation = (name, body) => mutationAt("graphql", name, body);
+const spellings = (route) => [`https://api.github.com/${route}`, `HTTPS://API.GITHUB.COM/${route}`, `https://user:pw@api.github.com:443/${route}`, `https://ghe.example.com/api/v3/${route}`, `/${route}#note`];
+const graphqlSpellings = ["https://api.github.com/graphql", "https://ghe.example.com/api/graphql", "graphql#note", "/graphql?x=1"];
 const files = (table) => ({ readFile: (path) => table[path] ?? { kind: "unreadable" } });
 const file = (text) => ({ kind: "file", text });
 
@@ -145,6 +148,103 @@ test("the deny reasons are a rule id and fixed wording, end with the terminal li
   ];
   for (const [rule, text] of calls) assertFrame(hitBy(rows, rule, text), TERMINAL_LINE, [marker, text]);
   assert.equal(hitBy(rows, "barrier", "gh api -X DELETE repos/o/r/rulesets/7").reason, `barrier: Calmer does not let an agent approve a deployment or remove or switch off a ruleset or a branch protection. Do it yourself in the GitHub settings in your browser. ${TERMINAL_LINE}`);
+});
+
+test("review-approve: a full URL, a GitHub Enterprise URL, a shouted scheme and a fragment name the same approval or dismissal", () => {
+  assertHits(rows, "review-approve", "deny", [
+    ...spellings("repos/o/r/pulls/5/reviews").map((endpoint) => `gh api -X POST '${endpoint}' -f event=APPROVE`),
+    ...spellings("repos/o/r/pulls/5/reviews/9/events").map((endpoint) => `gh api -X POST '${endpoint}' -f event=APPROVE`),
+    ...spellings("repos/o/r/pulls/5/reviews/9/dismissals").map((endpoint) => `gh api -X PUT '${endpoint}' -f message=x`),
+    ...graphqlSpellings.map((endpoint) => mutationAt(`'${endpoint}'`, "dismissPullRequestReview", '(input: {pullRequestReviewId: "x", message: "m"})')),
+    ...graphqlSpellings.map((endpoint) => mutationAt(`'${endpoint}'`, "addPullRequestReview", "(input: {event: APPROVE})")),
+    "gh api https://api.github.com/repos/o/r/pulls/5/reviews -f event=APPROVE",
+    "gh api -X PUT https://api.github.com/repos/o/r/pulls/5/reviews/9/dismissals -f message=x",
+    "gh api repos/o/r/pulls/5/reviews#note -X POST -f event=APPROVE",
+  ]);
+});
+
+test("comment-edit and barrier: the routes of a comment edit, a ruleset and a deployment are denied through a URL or a fragment too", () => {
+  assertHits(rows, "comment-edit", "deny", [
+    ...spellings("repos/o/r/issues/comments/9").flatMap((endpoint) => [`gh api -X PATCH '${endpoint}' -f body=x`, `gh api -X DELETE '${endpoint}'`]),
+    ...spellings("repos/o/r/pulls/5/reviews/9").map((endpoint) => `gh api -X DELETE '${endpoint}'`),
+    ...graphqlSpellings.map((endpoint) => mutationAt(`'${endpoint}'`, "deleteIssueComment")),
+  ]);
+  assertHits(rows, "barrier", "deny", [
+    ...spellings("repos/o/r/rulesets/1").flatMap((endpoint) => [`gh api -X DELETE '${endpoint}'`, `gh api -X PUT '${endpoint}' -f enforcement=disabled`]),
+    ...spellings("orgs/o/rulesets/1").map((endpoint) => `gh api -X DELETE '${endpoint}'`),
+    ...spellings("repos/o/r/branches/dev/protection").map((endpoint) => `gh api -X DELETE '${endpoint}'`),
+    ...spellings("repos/o/r/actions/runs/7/pending_deployments").map((endpoint) => `gh api -X POST '${endpoint}' -f state=approved`),
+    ...graphqlSpellings.map((endpoint) => mutationAt(`'${endpoint}'`, "approveDeployments")),
+    "gh api -X DELETE https://api.github.com/repos/o/r/rulesets/1",
+    "gh api -X DELETE https://ghe.example.com/api/v3/repos/o/r/rulesets/1",
+  ]);
+});
+
+test("api-unreadable: a deciding field that cannot be read is denied through a URL or a fragment too", () => {
+  assertHits(rows, "api-unreadable", "deny", [
+    ...graphqlSpellings.map((endpoint) => `gh api '${endpoint}' -F query=@-`),
+    ...spellings("repos/o/r/pulls/5/reviews").map((endpoint) => `gh api -X POST '${endpoint}' -f event=$EVENT`),
+    ...spellings("repos/o/r/rulesets/7").map((endpoint) => `gh api -X PUT '${endpoint}' -f enforcement=$E`),
+  ]);
+});
+
+test("a read, a comment review and a mutation that no row names pass the deny rows through a URL or a fragment", () => {
+  for (const rule of ["review-approve", "comment-edit", "barrier", "api-unreadable"]) {
+    assertMisses(rows, rule, [
+      ...spellings("repos/o/r/pulls/5/reviews").map((endpoint) => `gh api '${endpoint}'`),
+      ...spellings("repos/o/r/pulls/5/reviews").map((endpoint) => `gh api -X POST '${endpoint}' -f event=COMMENT -f body=x`),
+      ...spellings("repos/o/r/rulesets/1").map((endpoint) => `gh api '${endpoint}'`),
+      ...spellings("repos/o/r/issues/comments/9").map((endpoint) => `gh api '${endpoint}'`),
+      ...spellings("repos/o/r/actions/runs/7/pending_deployments").map((endpoint) => `gh api '${endpoint}'`),
+      ...spellings("repos/o/r/issues/5/comments").map((endpoint) => `gh api -X POST '${endpoint}' -f body=hi`),
+      ...graphqlSpellings.map((endpoint) => `gh api '${endpoint}' -f query='{ viewer { login } }'`),
+      ...graphqlSpellings.map((endpoint) => mutationAt(`'${endpoint}'`, "addComment", '(input: {subjectId: "x", body: "hi"})')),
+    ]);
+  }
+});
+
+test("dot segments, repeated slashes and escaped letters name the same approval, comment edit, ruleset or unreadable field", () => {
+  const dismissal = '(input: {pullRequestReviewId: "x", message: "m"})';
+  assertHits(rows, "review-approve", "deny", [
+    "gh api -X POST repos/o/r/pulls/5/./reviews -f event=APPROVE",
+    "gh api -X POST repos/o/r/x/../pulls/5/reviews -f event=APPROVE",
+    "gh api -X POST repos//o/r/pulls/5/reviews -f event=APPROVE",
+    "gh api -X POST repos/o/r/pulls/5/%72eviews -f event=APPROVE",
+    "gh api -X PUT repos/o/r/pulls/5/reviews/9/%64ismissals -f message=x",
+    "gh api -X POST https://api.github.com/repos/o/r/x/%2e%2E/pulls/5/reviews -f event=APPROVE",
+    mutationAt("./graphql", "dismissPullRequestReview", dismissal),
+    mutationAt("x/../graphql", "dismissPullRequestReview", dismissal),
+    mutationAt("https://ghe.example.com/api/v3/../graphql", "dismissPullRequestReview", dismissal),
+  ]);
+  assertHits(rows, "comment-edit", "deny", [
+    "gh api -X PATCH repos/o/r/issues/comments/./9 -f body=x",
+    "gh api -X DELETE repos/o/r//issues/comments/9",
+    "gh api -X DELETE repos/o/r/pulls/5/%72eviews/9",
+  ]);
+  assertHits(rows, "barrier", "deny", [
+    "gh api -X DELETE repos/o/r/rule%73ets/1",
+    "gh api -X DELETE repos/o/r/x/../rulesets/1",
+    "gh api -X DELETE repos/o/r/x/../branches/dev/protection",
+    "gh api -X POST repos/o/r/actions/runs/7/./pending_deployments -f state=approved",
+  ]);
+  assertHits(rows, "api-unreadable", "deny", ["gh api -X POST repos/o/r/pulls/5/./reviews -f event=$EVENT", "gh api ./graphql -F query=@-"]);
+});
+
+test("an escaped slash, a dot segment that leaves the route and a malformed escape do not name an approval, a comment edit or a ruleset", () => {
+  for (const rule of ["review-approve", "comment-edit", "barrier", "api-unreadable"]) {
+    assertMisses(rows, rule, [
+      "gh api -X POST repos/o/r/pulls/5%2Freviews -f event=APPROVE",
+      "gh api -X POST repos/o/r/pulls/5/%2Freviews -f event=APPROVE",
+      "gh api -X POST repos/o/r/pulls/5/reviews/../comments -f event=APPROVE",
+      "gh api -X POST repos/o/r/pulls/5/reviews/./comments -f event=APPROVE",
+      "gh api -X POST repos/o/r/pulls/5/%zzreviews -f event=APPROVE",
+      "gh api -X DELETE repos/o/r/x/%252e%252e/rulesets/1",
+      "gh api -X DELETE repos/o%2Fr/rulesets/1",
+      "gh api -X POST repos/o/r/pulls%2F5/reviews -f event=APPROVE",
+      "gh api -X DELETE repos/o/r/issues/comments/9/../../5/comments",
+      mutationAt("graphql%2Fx", "dismissPullRequestReview"),
+    ]);
+  }
 });
 
 test("every row id is unique", () => {

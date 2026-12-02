@@ -34,6 +34,11 @@ test("a non-GET gh api call asks, a read passes and the method default follows t
   assert.deepEqual(await asks("gh api -X PUT repos/o/r/pulls/5/merge"), ["ask-gh-api-write"]);
   assert.deepEqual(await asks("gh api -X PUT /repos/o/r/pulls/5/merge"), ["ask-gh-api-write"]);
   assert.deepEqual(await asks("gh api -X PATCH repos/o/r/pulls/5 -f state=closed"), ["ask-gh-api-write"]);
+  assert.deepEqual(await asks("gh api -X PUT https://api.github.com/repos/o/r/pulls/5/merge"), ["ask-gh-api-write"]);
+  assert.deepEqual(await asks("gh api -X PUT https://ghe.example.com/api/v3/repos/o/r/pulls/5/merge"), ["ask-gh-api-write"]);
+  assert.deepEqual(await asks("gh api -X PUT 'HTTPS://ghe.example.com:8443/api/v3/repos/o/r/pulls/5/merge?x=1'"), ["ask-gh-api-write"]);
+  assert.deepEqual(await asks("gh api -X PUT 'repos/o/r/pulls/5/merge#note'"), ["ask-gh-api-write"]);
+  assert.deepEqual(await asks("gh api https://ghe.example.com/api/v3/repos/o/r/pulls/5"), []);
 });
 
 test("a graphql call with a body that is not inline asks, an inline read passes and an unnamed mutation asks", async () => {
@@ -45,6 +50,9 @@ test("a graphql call with a body that is not inline asks, an inline read passes 
   assert.deepEqual(await asks("gh api graphql -f query='mutation { addStar(input:{starrableId:\"x\"}) { clientMutationId } }'"), ["ask-unlisted-write"]);
   assert.deepEqual(await asks("gh api graphql -f query='mutation { madeUpMutation(input:{}) { id } }'"), ["ask-unlisted-write"]);
   assert.deepEqual(await asks("gh api graphql -f query='mutation { mergePullRequest(input:{pullRequestId:\"x\"}) { clientMutationId } }'"), ["ask-gh-api-write"]);
+  assert.deepEqual(await asks("gh api https://ghe.example.com/api/graphql -f query='mutation { mergePullRequest(input:{pullRequestId:\"x\"}) { clientMutationId } }'"), ["ask-gh-api-write"]);
+  assert.deepEqual(await asks("gh api 'graphql#note' -f query='mutation { mergePullRequest(input:{pullRequestId:\"x\"}) { clientMutationId } }'"), ["ask-gh-api-write"]);
+  assert.deepEqual(await asks("gh api https://ghe.example.com/api/graphql -f query='query { viewer { login } }'"), []);
   assert.deepEqual(await asks("gh api graphql -f query='mutation M { a: closePullRequest(input:{}) { id } b: madeUpMutation(input:{body:\"} {\"}) { id } }'"), ["ask-unlisted-write"]);
 });
 
