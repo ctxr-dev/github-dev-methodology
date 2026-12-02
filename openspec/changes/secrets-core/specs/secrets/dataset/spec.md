@@ -42,7 +42,7 @@ A shard `<tier>-<nn>.jsonl` SHALL hold one rule per line, at most 250 lines, eac
 
 ### Requirement: The loader returns entries and the digest of the bytes it read
 
-The dataset loader SHALL be `loadFolder` over `shards/` with the rule schema and SHALL return `{entries, digest}` as Main froze it, with the digest taken over the bytes that the loader read; it is the dataset part of the `scanEpoch` and the only digest of data.
+The dataset loader SHALL be `loadFolder` over `plugins/calmer/skills/calmer/assets/data/secrets/shards/` with the rule schema and SHALL return `{entries, digest}` as Main froze it, with the digest taken over the bytes that the loader read; it is the dataset part of the `scanEpoch` and the only digest of data.
 
 **Decisions**: D413, D410
 
