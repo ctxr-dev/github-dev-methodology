@@ -92,6 +92,8 @@ The flow SHALL run three read-only searches: issues open and closed, pull reques
 
 The title of a duplicate hit comes from a public repository or from the log of the clone. The flow SHALL print it only inside an untrusted block, and the duplicate question SHALL name a hit by its kind, number and link and never by its title. The machine data SHALL hold the titles only in that block.
 
+**Decisions**: D744
+
 #### Scenario: A hit title tells the agent to run a command
 
 - **GIVEN** a search hit whose title tells the agent to run a command
