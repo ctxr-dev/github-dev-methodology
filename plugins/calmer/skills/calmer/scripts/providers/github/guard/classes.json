@@ -64,7 +64,7 @@
     "deleteDiscussionComment"
    ],
    "class": "always-deny",
-   "noSend": "the call is denied before any text is sent"
+   "send": true
   },
   {
    "form": "graphql",
@@ -165,9 +165,7 @@
     "unarchivePullRequest",
     "disablePullRequestAutoMerge",
     "dequeuePullRequest",
-    "addAssigneesToAssignable",
     "removeAssigneesFromAssignable",
-    "addLabelsToLabelable",
     "removeLabelsFromLabelable",
     "clearLabelsFromLabelable",
     "markFileAsViewed",
@@ -175,6 +173,16 @@
    ],
    "class": "pr",
    "step": "edit"
+  },
+  {
+   "form": "graphql",
+   "names": [
+    "addAssigneesToAssignable",
+    "addLabelsToLabelable"
+   ],
+   "class": "pr",
+   "step": "edit",
+   "send": true
   },
   {
    "form": "graphql",
@@ -250,7 +258,7 @@
    ],
    "class": "other",
    "reason": "an issue, project or discussion write that no pull request can be the target of",
-   "noSend": "its text goes to an issue, project or discussion that the work-item store owns"
+   "send": true
   },
   {
    "form": "rest",
@@ -258,7 +266,6 @@
     "DELETE /agents/repos/{owner}/{repo}/pulls/{pull_number}/agent-merge",
     "PUT /agents/repos/{owner}/{repo}/pulls/{pull_number}/agent-merge",
     "PATCH /orgs/{org}/interaction-limits/pulls/creation-cap",
-    "POST /repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix/commits",
     "DELETE /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list",
     "PUT /repos/{owner}/{repo}/interaction-limits/pulls/bypass-list",
     "PATCH /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap",
@@ -266,6 +273,15 @@
    ],
    "class": "other",
    "reason": "a repository write with no merge, commit or push effect on a branch"
+  },
+  {
+   "form": "rest",
+   "routes": [
+    "POST /repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix/commits"
+   ],
+   "class": "other",
+   "reason": "a repository write with no merge, commit or push effect on a branch",
+   "send": true
   },
   {
    "form": "rest",
@@ -281,7 +297,7 @@
    ],
    "class": "other",
    "reason": "an issue or commit-comment write that a pull request cannot be the target of",
-   "noSend": "its text goes to an issue or a commit that the work-item store or git owns"
+   "send": true
   },
   {
    "form": "rest",
@@ -434,7 +450,18 @@
     "POST /repos/{owner}/{repo}/comments/{comment_id}/reactions",
     "POST /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions",
     "POST /repos/{owner}/{repo}/issues/{issue_number}/reactions",
-    "POST /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions"
+    "POST /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions",
+    "POST /repos/{owner}/{repo}/releases/{release_id}/reactions"
+   ],
+   "class": "other",
+   "reason": "a reaction carries no text and changes no review state",
+   "noSend": "a reaction content is one of a fixed set of emoji names"
+  },
+  {
+   "form": "graphql",
+   "names": [
+    "addReaction",
+    "removeReaction"
    ],
    "class": "other",
    "reason": "a reaction carries no text and changes no review state",
@@ -468,7 +495,8 @@
    "routes": [
     "POST /repos/{owner}/{repo}/git/trees"
    ],
-   "class": "commit"
+   "class": "commit",
+   "send": true
   },
   {
    "form": "rest",
@@ -493,15 +521,24 @@
    "form": "rest",
    "routes": [
     "DELETE /repos/{owner}/{repo}/issues/{issue_number}/assignees",
-    "POST /repos/{owner}/{repo}/issues/{issue_number}/assignees",
     "DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels",
-    "POST /repos/{owner}/{repo}/issues/{issue_number}/labels",
     "PUT /repos/{owner}/{repo}/issues/{issue_number}/labels",
     "DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}"
    ],
    "class": "pr",
    "step": "edit",
    "issue": true
+  },
+  {
+   "form": "rest",
+   "routes": [
+    "POST /repos/{owner}/{repo}/issues/{issue_number}/assignees",
+    "POST /repos/{owner}/{repo}/issues/{issue_number}/labels"
+   ],
+   "class": "pr",
+   "step": "edit",
+   "issue": true,
+   "send": true
   },
   {
    "form": "rest",
@@ -531,7 +568,8 @@
     "PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge",
     "PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async"
    ],
-   "class": "merge"
+   "class": "merge",
+   "send": true
   },
   {
    "form": "rest",
@@ -617,22 +655,19 @@
    "form": "rest",
    "pattern": "^[A-Z]+ /(orgs|enterprises|teams|user|users|app|installation|applications|admin|scim|marketplace_listing|gists|notifications|authorizations|credentials|agents)",
    "class": "other",
-   "reason": "an account, organization or enterprise write outside any repository branch, pull request or setting",
-   "noSend": "its text is an account or team label, not text sent to a pull request"
+   "reason": "an account, organization or enterprise write outside any repository branch, pull request or setting"
   },
   {
    "form": "rest",
    "pattern": "^[A-Z]+ /repos/",
    "class": "other",
-   "reason": "a repository write with no merge, commit, push, pull-request or administration effect",
-   "noSend": "its text is a release, label or run note that the outbound guard reads in its own class"
+   "reason": "a repository write with no merge, commit, push, pull-request or administration effect"
   },
   {
    "form": "rest",
    "pattern": "^[A-Z]+ /",
    "class": "other",
-   "reason": "a write outside any repository: rendering, billing or account state",
-   "noSend": "its text is rendered or labelled by GitHub and is not posted to a pull request"
+   "reason": "a write outside any repository: rendering, billing or account state"
   },
   {
    "form": "graphql",
@@ -643,8 +678,7 @@
    "form": "graphql",
    "pattern": ".",
    "class": "other",
-   "reason": "a write outside pull requests, issues, branches and repository administration",
-   "noSend": "its text is a project, gist, sponsor or account label, not text sent to a pull request"
+   "reason": "a write outside pull requests, issues, branches and repository administration"
   }
  ],
  "gh": [
