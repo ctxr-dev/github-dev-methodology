@@ -91,7 +91,7 @@ The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id tri
 
 ### Requirement: Check runs the steps on an export and records counts from reports
 
-`npm run check` SHALL run `unit`, `e2e`, `openspec`, `mutate` and `plugin` in a `git archive` export of `HEAD` after comparing the blob id of every exported file with `git ls-tree`, and SHALL take each count from a report, never from the console; a missing `e2e` or `mutate` script SHALL be recorded `absent` and any other step that cannot run `notRun`.
+`npm run check` SHALL run `unit`, `e2e`, `openspec`, `mutate`, `e2e:clients`, `e2e:live` and `plugin` in a `git archive` export of `HEAD` after comparing every exported file's blob id with `git ls-tree`, and SHALL take each count from a report, never the console, except `e2e:clients` and `e2e:live`, which report by exit code (0 pass, 3 `notRun` as `unavailable: <first output line>`, else fail); a missing `e2e` or `mutate` script SHALL be `absent`, any other step that cannot run `notRun`.
 
 **Decisions**: D277, D600
 
@@ -113,9 +113,21 @@ The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id tri
 - **WHEN** `npm run check` runs
 - **THEN** `plugin` is recorded `notRun`, the command exits 1 and `verify` refuses the record
 
+#### Scenario: A runner that exits 3 is unavailable
+
+- **GIVEN** the `e2e:live` script exits 3 and prints `no token` first
+- **WHEN** `npm run check` runs
+- **THEN** the record lists `e2e:live` as `notRun` with `unavailable: no token`, the output says `e2e:live: unavailable (no token)` and the command exits 0
+
+#### Scenario: A runner that fails is a failure
+
+- **GIVEN** the `e2e:clients` script exits 1
+- **WHEN** `npm run check` runs
+- **THEN** the record lists `e2e:clients` with `failed` 1 and the command exits 1
+
 ### Requirement: Verify accepts only a complete record of this tree
 
-`verify` SHALL pass only for a record with the recomputed fingerprint, a `node` of 22.22.3 or later and every required section complete (each step or leg present, `total` above 0, `failed` 0, `skipped` 0): `check` for a push and a merge, all five sections for a release, where an `absent` step never counts.
+`verify` SHALL pass only for a record with the recomputed fingerprint, a `node` of 22.22.3 or later and every required section complete (each step or leg present, `total` above 0, `failed` 0, `skipped` 0): `check` for a push or merge, all five sections for a release, where an `absent` step never counts; an `unavailable` step SHALL NOT fail a push or merge record and SHALL fail a release record unless named in `UNAVAILABLE_ALLOWED` in `tests/tools/gate/verify.mjs`, a list that SHALL be empty.
 
 **Decisions**: D277, D600, D601
 
@@ -136,6 +148,12 @@ The fingerprint SHALL be the sha256 of the sorted `mode`, `path` and blob-id tri
 - **GIVEN** a record whose `check` section lacks `mutate`
 - **WHEN** `verify` runs
 - **THEN** it fails with `check: mutate is missing`
+
+#### Scenario: An unavailable step passes a push and fails a release
+
+- **GIVEN** a record where `e2e:live` is `notRun` with `unavailable: no token`
+- **WHEN** `verify` runs for a push, and again for a release
+- **THEN** the push passes and the release fails with `e2e:live: unavailable (no token), and a release needs every step to run`
 
 ### Requirement: The pre-push hook refuses a tree that no record covers
 
