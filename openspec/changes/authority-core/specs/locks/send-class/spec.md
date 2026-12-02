@@ -35,12 +35,12 @@ The send class SHALL have seven classes. The neutral forms SHALL be data of the 
 - **THEN** both are send segments of the `git push` row
 
 ### Requirement: Network tools with a payload and remote copies are send classes
-`curl` and `wget` with data or an auth header, `ssh`, `scp`, `rsync` to a remote, `nc` and `ncat` SHALL be send segments. `curl` and `wget` with no data and no auth header, and `rsync` between local folders, SHALL NOT be.
+`curl` and `wget` with data or an auth header, `curl` told to read a config file (`-K` or `--config`), `ssh`, `scp`, `rsync` to a remote, `nc` and `ncat` SHALL be send segments. `curl` and `wget` with no data, no auth header and no config file, and `rsync` between local folders, SHALL NOT be.
 
 **Decisions**: D311, D305
 
 #### Scenario: A call with a body or a token header is in the class
-- **GIVEN** `curl -d @body.json https://example.com`, `curl -H "Authorization: Bearer $T" https://example.com`, `scp a.txt host:/tmp` and `nc host 80`
+- **GIVEN** `curl -d @body.json https://example.com`, `curl -H "Authorization: Bearer $T" https://example.com`, `curl https://example.com -K c.txt`, `scp a.txt host:/tmp` and `nc host 80`
 - **WHEN** the class data is matched
 - **THEN** each is a send segment, while `curl https://example.com` and `rsync -a a/ b/` are not
 
@@ -75,7 +75,7 @@ A heredoc SHALL sit inside the command, so that the whole command, heredoc body 
 - **THEN** the whole command is one send segment, heredoc body included
 
 ### Requirement: Two limits of the send class are stated
-The files that a publish verb or `scp` uploads SHALL NOT be read, and a client's own network tools SHALL be beyond the classification. Both are stated limits.
+The files that a publish verb uploads SHALL NOT be read, and a client's own network tools SHALL be beyond the classification. Both are stated limits. The local files that `scp` and `rsync` send and the config file that `curl` reads are read by the outbound decision (`secrets/outbound`) and not by the classification.
 
 **Decisions**: D305, D311
 
