@@ -9,8 +9,9 @@ const REPO_NAME = "@ctxr/calmer";
 const changed = (path) => `Plugin file changed or missing: ${path}. Install the plugin again. This check cannot tell who changed it.`;
 
 function isDevelopmentCheckout(pluginRoot, read) {
+  const packageDir = join(pluginRoot, "..", "..");
   try {
-    return JSON.parse(read(join(pluginRoot, "..", "..", "package.json"), "utf8")).name === REPO_NAME;
+    return JSON.parse(read(join(packageDir, "package.json"), "utf8")).name === REPO_NAME && existsSync(join(packageDir, ".git"));
   } catch {
     return false;
   }
