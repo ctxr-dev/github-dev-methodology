@@ -134,6 +134,16 @@ test("a context with no exec, no home, no identity or no store prints nothing", 
   }
 });
 
+test("accepting the rules of a repository that has no reader refuses with one failing line, writes nothing and asks GitHub nothing", async () => {
+  const home = await renamedWorld();
+  const exec = execAnswering(gives(NODE_ID));
+  const lines = await doctorChecks({ ...portsOf(home, null, { exec, acceptRules: true }), identity: NEW });
+  assert.deepEqual(lines.map((entry) => [entry.id, entry.level]), [["change-host.governance", "fail"]]);
+  assert.equal(lines[0].message, "--accept-rules did nothing: this repository has no rules that Calmer can read, so the stored fingerprint was not changed");
+  assert.equal(existsSync(recordPath(home, NEW)), false);
+  assert.deepEqual(exec.calls, []);
+});
+
 test("a repository whose layer exists never runs the lookup, reader or not, so a stored node id on another layer changes nothing and GitHub is not asked", async () => {
   const home = await renamedWorld();
   layerOf(home, NEW);
