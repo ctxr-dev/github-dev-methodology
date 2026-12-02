@@ -180,7 +180,7 @@ Each adapter SHALL hold `denyForm`, the result and failed-call events, whether e
 
 ### Requirement: The dispatcher gives every command a production context
 
-When `calmer.mjs` is started as a program, the dispatcher SHALL await the context factory `productionContext` that `bootstrap` exports and SHALL pass its result to every command. The context SHALL carry `output`, `flags`, `args`, `env` and `cwd` as plain fields, and `identity`, `profile`, `resolution`, `config`, `changeHost`, `workItems`, `providerOff`, `probes`, `requires`, `accountHome`, `clients`, `client`, `upstream`, `facts` and `contextPack` as composed fields.
+When calmer.mjs is started as a program, the dispatcher SHALL await the context factory `productionContext` that `bootstrap` exports and SHALL pass its result to every command. The context SHALL carry `output`, `flags`, `args`, `env` and `cwd` as plain fields, and `identity`, `profile`, `resolution`, `config`, `changeHost`, `workItems`, `providerOff`, `probes`, `requires`, `accountHome`, `clients`, `client`, `upstream`, `facts` and `contextPack` as composed fields.
 
 **Decisions**: D222, D036
 

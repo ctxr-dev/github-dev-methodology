@@ -84,7 +84,7 @@ Every command SHALL end with one of eight exit codes, 0 to 7, frozen in COMPATIB
 
 ### Requirement: A thrown error that a class defines as user-facing prints as one line
 
-The dispatcher SHALL print an error that escapes a command as the single line `calmer: <message>`, with no stack and the exit code of its class, when its class is in the user-facing table of `core/output.mjs`. Every other error SHALL keep `calmer: unexpected error:` with the stack and exit 1. A repo-rule test SHALL fail when an error class of the scripts is in neither the table nor the named internal list.
+The dispatcher SHALL print an error that escapes a command as the single line `calmer: <message>`, with no stack and the exit code of its class, when its class is in the user-facing table of `plugins/calmer/skills/calmer/scripts/core/output.mjs`. Every other error SHALL keep `calmer: unexpected error:` with the stack and exit 1. A repo-rule test SHALL fail when an error class of the scripts is in neither the table nor the named internal list.
 
 **Decisions**: D080, D663
 
@@ -194,7 +194,7 @@ The OpenSpec gate SHALL keep its ownership loader, `tests/tools/openspec/lib/own
 
 - **GIVEN** the source of `tests/tools/openspec/lib/ownership.mjs`
 - **WHEN** the import rule reads it
-- **THEN** it holds no import of `data.mjs`
+- **THEN** it holds no import of `plugins/calmer/skills/calmer/scripts/core/data.mjs`
 
 ### Requirement: exec.mjs is the one runner of local processes
 
@@ -252,7 +252,7 @@ exec.mjs SHALL run only the `git`, `gh` and `ps` binaries recorded in the tool-p
 
 ### Requirement: fs-atomic removes a proof tree and nothing else
 
-`fs-atomic.mjs` SHALL export `removeProofTree(home, path)`, which removes a folder tree only when `path` is clean, absolute, strictly inside `<home>/contrib/proof/` and reached through no symlink. It SHALL refuse with `SinkError` the proof folder itself, a path outside it, a symlink and a non-folder, SHALL answer `{removed: false}` for a missing path, and SHALL unlink a symlink inside the tree without following it.
+`plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs` SHALL export `removeProofTree(home, path)`, which removes a folder tree only when `path` is clean, absolute, strictly inside `<home>/contrib/proof/` and reached through no symlink. It SHALL refuse with `SinkError` the proof folder itself, a path outside it, a symlink and a non-folder, SHALL answer `{removed: false}` for a missing path, and SHALL unlink a symlink inside the tree without following it.
 
 **Decisions**: D626, D536
 
