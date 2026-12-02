@@ -1,0 +1,20 @@
+{
+  "v": 2,
+  "nodeId": "R_kgDOAbCdEf",
+  "fingerprint": "9f2b4c6d8e0a1b3c5d7e9f1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e1f3a5b7c",
+  "watched": {
+    "mergeMethods": [
+      "squash"
+    ],
+    "deleteBranchOnMerge": true,
+    "autoMerge": true,
+    "requiredChecks": [
+      "build"
+    ],
+    "issueTypes": [
+      "Task"
+    ],
+    "lockedLabels": []
+  },
+  "readAt": "2030-01-01T09:00:00.000Z"
+}
