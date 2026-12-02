@@ -1,4 +1,4 @@
-import { decideLock } from "./lock-matrix.mjs";
+import { askMark, decideLock } from "./lock-matrix.mjs";
 import { ACTIONS, ruleOf } from "./lock-reasons.mjs";
 import { denyReason } from "./reason-text.mjs";
 import { gitFactsOf, pullFactsOf, pushDestination, targetOf } from "./lock-facts.mjs";
@@ -18,7 +18,7 @@ const optionValue = (command, name) => command.options.find((option) => option.n
 const hasOption = (command, name) => command.options.some((option) => option.names.includes(name));
 
 function finding(action, result, extra = {}) {
-  return { decision: result.decision, rule: ruleOf(action), reason: result.reason, action: ACTIONS[action].label, mapped: true, ...extra };
+  return { decision: result.decision, rule: ruleOf(action), reason: result.reason, action: ACTIONS[action].label, mapped: true, ...askMark(result), ...extra };
 }
 
 function ruleFor(action, authority, context, scopeFacts, ask) {

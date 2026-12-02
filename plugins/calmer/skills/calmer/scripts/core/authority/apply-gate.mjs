@@ -1,6 +1,6 @@
 import { GATE_REASON } from "./preview-gate.mjs";
 import { judgeHit } from "./lock-judge.mjs";
-import { mapAsk } from "./lock-matrix.mjs";
+import { askMark, mapAsk } from "./lock-matrix.mjs";
 import { strictest } from "./severity.mjs";
 
 const FIXED = Object.freeze({
@@ -25,7 +25,7 @@ const idOf = (command) => {
 function askFixed(gate, context) {
   const fixed = FIXED[gate.kind] ?? FIXED["config-change"];
   const result = mapAsk({ rule: fixed.rule, label: fixed.label, reason: gate.reason, client: context.client, cap: context.cap, command: gate.command });
-  return { decision: result.decision, rule: fixed.rule, reason: result.reason, mapped: true, action: fixed.label, authorityChange: gate.authorityChange };
+  return { decision: result.decision, rule: fixed.rule, reason: result.reason, mapped: true, ...askMark(result), action: fixed.label, authorityChange: gate.authorityChange };
 }
 
 async function askRound(hit, gate, context) {
