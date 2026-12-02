@@ -72,7 +72,7 @@ function readLines(log) {
 }
 
 export function fakeOpenspec({
-  version = "1.14.1", validateExit = 0, mode = "normal", date = ARCHIVE_DATE, breakGit = false,
+  version = "1.14.1", validateExit = 0, specValidateExit = 0, mode = "normal", date = ARCHIVE_DATE, breakGit = false,
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "g2-fake-bin-"));
   const log = join(dir, "calls.log");
@@ -85,7 +85,7 @@ export function fakeOpenspec({
     `echo "$@" >> "${log}"`,
     "case \"$1\" in",
     `  --version) echo "${version}" ;;`,
-    `  validate) exit ${validateExit} ;;`,
+    `  validate) case "$*" in *"--type spec"*) exit ${specValidateExit} ;; *) exit ${validateExit} ;; esac ;;`,
     `  archive) exec node "${FAKE_OPENSPEC}" "${config}" "$@" ;;`,
     "  *) exit 64 ;;",
     "esac",

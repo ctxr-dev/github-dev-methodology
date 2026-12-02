@@ -90,8 +90,8 @@ function orderFailures(root, change) {
   });
 }
 
-function validateFailures(root, change, openspecBin) {
-  const args = ["validate", change, "--strict", "--type", "change"];
+function validateFailures(root, name, type, openspecBin) {
+  const args = ["validate", name, "--strict", "--type", type];
   const result = runOpenspec(openspecBin, root, args);
   return result.status === 0 ? [] : [failedRun(result, `openspec ${args.join(" ")}`)];
 }
@@ -132,7 +132,7 @@ async function preArchiveChecks(context) {
   for (const guard of await loadGuards(guardsDir)) record(guard.name, await runGuard(guard, context));
   record("receipts", await checkReceipts({ root }));
   record("order", await orderFailures(root, change));
-  record("validate", validateFailures(root, change, openspecBin));
+  record("validate", validateFailures(root, change, "change", openspecBin));
   return { checks, failures };
 }
 
@@ -167,6 +167,12 @@ function specFailures(root, { capability, written, removed }) {
   return failures;
 }
 
+function mergedSpecFailures(root, deltas, openspecBin) {
+  const reread = deltas.flatMap((delta) => specFailures(root, delta));
+  if (reread.length > 0) return reread;
+  return deltas.flatMap(({ capability }) => validateFailures(root, capability, "spec", openspecBin));
+}
+
 function rollback(root) {
   const steps = [
     ["restore", "--source=HEAD", "--staged", "--worktree", "--", "openspec"],
@@ -187,7 +193,7 @@ async function archiveAndRecord({ root, change, openspecBin }, { version, checks
   if (result.error || result.status !== 0) return { failures: [failedRun(result, `archive: openspec archive ${change} --yes`)] };
   const folder = listChanges(root).archived.find(({ id }) => id === change);
   if (!folder) return { failures: [`archive: openspec archive ${change} --yes exited 0 and left no archived folder for ${change}`] };
-  const specs = deltas.flatMap((delta) => specFailures(root, delta)).map((message) => `specs: ${message}`);
+  const specs = mergedSpecFailures(root, deltas, openspecBin).map((message) => `specs: ${message}`);
   if (specs.length > 0) return { failures: specs };
   const receipt = buildReceipt({
     change, openspec: version, time: now().toISOString(), ...digests, checks: [...checks, "specs"],
