@@ -34,6 +34,24 @@ The scheduler SHALL keep one `ratelimit.sqlite` per host and login, journal mode
 - **WHEN** all four write at the same time
 - **THEN** together they stay inside the write pacer's allowance
 
+### Requirement: Scheduler: the login read that names the store is not scheduled
+
+The read of the `gh` login (`gh api user`) SHALL be the one GitHub read outside the scheduler, because the store path is made from host and login and the scheduler cannot exist before the login is known; the read SHALL run once per process, and every request after it SHALL go through the scheduler. A process that starts while a secondary gate is closed sends this one read inside the gate.
+
+**Decisions**: D079
+
+#### Scenario: A late process sends the login read inside a closed gate
+
+- **GIVEN** a secondary gate that is two minutes ahead in the store of the login
+- **WHEN** a process that has not yet read its login makes its first call
+- **THEN** the login read is sent at once, and the call itself is sent only after the gate opens
+
+#### Scenario: The login is read once
+
+- **GIVEN** a process that has read its login
+- **WHEN** it makes more calls
+- **THEN** no further login read is sent
+
 ### Requirement: Scheduler: gates are set on 403 and 429 and clipped on read
 
 A 403 or 429 response SHALL set a gate in the store, and a secondary-limit gate SHALL block every call of that host and login; a gate read from the store SHALL be clipped to at most now plus 15 minutes for a secondary limit and now plus 65 minutes for a primary limit.
