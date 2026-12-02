@@ -52,6 +52,18 @@ Every mutation or route with a text field SHALL have the class `send` or a one-l
 - **WHEN** the generator runs
 - **THEN** it exits 1
 
+#### Scenario: A text field below the top level is read
+
+- **GIVEN** a GraphQL input or a REST body whose text sits below the top level, as `output.summary`, `files.{*}.content`, `tree.[].content` or a free-form `client_payload`, behind a nested input, a `$ref` or a list
+- **WHEN** the generator reduces the dump
+- **THEN** the path of that field is listed as text of the operation, and the operation carries `send` or a one-line reason that it sends no user text
+
+#### Scenario: A call that posts nested text is scanned
+
+- **GIVEN** `gh api` posting a check run, a gist, a workflow dispatch or a git blob with a seeded token in the text
+- **WHEN** the hook judges the call
+- **THEN** it is denied by the outbound scan with the secret reason, and no reason holds the token
+
 ### Requirement: Operation classes: every pull-request write is a pr step
 
 Every write to a pull request that is not a merge, a push or an always-deny row SHALL be class `pr`. Update-branch (`gh pr update-branch`, `updatePullRequestBranch` and the REST update-branch route) SHALL be class `push`. A `gh issue` write SHALL count as `pr` when the number is a pull request or cannot be read.

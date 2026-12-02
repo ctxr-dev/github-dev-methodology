@@ -4,6 +4,9 @@ const INTEGRITY = "tests/tools/release/integrity.mjs";
 
 const OPERATIONS_TEST = "tests/change-host/operations.test.mjs";
 const INTEGRITY_TEST = "tests/seams/integrity.test.mjs";
+const REDUCER = "plugins/calmer/skills/calmer/scripts/providers/github/guard/dump.mjs";
+const SEND_TEXT_TEST = "tests/change-host/send-text.test.mjs";
+const SEND_TEXT_HOOK_TEST = "tests/change-host/send-text-hook.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -11,6 +14,14 @@ const killer = (file, test) => ({ file, test });
 const ADMIN_OTHER = killer(OPERATIONS_TEST, "an administration name classified other fails the generator");
 const RELEASE_RULES = killer(INTEGRITY_TEST, "C184: a ruleset that is not active, lists a bypass actor or can be bypassed by the caller is named");
 const BARRIER_FORMS = killer(OPERATIONS_TEST, "the forms that remove the server barrier are always-deny and every other administration write is admin");
+const NESTED_GRAPHQL = killer(SEND_TEXT_TEST, "a text field nested in an input object or a list is found in a GraphQL mutation, after the top-level names, and a loop ends");
+const NESTED_REST = killer(SEND_TEXT_TEST, "a text field nested in a REST body, behind a $ref, in a free-form object or in a raw body is found, and typed fields are not");
+const EVERY_TEXT_SENDS = killer(SEND_TEXT_TEST, "every operation with a free-text field is a send, unless its row gives a justified reason that it sends no user text");
+const GRAPHQL_TEXT_DENIED = killer(SEND_TEXT_HOOK_TEST, "a seeded token in the text of a GraphQL mutation that posts text is denied by the outbound scan");
+
+const GRAPHQL_DESCENT = "    if (inputs.has(type)) found.push(...graphqlText({ typeName: type, inputs, path: here, trail: [...trail, typeName] }));\n";
+const FREE_FORM_NAME = "(TEXT_FIELDS.includes(name) || isFreeForm(spec, child, seen))";
+const CHECK_RUN_ROW = '{"id":"gql-createCheckRun","form":"graphql","name":"createCheckRun","class":"other","reason":"a write outside pull requests, issues, branches and repository administration","test":{},"send":true}';
 
 const OTHER_ADMIN_RULE = '  if (source.class === "other" && entry.admin) problems.push(`${at}: an administration name cannot be other`);\n';
 const ADMIN_WORDS = 'const ADMIN_WORDS = ["ruleset", "protection", "environment", "deployment", "repository"];';
@@ -39,4 +50,7 @@ export const rows = [
   { id: "m51-deleting-a-branch-protection-asks-and-does-not-deny", mutant: "M51", defect: "deleting a branch protection rule asks and no longer denies", killedBy: [BARRIER_FORMS], edits: [alwaysDenyToAdmin(GRAPHQL("deleteBranchProtectionRule"))] },
   { id: "m51-switching-off-a-ruleset-asks-and-does-not-deny", mutant: "M51", defect: "updating a ruleset through GraphQL, which can switch it off, asks and no longer denies", killedBy: [BARRIER_FORMS], edits: [alwaysDenyToAdmin(GRAPHQL("updateRepositoryRuleset"))] },
   { id: "m51-switching-off-a-ruleset-over-rest-is-not-refused", mutant: "M51", defect: "the REST update of a ruleset no longer denies a body that sets enforcement to disabled or evaluate", killedBy: [BARRIER_FORMS], edits: [swap(OPERATIONS, `${REST(RULESET_ROUTE)},"class":"admin"${SWITCH_OFF_DENY}`, `${REST(RULESET_ROUTE)},"class":"admin"`)] },
+  { id: "m285-the-generator-does-not-read-nested-input-text", mutant: "M285", defect: "the GraphQL reduction stops at the top level of an input, so a check run summary or an annotation message is not listed as text and its mutation is not a send", killedBy: [NESTED_GRAPHQL], edits: [swap(REDUCER, GRAPHQL_DESCENT, "")] },
+  { id: "m286-the-generator-lists-only-fields-named-like-text", mutant: "M286", defect: "the REST reduction lists a field only by its name, so a dispatch client_payload, a workflow input map or a snapshot metadata object is not listed as text", killedBy: [NESTED_REST], edits: [swap(REDUCER, FREE_FORM_NAME, "TEXT_FIELDS.includes(name)")] },
+  { id: "m287-a-check-run-mutation-is-not-a-send", mutant: "M287", defect: "the row for createCheckRun carries no send, so a token in its output summary reaches the generic ask and is not denied", killedBy: [EVERY_TEXT_SENDS, GRAPHQL_TEXT_DENIED], edits: [swap(OPERATIONS, CHECK_RUN_ROW, CHECK_RUN_ROW.replace(',"send":true', ""))] },
 ];
