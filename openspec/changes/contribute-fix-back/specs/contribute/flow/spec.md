@@ -88,6 +88,16 @@ The flow SHALL run three read-only searches: issues open and closed, pull reques
 - **WHEN** the duplicate check runs
 - **THEN** the flow stops with no write
 
+### Requirement: A hit title is untrusted text
+
+The title of a duplicate hit comes from a public repository or from the log of the clone. The flow SHALL print it only inside an untrusted block, and the duplicate question SHALL name a hit by its kind, number and link and never by its title. The machine data SHALL hold the titles only in that block.
+
+#### Scenario: A hit title tells the agent to run a command
+
+- **GIVEN** a search hit whose title tells the agent to run a command
+- **WHEN** the duplicate check prints the hit
+- **THEN** the title appears only between the untrusted-text header and footer, and the duplicate question holds no part of it
+
 ### Requirement: A fix with no drift group gives its own search words
 
 A fix that has no drift group SHALL give the command and the first error line as `--command <command>` and `--error <first error line>` of the entry. Both go through the redactor like the rest of the bundle, and neither goes with `--from-drift`. With neither flag, the flow SHALL ask the user for them and search nothing.
