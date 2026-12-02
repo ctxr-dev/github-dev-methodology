@@ -90,6 +90,9 @@ const FIXED_FINDING = "mapped: true, ...askMark(result), action: fixed.label";
 const ENGINE_DENY = 'return { ...finding, decision: "deny", reason, mapped: true, fromAsk: true };';
 const ASK_RANK = "(SEVERITY.ask + SEVERITY.deny) / 2";
 const VERDICT_MARKED = "return top.fromAsk === true ? { ...verdict, asked: true } : verdict;";
+const SEND_FORMS = "plugins/calmer/skills/calmer/assets/guard/send-forms.json";
+const CURL_CONFIG_DENIED = killer("tests/authority/send-config-hook.test.mjs", "a seeded token in the config file that curl is told to read is denied by the outbound scan");
+const CURL_CONFIG_OPTIONS = '            "json",\n            "K",\n            "config"\n          ]';
 
 export const rows = [
   { id: "m270-matrix-deny-of-an-ask-is-not-marked", mutant: "M270", defect: "the deny that the matrix returns for an ask the client cannot show carries no mark, so no verdict can tell that the hook would have asked the owner", killedBy: [MATRIX_MARK, FINDING_MARK, VERDICT_MARK], edits: [swap(MATRIX, MATRIX_DENY, 'return { decision: "deny", reason: terminalReason(rule, label, outcome, command) };')] },
@@ -123,6 +126,7 @@ export const rows = [
   { id: "m293-find-reads-only-exec", mutant: "M293", defect: "only -exec is an exec primary, so a push that runs in an -execdir, -ok or -okdir clause is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_PRIMARIES, 'new Set(["-exec"])')] },
   { id: "m293-find-reads-the-first-clause-only", mutant: "M293", defect: "only the first exec clause of a find call is read, so a push behind a harmless clause is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_FIRST_CLAUSE, "if (FIND_EXEC.has(word.value) && clauses.length === 0) clause = [];")] },
   { id: "m293-find-clause-ignores-the-plus-terminator", mutant: "M293", defect: "a plus does not end an exec clause, so the plus becomes a word of the pushed command", killedBy: [FIND_EXEC_UNWRAPPED], edits: [swap(UNWRAP, FIND_PLUS, "")] },
+  { id: "m300-curl-config-file-is-not-a-send", mutant: "M300", defect: "-K and --config are no payload option of the curl send form, so a curl call that only reads a config file is no send segment and the token in the config file is never scanned", killedBy: [CURL_CONFIG_DENIED], edits: [swap(SEND_FORMS, CURL_CONFIG_OPTIONS, '            "json"\n          ]')] },
   { id: "m306-secrets-only-reads-no-send", mutant: "M306", defect: "the send-only decision finds no send, so a send that the scan would deny passes while the guard is paused", killedBy: [SENDS_DENIED, WRAPPED_SENDS], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_SEND_SCAN, "")] },
   { id: "m306-secrets-only-trusts-an-unreadable-command", mutant: "M306", defect: "a command that cannot be read is no finding, so a send that hides behind a variable, a script or a carrier passes while the guard is paused", killedBy: [UNREADABLE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_UNREADABLE_USE, "")] },
   { id: "m306-secrets-only-reads-a-variable-command-as-readable", mutant: "M306", defect: "a command that comes from a variable is read as a command that can be checked, so a push by variable passes while the guard is paused", killedBy: [UNREADABLE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_KINDS, 'new Set(["unresolved-carrier"])')] },

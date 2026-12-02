@@ -39,6 +39,7 @@
 ## 6. Send class
 
 - [x] 6.1 Write the neutral send-form data and the send-class cases for `git commit -m` and `-F`, `git tag -m`, `git push`, the network tools, the publish verbs and MCP.
+- [x] 6.2 Make a curl call that only reads a config file a send segment (Gate 2 secrets review, extra probes): `-K` and `--config` join the payload options of the curl row in `send-forms.json`, in the separate, `--config=`, joined (`-Kfile`) and clustered (`-sSK file`) forms, and the limit that `scp` uploads are not read is dropped because `secrets/outbound` reads the local sources of `scp` and `rsync`. Cases in `tests/authority/send-config-hook.test.mjs`, through the Claude and Codex hooks; the mutant M300.
 
 ## 7. Test matrix
 
