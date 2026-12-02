@@ -1,6 +1,8 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { recordBlock } from "./allow.mjs";
+import { SPECS, decodeCarrier, separateAttached } from "./carrier-forms.mjs";
+import { transferFiles } from "./transfer-carriers.mjs";
 import { genericToken } from "./mask.mjs";
 import { checkoutRoots, gitVerb, messageOperands } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
@@ -116,7 +118,7 @@ function readCarrier(path, ctx, confined) {
     return { unresolved: "a file that cannot be read" };
   }
   if (SIGNATURES.some((signature) => signature.every((byte, at) => bytes[at] === byte))) return { unresolved: "a compressed file" };
-  return { text: bytes.toString("utf8") };
+  return decodeCarrier(bytes);
 }
 
 const empty = () => ({ pieces: [], unresolved: [], tooLarge: false, push: false, deny: null, deciding: false });
@@ -142,8 +144,9 @@ function addValue(out, value, ctx, deciding = false) {
   else out.pieces.push(given.text);
 }
 
-function extractGh(words, ctx, out) {
-  const [, sub, verb] = words;
+function extractGh(given, ctx, out) {
+  const [, sub, verb] = given;
+  const words = separateAttached(given, sub === "api" ? 2 : 3, sub === "api" ? SPECS.ghApi : SPECS.gh);
   if (sub === "api") {
     for (let at = 2; at < words.length; at += 1) {
       const { name, value, used } = flagValue(words, at);
@@ -189,13 +192,15 @@ function extractGit(words, ctx, out) {
   for (const file of files) addFile(out, expand(file, ctx.env).text, ctx, false, false);
 }
 
-function extractWords(words, ctx, out) {
+function extractWords(given, ctx, out) {
+  const words = separateAttached(given, 1, SPECS[given[0]]);
   for (let at = 0; at < words.length; at += 1) {
     if (words[at] === "<") {
       out.unresolved.push("a redirect from standard input");
       at += 1;
     } else addValue(out, words[at], ctx);
   }
+  for (const path of transferFiles(words)) addFile(out, expand(path, ctx.env).text, ctx);
 }
 
 function extract(words, ctx) {
