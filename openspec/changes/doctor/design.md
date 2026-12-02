@@ -1,6 +1,6 @@
 ## Shape
 
-`calmer doctor [--json]` prints one line per healthy area and a table only for a failing or warning row; `doctor --all` prints everything. It has no `--online` mode. Each slice owns a `doctor-checks/<slice>.mjs` file that the command finds by name; this change owns the checks of the hook layer and the clients. GitHub sections are skipped when the profile has no GitHub. Every line follows the plain-language rule.
+`calmer doctor [--all] [--accept-rules] [--json]` prints one line per healthy area and a table only for a failing or warning row; `doctor --all` prints everything. `--accept-rules` is the only way to tell a check that the user said yes to replacing a stored record of a rule source: the command line parser turns it into `ports.acceptRules`, which a context value cannot set. It has no `--online` mode. Each slice owns a `doctor-checks/<slice>.mjs` file that the command finds by name; this change owns the checks of the hook layer and the clients. GitHub sections are skipped when the profile has no GitHub. Every line follows the plain-language rule.
 
 ## Discovery
 

@@ -192,7 +192,7 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 
 ### Requirement: config move follows a repository rename
 
-`calmer config move <old> <new>` SHALL move the repository layer, the leases and the worktree paths after a repository rename. `doctor` SHALL find the rename through the GitHub node id in fingerprint.json.
+`calmer config move <old> <new>` SHALL move the repository layer, the stored fingerprint of the rules, the leases and the worktree paths after a repository rename. `doctor` SHALL find the rename through the GitHub node id in `fingerprint.json` and offer this command.
 
 **Decisions**: D222
 
@@ -211,6 +211,32 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 - **GIVEN** a worktree under the old name locked with another reason
 - **WHEN** `config move` runs
 - **THEN** it exits 5 and the layer, the leases and the worktrees stay under the old name
+
+### Requirement: config move carries the stored fingerprint of the rules
+
+`config move` SHALL copy `fingerprint.json` from the old repository layer folder to the new one byte for byte, so that the keys other changes keep in the file stay, and SHALL remove the old file only after the new one is written. A fingerprint that the new name already has SHALL stay as it is, and a file that cannot be read SHALL not be carried.
+
+**Decisions**: D222
+
+#### Scenario: The stored fingerprint follows the layer
+- **GIVEN** a repository layer and a `fingerprint.json` under the old name, and a renamed repository
+- **WHEN** `config move` runs
+- **THEN** the new name holds a `fingerprint.json` with the same bytes, the old one is gone, and the output says that the stored fingerprint moved
+
+#### Scenario: No stored fingerprint is not invented
+- **GIVEN** a repository layer under the old name and no `fingerprint.json`
+- **WHEN** `config move` runs
+- **THEN** the new name has no `fingerprint.json` and the output does not mention one
+
+#### Scenario: A fingerprint at the new name is kept
+- **GIVEN** a `fingerprint.json` under both names
+- **WHEN** `config move` runs
+- **THEN** both files keep their bytes and the output does not say that a fingerprint moved
+
+#### Scenario: A damaged fingerprint is not carried
+- **GIVEN** a `fingerprint.json` under the old name that is not a record
+- **WHEN** `config move` runs
+- **THEN** it exits 0, the layer is under the new name and the new name has no `fingerprint.json`
 
 ### Requirement: The identity feed gives one identity per clone
 

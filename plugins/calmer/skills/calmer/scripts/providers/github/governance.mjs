@@ -9,8 +9,8 @@ const PERSON_OWNED = "not available (repo owned by a person, not an organization
 
 const unique = (values) => [...new Set(values)].sort();
 
-export function fingerprintOf(facts) {
-  const hashed = {
+function watchedOf(facts) {
+  return {
     mergeMethods: [...facts.mergeMethods].sort(),
     deleteBranchOnMerge: facts.deleteBranchOnMerge,
     autoMerge: facts.autoMerge,
@@ -18,8 +18,11 @@ export function fingerprintOf(facts) {
     issueTypes: [...facts.issueTypes].sort(),
     lockedLabels: [...facts.lockedLabels].sort(),
   };
-  return createHash("sha256").update(JSON.stringify(hashed)).digest("hex");
 }
+
+export const fingerprintOf = (facts) => createHash("sha256").update(JSON.stringify(watchedOf(facts))).digest("hex");
+
+const nodeIdOf = (repo) => (typeof repo.node_id === "string" && repo.node_id !== "" ? repo.node_id : null);
 
 function approvalsOf(rules) {
   return Math.max(0, ...rules.filter((rule) => rule.type === "pull_request").map((rule) => Number(rule.parameters?.required_approving_review_count ?? 0)));
@@ -92,7 +95,7 @@ export function createGovernance({ transport, identity }) {
         lockedLabels: labels.entries,
         lockedLabelTotal: labels.total,
       };
-      return Object.freeze({ ...facts, fingerprint: fingerprintOf(facts) });
+      return Object.freeze({ ...facts, nodeId: nodeIdOf(repo), watched: watchedOf(facts), fingerprint: fingerprintOf(facts) });
     },
   });
 }
