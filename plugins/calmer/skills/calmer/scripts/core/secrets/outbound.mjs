@@ -2,7 +2,7 @@ import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { recordBlock } from "./allow.mjs";
 import { genericToken } from "./mask.mjs";
-import { checkoutRoots } from "./pushrange.mjs";
+import { checkoutRoots, gitVerb, messageOperands } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
 
 export const SEND_CAP_BYTES = 1024 * 1024;
@@ -176,14 +176,6 @@ function extractGh(words, ctx, out) {
   for (const path of fileOperands) addFile(out, expand(path, ctx.env).text, ctx);
 }
 
-function gitVerb(words) {
-  for (let at = 1; at < words.length; at += 1) {
-    if (["-c", "-C"].includes(words[at])) at += 1;
-    else if (!words[at].startsWith("-")) return { verb: words[at], at };
-  }
-  return { verb: null, at: words.length };
-}
-
 function extractGit(words, ctx, out) {
   const { verb, at } = gitVerb(words);
   if (verb === "push" || (verb === "subtree" && words[at + 1] === "push") || verb === "send-pack") {
@@ -192,12 +184,9 @@ function extractGit(words, ctx, out) {
     return;
   }
   if (verb !== "commit" && verb !== "tag") return;
-  for (let index = at + 1; index < words.length; index += 1) {
-    const word = words[index];
-    if (/^-[a-zA-Z]*m$/.test(word) || word === "--message") addValue(out, words[(index += 1)], ctx);
-    else if (word.startsWith("--message=")) addValue(out, word.slice(10), ctx);
-    else if (word === "-F" || word === "--file") addFile(out, expand(words[(index += 1)] ?? "-", ctx.env).text, ctx, false, false);
-  }
+  const { messages, files } = messageOperands(words, at + 1);
+  for (const message of messages) addValue(out, message, ctx);
+  for (const file of files) addFile(out, expand(file, ctx.env).text, ctx, false, false);
 }
 
 function extractWords(words, ctx, out) {
