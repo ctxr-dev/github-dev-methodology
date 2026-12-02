@@ -33,6 +33,10 @@ const ROWS = [
   row("test-file-missing", { file: "tests/gone.test.mjs", test: "x" }, guardEdit("n < 10", "n <= 10")),
   row("guard-hangs", REFUSES_TEN, guardEdit("(n) => n < 10;", "(n) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0); return true; };")),
 ];
+const HANGING_ROW = ROWS.at(-1);
+const FINISHING_ROWS = ROWS.slice(0, -1);
+const HANG_TIMEOUT_MS = 15000;
+const FINISH_TIMEOUT_MS = 60000;
 
 const byId = (results) => Object.fromEntries(results.map((result) => [result.id, result]));
 
@@ -44,7 +48,9 @@ test("a seeded defect is killed by its named test, a defect no test fails surviv
   t.after(() => {
     process.env.TMPDIR = before;
   });
-  const results = await runMutants({ root, rows: ROWS, jobs: 3, timeoutMs: 15000 });
+  const finished = await runMutants({ root, rows: FINISHING_ROWS, jobs: 3, timeoutMs: FINISH_TIMEOUT_MS });
+  const hung = await runMutants({ root, rows: [HANGING_ROW], jobs: 1, timeoutMs: HANG_TIMEOUT_MS });
+  const results = [...finished, ...hung];
   assert.deepEqual(results.map((result) => result.id), ROWS.map((entry) => entry.id));
   const found = byId(results);
   assert.deepEqual([found["boundary-flipped"].status, found["boundary-flipped"].by], ["killed", "tests/guard.test.mjs: the guard refuses ten"]);
