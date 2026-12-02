@@ -310,6 +310,12 @@ When the layer of the current name has neither `<layer>/config.json` nor `<layer
 - **WHEN** `doctor` runs
 - **THEN** it warns that the repository was renamed and names `calmer config move github.com/acme/widgets github.com/acme/gadgets`
 
+#### Scenario: The move is offered as a preview first
+
+- **GIVEN** a renamed repository whose old layer `doctor` found
+- **WHEN** `doctor` prints the warning
+- **THEN** the warning says that the command prints a preview, that nothing moves until the user agrees, and that the move runs with `--apply <preview-id>`
+
 #### Scenario: A repository that already has a layer is not looked up
 
 - **GIVEN** a repository whose layer under its current name holds a `<layer>/config.json` or a `<layer>/fingerprint.json`

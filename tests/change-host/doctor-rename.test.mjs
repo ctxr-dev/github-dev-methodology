@@ -9,6 +9,7 @@ const NEW = { host: "github.com", owner: "acme", repo: "gadgets" };
 const OLD_ID = "github.com/acme/widgets";
 const NEW_ID = "github.com/acme/gadgets";
 const RENAMED = "change-host.renamed";
+const TWO_STEP = "to see a preview. Nothing moves until the user agrees and you run it again with --apply <preview-id>.";
 
 function execAnswering(answer, calls = []) {
   return {
@@ -36,7 +37,7 @@ test("a repository with no layer whose node id matches an old layer gets one war
   const exec = execAnswering(gives(NODE_ID));
   const lines = await run(home, exec);
   assert.deepEqual(lines.map((entry) => [entry.id, entry.level]), [[RENAMED, "warn"]]);
-  assert.equal(lines[0].message, `This repository was renamed. Its Calmer settings are still under ${OLD_ID}. Run: calmer config move ${OLD_ID} ${NEW_ID}.`);
+  assert.equal(lines[0].message, `This repository was renamed. Its Calmer settings are still under ${OLD_ID}. Run: calmer config move ${OLD_ID} ${NEW_ID} ${TWO_STEP}`);
   assert.deepEqual(exec.calls, [{ tool: "gh", args: ["api", "repos/acme/gadgets"], cwd: "/work/gadgets" }]);
 });
 
@@ -45,14 +46,14 @@ test("a host other than github.com is asked for by name", async () => {
   const home = await renamedWorld({ old: ghe });
   const exec = execAnswering(gives(NODE_ID));
   const lines = await run(home, exec, { ...ghe, repo: "gadgets" });
-  assert.equal(lines[0].message, "This repository was renamed. Its Calmer settings are still under ghe.example.com/acme/widgets. Run: calmer config move ghe.example.com/acme/widgets ghe.example.com/acme/gadgets.");
+  assert.equal(lines[0].message, `This repository was renamed. Its Calmer settings are still under ghe.example.com/acme/widgets. Run: calmer config move ghe.example.com/acme/widgets ghe.example.com/acme/gadgets ${TWO_STEP}`);
   assert.deepEqual(exec.calls[0].args, ["api", "--hostname", "ghe.example.com", "repos/acme/gadgets"]);
 });
 
 test("a repository that moved to another owner is found, because the node id stays with the repository", async () => {
   const home = await renamedWorld();
   const lines = await run(home, execAnswering(gives(NODE_ID)), { host: "github.com", owner: "other-org", repo: "widgets" });
-  assert.equal(lines[0].message, `This repository was renamed. Its Calmer settings are still under ${OLD_ID}. Run: calmer config move ${OLD_ID} github.com/other-org/widgets.`);
+  assert.equal(lines[0].message, `This repository was renamed. Its Calmer settings are still under ${OLD_ID}. Run: calmer config move ${OLD_ID} github.com/other-org/widgets ${TWO_STEP}`);
 });
 
 test("a home with no other layer that stored a node id prints nothing and asks GitHub nothing", async () => {
@@ -176,7 +177,7 @@ test("with a reader and no layer under the current name, the node id of that sam
   const lines = await withReader(home, { nodeId: NODE_ID }, { exec });
   assert.deepEqual(lines.map((entry) => entry.id), [...FOUR, RENAMED]);
   assert.equal(lines[4].level, "warn");
-  assert.equal(lines[4].message, `This repository was renamed. Its Calmer settings are still under ${OLD_ID}. Run: calmer config move ${OLD_ID} ${NEW_ID}.`);
+  assert.equal(lines[4].message, `This repository was renamed. Its Calmer settings are still under ${OLD_ID}. Run: calmer config move ${OLD_ID} ${NEW_ID} ${TWO_STEP}`);
   assert.equal(existsSync(recordPath(home, NEW)), false);
   assert.deepEqual(exec.calls, []);
 });
