@@ -1,10 +1,9 @@
-import { IncompatibleFormat } from "../fs-atomic.mjs";
-import { repoId } from "../identity.mjs";
 import { EXIT } from "../output.mjs";
 import { previewFile } from "../paths.mjs";
-import { askSentence, buildPreview, readStoredPreview, verifyApply, writePreview } from "../preview.mjs";
+import { askSentence, buildPreview, writePreview } from "../preview.mjs";
 import { LAYERS, rowsOf, schemaOf } from "../registry/rows.mjs";
 import { layered } from "../registry/resolve.mjs";
+import { openPreview, repoLabel } from "./apply-preview.mjs";
 import { usageResult } from "./failure.mjs";
 import { describeProblems, readLayer, readLayers, setKey, unsetKey, usageError } from "./layers.mjs";
 import { codexRulesInputs, globalEntries } from "../init/codex-inputs.mjs";
@@ -16,7 +15,6 @@ import { filterSessionText } from "./session-text.mjs";
 const SET_USAGE = "usage: calmer config set --scope global|org|repo <key> <value>  |  calmer config set --apply <preview-id>";
 const UNSET_USAGE = "usage: calmer config unset --scope global|org|repo <key> [<entry>]";
 const display = (value) => (typeof value === "string" ? value : JSON.stringify(value));
-const repoLabel = (env) => (env.identity ? repoId(env.identity) : "global");
 
 function parseArgs(args) {
   const parsed = { positional: [] };
@@ -96,16 +94,9 @@ function refreshRules(env) {
 }
 
 async function applyPreview(id, env) {
-  let stored = null;
-  try {
-    stored = readStoredPreview({ atomic: env.atomic, home: env.home, id });
-  } catch (error) {
-    if (error instanceof IncompatibleFormat) throw error;
-  }
-  if (stored === null) return { exit: EXIT.error, lines: [`calmer: there is no preview with the id ${id}`] };
-  const verdict = verifyApply({ preview: stored, id, now: env.now, repo: repoLabel(env), session: env.session, home: env.home });
-  if (!verdict.ok) return { exit: EXIT.error, lines: [verdict.message] };
-  if (stored.kind !== "config-set") return { exit: EXIT.error, lines: ["calmer: this preview is not a config write"] };
+  const opened = openPreview({ id, env, kind: "config-set", what: "a config write" });
+  if (opened.stored === undefined) return opened;
+  const stored = opened.stored;
   needIdentity(env, stored.scope);
   await setKey({ ...env, scope: stored.scope, key: stored.key, value: stored.value });
   const codexRules = isLock(stored.scope, stored.key) ? await refreshRules(env) : null;

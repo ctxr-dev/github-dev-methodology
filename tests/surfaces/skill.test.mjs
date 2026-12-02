@@ -26,6 +26,12 @@ test("the quick reference lists the six commands that were missing, and no maint
   assert.deepEqual(mentions(read("references/maintenance.md"), "calmer iterations extend", "calmer stack status"), []);
 });
 
+test("the maintenance reference says that config move prints a preview and moves nothing until it runs again with the preview id", () => {
+  const line = read("references/maintenance.md").split("\n").find((entry) => entry.includes("calmer config move"));
+  assert.ok(line, "no config move line");
+  assert.deepEqual(mentions(line, "prints a preview and moves nothing", "--apply <preview-id>", "only after the user agrees"), []);
+});
+
 test("the skill names the ordered reviewer answer list, and the reference gives its order and its refusals", () => {
   assert.ok(skill.includes("references/questions.md") && skill.includes("ordered answer list for reviewers"));
   const questions = read("references/questions.md");

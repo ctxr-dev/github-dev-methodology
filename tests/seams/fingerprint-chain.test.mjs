@@ -112,7 +112,12 @@ test("a renamed repository shows the rename line, config move carries the stored
   assert.equal(existsSync(fileOf("gadgets")), false);
   assert.equal(readFileSync(file).equals(baseline), true);
 
-  const moved = await world.inProcess(["config", "move", "github.com/acme/widgets", "github.com/acme/gadgets"]);
+  const planned = await world.inProcess(["config", "move", "github.com/acme/widgets", "github.com/acme/gadgets"]);
+  assert.equal(planned.exit, 0, planned.out + planned.err);
+  assert.equal(existsSync(fileOf("gadgets")), false);
+  assert.equal(readFileSync(file).equals(baseline), true);
+  const previewId = /--apply ([0-9a-f]{16})/.exec(planned.out)[1];
+  const moved = await world.inProcess(["config", "move", "github.com/acme/widgets", "github.com/acme/gadgets", "--apply", previewId]);
   assert.equal(moved.exit, 0, moved.out + moved.err);
   assert.match(moved.out, /moved the stored fingerprint of the rules/);
   assert.equal(readFileSync(fileOf("gadgets")).equals(baseline), true);
