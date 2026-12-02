@@ -110,7 +110,7 @@ The TradingTune PR SHALL rewrite the worktree-cleanup rule for `calmer work`, `c
 **Decisions**: D219, D289
 
 #### Scenario: A legacy worktree remains
-- **GIVEN** a TradingTune worktree that still uses `.worktrees/`
+- **GIVEN** a TradingTune worktree that still uses `<repo>/.worktrees/`
 - **WHEN** the PR is prepared
 - **THEN** the two gitignore lines stay
 
