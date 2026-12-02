@@ -2,6 +2,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { UPSTREAM_SLUG } from "./world.mjs";
 
+export const DEFAULT_REF = "origin/main";
+
 export function commitUpstreamFile(world, upstream, { name, text, subject }) {
   world.gitOk(["checkout", "-q", "main"], { cwd: upstream.dir });
   const target = join(upstream.dir, name);
