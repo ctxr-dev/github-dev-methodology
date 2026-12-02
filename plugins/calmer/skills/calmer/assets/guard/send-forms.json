@@ -11,7 +11,7 @@
   ],
   "heredoc": "inside-the-segment",
   "limits": [
-    "the files that a publish verb or scp uploads are not read",
+    "the files that a publish verb uploads are not read",
     "a client's own network tools are beyond the classification"
   ],
   "mcp": {"scope":"every-tool","tiers":{"read":[1],"write":[1,2]},"writeNames":"mcp-write-tools.json"},
@@ -92,7 +92,9 @@
             "form-string",
             "T",
             "upload-file",
-            "json"
+            "json",
+            "K",
+            "config"
           ]
         },
         {"header":["H","header"],"prefix":"authorization:"}
@@ -110,6 +112,8 @@
         "T",
         "upload-file",
         "json",
+        "K",
+        "config",
         "H",
         "header",
         "o",
@@ -148,13 +152,18 @@
         ["curl","-F","f=@file","https://example.com"],
         ["curl","-T","a.txt","https://example.com"],
         ["curl","--header=authorization: token x","https://example.com"],
-        ["curl","-X","POST","-d","a=b","https://example.com"]
+        ["curl","-X","POST","-d","a=b","https://example.com"],
+        ["curl","-K","c.txt","https://example.com"],
+        ["curl","--config=c.txt","https://example.com"],
+        ["curl","-sSK","c.txt","https://example.com"]
       ],
       "nearMisses": [
         ["curl","https://example.com"],
         ["curl","-sSL","-o","out.txt","https://example.com"],
         ["curl","-H","Accept: application/json","https://example.com"],
-        ["curl","-X","GET","https://example.com"]
+        ["curl","-X","GET","https://example.com"],
+        ["curl","-k","https://example.com"],
+        ["curl","--insecure","https://example.com"]
       ]
     },
     {

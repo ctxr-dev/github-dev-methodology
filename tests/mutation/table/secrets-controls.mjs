@@ -52,6 +52,15 @@ const UTF16_FILE = killer(FORMS_TEST, "CAND-C: a UTF-16 file with a byte-order m
 const ATTACHED_SPLIT = "      return { parts: [...head, `-${letter}`, rest.startsWith(\"=\") ? rest.slice(1) : rest], takes: false };\n";
 const TRANSFER_READ = "  for (const path of transferFiles(words)) addFile(out, expand(path, ctx.env).text, ctx);\n";
 const UTF16_LE_READ = "  if (hasMark(bytes, UTF16_LE)) return { text: withoutNuls(utf16Body(bytes).toString(\"utf16le\")) };\n";
+const TRANSFER_CARRIERS = `${SECRETS}/transfer-carriers.mjs`;
+const TRANSFER_TEST = "tests/secrets/controls/outbound-transfer.test.mjs";
+const TRANSFER_DENIED = killer(TRANSFER_TEST, "a token in a local source of scp or rsync, in a curl config file or in a gist or release operand is denied, and the reason holds no secret");
+const TRANSFER_ASKED = killer(TRANSFER_TEST, "a directory, a glob, standard input and a file that cannot be read ask with the unresolved-carrier reason, and deny on Codex");
+const SCP_RSYNC_READ = '  if (command === "scp" || command === "rsync") return uploadedSources(words);\n';
+const CURL_CONFIG_PATHS = 'curl: ["-T", "--upload-file", "-K", "--config"]';
+const GIST_OPERANDS = '  if (sub === "gist") return verb === "create" ? operands : operands.slice(1);\n';
+const RELEASE_OPERANDS = '  if (sub === "release" && verb !== "edit") return operands.slice(1).map(withoutLabel);\n';
+const NEW_ALIAS = 'const GH_VERB_ALIASES = new Map([["new", "create"]]);';
 const PART_EPOCH = killer(SCANRECORD_TEST, "each part of the epoch changes it, in any engine order");
 const CHANGED_URL = killer(SCANRECORD_TEST, "a changed URL, a missing entry and a bad MAC get the bare-URL rule");
 const SEEDED_RESULT = killer(TOOLRESULT_TEST, "a seeded token in any string is masked while keys, other values and array lengths stay");
@@ -158,4 +167,8 @@ export const rows = [
   { id: "m288-an-attached-flag-value-is-not-separated", mutant: "M288", defect: "a value attached to its flag in a gh, gh api, curl or wget call, as -bTEXT, -b=TEXT or -Ffile, is left in one word, so the text is not scanned and the file is not read", killedBy: [ATTACHED_TEXT, ATTACHED_FILE], edits: [swap(CARRIER_FORMS, ATTACHED_SPLIT, "      return { parts: [word], takes: false };\n")] },
   { id: "m289-curl-and-wget-file-operands-are-not-read", mutant: "M289", defect: "the file named by -F f=@file, -T, --upload-file or --post-file is never read, so a token in it is sent and a path outside the repository is not refused", killedBy: [TRANSFER_FILES, TRANSFER_OUTSIDE], edits: [swap(OUTBOUND, TRANSFER_READ, "")] },
   { id: "m290-a-utf16-file-is-not-decoded-by-its-mark", mutant: "M290", defect: "a file that starts with a UTF-16 byte-order mark is read as it is, so its text is not decoded and the call only asks instead of denying the token", killedBy: [UTF16_FILE], edits: [swap(CARRIER_FORMS, UTF16_LE_READ, "")] },
+  { id: "m303-scp-and-rsync-sources-are-not-read", mutant: "M303", defect: "the local sources of scp and rsync are never read, so a token in a file that is copied to a remote host is not scanned and a directory or a glob source does not ask", killedBy: [TRANSFER_DENIED, TRANSFER_ASKED], edits: [swap(TRANSFER_CARRIERS, SCP_RSYNC_READ, "")] },
+  { id: "m304-a-curl-config-file-is-not-read", mutant: "M304", defect: "the file that curl reads with -K or --config is not a carrier, so a token in the config file is not scanned", killedBy: [TRANSFER_DENIED], edits: [swap(TRANSFER_CARRIERS, CURL_CONFIG_PATHS, 'curl: ["-T", "--upload-file"]')] },
+  { id: "m305-gist-and-release-operands-are-not-read", mutant: "M305", defect: "the file operands of gh gist create, gh gist edit, gh release create and gh release upload are not read, so a token in an uploaded file is not scanned", killedBy: [TRANSFER_DENIED], edits: [swap(TRANSFER_CARRIERS, GIST_OPERANDS, '  if (sub === "gist") return [];\n'), swap(TRANSFER_CARRIERS, RELEASE_OPERANDS, '  if (sub === "release") return [];\n')] },
+  { id: "m305-the-new-alias-of-a-create-verb-is-not-read", mutant: "M305", defect: "gh pr new, gh issue new, gh release new and gh gist new are read as unknown verbs, so their text flags and file operands are not scanned", killedBy: [TRANSFER_DENIED], edits: [swap(TRANSFER_CARRIERS, NEW_ALIAS, "const GH_VERB_ALIASES = new Map();")] },
 ];

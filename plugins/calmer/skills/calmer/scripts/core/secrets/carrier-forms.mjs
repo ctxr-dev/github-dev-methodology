@@ -6,13 +6,22 @@ const NUL_SHARE = 8;
 export const SPECS = Object.freeze({
   gh: { carry: "bntF", bool: "dewc", longs: ["--body", "--notes", "--title", "--desc", "--message", "--body-file", "--notes-file", "--add"] },
   ghApi: { carry: "fF", bool: "", longs: ["--field", "--raw-field", "--input"] },
+  ghGist: { carry: "dfar", bool: "pw", longs: ["--desc", "--filename", "--add", "--remove"] },
   curl: {
     carry: "dFTK",
     bool: "sSvkLiIfgOjJGN0123456#aB",
     longs: ["--data", "--data-ascii", "--data-binary", "--data-raw", "--data-urlencode", "--json", "--form", "--form-string", "--upload-file", "--config"],
   },
   wget: { carry: "", bool: "", longs: ["--post-file", "--body-file", "--post-data", "--body-data"] },
+  scp: { carry: "cDFiJloPSX", bool: "346ABCOpqRrsTv", longs: [] },
+  rsync: {
+    carry: "eBfMT",
+    bool: "vqcarRbudlLkKHpEAXogDtUNJSnWxCmPzhi0syIO468F",
+    longs: ["--exclude", "--exclude-from", "--include", "--include-from", "--files-from", "--filter", "--rsh", "--rsync-path", "--port", "--bwlimit", "--partial-dir", "--log-file", "--log-file-format", "--temp-dir", "--backup-dir", "--suffix", "--timeout", "--contimeout", "--chmod", "--chown", "--usermap", "--groupmap", "--max-size", "--min-size", "--max-delete", "--compare-dest", "--copy-dest", "--link-dest", "--out-format", "--password-file", "--read-batch", "--write-batch", "--only-write-batch", "--address", "--sockopts", "--iconv", "--checksum-choice", "--compress-choice", "--compress-level", "--skip-compress", "--block-size", "--modify-window", "--info", "--debug", "--stop-after", "--stop-at", "--time-limit", "--remote-option", "--copy-as", "--protocol"],
+  },
 });
+
+export const ghSpec = (sub) => (sub === "api" ? SPECS.ghApi : sub === "gist" ? SPECS.ghGist : SPECS.gh);
 
 function splitWord(word, spec) {
   if (word.startsWith("--")) {

@@ -84,7 +84,7 @@ test("the carrier forms reach the scan as written: a body file, an @file, a vari
 test("the request carries the class, the row id, the call text, the scan tiers and the unit, and never the content of an uploaded file", async () => {
   const { requests } = await sendOf("npm publish");
   assert.deepEqual(requests, [{ class: "publish", id: "publish-verbs", text: "npm publish", tiers: [1, 2], unit: 0 }]);
-  assert.deepEqual(guard().sendForms.limits, ["the files that a publish verb or scp uploads are not read", "a client's own network tools are beyond the classification"]);
+  assert.deepEqual(guard().sendForms.limits, ["the files that a publish verb uploads are not read", "a client's own network tools are beyond the classification"]);
 });
 
 test("a call that holds a send segment must be one simple command, and the refusal comes before any scan", async () => {
