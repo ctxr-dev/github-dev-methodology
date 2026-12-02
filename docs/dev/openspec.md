@@ -17,7 +17,7 @@ This repository uses OpenSpec 1.14.1. The specs in `openspec/specs/` describe wh
 |Command|What it does|
 |---|---|
 |`npm run openspec:check`|Runs the eight tree guards that `tests/tools/openspec/cli.mjs` lists: `delta-lint`, `disjoint`, `refs`, `ledger`, `receipts`, `fingerprint`, `validate` and `pin`. It fails on a listed guard that has no file and on a guard file that the list does not name.|
-|`npm run openspec -- guard prefix --base <ref>`|Checks that the branch edits only its change's paths. It reads the generators from the base tip, so a generator that the branch adds widens nothing.|
+|`npm run openspec -- guard prefix --base <ref>`|Checks that the branch edits only its change's paths. It reads the generators from the base tip, so a generator that the branch adds widens nothing. An archive branch may also write its dated archive folder, its receipt and the main spec of each capability that the delta specs of its change name at the base tip, and no other main spec.|
 |`npm run openspec -- guard skills-exclusion`|Checks that `npx skills add` offers no `openspec-*` skill. It needs the network and no script runs it yet, so run it by hand until `npm run check:matrix` exists.|
 |`npm run openspec -- archive <id>`|The only way to archive. It runs the guards, archives, re-reads the specs and writes the receipt.|
 |`npm run openspec -- base <id>`|Writes `base.json` for a change that modifies, removes or renames a requirement.|
