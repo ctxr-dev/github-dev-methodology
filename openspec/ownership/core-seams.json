@@ -55,8 +55,6 @@
   "needs": [
     "process-tooling",
     "rename-skeleton",
-    "w0-a",
-    "w0-c",
-    "w0-g"
+    "w0-a"
   ]
 }
