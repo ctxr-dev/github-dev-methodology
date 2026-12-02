@@ -104,6 +104,26 @@ The outbound scan result SHALL be an input of the same `decide` function as the 
 - **WHEN** `decide` maps it on Claude Code and on Codex
 - **THEN** Claude asks and Codex denies with the terminal instruction
 
+### Requirement: A send-only decision keeps the send scan on while the locks are off
+The authority core SHALL export `decideSecretsOnly(call, context)`, which judges the send class of a call and nothing else, with the same unwrapper, send classes and scan as `decide` and the same result shape. It SHALL add no lock finding, no protected-path finding, no write-tool question of an MCP call and no ask of a lock row. A command that cannot be read SHALL be a deny with the rule `send-cannot-check`, and with no scan function every call SHALL be allowed.
+
+**Decisions**: D547, D739
+
+#### Scenario: A send is scanned while the locks are off
+- **GIVEN** a context that has a scan function and no lock state
+- **WHEN** `decideSecretsOnly` judges `gh pr comment 1 --body <token>` and the scan finds the token
+- **THEN** it denies with the rule `send-secret` and its findings hold no lock row
+
+#### Scenario: A command that cannot be read is a send that cannot be checked
+- **GIVEN** a context that has a scan function
+- **WHEN** `decideSecretsOnly` judges `$GIT push`, `bash -c "$CMD"` or `bash script.sh` with a script that cannot be read
+- **THEN** it denies with the rule `send-cannot-check` and the reason of an unchecked send
+
+#### Scenario: A contextual result is mapped as the locks map it
+- **GIVEN** a context that has a scan function whose result for a send is contextual
+- **WHEN** `decideSecretsOnly` maps it on Claude Code and on Codex
+- **THEN** Claude asks and Codex denies with the terminal instruction, as `decide` does
+
 ### Requirement: The send-class cases cover the neutral forms only
 The matrix SHALL test the neutral forms only: `git commit -m` and `-F`, `git tag -m`, `git push` of unscanned commits, the network tools, the publish verbs and MCP, with stub patterns for the GitHub rows, which the change host owns. The cases SHALL include the heredoc, `--body-file`, `@file` and `$VAR` forms and a near miss for each form.
 
