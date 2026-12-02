@@ -2,7 +2,7 @@
 
 ### Requirement: Check runs the steps on an export and records counts from reports
 
-`npm run check` SHALL run `unit`, `e2e`, `openspec`, `mutate`, `e2e:clients`, `e2e:live` and `plugin` in a `git archive` export of `HEAD` after comparing the blob id of every exported file with `git ls-tree`, and SHALL take each count from a report, never from the console, except for `e2e:clients` and `e2e:live`, which report through their exit code: 0 SHALL be a pass, 3 SHALL be recorded as `{name, notRun: "unavailable: <reason>"}` with the first line of the output as the reason, and any other non-zero code SHALL be a failure; a missing `e2e` or `mutate` script SHALL be recorded `absent` and any other step that cannot run `notRun`.
+`npm run check` SHALL run `unit`, `e2e`, `openspec`, `mutate`, `e2e:clients`, `e2e:live` and `plugin` in a `git archive` export of `HEAD` after comparing every exported file's blob id with `git ls-tree`, and SHALL take each count from a report, never the console, except `e2e:clients` and `e2e:live`, which report by exit code (0 pass, 3 `notRun` as `unavailable: <first output line>`, else fail); a missing `e2e` or `mutate` script SHALL be `absent`, any other step that cannot run `notRun`.
 
 **Decisions**: D277, D600
 
@@ -38,7 +38,7 @@
 
 ### Requirement: Verify accepts only a complete record of this tree
 
-`verify` SHALL pass only for a record with the recomputed fingerprint, a `node` of 22.22.3 or later and every required section complete (each step or leg present, `total` above 0, `failed` 0, `skipped` 0): `check` for a push and a merge, all five sections for a release, where an `absent` step never counts; an `unavailable` step SHALL NOT fail a push or a merge record, and SHALL fail a release record unless its name is on `UNAVAILABLE_ALLOWED` in `tests/tools/gate/verify.mjs`, a list that SHALL be empty.
+`verify` SHALL pass only for a record with the recomputed fingerprint, a `node` of 22.22.3 or later and every required section complete (each step or leg present, `total` above 0, `failed` 0, `skipped` 0): `check` for a push or merge, all five sections for a release, where an `absent` step never counts; an `unavailable` step SHALL NOT fail a push or merge record and SHALL fail a release record unless named in `UNAVAILABLE_ALLOWED` in `tests/tools/gate/verify.mjs`, a list that SHALL be empty.
 
 **Decisions**: D277, D600, D601
 
