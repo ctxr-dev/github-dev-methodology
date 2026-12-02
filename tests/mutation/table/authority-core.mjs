@@ -21,6 +21,22 @@ const GENERIC_TEST = "tests/authority/generic-asks.test.mjs";
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
+const SECRETS_ONLY = `${AUTHORITY}/decide-secrets-only.mjs`;
+const SECRETS_ONLY_TEST = "tests/authority/decide-secrets-only.test.mjs";
+
+const SENDS_DENIED = killer(SECRETS_ONLY_TEST, "a send that the scan finds anchored is denied as a secret on every client, with no lock row among the findings");
+const WRAPPED_SENDS = killer(SECRETS_ONLY_TEST, "a wrapped send is found and scanned as the command that runs");
+const UNREADABLE_DENIED = killer(SECRETS_ONLY_TEST, "a call whose command cannot be read is denied as a send that cannot be checked, on every client");
+const NO_SCAN_FUNCTION = killer(SECRETS_ONLY_TEST, "with no scan function nothing is judged: every send and every unreadable call is allowed");
+const MCP_SCANNED = killer(SECRETS_ONLY_TEST, "an MCP call has its fields scanned and no write-tool question, and a file call is not judged");
+const BROKEN_CALL_DENIED = killer(SECRETS_ONLY_TEST, "a call that cannot be judged is denied, and an unknown client is refused as the locks refuse it");
+const SECRETS_ONLY_UNREADABLE_USE = "...unreadableFindings(unresolved), ";
+const SECRETS_ONLY_KINDS = 'new Set(["variable-command", "unresolved-carrier"])';
+const SECRETS_ONLY_SEND_SCAN = "...(await sendFindings(units, { ...context, units }))";
+const SECRETS_ONLY_MCP = "mcp: mcpSendFindings";
+const SECRETS_ONLY_NO_SCAN_GATE = 'if (typeof context.outbound !== "function") return finalize([], context);';
+const SECRETS_ONLY_FAILURE = "finalize([failure()], context)";
+
 const PLAIN_ROUTE = killer(ENDPOINT_TEST, "a plain route is kept, and leading and trailing slashes, a query and a fragment are cut");
 const FULL_URL = killer(ENDPOINT_TEST, "a full URL is the route that its host serves");
 const ENTERPRISE_URL = killer(ENDPOINT_TEST, "a GitHub Enterprise Server URL is read without the mount path of its API");
@@ -107,4 +123,11 @@ export const rows = [
   { id: "m293-find-reads-only-exec", mutant: "M293", defect: "only -exec is an exec primary, so a push that runs in an -execdir, -ok or -okdir clause is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_PRIMARIES, 'new Set(["-exec"])')] },
   { id: "m293-find-reads-the-first-clause-only", mutant: "M293", defect: "only the first exec clause of a find call is read, so a push behind a harmless clause is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_FIRST_CLAUSE, "if (FIND_EXEC.has(word.value) && clauses.length === 0) clause = [];")] },
   { id: "m293-find-clause-ignores-the-plus-terminator", mutant: "M293", defect: "a plus does not end an exec clause, so the plus becomes a word of the pushed command", killedBy: [FIND_EXEC_UNWRAPPED], edits: [swap(UNWRAP, FIND_PLUS, "")] },
+  { id: "m306-secrets-only-reads-no-send", mutant: "M306", defect: "the send-only decision finds no send, so a send that the scan would deny passes while the guard is paused", killedBy: [SENDS_DENIED, WRAPPED_SENDS], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_SEND_SCAN, "")] },
+  { id: "m306-secrets-only-trusts-an-unreadable-command", mutant: "M306", defect: "a command that cannot be read is no finding, so a send that hides behind a variable, a script or a carrier passes while the guard is paused", killedBy: [UNREADABLE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_UNREADABLE_USE, "")] },
+  { id: "m306-secrets-only-reads-a-variable-command-as-readable", mutant: "M306", defect: "a command that comes from a variable is read as a command that can be checked, so a push by variable passes while the guard is paused", killedBy: [UNREADABLE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_KINDS, 'new Set(["unresolved-carrier"])')] },
+  { id: "m306-secrets-only-reads-a-script-as-readable", mutant: "M306", defect: "a script or a carrier that cannot be read is read as text that can be checked, so a script run passes while the guard is paused", killedBy: [UNREADABLE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_KINDS, 'new Set(["variable-command"])')] },
+  { id: "m306-secrets-only-leaves-the-mcp-fields-unscanned", mutant: "M306", defect: "the fields of an MCP call are not scanned, so a secret that an MCP tool would send passes while the guard is paused", killedBy: [MCP_SCANNED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_MCP, "mcp: async () => []")] },
+  { id: "m306-secrets-only-judges-without-a-scan-function", mutant: "M306", defect: "a call whose command cannot be read is denied even when no scan function exists, so secrets switched off still block a call", killedBy: [NO_SCAN_FUNCTION], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_NO_SCAN_GATE, "")] },
+  { id: "m306-secrets-only-allows-a-call-that-cannot-be-judged", mutant: "M306", defect: "a call that throws is allowed, so a call that Calmer could not judge passes while the guard is paused", killedBy: [BROKEN_CALL_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_FAILURE, "finalize([], context)")] },
 ];

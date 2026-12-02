@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createExec } from "../core/exec.mjs";
 import { accountFolder, calmerHome } from "../core/paths.mjs";
 import { fileURLToPath } from "node:url";
-import { decide } from "../core/authority/decide.mjs";
+import { decide, decideSecretsOnly } from "../core/authority/decide.mjs";
 import { judgeFence } from "../core/fence/index.mjs";
 import { ADAPTERS } from "./detect.mjs";
 import { engineCalls, normalizeCall } from "./call.mjs";
@@ -46,13 +46,23 @@ function withPorts(ports, env, payload) {
 const answerOf = (verdict) => ({ d: verdict.decision, r: verdict.reason });
 const wasAsked = (verdict) => verdict.decision === "ask" || verdict.asked === true;
 
-async function judgeLocks({ client, call, ports, env, state }) {
+const PAUSED_STATE = Object.freeze({ setUp: false, permissions: Object.freeze({}) });
+
+async function judgeCalls(decider, { client, call, ports, env, state, secretsOn }) {
   for (const engine of engineCalls(call)) {
-    const context = buildDecideContext({ client, call, ports, env, secretsOn: ports.switches.secrets.active !== true, state });
-    const verdict = await decide(engine, context);
+    const context = buildDecideContext({ client, call, ports, env, secretsOn, state });
+    const verdict = await decider(engine, context);
     if (verdict.decision !== "allow") return { answer: answerOf(verdict), asked: wasAsked(verdict) };
   }
   return null;
+}
+
+const judgeLocks = (args) => judgeCalls(decide, { ...args, secretsOn: args.ports.switches.secrets.active !== true });
+
+async function judgeSends({ client, call, ports, env }) {
+  if (ports.switches.secrets.active === true) return null;
+  const { patterns } = await providerPortsOf({ ports, state: PAUSED_STATE, env });
+  return judgeCalls(decideSecretsOnly, { client, call, ports: { ...ports, patterns }, env, state: PAUSED_STATE, secretsOn: true });
 }
 
 async function secretVerdict({ client, payload, call, ports }) {
@@ -71,7 +81,8 @@ async function preToolUse({ client, adapter, payload, env, ports }) {
   if (isBareCall(call.text, "probe", ports.script)) return denyProbe({ client, adapter, call, payload, env, ports });
   const malformed = await payloadVerdict({ client, call, payload, ports });
   if (malformed !== null) return malformed;
-  const read = ports.switches.guard.active === true ? null : resolveState({ home: ports.home, cwd: call.cwd, ports });
+  const paused = ports.switches.guard.active === true;
+  const read = paused ? null : resolveState({ home: ports.home, cwd: call.cwd, ports });
   const state = read === null ? null : await cappedState({ state: read, client, ports, env });
   if (state !== null) {
     ports.config = state.effective;
@@ -85,7 +96,10 @@ async function preToolUse({ client, adapter, payload, env, ports }) {
     const fenced = client === "codex" ? null : await judgeFence({ client, payload, call, ports });
     if (fenced !== null) return { d: fenced.d, r: fenced.r };
   }
+  const sent = paused ? await judgeSends({ client, call, ports, env }) : null;
   const secret = await secretVerdict({ client, payload, call, ports });
+  if (secret?.d === "deny") return secret;
+  if (sent !== null) return sent.answer;
   if (secret !== null) return secret;
   return isBareCall(call.text, "doctor", ports.script) ? { d: "allow", k: "doctor" } : { d: "allow" };
 }

@@ -28,6 +28,7 @@
 - [x] 4.4 Read the alias `@` of `HEAD` as `HEAD` in a push refspec, so that `git -C <default branch checkout> push origin @` asks under `permissions.push=scoped` as `git push origin HEAD` does; add the mutant M291.
 - [x] 4.5 Read a push refspec with a pattern (`*`) as a destination that cannot be judged, so that `git push origin 'refs/heads/*:refs/heads/*'` asks under `permissions.push=scoped`; add the mutant M292.
 - [x] 4.6 Unwrap the command of each `-exec`, `-execdir`, `-ok` and `-okdir` clause of `find`, so that a push, a merge or a review that runs inside `find` is judged like the call itself; add the mutant M293.
+- [x] 4.7 Keep the send scan on while the guard is paused: export `decideSecretsOnly`, which judges only the send class with the same unwrapper, send classes and scan as `decide`, adds no lock row, and denies a command that cannot be read (a variable command, a script or a carrier that cannot be resolved); the hook calls it from `launcher-clients-fence`; add the mutant M306.
 
 ## 5. Leased refs, vanished state and preview gate
 
