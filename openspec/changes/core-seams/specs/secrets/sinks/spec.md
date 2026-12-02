@@ -176,6 +176,12 @@ The dispatcher SHALL install `uncaughtException` and `unhandledRejection` handle
 - **WHEN** the crash handler prints it
 - **THEN** the output holds the masked form and not the token
 
+#### Scenario: The crash report cannot be written anywhere
+
+- **GIVEN** a process whose standard output and standard error cannot be written
+- **WHEN** a crash handler prints its report and the fixed fallback text also fails to write
+- **THEN** the handler still ends the process with its exit code, and no new unhandled rejection is raised
+
 ### Requirement: An exact-value layer is built in memory
 
 An exact-value layer built from the environment SHALL mask the live values, held in memory only.

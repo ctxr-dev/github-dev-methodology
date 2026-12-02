@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { NamingError } from "../../plugins/calmer/skills/calmer/scripts/core/naming/errors.mjs";
 import { findKey } from "../../plugins/calmer/skills/calmer/scripts/core/naming/parse.mjs";
 import { failure } from "./lib/names.mjs";
-import { growsLinearly } from "./lib/scaling.mjs";
+import { staysBounded } from "./lib/scaling.mjs";
 
 test("one key is a hint and no key is none", () => {
   assert.deepEqual(findKey("ABC-1-fix"), { state: "one", key: "ABC-1", keys: ["ABC-1"], hint: true, source: "branch name" });
@@ -35,8 +35,8 @@ test("a pattern that is not valid, too long or likely to hang is an error", () =
   }
 });
 
-test("only the start of a very long name is read and the search grows no faster than linearly", { timeout: 120_000 }, () => {
+test("only the start of a very long name is read and the search does the same work however long the name is", { timeout: 120_000 }, () => {
   assert.equal(findKey(`${"x".repeat(1000000)} ABC-1`).state, "none");
-  assert.ok(growsLinearly((size) => findKey(`${"x".repeat(size)} ABC-1`), 250000));
+  assert.ok(staysBounded((size) => findKey(`${"x".repeat(size)} ABC-1`), 250000));
   assert.equal(findKey("xyz", "a*").state, "none");
 });

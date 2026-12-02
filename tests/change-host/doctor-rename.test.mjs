@@ -20,7 +20,7 @@ function execAnswering(answer, calls = []) {
     },
   };
 }
-const gives = (id) => ({ status: 0, stdout: `${id}\n` });
+const gives = (id) => ({ status: 0, stdout: `${JSON.stringify({ id: 101, node_id: id, name: "gadgets", full_name: "acme/gadgets" })}\n` });
 
 async function renamedWorld({ old = OLD, nodeId = NODE_ID } = {}) {
   const home = tmpHome();
@@ -37,7 +37,7 @@ test("a repository with no layer whose node id matches an old layer gets one war
   const lines = await run(home, exec);
   assert.deepEqual(lines.map((entry) => [entry.id, entry.level]), [[RENAMED, "warn"]]);
   assert.equal(lines[0].message, `This repository was renamed. Its Calmer settings are still under ${OLD_ID}. Run: calmer config move ${OLD_ID} ${NEW_ID}.`);
-  assert.deepEqual(exec.calls, [{ tool: "gh", args: ["api", "repos/acme/gadgets", "--jq", ".node_id"], cwd: "/work/gadgets" }]);
+  assert.deepEqual(exec.calls, [{ tool: "gh", args: ["api", "repos/acme/gadgets"], cwd: "/work/gadgets" }]);
 });
 
 test("a host other than github.com is asked for by name", async () => {
@@ -46,7 +46,7 @@ test("a host other than github.com is asked for by name", async () => {
   const exec = execAnswering(gives(NODE_ID));
   const lines = await run(home, exec, { ...ghe, repo: "gadgets" });
   assert.equal(lines[0].message, "This repository was renamed. Its Calmer settings are still under ghe.example.com/acme/widgets. Run: calmer config move ghe.example.com/acme/widgets ghe.example.com/acme/gadgets.");
-  assert.deepEqual(exec.calls[0].args, ["api", "--hostname", "ghe.example.com", "repos/acme/gadgets", "--jq", ".node_id"]);
+  assert.deepEqual(exec.calls[0].args, ["api", "--hostname", "ghe.example.com", "repos/acme/gadgets"]);
 });
 
 test("a repository that moved to another owner is found, because the node id stays with the repository", async () => {
@@ -104,9 +104,22 @@ test("it runs only when the current name has no fingerprint file: a stored node 
   assert.deepEqual(exec.calls, []);
 });
 
+const NOT_AN_ID = [
+  { status: 1, stdout: "" },
+  { status: 1, stdout: `${JSON.stringify({ node_id: NODE_ID })}\n` },
+  { status: 0, stdout: "\n" },
+  { status: 0, stdout: "null\n" },
+  { status: 0, stdout: "not json\n" },
+  { status: 0, stdout: "{}\n" },
+  { status: 0, stdout: '{"node_id":null}\n' },
+  { status: 0, stdout: '{"node_id":""}\n' },
+  { status: 0, stdout: '{"node_id":101}\n' },
+  new Error("gh is not recorded"),
+];
+
 test("an answer that is not a node id, a failed call or a thrown error gives no line", async () => {
   const home = await renamedWorld();
-  for (const answer of [{ status: 1, stdout: "" }, { status: 0, stdout: "\n" }, { status: 0, stdout: "null\n" }, new Error("gh is not recorded")]) {
+  for (const answer of NOT_AN_ID) {
     assert.deepEqual(await run(home, execAnswering(answer)), []);
   }
 });
