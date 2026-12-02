@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { doctorChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/change-host.mjs";
 import { NODE_ID, OTHER_DIGEST, layerOf, portsOf, put, readerOf, recordPath, storedRecord, tmpHome } from "./record-world.mjs";
@@ -133,13 +134,65 @@ test("a context with no exec, no home, no identity or no store prints nothing", 
   }
 });
 
-test("a repository that has a reader never runs the lookup, so a stored node id on another layer changes nothing and GitHub is not asked", async () => {
+test("a repository whose layer exists never runs the lookup, reader or not, so a stored node id on another layer changes nothing and GitHub is not asked", async () => {
   const home = await renamedWorld();
   layerOf(home, NEW);
   const exec = execAnswering(gives(NODE_ID));
   const lines = await doctorChecks({ ...portsOf(home, readerOf({ nodeId: NODE_ID, fingerprint: OTHER_DIGEST }), { exec }), identity: NEW });
   assert.equal(lines.length, 5);
+  assert.match(lines[4].message, /^Calmer stored the fingerprint/);
   assert.deepEqual(exec.calls, []);
+});
+
+const FOUR = ["change-host.merge-methods", "change-host.required", "change-host.bypass", "change-host.queue"];
+const withReader = (home, facts, extra = {}) => doctorChecks({ ...portsOf(home, readerOf(facts), extra), identity: NEW });
+
+test("with a reader and no layer under the current name, the node id of that same read finds the old layer: the rename line takes the place of the fingerprint line, nothing is written and GitHub is not asked again", async () => {
+  const home = await renamedWorld();
+  const exec = execAnswering(gives(NODE_ID));
+  const lines = await withReader(home, { nodeId: NODE_ID }, { exec });
+  assert.deepEqual(lines.map((entry) => entry.id), [...FOUR, RENAMED]);
+  assert.equal(lines[4].level, "warn");
+  assert.equal(lines[4].message, `This repository was renamed. Its Calmer settings are still under ${OLD_ID}. Run: calmer config move ${OLD_ID} ${NEW_ID}.`);
+  assert.equal(existsSync(recordPath(home, NEW)), false);
+  assert.deepEqual(exec.calls, []);
+});
+
+test("accepting the rules while the rename is pending stores nothing under the new name", async () => {
+  const home = await renamedWorld();
+  const lines = await withReader(home, { nodeId: NODE_ID }, { acceptRules: true });
+  assert.equal(lines[4].id, RENAMED);
+  assert.equal(existsSync(recordPath(home, NEW)), false);
+});
+
+test("two old layers with the node id of the read give one rename line each, in name order, after the four others", async () => {
+  const home = await renamedWorld();
+  const first = { host: "github.com", owner: "acme", repo: "anvils" };
+  layerOf(home, first);
+  await storedRecord(home, {}, first);
+  const lines = await withReader(home, { nodeId: NODE_ID });
+  assert.deepEqual(lines.map((entry) => entry.id), [...FOUR, RENAMED, RENAMED]);
+  assert.deepEqual(lines.slice(4).map((entry) => entry.message.match(/under (\S+)\./)[1]), ["github.com/acme/anvils", OLD_ID]);
+});
+
+test("with a reader whose node id matches no old layer, or that gives none, the baseline is stored under the current name as usual", async () => {
+  for (const nodeId of ["R_kgDOQqQqQq", null]) {
+    const home = await renamedWorld();
+    const exec = execAnswering(gives(NODE_ID));
+    const lines = await withReader(home, { nodeId }, { exec });
+    assert.equal(lines.length, 5);
+    assert.match(lines[4].message, /^Calmer stored the fingerprint/);
+    assert.equal(existsSync(recordPath(home, NEW)), true);
+    assert.deepEqual(exec.calls, []);
+  }
+});
+
+test("once the move has carried the file, the next run compares against it and does not name the rename", async () => {
+  const home = await renamedWorld();
+  layerOf(home, NEW);
+  await storedRecord(home, { nodeId: NODE_ID }, NEW);
+  const lines = await withReader(home, { nodeId: NODE_ID });
+  assert.match(lines[4].message, /the same as the one Calmer stored$/);
 });
 
 test("a folder that holds only a fingerprint file for the old name is not a layer, so it is not offered", async () => {

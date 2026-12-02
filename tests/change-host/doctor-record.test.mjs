@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { test } from "node:test";
 import { governanceChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/change-host.mjs";
-import { DIGEST, FACTS, LATER, NODE_ID, OTHER_DIGEST, READ_AT, WATCHED, bytesOf, failingReader, lineOf, parsedOf, portsOf, put, readerOf, recordPath, shown, storedRecord, tmpHome } from "./record-world.mjs";
+import { DIGEST, FACTS, LATER, NODE_ID, OTHER_DIGEST, READ_AT, WATCHED, atomic, bytesOf, failingReader, lineOf, parsedOf, portsOf, put, readerOf, recordPath, shown, storedRecord, tmpHome } from "./record-world.mjs";
 
 const FINGERPRINT = "change-host.fingerprint";
 const IDS = ["change-host.merge-methods", "change-host.required", "change-host.bypass", "change-host.queue", FINGERPRINT];
@@ -181,4 +181,26 @@ test("the facts of a reader that gives no watched inputs are stored with an empt
   const home = tmpHome();
   await governanceChecks(portsOf(home, { read: async () => ({ ...FACTS, watched: undefined }) }));
   assert.deepEqual(parsedOf(recordPath(home)).watched, {});
+});
+
+test("a store that fails gives a failing fingerprint line next to the four others and the check does not throw", async () => {
+  const home = tmpHome();
+  const broken = { ...atomic, writeKind: async () => { throw new Error("EACCES: permission denied, open 'fingerprint.json'\nsecond line"); } };
+  const lines = await governanceChecks(portsOf(home, readerOf(), { atomic: broken }));
+  assert.deepEqual(lines.map((entry) => [entry.id, entry.level]), [...IDS.slice(0, 4).map((id) => [id, "ok"]), [FINGERPRINT, "fail"]]);
+  assert.equal(lineOf(lines, FINGERPRINT).message, "the fingerprint could not be stored: EACCES: permission denied, open 'fingerprint.json'");
+});
+
+test("an identity that cannot be a folder name keeps the five lines and writes nothing", async () => {
+  const home = tmpHome();
+  const lines = await governanceChecks({ ...portsOf(home, readerOf()), identity: { host: "github.com", owner: "acme", repo: ".." } });
+  assert.deepEqual(lines.map((entry) => entry.id), IDS);
+  assert.equal(lineOf(lines, FINGERPRINT).message, `governance fingerprint ${shown(DIGEST)}`);
+});
+
+test("without a clock in the ports the time of the read is the time of the run", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse(LATER));
+  const home = tmpHome();
+  await governanceChecks({ ...portsOf(home, readerOf()), now: undefined });
+  assert.equal(parsedOf(recordPath(home)).readAt, LATER);
 });
