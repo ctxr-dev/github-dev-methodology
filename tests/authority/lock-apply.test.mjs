@@ -71,6 +71,21 @@ test("cleanup, contribution send and an authority change always ask, with all fi
   }
 });
 
+test("an apply that the client cannot show as a question comes from an ask, and an apply that the gate refuses does not", async () => {
+  for (const kind of Object.keys(SPECS)) {
+    const stored = await make(kind);
+    const codex = await judge(kind, { client: "codex" }, stored);
+    assert.equal(codex.found[0].decision, "deny", kind);
+    assert.equal(codex.found[0].fromAsk, true, kind);
+    const claude = await judge(kind, {}, stored);
+    assert.equal(claude.found[0].decision, "ask", kind);
+    assert.equal("fromAsk" in claude.found[0], false, kind);
+  }
+  const refused = await findingsOf(rows, COMMANDS["pr-round"]("0123456789abcdef"), contextOf({ client: "codex", previewGate: gateOf(null, {}) }));
+  assert.equal(refused[0].decision, "deny");
+  assert.equal("fromAsk" in refused[0], false);
+});
+
 test("the ask of an authority change lists the keys with their old and new values", async () => {
   const { found } = await judge("config-change", {});
   assert.match(found[0].reason, /permissions\.merge: ask → scoped/);

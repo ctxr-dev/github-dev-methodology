@@ -66,6 +66,43 @@ test("a drift group that does not exist is refused with its reason", async (t) =
   assert.match(text(result), /no drift record yet/);
 });
 
+test("the usage line names the flags that describe a fix with no drift group", () => {
+  assert.match(meta.usage, /--command <command>/);
+  assert.match(meta.usage, /--error <first error line>/);
+});
+
+test("a fix with no drift group is searched by the command and error given as flags and never stops on missing words", async (t) => {
+  const world = sendWorld(t);
+  const ctx = contextOf(world);
+  const asked = await run(["--security", "no"], ctx);
+  assert.equal(asked.exit, EXIT.ok, text(asked));
+  assert.equal(asked.data.stage, "failing");
+  assert.match(text(asked), /--command <command> --error <first error line>/);
+  assert.deepEqual(world.upstream.calls.filter((call) => call.method === "search"), []);
+  const searched = await run(["--security", "no", "--command", "calmer status", "--error", "calmer: no repository here"], ctx);
+  assert.equal(searched.exit, EXIT.ok, text(searched));
+  assert.equal(searched.data.stage, "choose");
+  assert.deepEqual(world.upstream.calls.find((call) => call.method === "search").args.terms, ["calmer status", "calmer: no repository here"]);
+});
+
+test("the command and error flags are scrubbed like every part of the bundle", async (t) => {
+  const world = sendWorld(t);
+  const secret = `${world.deps.who.home}/work/private-app`;
+  const result = await run(["--security", "no", "--command", "calmer status", "--error", `cannot read ${secret}`], contextOf(world));
+  assert.equal(result.exit, EXIT.ok, text(result));
+  const terms = world.upstream.calls.find((call) => call.method === "search").args.terms;
+  assert.equal(terms.join("\n").includes(world.deps.who.home), false);
+});
+
+test("the command and error flags belong to a fix with no drift group, so a drift id refuses them", async (t) => {
+  const world = sendWorld(t);
+  const ctx = contextOf(world);
+  for (const args of [["--from-drift", "gh@2.110.0", "--command", "x"], ["--from-drift", "gh@2.110.0", "--error", "x"], ["start", "--command", "x"], ["send", "--error", "x"]]) {
+    assert.equal((await run(args, ctx)).exit, EXIT.usage, args.join(" "));
+  }
+  assert.deepEqual(world.upstream.calls, []);
+});
+
 test("start, send and apply run through the command and write publicly only at apply", async (t) => {
   const world = sendWorld(t);
   const ctx = contextOf(world);

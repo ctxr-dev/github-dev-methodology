@@ -5,6 +5,7 @@ import { UPSTREAM_TARGET } from "../ports.mjs";
 import { escapeRefused, findRefused } from "../text-classes.mjs";
 import { checkCommits } from "./commit-checks.mjs";
 import { checkPrivateStrings, privateStringsReason } from "./private-strings.mjs";
+import { scanCommits } from "./push-scan.mjs";
 
 export const SEND_KIND = "contribute-send";
 
@@ -31,11 +32,12 @@ const partsOf = (facts) => [
   { place: "text", text: facts.body ?? "" },
 ];
 
-export function checkContribution({ checks, facts }) {
+export async function checkContribution({ checks, facts }) {
   const lines = hiddenText(facts);
   const privates = checkPrivateStrings({ ...checks, public: [checks.noreply, facts.forkLogin].filter(Boolean) }, partsOf(facts));
   if (!privates.ok) lines.push(privateStringsReason(privates));
   if (facts.mode === "pull") lines.push(...checkCommits({ ...checks, base: facts.baseTip, head: facts.headSha }).lines);
+  if (facts.mode === "pull") lines.push(...(await scanCommits({ ...checks, commits: facts.commits ?? [] })));
   return { ok: lines.length === 0, lines };
 }
 
@@ -59,7 +61,7 @@ function frameOf(preview) {
   return { start, end };
 }
 
-const section = (title, items) => (items.length === 0 ? [] : ["", `**${title} (${items.length})**`, ...items]);
+const section = (title, items, count = items.length) => (items.length === 0 ? [] : ["", `**${title} (${count})**`, ...items]);
 
 export function sendPreviewLines(preview) {
   const { start, end } = frameOf(preview);
@@ -72,14 +74,14 @@ export function sendPreviewLines(preview) {
     "", "**Checks**", `- ${NO_PRIVATE_NAME}`, ...(pull ? [`- ${COMMITS_PASS}`] : []), `- ${preview.redaction.masked} values masked.`,
     ...section("Writes", preview.writes.map((write) => `- ${write}`)),
     ...section("Changed files", preview.paths.map((path) => `- ${plainLines(path)[0]}`)),
-    ...section("Commit messages", messages),
+    ...section("Commit messages", messages, preview.messages.length),
     ...(pull ? ["", "**Diff**", ...plainLines(preview.diff)] : []),
     "", end,
   ];
 }
 
 export async function contributePreview({ kit, repo, facts, checks }) {
-  const checked = checkContribution({ checks, facts });
+  const checked = await checkContribution({ checks, facts });
   if (!checked.ok) return { ok: false, lines: checked.lines };
   const writes = writesOf(facts);
   const masker = kit.masker ?? currentMasker();

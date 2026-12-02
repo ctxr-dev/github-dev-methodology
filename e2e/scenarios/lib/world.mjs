@@ -1,4 +1,3 @@
-import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,6 +5,7 @@ import { createFakeGh } from "../../../tests/helpers/fake-gh/install.mjs";
 import { seedWorld } from "../../../tests/helpers/fake-gh/seed.mjs";
 import { createSandbox } from "../../../tests/helpers/sandbox-env.mjs";
 import { findOnPath, firstRecordPs } from "../../../tests/tools/gate/client-ancestor.mjs";
+import { runOwned, runOwnedAsync } from "./children.mjs";
 import { STAMPS_ENV } from "./dispatch-stamp.mjs";
 import { installProduct } from "./product.mjs";
 
@@ -46,21 +46,6 @@ function writeRecords({ home, tools, pathValue }) {
 
 const jsonLines = (path) => readFileSync(path, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 
-function collect(child, input, timeout) {
-  return new Promise((resolve) => {
-    let stdout = "";
-    let stderr = "";
-    const timer = setTimeout(() => child.kill("SIGKILL"), timeout);
-    child.stdout.on("data", (chunk) => (stdout += chunk));
-    child.stderr.on("data", (chunk) => (stderr += chunk));
-    child.on("close", (status, signal) => {
-      clearTimeout(timer);
-      resolve({ status, signal, stdout, stderr });
-    });
-    child.stdin.end(input);
-  });
-}
-
 export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured = true, handlers = [] } = {}) {
   const sandbox = createSandbox(t, { configured });
   const realGit = findOnPath("git", sandbox.env.PATH);
@@ -74,12 +59,9 @@ export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured
   const product = installProduct({ root: sandbox.root, account: sandbox.account });
   const env = { ...sandbox.env, ...gh.env, E2E_GH_TIMING: timingFile, [STAMPS_ENV]: stampsFile, PATH: `${join(sandbox.root, "e2e-bin")}:${sandbox.env.PATH}` };
   if (configured) writeRecords({ home: sandbox.calmerHome, tools, pathValue: sandbox.env.PATH });
-  const spawnOptions = (options) => ({ cwd: options.cwd ?? sandbox.dirs.home, env: { ...env, ...(options.extra ?? {}) } });
-  const run = (command, args, options = {}) => {
-    const result = spawnSync(command, args, { ...spawnOptions(options), input: options.input ?? "", encoding: "utf8", timeout: options.timeout ?? COMMAND_TIMEOUT_MS });
-    return { status: result.status, signal: result.signal, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
-  };
-  const runAsync = (command, args, options = {}) => collect(spawn(command, args, { ...spawnOptions(options), stdio: ["pipe", "pipe", "pipe"] }), options.input ?? "", options.timeout ?? COMMAND_TIMEOUT_MS);
+  const spawnOptions = (options) => ({ cwd: options.cwd ?? sandbox.dirs.home, env: { ...env, ...(options.extra ?? {}) }, input: options.input ?? "", timeout: options.timeout ?? COMMAND_TIMEOUT_MS });
+  const run = (command, args, options = {}) => runOwned(command, args, spawnOptions(options));
+  const runAsync = (command, args, options = {}) => runOwnedAsync(command, args, spawnOptions(options));
   const git = (args, options = {}) => run(realGit, args, options);
   const gitOk = (args, options = {}) => {
     const result = git(args, options);
@@ -113,7 +95,7 @@ export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured
     calmerAsync: (args, options) => runAsync(process.execPath, calmerArgs(args), options),
     calmerGh: (args, options) => run(process.execPath, mainArgs(args), options),
     calmerGhAsync: (args, options) => runAsync(process.execPath, mainArgs(args), options),
-    claim: (number, { cwd, actor = "agent" }) => JSON.parse(run(process.execPath, [CLAIM, product.scripts, String(number), actor], { cwd }).stdout),
+    claim: (number, { cwd, actor = "agent", stopIfHeld = false }) => JSON.parse(run(process.execPath, [CLAIM, product.scripts, String(number), actor, stopIfHeld ? "stop" : "go"], { cwd }).stdout),
     killAfter: (subcommand) => ({ E2E_KILL_ON: subcommand }),
     calls: () => gh.calls(),
     timing: () => {

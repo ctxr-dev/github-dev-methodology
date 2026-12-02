@@ -178,6 +178,42 @@ The push scan and `calmer secrets scan <id>` SHALL read the message of every com
 - **WHEN** the hook judges `git push` and then `secrets scan <id>` reads the range
 - **THEN** the push is denied with the label, a length and a line, the block record names `commit message`, and no output holds the value
 
+### Requirement: The push scan also reads the message of every annotated tag that the push sends
+
+The push scan and `calmer secrets scan <id>` SHALL read the message of every annotated or signed tag object that a push can send, as one part named `tag message`, with the same reader, cap, rules, masking and allowlist as a commit message. A tag of a tag SHALL be read through its whole chain, and a chain of more than 16 tag objects SHALL be an unreadable push. The tag objects SHALL be part of the identity of the push record.
+
+**Decisions**: D305, D358, D416
+
+#### Scenario: A token in an annotated tag message
+
+- **GIVEN** a clean commit and an annotated tag, made outside the hook, whose message holds a token
+- **WHEN** the hook judges `git push origin v1`, `git push --follow-tags` or `git push --tags` and then `secrets scan <id>` reads the push
+- **THEN** every push is denied with the label, a length and a line, the block record names `tag message`, and no output holds the value
+
+#### Scenario: Every route that sends a tag
+
+- **GIVEN** an annotated tag whose message holds a token, on a commit whose range is clean
+- **WHEN** the hook judges a push of the tag by name, as `refs/tags/<name>`, as `tag <name>`, renamed, by a glob, with `--tags`, with `--mirror`, with `--follow-tags`, or as a plain push with `push.followTags` on and no `--no-follow-tags`
+- **THEN** each push is denied for the token, and a lightweight tag, a clean annotated tag and a push with `--no-follow-tags` are allowed
+
+#### Scenario: A tag that cannot be read
+
+- **GIVEN** a tag ref that points at a blob or a tree, a tag object that git cannot read, or a chain of more than 16 tag objects
+- **WHEN** the hook judges a push of it
+- **THEN** the push is denied as an unreadable push, with its push record
+
+#### Scenario: A token in the inner tag of a tag of a tag
+
+- **GIVEN** a tag that points at a tag whose message holds a token, and a second chain of 17 tag objects with clean messages
+- **WHEN** the hook judges a push of each outer tag
+- **THEN** the first push is denied for the token as for any tag message and the second is denied as an unreadable push
+
+#### Scenario: A lightweight tag
+
+- **GIVEN** a lightweight tag on a commit whose range is clean
+- **WHEN** the hook judges a push of that tag
+- **THEN** the push is allowed
+
 ### Requirement: A merge with a binary combined part is denied in the hook and read again by scan
 
 A merge whose combined part prints `Binary files differ` SHALL be denied in the hook with "too large or binary to check here: run `calmer secrets scan <id>`" and an uncleared push record; `calmer secrets scan <id>` SHALL read that path again with `git diff-tree -r -p --root -m --no-renames --no-ext-diff --no-textconv --text <commit> -- :(top,literal)<path>`, and a re-read that prints no part for its path SHALL be an unreadable push.

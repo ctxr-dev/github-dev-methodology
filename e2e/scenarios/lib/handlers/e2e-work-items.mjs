@@ -27,6 +27,7 @@ function nodeOf(world, slug, record) {
     parent: parent === null ? null : { number: parent.number },
     labels: page(record.labelIds.map((id) => ({ name: String(id).replace(/^L_/, "") }))),
     blockedBy: { nodes: record.blockedBy.map((id) => ({ number: findById(world, slug, id)?.number, state: findById(world, slug, id)?.state ?? "OPEN" })) },
+    assignees: page((record.assignees ?? []).map((login) => ({ login }))),
     issueFieldValues: { nodes: [] },
     comments: EMPTY_PAGE,
   };

@@ -1,5 +1,6 @@
 import { attention as judge } from "../core/attention.mjs";
 import { EXIT } from "../core/output.mjs";
+import { contributionWatchOf } from "../core/reviewers/closed-contribution.mjs";
 import { configOf, reviewInputsOf } from "../core/reviewers/context.mjs";
 import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
 import { NO_REVIEWS } from "../core/reviewers/run.mjs";
@@ -31,7 +32,9 @@ export async function run(args, ctx) {
   if (inputs.problems.length > 0) return failure(...inputs.problems);
   const json = parsed.options.json === true || parsed.options.events === true;
   const now = typeof ctx.now === "function" ? ctx.now : Date.now;
-  const attention = ctx.attention ?? ((snapshot, pollState) => judge({ snapshot, reviewers: inputs.reviewers, policy: inputs.policy, authority: inputs.authority, lease: ctx.lease ?? null, now: now(), pollState }));
+  const judged = ctx.attention ?? ((snapshot, pollState) => judge({ snapshot, reviewers: inputs.reviewers, policy: inputs.policy, authority: inputs.authority, lease: ctx.lease ?? null, now: now(), pollState }));
+  const contribution = contributionWatchOf({ ctx, ref, releaseKey: ctx.releaseKey });
+  const attention = contribution === null ? judged : async (snapshot, pollState) => ((await contribution.isClosed()) ? contribution.verdict(snapshot) : judged(snapshot, pollState));
   const printed = [];
   const print = async (text) => (ctx.output?.line ? ctx.output.line(text) : printed.push(text));
   const pending = [];
@@ -42,6 +45,11 @@ export async function run(args, ctx) {
   });
   await Promise.all(pending);
   if (result.error !== undefined) return failure(`calmer: the watch stopped: ${result.error}`);
+  if (contribution !== null && result.last?.result.event === "closed") {
+    const ended = await contribution.end({ words: !json });
+    for (const text of ended.lines) await print(text);
+    return { exit: ended.exit, lines: printed, data: { last: result.last.result } };
+  }
   if (result.exit === EXIT.notReady && result.last !== null && !json) await print(`still waiting: ${result.last.result.reason}`);
   return { exit: result.exit, lines: printed, data: { last: result.last?.result ?? null } };
 }

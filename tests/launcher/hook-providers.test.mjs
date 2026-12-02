@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { productionRegistry } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
 import { SCOPE_WAIT_MS } from "../../plugins/calmer/skills/calmer/scripts/core/authority/lock-facts.mjs";
 import { DEFAULT_DEADLINE_MS, runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
-import { DEADLINE_MARGIN_MS, scopeBudgetMs } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-providers.mjs";
+import { DEADLINE_MARGIN_MS, driftMembersOf, scopeBudgetMs } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-providers.mjs";
 import { tmpDir } from "../seams/lib/tmp.mjs";
 import { BOT_PULL, IDENTITY, homeWithMerge, recordingHost } from "./lib/scoped-home.mjs";
 
@@ -106,4 +106,16 @@ test("the guard patterns come from the registry that the hook is given", async (
 
 test("without a given registry the hook uses the production registry and its guard patterns", async (t) => {
   assert.equal((await preToolUse(t, { merge: "ask" })).d, "ask");
+});
+
+test("a project on branches-only gets the lock rows of its provider and none of its probes, and one on GitHub gets both", async () => {
+  const row = { id: "fake.rest" };
+  const host = recordingHost(BOT_PULL, { create: () => ({ contracts: () => [row], probes: () => [{ row, run: async () => ({ status: "ok" }) }] }) });
+  const membersOf = (profile) => driftMembersOf({ ports: { home: "/h", providers: [host.entry] }, state: { identity: IDENTITY, effective: {}, profile }, env: {}, exec: undefined });
+  const branchesOnly = await membersOf("branches-only");
+  assert.deepEqual(branchesOnly.contracts, [row]);
+  assert.deepEqual(branchesOnly.probes, []);
+  const onGithub = await membersOf("github");
+  assert.deepEqual(onGithub.contracts, [row]);
+  assert.deepEqual(onGithub.probes.map((found) => found.row.id), ["fake.rest"]);
 });

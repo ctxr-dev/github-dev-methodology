@@ -7,7 +7,7 @@ import { DATA_DIR, ROOT } from "./helpers.mjs";
 
 const APPROVED = readFileSync(join(ROOT, "tests", "fixtures", "copy", "approved.md"), "utf8").split("\n");
 const TEXTS = readCopy(DATA_DIR);
-const UNAPPROVED = ["staleData", "refuseUnderClient", "unresolvedCarrier", "hiddenPush", "decidingField", "scanOtherEpoch", "scanUnreadable", "pushSubmodule", "pushTooLarge", "pushBinaryMerge", "pushUnreadable"];
+const UNAPPROVED = ["staleData", "refuseUnderClient", "unresolvedCarrier", "hiddenPush", "decidingField", "scanOtherEpoch", "scanUnreadable", "pushSubmodule", "pushTooLarge", "pushBinaryMerge", "pushUnreadable", "carrierOutside"];
 
 function approved(id) {
   const start = APPROVED.findIndex((line) => line.startsWith(`## ${id} - `));

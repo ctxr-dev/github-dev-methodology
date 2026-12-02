@@ -42,9 +42,9 @@ For a push the hook SHALL read the cleared record of exactly this push first and
 - **WHEN** the hook judges `git push`
 - **THEN** it allows the push without a new scan
 
-### Requirement: Secret hooks: a secret deny outranks a lock that only asks
+### Requirement: Secret hooks: a secret deny outranks a lock that only asks, or whose ask the client cannot show
 
-When a lock asks, the hook SHALL still run the write guard and the push scan, unless the `secrets` switch is active, and a deny of theirs SHALL be the answer, so that a yes to the lock's question cannot send a secret that the scan finds. A lock that denies SHALL stand and no secret hook SHALL run after it; an ask of the secret hooks SHALL NOT replace the lock's ask.
+When a lock asks, or denies only because the client cannot show its ask (Codex, Claude in `bypassPermissions` or `acceptEdits`, OMP with no UI), the hook SHALL still run the write guard and the push scan, unless the `secrets` switch is active, and a deny of theirs SHALL be the answer. A lock that denies for its own reason SHALL stand and no secret hook SHALL run after it; an ask of the secret hooks SHALL NOT replace the lock's ask.
 
 **Decisions**: D305, D308
 
@@ -53,10 +53,26 @@ When a lock asks, the hook SHALL still run the write guard and the push scan, un
 - **WHEN** Claude or OMP judges `git push`
 - **THEN** the hook denies with the secret reason after it has written the block record, and does not ask the question of the lock
 
+#### Scenario: A push with a token that the client cannot ask about
+- **GIVEN** the same repository and commit
+- **WHEN** Codex, Claude in `bypassPermissions` or in `acceptEdits`, or OMP with no UI judges `git push`
+- **THEN** the hook denies with the secret reason after it has written the block record, and does not answer with the terminal instruction of the lock
+
 #### Scenario: A lock that denies stands
 - **GIVEN** `permissions.push` at `never` and the same commit
-- **WHEN** the hook judges `git push`
+- **WHEN** the hook judges `git push` on any client, including the clients that cannot ask
 - **THEN** the answer is the deny of the lock with its own reason
+
+### Requirement: Secret hooks: a deny that stands for an ask is read from the verdict and printed plain
+
+The hook SHALL learn that a deny stands for an ask from the `asked` mark of the verdict (`authority-core`), and the answer that it prints SHALL hold a decision and a reason and nothing else.
+
+**Decisions**: D305, D308
+
+#### Scenario: A push with no token that the client cannot ask about
+- **GIVEN** the same repository and a commit that adds no token
+- **WHEN** Codex, Claude in `bypassPermissions` or in `acceptEdits`, or OMP with no UI judges `git push`
+- **THEN** the answer is the deny of the lock with its terminal instruction, and it holds a decision and a reason and nothing else
 
 ### Requirement: Secret hooks: a push that cannot be checked is denied
 

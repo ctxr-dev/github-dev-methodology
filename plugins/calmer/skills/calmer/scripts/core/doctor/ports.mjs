@@ -45,7 +45,13 @@ function readLayersSafely({ home, identity, atomic, registry }) {
   }
 }
 
-export function doctorPorts(ctx = {}) {
+function withHiddenMembers(ports, ctx) {
+  const hidden = Object.getOwnPropertyNames(ctx).filter((name) => !Object.prototype.propertyIsEnumerable.call(ctx, name) && !(name in ports));
+  const forwarded = (name) => ({ get: () => ctx[name], enumerable: false, configurable: true });
+  return Object.defineProperties(ports, Object.fromEntries(hidden.map((name) => [name, forwarded(name)])));
+}
+
+export function doctorPorts(ctx = {}, { all = ctx.all === true, acceptRules = false } = {}) {
   const env = ctx.env ?? process.env;
   const account = ctx.account !== undefined ? ctx.account : accountOrNull();
   const sentinel = lazy(() => (account === null ? { state: "missing", path: null, home: null } : readSentinel(account)));
@@ -64,7 +70,7 @@ export function doctorPorts(ctx = {}) {
   });
   const identity = lazy(() => (ctx.identity !== undefined ? ctx.identity : (feed()?.identity ?? null)));
   const scriptPath = ctx.scriptPath ?? SCRIPT_PATH;
-  return {
+  return withHiddenMembers({
     ...ctx,
     env,
     account,
@@ -74,7 +80,8 @@ export function doctorPorts(ctx = {}) {
     assetsDir: ctx.assetsDir ?? ASSETS_DIR,
     now: ctx.now ?? Date.now(),
     isTerminal: ctx.isTerminal ?? (isatty(0) && isatty(1)),
-    all: ctx.all === true,
+    all: all === true,
+    acceptRules: acceptRules === true,
     read: ctx.read ?? readFileSync,
     exists: ctx.exists ?? existsSync,
     clients: ctx.clients instanceof Map ? ctx.clients : new Map(),
@@ -108,5 +115,5 @@ export function doctorPorts(ctx = {}) {
       const recorded = home() !== null && atomic().readKind("tool-paths", join(home(), "state", "tool-paths")).status === "ok";
       return findAncestor({ account, env, exec: exec(), recorded });
     },
-  };
+  }, ctx);
 }

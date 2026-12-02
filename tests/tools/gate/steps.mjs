@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GateError } from "./errors.mjs";
+import { UNAVAILABLE_PREFIX } from "./verify.mjs";
 
 const MAX_BUFFER = 256 * 1024 * 1024;
 const TAIL_LINES = 40;
@@ -12,6 +13,8 @@ export const SCRIPT_STEPS = [
   { name: "e2e", script: "e2e", report: "junit", required: false },
   { name: "openspec", script: "openspec:check", report: "json", required: true },
   { name: "mutate", script: "mutate", report: "json", required: false },
+  { name: "e2e:clients", script: "e2e:clients", report: "exit", required: true },
+  { name: "e2e:live", script: "e2e:live", report: "exit", required: true },
 ];
 
 export function countJunit(xml) {
@@ -37,6 +40,17 @@ const withoutTestContext = (env) => Object.fromEntries(Object.entries(env).filte
 
 export const tailOf = (output) => output.split("\n").slice(-TAIL_LINES).join("\n");
 
+const NOT_READY_EXIT = 3;
+const REASON_LIMIT = 200;
+
+const firstLine = (output) => output.split("\n").find((line) => line.trim() !== "")?.trim().slice(0, REASON_LIMIT);
+
+function exitEntry({ name }, status, output) {
+  if (status === 0) return { name, total: 1, failed: 0, skipped: 0 };
+  if (status === NOT_READY_EXIT) return { name, notRun: `${UNAVAILABLE_PREFIX}${firstLine(output) ?? "exit 3 with no output"}` };
+  return { name, total: 1, failed: 1, skipped: 0 };
+}
+
 export function runScriptStep({ step, dir, env, scripts }) {
   if (scripts[step.script] === undefined) {
     const reason = `no ${step.script} script in package.json`;
@@ -53,6 +67,7 @@ export function runScriptStep({ step, dir, env, scripts }) {
     const result = spawnSync("npm", ["run", step.script, "--silent"], { cwd: dir, env: stepEnv, encoding: "utf8", maxBuffer: MAX_BUFFER });
     if (result.error) return { entry: { name: step.name, notRun: `npm could not run: ${result.error.message}` }, output: "" };
     const output = `${result.stdout}${result.stderr}`;
+    if (step.report === "exit") return { entry: exitEntry(step, result.status, output), output };
     if (!existsSync(reportPath)) {
       const reason = `${step.script} wrote no ${step.report} report`;
       return { entry: { name: step.name, total: 0, failed: 1, skipped: 0 }, output: withReason(output, reason) };

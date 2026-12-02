@@ -93,7 +93,7 @@ export async function applySend({ deps, id }) {
   if (facts === null) return fail("calmer: the clone does not have the current tip of the project, so nothing can be compared");
   const moved = deps.checks.previewDrift({ preview, facts });
   if (moved.length > 0) return renewed({ deps, pre, facts, moved, worktree: record?.worktree ?? null });
-  const checked = deps.checks.checkContribution({ checks: checksArgument({ deps, viewer: pre.viewer, worktree: record?.worktree ?? null }), facts });
+  const checked = await deps.checks.checkContribution({ checks: checksArgument({ deps, viewer: pre.viewer, worktree: record?.worktree ?? null }), facts });
   if (!checked.ok) return fail(...checked.lines);
   if (deps.isTerminal && !(await confirmed(deps, preview))) return { exit: EXIT.ok, lines: ["Nothing was sent."], data: { sent: 0 } };
   return preview.mode === "issue" ? openIssue({ deps, pre, preview, id }) : openPull({ deps, pre, preview, record });

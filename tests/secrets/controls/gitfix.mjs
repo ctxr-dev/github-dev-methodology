@@ -35,3 +35,10 @@ export function execFor(home) {
   writeFileSync(join(home, "state", "tool-paths"), JSON.stringify({ git: execFileSync("which", ["git"], { encoding: "utf8" }).trim() }));
   return createExec({ home, env: ISOLATED });
 }
+
+export function tagObject(cwd, name, target, type, message) {
+  const body = `object ${target}\ntype ${type}\ntag ${name}\ntagger t <t@example.test> 1700000000 +0000\n\n${message}`;
+  const id = execFileSync("git", ["hash-object", "-t", "tag", "-w", "--stdin"], { cwd, input: body, encoding: "utf8", env: ISOLATED }).trim();
+  git(cwd, "update-ref", `refs/tags/${name}`, id);
+  return id;
+}

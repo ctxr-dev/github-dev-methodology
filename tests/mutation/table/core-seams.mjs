@@ -14,6 +14,7 @@ const COMPOSE_DRIFT_TEST = "tests/seams/compose-drift.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const DRIFT_MEMBERS_GAP = killer("tests/mutation/gaps/drift-members.test.mjs", "the production GitHub host reads its contract folder when a row or a probe is asked for, once, and not when the provider is only created");
 
 const NO_TOKEN = killer(PUBLISH_TEST, "C135: no workflow of the repository holds a token");
 const TAG_FIRST = killer(PUBLISH_TEST, "C135: the tag input is checked by the first step");
@@ -79,4 +80,6 @@ export const rows = [
   { id: "m260-host-gets-no-drift-members", mutant: "M260", defect: "the production GitHub host is created without the drift members, so its provider has no lock rows and no probes", killedBy: [killer(COMPOSE_DRIFT_TEST, "the production GitHub host gives its provider the drift rows and probes")], edits: [swap(BOOTSTRAP, "members: lazyDriftMembers(githubDriftMembers, options.transport) })", "})")] },
   { id: "m260-context-returns-no-probes", mutant: "M260", defect: "the composed context returns no probe for a project on GitHub", killedBy: [killer(COMPOSE_DRIFT_TEST, "a project on GitHub composes the GitHub drift probes and makes no gh call")], edits: [swap(BOOTSTRAP, "probes: () => (hostProvider === null ? [] : hostProvider.probes()),", "probes: () => [],")] },
   { id: "m260-contracts-are-empty", mutant: "M260", defect: "the production host's provider returns no lock rows although its members have them", killedBy: [killer(COMPOSE_DRIFT_TEST, "the production GitHub host gives its provider the drift rows and probes")], edits: [swap(BOOTSTRAP, "contracts: () => members().contracts(), probes: () => members().probes()", "contracts: () => [], probes: () => members().probes()")] },
+  { id: "m277-drift-members-are-built-when-the-host-is-created", mutant: "M277", defect: "the production GitHub host builds its drift members as soon as a provider is created, so the hook path that only reads scope facts reads the contract files", killedBy: [DRIFT_MEMBERS_GAP], edits: [swap(BOOTSTRAP, "  let built = null;\n  const members = () => (built ??= githubDriftMembers({ transport }));", "  const built = githubDriftMembers({ transport });\n  const members = () => built;")] },
+  { id: "m277-drift-members-are-built-on-every-call", mutant: "M277", defect: "the production GitHub host builds its drift members again on every call and keeps none", killedBy: [DRIFT_MEMBERS_GAP], edits: [swap(BOOTSTRAP, "(built ??= githubDriftMembers({ transport }))", "githubDriftMembers({ transport })")] },
 ];

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { readJson } from "./files.mjs";
 
-const REQUIRED = ["test", "check", "mutate", "record", "merge", "openspec:check", "secrets:refresh", "validate:release", "evals"];
+const REQUIRED = ["test", "check", "mutate", "record", "merge", "openspec:check", "secrets:refresh", "validate:release", "evals", "e2e:clients", "e2e:live"];
 const FILE_TOKEN = /(?:^|\s)((?:[\w.-]+\/)+[\w.-]+\.mjs)(?=\s|$)/g;
 const SHIPPED_FOLDER = "plugins/calmer";
 const NEVER_SHIPPED = ["tests", "evals", "e2e", "docs", "openspec", ".github"];

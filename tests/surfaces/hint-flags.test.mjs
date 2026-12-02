@@ -15,7 +15,7 @@ const LEFT_OUT_OF_HINT = Object.freeze({
   plan: ["--dry-run"],
   doctor: ["--all"],
   split: ["--per"],
-  contribute: ["--clone", "--security", "--text-file"],
+  contribute: ["--clone", "--command", "--error", "--security", "--text-file"],
 });
 
 const flagsOf = (text) => [...new Set(String(text ?? "").match(FLAG) ?? [])].sort();

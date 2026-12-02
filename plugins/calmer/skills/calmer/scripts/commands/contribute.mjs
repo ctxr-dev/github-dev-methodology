@@ -1,5 +1,4 @@
 import { existsSync } from "node:fs";
-import { homedir, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -12,7 +11,7 @@ import { manifestVersion } from "../core/contribute/facts.mjs";
 import { driftSource } from "../core/contribute/from-drift.mjs";
 import { cloneHistory } from "../core/contribute/history.mjs";
 import { checkContribution, contributePreview, previewDrift, readSendPreview, sendPreviewLines } from "../core/contribute/preview.mjs";
-import { checkPrivateStrings, privateStringsReason } from "../core/contribute/private-strings.mjs";
+import { accountOf, checkPrivateStrings, privateStringsReason } from "../core/contribute/private-strings.mjs";
 import { UPSTREAM, cloneDir } from "../core/contribute/record.mjs";
 import { previewSend } from "../core/contribute/send.mjs";
 import { startContribution } from "../core/contribute/start.mjs";
@@ -27,7 +26,7 @@ import { createGit } from "../core/worktrees/git.mjs";
 import { createKit } from "../core/worktrees/kit.mjs";
 import { runtimeOf } from "../core/worktrees/runtime.mjs";
 
-const USAGE = "calmer contribute [--from-drift <id>] [--distinct <n>] [--security no|yes|unsure] | start [<key>] [--clone <path>] [--from-drift <id>] | send [--issue-only] --text-file <file> [<key>] | send --apply <preview-id>";
+const USAGE = "calmer contribute [--from-drift <id>] [--distinct <n>] [--security no|yes|unsure] [--command <command>] [--error <first error line>] | start [<key>] [--clone <path>] [--from-drift <id>] | send [--issue-only] --text-file <file> [<key>] | send --apply <preview-id>";
 export const meta = { description: "guide a fix or an issue for Calmer itself back to its project, with a preview at every public step", surfaces: ["claude", "omp", "codex"], needs: [], usage: USAGE, canary: { args: ["--bogus"] } };
 
 const SKILL = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -61,7 +60,7 @@ async function dependencies(ctx) {
   const { runtime } = built;
   const kit = createKit(runtime);
   const git = createGit({ exec: runtime.exec });
-  const who = ctx.who ?? { home: homedir(), user: userInfo().username };
+  const who = ctx.who ?? accountOf();
   const clone = cloneDir(runtime.home);
   return {
     deps: {
@@ -83,15 +82,18 @@ function distinctOf(raw) {
   return values.every((value) => Number.isInteger(value) && value > 0) ? { values } : { problem: `calmer: --distinct takes numbers like 12 or 12,15, not "${raw}"` };
 }
 
+const failingOf = (options) => (options.command === undefined && options.error === undefined ? null : { command: options.command ?? null, output: options.error ?? "" });
+
 function sourceOf(options, deps, ctx) {
   const id = options["from-drift"];
-  return id === undefined ? { ok: true, source: NO_DRIFT } : driftSource({ home: deps.home, id, rows: loadRows(join(ASSETS, "contracts")), read: ctx.read });
+  return id === undefined ? { ok: true, source: { ...NO_DRIFT, failing: failingOf(options) } } : driftSource({ home: deps.home, id, rows: loadRows(join(ASSETS, "contracts")), read: ctx.read });
 }
 
 async function entry({ options }, deps, ctx) {
   if (options.security !== undefined && !SECURITY_ANSWERS.includes(options.security)) return usage(`calmer: --security takes ${SECURITY_ANSWERS.join(", ")}`);
   const distinct = distinctOf(options.distinct);
   if (distinct.problem !== undefined) return usage(distinct.problem);
+  if (options["from-drift"] !== undefined && (options.command !== undefined || options.error !== undefined)) return usage("calmer: --command and --error describe a fix with no drift group, so they cannot go with --from-drift");
   const found = sourceOf(options, deps, ctx);
   if (!found.ok) return refusal(found.reason);
   const bundle = evidenceBundle({ deps, source: found.source });
@@ -119,7 +121,7 @@ async function send({ options, positional }, deps, ctx) {
 }
 
 const SPECS = Object.freeze({
-  entry: { options: { values: ["--security", "--distinct", "--from-drift"] }, positional: 0, run: entry },
+  entry: { options: { values: ["--security", "--distinct", "--from-drift", "--command", "--error"] }, positional: 0, run: entry },
   start: { options: { values: ["--clone", "--from-drift"] }, positional: 1, run: start },
   send: { options: { values: ["--text-file", "--apply"], switches: ["--issue-only"] }, positional: 1, run: send },
 });

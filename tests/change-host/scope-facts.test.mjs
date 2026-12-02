@@ -72,7 +72,7 @@ test("the wait is 14 days from the last push: the boundary counts, a day less do
   assert.equal((await factsOf(withCommit({ pushedDate: "not a date", committedDate: undefined })).scopeFacts({ number: 7 })).waitMet, false);
 });
 
-test("only required checks that succeeded count, and a pull request without any check counts none", async () => {
+test("C145: only required checks that succeeded count, and a pull request without any check counts none", async () => {
   assert.equal((await factsOf(pull()).scopeFacts({ number: 7 })).checksSucceeded, 2);
   assert.equal((await factsOf(withCommit({ statusCheckRollup: null })).scopeFacts({ number: 7 })).checksSucceeded, 0);
   assert.equal((await factsOf(withCommit({ statusCheckRollup: { contexts: { nodes: [{ __typename: "CheckRun", name: "a", conclusion: "SUCCESS", isRequired: false }] } } })).scopeFacts({ number: 7 })).checksSucceeded, 0);

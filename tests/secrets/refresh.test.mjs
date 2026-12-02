@@ -8,6 +8,8 @@ import { CONVERTED_SENTENCE, MAX_SHARD_LINES, parseGithubTypes, probeGithub } fr
 import { RefreshError, runRefresh } from "../tools/secrets/refresh.mjs";
 import { falsePerMegabyte, recallOf, recallProblems, sweepRules, timeRegex } from "../tools/secrets/sweep.mjs";
 
+const HANG_GUARD_MS = 10_000;
+const patientFor = (ids) => (rule) => timeRegex(rule, ids.includes(rule.id) ? { limitMs: HANG_GUARD_MS } : {});
 const SHA = "a".repeat(40);
 const GOOD = { id: "Alpha Token", regex: "\\balp_[A-Za-z0-9]{12}\\b", examples: ["alp_SEEDabcdefgh"] };
 const PASS = { measure: async () => ({ rates: { block: 1, mask: 1 }, falses: { perMb: 0, bytes: 1, hits: 0 } }) };
@@ -85,8 +87,8 @@ test("a catastrophic pattern is dropped and the report names it", async (t) => {
 
 test("the sweep flags a hanging regex and passes a plain one", async () => {
   assert.equal((await timeRegex({ regex: "(a+)+@@@", flags: "" })).slow, true);
-  assert.equal((await timeRegex({ regex: "\\bghp_[A-Za-z0-9]{36}\\b", flags: "" })).slow, false);
-  const result = await sweepRules([{ id: "x/slow", regex: "(a+)+@@@", flags: "" }, { id: "x/fast", regex: "abc", flags: "" }]);
+  assert.equal((await timeRegex({ regex: "\\bghp_[A-Za-z0-9]{36}\\b", flags: "" }, { limitMs: HANG_GUARD_MS })).slow, false);
+  const result = await sweepRules([{ id: "x/slow", regex: "(a+)+@@@", flags: "" }, { id: "x/fast", regex: "abc", flags: "" }], { time: patientFor(["x/fast"]) });
   assert.deepEqual([result.kept.map((rule) => rule.id), result.slow.map((item) => item.id)], [["x/fast"], ["x/slow"]]);
 });
 

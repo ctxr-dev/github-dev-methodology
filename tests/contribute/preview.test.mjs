@@ -10,6 +10,7 @@ import { checkContribution, contributePreview, previewDrift, readSendPreview, se
 import { MASKED, SEED, seededMasker } from "../seams/lib/masker.mjs";
 import { SKILL_DIR } from "../seams/lib/tmp.mjs";
 import { NOREPLY, OFFSET_DATE, contribution, git, put } from "./lib/checks-world.mjs";
+import { MASKER } from "./lib/scan-masker.mjs";
 
 const T0 = Date.parse("2026-12-01T10:00:00.000Z");
 const REPO = "github.com/ctxr-dev/calmer";
@@ -28,7 +29,7 @@ function setUp(t, { message = MESSAGE, options = {} } = {}) {
     mode: "pull", title: SUBJECT, body: "What was wrong.\n\nAn AI helped.", branch: "fix/fix-1", baseTip: c.base, headSha: sha, forkLogin: "patricia-pat", forkExists: true, draft: false,
     commits: [{ sha, subject: SUBJECT, message }], diffStat: "1 file changed, 1 insertion(+)", diff: DIFF, paths: ["a.txt"], redaction: { masked: 0 },
   };
-  return { c, kit, facts, masker, atomic, checks: { ...c.ports, worktree: c.worktree, noreply: NOREPLY } };
+  return { c, kit, facts, masker, atomic, checks: { ...c.ports, worktree: c.worktree, noreply: NOREPLY, masker: MASKER } };
 }
 
 const send = (s, overrides = {}) => contributePreview({ kit: s.kit, repo: REPO, facts: { ...s.facts, ...overrides }, checks: s.checks });
@@ -108,6 +109,14 @@ test("the printed preview has the marker lines of pr round, the whole text, ever
   for (const expected of [`**Title:** ${SUBJECT}`, "What was wrong.", "An AI helped.", "**Branch:** fix/fix-1", "- push fix/fix-1", "- open a pull request", "- docs/b.md", "Assisted-by: claude:opus", "+\\u001b[31mred\\u0085", "+tab\there", "No private name of this machine"]) assert.ok(text.includes(expected), expected);
   assert.equal(text.includes("\u001b"), false);
   assert.deepEqual(sendPreviewLines(preview), lines);
+});
+
+test("the commit messages heading counts commits, not the lines of their messages", async (t) => {
+  const s = setUp(t);
+  const message = "fix: handle the case\n\nThe first line of the body.\nThe second line of the body.";
+  const { lines } = await send(s, { commits: [{ ...s.facts.commits[0], message }] });
+  assert.ok(lines.includes("**Commits (1)**"));
+  assert.ok(lines.includes("**Commit messages (1)**"), lines.filter((line) => line.startsWith("**Commit")).join("|"));
 });
 
 test("a private string stops the preview with the kind and the place and stores nothing", async (t) => {
@@ -209,9 +218,9 @@ test("previewDrift names what moved and lets the fork that the apply made throug
   assert.deepEqual(previewDrift({ preview, facts: { ...s.facts, forkExists: false }, forkCreated: true }), ["your fork is gone"]);
 });
 
-test("checkContribution reads no switch and is the one call before a preview or a push", (t) => {
+test("checkContribution reads no switch and is the one call before a preview or a push", async (t) => {
   const s = setUp(t, { options: { env: { CALMER_SECRETS: "off", CALMER_GUARD: "off" } } });
   put(join(s.c.home, "state", "switch.json"), JSON.stringify({ guard: { until: 9e15 }, secrets: { until: 9e15 } }));
-  assert.equal(checkContribution({ checks: s.checks, facts: { ...s.facts, diff: `+${s.c.acct}/x` } }).ok, false);
-  assert.deepEqual(checkContribution({ checks: s.checks, facts: s.facts }), { ok: true, lines: [] });
+  assert.equal((await checkContribution({ checks: s.checks, facts: { ...s.facts, diff: `+${s.c.acct}/x` } })).ok, false);
+  assert.deepEqual(await checkContribution({ checks: s.checks, facts: s.facts }), { ok: true, lines: [] });
 });

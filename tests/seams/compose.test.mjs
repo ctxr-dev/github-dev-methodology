@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { UPSTREAM_TARGET, checkUpstream } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { IDENTITY, composeWorld, layerOf } from "./lib/compose-world.mjs";
 
-const COMPOSED = ["resolution", "profile", "changeHost", "workItems", "providerOff", "probes", "requires"];
+const COMPOSED = ["resolution", "profile", "changeHost", "governance", "workItems", "providerOff", "probes", "requires"];
 const movedAside = (w) => readdirSync(dirname(w.layerPath)).filter((name) => name !== "config.json");
 
 test("an active repository gets the identity, the profile, the tracker, the change host, the work items, the clients and the upstream", async (t) => {

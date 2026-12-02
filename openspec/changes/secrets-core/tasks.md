@@ -15,7 +15,7 @@
 ## 3. Canary harness
 
 - [x] 3.1 Write `tests/canary/canary.test.mjs` over the `meta` of the commands that exist, with the throw and split-write fixtures; it fails a command that has no fixture. (`validate-release` has no `meta.canary` and belongs to `core-seams`; it is on a stale-guarded exempt list in `tests/canary/harness.mjs`.)
-- [ ] 3.2 Confirm that the mutants M1, M4 and M9 fail the suite and that M38 fails its case. (open, owned by `mutation-fake-model` so it can be re-homed there: task 1.1 writes the mutation runner `tests/mutation/run.mjs` and task 1.3 adds the mutant table with a failing test for each defect, which must define M1, M4, M9 and M38; no task of any change lists these four ids yet. The M38 case is `tests/secrets/core/untrusted.test.mjs`, written here and green.)
+- [x] 3.2 Confirm that the mutants M1, M4 and M9 fail the suite and that M38 fails its case. Done: `tests/mutation/table/secrets-core.mjs` holds 12 rows, and `node tests/mutation/run.mjs --only M1,M4,M9,M38` kills every one of them (M1 by `tests/canary/canary.test.mjs` and `tests/secrets/core/index.test.mjs`, M4 by the canary fixture test, M9 by `tests/secrets/mask-format.test.mjs`, M38 by `tests/secrets/core/untrusted.test.mjs`).
 
 ## 4. Class module
 
