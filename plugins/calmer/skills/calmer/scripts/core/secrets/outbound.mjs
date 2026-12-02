@@ -1,8 +1,8 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { recordBlock } from "./allow.mjs";
-import { SPECS, decodeCarrier, separateAttached } from "./carrier-forms.mjs";
-import { transferFiles } from "./transfer-carriers.mjs";
+import { SPECS, decodeCarrier, ghSpec, separateAttached } from "./carrier-forms.mjs";
+import { ghFileOperands, ghFlagKinds, ghVerb, transferFiles } from "./transfer-carriers.mjs";
 import { genericToken } from "./mask.mjs";
 import { checkoutRoots, gitVerb, messageOperands } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
@@ -14,8 +14,6 @@ const CONTEXTUAL_TIER = 2;
 const SEND_TOOLS = new Set(["curl", "wget", "ssh", "scp", "rsync", "nc", "ncat"]);
 const PUBLISH = [["npm", "publish"], ["pnpm", "publish"], ["yarn", "publish"], ["cargo", "publish"], ["twine", "upload"], ["docker", "push"], ["gem", "push"]];
 const GH_SENDS = { pr: ["create", "comment", "edit", "review"], issue: ["create", "comment", "edit"], release: ["create", "edit", "upload"], gist: ["create", "edit"] };
-const TEXT_FLAGS = new Set(["--body", "-b", "--notes", "-n", "--title", "-t", "--desc", "--message"]);
-const FILE_FLAGS = new Set(["--body-file", "-F", "--notes-file"]);
 const FIELD_FLAGS = new Set(["-f", "-F", "--field", "--raw-field"]);
 const DECIDING = new Set(["query", "event", "enforcement"]);
 const HIDDEN_PUSH = /^(?:-c|--git-dir|--work-tree|--namespace|--repo|--receive-pack|--exec)(?:=|$)|^GIT_[A-Z0-9_]+=/;
@@ -145,8 +143,9 @@ function addValue(out, value, ctx, deciding = false) {
 }
 
 function extractGh(given, ctx, out) {
-  const [, sub, verb] = given;
-  const words = separateAttached(given, sub === "api" ? 2 : 3, sub === "api" ? SPECS.ghApi : SPECS.gh);
+  const [, sub, verbWord] = given;
+  const verb = ghVerb(verbWord);
+  const words = separateAttached(given, sub === "api" ? 2 : 3, ghSpec(sub));
   if (sub === "api") {
     for (let at = 2; at < words.length; at += 1) {
       const { name, value, used } = flagValue(words, at);
@@ -163,20 +162,19 @@ function extractGh(given, ctx, out) {
     return;
   }
   if (!GH_SENDS[sub]?.includes(verb)) return;
+  const kinds = ghFlagKinds(sub);
   const operands = [];
   for (let at = 3; at < words.length; at += 1) {
     const { name, value, used } = flagValue(words, at);
-    if (TEXT_FLAGS.has(name)) addValue(out, value, ctx);
-    else if (FILE_FLAGS.has(name)) addFile(out, expand(value ?? "-", ctx.env).text, ctx);
-    else if (name === "--add") addFile(out, expand(value ?? "", ctx.env).text, ctx);
-    else {
-      if (!name.startsWith("-")) operands.push(name);
+    if (kinds.text.has(name)) addValue(out, value, ctx);
+    else if (kinds.file.has(name)) addFile(out, expand(value ?? "-", ctx.env).text, ctx);
+    else if (!kinds.value.has(name)) {
+      if (name === "-" || !name.startsWith("-")) operands.push(name);
       continue;
     }
     at += used;
   }
-  const fileOperands = sub === "gist" && verb === "create" ? operands : sub === "release" && ["create", "upload"].includes(verb) ? operands.slice(1) : [];
-  for (const path of fileOperands) addFile(out, expand(path, ctx.env).text, ctx);
+  for (const path of ghFileOperands(sub, verb, operands)) addFile(out, expand(path, ctx.env).text, ctx);
 }
 
 function extractGit(words, ctx, out) {
