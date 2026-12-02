@@ -7,6 +7,7 @@ import * as lock from "./rows-lock.mjs";
 import * as ref from "./rows-ref.mjs";
 import * as sentinel from "./rows-sentinel.mjs";
 
+export { decideSecretsOnly } from "./decide-secrets-only.mjs";
 export { decideLock } from "./lock-matrix.mjs";
 
 export const ROW_MODULES = Object.freeze([deny, fileTools, lock, ask, ref, sentinel]);
