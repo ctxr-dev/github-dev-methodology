@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { existsSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, writeFileSync } from "node:fs";
+import { devNull } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
 import { COMMANDS_DIR, findCommand, installCrashHandlers, listCommands, main, parseArgv } from "../../plugins/calmer/skills/calmer/scripts/calmer.mjs";
@@ -114,6 +115,26 @@ test("with no masker a crash prints only the fixed text", async () => {
   proc.emit("uncaughtException", new Error(SEED));
   await exited;
   assert.deepEqual(io.err, [`${WITHHELD}\n`]);
+});
+
+test("a crash handler that cannot print its report still ends the process", async () => {
+  const proc = new EventEmitter();
+  const exits = [];
+  proc.exit = (code) => exits.push(code);
+  installCrashHandlers({ proc, output: capture(seededMasker()).output });
+  for (const event of ["uncaughtException", "unhandledRejection"]) {
+    const [report] = proc.listeners(event);
+    await report(Object.create(null));
+  }
+  assert.deepEqual(exits, [1, 1]);
+});
+
+test("the real entry point with no writable terminal exits with 1 and does not loop on its own errors", () => {
+  const unwritable = openSync(devNull, "r");
+  const detector = new URL("./lib/rejection-storm.preload.mjs", import.meta.url).href;
+  const run = spawnSync(process.execPath, ["--import", detector, join(SCRIPTS_DIR, "calmer.mjs"), "--help"], { stdio: ["ignore", unwritable, unwritable], timeout: 120_000 });
+  closeSync(unwritable);
+  assert.equal(run.status, 1, `exit ${run.status}, signal ${run.signal}`);
 });
 
 test("the real entry point refuses to print without a masker and lists commands with one", () => {

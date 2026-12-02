@@ -108,9 +108,10 @@ export async function main(argv, { commandsDir = COMMANDS_DIR, output = createOu
 }
 
 export function installCrashHandlers({ proc = process, output }) {
-  const report = (error) => {
-    printThrown(error, output).then((exit) => proc.exit(exit));
-  };
+  const report = (error) => printThrown(error, output).then(
+    (exit) => proc.exit(exit),
+    () => proc.exit(EXIT.error),
+  );
   proc.on("uncaughtException", report);
   proc.on("unhandledRejection", report);
   return () => {
