@@ -135,3 +135,11 @@ test("npm run record -- --release works as a program: exit 0 on a verified recor
   assert.equal(full.status, 0, full.stderr);
   assert.ok(existsSync(join(repo.root, "evidence", "release.json")));
 });
+
+test("--release refuses a record whose e2e-live section is unavailable and writes nothing", () => {
+  const repo = makeRepo();
+  for (const section of SECTION_NAMES) write(repo, section);
+  write(repo, "e2e-live", [{ name: "live scenarios", notRun: "unavailable: no token" }]);
+  assert.throws(() => writeRelease({ cwd: repo.root, state: repo.state, env: {} }), /e2e-live: live scenarios: unavailable \(no token\)/);
+  assert.equal(existsSync(join(repo.root, "evidence", "release.json")), false);
+});
