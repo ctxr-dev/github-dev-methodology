@@ -162,7 +162,7 @@ The README SHALL state that the output of a failed call is not masked on Claude 
 
 ### Requirement: The README states the limits of permission modes, OMP and client switches
 
-The README SHALL state that Claude's `bypassPermissions` and `acceptEdits` get a deny where Claude would ask; that on OMP an `eval` cell runs shell commands that no `tool_call` event shows and an extension that loads after Calmer (`-e`, `config.yml`) can change a call after Calmer allowed it, the barrier being the server-side token and rulesets; and that a client switch in a file or managed policy (OMP `disabledExtensions`, a project `extensions` list) is not visible to the guard.
+The README SHALL state that Claude's `bypassPermissions` and `acceptEdits` get a deny where Claude would ask; that on OMP an `eval` cell runs shell commands that no `tool_call` event shows and an extension that loads after Calmer (`-e, config.yml`) can change a call after Calmer allowed it, the barrier being the server-side token and rulesets; and that a client switch in a file or managed policy (OMP `disabledExtensions`, a project `extensions` list) is not visible to the guard.
 
 **Decisions**: D463, D499
 
