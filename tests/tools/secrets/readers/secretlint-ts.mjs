@@ -1,4 +1,5 @@
-import { Skip, closeIndex, cook, isId, isPunct, splitTop, statementEnd, tokenize } from "./lex/typescript.mjs";
+import { cook, tokenize } from "./lex/typescript.mjs";
+import { Skip, closeIndex, isId, isPunct, splitTop, statementEnd } from "./lex/tokens.mjs";
 
 const MAX_DEPTH = 32;
 
