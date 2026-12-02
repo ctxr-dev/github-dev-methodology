@@ -192,25 +192,63 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 
 ### Requirement: config move follows a repository rename
 
-`calmer config move <old> <new>` SHALL move the repository layer, the stored fingerprint of the rules, the leases and the worktree paths after a repository rename. `doctor` SHALL find the rename through the GitHub node id in `<layer>/fingerprint.json` and offer this command.
+`calmer config move <old> <new> --apply <preview-id>` SHALL move the repository layer, the stored fingerprint of the rules, the leases and the worktree paths after a repository rename. `doctor` SHALL find the rename through the GitHub node id in `<layer>/fingerprint.json` and offer this command.
 
 **Decisions**: D222
 
 #### Scenario: A renamed repository keeps its settings
 
-- **GIVEN** a repository layer under the old name and a renamed repository
-- **WHEN** `config move` runs
-- **THEN** the layer, leases and worktree paths are under the new name
+- **GIVEN** a repository layer under the old name, a renamed repository and a preview of the move
+- **WHEN** `config move --apply` runs with the id of the preview
+- **THEN** the layer, leases and worktree paths are under the new name and the preview file is gone
 
 #### Scenario: A held lease keeps its locked worktree
-- **GIVEN** a held work item whose worktree carries the Calmer lock, and a renamed repository
-- **WHEN** `config move` runs
+- **GIVEN** a held work item whose worktree carries the Calmer lock, a renamed repository and a preview of the move
+- **WHEN** `config move --apply` runs
 - **THEN** it exits 0, the worktree and the lease chain are under the new name and the worktree is still locked with the same reason
 
 #### Scenario: A worktree locked by someone else is never moved
-- **GIVEN** a worktree under the old name locked with another reason
-- **WHEN** `config move` runs
-- **THEN** it exits 5 and the layer, the leases and the worktrees stay under the old name
+- **GIVEN** a worktree under the old name locked with another reason and a preview of the move
+- **WHEN** `config move --apply` runs
+- **THEN** it exits 5, the layer, the leases and the worktrees stay under the old name, and the preview is kept so that the same apply can finish later
+
+### Requirement: config move writes a preview and moves nothing
+
+`calmer config move <old> <new>` SHALL write a preview of the move, print the settings that the old name would lose and the command that applies it, and exit 0. It SHALL change no layer, lease, worktree or stored fingerprint. The apply is the authority change behind the native confirmation, because the old name loses its locks.
+
+**Decisions**: D249, D451
+
+#### Scenario: A plan moves nothing
+
+- **GIVEN** a repository layer under the old name that sets `permissions.merge`
+- **WHEN** `config move <old> <new>` runs
+- **THEN** it exits 0, prints the settings that the old name would lose and the apply command, and changes only the stored preview
+
+#### Scenario: A plan that cannot be applied writes no preview
+- **GIVEN** no layer under the old name, the same name twice, a name that is not host/owner/repo, or a layer that the new name already has
+- **WHEN** `config move <old> <new>` runs
+- **THEN** it exits 2, 2, 2 or 5 in that order and writes no preview
+
+### Requirement: config move applies only its own current preview
+
+`config move --apply <preview-id>` SHALL refuse a preview of another kind, a preview for other names, a layer whose settings changed since the preview, and an expired preview or one of another session or repository. A preview that a newer calmer wrote SHALL give exit 6 and stay on disk, and the preview file SHALL go only after the move is complete.
+
+**Decisions**: D249, D451
+
+#### Scenario: Only the preview of this move applies
+- **GIVEN** an unknown id, a preview of another kind, a preview for other names, an expired preview, or a preview of another session or repository
+- **WHEN** `config move --apply` runs with it
+- **THEN** it exits 1 and nothing is moved
+
+#### Scenario: A preview that a newer calmer wrote is kept
+- **GIVEN** a stored preview in a format that is newer than this calmer reads
+- **WHEN** `config move --apply` runs with it
+- **THEN** it exits 6, says to update calmer and keeps the file byte for byte
+
+#### Scenario: The layers changed after the plan
+- **GIVEN** a preview of the move, and then a layer under the new name, a different set of settings under the old name or no layer under the old name
+- **WHEN** `config move --apply` runs
+- **THEN** it exits 5 for the layer under the new name, 1 for the different settings and 2 for the missing layer, and nothing is moved
 
 ### Requirement: config move carries the stored fingerprint of the rules
 
@@ -220,22 +258,22 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 
 #### Scenario: The stored fingerprint follows the layer
 - **GIVEN** a repository layer and a `<layer>/fingerprint.json` under the old name, and a renamed repository
-- **WHEN** `config move` runs
+- **WHEN** the move is applied
 - **THEN** the new name holds a `<layer>/fingerprint.json` with the same bytes, the old one is gone, and the output says that the stored fingerprint moved
 
 #### Scenario: No stored fingerprint is not invented
 - **GIVEN** a repository layer under the old name and no `<layer>/fingerprint.json`
-- **WHEN** `config move` runs
+- **WHEN** the move is applied
 - **THEN** the new name has no `<layer>/fingerprint.json` and the output does not mention one
 
 #### Scenario: A fingerprint at the new name is kept
 - **GIVEN** a `<layer>/fingerprint.json` under both names
-- **WHEN** `config move` runs
+- **WHEN** the move is applied
 - **THEN** both files keep their bytes and the output does not say that a fingerprint moved
 
 #### Scenario: A damaged fingerprint is not carried
 - **GIVEN** a `<layer>/fingerprint.json` under the old name that is not a record
-- **WHEN** `config move` runs
+- **WHEN** the move is applied
 - **THEN** it exits 0, the layer is under the new name and the new name has no `<layer>/fingerprint.json`
 
 ### Requirement: The identity feed gives one identity per clone

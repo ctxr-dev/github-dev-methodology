@@ -14,6 +14,7 @@
 - [x] 2.5 Move the leases and the Calmer-locked worktrees with `config move` through `moveRepositoryWork` of `worktrees-leases`; `tests/config/move-work.test.mjs` runs real git on a held lease, a released chain, a foreign lock and a rerun. Done: `config move` also carries `fingerprint.json` with `config.json` through `core/config/move-fingerprint.mjs` (`tests/config/move-fingerprint.test.mjs`), and `tests/seams/fingerprint-chain.test.mjs` runs the real `calmer doctor`, which names the rename by the node id stored in that file, then the real `calmer config move`, after which the same-fingerprint line is printed and the rename line is gone.
 - [x] 2.6 Write `config guard off|on [--for]`: terminal only, copy items 36, 75 and 76, default 1 hour, at most 24 hours (the orchestrator's decision; D547).
 - [x] 2.7 Write `config unset`, which inherits a key or one entry again and refuses `active` and `permissions.*`.
+- [x] 2.8 Put `config move` behind a preview: `config move <old> <new>` writes a `config-move` preview and exits 0 with nothing moved, and `config move <old> <new> --apply <id>` moves what the preview names, so the hook can ask the owner before a layer with locks leaves its name. `tests/config/move-preview.test.mjs` covers the plan, the apply, the refusals and the newer-format exit 6; the callers in `tests/config`, `tests/seams` and `e2e` plan and then apply.
 
 ## 3. Profiles
 

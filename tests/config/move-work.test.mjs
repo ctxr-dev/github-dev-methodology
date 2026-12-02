@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { run } from "../../plugins/calmer/skills/calmer/scripts/commands/config.mjs";
 import { EXIT } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { release, work } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/work.mjs";
 import { git as sh, makeEnv } from "../worktrees/lib/env.mjs";
+import { applyMove, planMove } from "./lib/move.mjs";
 import { REPO_STAMP, layerDoc, read, repoFile, write } from "./lib/world.mjs";
 
 const OLD = "github.com/acme/widgets";
@@ -24,7 +24,10 @@ async function configured(t, { released = false } = {}) {
   return env;
 }
 
-const move = (env) => run(["move", OLD, NEW], { home: env.home, cwd: env.repo, exec: env.exec, atomic: env.atomic, mask: env.masker.mask, masker: env.masker });
+const ctxOf = (env) => ({ home: env.home, cwd: env.repo, exec: env.exec, atomic: env.atomic, mask: env.masker.mask, masker: env.masker });
+const plan = (env) => planMove(ctxOf(env), OLD, NEW);
+const apply = (env, id) => applyMove(ctxOf(env), OLD, NEW, id);
+const move = async (env) => apply(env, await plan(env));
 
 test("config move carries a held lease, its calmer-locked worktree and the layer to the new name", async (t) => {
   const env = await configured(t);
@@ -66,14 +69,16 @@ test("config move leaves everything alone when a worktree is locked by someone e
   assert.equal(existsSync(chainDir(env, NEW)), false);
 });
 
-test("config move keeps the layer under the old name when the work cannot move, and a rerun finishes", async (t) => {
+test("config move keeps the layer under the old name and the preview when the work cannot move, and the same apply finishes", async (t) => {
   const env = await configured(t);
   sh(env.repo, "worktree", "unlock", oldTree(env));
   sh(env.repo, "worktree", "lock", "--reason", "keep me", oldTree(env));
-  assert.equal((await move(env)).exit, EXIT.conflict);
+  const id = await plan(env);
+  assert.equal((await apply(env, id)).exit, EXIT.conflict);
+  assert.equal(existsSync(repoFile(env.home)), true);
   sh(env.repo, "worktree", "unlock", oldTree(env));
   sh(env.repo, "worktree", "lock", "--reason", "calmer key=ABC-1", oldTree(env));
-  const again = await move(env);
+  const again = await apply(env, id);
   assert.equal(again.exit, EXIT.ok, text(again));
   assert.ok(existsSync(newTree(env)));
   assert.equal(existsSync(repoFile(env.home)), false);
