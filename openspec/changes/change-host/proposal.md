@@ -6,7 +6,7 @@ Calmer needs one place that knows how GitHub models a pull request, a merge and 
 
 - Adds the GitHub change host behind the neutral `changeHost` port: provider selection by host, the mapping of GitHub words to neutral values, `refUrl`, scope facts and the review writes (`reviewers/change-host`).
 - Adds the operation data that classifies every GitHub write for the locks, the `admin` class and the generator that refuses unclassified names (`locks/operation-classes`).
-- Adds the merge rules: automatic paths need a successful required check, merges are bound to the head sha, the scoped dependency merge, the read-only merge queue and stack views, the title lint, the disclosure answer and the read-only governance table (`merge/rules`).
+- Adds the merge rules: automatic paths need a successful required check, merges are bound to the head sha, the scoped dependency merge, the read-only merge queue and stack views, the title lint, the disclosure answer, the governance table with the stored fingerprint of the rules, and the rename line that offers `calmer config move` (`merge/rules`).
 - Adds the size check and the splitting guide rules (`splitting/size-check`).
 - Commands: `calmer pr check`, `calmer merge`, `calmer stack status`.
 
@@ -26,5 +26,6 @@ None.
 ## Impact
 
 - Provider files under `plugins/calmer/skills/calmer/scripts/providers/github/` (change host, merge, merge queue, governance, stack status, the guard data and `mapping.json`), the size module, three commands and the registry topics `pull-requests` and `transparency`.
+- One file in the repository layer, `fingerprint.json`, with the sink kind `change-host-fingerprint` in `assets/sinks/change-host.json`; the writer is `core/merge/governance-record.mjs`.
 - The merge and guard files are on the owner-merge list (D447).
 - Needs `config-registry`, `request-layer`, `authority-core` and `test-harness`; wave 3a.

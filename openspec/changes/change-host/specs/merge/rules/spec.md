@@ -1,6 +1,6 @@
 ## Purpose
 
-The change host decides on facts when a pull request may be merged and how the merge is made: bound to the head sha, with no checks never counted as green on an automatic path. It also holds the pull-request lint, the read-only merge-queue and stack views and the read-only governance table.
+The change host decides on facts when a pull request may be merged and how the merge is made: bound to the head sha, with no checks never counted as green on an automatic path. It also holds the pull-request lint, the read-only merge-queue and stack views and the governance table with the stored fingerprint of the rules.
 
 ## ADDED Requirements
 
@@ -178,9 +178,9 @@ The disclosure of agent work SHALL be hidden by default, or a label plus an Auth
 - **WHEN** `calmer pr check` runs
 - **THEN** it reports the line
 
-### Requirement: Merge rules: doctor prints the governance table read-only
+### Requirement: Merge rules: doctor prints the governance table and writes only the fingerprint
 
-`doctor` SHALL read the effective rules of the branch, the merge methods, auto-merge, delete-branch-on-merge, issue types and fields, labels, the approvals GitHub requires and `current_user_can_bypass`, and print them in plain lines such as "GitHub requires 1 approval here, so agents cannot merge without a person". It SHALL write nothing and skip the section on a profile without GitHub.
+`doctor` SHALL read the effective rules of the branch, the merge methods, auto-merge, delete-branch-on-merge, issue types and fields, labels, the approvals GitHub requires and `current_user_can_bypass`, and print them in plain lines such as "GitHub requires 1 approval here, so agents cannot merge without a person". It SHALL skip the section on a profile without GitHub. The only file it SHALL write is `fingerprint.json` of the repository layer, in the cases of the requirements below.
 
 **Decisions**: D023, D136
 
@@ -190,23 +190,125 @@ The disclosure of agent work SHALL be hidden by default, or a label plus an Auth
 - **WHEN** `doctor` runs
 - **THEN** it prints that agents cannot merge without a person
 
-### Requirement: Merge rules: an unreadable governance source is an error
+### Requirement: Merge rules: doctor keeps the fingerprint of the rules in the repository layer
 
-An unreadable governance source SHALL be an error and SHALL never update fingerprint.json. The fingerprint SHALL hash only merge methods, delete-branch, auto-merge, required checks, issue types and the locked label set, and a change SHALL make the agent ask the user whether to refetch, with the diff shown.
+The fingerprint SHALL hash only merge methods, delete-branch, auto-merge, required checks, issue types and the locked label set. `doctor` SHALL keep it in `fingerprint.json` of the repository layer as `{"v": 2, nodeId, fingerprint, watched, readAt}`, through the sink kind `change-host-fingerprint` and the atomic writer, and SHALL keep every other key of the file, because the lease change keeps the root commit of the repository there.
+
+**Decisions**: D023
+
+#### Scenario: The file holds the record and the keys of other changes
+
+- **GIVEN** a `fingerprint.json` that holds only the root commit of the repository
+- **WHEN** `doctor` stores the fingerprint
+- **THEN** the file holds the node id, the fingerprint, the six inputs and the time of the read, and still holds the root commit
+
+### Requirement: Merge rules: doctor stores a baseline on the first read and writes nothing for the same rules
+
+The first readable read SHALL store the baseline and say so. A read that gives the stored fingerprint SHALL write nothing.
+
+**Decisions**: D023
+
+#### Scenario: The first read stores the baseline
+
+- **GIVEN** a readable rule source and no `fingerprint.json`
+- **WHEN** `doctor` runs
+- **THEN** it stores the baseline and says that Calmer will ask when the rules change
+
+#### Scenario: The same rules write nothing
+
+- **GIVEN** a stored fingerprint and rules that give the same fingerprint
+- **WHEN** `doctor` runs
+- **THEN** it says the fingerprint is the stored one and the file has the same bytes as before
+
+### Requirement: Merge rules: a changed fingerprint is a question and not a write
+
+A read that gives another fingerprint SHALL print a warning with the diff and the question whether to read the rules again and adjust the repository settings. The warning SHALL name `calmer doctor --accept-rules`, and the file SHALL stay unchanged until the user says yes.
 
 **Decisions**: D023
 
 #### Scenario: A changed required check
 
 - **GIVEN** a stored fingerprint and a changed required check
-- **WHEN** the next read detects the change
-- **THEN** the agent asks whether to refetch and shows the diff
+- **WHEN** `doctor` runs
+- **THEN** it warns with the diff, asks whether to read the rules again, names `calmer doctor --accept-rules`, and the file has the same bytes as before
+
+### Requirement: Merge rules: an unreadable governance source is an error
+
+An unreadable governance source SHALL be an error and SHALL leave `fingerprint.json` with the same bytes.
+
+**Decisions**: D023
 
 #### Scenario: An unreadable source keeps the fingerprint
 
-- **GIVEN** a ruleset read that fails
+- **GIVEN** a stored fingerprint and a ruleset read that fails
 - **WHEN** `doctor` runs
-- **THEN** it reports an error and leaves fingerprint.json unchanged
+- **THEN** it reports an error and the file has the same bytes as before
+
+### Requirement: Merge rules: accepting the rules stores the new fingerprint
+
+`calmer doctor --accept-rules` SHALL read the rules again and store the new fingerprint, the six inputs and the time of the read. It SHALL refuse, with an error and the file unchanged, when the rules cannot be read.
+
+**Decisions**: D023
+
+#### Scenario: Accepting stores the new fingerprint
+
+- **GIVEN** a stored fingerprint and rules that changed
+- **WHEN** `calmer doctor --accept-rules` runs
+- **THEN** it stores the new fingerprint, the new inputs and the time of the read, keeps the other keys of the file, and the next `doctor` says the fingerprint is the stored one
+
+#### Scenario: Accepting rules that cannot be read
+
+- **GIVEN** a stored fingerprint and a ruleset read that fails
+- **WHEN** `calmer doctor --accept-rules` runs
+- **THEN** it exits 1 with an error and the file has the same bytes as before
+
+### Requirement: Merge rules: a damaged or newer fingerprint file loses nothing
+
+A file that is not JSON SHALL be moved aside with the suffix `.corrupt-<time>` and the baseline stored. A JSON file that is not a record SHALL be a warning that only `--accept-rules` replaces. A file written by a newer calmer SHALL be an error and SHALL not be changed.
+
+**Decisions**: D023
+
+#### Scenario: A file that is not JSON is moved aside
+
+- **GIVEN** a `fingerprint.json` that is not JSON
+- **WHEN** `doctor` runs
+- **THEN** the old file is kept under a name with the suffix `.corrupt-<time>`, the baseline is stored, and the line names where the old file went
+
+#### Scenario: A file written by a newer calmer is not changed
+
+- **GIVEN** a `fingerprint.json` written with a newer on-disk version
+- **WHEN** `doctor` runs
+- **THEN** it reports an error that says to update calmer and the file has the same bytes as before
+
+### Requirement: Merge rules: doctor finds a repository that was renamed
+
+When the layer of the current name has neither `config.json` nor `fingerprint.json`, `doctor` SHALL compare the node id of the repository with the node ids stored in the other layers of the same host whose `config.json` still exists, and SHALL print one warning for each match, in name order, that names the old layer and `calmer config move <old> <new>`.
+
+**Decisions**: D023
+
+#### Scenario: A renamed repository is offered the move
+
+- **GIVEN** a layer `github.com/acme/widgets` with a stored node id, and a repository now named `acme/gadgets` with the same node id and no layer
+- **WHEN** `doctor` runs
+- **THEN** it warns that the repository was renamed and names `calmer config move github.com/acme/widgets github.com/acme/gadgets`
+
+#### Scenario: A repository that already has a layer is not looked up
+
+- **GIVEN** a repository whose layer under its current name holds a `config.json` or a `fingerprint.json`
+- **WHEN** `doctor` runs
+- **THEN** it asks GitHub nothing about renames
+
+### Requirement: Merge rules: the rename lookup is cheap and writes nothing
+
+The node id SHALL come from the governance read when there is one, and otherwise from one `gh api` call made only when an old layer holds a node id. The lookup SHALL write nothing, and no baseline SHALL be stored under the new name while a match is pending.
+
+**Decisions**: D023
+
+#### Scenario: No old layer holds a node id
+
+- **GIVEN** a home where no other layer stored a node id
+- **WHEN** `doctor` runs on a repository with no layer
+- **THEN** it asks GitHub nothing and prints no rename line
 
 ### Requirement: Merge rules: the owner merges the merge and guard files
 
