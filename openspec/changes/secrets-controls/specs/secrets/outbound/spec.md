@@ -150,7 +150,7 @@ The push scan SHALL read `git rev-list --parents <pushed refs> --not --remotes=<
 
 ### Requirement: The diff command is fixed and one reader parses every part
 
-The push scan SHALL read each commit with `git diff-tree -r -p --root -c --no-renames --no-ext-diff --no-textconv --text` through `core/exec.mjs`; one reader SHALL parse ordinary and combined parts, taking the column count from the first hunk header, counting a line as added only when every column holds `+`, treating CRLF as LF and every line before the first hunk as a header, and a `Subproject commit` part as no content.
+The push scan SHALL read each commit with `git diff-tree -r -p --root -c --no-renames --no-ext-diff --no-textconv --text` through `plugins/calmer/skills/calmer/scripts/core/exec.mjs`; one reader SHALL parse ordinary and combined parts, taking the column count from the first hunk header, counting a line as added only when every column holds `+`, treating CRLF as LF and every line before the first hunk as a header, and a `Subproject commit` part as no content.
 
 **Decisions**: D404, D411, D419, D420
 
