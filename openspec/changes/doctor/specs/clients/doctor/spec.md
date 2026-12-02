@@ -169,7 +169,7 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 
 ### Requirement: Doctor: the limits that no hook closes
 
-`doctor` SHALL state, for OMP, that an `eval` cell runs shell commands that no `tool_call` event shows and that an extension that loads after Calmer (`-e`, `config.yml`) can change a call after Calmer allowed it; the barrier is the server-side token and rulesets. For every client it SHALL state that a hook-off switch in a file or in managed policy is not visible to the guard, and for OMP that the output of `omp` with a project `extensions` list or `disabledExtensions` is not visible.
+`doctor` SHALL state, for OMP, that an `eval` cell runs shell commands that no `tool_call` event shows and that an extension that loads after Calmer (`-e, config.yml`) can change a call after Calmer allowed it; the barrier is the server-side token and rulesets. For every client it SHALL state that a hook-off switch in a file or in managed policy is not visible to the guard, and for OMP that the output of `omp` with a project `extensions` list or `disabledExtensions` is not visible.
 
 **Decisions**: D433, D463, D566
 
@@ -290,7 +290,7 @@ The Token line SHALL print the class of the token that `gh` uses, read in memory
 
 ### Requirement: Doctor: a changed tool list and a dropped PATH entry
 
-`doctor` SHALL show a yellow line when the Codex tool list differs from the list in clients.json, which also fails the drift group of `contract:check`. It SHALL warn when `core/exec.mjs` dropped a relative PATH entry, or an entry below the repo, a worktree or the temp folder, so that a planted `git`, `gitleaks` or `node` is never run.
+`doctor` SHALL show a yellow line when the Codex tool list differs from the list in clients.json, which also fails the drift group of `contract:check`. It SHALL warn when `plugins/calmer/skills/calmer/scripts/core/exec.mjs` dropped a relative PATH entry, or an entry below the repo, a worktree or the temp folder, so that a planted `git`, `gitleaks` or `node` is never run.
 
 **Decisions**: D451
 
