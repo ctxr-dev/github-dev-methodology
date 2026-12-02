@@ -110,7 +110,7 @@ Node SHALL anchor one deadline of about 40 s at the start of its process and set
 
 ### Requirement: Hook: provider data comes from the composition root
 
-The hook SHALL take the static guard patterns and the scope facts of a `scoped` lock decision from the production registry that `bootstrap.mjs` exports, and no file under `clients/` SHALL import a provider file. The hosts that a provider owns SHALL come from `provider.github.hosts` of the effective configuration.
+The hook SHALL take the static guard patterns and the scope facts of a `scoped` lock decision from the production registry that `plugins/calmer/skills/calmer/scripts/bootstrap.mjs` exports, and no file under `plugins/calmer/skills/calmer/scripts/clients/` SHALL import a provider file. The hosts that a provider owns SHALL come from `provider.github.hosts` of the effective configuration.
 
 **Decisions**: D222, D036, D350
 
@@ -181,7 +181,7 @@ The launcher, the hook and the OMP extension SHALL take the Calmer home from the
 
 ### Requirement: Stamps: one number per file, written after END
 
-After it has read `END` the launcher SHALL write, best effort, one file per fact in `state/`, each holding one time as a number, by a temporary file and a rename: `hook-pre.<client>` only after an `allow`, `hook-doctor.<client>` instead of it when node marked the call `{"d":"allow","k":"doctor"}`, and `hook-post.<client>` for the result entries. A failed write never changes a decision and a corrupt file reads as absent.
+After it has read `END` the launcher SHALL write, best effort, one file per fact in `<home>/state/`, each holding one time as a number, by a temporary file and a rename: `hook-pre.<client>` only after an `allow`, `hook-doctor.<client>` instead of it when node marked the call `{"d":"allow","k":"doctor"}`, and `hook-post.<client>` for the result entries. A failed write never changes a decision and a corrupt file reads as absent.
 
 **Decisions**: D346, D349, D695
 
@@ -208,7 +208,7 @@ The OMP extension SHALL write the stamp and failure files by the same rules as t
 
 ### Requirement: Switch: the hook honours the switch file only inside its end time
 
-The hook SHALL read `state/switch.json`, `{"v": 2, "guard": {"until": <ISO time>}, "secrets": {"until": <ISO time>}}` with each switch key optional, once per call, and honour a switch only while its `until` time lies in the future and not more than 24 hours ahead. A passed time, a time further ahead, a file that does not parse, a file whose `v` is not 2 and an unknown key leave the switch off, so the locks stay on. A switch needs no restart.
+The hook SHALL read `<home>/state/switch.json`, `{"v": 2, "guard": {"until": <ISO time>}, "secrets": {"until": <ISO time>}}` with each switch key optional, once per call, and honour a switch only while its `until` time lies in the future and not more than 24 hours ahead. A passed time, a time further ahead, a file that does not parse, a file whose `v` is not 2 and an unknown key leave the switch off, so the locks stay on. A switch needs no restart.
 
 **Decisions**: D547, D739
 

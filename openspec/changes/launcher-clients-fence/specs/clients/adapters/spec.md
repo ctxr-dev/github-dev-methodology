@@ -109,7 +109,7 @@ OMP SHALL have one extension that handles `session_start`, `tool_call`, `tool_re
 
 ### Requirement: OMP: an eval cell and a later extension are outside stage 1
 
-On OMP an `eval` cell runs shell commands that no `tool_call` event shows, and an extension that loads after Calmer (`-e`, `config.yml`) can change a call after Calmer allowed it; the barrier is the server-side token and rulesets. The README and `doctor` SHALL state this limit; no rule on the spelling of eval source is added.
+On OMP an `eval` cell runs shell commands that no `tool_call` event shows, and an extension that loads after Calmer (`-e, config.yml`) can change a call after Calmer allowed it; the barrier is the server-side token and rulesets. The README and `doctor` SHALL state this limit; no rule on the spelling of eval source is added.
 
 **Decisions**: D433, D463, D565, D566
 

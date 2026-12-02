@@ -168,7 +168,7 @@ The reasons of the outbound guard, the write guard and the push scan SHALL hold 
 
 ### Requirement: Secret hooks: their own switch
 
-The secret hooks SHALL have their own switch, the `secrets` entry of `state/switch.json`, which `calmer secrets off` writes and `calmer config guard off` leaves alone. The hooks read it by the end-time rule of the locks, and the session banner and `doctor` print it while it is active.
+The secret hooks SHALL have their own switch, the `secrets` entry of `<home>/state/switch.json`, which `calmer secrets off` writes and `calmer config guard off` leaves alone. The hooks read it by the end-time rule of the locks, and the session banner and `doctor` print it while it is active.
 
 **Decisions**: D547, D739
 
