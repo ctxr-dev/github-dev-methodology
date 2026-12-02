@@ -49,7 +49,7 @@ function mapAsk(finding, context) {
   const outcome = askOutcome(context.client, context.cap);
   if (outcome === "ask") return finding;
   const reason = outcome === "codex" && finding.codexReason !== undefined ? finding.codexReason : terminalReason(finding.rule, finding.action ?? "do this", outcome, finding.command ?? null);
-  return { ...finding, decision: "deny", reason, mapped: true };
+  return { ...finding, decision: "deny", reason, mapped: true, fromAsk: true };
 }
 
 const finish = (finding) => ({ ...finding, reason: capReason(finding.decision === "deny" ? withClosing(finding.reason) : finding.reason) });
@@ -60,7 +60,8 @@ export function finalize(found, context) {
   const finished = found.map((finding) => finish(mapAsk(finding, context)));
   const top = strictest(finished);
   if (top === null) return { decision: "allow", reason: "", rule: null, findings: [] };
-  return { decision: top.decision, reason: top.reason, rule: top.rule, findings: finished.map(published) };
+  const verdict = { decision: top.decision, reason: top.reason, rule: top.rule, findings: finished.map(published) };
+  return top.fromAsk === true ? { ...verdict, asked: true } : verdict;
 }
 
 async function protectedOf(call, context) {
