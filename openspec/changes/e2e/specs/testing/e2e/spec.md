@@ -145,15 +145,21 @@ The format scenario SHALL cover format skew: state and config whose `v` differs 
 
 ### Requirement: Offline e2e proves config move after a repo rename
 
-The identity scenario SHALL cover a config move after a repo rename.
+The identity scenario SHALL cover a config move after a repo rename: the plain move writes a preview and moves nothing, and the move with the `--apply` id of that preview moves the layer, the lease chain and the worktree.
 
-**Decisions**: D001
+**Decisions**: D001, D249
 
 #### Scenario: The config follows the rename
 
 - **GIVEN** a repo whose origin url was renamed
-- **WHEN** the config move runs
+- **WHEN** the config move runs with the `--apply` id of its preview
 - **THEN** the repo resolves to its layers under the new identity
+
+#### Scenario: A plain move moves nothing
+
+- **GIVEN** a repo whose origin url was renamed
+- **WHEN** the config move runs without `--apply`
+- **THEN** it writes a preview, prints the apply command and moves no layer, lease or worktree
 
 ### Requirement: Offline e2e proves naming previews and an own-mode branch change
 
