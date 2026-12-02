@@ -65,7 +65,7 @@ test("changes requested: the fix is pushed only through send --apply, and the re
 });
 
 for (const [reds, asksAgain] of [[3, true], [4, false]]) {
-  test(`${reds} pushes that drew changes requested: ${asksAgain ? "the round still asks the maintainer again" : "the pull request is handed to the user and no re-request is planned"}`, async (t) => {
+  test(`${reds} earlier heads drew changes requested: ${asksAgain ? "the round is within the cap and asks the maintainer again" : "the cap is spent, the pull request is handed to the user and no re-request is planned"}`, async (t) => {
     const c = await createOutsideWorld(t);
     ok(enter(c, "no"), "the entry with the answer no");
     startFix(c);
