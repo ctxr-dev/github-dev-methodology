@@ -9,6 +9,9 @@ const GH_MORE = {
   release: { text: [], file: [], value: ["--target", "-R", "--repo", "--discussion-category", "--notes-start-tag", "--tag"] },
 };
 const unquote = (name) => name.replace(/^"(.*)"$/, "$1");
+const GH_VERB_ALIASES = new Map([["new", "create"]]);
+
+export const ghVerb = (verb) => GH_VERB_ALIASES.get(verb) ?? verb;
 
 export function ghFlagKinds(sub) {
   const more = GH_MORE[sub] ?? { text: [], file: [], value: [] };

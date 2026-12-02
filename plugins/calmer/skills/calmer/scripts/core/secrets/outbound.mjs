@@ -2,7 +2,7 @@ import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { recordBlock } from "./allow.mjs";
 import { SPECS, decodeCarrier, ghSpec, separateAttached } from "./carrier-forms.mjs";
-import { ghFileOperands, ghFlagKinds, transferFiles } from "./transfer-carriers.mjs";
+import { ghFileOperands, ghFlagKinds, ghVerb, transferFiles } from "./transfer-carriers.mjs";
 import { genericToken } from "./mask.mjs";
 import { checkoutRoots, gitVerb, messageOperands } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
@@ -143,7 +143,8 @@ function addValue(out, value, ctx, deciding = false) {
 }
 
 function extractGh(given, ctx, out) {
-  const [, sub, verb] = given;
+  const [, sub, verbWord] = given;
+  const verb = ghVerb(verbWord);
   const words = separateAttached(given, sub === "api" ? 2 : 3, ghSpec(sub));
   if (sub === "api") {
     for (let at = 2; at < words.length; at += 1) {

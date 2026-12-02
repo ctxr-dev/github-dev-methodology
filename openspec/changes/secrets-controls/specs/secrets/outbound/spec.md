@@ -136,6 +136,24 @@ The file operands of `gh gist create`, `gh gist edit`, `gh release create` and `
 - **WHEN** the hook judges it
 - **THEN** it is denied with the send-secret reason on every client, ahead of the release ask, and a clean file keeps its own answer: a gist is allowed and a release asks
 
+### Requirement: The new alias of a create verb is read as the create verb
+
+The text flags and the file operands of `gh pr new`, `gh issue new`, `gh release new` and `gh gist new` SHALL be read exactly like those of the `create` verb of the same group.
+
+**Decisions**: D457
+
+#### Scenario: A seeded token behind the new alias of a pull request or an issue
+
+- **GIVEN** `gh pr new -F t.txt` or `gh issue new -b "<seeded token>"`, and a file `t.txt` that holds a token
+- **WHEN** the hook judges it on any client
+- **THEN** it is denied with the send-secret reason, and the reason holds no secret
+
+#### Scenario: A seeded token behind the new alias of a gist or a release
+
+- **GIVEN** `gh gist new t.txt` or `gh release new v1 t.txt`, and a file `t.txt` that holds a token
+- **WHEN** the outbound scan reads it
+- **THEN** it is denied
+
 ### Requirement: Other push and send routes are covered and unreadable deciding fields are denied
 
 `gh repo create --push`, `git subtree push`, `git send-pack`, REST `PUT …/contents/<path>` and GraphQL `createCommitOnBranch` SHALL be push or send class with their base64 content fields decoded before the scan; a `gh api graphql` call whose `query` cannot be read, and a `gh api` write whose deciding field (`query`, `event`, `enforcement`) cannot be read, SHALL be denied under every authority value.

@@ -51,6 +51,12 @@ const DENIED = [
   "gh release create v1 t.txt#Label",
   "gh release upload v1 --clobber t.txt",
   "gh release create v1 --target trunk -R o/r t.txt",
+  "gh gist new t.txt",
+  "gh release new v1 t.txt",
+  "gh pr new -F t.txt",
+  "gh issue new -F t.txt",
+  `gh pr new -b ${SEED}`,
+  `gh issue new -b ${SEED}`,
 ];
 
 const ALLOWED = [
@@ -73,6 +79,8 @@ const ALLOWED = [
   "gh release create v1 -R o/r clean.txt",
   "gh release create v1 -d clean.txt",
   "gh release create v1 clean.txt#Label",
+  "gh gist new clean.txt",
+  "gh pr new -F clean.txt",
   "gh release edit v1 --tag v2 --discussion-category general",
 ];
 

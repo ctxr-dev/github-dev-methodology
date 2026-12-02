@@ -55,8 +55,29 @@ test("a directory or a glob that scp or rsync would send asks as an unresolved c
 
 test("a clean file, a download and a local copy are not stopped by the scan", async (t) => {
   const world = await seededWorld(t);
-  for (const command of ["scp clean.txt user@host:/srv/x", "scp user@host:/srv/x t.txt", "rsync -a clean.txt user@host:/srv/x", "rsync -a user@host:/srv/x t.txt", "rsync -a t.txt other/"]) {
+  for (const command of ["scp clean.txt user@host:/srv/x", "scp user@host:/srv/x t.txt", "rsync -a clean.txt user@host:/srv/x", "rsync -a user@host:/srv/x t.txt", "rsync -a t.txt other/", "gh pr new -F clean.txt"]) {
     const answer = await judge(world, "claude", command);
     assert.equal(answer.d, "allow", `${command}: ${answer.r}`);
   }
+});
+
+const ALIAS_PAIRS = [
+  ["gh pr new -F t.txt", "gh pr create -F t.txt"],
+  ["gh issue new -F t.txt", "gh issue create -F t.txt"],
+  [`gh pr new -b "note ${SEED}"`, `gh pr create -b "note ${SEED}"`],
+  [`gh issue new -b "note ${SEED}"`, `gh issue create -b "note ${SEED}"`],
+];
+
+test("the new alias of a create verb gets the answer of the create verb on both clients, and a secret is denied", async (t) => {
+  const world = await seededWorld(t);
+  for (const client of ["claude", "codex"]) {
+    for (const [alias, create] of ALIAS_PAIRS) {
+      const named = await judge(world, client, alias);
+      const direct = await judge(world, client, create);
+      assert.equal(named.d, "deny", `${client} ${alias}: ${named.r}`);
+      assert.equal(ruleOf(named), ruleOf(direct), `${client} ${alias}: ${named.r}`);
+      assert.ok(!String(named.r).includes(SEED), alias);
+    }
+  }
+  for (const [alias] of ALIAS_PAIRS) assert.equal(ruleOf(await judge(world, "claude", alias)), "send-secret", alias);
 });
