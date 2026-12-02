@@ -235,6 +235,42 @@
       "after": "process-tooling"
     },
     {
+      "path": "tests/tools/openspec/archive.mjs",
+      "from": "process-tooling",
+      "to": "amend-archive-validates",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/openspec/archive.test.mjs",
+      "from": "process-tooling",
+      "to": "amend-archive-validates",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/openspec/archive-reread.test.mjs",
+      "from": "process-tooling",
+      "to": "amend-archive-validates",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/openspec/archive-sandbox.mjs",
+      "from": "process-tooling",
+      "to": "amend-archive-validates",
+      "after": "process-tooling"
+    },
+    {
+      "path": "docs/dev/openspec.md",
+      "from": "process-tooling",
+      "to": "amend-archive-validates",
+      "after": "process-tooling"
+    },
+    {
+      "path": "docs/dev/openspec.md",
+      "from": "archive-outputs",
+      "to": "amend-archive-validates",
+      "after": "archive-outputs"
+    },
+    {
       "path": "tests/tools/openspec/lib/ownership.mjs",
       "from": "process-tooling",
       "to": "core-seams",

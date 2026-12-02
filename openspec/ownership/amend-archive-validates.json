@@ -1,0 +1,15 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/tools/openspec/archive.mjs",
+    "tests/openspec/archive.test.mjs",
+    "tests/openspec/archive-reread.test.mjs",
+    "tests/openspec/archive-sandbox.mjs",
+    "docs/dev/openspec.md"
+  ],
+  "wave": 1,
+  "needs": [
+    "process-tooling",
+    "archive-outputs"
+  ]
+}

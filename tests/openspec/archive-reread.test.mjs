@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { archive } from "../tools/openspec/archive.mjs";
 import {
-  addChange, AMEND_DELTA, commitAll, fakeOpenspec, git, refusal, REMOVE_DELTA, setup, T2,
+  addChange, ALPHA_DELTA, AMEND_DELTA, BETA_DELTA, commitAll, fakeOpenspec, git, refusal, REMOVE_DELTA, setup, T2,
 } from "./archive-sandbox.mjs";
 
 const WAVE_ONE = { capabilities: [], prefixes: [], wave: 1, needs: [] };
@@ -89,4 +89,35 @@ test("the receipt is written when the re-read passes and not when it fails", asy
   await archive(passing.options("alpha"));
   assert.ok(!existsSync(join(failing.root, "openspec/receipts/alpha.json")));
   assert.ok(existsSync(join(passing.root, "openspec/receipts/alpha.json")));
+});
+
+test("a merged spec that fails the strict validation is refused and the tree is restored", async () => {
+  const { root, options } = setup({ fake: { specValidateExit: 1 } });
+  assert.match(
+    await refusal(archive(options("alpha"))),
+    /specs: openspec validate process\/alpha --strict --type spec failed \(exit 1\)/,
+  );
+  assertRestored(root);
+  assert.ok(existsSync(join(root, "openspec/changes/alpha/proposal.md")));
+  assert.ok(!existsSync(join(root, "openspec/specs/process")));
+  assert.ok(!existsSync(join(root, "openspec/receipts")));
+});
+
+test("each capability of the delta is validated once, strictly, after the archive", async () => {
+  const deltas = { "process/alpha": ALPHA_DELTA, "process/beta": BETA_DELTA };
+  const { openspec, options } = setup({ changes: { alpha: { deltas } } });
+  await archive(options("alpha"));
+  const calls = openspec.calls();
+  assert.deepEqual(calls.slice(calls.findIndex((call) => call[0] === "archive") + 1), [
+    ["validate", "process/alpha", "--strict", "--type", "spec"],
+    ["validate", "process/beta", "--strict", "--type", "spec"],
+  ]);
+});
+
+test("a re-read failure is reported without validating the merged specs", async () => {
+  const { openspec, options } = setup({ fake: { mode: "corrupt", specValidateExit: 1 } });
+  const message = await refusal(archive(options("alpha")));
+  assert.match(message, /specs: process\/alpha: the ADDED requirement "Alpha" differs from the delta/);
+  assert.ok(!message.includes("--type spec"));
+  assert.ok(!openspec.calls().some((call) => call.at(-1) === "spec"));
 });

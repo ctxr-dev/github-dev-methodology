@@ -89,13 +89,14 @@ test("a change whose archive touches no spec records an empty before and after",
   assert.deepEqual(await checkReceipts({ root }), []);
 });
 
-test("openspec is called with validate --strict and then archive --yes and with no skipping flag", async () => {
+test("openspec validates the change, archives it with --yes, validates each merged spec and gets no skipping flag", async () => {
   const { openspec, options } = setup();
   await archive(options("alpha"));
   assert.deepEqual(openspec.calls(), [
     ["--version"],
     ["validate", "alpha", "--strict", "--type", "change"],
     ["archive", "alpha", "--yes"],
+    ["validate", "process/alpha", "--strict", "--type", "spec"],
   ]);
 });
 
