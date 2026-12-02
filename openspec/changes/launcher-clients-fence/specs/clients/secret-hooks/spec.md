@@ -193,6 +193,32 @@ The secret hooks SHALL have their own switch, the `secrets` entry of `<home>/sta
 - **WHEN** a send holds a token
 - **THEN** the outbound guard still denies it
 
+### Requirement: Secret hooks: the send scan stays on while the guard is off
+
+While the guard switch is off and the secrets switch is on, the PreToolUse hook SHALL judge each call with the send-only decision of the authority core and leave the locks, the fence and the protected paths off: a send of a secret, a command that cannot be read and a script that sends one SHALL be denied on Claude Code, Codex and OMP, and no lock row SHALL ask. While the secrets switch is off the hook SHALL run no send scan.
+
+**Decisions**: D547, D739
+
+#### Scenario: A send of a token is denied while the guard is off
+- **GIVEN** the guard switch is off and the secrets switch is on
+- **WHEN** a call sends a token with `gh issue comment`, `gh pr comment`, `curl -d` or a commit message
+- **THEN** the hook denies it with the reason of the outbound scan on every client
+
+#### Scenario: A command that cannot be read is denied while the guard is off
+- **GIVEN** the guard switch is off and the secrets switch is on
+- **WHEN** a call runs `$GIT push`, `bash -c "$CMD"` or a script that cannot be read
+- **THEN** the hook denies it as a send that cannot be checked
+
+#### Scenario: A clean call and a locked call run while the guard is off
+- **GIVEN** the guard switch is off and the secrets switch is on
+- **WHEN** a call holds no secret, such as `gh pr comment 1 --body hi`, `git status` or `gh pr merge 5`
+- **THEN** the hook allows it and no lock row asks
+
+#### Scenario: Both switches off allow every call
+- **GIVEN** both switches are off
+- **WHEN** a call holds a token
+- **THEN** the hook allows it
+
 ### Requirement: Secret hooks: Codex masks no result
 
 On Codex the hooks SHALL mask no result: `updatedToolOutput` and `updatedMCPToolOutput` are ignored by Codex 0.134.0, so shell, patch and MCP results reach the model as they are, and the README and `doctor` say so. Locks and the push scan still work on Codex, and the release does not wait for the masking.
