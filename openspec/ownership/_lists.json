@@ -199,6 +199,42 @@
       "after": "process-tooling"
     },
     {
+      "path": "tests/tools/openspec/guards/prefix.mjs",
+      "from": "amend-prefix-archive",
+      "to": "archive-outputs",
+      "after": "amend-prefix-archive"
+    },
+    {
+      "path": "tests/tools/openspec/guards/prefix.mjs",
+      "from": "process-tooling",
+      "to": "archive-outputs",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/openspec/prefix.test.mjs",
+      "from": "amend-prefix-archive",
+      "to": "archive-outputs",
+      "after": "amend-prefix-archive"
+    },
+    {
+      "path": "tests/openspec/prefix.test.mjs",
+      "from": "process-tooling",
+      "to": "archive-outputs",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/tools/openspec/lib/git.mjs",
+      "from": "process-tooling",
+      "to": "archive-outputs",
+      "after": "process-tooling"
+    },
+    {
+      "path": "docs/dev/openspec.md",
+      "from": "process-tooling",
+      "to": "archive-outputs",
+      "after": "process-tooling"
+    },
+    {
       "path": "tests/tools/openspec/lib/ownership.mjs",
       "from": "process-tooling",
       "to": "core-seams",

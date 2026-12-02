@@ -15,6 +15,10 @@ export function fileAt(root, ref, path) {
   return listed === "" ? undefined : git(root, ["show", `${ref}:${path}`]);
 }
 
+export function filesUnder(root, ref, folder) {
+  return git(root, ["ls-tree", "-r", "--name-only", "-z", ref, "--", folder]).split("\0").filter(Boolean);
+}
+
 export function changedPaths(root, base, head = "HEAD") {
   return git(root, ["diff", "--name-only", "-z", "--no-renames", `${base}...${head}`]).split("\0").filter(Boolean);
 }
