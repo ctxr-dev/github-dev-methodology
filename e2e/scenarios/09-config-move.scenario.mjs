@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { appendFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { answers, exits, explained, ok } from "./lib/cli.mjs";
+import { answers, exits, explained, ok, previewId } from "./lib/cli.mjs";
 import { homeSnapshot } from "./lib/home.mjs";
 import { createWorld } from "./lib/world.mjs";
 
@@ -39,6 +39,11 @@ function work(world, repo) {
   assert.equal(/^worktree: (.+)$/m.exec(result.stdout)[1], worktreeDir(world, OLD));
 }
 
+function applyMove(world, repo) {
+  const planned = ok(world.calmer(["config", "move", OLD, NEW], { cwd: repo.dir }), "config move plan");
+  return ok(world.calmer(["config", "move", OLD, NEW, "--apply", previewId(planned)], { cwd: repo.dir }), "config move apply");
+}
+
 test("the layer, the lease and the worktree of a renamed repository move to the new name", (t) => {
   const { world, repo } = configured(t);
   const layer = readLayer(world, OLD);
@@ -46,7 +51,7 @@ test("the layer, the lease and the worktree of a renamed repository move to the 
   const chain = readdirSync(chainDir(world, OLD)).sort();
   renamed(world, repo, NEW);
   assert.deepEqual(explained(world, "size.mode", repo.dir), { value: '"warn"', source: "default" });
-  const moved = ok(world.calmer(["config", "move", OLD, NEW], { cwd: repo.dir }), "config move");
+  const moved = applyMove(world, repo);
   assert.match(moved.stdout, /moved the layer of github\.com\/acme\/widgets to github\.com\/acme\/gadgets/);
   assert.ok(moved.stdout.includes(`moved the worktree ${worktreeDir(world, OLD)} to ${worktreeDir(world, NEW)}`), moved.stdout);
   assert.deepEqual(readLayer(world, NEW), { ...layer, scope: `repo:${NEW}` });
@@ -71,7 +76,7 @@ test("the lease chain of a released work item follows its worktree to the new na
   ok(world.calmer(["release", "ABC-123"], { cwd: repo.dir, extra: SESSION }), "release");
   const chain = readdirSync(chainDir(world, OLD)).sort();
   renamed(world, repo, NEW);
-  ok(world.calmer(["config", "move", OLD, NEW], { cwd: repo.dir }), "config move");
+  applyMove(world, repo);
   assert.ok(existsSync(worktreeDir(world, NEW)));
   assert.equal(existsSync(worktreeDir(world, OLD)), false);
   assert.deepEqual(existsSync(chainDir(world, NEW)) ? readdirSync(chainDir(world, NEW)).sort() : null, chain);
@@ -82,7 +87,7 @@ test("a layer with no work moves alone, the old name is silent again and a secon
   const { world, repo } = configured(t);
   const layer = readLayer(world, OLD);
   renamed(world, repo, NEW);
-  const moved = ok(world.calmer(["config", "move", OLD, NEW], { cwd: repo.dir }), "config move");
+  const moved = applyMove(world, repo);
   assert.match(moved.stdout, /moved the layer of github\.com\/acme\/widgets to github\.com\/acme\/gadgets/);
   assert.doesNotMatch(moved.stdout, /moved the worktree/);
   assert.deepEqual(readLayer(world, NEW), { ...layer, scope: `repo:${NEW}` });
@@ -104,5 +109,20 @@ test("a move onto a name that already has a layer is refused with exit 5 and cha
   const refused = exits(world.calmer(["config", "move", OLD, NEW], { cwd: repo.dir }), 5, "move onto a configured name");
   assert.match(text(refused), /github\.com\/acme\/gadgets already has a repository layer/);
   assert.deepEqual(homeSnapshot(world.home), before);
+  world.gh.assertNoCalls();
+});
+
+test("a plain config move writes a preview and moves nothing, and the preview names the apply command", (t) => {
+  const { world, repo } = configured(t);
+  const layer = readLayer(world, OLD);
+  work(world, repo);
+  renamed(world, repo, NEW);
+  const planned = ok(world.calmer(["config", "move", OLD, NEW], { cwd: repo.dir }), "config move plan");
+  assert.match(planned.stdout, /Nothing is moved yet\. After the user agrees, run: calmer config move github\.com\/acme\/widgets github\.com\/acme\/gadgets --apply [0-9a-f]{16}/);
+  assert.deepEqual(readLayer(world, OLD), layer);
+  assert.equal(existsSync(layerPath(world, NEW)), false);
+  assert.ok(existsSync(worktreeDir(world, OLD)));
+  assert.equal(existsSync(worktreeDir(world, NEW)), false);
+  assert.ok(existsSync(chainDir(world, OLD)));
   world.gh.assertNoCalls();
 });
