@@ -12,6 +12,7 @@
 ## The forms
 
 - `calmer contribute [--from-drift <id>] [--distinct <n>]` starts from a drift report that Calmer already redacted. A report of a resolved change is refused.
+- A fix that has no drift report takes the failing command and the first line of its error as `--command <command> --error <first error line>` on the same entry command. Without them Calmer asks the user for both, and searches nothing. These two flags never go with `--from-drift`.
 - `calmer contribute start` makes a local clone and a worktree. Nothing is public yet.
 - `calmer contribute send [--issue-only] [--apply <id>]` prints a preview of the issue or the pull request. Show it exactly as printed. Run it with `--apply <id>` only after the user agrees.
 

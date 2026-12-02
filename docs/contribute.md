@@ -47,6 +47,7 @@ Calmer watches the pull request and shows it as waiting on the maintainers. When
 ## The commands
 
 - `calmer contribute [--from-drift <id>] [--distinct <n>]` starts the flow, optionally from a drift report.
+- Without a drift report, `--command <command> --error <first error line>` tell Calmer which command failed and what it said first, so it can look for the same problem. Calmer asks you for both when they are missing.
 - `calmer contribute start` makes the copy and the worktree.
 - `calmer contribute send [--issue-only] [--apply <id>]` prints the preview, and sends it with `--apply <id>` after your yes.
 

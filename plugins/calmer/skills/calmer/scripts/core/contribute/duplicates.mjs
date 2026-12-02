@@ -14,7 +14,7 @@ export function searchTerms({ bundle, driftId = null }) {
 const reasonOf = (error) => (error instanceof Error ? error.message : String(error));
 
 export async function findDuplicates({ upstream, terms, distinct = [], history = null }) {
-  if (terms.length === 0) return { ok: false, reason: "there are no words to search for: give the command and the first error line in the text file" };
+  if (terms.length === 0) return { ok: false, reason: "there are no words to search for: give the failing command or the first error line" };
   const found = [];
   try {
     for (const kind of SEARCH_KINDS) found.push(...(await upstream.search({ kind, terms })));

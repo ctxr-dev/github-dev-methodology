@@ -88,6 +88,19 @@ The flow SHALL run three read-only searches: issues open and closed, pull reques
 - **WHEN** the duplicate check runs
 - **THEN** the flow stops with no write
 
+### Requirement: A fix with no drift group gives its own search words
+
+A fix that has no drift group SHALL give the command and the first error line as `--command <command>` and `--error <first error line>` of the entry. Both go through the redactor like the rest of the bundle, and neither goes with `--from-drift`. With neither flag, the flow SHALL ask the user for them and search nothing.
+
+**Decisions**: D296
+
+#### Scenario: A fix with no drift group names its own words
+
+- **GIVEN** an entry with the answer "no" to the safety question, no `--from-drift` and no `--command` or `--error`
+- **WHEN** the flow continues
+- **THEN** it asks for the command and the first error line and makes no search
+- **AND** with `--command` and `--error` it searches by those two words
+
 ### Requirement: A fix and pull request need a failing test and a small diff
 
 A fix and pull request SHALL be offered only for a defect or a drift update that has a failing test (fixture-only, or docs only), of at most 400 lines and 20 files, and only when the upstream accepts pull requests from outsiders. Everything else, such as a wrong rule, a new idea, a missing repro or a diff too big, SHALL be an issue only, which needs no fork and no clone.
