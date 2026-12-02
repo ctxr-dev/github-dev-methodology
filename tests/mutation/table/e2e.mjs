@@ -21,6 +21,10 @@ const NO_FILE = "    if (own.length === 0) problems.push(`scenario ${number} has
 const TWO_FILES = "    if (own.length > 1) problems.push(`scenario ${number} has ${own.length} files: ${own.map((scenario) => scenario.name).join(\", \")}`);\n";
 const OUT_OF_RANGE = "  for (const scenario of found.filter(({ number }) => number < 1 || number > expected)) problems.push(`${scenario.name} is not numbered 1 to ${expected}`);\n";
 const NO_SCENARIO = "found.length === 0 ? [`${dir} holds no scenario`] : []";
+const CONTRIBUTE_RUN = "  return { chosen: [...chosen, ...contribute], problems };";
+const CONTRIBUTE_EMPTY = ", ...holdsNone(folders.contribute, contribute)]";
+const CONTRIBUTE_RAN = killer(RUN_TEST, "with no argument the runner runs the 15 scenarios and the contribute scenarios in one run");
+const CONTRIBUTE_REFUSED = killer(RUN_TEST, "with no argument a missing or empty contribute folder fails the runner before any test starts");
 const ONLY_CHECK = "  if (parsed.only !== null && chosen.length !== parsed.only.length) problems.push(`--only names a scenario that has no file: ${parsed.only.join(\", \")}`);\n";
 const EXIT_MAP = "  return result.status === 0 ? EXIT.ok : EXIT.failed;";
 const CONTEXT_FILTER = "  return Object.fromEntries(Object.entries(env).filter(([key]) => key !== \"NODE_TEST_CONTEXT\"));";
@@ -35,6 +39,8 @@ export const rows = [
   { id: "m231-the-test-context-reaches-the-scenarios", mutant: "M231", defect: "the runner leaves NODE_TEST_CONTEXT in the environment of the scenario run, so a nested run reports to its parent and not to the gate", killedBy: [FAILING, JUNIT], edits: [swap(RUN, CONTEXT_FILTER, "  return env;")] },
   { id: "m232-an-unknown-only-number-is-accepted", mutant: "M232", defect: "--only accepts a scenario number that has no file", killedBy: [ONLY_MISSING], edits: [swap(RUN, ONLY_CHECK, "")] },
   { id: "m232-only-is-ignored", mutant: "M232", defect: "--only no longer parses its list of numbers", killedBy: [ONLY_MISSING], edits: [swap(RUN, ARGUMENT, '    else if (argv[index] === "--only" && value !== undefined) parsed.only = [];')] },
+  { id: "m233-the-contribute-folder-is-not-run", mutant: "M233", defect: "npm run e2e leaves the scenarios of e2e/contribute out of the run", killedBy: [CONTRIBUTE_RAN], edits: [swap(RUN, CONTRIBUTE_RUN, "  return { chosen, problems };")] },
+  { id: "m233-an-empty-contribute-folder-passes", mutant: "M233", defect: "npm run e2e passes when e2e/contribute is missing or holds no scenario", killedBy: [CONTRIBUTE_REFUSED], edits: [swap(RUN, CONTRIBUTE_EMPTY, "]")] },
 
   { id: "m148-clients-run-under-a-client", mutant: "M148", defect: "npm run e2e:clients starts clients when a client is a process ancestor", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written")], edits: [swap(CLIENTS_RUN, "  if (found !== null) {", "  if (false) {")] },
   { id: "m148-clients-refuses-in-a-plain-terminal", mutant: "M148", defect: "npm run e2e:clients refuses in a plain terminal and runs under a client", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written"), killer(CLIENTS_TEST, "with no client above it the run goes on, proves each client once in order and writes one section")], edits: [swap(CLIENTS_RUN, "  if (found !== null) {", "  if (found === null) {")] },

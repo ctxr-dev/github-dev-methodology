@@ -59,7 +59,7 @@ function frameOf(preview) {
   return { start, end };
 }
 
-const section = (title, items) => (items.length === 0 ? [] : ["", `**${title} (${items.length})**`, ...items]);
+const section = (title, items, count = items.length) => (items.length === 0 ? [] : ["", `**${title} (${count})**`, ...items]);
 
 export function sendPreviewLines(preview) {
   const { start, end } = frameOf(preview);
@@ -72,7 +72,7 @@ export function sendPreviewLines(preview) {
     "", "**Checks**", `- ${NO_PRIVATE_NAME}`, ...(pull ? [`- ${COMMITS_PASS}`] : []), `- ${preview.redaction.masked} values masked.`,
     ...section("Writes", preview.writes.map((write) => `- ${write}`)),
     ...section("Changed files", preview.paths.map((path) => `- ${plainLines(path)[0]}`)),
-    ...section("Commit messages", messages),
+    ...section("Commit messages", messages, preview.messages.length),
     ...(pull ? ["", "**Diff**", ...plainLines(preview.diff)] : []),
     "", end,
   ];
