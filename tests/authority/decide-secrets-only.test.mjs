@@ -11,7 +11,7 @@ const SENDS = [
   ["git commit -m hello", { class: "local", id: "git-commit-message" }],
 ];
 const HIDDEN = ["$GIT push", "G=git; $G push", 'bash -c "$CMD"', "bash script.sh"];
-const LOCKED = ["gh pr merge 5", "gh pr close 5", "gh pr ready 5", "git reset --hard HEAD~1", "git branch -D feat/x", "git commit --amend --no-edit"];
+const LOCKED = ["gh pr merge 5", "gh pr close 5", "gh pr ready 5", "gh pr edit 5 --title x", "gh issue close 5", "git reset --hard HEAD~1", "git commit --amend --no-edit", "gh run rerun 5"];
 const CLEAN = ["ls", "git status", "echo hi", "gh pr view 5", "npm test"];
 const ALLOWED = { decision: "allow", reason: "", rule: null, findings: [] };
 

@@ -13,7 +13,7 @@ import { unwrap } from "./unwrap.mjs";
 const CLIENTS = new Set(["claude", "codex", "omp"]);
 const COMMIT_ADVICE = "write the message with -m in single quotes or with -F <file>, not in a heredoc, not in $(…) and not with a backtick in double quotes";
 
-const failure = (row = null) => ({ decision: "deny", rule: "decide-error", reason: denyReason("decide-error", "This call", "Calmer could not judge it"), unit: null, row });
+export const failure = (row = null) => ({ decision: "deny", rule: "decide-error", reason: denyReason("decide-error", "This call", "Calmer could not judge it"), unit: null, row });
 
 export function requireContext(context) {
   if (!CLIENTS.has(context?.client)) throw new TypeError(`decide: unknown client: ${context?.client}`);
