@@ -6,7 +6,7 @@ The lines that `calmer doctor` prints about the hook layer and the clients: the 
 
 ### Requirement: Doctor output: one line per healthy area
 
-`calmer doctor [--json]` SHALL print one line per healthy area ("Hooks: ok on Claude") and a table only for a failing or warning row; `doctor --all` prints everything. GitHub sections are skipped when the profile has no GitHub, and every line follows the plain-language rule. `doctor` has no `--online` mode.
+`calmer doctor [--all] [--accept-rules] [--json]` SHALL print one line per healthy area ("Hooks: ok on Claude") and a table only for a failing or warning row; `doctor --all` prints everything. GitHub sections are skipped when the profile has no GitHub, and every line follows the plain-language rule. `doctor` has no `--online` mode.
 
 **Decisions**: D135, D440
 
@@ -14,6 +14,27 @@ The lines that `calmer doctor` prints about the hook layer and the clients: the 
 - **GIVEN** a machine where every check passes
 - **WHEN** `calmer doctor` runs
 - **THEN** it prints one line per area and no table
+
+### Requirement: Doctor flag: accept-rules hands the user's yes to the checks
+
+`calmer doctor --accept-rules` SHALL run the same checks as `calmer doctor` and SHALL hand `acceptRules: true` to them in the ports, so that a check that keeps a stored record of a rule source can replace that record after the user said yes. The flag SHALL come from the command line only, SHALL combine with `--all` in any order, and SHALL be named in the usage line. Every other argument SHALL stay a usage error that names the argument.
+
+**Decisions**: D023
+
+#### Scenario: The flag reaches the checks
+- **GIVEN** a check that reads `ports.acceptRules`
+- **WHEN** `calmer doctor --accept-rules` runs
+- **THEN** the check sees `true`, and without the flag it sees `false`
+
+#### Scenario: The context cannot accept
+- **GIVEN** a context that carries `acceptRules: true` and no flag on the command line
+- **WHEN** `calmer doctor` runs
+- **THEN** the check sees `false`
+
+#### Scenario: A misspelt flag is a usage error
+- **GIVEN** the arguments `--accept-rules --accept`
+- **WHEN** `calmer doctor` runs
+- **THEN** it exits 2 with the usage line and runs no check
 
 ### Requirement: Doctor hooks line: the launcher and the node stage
 

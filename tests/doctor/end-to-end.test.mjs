@@ -101,7 +101,7 @@ test("an argument that doctor does not know exits 2 with the usage line and runs
   for (const args of [["--fix"], ["--online"], ["x"]]) {
     const { exit, err, out } = await run(args, ctx);
     assert.equal(exit, 2, args.join(" "));
-    assert.match(err.join("") + out.join(""), /usage: calmer doctor \[--all\] \[--json\]/);
+    assert.match(err.join("") + out.join(""), /usage: calmer doctor \[--all\] \[--accept-rules\] \[--json\]/);
   }
 });
 

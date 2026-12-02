@@ -7,6 +7,7 @@
 - [x] 1.5 Sentinel check, vanished-state information, switch and authority lines, launch-environment lines, the Secrets line, the Token line.
 - [ ] 1.6 Plugin files line against `integrity.json` and the OMP pin proof; the deny-proof lines; the drift and PATH lines; the "not covered while the hook is broken" lines. Done: the Plugin files line and the pin proof from the files, the deny-proof lines, the dropped PATH entries, the other `PostToolUse` hooks, the no-barrier line, the uncovered rows. Open: the Codex tool-list drift line, the "results of an unknown shape" line, the OMP "tracking a branch" line and the installed-sha comparison need `assets/contracts/clients.json` and a recorded sha, owned by launcher-clients-fence.
 - [x] 1.7 Print the snippet for client write access outside the working folder and edit no client file.
+- [x] 1.8 Parse `--accept-rules` next to `--all` and hand it to every check as `ports.acceptRules` from the command line only. Done: `parseDoctorArgs` and the usage line in `core/doctor/run.mjs`, the `acceptRules` port in `core/doctor/ports.mjs` (`tests/doctor/accept-rules.test.mjs`, `tests/doctor/end-to-end.test.mjs`); the change-host check reads it to store the new fingerprint of the rules (`change-host` task 3.4).
 
 ## 2. Hardening cases and mutants
 
