@@ -5,6 +5,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const SCENARIO_DIR = join(dirname(fileURLToPath(import.meta.url)), "scenarios");
+export const CONTRIBUTE_DIR = join(dirname(fileURLToPath(import.meta.url)), "contribute");
+const FOLDERS = Object.freeze({ scenarios: SCENARIO_DIR, contribute: CONTRIBUTE_DIR });
 export const EXPECTED_SCENARIOS = 15;
 export const EXIT = Object.freeze({ ok: 0, failed: 1, usage: 64 });
 export const USAGE = "usage: node e2e/run.mjs [--dir <scenario folder>] [--only <numbers>]";
@@ -49,23 +51,26 @@ function withoutTestContext(env) {
   return Object.fromEntries(Object.entries(env).filter(([key]) => key !== "NODE_TEST_CONTEXT"));
 }
 
-function selection(parsed) {
-  const dir = parsed.dir ?? SCENARIO_DIR;
+const holdsNone = (dir, found) => (found.length === 0 ? [`${dir} holds no scenario`] : []);
+
+function selection(parsed, folders) {
+  const dir = parsed.dir ?? folders.scenarios;
   const found = listScenarios(dir);
   const complete = parsed.dir === null && parsed.only === null;
-  const problems = complete ? completenessProblems(found) : found.length === 0 ? [`${dir} holds no scenario`] : [];
+  const contribute = complete ? listScenarios(folders.contribute) : [];
+  const problems = complete ? [...completenessProblems(found), ...holdsNone(folders.contribute, contribute)] : holdsNone(dir, found);
   const chosen = parsed.only === null ? found : found.filter(({ number }) => parsed.only.includes(number));
   if (parsed.only !== null && chosen.length !== parsed.only.length) problems.push(`--only names a scenario that has no file: ${parsed.only.join(", ")}`);
-  return { chosen, problems };
+  return { chosen: [...chosen, ...contribute], problems };
 }
 
-export function main(argv, { out = (text) => process.stdout.write(text), err = (text) => process.stderr.write(text), env = process.env } = {}) {
+export function main(argv, { out = (text) => process.stdout.write(text), err = (text) => process.stderr.write(text), env = process.env, folders = FOLDERS, spawn = spawnSync } = {}) {
   const parsed = parseArgs(argv);
   if (parsed === null) {
     err(`${USAGE}\n`);
     return EXIT.usage;
   }
-  const { chosen, problems } = selection(parsed);
+  const { chosen, problems } = selection(parsed, folders);
   if (problems.length > 0) {
     for (const problem of problems) err(`e2e: ${problem}\n`);
     return EXIT.failed;
@@ -73,7 +78,7 @@ export function main(argv, { out = (text) => process.stdout.write(text), err = (
   out(`e2e: running ${chosen.length} scenario file${chosen.length === 1 ? "" : "s"}\n`);
   const concurrency = Math.max(1, Math.min(MAX_CONCURRENCY, availableParallelism()));
   const args = ["--test", `--test-concurrency=${concurrency}`, `--test-timeout=${TEST_TIMEOUT_MS}`, ...chosen.map(({ path }) => path)];
-  const result = spawnSync(process.execPath, args, { env: withoutTestContext(env), stdio: "inherit" });
+  const result = spawn(process.execPath, args, { env: withoutTestContext(env), stdio: "inherit" });
   if (result.error) {
     err(`e2e: could not start node: ${result.error.message}\n`);
     return EXIT.failed;
