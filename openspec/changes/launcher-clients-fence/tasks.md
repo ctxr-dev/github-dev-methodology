@@ -59,3 +59,7 @@
 ## 11. Facts of the hook
 
 - [x] 11.1 Build the git, lease, ref and preview facts in the hook path from the existing seams (`clients/hook-facts.mjs`, `hook-git.mjs`, `hook-leases.mjs`, `hook-gate.mjs`): `gitFacts`, `lease`, `refFacts` and `previewGate` of the decide context, each read on first use, bounded by the time left before the deadline and closed on a failure. `tests/launcher/hook-facts.test.mjs` runs `runHook` PreToolUse on a throwaway home with a real repository and a real lease, for Claude and Codex payloads.
+
+## 12. The secret hooks while the guard is off
+
+- [x] 12.1 While the guard switch is off and the secrets switch is on, PreToolUse judges each call with `decideSecretsOnly` of the authority core and no lock, fence or protected-path judge (`judgeSends` in `clients/hook.mjs`), so a send of a secret, a command that cannot be read and a script run stay denied on Claude, Codex and OMP (D547, D739). `tests/launcher/guard-off-secrets.test.mjs` runs `runHook` PreToolUse for the four send inputs, a push of a seeded commit, `$GIT push`, `bash -c "$CMD"` and `bash script.sh`, and pins that a clean call, a call that a lock would hold and every call with the secrets switch off are allowed.
