@@ -103,3 +103,29 @@ test("a plain terminal reads not checked for the deny proof, and an unconfigured
   assert.match(denyProofLines(doctorWorld(t).ports)[0].message, /not checked from a plain terminal/);
   assert.deepEqual(denyProofLines(doctorWorld(t, { configured: false }).ports), []);
 });
+
+function packageLayout(t, { git }) {
+  const pkg = tmpDir(t, "doctor-package-");
+  writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "@ctxr/calmer" }));
+  if (git === "folder") mkdirSync(join(pkg, ".git"));
+  if (git === "file") writeFileSync(join(pkg, ".git"), "gitdir: /elsewhere\n");
+  const root = join(pkg, "plugins", "calmer");
+  mkdirSync(root, { recursive: true });
+  writeFileSync(join(root, "hook.mjs"), "export {};\n");
+  writeFileSync(join(root, "integrity.json"), JSON.stringify({ v: 2, files: { "hook.mjs": sha("export {};\n") } }));
+  writeFileSync(join(root, "hook.mjs"), "export const planted = 1;\n");
+  return root;
+}
+
+test("an npm install of the package is checked and red when a plugin file changed", (t) => {
+  const [line] = check(t, packageLayout(t, { git: "none" }));
+  assert.equal(line.level, "fail");
+  assert.match(line.message, /changed or missing: hook\.mjs\./);
+});
+
+test("a checkout with a .git folder or a .git file beside package.json is not checked", (t) => {
+  for (const git of ["folder", "file"]) {
+    const [line] = check(t, packageLayout(t, { git }));
+    assert.equal(line.message, "Plugin files: not checked (development checkout)");
+  }
+});
