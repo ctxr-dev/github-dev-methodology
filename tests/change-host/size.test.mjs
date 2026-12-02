@@ -11,6 +11,7 @@ import { sizeVerdict } from "../../plugins/calmer/skills/calmer/scripts/core/siz
 import { parseNumstat, workingDiff } from "../../plugins/calmer/skills/calmer/scripts/core/size/working-diff.mjs";
 import { createGit } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/git.mjs";
 import { REPO } from "../tools/classify-operations.mjs";
+import { growsLinearly } from "./glob-steps.mjs";
 
 const file = (path, additions, deletions = 0) => ({ path, additions, deletions });
 const spread = (count, lines = 1) => Array.from({ length: count }, (_, at) => file(`f${at}.mjs`, lines));
@@ -46,17 +47,6 @@ test("globs: a name without a slash matches anywhere, a path matches from the ro
   assert.equal(globMatches("a?c", "ac"), false);
 });
 
-const timeOf = (run) => {
-  const started = performance.now();
-  run();
-  return performance.now() - started;
-};
-const bestOf = (run) => Math.min(timeOf(run), timeOf(run), timeOf(run));
-const hostile = (size) => () => {
-  isExcluded(`${"a/".repeat(size)}x`, ["**/**/**/**/**/**/y"]);
-  isExcluded("a".repeat(2 * size), ["*a*a*a*a*a*a*a*b"]);
-};
-
 test("a pattern that is empty, not text or too long is refused", () => {
   for (const bad of ["", 7, null, "a".repeat(201)]) assert.throws(() => globMatches(bad, "a"), TypeError, String(bad));
 });
@@ -67,9 +57,11 @@ test("a hostile path stays false against many wildcards", () => {
   assert.equal(isExcluded("a".repeat(4000), ["*a*a*a*a*a*a*a*b"]), false);
 });
 
-test("matching a hostile path against many wildcards grows no faster than linearly with its length", { timeout: 120_000 }, () => {
-  hostile(500)();
-  assert.ok(bestOf(hostile(2000)) < 4 * bestOf(hostile(1000)) + 50);
+test("matching a hostile path against many wildcards grows no faster than linearly with its length", () => {
+  const manySegments = (size) => ({ pattern: "**/**/**/**/**/**/y", segments: [...Array(size).fill("a"), "x"] });
+  const oneLongSegment = (size) => ({ pattern: "*a*a*a*a*a*a*a*b", segments: ["a".repeat(2 * size)] });
+  assert.equal(growsLinearly(manySegments, 60), true);
+  assert.equal(growsLinearly(oneLongSegment, 1000), true);
 });
 
 test("warn mode warns above 200 lines or 10 files, says more above 400 or 20, and always exits 0", () => {
