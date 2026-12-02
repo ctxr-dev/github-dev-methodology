@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
 import { EXIT, EXPECTED_SCENARIOS, completenessProblems, listScenarios, main, parseArgs } from "../../e2e/run.mjs";
 import { tmpDir } from "../seams/lib/tmp.mjs";
@@ -80,4 +80,64 @@ test("under the gate the junit report counts each scenario test, and a failure s
   const result = runner(dir, [], { NODE_OPTIONS: `--test-reporter=junit --test-reporter-destination=${report}` });
   assert.equal(result.status, EXIT.failed);
   assert.deepEqual(countJunit(readFileSync(report, "utf8")), { total: 2, failed: 1, skipped: 0 });
+});
+
+function twoFolders(t, { scenarios = everyNumber().map(({ name }) => name), contribute = ["01-first.scenario.mjs"] } = {}) {
+  const root = tmpDir(t, "e2e-folders-");
+  const folders = { scenarios: join(root, "scenarios"), contribute: join(root, "contribute") };
+  for (const [key, names] of [["scenarios", scenarios], ["contribute", contribute]]) {
+    if (names === null) continue;
+    mkdirSync(folders[key]);
+    for (const name of names) writeFileSync(join(folders[key], name), PASSING);
+  }
+  return folders;
+}
+
+function dryRun(folders, argv = []) {
+  const seen = [];
+  const lines = { out: "", err: "" };
+  const spawn = (_node, args) => {
+    seen.push(args.filter((arg) => arg.endsWith(".scenario.mjs")));
+    return { status: 0 };
+  };
+  const status = main(argv, { folders, spawn, out: (text) => { lines.out += text; }, err: (text) => { lines.err += text; } });
+  return { status, seen, ...lines };
+}
+
+test("with no argument the runner runs the 15 scenarios and the contribute scenarios in one run", (t) => {
+  const folders = twoFolders(t, { contribute: ["01-first.scenario.mjs", "05-fifth.scenario.mjs"] });
+  const result = dryRun(folders);
+  assert.equal(result.status, EXIT.ok, result.err);
+  assert.match(result.out, /running 17 scenario files/);
+  assert.deepEqual(result.seen[0].filter((path) => dirname(path) === folders.contribute).map((path) => basename(path)), ["01-first.scenario.mjs", "05-fifth.scenario.mjs"]);
+  assert.equal(result.seen[0].length, 17);
+});
+
+test("with no argument a missing or empty contribute folder fails the runner before any test starts", (t) => {
+  for (const contribute of [null, [], ["notes.md"]]) {
+    const result = dryRun(twoFolders(t, { contribute }));
+    assert.equal(result.status, EXIT.failed, String(contribute));
+    assert.match(result.err, /contribute holds no scenario/);
+    assert.deepEqual(result.seen, []);
+  }
+});
+
+test("with no argument a missing or incomplete scenarios folder still fails the runner", (t) => {
+  const missing = dryRun(twoFolders(t, { scenarios: null }));
+  assert.equal(missing.status, EXIT.failed);
+  assert.match(missing.err, /scenario 1 has no file/);
+  const short = dryRun(twoFolders(t, { scenarios: everyNumber().slice(1).map(({ name }) => name) }));
+  assert.equal(short.status, EXIT.failed);
+  assert.match(short.err, /scenario 1 has no file/);
+  assert.deepEqual([missing.seen, short.seen], [[], []]);
+});
+
+test("--dir and --only keep running only the folder they name", (t) => {
+  const folders = twoFolders(t, { contribute: null });
+  const only = dryRun(folders, ["--only", "3"]);
+  assert.equal(only.status, EXIT.ok, only.err);
+  assert.equal(only.seen[0].length, 1);
+  const dir = dryRun(folders, ["--dir", folders.scenarios]);
+  assert.equal(dir.status, EXIT.ok, dir.err);
+  assert.equal(dir.seen[0].length, 15);
 });
