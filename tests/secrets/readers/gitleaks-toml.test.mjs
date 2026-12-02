@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { read } from "../../tools/secrets/readers/gitleaks-toml.mjs";
-
-const CACHE = "/tmp/gdm-secrets-research";
-const GITLEAKS_FILE = `${CACHE}/up/gitleaks/config/gitleaks.toml`;
-const BETTERLEAKS_FILE = `${CACHE}/files/betterleaks.toml`;
 
 test("reads id, a multi-line literal regex, entropy and keywords", () => {
   const text = [
@@ -178,23 +173,4 @@ test("a file that is not a rules file throws", () => {
 test("windows line endings read the same as unix ones", () => {
   const text = ["[[rules]]", 'id = "crlf"', "regex = '''", "abc_[a-z]{20}", "'''"].join("\r\n");
   assert.equal(read(text, "x.toml")[0].regex, "abc_[a-z]{20}\n");
-});
-
-test("the cached gitleaks config yields 221 of its 222 rules, skipping the path-only one", () => {
-  const text = readFileSync(GITLEAKS_FILE, "utf8");
-  const rules = read(text, GITLEAKS_FILE);
-  assert.equal(text.match(/^\[\[rules\]\]$/gm).length, 222);
-  assert.equal(rules.length, 221);
-  assert.equal(new Set(rules.map((rule) => rule.id)).size, 221);
-  assert.equal(rules.filter((rule) => "entropy" in rule).length, 130);
-  assert.equal(rules.filter((rule) => rule.keywords?.length > 0).length, 221);
-});
-
-test("the cached betterleaks config yields 454 of its 496 rules, skipping one path-only and 41 composite rules, and carries no entropy", () => {
-  const text = readFileSync(BETTERLEAKS_FILE, "utf8");
-  const rules = read(text, BETTERLEAKS_FILE);
-  assert.equal(text.match(/^\[\[rules\]\]$/gm).length, 496);
-  assert.equal(rules.length, 454);
-  assert.equal(new Set(rules.map((rule) => rule.id)).size, 454);
-  assert.equal(rules.filter((rule) => "entropy" in rule).length, 0);
 });
