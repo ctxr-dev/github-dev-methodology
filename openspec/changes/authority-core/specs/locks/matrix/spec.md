@@ -140,7 +140,7 @@ The push row (`permissions.push`) SHALL match `git push` to any ref, `push :bran
 - **THEN** it is a push step with a pull request step's scope facts
 
 ### Requirement: A push target that cannot be judged asks
-For `git push` the hook SHALL resolve the destination branch from the refspec (`HEAD` means the checked-out branch) and the default branch from `refs/remotes/origin/HEAD`, with no network call. A push with no refspec, `--all` or `--mirror`, a detached `HEAD`, or a repo whose default branch is unknown SHALL ask whatever `scoped` would allow, also in a repo that is not set up when the global file holds a `permissions.push` entry.
+For `git push` the hook SHALL resolve the destination branch from the refspec (`HEAD` and its alias `@` mean the checked-out branch) and the default branch from `refs/remotes/origin/HEAD`, with no network call. A push with no refspec, `--all` or `--mirror`, a detached `HEAD`, or a repo whose default branch is unknown SHALL ask whatever `scoped` would allow, also in a repo that is not set up when the global file holds a `permissions.push` entry.
 
 **Decisions**: D208, D240
 
@@ -148,6 +148,11 @@ For `git push` the hook SHALL resolve the destination branch from the refspec (`
 - **GIVEN** `permissions.push=scoped`
 - **WHEN** a bare `git push`, `git push --all` and a push from a detached `HEAD` are judged
 - **THEN** each asks
+
+#### Scenario: The alias of HEAD is judged as HEAD
+- **GIVEN** `permissions.push=scoped` and a repository that is on its default branch, reached by `git -C`
+- **WHEN** `git push origin @` is judged
+- **THEN** it asks, as `git push origin HEAD` does, and it allows the same call from a leased branch
 
 ### Requirement: The merge row covers every merge-class form
 The merge row (`permissions.merge`) SHALL match `gh pr merge`, `gh stack merge`; REST `PUT /pulls/{n}/merge`, `/merge-async` and `POST /repos/{o}/{r}/merges`; GraphQL `mergePullRequest`, `mergeBranch`, `enqueuePullRequest`; commit, contents or ref writes to the default branch; `calmer merge`; and, only in a repository that holds `openspec/pin.json`, `npm run merge` (alone, with `--` arguments or through `npm exec`), but never `npm run merge-ready`.

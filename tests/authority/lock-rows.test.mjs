@@ -70,6 +70,15 @@ test("a push is judged by its target and a push that cannot be judged asks whate
   for (const text of ["git push origin feat/x", "git update-ref refs/heads/x abc1234", "git push --delete origin old", "git push origin :old"]) assert.equal(await decide(text, contextOf({ permissions: only("push", "never") })), "deny", text);
 });
 
+test("the alias @ names the checked-out branch like HEAD, so a push of @ from the default branch asks", async () => {
+  const scoped = (extra = {}) => contextOf({ permissions: only("push", "scoped"), gitFacts: gitFacts(extra) });
+  for (const text of ["git push origin @", "git push origin @:feat/y", "git push -u origin @", "git push --dry-run origin @"]) assert.equal(await decide(text, scoped()), "allow", text);
+  for (const text of ["git push origin @", "git push origin @:", "git push -u origin @", "git push origin feat/x @"]) assert.equal(await decide(text, scoped({ branch: "main" })), "ask", text);
+  for (const text of ["git push origin @", "git push origin @:"]) assert.equal(await decide(text, scoped({ detached: true, branch: null })), "ask", text);
+  for (const text of ["git push origin @:main", "git push origin @:refs/heads/main"]) assert.equal(await decide(text, scoped()), "ask", text);
+  assert.equal(await decide("git push origin @", contextOf({ permissions: only("push", "never") })), "deny");
+});
+
 test("update-branch is a push step judged with the scope facts of a pull request step", async () => {
   const scoped = (pull) => contextOf({ permissions: only("push", "scoped"), scopeFacts: () => pull });
   assert.equal(await decide("gh pr update-branch 5", scoped(OWN)), "allow");

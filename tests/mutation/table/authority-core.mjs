@@ -7,6 +7,7 @@ const SEVERITY = `${AUTHORITY}/severity.mjs`;
 const ENDPOINT = `${AUTHORITY}/gh-endpoint.mjs`;
 const API = `${AUTHORITY}/gh-api.mjs`;
 const OPERATIONS = `${AUTHORITY}/gh-operations.mjs`;
+const FACTS = `${AUTHORITY}/lock-facts.mjs`;
 
 const TERMINAL_TEST = "tests/authority/terminal-ask.test.mjs";
 const APPLY_TEST = "tests/authority/lock-apply.test.mjs";
@@ -25,6 +26,8 @@ const ENTERPRISE_URL = killer(ENDPOINT_TEST, "a GitHub Enterprise Server URL is 
 const MOUNT_OF_A_URL = killer(ENDPOINT_TEST, "a mount path is cut only from a URL and only as a whole prefix");
 const CANONICAL_ROUTE = killer(ENDPOINT_TEST, "dot segments, repeated slashes and escaped letters, digits and marks resolve to the route that a server reads");
 const KEPT_AS_WRITTEN = killer(ENDPOINT_TEST, "an escaped slash, an escaped percent sign and a malformed escape stay as written");
+const AT_SIGN_IS_HEAD = killer("tests/authority/lock-rows.test.mjs", "the alias @ names the checked-out branch like HEAD");
+const HEAD_ALIAS_USE = '.replace(HEAD_ALIAS, "HEAD")';
 const ROUTE_IN_BOTH_READERS = killer(API_TEST, "give the endpoint of the plain call, in both readers");
 const GRAPHQL_IN_BOTH_READERS = killer(API_TEST, "is the graphql endpoint, in both readers");
 const APPROVAL_BY_URL = killer(DENY_TEST, "review-approve: a full URL, a GitHub Enterprise URL, a shouted scheme and a fragment");
@@ -89,4 +92,5 @@ export const rows = [
   { id: "m278-endpoint-keeps-escaped-letters", mutant: "M278", defect: "an escaped letter, digit or mark stays escaped, so a route that spells a word with an escape matches no row though a server reads the word", killedBy: [CANONICAL_ROUTE, CANONICAL_DENY, ROUTE_IN_BOTH_READERS], edits: [swap(ENDPOINT, ESCAPE_DECODED, "return escape;")] },
   { id: "m278-endpoint-reads-an-escape-in-lower-case-only", mutant: "M278", defect: "an escape whose hex digits are capital letters stays escaped, so a route that hides a dot segment or a letter behind such an escape matches no row", killedBy: [CANONICAL_ROUTE], edits: [swap(ENDPOINT, ESCAPE_PATTERN, "const ESCAPE = /%([0-9a-f]{2})/g;")] },
   { id: "m278-endpoint-decodes-an-escaped-slash", mutant: "M278", defect: "an escaped slash becomes a slash of the route, so a route that holds one name with an escaped slash in it is read as two names and matches a row that no server routes it to", killedBy: [KEPT_AS_WRITTEN, CANONICAL_MISS], edits: [swap(ENDPOINT, ESCAPE_DECODED, "return character;")] },
+  { id: "m279-push-reads-the-at-sign-as-a-branch-name", mutant: "M279", defect: "the alias @ of HEAD is read as the name of a branch, so a push of @ from a repository that is on the default branch passes as the push of another branch", killedBy: [AT_SIGN_IS_HEAD], edits: [swap(FACTS, HEAD_ALIAS_USE, "")] },
 ];

@@ -25,6 +25,7 @@
 - [x] 4.1 Implement the always-deny rows, the reason frames and the deny canary; the skip-checks row covers `git am -n`, `-n` inside a cluster and the accepted abbreviations of `--no-verify` per verb (wave-0 fixture tests/fixtures/live/git/git-hook-bypass.json).
 - [x] 4.2 Implement the fixed ask rows: policy and home files, client lifecycle, nested clients, launch environment, hook-running variables, worktree removal, remote refs, thread resolve, outside code. (The rows of `rows-ask.mjs` judge shell calls. The path forms of the policy row come from the protected-path matcher of 2.1 and the Edit and Write forms of the remote-refs row from `matchRemoteRefPath`, both through `decide.mjs`; the policy row here holds the `git config edit` forms.)
 - [x] 4.3 Read the route of a `gh api` call through one function for every row and for the classifier, so that a full URL, a GitHub Enterprise Server URL, a scheme in capital letters, a fragment, a dot segment, a repeated slash and an escaped letter match the same always-deny and ask rows as the plain route; add the mutant M278.
+- [x] 4.4 Read the alias `@` of `HEAD` as `HEAD` in a push refspec, so that `git -C <default branch checkout> push origin @` asks under `permissions.push=scoped` as `git push origin HEAD` does; add the mutant M279.
 
 ## 5. Leased refs, vanished state and preview gate
 
