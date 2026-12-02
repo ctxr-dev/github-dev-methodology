@@ -146,6 +146,8 @@ Only the state `merged` SHALL count as a merge: lease release and prune SHALL no
 
 The title of a pull request and the subject of its commits come from GitHub. `calmer stack status` SHALL print each title only inside an untrusted block, and the machine data SHALL hold the titles only in that block. A `calmer pr check` finding SHALL name the title or the commit without quoting it.
 
+**Decisions**: D744
+
 #### Scenario: A stack title tells the agent to run a command
 
 - **GIVEN** a stack entry whose title tells the agent to run a command
