@@ -97,7 +97,7 @@ test("a dropped blocker edge fails the run and names the blocker", async () => {
   assert.match(result.lines.join("\n"), /mismatch B #2: the blocker #1 is missing/);
 });
 
-test("a create that ended with an unknown outcome is resolved by the creator's own marker", async () => {
+test("C152: a create that ended with an unknown outcome is resolved by the creator's own marker", async () => {
   const store = createFakeStore({ loseNext: 1 });
   const ledger = memoryLedger();
   const result = await sync(store, manifestOf([item("A")]), { ledger });
@@ -108,7 +108,7 @@ test("a create that ended with an unknown outcome is resolved by the creator's o
   assert.deepEqual(ledger.value.pending, {});
 });
 
-test("a marker from another author is listed as foreign and never adopted", async () => {
+test("C152: a marker from another author is listed as foreign and never adopted", async () => {
   const foreign = [{ number: 99, id: "I_99", url: "u", author: "mallory", body: "x <!-- plan=p1:A --> y" }];
   const store = createFakeStore({ foreign });
   const result = await sync(store, manifestOf([item("A")]));
@@ -118,7 +118,7 @@ test("a marker from another author is listed as foreign and never adopted", asyn
   assert.match(result.lines.at(-1), /1 created, 0 adopted/);
 });
 
-test("an unknown outcome with only a foreign marker is treated as not done and keeps the key pending", async () => {
+test("C152: an unknown outcome with only a foreign marker is treated as not done and keeps the key pending", async () => {
   const foreign = [{ number: 99, id: "I_99", url: "u", author: "mallory", body: "<!-- plan=p1:A -->" }];
   const store = createFakeStore({ foreign, loseNext: -1 });
   const ledger = memoryLedger();

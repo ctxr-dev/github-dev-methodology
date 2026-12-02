@@ -49,3 +49,45 @@ test("a report with counts that are not integers is refused", () => {
     /must hold integer counts/,
   );
 });
+
+const EXIT_STEPS = ["e2e:clients", "e2e:live"];
+const exitingWith = (code, message = "") => `node -e 'process.stderr.write(${JSON.stringify(message)});process.exit(${code})'`;
+
+test("the two runners are script steps that report through their exit code", () => {
+  for (const name of EXIT_STEPS) {
+    assert.deepEqual(stepNamed(name), { name, script: name, report: "exit", required: true });
+  }
+});
+
+test("a runner that exits 3 is unavailable with the first line of its output as the reason", () => {
+  for (const name of EXIT_STEPS) {
+    const { entry } = runStep(name, { script: exitingWith(3, "The live run did not start: no token.\nsecond line") });
+    assert.deepEqual(entry, { name, notRun: "unavailable: The live run did not start: no token." });
+  }
+});
+
+test("a runner that exits 3 with no output is unavailable with the exit code as the reason", () => {
+  const { entry } = runStep("e2e:live", { script: exitingWith(3) });
+  assert.deepEqual(entry, { name: "e2e:live", notRun: "unavailable: exit 3 with no output" });
+});
+
+test("a runner that exits 0 passed, and any other non-zero exit failed with its output kept", () => {
+  assert.deepEqual(runStep("e2e:clients", { script: exitingWith(0) }).entry, { name: "e2e:clients", total: 1, failed: 0, skipped: 0 });
+  for (const code of [1, 2, 64]) {
+    const { entry, output } = runStep("e2e:clients", { script: exitingWith(code, "boom") });
+    assert.deepEqual(entry, { name: "e2e:clients", total: 1, failed: 1, skipped: 0 });
+    assert.match(output, /boom/);
+  }
+});
+
+test("exit 3 from a step that reports through a file stays a failure, never unavailable", () => {
+  const { entry } = runStep("mutate", { script: exitingWith(3, "boom") });
+  assert.equal(entry.failed, 1);
+  assert.equal(entry.notRun, undefined);
+});
+
+test("a runner whose npm script is missing is not run, with no unavailable prefix", () => {
+  const dir = tempDir("gate-steps-");
+  const { entry } = runScriptStep({ step: stepNamed("e2e:live"), dir, env: process.env, scripts: {} });
+  assert.deepEqual(entry, { name: "e2e:live", notRun: "no e2e:live script in package.json" });
+});

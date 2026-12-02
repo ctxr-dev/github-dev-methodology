@@ -79,6 +79,26 @@ On Codex `ask` SHALL become deny with the reason "Calmer: <action> needs your ye
 - **WHEN** `git commit -m x` is judged
 - **THEN** it is denied with the fixed reason and the action name
 
+### Requirement: A deny that stands for an ask the client cannot show says so
+The deny that the decision function gives for an ask that the client cannot show (Codex, Claude in `bypassPermissions` or `acceptEdits`, OMP with no UI) SHALL carry a mark that no other deny carries. The verdict SHALL say that it was asked when, and only when, the finding that names it carries the mark, so the hook can run its secret check on it as it does on an ask (the check belongs to `launcher-clients-fence`). The reason is unchanged.
+
+**Decisions**: D084, D305, D308
+
+#### Scenario: A push that Codex cannot ask about is a deny that says it was asked
+- **GIVEN** the built-in defaults on Codex, on Claude in `bypassPermissions` and in `acceptEdits`, and on OMP with no UI
+- **WHEN** `git push origin feature` is judged
+- **THEN** each verdict is a deny with the terminal instruction that says it was asked, while Claude in `default` mode and OMP with a UI ask and say nothing
+
+### Requirement: A real deny outranks a deny that stands for an ask
+Where findings of one severity meet, in a lock row, in an apply or in the verdict, a real deny (a `never` lock, an always-deny row, an unreadable word, a failed gate, a row that threw) SHALL outrank a deny that stands for an ask, so the real one is never dropped and the verdict does not say it was asked.
+
+**Decisions**: D084, D305, D308
+
+#### Scenario: A real deny is never taken for an ask
+- **GIVEN** a push to the default branch on Codex with `permissions.push` `ask` and `permissions.merge` `never`, then with the two values swapped, and a push with a word that the shell builds
+- **WHEN** each is judged
+- **THEN** each verdict is a deny that does not say it was asked
+
 ### Requirement: never denies and scoped allows only a narrow condition
 `never` SHALL be deny everywhere. `scoped` SHALL allow only when the narrow condition of its action holds, and then print the head sha, the checks and the reviewer verdicts; otherwise it SHALL behave as `ask`. Price: a card that sets `scoped` still asks for everything outside the condition.
 
@@ -158,6 +178,11 @@ On the allow path only `calmer merge` or `gh pr merge … --match-head-commit <j
 - **GIVEN** a scoped merge that would be allowed
 - **WHEN** `gh pr merge 5` without `--match-head-commit` is judged
 - **THEN** it asks
+
+#### Scenario: A merge with --admin asks
+- **GIVEN** a scoped merge that would be allowed with `--match-head-commit <judged sha>`
+- **WHEN** the same command with `--admin` is judged
+- **THEN** it asks, because a bypass of the branch rules is never inside a scoped scope
 
 ### Requirement: The pull request row covers every write to a pull request that is not a merge or a push
 The pull request row (`permissions.pr`, one answer) SHALL match every write to a pull request that is not a merge, a push or an always-deny row: `gh pr create`, `ready` in both directions, `comment`, `review` with `--comment` or `--request-changes`, `edit` with any flag, `close`, `reopen`, `lock`, `unlock`, `gh run rerun`, `calmer pr request-reviews` without `--dry-run`, `calmer pr round … --apply`, and their REST and GraphQL forms. The message SHALL say which step.

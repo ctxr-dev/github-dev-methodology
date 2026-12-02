@@ -22,7 +22,7 @@ const hit = (number, state = "open") => ({ kind: "issue", number, title: `gh 2.1
 const entry = (overrides = {}) => {
   const upstream = overrides.upstream ?? fakeUpstream();
   const deps = { upstream, installed: "1.0.1", copy: COPY, checks: PASSING, ports: {}, history: null, ...overrides.deps };
-  return runEntry({ deps, bundle: BUNDLE, driftId: "gh@2.110.0", answers: { security: "no", distinct: [], ...overrides.answers } }).then((result) => ({ result, upstream }));
+  return runEntry({ deps, bundle: overrides.bundle ?? BUNDLE, driftId: "driftId" in overrides ? overrides.driftId : "gh@2.110.0", answers: { security: "no", distinct: [], ...overrides.answers } }).then((result) => ({ result, upstream }));
 };
 
 test("the preflight stop ends the entry with the stop line and no further read", async () => {
@@ -39,6 +39,24 @@ test("without an answer to the safety question the entry asks it and stops there
   assert.match(result.lines.join("\n"), /get around a lock or leak a secret/);
   assert.match(result.lines.join("\n"), /--security/);
   assert.equal(upstream.calls.some((call) => call.method === "search"), false);
+});
+
+test("a fix with no drift group and no failing command asks for them after the safety answer and searches nothing", async () => {
+  const { result, upstream } = await entry({ bundle: { ...BUNDLE, failing: null }, driftId: null });
+  assert.equal(result.exit, 0);
+  assert.equal(result.data.stage, "failing");
+  assert.match(result.lines.join("\n"), /--command <command>/);
+  assert.match(result.lines.join("\n"), /--error <first error line>/);
+  assert.equal(upstream.calls.some((call) => call.method === "search"), false);
+});
+
+test("a fix with no drift group is searched by the failing command and its first error line", async () => {
+  const failing = { command: "calmer status --json", output: "calmer: no repository here\nsecond line" };
+  const { result, upstream } = await entry({ bundle: { ...BUNDLE, failing }, driftId: null });
+  assert.equal(result.exit, 0);
+  assert.equal(result.data.stage, "choose");
+  const searched = upstream.calls.filter((call) => call.method === "search");
+  assert.deepEqual(searched.map((call) => call.args.terms), [["calmer status --json", "calmer: no repository here"], ["calmer status --json", "calmer: no repository here"]]);
 });
 
 test("a yes or unsure answer gives the private report only and makes no search and no write", async () => {

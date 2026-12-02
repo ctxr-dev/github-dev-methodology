@@ -10,4 +10,4 @@ Unit tests prove the parts. The product is only proven when the init flow, the l
 ## Impact
 
 - Wave 4 (slice E). Needs the init, config, naming, worktree, request, authority, status, drift, doctor, skill and secret-control changes, and the two test-support changes `test-harness` and `mutation-fake-model`.
-- The scenarios of `contribute-fix-back` live in their own folder and belong to that change.
+- The scenarios of `contribute-fix-back` live in their own folder, `e2e/contribute`, and belong to that change. `npm run e2e` runs them together with the 15 scenarios, and the runner refuses when that folder is missing or holds no scenario.

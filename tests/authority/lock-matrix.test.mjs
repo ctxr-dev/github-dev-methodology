@@ -83,6 +83,7 @@ test("scoped merge needs a bot, a patch or minor update, the wait, a green check
   for (const change of [{ author: "someone" }, { update: "major" }, { update: null }, { waitMet: false }, { checksSucceeded: 0 }, { kind: "unreadable" }]) assert.equal(merge(botMerge(change)).decision, "ask", JSON.stringify(change));
   assert.equal(merge({ ...botMerge(), form: "gh-pr-merge", matchHead: "0123456789abcdef" }).decision, "allow");
   for (const form of [{ form: "gh-pr-merge", matchHead: null }, { form: "gh-pr-merge", matchHead: "ffff" }, { form: "other" }]) assert.equal(merge({ ...botMerge(), ...form }).decision, "ask", JSON.stringify(form));
+  for (const action of ["merge", "auto-merge"]) assert.equal(merge({ ...botMerge(), form: "gh-pr-merge", matchHead: "0123456789abcdef", bypass: true }, action).decision, "ask", action);
   assert.equal(merge(null).decision, "ask");
   assert.equal(merge(botMerge({ author: "someone" }), "merge", "codex").decision, "deny");
 });

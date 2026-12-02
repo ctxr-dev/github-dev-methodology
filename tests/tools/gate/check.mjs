@@ -8,7 +8,7 @@ import { repoRoot, resolveCommit } from "./git.mjs";
 import { readRecord, refuseDirtyTree, refuseInsideTest, refuseRunner, writeSection } from "./record.mjs";
 import { accountHome, repoStateDir } from "./state.mjs";
 import { SCRIPT_STEPS, runPluginStep, runScriptStep, tailOf } from "./steps.mjs";
-import { verify } from "./verify.mjs";
+import { UNAVAILABLE_PREFIX, verify } from "./verify.mjs";
 
 const USAGE = "usage: npm run check";
 
@@ -21,6 +21,7 @@ export function defaultSteps({ dir, env }) {
 }
 
 function describeEntry({ name, notRun, absent, total, failed, skipped }) {
+  if (notRun?.startsWith(UNAVAILABLE_PREFIX)) return `${name}: unavailable (${notRun.slice(UNAVAILABLE_PREFIX.length)})`;
   if (notRun !== undefined) return `${name}: not run (${notRun})`;
   if (absent !== undefined) return `${name}: absent (${absent})`;
   return `${name}: ${total} run, ${failed} failed, ${skipped} skipped`;

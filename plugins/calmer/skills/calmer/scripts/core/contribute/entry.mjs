@@ -7,6 +7,8 @@ import { buildPrivateReport } from "./private-report.mjs";
 export const SECURITY_ANSWERS = Object.freeze(["no", "yes", "unsure"]);
 const SECURITY_QUESTION = "ask the user: could this let someone get around a lock or leak a secret?";
 const HISTORY_SKIPPED = "history search: skipped until the local copy exists";
+const FAILING_QUESTION = "ask the user: which command failed, and what was the first line of its error?";
+const FAILING_NEXT = "then run this command again with --security no --command <command> --error <first error line>";
 
 const hitLine = (hit) => `hit: ${hit.kind}${Number.isInteger(hit.number) ? ` #${hit.number}` : ""} (${hit.state}) ${hit.title}${hit.url === null ? "" : ` ${hit.url}`}`;
 
@@ -28,7 +30,9 @@ export async function runEntry({ deps, bundle, driftId, answers }) {
     const report = buildPrivateReport({ bundle, policy: pre.policy, checks: deps.checks, ports: deps.ports });
     return { exit: report.ok ? EXIT.ok : EXIT.error, lines: report.ok ? [...pre.lines, ...report.lines] : report.lines, data: { stage: "private-report" } };
   }
-  const found = await findDuplicates({ upstream: deps.upstream, terms: searchTerms({ bundle, driftId }), distinct: answers.distinct, history: deps.history });
+  const terms = searchTerms({ bundle, driftId });
+  if (terms.length === 0) return { exit: EXIT.ok, lines: [...pre.lines, FAILING_QUESTION, FAILING_NEXT], data: { stage: "failing" } };
+  const found = await findDuplicates({ upstream: deps.upstream, terms, distinct: answers.distinct, history: deps.history });
   if (!found.ok) return { exit: EXIT.error, lines: [...pre.lines, `calmer: a search failed, so nothing is known and the flow stops: ${found.reason}`], data: { stage: "search-failed" } };
   const skipped = deps.history === null ? [HISTORY_SKIPPED] : [];
   if (found.hits.length > 0) return { exit: EXIT.notReady, lines: [...pre.lines, ...skipped, ...found.hits.map(hitLine), duplicateQuestion(deps.copy, found.hits[0]), "for each hit the user calls different, run this command again with --distinct <number>"], data: { stage: "duplicate", hits: found.hits } };

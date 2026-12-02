@@ -1,0 +1,17 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/tools/gate/steps.mjs",
+    "tests/tools/gate/verify.mjs",
+    "tests/tools/gate/check.mjs",
+    "tests/gate/steps.test.mjs",
+    "tests/gate/verify.test.mjs",
+    "tests/gate/record.test.mjs",
+    "tests/gate/check.test.mjs",
+    "tests/gate/helpers.mjs"
+  ],
+  "wave": 0,
+  "needs": [
+    "process-tooling"
+  ]
+}

@@ -13,8 +13,10 @@ export function askOutcome(client, cap = {}) {
 export function mapAsk({ rule, label, reason, client, cap, command = null }) {
   const outcome = askOutcome(client, cap);
   if (outcome === "ask") return { decision: "ask", reason };
-  return { decision: "deny", reason: terminalReason(rule, label, outcome, command) };
+  return { decision: "deny", reason: terminalReason(rule, label, outcome, command), mapped: true };
 }
+
+export const askMark = (result) => (result.mapped === true ? { fromAsk: true } : {});
 
 export function decideLock({ action, authority, scopeFacts = null, client, cap = {}, question = null, command = null }) {
   const meta = ACTIONS[action];

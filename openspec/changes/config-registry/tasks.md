@@ -11,7 +11,7 @@
 - [x] 2.2 Write the affected-repositories preview for a global or org write, and the preview-and-exit-4 path for `permissions.*`, `active` lowering and `sessionContext` writes (the filtered value shown in the question).
 - [x] 2.3 Write the activation rules: `isActive` and the global locks that reach a repository that is not set up (`unsetRepoLock`). The consumers that stay silent, show "not set up here" or enforce the locks are `init-harness`, `doctor` and `authority-core`.
 - [x] 2.4 Write `config move` for the repository layer and the worktree paths.
-- [ ] 2.5 Move the leases and the Calmer-locked worktrees with `config move` through `moveRepositoryWork` of `worktrees-leases`; `tests/config/move-work.test.mjs` runs real git on a held lease, a released chain, a foreign lock and a rerun. Open: the `doctor` lookup of a rename through the GitHub node id in `fingerprint.json` belongs to `doctor`.
+- [x] 2.5 Move the leases and the Calmer-locked worktrees with `config move` through `moveRepositoryWork` of `worktrees-leases`; `tests/config/move-work.test.mjs` runs real git on a held lease, a released chain, a foreign lock and a rerun. Done: `config move` also carries `fingerprint.json` with `config.json` through `core/config/move-fingerprint.mjs` (`tests/config/move-fingerprint.test.mjs`), and `tests/seams/fingerprint-chain.test.mjs` runs the real `calmer doctor`, which names the rename by the node id stored in that file, then the real `calmer config move`, after which the same-fingerprint line is printed and the rename line is gone.
 - [x] 2.6 Write `config guard off|on [--for]`: terminal only, copy items 36, 75 and 76, default 1 hour, at most 24 hours (the orchestrator's decision; D547).
 - [x] 2.7 Write `config unset`, which inherits a key or one entry again and refuses `active` and `permissions.*`.
 
@@ -27,12 +27,12 @@
 - [x] 4.2 Test that policy is read from the user's layers only, and that a write to a `sessionContext` key shows its filtered value in the question.
 - [x] 4.3 Run the hardening cases C142 and C176.
 
-## 5. Open, owned by other changes
+## 5. Slices that consume the registry
 
-- [ ] 5.1 Open: the registry rows of the seven categories, the five lock keys, `permissions.resolve_person_threads`, the default-only keys and their built-in defaults are written by the slices that consume them (`authority-core`, `reviewers-watch`, `naming-engine`, `work-items`, `worktrees-leases`, `outcomes-attention`, `selfheal-drift`, `change-host`). Once they merge, `npm run gen` refreshes the catalog and the lock-key and default assertions of `config/keys` can run over the whole registry.
-- [ ] 5.2 Open: the default flags of each profile (`flags` in the profile files) are empty, because the `profile_derived` rows belong to the consuming slices; each consumer hands its per-profile defaults to this change.
-- [ ] 5.3 Open: the `core/profiles` scenarios that run other commands (no GitHub call on `branches-only`, `calmer work PROJ2-9`, the `type:epic` label, the 91st child, `iterations extend`, a profile switch) belong to `work-items`, `status-context-split`, `worktrees-leases` and `doctor`.
-- [ ] 5.4 Open: `init --decline`, `init --answers` and the repository-silent session start call the preview path and `isActive` of this change; they belong to `init-harness`.
+- [x] 5.1 Assert the lock keys and the defaults over the whole registry. Done: every consuming slice has merged its rows, `npm run gen` leaves the catalog unchanged, and `tests/config/whole-registry.test.mjs` pins every shipped row and default, the five lock keys at `ask`, `permissions.resolve_person_threads`, the absence of a metrics group, the defaults of the categories and the default-only keys.
+- [x] 5.2 Per-profile defaults handed by the consumers. Done: the only `profile_derived` row is `worktrees.enabled`, and it is `true` on every profile, so no profile file carries `flags`; `tests/config/whole-registry.test.mjs` proves that a profile flag names only `profile_derived` rows, that it wins over the row default and that a flag on any other row is ignored.
+- [x] 5.3 The `core/profiles` scenarios that run other commands. Done: `tests/config/profile-scenarios.test.mjs` runs `branches-only` with no GitHub call, `calmer work PROJ2-9` on `pr-only`, the `github` hint on `branches-only`, the `type:epic` label, the 91st child and a profile switch through the fake `gh` binary; `iterations extend` is covered by `tests/work-items/iterations.test.mjs` (preview prints and writes nothing).
+- [x] 5.4 `init --decline`, `init --answers` and the repository-silent session start through the preview path and `isActive`. Done: `tests/config/activation-flow.test.mjs` runs all three through the `calmer` binary and the hook entry on Claude and Codex.
 
 ## 6. Codex rules refresh
 

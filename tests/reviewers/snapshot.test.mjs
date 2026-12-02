@@ -28,7 +28,7 @@ test("a required check name with no run on the head gets a missing row, and a st
   assert.deepEqual(checkSnapshot(build(raw)), []);
 });
 
-test("a null or empty rollup is ci missing, never completed or success", () => {
+test("C145: a null or empty rollup is ci missing, never completed or success", () => {
   const nullRollup = rawOf({ head: { nodes: [{ commit: { oid: HEAD, statusCheckRollup: null } }] } });
   assert.deepEqual(build(nullRollup).ci, { state: "missing", result: null });
   assert.deepEqual(build(rawOf(checksOf([]))).ci, { state: "missing", result: null });
@@ -38,7 +38,7 @@ test("a null or empty rollup is ci missing, never completed or success", () => {
   assert.equal(build(rawOf(checksOf([run("test", { conclusion: "SURPRISE" })]))).checks[0].result, "failure");
 });
 
-test("the push clock: a force push of this head wins, else the first sighting, and a commit date never counts", () => {
+test("C145: the push clock: a force push of this head wins, else the first sighting, and a commit date never counts", () => {
   const seen = new Map();
   const old = rawOf({ head: { nodes: [{ commit: { oid: HEAD, committedDate: "2026-11-29T09:00:00Z", statusCheckRollup: null } }] } });
   assert.equal(build(old, { seen }).headPushedAt, NOW);

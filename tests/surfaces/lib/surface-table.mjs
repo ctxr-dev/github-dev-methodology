@@ -96,7 +96,7 @@ export const SURFACES = Object.freeze([
   {
     name: "doctor",
     description: "check that Calmer works on this machine and say what to fix",
-    hint: "[--json]",
+    hint: "[--accept-rules] [--json]",
     github: false,
     explicit: false,
     steps: [`Run \`calmer doctor ${ARGS}\`.`, "Print every table exactly as Calmer printed it, and never sum up a failing row."],

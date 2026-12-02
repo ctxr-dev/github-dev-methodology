@@ -18,6 +18,7 @@
 - [x] 3.1 Write `decide.mjs` and `patterns-git.mjs`, with the five lock rows, the scoped conditions and the generic asks as data.
 - [x] 3.2 Write `remote-refs.json` and the test that fails when it and the rows disagree.
 - [x] 3.3 Write `hook-env-allow.json`, `hook-switches.json` (with the nested-client words of each client) and `mcp-write-tools.json`.
+- [x] 3.4 Mark the deny of an ask that the client cannot show, rank a real deny above it and let the verdict say that it was asked, for the hook's secret check (`launcher-clients-fence`); add the mutant M270.
 
 ## 4. Always-deny and fixed rows
 

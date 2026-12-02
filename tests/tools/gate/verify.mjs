@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 export const MIN_NODE = "22.22.3";
 export const RECORD_VERSION = 1;
 export const SECTION_NAMES = ["check", "matrix", "e2e-live", "e2e-clients", "evals"];
-export const CHECK_STEPS = ["unit", "e2e", "openspec", "mutate", "plugin"];
+export const CHECK_STEPS = ["unit", "e2e", "openspec", "mutate", "e2e:clients", "e2e:live", "plugin"];
 export const ABSENT_ALLOWED = ["e2e", "mutate"];
+export const UNAVAILABLE_PREFIX = "unavailable: ";
+export const UNAVAILABLE_ALLOWED = [];
 
 const images = JSON.parse(readFileSync(new URL("./images.json", import.meta.url), "utf8"));
 export const MATRIX_LEGS = ["macos", ...Object.keys(images.images)];
@@ -32,11 +34,18 @@ export function entryShapeProblems(entry) {
   return [total, failed, skipped].every(isCount) ? [] : [`${name}: total, failed and skipped must be counts`];
 }
 
-export function entryProblems(entry, { section = "check", release = false } = {}) {
+function notRunProblems({ name, notRun }, { release, unavailableAllowed }) {
+  const unavailable = notRun.startsWith(UNAVAILABLE_PREFIX) ? notRun.slice(UNAVAILABLE_PREFIX.length) : "";
+  if (unavailable === "") return [`${name}: not run (${notRun})`];
+  if (release && !unavailableAllowed.includes(name)) return [`${name}: unavailable (${unavailable}), and a release needs every step to run`];
+  return [];
+}
+
+export function entryProblems(entry, { section = "check", release = false, unavailableAllowed = UNAVAILABLE_ALLOWED } = {}) {
   const shape = entryShapeProblems(entry);
   if (shape.length > 0) return shape;
   const { name, total, failed, skipped, notRun, absent } = entry;
-  if (notRun !== undefined) return [`${name}: not run (${notRun})`];
+  if (notRun !== undefined) return notRunProblems(entry, { release, unavailableAllowed });
   if (absent !== undefined) {
     if (release) return [`${name}: absent (${absent}), and a release needs every step`];
     if (section !== "check" || !ABSENT_ALLOWED.includes(name)) return [`${name}: only ${ABSENT_ALLOWED.join(" and ")} of check may be absent`];

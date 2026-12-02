@@ -1,0 +1,6 @@
+{
+  "process/local-gate": {
+    "Check runs the steps on an export and records counts from reports": "8c70774b56949947fea5b68dde78239ec9738ea850ea07f37b7a8adb3e3453b1",
+    "Verify accepts only a complete record of this tree": "14e0264f805dc63026345273d73dbeed6bfaa83893240f66dabeeced42263b09"
+  }
+}
