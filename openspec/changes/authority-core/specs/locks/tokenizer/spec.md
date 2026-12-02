@@ -20,9 +20,14 @@ The tokenizer SHALL strip quotes, end a word at each unquoted blank, pipe, `&`, 
 - **THEN** the first asks, the second is denied and the third passes
 
 ### Requirement: Wrappers unwrap recursively to depth 8
-The unwrapper SHALL unwrap to depth 8: `env` (`-S` and `--split-string` like `sh -c`), `command`, `builtin`, `exec`, `time`, `timeout`, `nohup`, `nice`, `sudo`, `launchctl asuser <uid>`, `xargs`, `sh|bash|zsh -c`, `eval`, `$(…)`, backticks, ANSI-C `$'…'` words and the process substitutions `<(…)` and `>(…)`. It SHALL judge the inner text as a segment of its own.
+The unwrapper SHALL unwrap to depth 8: `env` (`-S` and `--split-string` like `sh -c`), `command`, `builtin`, `exec`, `time`, `timeout`, `nohup`, `nice`, `sudo`, `launchctl asuser <uid>`, `xargs`, the command of each `-exec`, `-execdir`, `-ok` and `-okdir` clause of `find`, `sh|bash|zsh -c`, `eval`, `$(…)`, backticks, ANSI-C `$'…'` words and the process substitutions `<(…)` and `>(…)`. It SHALL judge the inner text as a segment of its own.
 
 **Decisions**: D515, D533
+
+#### Scenario: A find exec clause is judged like the command it runs
+- **GIVEN** `permissions.push=scoped` and `find . -maxdepth 0 -exec git push origin HEAD:<default branch> \;`
+- **WHEN** the unwrapper reads it
+- **THEN** it asks like `git push origin HEAD:<default branch>`, and `find . -name '*.js' -print` passes
 
 #### Scenario: A process substitution is judged like a command substitution
 - **GIVEN** `cat a > >(tee ~/.calmer/config.json)`, `diff <(sort a) <(sort b)` and `wc -l <(ls)`

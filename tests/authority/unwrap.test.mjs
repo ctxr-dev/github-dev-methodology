@@ -225,3 +225,15 @@ test("odd inputs end without an error", () => {
     assert.doesNotThrow(() => unwrap(text, { readGitAliases: () => "", readGhAliases: () => "" }), text);
   }
 });
+
+test("find runs the command of each -exec, -execdir, -ok and -okdir clause", () => {
+  const innerOf = (text) => unwrap(text).units.filter((unit) => unit.via === "find -exec").map((unit) => unit.text);
+  assert.deepEqual(innerOf("find . -maxdepth 0 -exec git push origin HEAD:x \\;"), ["git push origin HEAD:x"]);
+  assert.deepEqual(innerOf("find . -execdir git push origin x ';'"), ["git push origin x"]);
+  assert.deepEqual(innerOf("find . -ok git push origin x \\;"), ["git push origin x"]);
+  assert.deepEqual(innerOf("find . -okdir git push origin x \\;"), ["git push origin x"]);
+  assert.deepEqual(innerOf("find . -exec git status \\; -exec git push origin x \\;"), ["git status", "git push origin x"]);
+  assert.deepEqual(innerOf("find . -exec git push origin {} +"), ["git push origin {}"]);
+  assert.deepEqual(innerOf("find . -name '*.js' -print"), []);
+  assert.deepEqual(innerOf("find . -exec"), []);
+});

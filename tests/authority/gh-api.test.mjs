@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MAX_BODY_CHARS, decidingField, readApi } from "../../plugins/calmer/skills/calmer/scripts/core/authority/gh-api.mjs";
+import { readApi as readOperation } from "../../plugins/calmer/skills/calmer/scripts/core/authority/gh-operations.mjs";
 import { unwrap } from "../../plugins/calmer/skills/calmer/scripts/core/authority/unwrap.mjs";
 
-const apiOf = (text, context = {}) => readApi(unwrap(text).units[0].call.segments[0].commands[0], context);
+const commandOf = (text) => unwrap(text).units[0].call.segments[0].commands[0];
+const apiOf = (text, context = {}) => readApi(commandOf(text), context);
 const files = (table) => ({ cwd: "/work/repo", readFile: (path) => table[path] ?? { kind: "unreadable" } });
 const file = (text) => ({ kind: "file", text });
 
@@ -58,4 +60,39 @@ test("a deciding field is absent, read, or unreadable because the body is", () =
   assert.equal(decidingField(read, "enforcement"), null);
   const blind = apiOf("gh api repos/o/r/pulls/5/reviews --input -");
   assert.equal(decidingField(blind, "event").readable, false);
+});
+
+test("a full URL, a GitHub Enterprise URL, a shouted scheme, a fragment, dot segments and escaped letters give the endpoint of the plain call, in both readers", () => {
+  const route = "repos/o/r/pulls/5/reviews";
+  const spellings = [
+    "https://api.github.com/repos/o/r/pulls/5/reviews",
+    "HTTPS://API.GITHUB.COM/repos/o/r/pulls/5/reviews",
+    "https://user:pw@api.github.com:443/repos/o/r/pulls/5/reviews?x=1",
+    "https://ghe.example.com/api/v3/repos/o/r/pulls/5/reviews",
+    "/repos/o/r/pulls/5/reviews#note",
+    "repos/o/r/pulls/5/./reviews",
+    "repos/o/r/x/../pulls/5/reviews",
+    "repos//o/r/pulls/5/reviews",
+    "repos/o/r/pulls/5/%72eviews",
+    "https://api.github.com/repos/o/r/x/%2e%2E/pulls/5/reviews",
+  ];
+  for (const spelling of spellings) {
+    const text = `gh api -X POST '${spelling}' -f event=APPROVE`;
+    assert.equal(apiOf(text).endpoint, route, spelling);
+    assert.equal(readOperation(commandOf(text)).endpoint, route, spelling);
+  }
+});
+
+test("a GraphQL URL of GitHub or of a GitHub Enterprise Server is the graphql endpoint, in both readers", () => {
+  for (const spelling of ["https://api.github.com/graphql", "https://ghe.example.com/api/graphql", "graphql#note", "/graphql?x=1", "./graphql", "x/../graphql", "https://ghe.example.com/api/v3/../graphql"]) {
+    const text = `gh api '${spelling}' -f query='mutation { x }'`;
+    assert.equal(apiOf(text).endpoint, "graphql", spelling);
+    assert.equal(readOperation(commandOf(text)).endpoint, "graphql", spelling);
+    assert.notEqual(readOperation(commandOf(text)).graphql, null, spelling);
+  }
+});
+
+test("a call with no endpoint has the empty endpoint in the row reader and none in the operation reader", () => {
+  assert.equal(apiOf("gh api -X POST").endpoint, "");
+  assert.equal(readOperation(commandOf("gh api -X POST")).endpoint, null);
 });

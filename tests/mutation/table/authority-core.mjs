@@ -4,12 +4,60 @@ const JUDGE = `${AUTHORITY}/lock-judge.mjs`;
 const GATE = `${AUTHORITY}/apply-gate.mjs`;
 const ENGINE = `${AUTHORITY}/decide-engine.mjs`;
 const SEVERITY = `${AUTHORITY}/severity.mjs`;
+const ENDPOINT = `${AUTHORITY}/gh-endpoint.mjs`;
+const API = `${AUTHORITY}/gh-api.mjs`;
+const OPERATIONS = `${AUTHORITY}/gh-operations.mjs`;
+const FACTS = `${AUTHORITY}/lock-facts.mjs`;
+const UNWRAP = `${AUTHORITY}/unwrap.mjs`;
 
 const TERMINAL_TEST = "tests/authority/terminal-ask.test.mjs";
 const APPLY_TEST = "tests/authority/lock-apply.test.mjs";
+const ENDPOINT_TEST = "tests/authority/gh-endpoint.test.mjs";
+const API_TEST = "tests/authority/gh-api.test.mjs";
+const DENY_TEST = "tests/authority/rows-deny-gh.test.mjs";
+const ASK_TEST = "tests/authority/rows-ask-github.test.mjs";
+const GENERIC_TEST = "tests/authority/generic-asks.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+
+const PLAIN_ROUTE = killer(ENDPOINT_TEST, "a plain route is kept, and leading and trailing slashes, a query and a fragment are cut");
+const FULL_URL = killer(ENDPOINT_TEST, "a full URL is the route that its host serves");
+const ENTERPRISE_URL = killer(ENDPOINT_TEST, "a GitHub Enterprise Server URL is read without the mount path of its API");
+const MOUNT_OF_A_URL = killer(ENDPOINT_TEST, "a mount path is cut only from a URL and only as a whole prefix");
+const CANONICAL_ROUTE = killer(ENDPOINT_TEST, "dot segments, repeated slashes and escaped letters, digits and marks resolve to the route that a server reads");
+const KEPT_AS_WRITTEN = killer(ENDPOINT_TEST, "an escaped slash, an escaped percent sign and a malformed escape stay as written");
+const AT_SIGN_IS_HEAD = killer("tests/authority/lock-rows.test.mjs", "the alias @ names the checked-out branch like HEAD");
+const HEAD_ALIAS_USE = '.replace(HEAD_ALIAS, "HEAD")';
+const PATTERN_IS_UNRESOLVED = killer("tests/authority/lock-rows.test.mjs", "a pattern refspec can reach the default branch");
+const PATTERN_USE = "if (PATTERN.test(target)) return null;";
+const FIND_EXEC_UNWRAPPED = killer("tests/authority/unwrap.test.mjs", "find runs the command of each -exec, -execdir, -ok and -okdir clause");
+const FIND_PUSH_JUDGED = killer("tests/authority/lock-rows.test.mjs", "find -exec runs a push");
+const FIND_BRANCH = 'else if (name === "find") visitFind(state, unit, segment, stdin);';
+const FIND_PRIMARIES = 'new Set(["-exec", "-execdir", "-ok", "-okdir"])';
+const FIND_FIRST_CLAUSE = "if (FIND_EXEC.has(word.value)) clause = [];";
+const FIND_PLUS = ' || (word.value === "+" && clause.at(-1)?.value === "{}")';
+const ROUTE_IN_BOTH_READERS = killer(API_TEST, "give the endpoint of the plain call, in both readers");
+const GRAPHQL_IN_BOTH_READERS = killer(API_TEST, "is the graphql endpoint, in both readers");
+const APPROVAL_BY_URL = killer(DENY_TEST, "review-approve: a full URL, a GitHub Enterprise URL, a shouted scheme and a fragment");
+const EDIT_BY_URL = killer(DENY_TEST, "comment-edit and barrier: the routes of a comment edit");
+const UNREADABLE_BY_URL = killer(DENY_TEST, "api-unreadable: a deciding field that cannot be read is denied through a URL");
+const CANONICAL_DENY = killer(DENY_TEST, "dot segments, repeated slashes and escaped letters name the same approval, comment edit, ruleset or unreadable field");
+const CANONICAL_MISS = killer(DENY_TEST, "an escaped slash, a dot segment that leaves the route and a malformed escape do not name an approval");
+const RESOLVE_BY_URL = killer(ASK_TEST, "thread-resolve: a full URL, a GitHub Enterprise URL, a shouted scheme, a fragment and a dot segment");
+const WRITE_BY_URL = killer(GENERIC_TEST, "a non-GET gh api call asks, a read passes and the method default follows the fields");
+
+const ROW_READER_ENDPOINT = 'const endpoint = endpointOf(valueOf(command.operands[0] ?? ""));';
+const OPERATION_READER_ENDPOINT = "endpointOf(command.operands[0].value)";
+const SERVER_PATTERN = "const SERVER = /^https?:\\/\\/[^/?#]*/i;";
+const MOUNT_PATTERN = "const ENTERPRISE_REST = /^api\\/v3\\//;";
+const ESCAPE_PATTERN = "const ESCAPE = /%([0-9a-f]{2})/gi;";
+const ROUTE_STOP = "text.search(/[?#]/)";
+const PLAIN_RETURN = "if (!SERVER.test(text)) return routeOf(text);";
+const MOUNT_CUT = 'route === ENTERPRISE_GRAPHQL ? "graphql" : route.replace(ENTERPRISE_REST, "")';
+const PARENT_SEGMENT = 'if (segment === "..") segments.pop();';
+const KEPT_SEGMENT = 'else if (segment !== "" && segment !== ".") segments.push(segment);';
+const ESCAPE_DECODED = "return UNRESERVED.test(character) ? character : escape;";
 
 const MATRIX_MARK = killer(TERMINAL_TEST, "the matrix marks the deny of an ask that the client cannot show, and no other answer");
 const FINDING_MARK = killer(TERMINAL_TEST, "a lock finding says it came from an ask only when the client could not show that ask");
@@ -36,4 +84,27 @@ export const rows = [
   { id: "m270-deny-of-an-ask-ranks-as-a-real-deny", mutant: "M270", defect: "a deny that only came from an ask ranks as high as a real deny, so a lock row that holds both keeps the first one and loses a never lock behind it", killedBy: [REAL_DENY], edits: [swap(SEVERITY, ASK_RANK, "SEVERITY.deny")] },
   { id: "m270-every-deny-is-marked-as-asked", mutant: "M270", defect: "the verdict says it was asked for every deny, so a push that a never lock or an unreadable word refuses is sent to the secret check and then to the terminal", killedBy: [REAL_DENY, WORD_DENY], edits: [swap(ENGINE, VERDICT_MARKED, 'return top.decision === "deny" ? { ...verdict, asked: true } : verdict;')] },
   { id: "m270-verdict-never-says-it-was-asked", mutant: "M270", defect: "the verdict never says it was asked, so the hook skips the secret check of a push that Codex cannot show as a question", killedBy: [VERDICT_MARK, ROW_ASK], edits: [swap(ENGINE, VERDICT_MARKED, "return verdict;")] },
+  { id: "m278-row-reader-keeps-the-url-whole", mutant: "M278", defect: "the reader that the deny and ask rows use takes the endpoint of a gh api call with its scheme and host, so a call by full URL matches no always-deny row and falls to the generic ask", killedBy: [ROUTE_IN_BOTH_READERS, GRAPHQL_IN_BOTH_READERS, APPROVAL_BY_URL, EDIT_BY_URL, UNREADABLE_BY_URL, RESOLVE_BY_URL], edits: [swap(API, ROW_READER_ENDPOINT, 'const endpoint = valueOf(command.operands[0] ?? "").replace(/^\\/+/, "").split("?")[0];')] },
+  { id: "m278-operation-reader-keeps-the-url-whole", mutant: "M278", defect: "the reader that the lock classifier and the generic asks use takes the endpoint with its scheme and host, so a merge or a review by full URL is not classified", killedBy: [ROUTE_IN_BOTH_READERS, GRAPHQL_IN_BOTH_READERS, WRITE_BY_URL], edits: [swap(OPERATIONS, OPERATION_READER_ENDPOINT, "command.operands[0].value")] },
+  { id: "m278-endpoint-keeps-the-scheme-and-host", mutant: "M278", defect: "a full URL is never recognised, so the scheme and the host stay in the endpoint", killedBy: [FULL_URL, ENTERPRISE_URL, ROUTE_IN_BOTH_READERS, APPROVAL_BY_URL], edits: [swap(ENDPOINT, PLAIN_RETURN, "return routeOf(text);")] },
+  { id: "m278-endpoint-reads-a-lower-case-scheme-only", mutant: "M278", defect: "a scheme in capital letters is not recognised as a scheme, though gh sends the request all the same", killedBy: [FULL_URL, ROUTE_IN_BOTH_READERS, APPROVAL_BY_URL], edits: [swap(ENDPOINT, SERVER_PATTERN, "const SERVER = /^https?:\\/\\/[^/?#]*/;")] },
+  { id: "m278-endpoint-host-runs-into-the-query", mutant: "M278", defect: "the host of a URL ends only at a slash, so a query or a fragment that holds a slash is read as the route", killedBy: [FULL_URL], edits: [swap(ENDPOINT, SERVER_PATTERN, "const SERVER = /^https?:\\/\\/[^/]*/i;")] },
+  { id: "m278-endpoint-keeps-the-enterprise-mount", mutant: "M278", defect: "the mount path of a GitHub Enterprise Server stays in the endpoint, so no row matches a call to such a server", killedBy: [ENTERPRISE_URL, ROUTE_IN_BOTH_READERS, APPROVAL_BY_URL, EDIT_BY_URL], edits: [swap(ENDPOINT, MOUNT_CUT, 'route === ENTERPRISE_GRAPHQL ? "graphql" : route')] },
+  { id: "m278-endpoint-keeps-the-enterprise-graphql-mount", mutant: "M278", defect: "the graphql mount of a GitHub Enterprise Server is not the graphql endpoint, so the mutation rows never read a query sent there", killedBy: [ENTERPRISE_URL, GRAPHQL_IN_BOTH_READERS, APPROVAL_BY_URL, RESOLVE_BY_URL], edits: [swap(ENDPOINT, MOUNT_CUT, 'route.replace(ENTERPRISE_REST, "")')] },
+  { id: "m278-endpoint-cuts-a-mount-from-a-plain-route", mutant: "M278", defect: "the mount path is cut from a route that is no URL, so a call to a route that only starts with api/v3 is read as another route", killedBy: [MOUNT_OF_A_URL], edits: [swap(ENDPOINT, PLAIN_RETURN, 'if (!SERVER.test(text)) return routeOf(text).replace(ENTERPRISE_REST, "");')] },
+  { id: "m278-endpoint-cuts-a-mount-that-is-a-word-prefix", mutant: "M278", defect: "the mount path is cut as a bare prefix, so a route that starts with api/v30 loses its first letters", killedBy: [MOUNT_OF_A_URL], edits: [swap(ENDPOINT, MOUNT_PATTERN, "const ENTERPRISE_REST = /^api\\/v3/;")] },
+  { id: "m278-endpoint-keeps-the-fragment", mutant: "M278", defect: "a fragment stays in the endpoint, so a route followed by # matches no row though gh drops the fragment before it sends the request", killedBy: [PLAIN_ROUTE, ROUTE_IN_BOTH_READERS, APPROVAL_BY_URL, EDIT_BY_URL], edits: [swap(ENDPOINT, ROUTE_STOP, "text.search(/[?]/)")] },
+  { id: "m278-endpoint-keeps-the-query", mutant: "M278", defect: "a query stays in the endpoint, so a route followed by ? matches no row", killedBy: [PLAIN_ROUTE, ROUTE_IN_BOTH_READERS, GRAPHQL_IN_BOTH_READERS], edits: [swap(ENDPOINT, ROUTE_STOP, "text.search(/[#]/)")] },
+  { id: "m278-endpoint-keeps-the-empty-segments", mutant: "M278", defect: "the empty segments that a leading, a trailing or a repeated slash makes stay in the endpoint, so a route written with such a slash matches no row", killedBy: [PLAIN_ROUTE, CANONICAL_ROUTE, CANONICAL_DENY], edits: [swap(ENDPOINT, KEPT_SEGMENT, 'else if (segment !== ".") segments.push(segment);')] },
+  { id: "m278-endpoint-keeps-the-dot-segment", mutant: "M278", defect: "a segment that is a single dot stays in the endpoint, so a route with a dot in it matches no row though a server reads the route without it", killedBy: [CANONICAL_ROUTE, CANONICAL_DENY], edits: [swap(ENDPOINT, KEPT_SEGMENT, 'else if (segment !== "") segments.push(segment);')] },
+  { id: "m278-endpoint-ignores-the-parent-segment", mutant: "M278", defect: "a segment of two dots takes no segment back, so a route that steps up from another route matches no row though a server reads the route that it reaches", killedBy: [CANONICAL_ROUTE, CANONICAL_DENY], edits: [swap(ENDPOINT, PARENT_SEGMENT, 'if (segment === "..") continue;')] },
+  { id: "m278-endpoint-keeps-escaped-letters", mutant: "M278", defect: "an escaped letter, digit or mark stays escaped, so a route that spells a word with an escape matches no row though a server reads the word", killedBy: [CANONICAL_ROUTE, CANONICAL_DENY, ROUTE_IN_BOTH_READERS], edits: [swap(ENDPOINT, ESCAPE_DECODED, "return escape;")] },
+  { id: "m278-endpoint-reads-an-escape-in-lower-case-only", mutant: "M278", defect: "an escape whose hex digits are capital letters stays escaped, so a route that hides a dot segment or a letter behind such an escape matches no row", killedBy: [CANONICAL_ROUTE], edits: [swap(ENDPOINT, ESCAPE_PATTERN, "const ESCAPE = /%([0-9a-f]{2})/g;")] },
+  { id: "m278-endpoint-decodes-an-escaped-slash", mutant: "M278", defect: "an escaped slash becomes a slash of the route, so a route that holds one name with an escaped slash in it is read as two names and matches a row that no server routes it to", killedBy: [KEPT_AS_WRITTEN, CANONICAL_MISS], edits: [swap(ENDPOINT, ESCAPE_DECODED, "return character;")] },
+  { id: "m291-push-reads-the-at-sign-as-a-branch-name", mutant: "M291", defect: "the alias @ of HEAD is read as the name of a branch, so a push of @ from a repository that is on the default branch passes as the push of another branch", killedBy: [AT_SIGN_IS_HEAD], edits: [swap(FACTS, HEAD_ALIAS_USE, "")] },
+  { id: "m292-push-reads-a-pattern-as-a-branch-name", mutant: "M292", defect: "a refspec with a pattern, which pushes every branch that it matches, is read as the name of one branch, so a push of a pattern passes as the push of a branch that is not the default branch", killedBy: [PATTERN_IS_UNRESOLVED], edits: [swap(FACTS, PATTERN_USE, "")] },
+  { id: "m293-find-exec-is-not-unwrapped", mutant: "M293", defect: "find is not read as a wrapper, so a push that runs inside an exec clause of find is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_BRANCH, "")] },
+  { id: "m293-find-reads-only-exec", mutant: "M293", defect: "only -exec is an exec primary, so a push that runs in an -execdir, -ok or -okdir clause is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_PRIMARIES, 'new Set(["-exec"])')] },
+  { id: "m293-find-reads-the-first-clause-only", mutant: "M293", defect: "only the first exec clause of a find call is read, so a push behind a harmless clause is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_FIRST_CLAUSE, "if (FIND_EXEC.has(word.value) && clauses.length === 0) clause = [];")] },
+  { id: "m293-find-clause-ignores-the-plus-terminator", mutant: "M293", defect: "a plus does not end an exec clause, so the plus becomes a word of the pushed command", killedBy: [FIND_EXEC_UNWRAPPED], edits: [swap(UNWRAP, FIND_PLUS, "")] },
 ];

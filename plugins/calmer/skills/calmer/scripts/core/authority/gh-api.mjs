@@ -1,3 +1,4 @@
+import { endpointOf } from "./gh-endpoint.mjs";
 import { optionsNamed, valueOf } from "./rows-kit.mjs";
 
 export const MAX_BODY_CHARS = 1048576;
@@ -42,7 +43,7 @@ function methodOf(command, hasBody) {
 }
 
 export function readApi(command, context) {
-  const endpoint = valueOf(command.operands[0] ?? "").replace(/^\/+/, "").split("?")[0];
+  const endpoint = endpointOf(valueOf(command.operands[0] ?? ""));
   const fieldOptions = optionsNamed(command, "field", "raw-field");
   const input = optionsNamed(command, "input").at(-1) ?? null;
   const fields = new Map();
