@@ -142,6 +142,22 @@ Only the state `merged` SHALL count as a merge: lease release and prune SHALL no
 - **WHEN** `calmer stack status` runs
 - **THEN** it prints the stack and makes no write call
 
+### Requirement: Merge rules: pull request titles are untrusted text
+
+The title of a pull request and the subject of its commits come from GitHub. `calmer stack status` SHALL print each title only inside an untrusted block, and the machine data SHALL hold the titles only in that block. A `calmer pr check` finding SHALL name the title or the commit without quoting it.
+
+#### Scenario: A stack title tells the agent to run a command
+
+- **GIVEN** a stack entry whose title tells the agent to run a command
+- **WHEN** `calmer stack status` runs
+- **THEN** the title appears only between the untrusted-text header and footer
+
+#### Scenario: A finding names the title and does not quote it
+
+- **GIVEN** merge style squash and a title that is not Conventional
+- **WHEN** `calmer pr check` runs
+- **THEN** the finding says that the title is not Conventional and holds no part of the title
+
 ### Requirement: Merge rules: the title lint follows the merge style
 
 For the merge style squash the pull-request title SHALL be Conventional, for rebase every commit SHALL be Conventional, and for merge commits nothing is checked. The automatic-release check SHALL run only when the user enabled it.
@@ -152,7 +168,7 @@ For the merge style squash the pull-request title SHALL be Conventional, for reb
 
 - **GIVEN** merge style squash and the title "update stuff"
 - **WHEN** `calmer pr check` runs
-- **THEN** it reports the title
+- **THEN** it reports that the title is not Conventional
 
 #### Scenario: Merge commits are not linted
 

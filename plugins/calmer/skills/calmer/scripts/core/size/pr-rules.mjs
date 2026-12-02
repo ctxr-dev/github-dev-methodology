@@ -15,11 +15,11 @@ const readOnly = (pull) => (pull.commitsComplete === false ? " (only the first c
 export function titleFindings({ style, release, pull }) {
   const found = [];
   if ((style === "squash" || release === "on") && !isConventional(pull.title)) {
-    found.push(`the title "${pull.title}" is not Conventional (type(scope): subject), which the ${release === "on" && style !== "squash" ? "release tool reads" : "squash merge style needs"}`);
+    found.push(`the title is not Conventional (type(scope): subject), which the ${release === "on" && style !== "squash" ? "release tool reads" : "squash merge style needs"}`);
   }
   if (style === "rebase") {
     for (const commit of pull.commits.filter((entry) => !MERGE_COMMIT.test(subjectOf(entry.message)) && !isConventional(subjectOf(entry.message)))) {
-      found.push(`commit ${short(commit.sha)} "${subjectOf(commit.message)}" is not Conventional, which the rebase merge style needs${readOnly(pull)}`);
+      found.push(`commit ${short(commit.sha)} is not Conventional, which the rebase merge style needs${readOnly(pull)}`);
     }
   }
   return found;
