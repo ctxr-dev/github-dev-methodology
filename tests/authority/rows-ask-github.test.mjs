@@ -19,6 +19,12 @@ test("thread-resolve: a raw resolve or unresolve of a review thread asks", () =>
   ], readsFiles({ q: file("mutation { resolveReviewThread(input: {}) { clientMutationId } }"), "body.json": file('{"query":"mutation { unresolveReviewThread(input: {}) { clientMutationId } }"}') }));
 });
 
+test("thread-resolve: a full URL, a GitHub Enterprise URL, a shouted scheme and a fragment name the same query", () => {
+  const query = "mutation { resolveReviewThread(input: {threadId: \"x\"}) { thread { id } } }";
+  assertHits(rows, "thread-resolve", "ask", ["https://api.github.com/graphql", "HTTPS://API.GITHUB.COM/graphql", "https://ghe.example.com/api/graphql", "graphql#note", "/graphql?x=1"].map((endpoint) => `gh api '${endpoint}' -f query='${query}'`));
+  assertMisses(rows, "thread-resolve", ["https://api.github.com/graphql", "https://ghe.example.com/api/graphql"].map((endpoint) => `gh api '${endpoint}' -f query='{ viewer { login } }'`));
+});
+
 test("thread-resolve: other queries, calmer pr round, other routes and an unreadable query pass", () => {
   assertMisses(rows, "thread-resolve", [
     "gh api graphql -f query='{ viewer { login } }'",
