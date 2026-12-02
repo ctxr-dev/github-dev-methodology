@@ -44,12 +44,13 @@ function withPorts(ports, env, payload) {
 }
 
 const answerOf = (verdict) => ({ d: verdict.decision, r: verdict.reason });
+const wasAsked = (verdict) => verdict.decision === "ask" || verdict.asked === true;
 
 async function judgeLocks({ client, call, ports, env, state }) {
   for (const engine of engineCalls(call)) {
     const context = buildDecideContext({ client, call, ports, env, secretsOn: ports.switches.secrets.active !== true, state });
     const verdict = await decide(engine, context);
-    if (verdict.decision !== "allow") return answerOf(verdict);
+    if (verdict.decision !== "allow") return { answer: answerOf(verdict), asked: wasAsked(verdict) };
   }
   return null;
 }
@@ -76,11 +77,11 @@ async function preToolUse({ client, adapter, payload, env, ports }) {
     ports.config = state.effective;
     Object.assign(ports, await providerPortsOf({ ports, state, env }), hookFactPorts({ client, call, ports, state }));
     const locked = await judgeLocks({ client, call, ports, env, state });
-    if (locked?.d === "ask") {
+    if (locked?.asked === true) {
       const found = await secretVerdict({ client, payload, call, ports });
-      return found?.d === "deny" ? found : locked;
+      return found?.d === "deny" ? found : locked.answer;
     }
-    if (locked !== null) return locked;
+    if (locked !== null) return locked.answer;
     const fenced = client === "codex" ? null : await judgeFence({ client, payload, call, ports });
     if (fenced !== null) return { d: fenced.d, r: fenced.r };
   }
