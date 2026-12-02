@@ -68,6 +68,8 @@ The `check` record of a contribution SHALL name the same steps as the gate recor
 
 A contribution's own check needs only the offline steps. An `e2e:clients` or `e2e:live` step that the gate recorded as `unavailable` with a reason SHALL NOT make the record partial, and `send` SHALL name it in the "Not run here" line with its reason and SHALL NOT count it as run or passed. An `unavailable` entry on any other step is a missed step.
 
+**Decisions**: D745
+
 #### Scenario: An unavailable live step is reported and does not give a draft
 
 - **GIVEN** a green `check` record whose `e2e:live` step is `unavailable: no token`
