@@ -56,6 +56,10 @@ const NONE_RETURN = "  if (mode === \"none\") return `${prefix}${STARS}`;";
 const LENGTH_PART = "(${mode === \"exact\" ? secret.length : lengthClass(secret.length)})`;";
 const LABEL_LINE = "`${untrustedLabel(who)} (${untrustedLabel(association)}): ${untrustedLabel(text)}`";
 const LABEL_FUNCTION = "const untrustedLabel = (text) => escapeRefused(String(text)).replaceAll(FORGED, \"\\\\$1\");";
+const STREAM_CUT = "    const cut = safeCut(input, spans, Math.max(state.hold, state.exact.longest()));";
+const HOLD_TEST = "tests/secrets/core/chunk-hold.test.mjs";
+const HOLD_ACROSS = killer(HOLD_TEST, "a token that crosses a chunk boundary inside the hold zone is masked whole and no part of it is emitted in clear");
+const HOLD_EMPTY = killer(HOLD_TEST, "the first chunk of a stream emits nothing while a wide-window token could still start in it");
 
 const ORPHAN_COMMAND = 'export const meta = { description: "a command that has no canary fixture" };\n\nexport async function run() {\n  return 0;\n}\n';
 
@@ -89,4 +93,5 @@ export const rows = [
   { id: "m313-window-has-no-cap", mutant: "M313", defect: "the window of a rule with a huge quantifier grows with no cap", killedBy: [WINDOW_CAPPED], edits: [swap(RULES_CORE, WINDOW_COVER, "  const covered = reach;")] },
   { id: "m313-window-before-stays-default", mutant: "M313", defect: "the window before the literal stays at 300 characters, so a match that starts far before its literal is masked from the middle", killedBy: [WINDOW_RANGE, FAR_BEHIND], edits: [swap(RULES_CORE, WINDOW_RESULT, "  return Object.freeze({ before: DEFAULT_WINDOW.before, after: covered + DEFAULT_WINDOW.after });")] },
   { id: "m313-window-after-has-no-slack", mutant: "M313", defect: "the window after the literal ends where the quantifiers end, with no room for the fixed text around them", killedBy: [WINDOW_CAPPED], edits: [swap(RULES_CORE, WINDOW_RESULT, "  return Object.freeze({ before: covered, after: covered });")] },
+  { id: "m314-stream-hold-ignores-the-rule-windows", mutant: "M314", defect: "a stream keeps back only the longest exact value and the default hold between chunks, so the head of a token whose rule window is wider is emitted in clear when it crosses a chunk boundary", killedBy: [HOLD_ACROSS, HOLD_EMPTY], edits: [swap(MASK, STREAM_CUT, "    const cut = safeCut(input, spans, state.exact.longest());")] },
 ];
