@@ -46,17 +46,32 @@ function pemToken(secret) {
   return `${lead}${genericToken(secret.length)}${trail}`;
 }
 
-function mergeSpans(found) {
+const outranks = (a, b) => a.rule.tier - b.rule.tier || (a.rule.id < b.rule.id ? -1 : 1);
+
+function settle(cluster, text) {
+  const start = cluster.reduce((low, item) => Math.min(low, item.start), Infinity);
+  const end = cluster.reduce((high, item) => Math.max(high, item.end), 0);
+  const from = cluster.reduce((low, item) => Math.min(low, item.from), Infinity);
+  const secret = text.slice(start, end);
+  const named = cluster.filter((item) => Boolean(item.rule.prefix) && secret.startsWith(item.rule.prefix)).sort(outranks)[0];
+  if (named !== undefined) return { from, start, end, token: maskToken(named.rule, secret) };
+  const pem = cluster.some((item) => item.rule.id === PEM_ID && item.start === start && item.end === end);
+  return { from, start, end, token: pem ? pemToken(secret) : genericToken(secret.length) };
+}
+
+function mergeSpans(found, text) {
   const merged = [];
+  let cluster = [];
+  let reach = 0;
   for (const item of found) {
-    const last = merged.at(-1);
-    if (last === undefined || item.start >= last.end) merged.push({ from: item.from, start: item.start, end: item.end, token: item.token });
-    else if (item.end > last.end) {
-      last.end = item.end;
-      last.from = Math.min(last.from, item.from);
-      last.token = genericToken(last.end - last.start);
+    if (cluster.length > 0 && item.start >= reach) {
+      merged.push(settle(cluster, text));
+      cluster = [];
     }
+    reach = cluster.length === 0 ? item.end : Math.max(reach, item.end);
+    cluster.push(item);
   }
+  if (cluster.length > 0) merged.push(settle(cluster, text));
   return merged;
 }
 
@@ -144,11 +159,11 @@ export function createMasker({ dataDir, env = {}, values = [], read, minRules = 
     for (const hit of hits) {
       const secret = text.slice(hit.secretStart, hit.secretEnd);
       if (secret.length === 0 || isMaskToken(secret)) continue;
-      found.push({ rule: hit.rule, from: hit.start, start: hit.secretStart, end: hit.secretEnd, token: hit.rule.id === PEM_ID ? pemToken(secret) : maskToken(hit.rule, secret) });
+      found.push({ rule: hit.rule, from: hit.start, start: hit.secretStart, end: hit.secretEnd });
     }
     for (const span of state.exact.scan(text)) {
       const secret = text.slice(span.start, span.end);
-      if (!isMaskToken(secret)) found.push({ rule: EXACT_RULE, from: span.start, start: span.start, end: span.end, token: genericToken(secret.length) });
+      if (!isMaskToken(secret)) found.push({ rule: EXACT_RULE, from: span.start, start: span.start, end: span.end });
     }
     found.sort((a, b) => a.start - b.start || b.end - a.end);
     return { found, complete, state };
@@ -159,7 +174,7 @@ export function createMasker({ dataDir, env = {}, values = [], read, minRules = 
     const { found, complete, state } = await analyse(input, profile);
     if (stream !== null) stream.tail = "";
     if (!complete) return WITHHELD;
-    const spans = mergeSpans(found);
+    const spans = mergeSpans(found, input);
     if (stream === null || final) return render(input, spans);
     const cut = safeCut(input, spans, state.exact.longest());
     stream.tail = input.slice(cut);
