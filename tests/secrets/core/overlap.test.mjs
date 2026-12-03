@@ -82,7 +82,7 @@ test("hits that overlap in part are masked as one span with a generic token", as
 });
 
 test("hits that only touch stay two spans", async (t) => {
-  const rules = [plain("t/a-front", { regex: "tkn_abcdef" }), plain("t/b-back", { regex: "ghijkl" })];
+  const rules = [plain("t/a-front", { literals: ["abc"], regex: "abc" }), plain("t/b-back", { literals: [".de"], regex: "\\.def" })];
   const masker = maskerOf(t, rules);
-  assert.equal(await masker.mask(`x ${TOKEN} y`), "x ****...(16)****...(16) y");
+  assert.equal(await masker.mask("x abc.def y"), "x ****...(16)****...(16) y");
 });

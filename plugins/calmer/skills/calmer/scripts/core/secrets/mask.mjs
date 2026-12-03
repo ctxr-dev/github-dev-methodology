@@ -59,17 +59,29 @@ function settle(cluster, text) {
   return { from, start, end, token: pem ? pemToken(secret) : genericToken(secret.length) };
 }
 
+const TOKEN_CHAR = /[A-Za-z0-9_-]/;
+
 function mergeSpans(found, text) {
   const merged = [];
   let cluster = [];
   let reach = 0;
+  let run = { low: 0, high: -1 };
+  const trailing = (from) => {
+    if (from >= run.low && from <= run.high) return run.high;
+    let at = from;
+    while (at < text.length && TOKEN_CHAR.test(text[at])) at += 1;
+    run = { low: from, high: at };
+    return at;
+  };
   for (const item of found) {
     if (cluster.length > 0 && item.start >= reach) {
       merged.push(settle(cluster, text));
       cluster = [];
     }
-    reach = cluster.length === 0 ? item.end : Math.max(reach, item.end);
-    cluster.push(item);
+    const grows = item.rule !== EXACT_RULE && item.rule.kind !== "core";
+    const grown = grows ? { ...item, end: trailing(item.end) } : item;
+    reach = cluster.length === 0 ? grown.end : Math.max(reach, grown.end);
+    cluster.push(grown);
   }
   if (cluster.length > 0) merged.push(settle(cluster, text));
   return merged;
