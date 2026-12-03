@@ -17,12 +17,17 @@ The README's stated limits SHALL open with what the locks are and name the agent
 
 ### Requirement: The README names where the guarantees end
 
-The README SHALL state where the no-admin-login guarantee ends: the check covers the agent's `gh` settings folder (`GH_CONFIG_DIR`) and the environment; the default `gh` folder and the keychain are only warned about, so an agent that leaves `GH_CONFIG_DIR` reaches the owner's login there; another settings folder, `~/.netrc`, `~/.git-credentials` and a project `.env` are not checked. It SHALL state that the owner-merge list is protected only by `npm run merge` and the hook on this machine and not on the server.
+The README SHALL state where the no-admin-login guarantee ends: the check covers the agent's `gh` settings folder (`GH_CONFIG_DIR`) and the environment, and the default `gh` folder and the keychain are only warned about, so an agent that leaves `GH_CONFIG_DIR` reaches the owner's login there. It SHALL state that the owner-merge list is protected only by `npm run merge` and the hook on this machine and not on the server.
 
 **Decisions**: D284, D730, D746
 
 #### Scenario: A limit is missing
 - **GIVEN** a README with no word on `~/.netrc`
+- **WHEN** the docs guard runs
+- **THEN** it fails
+
+#### Scenario: The unchecked places are named
+- **GIVEN** a README that does not say that another settings folder, `~/.netrc`, `~/.git-credentials` and a project `.env` are not checked
 - **WHEN** the docs guard runs
 - **THEN** it fails
 
