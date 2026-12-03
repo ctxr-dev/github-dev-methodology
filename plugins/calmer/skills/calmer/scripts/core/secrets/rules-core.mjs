@@ -6,6 +6,7 @@ export const MIN_RULES = 1000;
 export const MAX_SHARD_LINES = 250;
 export const DEFAULT_WINDOW = Object.freeze({ before: 300, after: 3000 });
 export const LONG_WINDOW = Object.freeze({ before: 0, after: 16384 });
+export const WINDOW_CAP = 65536;
 export const LENGTH_MODES = Object.freeze(["exact", "class", "none"]);
 
 const SHARD_NAME = /^(?:v0|([12])-\d{2})\.jsonl$/;
@@ -57,6 +58,16 @@ const checkPrefixShape = compileSchema(PREFIX_SCHEMA);
 const checkManifestShape = compileSchema(MANIFEST_SCHEMA);
 
 export const joinExample = (example) => (Array.isArray(example) ? example.join("") : example);
+
+const QUANTIFIER = /(?<!\\)\{(\d+)(?:,(\d*))?\}/g;
+
+export function windowOf(regex) {
+  let reach = 0;
+  for (const [, low, high] of regex.matchAll(QUANTIFIER)) reach += Number(high === undefined || high === "" ? low : high);
+  if (reach <= DEFAULT_WINDOW.after) return DEFAULT_WINDOW;
+  const covered = Math.min(reach, WINDOW_CAP);
+  return Object.freeze({ before: covered, after: covered + DEFAULT_WINDOW.after });
+}
 
 export const labelOf = (id) => id.slice(id.indexOf("/") + 1).replaceAll(/[-_/]+/g, " ");
 
@@ -196,7 +207,7 @@ function dataRule(entry, registry) {
   const heuristic = value.heuristic === true;
   const kind = value.tier === 2 || heuristic ? "contextual" : "anchored";
   const lengthMode = value.prefix === undefined ? "class" : registry[value.prefix];
-  return Object.freeze(describe(value, kind, lengthMode, DEFAULT_WINDOW));
+  return Object.freeze(describe(value, kind, lengthMode, windowOf(value.regex)));
 }
 
 export function loadRules({ dir, read = readFileSync, minRules = MIN_RULES, requireManifest = true } = {}) {

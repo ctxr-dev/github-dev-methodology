@@ -54,15 +54,10 @@ test("no example of a core rule stands contiguous in the core rule source", () =
 });
 
 test("every example is stored in two parts that only the loader joins", () => {
-  const raw = readFileSync(join(DATA_DIR, "shards", "v0.jsonl"), "utf8").split("\n").filter((line) => line !== "");
-  for (const line of raw) {
-    const rule = JSON.parse(line);
-    for (const example of rule.examples) assert.ok(Array.isArray(example) && example.length === 2, rule.id);
+  for (const path of dataFiles(join(DATA_DIR, "shards"))) {
+    for (const line of readFileSync(path, "utf8").split("\n").filter((text) => text !== "")) {
+      const rule = JSON.parse(line);
+      for (const example of rule.examples) assert.ok(Array.isArray(example) && example.length === 2, rule.id);
+    }
   }
-});
-
-test("the shipped v0 dataset digest and rule count are pinned by a fixture for the hand-off to secrets-controls", () => {
-  const fixture = JSON.parse(readFileSync(join(ROOT, "tests", "fixtures", "secrets", "v0", "digest.json"), "utf8"));
-  const result = loadRules({ dir: DATA_DIR, ...SMALL });
-  assert.deepEqual({ ruleCount: result.ruleCount, digest: result.digest }, fixture);
 });

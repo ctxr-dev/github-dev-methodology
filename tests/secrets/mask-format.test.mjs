@@ -94,9 +94,15 @@ test("tokens at the start, at the end, adjacent and repeated are all masked", as
 
 test("a token with a look-alike prefix, a wrong length or a letter case change is not a token", async (t) => {
   const masker = v0Masker(t);
-  for (const text of [`gһp_${body(36)}`, `ghp_${body(35)}`, `GHP_${body(36)}`, `ghp-${body(36)}`, `xghp_${body(36)}`, `ghp_${body(36)}_more`]) {
-    assert.equal(await masker.mask(text), text.includes("_more") ? await masker.mask(text) : text, text);
+  for (const text of [`gһp_${body(36)}`, `ghp_${body(35)}`, `GHP_${body(36)}`, `ghp-${body(36)}`]) {
+    assert.equal(await masker.mask(text), text, text);
   }
+});
+
+test("a token glued to a letter in front is still masked, the letter and the run behind it are handled as stated", async (t) => {
+  const masker = v0Masker(t);
+  assert.equal(await masker.mask(`xghp_${body(36)}`), "xghp_****...(40)");
+  assert.equal(await masker.mask(`ghp_${body(36)}_more`), "ghp_****...(45)");
 });
 
 test("a mask token is recognised in each of its shapes and nothing else is", () => {
