@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { read } from "../../tools/secrets/readers/kingfisher-yaml.mjs";
+import { read } from "../../../tools/secrets/readers/kingfisher-yaml.mjs";
 
 const PASSWORD = "Xk9mQ2;" + "vL7pR4wZ8q";
 

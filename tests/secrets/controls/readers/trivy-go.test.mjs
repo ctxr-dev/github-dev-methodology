@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { read } from "../../tools/secrets/readers/trivy-go.mjs";
+import { read } from "../../../tools/secrets/readers/trivy-go.mjs";
 
 const PATH = "pkg/fanal/secret/builtin-rules.go";
 const START = "([^0-9a-zA-Z_]|^)";

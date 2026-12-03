@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { read } from "../../tools/secrets/readers/noseyparker-yaml.mjs";
+import { read } from "../../../tools/secrets/readers/noseyparker-yaml.mjs";
 
 const PAT = "ghp_" + "x".repeat(36);
 const OAUTH = "gho_" + "y".repeat(36);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { read } from "../../tools/secrets/readers/secretlint-ts.mjs";
+import { read } from "../../../tools/secrets/readers/secretlint-ts.mjs";
 
 const ts = (text) => text.replaceAll("§", "`").replaceAll("@{", "${");
 const rulePath = (name) => `packages/@secretlint/core/src/builtin/rules/${name}/index.ts`;

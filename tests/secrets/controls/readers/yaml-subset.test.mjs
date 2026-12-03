@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { YamlError, parse, sequenceEntries } from "../../tools/secrets/readers/yaml-subset.mjs";
+import { YamlError, parse, sequenceEntries } from "../../../tools/secrets/readers/yaml-subset.mjs";
 
 test("block mappings nest by indentation", () => {
   assert.deepEqual(parse("a: 1\nb:\n  c: x\n  d: [p, 'q', \"r\"]\n"), { a: 1, b: { c: "x", d: ["p", "q", "r"] } });

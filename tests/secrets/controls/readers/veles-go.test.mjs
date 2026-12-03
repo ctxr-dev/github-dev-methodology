@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { read } from "../../tools/secrets/readers/veles-go.mjs";
+import { read } from "../../../tools/secrets/readers/veles-go.mjs";
 
 const DETECTOR = "veles/secrets/anthropicapikey/detector.go";
 const idsOf = (rules) => rules.map((rule) => rule.id);

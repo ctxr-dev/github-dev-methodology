@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { read } from "../../tools/secrets/readers/security-utilities-cs.mjs";
+import { read } from "../../../tools/secrets/readers/security-utilities-cs.mjs";
 
 const B62 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
 const B64 = `${B62}+/`;

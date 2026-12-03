@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { convertRegex } from "../tools/secrets/convert.mjs";
-import { joinExample, sampleFor, splitExample } from "../tools/secrets/examples.mjs";
-import { joinExample as storedJoin, toRule } from "../tools/secrets/rules.mjs";
+import { convertRegex } from "../../tools/secrets/convert.mjs";
+import { joinExample, sampleFor, splitExample } from "../../tools/secrets/examples.mjs";
+import { joinExample as storedJoin, toRule } from "../../tools/secrets/rules.mjs";
 
-const SHARD = new URL("../../plugins/calmer/skills/calmer/assets/data/secrets/shards/v0.jsonl", import.meta.url);
+const SHARD = new URL("../../../plugins/calmer/skills/calmer/assets/data/secrets/shards/v0.jsonl", import.meta.url);
 const V0 = readFileSync(SHARD, "utf8")
   .split("\n")
   .filter((line) => line !== "")
   .map((line) => JSON.parse(line));
-const CASES = JSON.parse(readFileSync(new URL("../fixtures/secrets/converter/cases.json", import.meta.url), "utf8"));
+const CASES = JSON.parse(readFileSync(new URL("../../fixtures/secrets/converter/cases.json", import.meta.url), "utf8"));
 
 const V0_RULES = 71;
 const V0_SAMPLED = 71;

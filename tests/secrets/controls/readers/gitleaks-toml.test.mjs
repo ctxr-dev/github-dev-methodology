@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { read } from "../../tools/secrets/readers/gitleaks-toml.mjs";
+import { read } from "../../../tools/secrets/readers/gitleaks-toml.mjs";
 
 test("reads id, a multi-line literal regex, entropy and keywords", () => {
   const text = [

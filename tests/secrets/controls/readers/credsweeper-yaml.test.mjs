@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { read } from "../../tools/secrets/readers/credsweeper-yaml.mjs";
+import { read } from "../../../tools/secrets/readers/credsweeper-yaml.mjs";
 
 const PREFIX = "(?:^|/|[^\\\\0-9A-Za-z+_-]|\\\\[0abfnrtv])";
 

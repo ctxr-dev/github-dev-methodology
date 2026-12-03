@@ -117,17 +117,25 @@ function keywordLiterals(raw) {
   return words.filter((word) => typeof word === "string" && word.length >= MIN_LITERAL && word.length <= MAX_LITERAL && PRINTABLE.test(word));
 }
 
-function checkExamples(raw, regex, flags) {
-  if (!Array.isArray(raw.examples) || raw.examples.length === 0) throw new Dropped("a rule needs at least one example");
+export const hasExamples = (raw) => Array.isArray(raw?.examples) && raw.examples.length > 0;
+
+function examplesOf(raw, regex, flags, sample) {
+  if (hasExamples(raw)) return raw.examples;
+  const text = sample === null ? null : sample(regex, flags);
+  if (text === null || text === undefined) throw new Dropped("a rule needs at least one example");
+  return [text];
+}
+
+function checkExamples(examples, regex, flags) {
   const tester = new RegExp(regex, flags);
-  raw.examples.forEach((example, index) => {
+  examples.forEach((example, index) => {
     const valid = typeof example === "string" ? example !== "" : Array.isArray(example) && example.length === 2 && example.every((part) => typeof part === "string" && part !== "");
     if (!valid) throw new Dropped(`example ${index + 1} is not a string or a pair of strings`);
     if (!tester.test(joinExample(example))) throw new Dropped(`example ${index + 1} does not match after conversion`);
   });
 }
 
-export function toRule(sourceName, raw, registry = {}) {
+export function toRule(sourceName, raw, registry = {}, sample = null) {
   if (typeof raw?.id !== "string" || typeof raw.regex !== "string") throw new Dropped("a rule needs an id and a regex");
   const id = `${sourceName}/${raw.id.toLowerCase().replaceAll(/[^a-z0-9._/-]+/g, "-").replace(/^[^a-z0-9]+/, "")}`;
   if (!ID_PATTERN.test(id)) throw new Dropped(`the id ${id} is not valid`);
@@ -136,10 +144,11 @@ export function toRule(sourceName, raw, registry = {}) {
   let literals = literalsOf(converted.regex);
   if (literals.length === 0 && flags.includes("i")) literals = keywordLiterals(raw);
   if (literals.length === 0) throw new Dropped("no literal of 3 to 64 printable characters");
-  checkExamples(raw, converted.regex, flags);
+  const examples = examplesOf(raw, converted.regex, flags, sample);
+  checkExamples(examples, converted.regex, flags);
   const tier = raw.entropy === undefined ? 1 : 2;
   if (tier === 2 && !(typeof raw.entropy === "number" && raw.entropy >= 0 && raw.entropy <= 8)) throw new Dropped("entropy must be a number from 0 to 8");
-  const rule = { id, source: sourceName, tier, literals, regex: converted.regex, flags, examples: raw.examples };
+  const rule = { id, source: sourceName, tier, literals, regex: converted.regex, flags, examples };
   if (tier === 2) Object.assign(rule, { minEntropy: raw.entropy, minLength: raw.minLength ?? DEFAULT_MIN_LENGTH });
   const prefix = prefixFor(converted.regex, literals, registry);
   if (prefix !== undefined) rule.prefix = prefix;
