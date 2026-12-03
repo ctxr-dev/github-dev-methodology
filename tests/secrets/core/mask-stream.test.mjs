@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HOLD, PEM_HOLD } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
-import { body, githubToken, v0Masker } from "./maskers.mjs";
+import { LONG_WINDOW } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/rules-core.mjs";
+import { body, githubToken, syntheticMasker, tokenRule, v0Masker } from "./maskers.mjs";
 
 async function viaChunks(masker, chunks) {
   const stream = masker.createStream();
@@ -36,12 +37,13 @@ test("a long stream in small chunks never emits a raw secret, wherever the secre
 });
 
 test("text before the hold zone is emitted while the stream is open and the rest only at the end", async (t) => {
-  const masker = v0Masker(t);
+  const { masker } = syntheticMasker(t, [tokenRule()], { manifest: false });
   const stream = masker.createStream();
-  const first = await masker.mask("a".repeat(HOLD * 3), { stream });
-  assert.equal(first.length, HOLD * 2);
+  const size = LONG_WINDOW.after + HOLD;
+  const first = await masker.mask("a".repeat(size), { stream });
+  assert.equal(first.length, HOLD);
   const last = await masker.mask("tail", { stream, final: true });
-  assert.equal(first.length + last.length, HOLD * 3 + 4);
+  assert.equal(first.length + last.length, size + 4);
   assert.equal(stream.tail, "");
 });
 
