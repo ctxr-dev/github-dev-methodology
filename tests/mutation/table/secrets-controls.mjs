@@ -22,6 +22,7 @@ const SCANRECORD_TEST = "tests/secrets/scanrecord.test.mjs";
 const OUTBOUND_TEST = "tests/secrets/outbound.test.mjs";
 const TOOLRESULT_TEST = "tests/secrets/toolresult.test.mjs";
 const RESULT_KEY_TEST = "tests/secrets/controls/result-key.test.mjs";
+const RESULT_KEY_SPAN_TEST = "tests/secrets/controls/result-key-span.test.mjs";
 
 const ROUTES_TEST = "tests/secrets/controls/outbound-routes.test.mjs";
 const SHALLOW_TEST = "tests/secrets/controls/push-unreadable-cases.test.mjs";
@@ -66,6 +67,9 @@ const CHANGED_URL = killer(SCANRECORD_TEST, "a changed URL, a missing entry and 
 const SEEDED_RESULT = killer(TOOLRESULT_TEST, "a seeded token in any string is masked while keys, other values and array lengths stay");
 const UNKNOWN_SHAPE = killer(TOOLRESULT_TEST, "an unknown shape is masked everywhere and recorded by masked key names only");
 const KEYED_LEAF = killer(RESULT_KEY_TEST, "a leaf is scanned together with its key");
+const KEY_REACHES_VALUE = killer(RESULT_KEY_SPAN_TEST, "a rule that matches from inside the key never leaves the value unmasked");
+const KEY_REACHES_LONG_VALUE = killer(RESULT_KEY_SPAN_TEST, "a value longer than one chunk is masked as a whole when a rule reaches it from inside the key");
+const KEY_ONLY_HIT = killer(RESULT_KEY_SPAN_TEST, "a hit that stays inside the key leaves the clean value next to it as it is");
 const FILE_OPERAND = killer(OUTBOUND_TEST, "a file operand is read under 1 MB and a larger one is denied as too large");
 const CARRIER_ASKS = killer(OUTBOUND_TEST, "an unresolved carrier asks with its own reason");
 const DECIDING_FIELD = killer(OUTBOUND_TEST, "an unreadable gh api query or deciding field is denied and names no part of the query");
@@ -91,6 +95,8 @@ const TERMINAL_GUARD = "  if (!isTerminal) return refusal(\"calmer: secrets allo
 const WALK_OBJECT = "  return walkObject(value, ctx);";
 const KEY_PREFIX = "  const prefix = key === null ? \"\" : `${key}: `;";
 const UNKNOWN_KEY = "    if (!KNOWN_KEYS.has(name)) ctx.unknownKeys.add(shown);";
+const VALUE_REACHED = "  if (await reachesValue(keyed, prefix.length, ctx)) return genericToken(text.length);";
+const VALUE_OVERLAP = "hits.some((hit) => hit.end > prefixLength)";
 const FILE_OPERANDS = "  const fileOperands = sub === \"gist\" && verb === \"create\" ? operands : sub === \"release\" && [\"create\", \"upload\"].includes(verb) ? operands.slice(1) : [];";
 const ARCHIVE_CHECK = "  if (SIGNATURES.some((signature) => signature.every((byte, at) => bytes[at] === byte))) return { unresolved: \"a compressed file\" };\n";
 const DECIDING_SET = "const DECIDING = new Set([\"query\", \"event\", \"enforcement\"]);";
@@ -171,4 +177,6 @@ export const rows = [
   { id: "m304-a-curl-config-file-is-not-read", mutant: "M304", defect: "the file that curl reads with -K or --config is not a carrier, so a token in the config file is not scanned", killedBy: [TRANSFER_DENIED], edits: [swap(TRANSFER_CARRIERS, CURL_CONFIG_PATHS, 'curl: ["-T", "--upload-file"]')] },
   { id: "m305-gist-and-release-operands-are-not-read", mutant: "M305", defect: "the file operands of gh gist create, gh gist edit, gh release create and gh release upload are not read, so a token in an uploaded file is not scanned", killedBy: [TRANSFER_DENIED], edits: [swap(TRANSFER_CARRIERS, GIST_OPERANDS, '  if (sub === "gist") return [];\n'), swap(TRANSFER_CARRIERS, RELEASE_OPERANDS, '  if (sub === "release") return [];\n')] },
   { id: "m305-the-new-alias-of-a-create-verb-is-not-read", mutant: "M305", defect: "gh pr new, gh issue new, gh release new and gh gist new are read as unknown verbs, so their text flags and file operands are not scanned", killedBy: [TRANSFER_DENIED], edits: [swap(TRANSFER_CARRIERS, NEW_ALIAS, "const GH_VERB_ALIASES = new Map();")] },
+  { id: "m312-a-hit-from-inside-the-key-leaves-the-value-unmasked", mutant: "M312", defect: "a result leaf whose key and value are hit by one rule falls back to the bare value, which matches no rule, and returns it unmasked", killedBy: [KEY_REACHES_VALUE, KEY_REACHES_LONG_VALUE], edits: [swap(TOOLRESULT, VALUE_REACHED, "")] },
+  { id: "m312-every-hit-in-the-keyed-line-counts-as-a-value-hit", mutant: "M312", defect: "a hit that stays inside the key masks the clean value next to it as well", killedBy: [KEY_ONLY_HIT], edits: [swap(TOOLRESULT, VALUE_OVERLAP, "hits.length > 0")] },
 ];
