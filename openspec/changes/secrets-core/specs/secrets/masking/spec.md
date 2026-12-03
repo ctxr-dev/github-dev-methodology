@@ -40,6 +40,30 @@ The engine SHALL run an Aho-Corasick prefilter on each rule's required literal a
 - **WHEN** the engine scans
 - **THEN** the worker is terminated and the scan reports that it could not finish
 
+### Requirement: A rule's window covers what its pattern can match
+
+A rule whose regular expression holds quantifiers that add up to more than 3,000 characters (each `{n}`, the maximum of `{n,m}` and the minimum of `{n,}`) SHALL get a window of that sum before the hit and that sum plus 3,000 after it, up to 64 KB, so that a long token is masked whole.
+
+**Decisions**: D304
+
+#### Scenario: A token longer than the default window is masked whole
+
+- **GIVEN** a rule `tkn_[A-Za-z0-9+/]{16,8000}` and a token of 6,000 characters in which a `/` stands past the 3,000th character
+- **WHEN** the masker masks the text that holds it
+- **THEN** the token is masked up to its last character and no part of its tail stays in clear text
+
+#### Scenario: A rule that needs a second segment past the default window still hits
+
+- **GIVEN** a rule `tkn_[a-z0-9]{16,4000}\.[a-z0-9]{16,4000}` and a token of two segments of 3,500 characters
+- **WHEN** the masker masks the text that holds it
+- **THEN** the whole token is masked
+
+#### Scenario: A rule anchored to the start of a line hits its own line next to a very long line
+
+- **GIVEN** a rule anchored with `^` and a line of 256 KB with no newline, either before or after the rule's own line
+- **WHEN** the masker masks the text
+- **THEN** the rule's own line is masked in both texts
+
 ### Requirement: Two profiles decide what is a hit
 
 The BLOCK profile SHALL be the anchored rules plus the 11 core rules; the MASK profile SHALL be BLOCK plus the contextual rules, whose value must pass entropy, length, character-mix and placeholder-word filters. Unanchored rules SHALL NOT load.

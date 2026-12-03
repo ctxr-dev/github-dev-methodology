@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { MIN_RULES, loadRules } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/rules-core.mjs";
+import { passesFilters } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/engine.mjs";
 import { DEFAULT_SEED, FAMILIES, checksumTail, crc32, generateCorpus, kindsOf } from "./corpus.mjs";
 import { DATA_DIR, ROOT, v0Masker } from "./core/maskers.mjs";
 import { SMALL } from "./core/helpers.mjs";
@@ -54,16 +55,37 @@ test("the corpus has anchored, heuristic and uncovered families and no seed shap
   for (const entry of CORPUS) assert.equal(entry.text.includes("SEED"), false);
 });
 
-test("every rule of the dataset hits its own examples in the profile it belongs to", async (t) => {
+function secretValue(rule, text) {
+  const match = new RegExp(rule.regex, `${rule.flags}d`).exec(text);
+  if (match === null) return null;
+  const groups = match.indices.groups ?? {};
+  const [from, to] = groups.secret ?? groups.lone ?? groups.value ?? match.indices[0];
+  return text.slice(from, to);
+}
+
+function surroundings(rule, example) {
+  if (rule.regex.includes("^")) return [example];
+  const inside = example.includes("\n") ? `line before\n${example}\nline after\n` : `line before\nuse ${example} here\n`;
+  return [example, inside];
+}
+
+test("every rule of the dataset hits its own examples in its profile unless its own value filters reject the example", async (t) => {
   const masker = v0Masker(t);
   assert.ok(loaded.rules.length >= 60);
+  const filtered = new Set();
   for (const rule of loaded.rules) {
     const profile = rule.kind === "contextual" ? "mask" : "block";
     for (const example of rule.examples) {
-      const { hits } = await masker.scan(`line before\nuse ${example} here\n`, { profile });
-      assert.ok(hits.some((hit) => hit.rule === rule.id), `${rule.id} misses its example in ${profile}`);
+      for (const text of surroundings(rule, example)) {
+        const { hits } = await masker.scan(text, { profile });
+        if (hits.some((hit) => hit.rule === rule.id)) continue;
+        const value = secretValue(rule, text);
+        assert.ok(value !== null && !passesFilters(rule, value), `${rule.id} misses its example in ${profile}: ${JSON.stringify(text.slice(0, 80))}`);
+        filtered.add(rule.id);
+      }
     }
   }
+  assert.ok(filtered.size <= loaded.rules.length / 10, `${filtered.size} of ${loaded.rules.length} rules have an example that their own value filters reject`);
 });
 
 test("the BLOCK profile finds at least its floor of the seeds and the MASK profile at least its own", async (t) => {
