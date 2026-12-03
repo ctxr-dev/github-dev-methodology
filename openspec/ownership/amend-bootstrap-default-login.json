@@ -1,0 +1,12 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/tools/dev/bootstrap.mjs",
+    "tests/dev/bootstrap-token.test.mjs"
+  ],
+  "wave": 5,
+  "needs": [
+    "process-tooling",
+    "contribute-fix-back"
+  ]
+}

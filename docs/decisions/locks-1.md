@@ -275,8 +275,8 @@
 - **D472** `active` Fixes:
   - V1 (high): the owner's admin login is out of the agent's reach in the Calmer repo.
     - `e2e:live` uses the agent's fine-grained token, which also lists `ctxr-dev/calmer-e2e-sandbox`.
-    - In this repo's agent sessions, the default `gh` config and the keychain of this OS user hold no admin login for github.com: the owner runs `gh auth logout` for it and does the admin steps in the browser. `GH_TOKEN` and `GITHUB_TOKEN` are unset.
-    - `bootstrap:check` repeats the token-class read with `GH_CONFIG_DIR` unset, and fails on a classic or login token, or on one that passes the Administration-only call. Add that case to C219.
+    - In this repo's agent sessions, the agent uses its own fine-grained token through `GH_CONFIG_DIR`. By the owner's decision of 2026-12-03 the default `gh` config and the keychain of this OS user may keep the owner's admin login for other projects, so the owner does not run `gh auth logout`. That login is a stated limit and not a refusal: an agent that unsets `GH_CONFIG_DIR` or reads the keychain reaches it. `GH_TOKEN` and `GITHUB_TOKEN` are unset.
+    - `bootstrap:check` repeats the token-class read with `GH_CONFIG_DIR` unset. The read of the agent's own token fails on a classic or login token, or on one that passes the Administration-only call; the repeated read prints one warning that states the limit and does not fail. Add that case to C219.
     - If an admin login stays on the machine, copy item (63) always shows in this repo.
     - Token conditions:
       - the token has no Actions, Secrets or Variables permission;
