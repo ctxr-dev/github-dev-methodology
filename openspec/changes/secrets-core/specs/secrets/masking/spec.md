@@ -64,6 +64,18 @@ A rule whose regular expression holds quantifiers that add up to more than 3,000
 - **WHEN** the masker masks the text
 - **THEN** the rule's own line is masked in both texts
 
+### Requirement: A stream holds back the widest rule window
+
+A masked stream SHALL keep back, between two chunks, at least the widest window after the hit of any loaded rule (and the longest exact value), so that a token that crosses a chunk boundary is masked whole.
+
+**Decisions**: D304
+
+#### Scenario: A token crosses a chunk boundary inside the hold zone
+
+- **GIVEN** a rule whose window after the hit is wider than 3,400 characters and a token of that rule split across two chunks
+- **WHEN** the chunks are masked as one stream
+- **THEN** no part of the token is emitted in clear text and the output equals the output of the whole text
+
 ### Requirement: Two profiles decide what is a hit
 
 The BLOCK profile SHALL be the anchored rules plus the 11 core rules; the MASK profile SHALL be BLOCK plus the contextual rules, whose value must pass entropy, length, character-mix and placeholder-word filters. Unanchored rules SHALL NOT load.

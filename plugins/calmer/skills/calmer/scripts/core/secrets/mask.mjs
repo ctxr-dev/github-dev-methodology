@@ -159,7 +159,8 @@ export function createMasker({ dataDir, env = {}, values = [], read, minRules = 
     const { missed, total } = await selfTest(engine, loaded.rules);
     if (missed.length >= SELF_TEST_LIMIT) problems.push(`self-test: ${missed.length} of ${total} canaries were not detected`);
     const mode = problems.length === 0 ? "full" : loaded.rules.length > CORE_RULES.length ? "limited" : "core";
-    return { engine, exact, problems, mode, digest: loaded.digest, ruleCount: loaded.ruleCount };
+    const hold = loaded.rules.reduce((widest, rule) => Math.max(widest, rule.window.after), HOLD);
+    return { engine, exact, hold, problems, mode, digest: loaded.digest, ruleCount: loaded.ruleCount };
   }
 
   const ready = () => (booting ??= start());
@@ -188,7 +189,7 @@ export function createMasker({ dataDir, env = {}, values = [], read, minRules = 
     if (!complete) return WITHHELD;
     const spans = mergeSpans(found, input);
     if (stream === null || final) return render(input, spans);
-    const cut = safeCut(input, spans, state.exact.longest());
+    const cut = safeCut(input, spans, Math.max(state.hold, state.exact.longest()));
     stream.tail = input.slice(cut);
     return render(input.slice(0, cut), spans.filter((span) => span.end <= cut));
   }
