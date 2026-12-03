@@ -65,4 +65,4 @@
 
 ## appendix §F3: the readings of this plan
 
-- **D730** `plan-reading` **17(bq) What passes the second token read.** The decision says that `bootstrap:check` repeats the token-class read with `GH_CONFIG_DIR` unset and fails on a classic or login token, or on one that passes the Administration-only call. This plan reads a second read that finds no token at all, because the default settings folder holds no login, as a pass, and a fine-grained token that is refused the call as a pass; `GH_TOKEN` and `GITHUB_TOKEN` are not read apart, because `gh` uses them in both reads.
+- **D730** `plan-reading` (amended by D746: the second read warns and does not fail) **17(bq) What passes the second token read.** The decision says that `bootstrap:check` repeats the token-class read with `GH_CONFIG_DIR` unset and fails on a classic or login token, or on one that passes the Administration-only call. This plan reads a second read that finds no token at all, because the default settings folder holds no login, as a pass, and a fine-grained token that is refused the call as a pass; `GH_TOKEN` and `GITHUB_TOKEN` are not read apart, because `gh` uses them in both reads.
