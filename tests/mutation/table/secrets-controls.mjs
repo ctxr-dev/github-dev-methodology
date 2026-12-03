@@ -1,6 +1,6 @@
 const SECRETS = "plugins/calmer/skills/calmer/scripts/core/secrets";
 const COMMAND = "plugins/calmer/skills/calmer/scripts/commands/secrets.mjs";
-const SHARD = "plugins/calmer/skills/calmer/assets/data/secrets/shards/v0.jsonl";
+const SHARD = "plugins/calmer/skills/calmer/assets/data/secrets/shards/1-01.jsonl";
 const PUSHSCAN = `${SECRETS}/pushscan.mjs`;
 const PUSHRANGE = `${SECRETS}/pushrange.mjs`;
 const SCANRECORD = `${SECRETS}/scanrecord.mjs`;
@@ -30,7 +30,7 @@ const PUSH_FORMS_TEST = "tests/secrets/controls/push-forms.test.mjs";
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
-const DIGEST_PIN = killer(DATA_TEST, "the shipped v0 dataset digest and rule count are pinned by a fixture");
+const DIGEST_PIN = killer(DATA_TEST, "the shipped dataset digest and rule count are pinned by a fixture");
 const OWN_EXAMPLES = killer(FLOORS_TEST, "every rule of the dataset hits its own examples in the profile it belongs to");
 const NO_REDOS = killer(REDOS_TEST, "no regex of the shipped dataset hangs on the sweep inputs");
 const NEEDS_TERMINAL = killer(COMMAND_TEST, "allow refuses without a terminal, under a client, and for an unknown or push-record id");
@@ -96,10 +96,10 @@ const ARCHIVE_CHECK = "  if (SIGNATURES.some((signature) => signature.every((byt
 const DECIDING_SET = "const DECIDING = new Set([\"query\", \"event\", \"enforcement\"]);";
 const DECIDING_DENY = "    if (send.deciding) return answer(\"deny\", texts.decidingField, ctx);";
 
-const EVIL_RULE = '{"id":"x/evil","source":"github-docs","tier":1,"literals":["evil_"],"regex":"(a+)+@@@","flags":"","examples":[["evil_","SEEDaaaa"]],"prefix":"evil_"}\n';
-const FIRST_RULE = '{"id":"github/pat-classic",';
-const FIRST_LITERALS = '"literals":["ghp_"],"regex":"\\\\bghp_[A-Za-z0-9]{36,}\\\\b"';
-const FIRST_ID = '"id":"github/pat-classic"';
+const EVIL_RULE = '{"id":"x/evil","source":"betterleaks","tier":1,"literals":["evil_"],"regex":"(a+)+@@@","flags":"","examples":[["evil_","SEEDaaaa"]],"prefix":"evil_"}\n';
+const FIRST_RULE = '{"id":"betterleaks/1password-secret-key",';
+const FIRST_LITERALS = '"literals":["A3-"],"regex":"\\\\bA3-[A-Z0-9]{6}-';
+const FIRST_ID = '"id":"betterleaks/1password-secret-key"';
 
 const TAGS_TEST = "tests/secrets/controls/push-tags.test.mjs";
 const TAG_MESSAGE_READ = killer(TAGS_TEST, "the hit of a tag message is saved under its own file label and no value");
@@ -114,7 +114,7 @@ export const rows = [
 
   { id: "m6-catastrophic-regex-added", mutant: "M6", defect: "a catastrophic regex is added to the shipped dataset", killedBy: [NO_REDOS], edits: [swap(SHARD, FIRST_RULE, `${EVIL_RULE}${FIRST_RULE}`)] },
 
-  { id: "m7-rule-literal-removed", mutant: "M7", defect: "the literal of the first rule is removed, so the rule can never fire", killedBy: [OWN_EXAMPLES], edits: [swap(SHARD, FIRST_LITERALS, FIRST_LITERALS.replace('["ghp_"]', "[]"))] },
+  { id: "m7-rule-literal-removed", mutant: "M7", defect: "the literal of the first rule is removed, so the rule can never fire", killedBy: [OWN_EXAMPLES], edits: [swap(SHARD, FIRST_LITERALS, FIRST_LITERALS.replace('["A3-"]', "[]"))] },
 
   { id: "m8-allow-works-without-a-terminal", mutant: "M8", defect: "secrets allow works without a terminal", killedBy: [NEEDS_TERMINAL], edits: [swap(COMMAND, TERMINAL_GUARD, TERMINAL_GUARD.replace("!isTerminal", "isTerminal === undefined"))] },
   { id: "m8-allowlist-stores-the-plain-value", mutant: "M8", defect: "the block record stores the plain value next to its MAC", killedBy: [NO_PLAIN_VALUE], edits: [swap(ALLOW, BLOCK_WRITE, BLOCK_WRITE.replace("mac,", "mac, value: hit.value,"))] },

@@ -7,12 +7,15 @@ import { MIN_RULES, loadRules } from "../../../plugins/calmer/skills/calmer/scri
 import { REQUIRED_SOURCES } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/status.mjs";
 import { generateCorpus } from "../../secrets/corpus.mjs";
 import { MAX_SET_BYTES, buildManifest, buildNotices, buildShards, diffSources, formatReport, probeGithub, shardBytes, sourceDigest, v0Misses } from "./dataset.mjs";
+import { sampleFor, splitExample } from "./examples.mjs";
 import { requireAdmitted } from "./licence.mjs";
-import { Dropped, readRules, toRule } from "./rules.mjs";
+import { readerFor } from "./readers/index.mjs";
+import { Dropped, hasExamples, toRule } from "./rules.mjs";
 import { MAX_FALSE_PER_MB, RECALL_FLOORS, falsePerMegabyte, recallOf, recallProblems, sweepRules } from "./sweep.mjs";
 
 export const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const DATA_DIR = join(ROOT, "plugins", "calmer", "skills", "calmer", "assets", "data", "secrets");
+export const DEFAULT_SOURCES = join(ROOT, "tests", "tools", "secrets", "sources.json");
 const PINNED = /^[0-9a-f]{40}$/;
 const SCANNED = ["plugins/calmer/skills/calmer/scripts", "docs"];
 const SKIPPED = new Set(["node_modules", ".git"]);
@@ -47,27 +50,38 @@ export const defaultGates = {
   },
 };
 
-function convertSource({ source, result }, registry, seen, report) {
+function readFileRules(source, file) {
+  const reader = readerFor(source.kind);
+  if (reader === null) throw new RefreshError([`${source.name}: unknown source kind ${source.kind}`]);
+  if (reader === readerFor() && !file.path.endsWith(".json")) return null;
+  try {
+    return reader(file.text, file.path);
+  } catch {
+    return null;
+  }
+}
+
+const splitExamples = (examples) => examples.map((example) => (Array.isArray(example) ? example : splitExample(example)));
+
+function convertSource({ source, result }, registry, seen, report, origins) {
   const rules = [];
+  const tally = { name: source.name, read: 0, converted: 0, kept: 0, upstream: 0, sampled: 0 };
+  report.counts.push(tally);
   for (const file of result.files) {
-    let raws = null;
-    if (file.path.endsWith(".json")) {
-      try {
-        raws = readRules(file.text);
-      } catch {
-        raws = null;
-      }
-    }
+    const raws = readFileRules(source, file);
     if (raws === null) {
       report.skipped.push(`${source.name}: ${file.path}`);
       continue;
     }
     for (const raw of raws) {
+      tally.read += 1;
       try {
-        const rule = toRule(source.name, raw, registry);
+        const rule = toRule(source.name, raw, registry, sampleFor);
         if (seen.has(rule.id)) throw new Dropped("duplicate id");
         seen.add(rule.id);
-        rules.push(rule);
+        origins.set(rule.id, hasExamples(raw) ? "upstream" : "sampled");
+        tally.converted += 1;
+        rules.push({ ...rule, examples: splitExamples(rule.examples) });
       } catch (error) {
         if (!(error instanceof Dropped)) throw error;
         report.dropped.push({ source: source.name, id: raw?.id ?? "?", reason: error.message });
@@ -112,9 +126,10 @@ export async function buildDataset({
   const fetched = await fetchAll(sources, fetchSource);
   const missing = required.filter((name) => !sources.some((source) => source.name === name));
   if (missing.length > 0) throw new RefreshError([`required sources are missing: ${missing.join(", ")}`]);
-  const report = { sources: [], dropped: [], skipped: [], probe: null };
+  const report = { sources: [], dropped: [], skipped: [], probe: null, counts: [] };
   const seen = new Set();
-  const converted = fetched.flatMap((entry) => convertSource(entry, registry, seen, report));
+  const origins = new Map();
+  const converted = fetched.flatMap((entry) => convertSource(entry, registry, seen, report, origins));
   const { kept, slow } = await sweep(converted);
   for (const { id, ms } of slow) report.dropped.push({ source: id.split("/")[0], id, reason: `takes ${ms} ms on 4 KB, the limit is 200 ms` });
   const shards = buildShards(kept);
@@ -133,9 +148,16 @@ export async function buildDataset({
     const measured = await gates.measure({ dir, minRules: bounds.minRules, texts });
     const failed = measureProblems(measured, bounds);
     if (failed.length > 0) throw new RefreshError(failed);
-    const counts = new Map();
-    for (const rule of kept) counts.set(rule.source, (counts.get(rule.source) ?? 0) + 1);
-    const listed = fetched.map(({ source, result }) => ({ name: source.name, spdx: source.spdx, ref: source.ref ?? "own", retrievedAt: now.toISOString(), rules: counts.get(source.name) ?? 0, sha256: sourceDigest(result.files) }));
+    const byName = new Map(report.counts.map((tally) => [tally.name, tally]));
+    for (const rule of kept) {
+      const tally = byName.get(rule.source);
+      tally.kept += 1;
+      tally[origins.get(rule.id)] += 1;
+    }
+    const listed = fetched.map(({ source, result }) => {
+      const tally = byName.get(source.name);
+      return { name: source.name, spdx: source.spdx, ref: source.ref ?? "own", retrievedAt: now.toISOString(), rules: tally.kept, read: tally.read, examples: { upstream: tally.upstream, sampled: tally.sampled }, sha256: sourceDigest(result.files) };
+    });
     report.sources = diffSources(previous, listed);
     report.probe = githubTypes === null ? null : probeGithub(githubTypes, kept);
     const entries = fetched.map(({ source, result }) => ({ name: source.name, spdx: source.spdx, licence: result.licence, notice: result.notice }));
@@ -162,20 +184,20 @@ export async function runRefresh({ outDir = DATA_DIR, dryRun = false, ...options
 }
 
 function parseArgs(argv) {
-  const args = { sources: null, out: DATA_DIR, dryRun: false };
+  const args = { sources: DEFAULT_SOURCES, out: DATA_DIR, dryRun: false };
   for (let at = 0; at < argv.length; at += 1) {
     if (argv[at] === "--sources") args.sources = argv[++at];
     else if (argv[at] === "--out") args.out = argv[++at];
     else if (argv[at] === "--dry-run") args.dryRun = true;
     else return null;
   }
-  return args.sources === null ? null : args;
+  return args;
 }
 
 export async function main(argv = process.argv.slice(2), io = console) {
   const args = parseArgs(argv);
   if (args === null) {
-    io.error("usage: npm run secrets:refresh -- --sources <sources.json> [--out <dir>] [--dry-run]");
+    io.error("usage: npm run secrets:refresh -- [--sources <sources.json>] [--out <dir>] [--dry-run]");
     return 64;
   }
   const { fetchSource, fetchGithubTypes } = await import("./fetch.mjs");

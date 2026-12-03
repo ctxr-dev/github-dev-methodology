@@ -83,6 +83,8 @@ export function diffSources(previous, sources) {
 
 export function formatReport(report) {
   const lines = ["Per-source changes:", ...report.sources.map((line) => `  ${line}`)];
+  const counts = report.counts ?? [];
+  if (counts.length > 0) lines.push("Per-source counts (read / converted / kept; examples upstream / sampled):", ...counts.map((tally) => `  ${tally.name}: ${tally.read} / ${tally.converted} / ${tally.kept}; ${tally.upstream} / ${tally.sampled}`));
   if (report.dropped.length > 0) lines.push("Dropped rules:", ...report.dropped.map((item) => `  ${item.id}: ${item.reason}`));
   if (report.skipped.length > 0) lines.push("Skipped files (never run):", ...report.skipped.map((item) => `  ${item}`));
   if (report.probe !== null) lines.push(`GitHub secret types without a matching rule (${report.probe.uncovered.length} of ${report.probe.types}):`, ...report.probe.uncovered.map((id) => `  ${id}`));

@@ -1,4 +1,5 @@
 import { ConvertError, convertRegex } from "./convert.mjs";
+import { requiredLiterals, shortestMatch } from "./literals.mjs";
 
 export class Dropped extends Error {
   constructor(message) {
@@ -8,11 +9,8 @@ export class Dropped extends Error {
 }
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._/-]*$/;
-const PRINTABLE = /^[\x20-\x7e]+$/;
-const MIN_LITERAL = 3;
-const MAX_LITERAL = 64;
-const MAX_ALTERNATIVES = 8;
 const DEFAULT_MIN_LENGTH = 16;
+const MIN_MATCH = 8;
 
 export const joinExample = (example) => (Array.isArray(example) ? example.join("") : example);
 
@@ -20,77 +18,6 @@ export function readRules(text) {
   const parsed = JSON.parse(text);
   if (!Array.isArray(parsed)) throw new Dropped("a rules file holds a JSON array");
   return parsed;
-}
-
-function splitTopLevel(source) {
-  const parts = [];
-  let depth = 0;
-  let inClass = false;
-  let from = 0;
-  for (let at = 0; at < source.length; at += 1) {
-    const ch = source[at];
-    if (ch === "\\") at += 1;
-    else if (inClass) inClass = ch !== "]";
-    else if (ch === "[") inClass = true;
-    else if (ch === "(") depth += 1;
-    else if (ch === ")") depth -= 1;
-    else if (ch === "|" && depth === 0) {
-      parts.push(source.slice(from, at));
-      from = at + 1;
-    }
-  }
-  parts.push(source.slice(from));
-  return parts;
-}
-
-function longestRun(part) {
-  let depth = 0;
-  let inClass = false;
-  let run = "";
-  let best = "";
-  const close = () => {
-    if (run.length > best.length) best = run;
-    run = "";
-  };
-  for (let at = 0; at < part.length; at += 1) {
-    const ch = part[at];
-    if (inClass) {
-      if (ch === "\\") at += 1;
-      else if (ch === "]") inClass = false;
-    } else if (ch === "\\") {
-      const next = part[at + 1] ?? "";
-      at += 1;
-      if (depth === 0 && next !== "" && !/[A-Za-z0-9]/.test(next)) run += next;
-      else close();
-    } else if (ch === "[") {
-      close();
-      inClass = true;
-    } else if (ch === "(") {
-      close();
-      depth += 1;
-    } else if (ch === ")") {
-      close();
-      depth -= 1;
-    } else if (depth > 0) continue;
-    else if (ch === "*" || ch === "?") {
-      run = run.slice(0, -1);
-      close();
-    } else if (ch === "{") {
-      run = run.slice(0, -1);
-      close();
-      at = Math.max(at, part.indexOf("}", at));
-    } else if ("+.^$".includes(ch)) close();
-    else run += ch;
-  }
-  close();
-  return best;
-}
-
-export function literalsOf(regex) {
-  const picks = splitTopLevel(regex).map(longestRun);
-  if (picks.length > MAX_ALTERNATIVES || picks.some((pick) => pick.length < MIN_LITERAL)) return [];
-  const unique = [...new Set(picks.map((pick) => pick.slice(0, MAX_LITERAL)))];
-  return unique.every((pick) => PRINTABLE.test(pick)) ? unique : [];
 }
 
 function prefixFor(regex, literals, registry) {
@@ -110,11 +37,6 @@ function convert(regex) {
     if (error instanceof ConvertError) throw new Dropped(error.message);
     throw error;
   }
-}
-
-function keywordLiterals(raw) {
-  const words = Array.isArray(raw.keywords) ? raw.keywords : [];
-  return words.filter((word) => typeof word === "string" && word.length >= MIN_LITERAL && word.length <= MAX_LITERAL && PRINTABLE.test(word));
 }
 
 export const hasExamples = (raw) => Array.isArray(raw?.examples) && raw.examples.length > 0;
@@ -141,9 +63,10 @@ export function toRule(sourceName, raw, registry = {}, sample = null) {
   if (!ID_PATTERN.test(id)) throw new Dropped(`the id ${id} is not valid`);
   const converted = convert(raw.regex);
   const flags = [...new Set(`${converted.flags}${raw.flags ?? ""}`.split(""))].filter((letter) => "imsu".includes(letter)).join("");
-  let literals = literalsOf(converted.regex);
-  if (literals.length === 0 && flags.includes("i")) literals = keywordLiterals(raw);
+  const literals = requiredLiterals(converted.regex, flags);
   if (literals.length === 0) throw new Dropped("no literal of 3 to 64 printable characters");
+  const shortest = shortestMatch(converted.regex, flags);
+  if (shortest < MIN_MATCH) throw new Dropped(`its shortest match is ${shortest} characters, a secret needs at least ${MIN_MATCH}`);
   const examples = examplesOf(raw, converted.regex, flags, sample);
   checkExamples(examples, converted.regex, flags);
   const tier = raw.entropy === undefined ? 1 : 2;

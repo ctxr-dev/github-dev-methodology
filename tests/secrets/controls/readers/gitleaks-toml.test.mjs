@@ -112,6 +112,20 @@ test("a composite rule with components is skipped", () => {
   assert.deepEqual(read(text, "x.toml").map((rule) => rule.id), ["plain"]);
 });
 
+test("a rule that upstream marks skipReport is a helper and is skipped", () => {
+  const text = [
+    "[[rules]]",
+    'id = "account-name"',
+    "regex = '''AccountName=([a-z0-9]{3,24})'''",
+    "skipReport = true",
+    "[[rules]]",
+    'id = "reported"',
+    "regex = '''abc_[a-z]{20}'''",
+    "skipReport = false",
+  ].join("\n");
+  assert.deepEqual(read(text, "x.toml").map((rule) => rule.id), ["reported"]);
+});
+
 test("a multi-line script string that looks like toml does not leak into the rule", () => {
   const text = [
     "[[rules]]",

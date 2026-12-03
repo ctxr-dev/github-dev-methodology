@@ -231,6 +231,7 @@ const isText = (value) => typeof value === "string" && value !== "";
 function toRaw(table) {
   if (table.unreadable === true || !isText(table.id) || !isText(table.regex)) return undefined;
   if (Array.isArray(table.components) && table.components.length > 0) return undefined;
+  if (table.skipReport === true) return undefined;
   const raw = { id: table.id, regex: table.regex };
   if (typeof table.entropy === "number" && Number.isFinite(table.entropy)) raw.entropy = table.entropy;
   const keywords = Array.isArray(table.keywords) ? table.keywords.filter(isText) : [];

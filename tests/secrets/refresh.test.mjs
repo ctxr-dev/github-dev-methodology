@@ -66,7 +66,7 @@ test("a rule whose example misses after conversion is refused and named", async 
 
 test("a rule with no example, no literal or a syntax the converter refuses is dropped", async (t) => {
   const rules = [
-    { id: "noexample", regex: "\\bnoe_[0-9]{4}\\b", examples: [] },
+    { id: "noexample", regex: "\\bnoe_(?=x)[0-9]{4}\\b", examples: [] },
     { id: "noliteral", regex: "[a-z]{4}[0-9]{4}", examples: ["abcd1234"] },
     { id: "verb", regex: "abc(*FAIL)", examples: ["abc"] },
     GOOD,
@@ -76,8 +76,19 @@ test("a rule with no example, no literal or a syntax the converter refuses is dr
   assert.deepEqual(dataset.report.dropped.map((item) => item.reason), ["a rule needs at least one example", "no literal of 3 to 64 printable characters", "a backtracking verb", "duplicate id"]);
 });
 
+test("a rule with no example gets one sampled from its own regex and the report counts both kinds", async (t) => {
+  const sampled = { id: "sampled", regex: "\\bsmp_[0-9]{6}\\b", examples: [] };
+  const dataset = await runRefresh(options(t, { alpha: [GOOD, sampled] }));
+  const lines = dataset.shards["1-01.jsonl"].trim().split("\n").map((line) => JSON.parse(line));
+  const rule = lines.find((line) => line.id === "alpha/sampled");
+  assert.equal(rule.examples.length, 1);
+  assert.ok(new RegExp(rule.regex).test(rule.examples[0].join("")));
+  assert.deepEqual(dataset.report.counts, [{ name: "alpha", read: 2, converted: 2, kept: 2, upstream: 1, sampled: 1 }]);
+  assert.deepEqual(dataset.manifest.sources.map((entry) => [entry.name, entry.read, entry.examples]), [["alpha", 2, { upstream: 1, sampled: 1 }]]);
+});
+
 test("a catastrophic pattern is dropped and the report names it", async (t) => {
-  const evil = { id: "evil", regex: "(a+)+@@@", examples: ["aaa@@@"] };
+  const evil = { id: "evil", regex: "(a+)+@@@@@@@@", examples: ["aaa@@@@@@@@"] };
   const dataset = await runRefresh(options(t, { alpha: [GOOD, evil] }, { sweep: undefined }));
   const slow = dataset.report.dropped.filter((item) => item.id === "alpha/evil");
   assert.equal(slow.length, 1);
@@ -106,7 +117,8 @@ test("shards hold at most 250 lines and a tier 2 rule goes to its own shard", as
   const dataset = await runRefresh(options(t, { alpha: rules }));
   assert.deepEqual(Object.keys(dataset.shards), ["1-01.jsonl", "1-02.jsonl", "1-03.jsonl", "2-01.jsonl"]);
   for (const text of Object.values(dataset.shards)) assert.ok(text.trim().split("\n").length <= MAX_SHARD_LINES);
-  assert.deepEqual(JSON.parse(dataset.shards["2-01.jsonl"].trim()), { id: "alpha/ctx", source: "alpha", tier: 2, literals: ["ctx="], regex: "\\bctx=[A-Za-z0-9]{20}\\b", flags: "", examples: ["ctx=Ab1Cd2Ef3Gh4Ij5Kl6Mn"], minEntropy: 3.5, minLength: 16 });
+  assert.deepEqual(JSON.parse(dataset.shards["2-01.jsonl"].trim()), { id: "alpha/ctx", source: "alpha", tier: 2, literals: ["ctx="], regex: "\\bctx=[A-Za-z0-9]{20}\\b", flags: "", examples: [["ct", "x=Ab1Cd2Ef3Gh4Ij5Kl6Mn"]], minEntropy: 3.5, minLength: 16 });
+  assert.ok(Object.values(dataset.shards).every((text) => text.split("\n").filter(Boolean).every((line) => JSON.parse(line).examples.every((example) => Array.isArray(example) && example.length === 2))));
 });
 
 test("a fetched script is never run and is listed as skipped", async (t) => {

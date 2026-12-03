@@ -1,26 +1,23 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { convertRegex } from "../../tools/secrets/convert.mjs";
 import { joinExample, sampleFor, splitExample } from "../../tools/secrets/examples.mjs";
 import { joinExample as storedJoin, toRule } from "../../tools/secrets/rules.mjs";
 
-const SHARD = new URL("../../../plugins/calmer/skills/calmer/assets/data/secrets/shards/v0.jsonl", import.meta.url);
-const V0 = readFileSync(SHARD, "utf8")
-  .split("\n")
-  .filter((line) => line !== "")
-  .map((line) => JSON.parse(line));
+const SHARDS = new URL("../../../plugins/calmer/skills/calmer/assets/data/secrets/shards/", import.meta.url);
+const SHIPPED = readdirSync(SHARDS)
+  .sort()
+  .flatMap((name) => readFileSync(new URL(name, SHARDS), "utf8").split("\n").filter((line) => line !== "").map((line) => JSON.parse(line)));
 const CASES = JSON.parse(readFileSync(new URL("../../fixtures/secrets/converter/cases.json", import.meta.url), "utf8"));
 
-const V0_RULES = 71;
-const V0_SAMPLED = 71;
-const V0_UNSAMPLED = [];
+const MIN_SAMPLED_SHARE = 0.9;
 const UNSAMPLED_CONVERTER_CASES = ["the end of text escape", "the start of text escape", "a Python named group and its reference", "a .NET named group"];
 
 const flagsOf = (rule) => rule.flags ?? "";
 const matches = (regex, flags, text) => new RegExp(regex, flags).test(text);
 const sampleOf = (rule) => sampleFor(rule.regex, flagsOf(rule));
-const sampledRules = () => V0.map((rule) => ({ rule, text: sampleOf(rule) })).filter((entry) => entry.text !== null);
+const sampledRules = () => SHIPPED.map((rule) => ({ rule, text: sampleOf(rule) })).filter((entry) => entry.text !== null);
 
 const EXACT = [
   ["a plain literal", "abc", "", "abc"],
@@ -139,17 +136,14 @@ test("sampleFor output matches what the converter produces for each converter ca
   assert.deepEqual(unsampled, UNSAMPLED_CONVERTER_CASES);
 });
 
-test("every regex of the v0 shard samples to a matching string or to null, and the sampled count is pinned", (t) => {
-  assert.equal(V0.length, V0_RULES);
+test("every regex of the shipped dataset samples to a matching string or to null, and most of them sample", (t) => {
   const sampled = sampledRules();
   for (const { rule, text } of sampled) assert.ok(matches(rule.regex, flagsOf(rule), text), rule.id);
-  t.diagnostic(`${sampled.length} of ${V0.length} v0 regexes sampled`);
-  assert.equal(sampled.length, V0_SAMPLED);
-  const sampledIds = new Set(sampled.map((entry) => entry.rule.id));
-  assert.deepEqual(V0.filter((rule) => !sampledIds.has(rule.id)).map((rule) => rule.id), V0_UNSAMPLED);
+  t.diagnostic(`${sampled.length} of ${SHIPPED.length} shipped regexes sampled`);
+  assert.ok(sampled.length >= SHIPPED.length * MIN_SAMPLED_SHARE);
 });
 
-test("the sample of every v0 regex holds a literal of its rule, so the literal prefilter reaches the regex", () => {
+test("the sample of every shipped regex holds a literal of its rule, so the literal prefilter reaches the regex", () => {
   for (const { rule, text } of sampledRules()) {
     assert.ok(rule.literals.some((literal) => text.includes(literal)), rule.id);
   }
@@ -182,7 +176,7 @@ test("splitExample cuts inside every leading literal of three characters or more
   assert.ok(!head.includes("abc") && !tail.includes("abc"));
 });
 
-test("no half of a split v0 sample matches the regex it was sampled for", () => {
+test("no half of a split shipped sample matches the regex it was sampled for", () => {
   for (const { rule, text } of sampledRules()) {
     const pair = splitExample(text);
     assert.ok(Array.isArray(pair), rule.id);
@@ -193,13 +187,13 @@ test("no half of a split v0 sample matches the regex it was sampled for", () => 
 
 test("a split sample is accepted by toRule as an example of the regex it came from", () => {
   for (const { rule, text } of sampledRules()) {
-    const built = toRule("v0", { id: rule.id.split("/")[1], regex: rule.regex, flags: rule.flags, examples: [splitExample(text)] });
+    const built = toRule("shipped", { id: rule.id.split("/")[1], regex: rule.regex, flags: rule.flags, examples: [splitExample(text)] });
     assert.equal(joinExample(built.examples[0]), text, rule.id);
   }
 });
 
-test("splitExample accepts the stored v0 pairs once they are joined, and cuts them back into two parts", () => {
-  for (const rule of V0) {
+test("splitExample accepts the stored shipped pairs once they are joined, and cuts them back into two parts", () => {
+  for (const rule of SHIPPED) {
     for (const stored of rule.examples) {
       const text = joinExample(stored);
       const pair = splitExample(text);

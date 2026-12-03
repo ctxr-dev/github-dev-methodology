@@ -99,6 +99,11 @@ test("negative examples, categories and references are not carried", () => {
   }
 });
 
+test("only a rule that upstream marks noisy is flagged heuristic", () => {
+  const text = "rules:\n- id: np.a.1\n  noisy: true\n  pattern: 'ghp_[a-z]{36}'\n- id: np.a.2\n  noisy: false\n  pattern: 'gho_[a-z]{36}'\n- id: np.a.3\n  pattern: 'ghu_[a-z]{36}'\n";
+  assert.deepEqual(read(text, "x.yml").map((rule) => rule.heuristic), [true, undefined, undefined]);
+});
+
 test("a Titus rule keeps its block pattern unchanged and states its entropy", () => {
   const [rule] = read(TITUS, "airbrake.yml");
   assert.equal(rule.id, "kingfisher.airbrake.1");

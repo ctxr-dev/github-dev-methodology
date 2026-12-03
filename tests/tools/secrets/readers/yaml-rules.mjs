@@ -12,6 +12,7 @@ function rawRule(item) {
   if (typeof item.min_entropy === "number" && item.min_entropy > 0) raw.entropy = item.min_entropy;
   const keywords = textsOf(item.keywords);
   if (keywords.length > 0) raw.keywords = keywords;
+  if (item.noisy === true) raw.heuristic = true;
   return raw;
 }
 

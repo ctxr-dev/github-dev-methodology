@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ConvertError, convertRegex } from "../tools/secrets/convert.mjs";
-import { literalsOf } from "../tools/secrets/rules.mjs";
 
 const CASES = JSON.parse(readFileSync(new URL("../fixtures/secrets/converter/cases.json", import.meta.url), "utf8"));
 
@@ -41,13 +40,4 @@ test("the converter only ever fails with a ConvertError, whatever the input", ()
       assert.ok(error instanceof ConvertError, `${JSON.stringify(input)} threw ${error}`);
     }
   }
-});
-
-test("a literal is taken only from text that every match must contain", () => {
-  assert.deepEqual(literalsOf("\\bghp_[A-Za-z0-9]{36}\\b"), ["ghp_"]);
-  assert.deepEqual(literalsOf("(?:ghp|gho)_[a-z]{10}"), []);
-  assert.deepEqual(literalsOf("abcd|wxyz[0-9]+"), ["abcd", "wxyz"]);
-  assert.deepEqual(literalsOf("ab[0-9]{3}"), []);
-  assert.deepEqual(literalsOf("key=\\.abc?d[0-9]"), ["key=.ab"]);
-  assert.deepEqual(literalsOf("(a+)+@@@"), ["@@@"]);
 });
