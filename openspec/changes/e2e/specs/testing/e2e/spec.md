@@ -259,15 +259,21 @@ A live step that the sandbox plan cannot run (merge queue; rulesets on private F
 
 ### Requirement: The live run reads the token class before its first call
 
-`npm run e2e:live` SHALL run the two token reads of `bootstrap:check` before its first call and MUST exit 3 when either fails.
+`npm run e2e:live` SHALL read the token class of the agent's `gh` before its first call and MUST exit 3 when that read fails. By the owner's decision of 2026-12-03 the default `gh` login of the machine may be an admin account, so the read without `GH_CONFIG_DIR` MUST NOT stop the run: it prints one `warning:` line that names the default settings folder and the keychain and states the limit, that an agent that unsets `GH_CONFIG_DIR` or reads the keychain reaches that login.
 
 **Decisions**: D472
 
-#### Scenario: A login token stops the run
+#### Scenario: A classic token of the agent stops the run
 
-- **GIVEN** a default settings folder that holds an admin login
+- **GIVEN** an agent settings folder that holds a classic token
 - **WHEN** `npm run e2e:live` starts
 - **THEN** it exits 3 before any call
+
+#### Scenario: An admin login in the default folder is a warning
+
+- **GIVEN** an agent settings folder that holds a refused fine-grained token and a default settings folder that holds an admin login
+- **WHEN** `npm run e2e:live` starts
+- **THEN** it prints one `warning:` line that states the limit, makes no refusal and goes on to its first call
 
 ### Requirement: Client proofs run the real clients against the fake model
 

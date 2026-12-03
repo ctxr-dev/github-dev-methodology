@@ -43,6 +43,7 @@ function rig(changes = {}) {
       calls.push("tokens");
       return [];
     },
+    defaultLoginNotice: () => null,
     openShim: () => {
       calls.push("shim");
       return {
@@ -105,20 +106,40 @@ test("every failed token read is printed, not only the first", async () => {
   assert.match(world.err(), /second problem/);
 });
 
-test("a default settings folder that holds an admin login stops the run with exit 3 before any call", async (t) => {
+const classicAgent = (seen) => (args, { env }) => {
+  seen.push({ args, agent: env.GH_CONFIG_DIR !== undefined });
+  if (args[0] === "auth") return ok(env.GH_CONFIG_DIR === undefined ? "gho_adminlogin\n" : "ghp_classicagent\n");
+  return { status: 0, stdout: "HTTP/2.0 403 Forbidden\n", stderr: "" };
+};
+
+test("a default settings folder that holds an admin login is one warning that states the limit, and the run goes on", async (t) => {
   const seen = [];
   const tokenGh = (args, { env }) => {
     seen.push({ args, agent: env.GH_CONFIG_DIR !== undefined });
     if (args[0] === "auth") return ok(env.GH_CONFIG_DIR === undefined ? "gho_adminlogin\n" : "github_pat_agent\n");
     return { status: 0, stdout: "HTTP/2.0 403 Forbidden\n", stderr: "" };
   };
-  const world = rig({ deps: { tokenProblems: undefined, tokenGh, cwd: repoWithOrigin(t) } });
+  const world = rig({ deps: { tokenProblems: undefined, defaultLoginNotice: undefined, tokenGh, cwd: repoWithOrigin(t), scenarios: [passing("pr loop")] } });
+  assert.equal(await main([], world.deps), EXIT.ok);
+  assert.ok(world.calls.includes("shim"), "the run went on to the guarded session");
+  const warnings = world.err().trimEnd().split("\n");
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /^warning: gh without GH_CONFIG_DIR \(the default settings folder and the keychain\) holds a login token, not a fine-grained one\. Stated limit, not a refusal: /);
+  assert.equal(world.err().includes("gho_adminlogin"), false);
+  const reads = seen.filter((read) => read.args[0] === "auth");
+  assert.deepEqual(reads.map((read) => read.agent), [true, false], "the first read uses the agent's settings folder, the second does not");
+});
+
+test("a classic token in the agent's settings folder stops the run with exit 3 before any call, and the default login warning shows after it", async (t) => {
+  const seen = [];
+  const world = rig({ deps: { tokenProblems: undefined, defaultLoginNotice: undefined, tokenGh: classicAgent(seen), cwd: repoWithOrigin(t) } });
   assert.equal(await main([], world.deps), EXIT.notRun);
   assert.ok(!world.calls.includes("shim"), "no guard shim was opened");
   assert.equal(world.calls.filter((call) => Array.isArray(call)).length, 0, "no call reached the sandbox");
-  assert.match(world.err(), /login token, not a fine-grained one/);
-  const reads = seen.filter((read) => read.args[0] === "auth");
-  assert.deepEqual(reads.map((read) => read.agent), [true, false], "the first read uses the agent's settings folder, the second does not");
+  const lines = world.err().trimEnd().split("\n");
+  assert.match(lines[0], /^the agent's gh holds a classic token/);
+  assert.match(lines[1], /^warning: gh without GH_CONFIG_DIR .* holds a login token/);
+  assert.match(lines[2], /no call reached the sandbox repository/);
 });
 
 test("a control read that the guard does not stop ends the run with exit 3, writes no section and closes the guard", async () => {

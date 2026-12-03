@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SANDBOX_REPO, startupControl } from "../../tests/helpers/live-guard.mjs";
-import { tokenProblems } from "../../tests/tools/dev/bootstrap.mjs";
+import { defaultLoginNotice, tokenProblems } from "../../tests/tools/dev/bootstrap.mjs";
 import { GateError } from "../../tests/tools/gate/errors.mjs";
 import { recordPort } from "../clients/record-port.mjs";
 import { openShim } from "./session.mjs";
@@ -22,8 +22,10 @@ function prerequisites({ deps, env, err }) {
   const record = deps.record ?? recordPort({ cwd: ROOT, env });
   record.guard();
   const problems = (deps.tokenProblems ?? tokenProblems)({ cwd: deps.cwd ?? ROOT, env, gh: deps.tokenGh });
-  if (problems.length === 0) return { record };
+  const warning = (deps.defaultLoginNotice ?? defaultLoginNotice)({ cwd: deps.cwd ?? ROOT, env, gh: deps.tokenGh });
   for (const problem of problems) err(`${problem}\n`);
+  if (warning !== null) err(`${warning}\n`);
+  if (problems.length === 0) return { record };
   err(`${TOKEN_STOP}\n`);
   return { exit: EXIT.notRun };
 }
