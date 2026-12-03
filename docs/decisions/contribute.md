@@ -60,3 +60,7 @@
 ## Unavailable live and client steps (2026-12-02)
 
 - **D745** `active` An unavailable `e2e:clients` or `e2e:live` step is reported as not run, never as passed, and it never makes a contribution record partial.
+
+## Default gh login kept by the owner (2026-12-03)
+
+- **D746** `active` The owner keeps an admin `gh` login in the default settings folder and the keychain for other projects. `bootstrap:check` and `e2e:live` print one warning that states the limit and do not refuse: an agent that unsets `GH_CONFIG_DIR` or reads the keychain reaches that login. The check of the agent's own token in `GH_CONFIG_DIR` is unchanged and stays strict: it fails on a classic or login token and on a token that passes the Administration-only call. See D472 and D730.
