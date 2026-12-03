@@ -25,6 +25,23 @@ const OVERLAP_ORDER = "const outranks = (a, b) => a.rule.tier - b.rule.tier || (
 const OVERLAP_BREAK = "    if (cluster.length > 0 && item.start >= reach) {";
 const OVERLAP_GROW = "    const grown = grows ? { ...item, end: trailing(item.end) } : item;";
 
+const RULES_CORE = "plugins/calmer/skills/calmer/scripts/core/secrets/rules-core.mjs";
+const WINDOW_TEST = "tests/secrets/core/window.test.mjs";
+const WINDOW_RANGE = killer(WINDOW_TEST, "a rule with a bounded range gets a window that covers 8000 characters on both sides");
+const WINDOW_EXACT = killer(WINDOW_TEST, "a rule with an exact count gets a window that covers 5000 characters on both sides");
+const WINDOW_MINIMUM = killer(WINDOW_TEST, "a rule with a minimum with no maximum gets a window that covers 4000 characters on both sides");
+const WINDOW_SUM = killer(WINDOW_TEST, "a rule with several quantifiers gets a window that covers 4000 characters on both sides");
+const WINDOW_CAPPED = killer(WINDOW_TEST, "a window stops growing at the cap");
+const LONG_TOKEN = killer(WINDOW_TEST, "a token longer than the default window is masked whole whatever characters follow the window");
+const SECOND_SEGMENT = killer(WINDOW_TEST, "a rule that needs a second segment past the default window still hits");
+const FAR_BEHIND = killer(WINDOW_TEST, "a match that starts far before its literal is masked from its start");
+
+const WINDOW_ADD = "  for (const [, low, high] of regex.matchAll(QUANTIFIER)) reach += Number(high === undefined || high === \"\" ? low : high);";
+const WINDOW_REACH = "Number(high === undefined || high === \"\" ? low : high)";
+const WINDOW_LIMIT = "  if (reach <= DEFAULT_WINDOW.after) return DEFAULT_WINDOW;";
+const WINDOW_COVER = "  const covered = Math.min(reach, WINDOW_CAP);";
+const WINDOW_RESULT = "  return Object.freeze({ before: covered, after: covered + DEFAULT_WINDOW.after });";
+
 const NO_LEAK = killer(CANARY_TEST, "the output of a command with a fixture holds no secret in plain, base64, hex, URL or JSON form");
 const FIXTURE_FOR_EVERY_COMMAND = killer(CANARY_TEST, "every command that exists declares a canary fixture or is on the exempt list");
 const EXACT_LENGTH = killer(FORMAT_TEST, "a 40-character GitHub token is masked to its vendor prefix and its exact length");
@@ -65,4 +82,11 @@ export const rows = [
   { id: "m310-overlap-higher-id-before-lower-id", mutant: "M310", defect: "the higher rule id outranks the lower one on overlapping hits of the same prefix state and tier", killedBy: [OVERLAP_ID], edits: [swap(MASK, OVERLAP_ORDER, "const outranks = (a, b) => a.rule.tier - b.rule.tier || (a.rule.id < b.rule.id ? 1 : -1);")] },
   { id: "m310-touching-hits-merge-into-one-span", mutant: "M310", defect: "two hits that only touch are merged into one span", killedBy: [OVERLAP_TOUCH], edits: [swap(MASK, OVERLAP_BREAK, "    if (cluster.length > 0 && item.start > reach) {")] },
   { id: "m310-hit-does-not-grow-over-the-token-run", mutant: "M310", defect: "a hit that stops inside a longer run of token characters leaves the rest of the run in clear text", killedBy: [TOKEN_RUN], edits: [swap(MASK, OVERLAP_GROW, "    const grown = item;")] },
+  { id: "m313-window-stays-default-for-every-rule", mutant: "M313", defect: "a rule with quantifiers that reach past 3,000 characters keeps the default window, so a token longer than the window is cut inside", killedBy: [WINDOW_RANGE, LONG_TOKEN, SECOND_SEGMENT], edits: [swap(RULES_CORE, WINDOW_LIMIT, "  if (reach >= 0) return DEFAULT_WINDOW;")] },
+  { id: "m313-window-ignores-an-exact-count", mutant: "M313", defect: "a quantifier with an exact count such as {5000} adds nothing to the window", killedBy: [WINDOW_EXACT], edits: [swap(RULES_CORE, WINDOW_REACH, "Number(high === undefined ? 0 : high === \"\" ? low : high)")] },
+  { id: "m313-window-ignores-a-minimum-with-no-maximum", mutant: "M313", defect: "a quantifier with a minimum and no maximum such as {4000,} adds nothing to the window", killedBy: [WINDOW_MINIMUM], edits: [swap(RULES_CORE, WINDOW_REACH, "Number(high === undefined ? low : high === \"\" ? 0 : high)")] },
+  { id: "m313-window-counts-only-the-largest-quantifier", mutant: "M313", defect: "the window covers the largest quantifier of a rule and not the sum of all of them", killedBy: [WINDOW_SUM], edits: [swap(RULES_CORE, WINDOW_ADD, "  for (const [, low, high] of regex.matchAll(QUANTIFIER)) reach = Math.max(reach, Number(high === undefined || high === \"\" ? low : high));")] },
+  { id: "m313-window-has-no-cap", mutant: "M313", defect: "the window of a rule with a huge quantifier grows with no cap", killedBy: [WINDOW_CAPPED], edits: [swap(RULES_CORE, WINDOW_COVER, "  const covered = reach;")] },
+  { id: "m313-window-before-stays-default", mutant: "M313", defect: "the window before the literal stays at 300 characters, so a match that starts far before its literal is masked from the middle", killedBy: [WINDOW_RANGE, FAR_BEHIND], edits: [swap(RULES_CORE, WINDOW_RESULT, "  return Object.freeze({ before: DEFAULT_WINDOW.before, after: covered + DEFAULT_WINDOW.after });")] },
+  { id: "m313-window-after-has-no-slack", mutant: "M313", defect: "the window after the literal ends where the quantifiers end, with no room for the fixed text around them", killedBy: [WINDOW_CAPPED], edits: [swap(RULES_CORE, WINDOW_RESULT, "  return Object.freeze({ before: covered, after: covered });")] },
 ];
