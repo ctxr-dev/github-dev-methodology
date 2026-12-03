@@ -10,19 +10,7 @@ export const JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJlMmUtcGxhbnRlZCJ9.E2Eplanted
 export const FULL_SIZE = 1000;
 
 const DAY_MS = 86_400_000;
-const SHARD_LINES = 250;
-const jsonl = (rules) => `${rules.map((rule) => JSON.stringify(rule)).join("\n")}\n`;
-const lineCount = (text) => text.split("\n").filter((line) => line.trim() !== "").length;
-
-const filler = (number) => ({
-  id: `e2e/filler-${String(number).padStart(4, "0")}`,
-  source: "e2e",
-  tier: 1,
-  literals: [`flr${number}_`],
-  regex: `\\bflr${number}_[a-z0-9]{16}\\b`,
-  flags: "",
-  examples: [[`flr${number}_`, "a1b2c3d4e5f6g7h8"]],
-});
+const PLANTED_SHARD = "1-99.jsonl";
 
 const plantedRule = () => ({
   id: "e2e/planted-token",
@@ -35,32 +23,28 @@ const plantedRule = () => ({
   prefix: "clmr_",
 });
 
-function writeShards(dir, rules) {
-  for (let from = 0, number = 1; from < rules.length; from += SHARD_LINES, number += 1) {
-    writeFileSync(join(dir, "shards", `1-${String(number).padStart(2, "0")}.jsonl`), jsonl(rules.slice(from, from + SHARD_LINES)));
-  }
-}
-
 const SPOILS = Object.freeze({
   full: () => undefined,
   missing: (dir) => ["shards", "prefixes.json", "manifest.json"].forEach((name) => rmSync(join(dir, name), { recursive: true, force: true })),
   corrupt: (dir) => {
     const shard = join(dir, "shards", "1-02.jsonl");
-    writeFileSync(shard, readFileSync(shard, "utf8").replace('"source":"e2e"', '"source":"e2f"'));
+    writeFileSync(shard, readFileSync(shard, "utf8").replace(/"source":"([^"]*)"/, '"source":"$1x"'));
   },
 });
+
+function plantRule(dir) {
+  const prefixesFile = join(dir, "prefixes.json");
+  const prefixes = JSON.parse(readFileSync(prefixesFile, "utf8"));
+  writeFileSync(join(dir, "shards", PLANTED_SHARD), `${JSON.stringify(plantedRule())}\n`);
+  writeFileSync(prefixesFile, JSON.stringify({ ...prefixes, prefixes: { ...prefixes.prefixes, clmr_: "exact" } }));
+}
 
 export async function installDataset(world, { shape = "full", planted = true, ageDays = 2 } = {}) {
   const dir = join(world.product.assets, "data", "secrets");
   const load = (relative) => import(pathToFileURL(join(world.product.scripts, relative)).href);
   const { loadRules } = await load("core/secrets/rules-core.mjs");
   const { REQUIRED_SOURCES } = await load("core/secrets/status.mjs");
-  const shipped = lineCount(readFileSync(join(dir, "shards", "v0.jsonl"), "utf8"));
-  const added = FULL_SIZE + 1 - shipped;
-  const rules = [...(planted ? [plantedRule()] : []), ...Array.from({ length: planted ? added - 1 : added }, (_, at) => filler(at + 1))];
-  const prefixes = JSON.parse(readFileSync(join(dir, "prefixes.json"), "utf8"));
-  writeShards(dir, rules);
-  writeFileSync(join(dir, "prefixes.json"), JSON.stringify({ ...prefixes, prefixes: { ...prefixes.prefixes, clmr_: "exact" } }));
+  if (planted) plantRule(dir);
   const built = loadRules({ dir, minRules: 1, requireManifest: false });
   const generatedAt = new Date(Date.now() - ageDays * DAY_MS).toISOString();
   writeFileSync(join(dir, "manifest.json"), JSON.stringify({ v: 2, generatedAt, ruleCount: built.ruleCount, datasetSha256: built.digest, requiredSources: [...REQUIRED_SOURCES], sources: REQUIRED_SOURCES.map((name) => ({ name })) }));
