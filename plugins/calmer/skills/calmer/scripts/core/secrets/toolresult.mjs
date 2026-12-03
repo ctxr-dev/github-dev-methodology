@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PEM_HOLD, WITHHELD } from "./mask.mjs";
+import { PEM_HOLD, WITHHELD, genericToken } from "./mask.mjs";
 import { fill, readCopy } from "./status.mjs";
 
 export const CHUNK_CHARS = 256 * 1024;
@@ -49,14 +49,23 @@ async function maskLong(text, ctx) {
   return out;
 }
 
+async function reachesValue(keyed, prefixLength, ctx) {
+  if (keyed.length > CHUNK_CHARS) return true;
+  const { hits, complete } = await ctx.masker.scan(keyed, { profile: "mask" });
+  return !complete || hits.some((hit) => hit.end > prefixLength);
+}
+
 async function maskLeaf(text, key, ctx) {
   if (text.length === 0) return text;
   if (ctx.expired()) return notice(ctx, text.length);
   const prefix = key === null ? "" : `${key}: `;
-  const masked = text.length + prefix.length > CHUNK_CHARS ? await maskLong(`${prefix}${text}`, ctx) : await ctx.masker.mask(`${prefix}${text}`);
+  const keyed = `${prefix}${text}`;
+  const masked = keyed.length > CHUNK_CHARS ? await maskLong(keyed, ctx) : await ctx.masker.mask(keyed);
   if (masked === WITHHELD) return notice(ctx, text.length);
   if (prefix === "" || masked.startsWith(prefix)) return masked.slice(prefix.length);
-  return (await ctx.masker.mask(text)) === WITHHELD ? notice(ctx, text.length) : ctx.masker.mask(text);
+  if (await reachesValue(keyed, prefix.length, ctx)) return genericToken(text.length);
+  const alone = await ctx.masker.mask(text);
+  return alone === WITHHELD ? notice(ctx, text.length) : alone;
 }
 
 async function maskKey(name, ctx) {

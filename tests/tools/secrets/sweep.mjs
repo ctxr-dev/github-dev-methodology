@@ -113,11 +113,38 @@ export async function falsePerMegabyte(scan, texts) {
   return { bytes, hits: hitsCount, perMb: bytes === 0 ? 0 : hitsCount / (bytes / 1_000_000) };
 }
 
+const SELF_SCAN_PROFILES = ["block", "mask"];
+
+async function hitsOf(scan, text, profile) {
+  const result = await scan(text, { profile });
+  if (result.complete === false) throw new Error("the self-scan did not finish within its budget");
+  return result.hits;
+}
+
+async function matchedAlone(scan, part) {
+  for (const profile of SELF_SCAN_PROFILES) {
+    if ((await hitsOf(scan, part, profile)).length > 0) return true;
+  }
+  return false;
+}
+
 export async function selfHitIds(scan, shardTexts) {
   const ids = new Set();
   for (const text of shardTexts) {
     const lines = text.split("\n");
-    for (const hit of (await scan(text, { profile: "mask" })).hits) ids.add(JSON.parse(lines[hit.line - 1]).id);
+    for (const profile of SELF_SCAN_PROFILES) {
+      for (const hit of await hitsOf(scan, text, profile)) ids.add(JSON.parse(lines[hit.line - 1]).id);
+    }
+    for (const line of lines.filter((entry) => entry !== "")) {
+      const rule = JSON.parse(line);
+      if (ids.has(rule.id)) continue;
+      for (const part of rule.examples.flat()) {
+        if (await matchedAlone(scan, part)) {
+          ids.add(rule.id);
+          break;
+        }
+      }
+    }
   }
   return [...ids].sort();
 }
