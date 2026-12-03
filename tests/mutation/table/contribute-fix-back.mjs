@@ -6,6 +6,7 @@ const DUPLICATES = `${SCRIPTS}/core/contribute/duplicates.mjs`;
 const PR_TEMPLATE = "plugins/calmer/skills/calmer/assets/contribute/pr.md";
 const CLONE = `${SCRIPTS}/core/contribute/clone.mjs`;
 const PUSH_SCAN_FILE = `${SCRIPTS}/core/contribute/push-scan.mjs`;
+const SCAN_DEDUP_FILE = `${SCRIPTS}/core/contribute/scan-dedup.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -29,6 +30,13 @@ const SECRET_IN_DIFF_STOP = killer("tests/contribute/push-scan.test.mjs", "check
 const LIMITED_MASKER_STOP = killer("tests/contribute/push-scan.test.mjs", "a masker that has not loaded its full pattern list stops the scan before any commit is read");
 const UNREADABLE_COMMIT_STOP = killer("tests/contribute/push-scan.test.mjs", "a read that git fails never passes as clean");
 const MISSING_COMMIT_STOP = killer("tests/contribute/push-scan.test.mjs", "a commit that git cannot find never passes as clean");
+const OVERLAP_TEST = "tests/contribute/push-scan-overlap.test.mjs";
+const ONE_LINE_MESSAGE = killer(OVERLAP_TEST, "two rules that hit one token in a commit message give one line named by the lower tier");
+const ONE_LINE_DIFF = killer(OVERLAP_TEST, "a hit that only overlaps the token with a wider span still gives one line");
+const ONE_LINE_ON_TIE = killer(OVERLAP_TEST, "two rules that hit one token on a diff line give one line named by the lower rule id on a tie");
+const CAP_COUNTS_SECRETS = killer(OVERLAP_TEST, "the five-line cap counts secrets, not hits");
+const TOUCHING_HITS = killer(OVERLAP_TEST, "hits that only touch end to end are two secrets");
+const SPANS_EVERY_HIT = killer(OVERLAP_TEST, "a collapsed secret spans every hit that joined it");
 
 const PRIVATE_CHECK = "if (!privates.ok) lines.push(privateStringsReason(privates));";
 const COMMIT_CHECK = "if (facts.mode === \"pull\") lines.push(...checkCommits({ ...checks, base: facts.baseTip, head: facts.headSha }).lines);";
@@ -42,6 +50,10 @@ const AI_LINE = "Assisted by {assistant}.\n";
 const SEARCH_FAILURE = "return { ok: false, reason: reasonOf(error) };";
 const INCOMPLETE_ANSWER = "body.incomplete_results === true";
 const SIGNING_SETTING = "[\"commit.gpgsign\", \"false\"]";
+const SCAN_DEDUP_USE = "masker: onePerSecret(masker),";
+const DEDUP_ORDER = "const outranks = (a, b) => a.tier - b.tier || (a.rule < b.rule ? -1 : 1);";
+const DEDUP_BREAK = "if (cluster.length > 0 && hit.start >= reach) {";
+const DEDUP_END = "  const end = cluster.reduce((high, hit) => Math.max(high, hit.end), 0);";
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
@@ -57,4 +69,9 @@ export const rows = [
   { id: "m219-a-failed-search-is-read-as-no-duplicate", mutant: "M219", defect: "a duplicate search that failed lets the flow go on as if no duplicate was found", killedBy: [FAILED_SEARCH_STOPS, FAILED_SEARCH_TRUSTS_NO_HIT], edits: [swap(DUPLICATES, SEARCH_FAILURE, "void reasonOf(error);")] },
   { id: "m219-an-incomplete-search-answer-is-read-as-clean", mutant: "M219", defect: "a search that GitHub marks as incomplete is taken for a complete and clean answer", killedBy: [INCOMPLETE_SEARCH], edits: [swap(UPSTREAM, INCOMPLETE_ANSWER, INCOMPLETE_ANSWER.replace("=== true", "=== \"never\""))] },
   { id: "m220-the-managed-clone-keeps-the-signing-of-the-user", mutant: "M220", defect: "the managed clone no longer switches commit signing off, so a global signing setting signs the commits of a contribution", killedBy: [SIGNING_OFF], edits: [swap(CLONE, SIGNING_SETTING, SIGNING_SETTING.replace("\"false\"", "\"true\""))] },
+  { id: "m315-the-scan-lists-one-line-per-hit", mutant: "M315", defect: "the secret scan of the commits hands every raw hit on, so one token that several rules hit is listed once for each rule", killedBy: [ONE_LINE_MESSAGE, ONE_LINE_DIFF, CAP_COUNTS_SECRETS], edits: [swap(PUSH_SCAN_FILE, SCAN_DEDUP_USE, "masker,")] },
+  { id: "m315-the-higher-tier-names-the-secret", mutant: "M315", defect: "a secret that rules of two tiers hit is named by the tier 2 rule and not the tier 1 rule", killedBy: [ONE_LINE_MESSAGE], edits: [swap(SCAN_DEDUP_FILE, DEDUP_ORDER, DEDUP_ORDER.replace("a.tier - b.tier", "b.tier - a.tier"))] },
+  { id: "m315-the-higher-rule-id-names-the-secret", mutant: "M315", defect: "a secret that two rules of one tier hit is named by the higher rule id and not the lower one", killedBy: [ONE_LINE_ON_TIE], edits: [swap(SCAN_DEDUP_FILE, DEDUP_ORDER, DEDUP_ORDER.replace("-1 : 1", "1 : -1"))] },
+  { id: "m315-hits-that-only-touch-are-one-secret", mutant: "M315", defect: "two hits where one starts at the end of the other are collapsed into one secret", killedBy: [TOUCHING_HITS], edits: [swap(SCAN_DEDUP_FILE, DEDUP_BREAK, DEDUP_BREAK.replace(">=", ">"))] },
+  { id: "m315-a-secret-ends-with-its-first-hit", mutant: "M315", defect: "a collapsed secret ends where its first hit ends, so a longer hit that overlaps it is cut short", killedBy: [SPANS_EVERY_HIT], edits: [swap(SCAN_DEDUP_FILE, DEDUP_END, "  const end = first.end;")] },
 ];

@@ -1,4 +1,5 @@
 import { PART_CAP_BYTES, scanRange } from "../secrets/pushscan.mjs";
+import { onePerSecret } from "./scan-dedup.mjs";
 
 const MESSAGE_FILE = "commit message";
 const LISTED = 5;
@@ -17,7 +18,7 @@ const loaded = async (masker) => (await masker.scan("", { profile: "block" })).m
 export async function scanCommits({ exec, masker, worktree, commits }) {
   if (commits.length === 0) return [];
   if (!(await loaded(masker))) return [CANNOT_RUN];
-  const ctx = { exec, cwd: worktree, masker, cap: PART_CAP_BYTES, rereadMerges: false, deadline: null };
+  const ctx = { exec, cwd: worktree, masker: onePerSecret(masker), cap: PART_CAP_BYTES, rereadMerges: false, deadline: null };
   const outcome = await scanRange(ctx, commits.map(({ sha }) => ({ id: sha })));
   const shown = outcome.findings.slice(0, LISTED).map(findingLine);
   const rest = outcome.findings.length - shown.length;
