@@ -68,6 +68,8 @@ The converter SHALL handle RE2, Rust, .NET and Python syntax: `\z`, POSIX classe
 
 Refresh SHALL refuse a rule whose own examples do not match after conversion, and the generated shards SHALL match every example of dataset v0.
 
+A rule that has no example upstream SHALL get one example that refresh builds from the rule's own regular expression. Such a sampled example proves only that the rule compiles and matches its own sample; it does not show that the rule finds a real secret. The report and the manifest SHALL count the upstream and the sampled examples of each source.
+
 **Decisions**: D306, D612
 
 #### Scenario: A converted rule misses its example

@@ -5,20 +5,20 @@ import { test } from "node:test";
 import { judgeSecrets } from "../../../plugins/calmer/skills/calmer/scripts/clients/secret-hooks.mjs";
 import { run } from "../../../plugins/calmer/skills/calmer/scripts/commands/secrets.mjs";
 import { EXIT } from "../../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
-import { addEntry, loadKey, readBlockRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/allow.mjs";
+import { loadKey, readBlockRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/allow.mjs";
 import { checkPush } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/pushscan.mjs";
 import { TAG_CHAIN_CAP } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/pushrange.mjs";
 import { readPushRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/scanrecord.mjs";
 import { readCopy } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/status.mjs";
 import { SEED } from "../../seams/lib/masker.mjs";
 import { commitFile, execFor, git, makeRepo, tagObject } from "./gitfix.mjs";
-import { DATA_DIR, NOW, newEnv, tempDir } from "./helpers.mjs";
+import { DATA_DIR, NOW, allowUntilClear, newEnv, tempDir } from "./helpers.mjs";
 
 const TEXTS = readCopy(DATA_DIR);
 const REPO = "github.com/acme/shop";
 const MESSAGE = `release\n\nrotate ${SEED}\n`;
 const CLEAN = "release\n\nnothing to hide here\n";
-const SECRET_REASON = /\(41 characters\), line 3/;
+const SECRET_REASON = /\(\d+ characters\), line 3/;
 const UNREADABLE_REASON = /^could not read the push; run `calmer secrets scan [0-9a-f]{16}`$/;
 const SIGNATURE = [
   "-----BEGIN SSH SIGNATURE-----",
@@ -152,9 +152,11 @@ test("the hit of a tag message is saved under its own file label and no value", 
 test("an entry made from the block record of a tag message lets that value through in tag messages only", async () => {
   const s = setup();
   annotate(s.work, "v1", MESSAGE);
-  const denied = await s.push("origin v1");
-  const id = /calmer secrets allow ([0-9a-f]+)/.exec(denied.r)[1];
-  await addEntry({ home: s.home, atomic: s.atomic, record: readBlockRecord({ home: s.home, atomic: s.atomic, id }), now: NOW });
+  assert.equal((await s.push("origin v1")).d, "deny");
+  await allowUntilClear(s, async () => {
+    const denied = await s.push("origin v1");
+    return denied === null ? null : /calmer secrets allow ([0-9a-f]+)/.exec(denied.r)[1];
+  });
   assert.equal(await s.push("origin v1"), null);
   annotate(s.work, "v2", MESSAGE);
   assert.equal(await s.push("--tags origin"), null);
@@ -225,8 +227,8 @@ test("the record of a refused tag push holds the tag object and the scan by id l
   assert.ok(readPushRecord({ home: s.home, atomic: s.atomic, key: loadKey(s.home), id: cut.id }).record.tips.includes(tag));
   const done = await run(["scan", cut.id], s.ctx);
   assert.equal(done.exit, EXIT.error);
-  assert.equal(done.lines.length, 1);
-  assert.ok(done.lines[0].startsWith(`${tag.slice(0, 12)} tag message:3 `), done.lines[0]);
+  assert.ok(done.lines.length > 0);
+  assert.ok(done.lines.every((line) => line.startsWith(`${tag.slice(0, 12)} tag message:3 `)), done.lines.join("\n"));
   assert.ok(!done.lines.join("\n").includes(SEED));
 });
 

@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { parseGithubTypes } from "./dataset.mjs";
 
 const RAW = "https://raw.githubusercontent.com";
 const API = "https://api.github.com";
-const GITHUB_TYPES = `${RAW}/github/docs/main/data/secret-scanning.yml`;
+const GITHUB_TYPES = `${RAW}/github/docs/main/src/secret-scanning/data/pattern-docs/fpt/public-docs.yml`;
+const ROOT = new URL("../../../", import.meta.url);
 
 const headers = () => ({ "user-agent": "calmer-secrets-refresh", ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) });
 
@@ -12,7 +14,13 @@ async function text(url) {
   return response.text();
 }
 
+function readOwn(source) {
+  const read = (path) => readFileSync(new URL(path, ROOT), "utf8");
+  return { spdx: source.spdx, files: source.files.map((path) => ({ path, text: read(path) })), licence: read(source.licenceFile ?? "LICENSE"), notice: null };
+}
+
 export async function fetchSource(source) {
+  if (source.own === true) return readOwn(source);
   const info = JSON.parse(await text(`${API}/repos/${source.repo}/license`));
   const at = `${RAW}/${source.repo}/${source.ref}`;
   const files = [];

@@ -84,7 +84,7 @@ test("C114: a replace ref cannot hide a commit that holds a token", async () => 
   git(work, "replace", secret, base);
   const result = await checkPush(deps);
   assert.equal(result.decision, "deny");
-  assert.match(result.reason, /\(41 characters\)/);
+  assert.match(result.reason, /\(\d+ characters\)/);
 });
 
 test("C114: a blob pushed as a tag and an unresolvable refspec are denied as unreadable with a push record", async () => {

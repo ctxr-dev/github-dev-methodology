@@ -5,6 +5,8 @@ export const MANIFEST_VERSION = 2;
 export const MAX_SHARD_LINES = 250;
 export const MAX_SET_BYTES = 600 * 1024;
 export const CONVERTED_SENTENCE = "converted to JavaScript regular expressions";
+export const LINE_LIMIT = 2000;
+export const TOO_WIDE = `its line is ${LINE_LIMIT} characters or more with any one of its examples`;
 
 const byId = (left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
 const withNewline = (text) => (text.endsWith("\n") ? text : `${text}\n`);
@@ -19,6 +21,29 @@ export function buildShards(rules) {
     }
   }
   return shards;
+}
+
+const widthOf = (example) => JSON.stringify(example).length;
+
+function fittingExamples(rule) {
+  const chosen = new Set();
+  const narrowFirst = rule.examples.map((_, index) => index).sort((left, right) => widthOf(rule.examples[left]) - widthOf(rule.examples[right]));
+  for (const index of narrowFirst) {
+    const trial = rule.examples.filter((_, at) => chosen.has(at) || at === index);
+    if (JSON.stringify({ ...rule, examples: trial }).length < LINE_LIMIT) chosen.add(index);
+  }
+  return rule.examples.filter((_, at) => chosen.has(at));
+}
+
+export function fitLines(rules) {
+  const kept = [];
+  const tooWide = [];
+  for (const rule of rules) {
+    const examples = fittingExamples(rule);
+    if (examples.length === 0) tooWide.push({ id: rule.id, source: rule.source });
+    else kept.push({ ...rule, examples });
+  }
+  return { kept, tooWide };
 }
 
 export const shardBytes = (shards) => Object.values(shards).reduce((sum, text) => sum + Buffer.byteLength(text), 0);
@@ -83,6 +108,8 @@ export function diffSources(previous, sources) {
 
 export function formatReport(report) {
   const lines = ["Per-source changes:", ...report.sources.map((line) => `  ${line}`)];
+  const counts = report.counts ?? [];
+  if (counts.length > 0) lines.push("Per-source counts (read / converted / kept; examples upstream / sampled):", ...counts.map((tally) => `  ${tally.name}: ${tally.read} / ${tally.converted} / ${tally.kept}; ${tally.upstream} / ${tally.sampled}`));
   if (report.dropped.length > 0) lines.push("Dropped rules:", ...report.dropped.map((item) => `  ${item.id}: ${item.reason}`));
   if (report.skipped.length > 0) lines.push("Skipped files (never run):", ...report.skipped.map((item) => `  ${item}`));
   if (report.probe !== null) lines.push(`GitHub secret types without a matching rule (${report.probe.uncovered.length} of ${report.probe.types}):`, ...report.probe.uncovered.map((id) => `  ${id}`));

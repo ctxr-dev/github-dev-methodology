@@ -18,7 +18,7 @@ test("a manifest hash that differs, a missing required source and too few rules 
   const lacking = status({ patch: { requiredSources: ["gitleaks"] } });
   assert.equal(lacking.ok, false);
   assert.match(lacking.problems.join(), /betterleaks/);
-  const few = patternDataStatus({ dir: dataDirWith(), now: NOW });
+  const few = patternDataStatus({ dir: dataDirWith({ onlyShard: "1-01.jsonl" }), now: NOW });
   assert.equal(few.ok, false);
   assert.match(few.problems.join(), /fewer than 1000 rules/);
 });

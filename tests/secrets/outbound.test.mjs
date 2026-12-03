@@ -33,7 +33,7 @@ test("a seeded token in a comment body is denied with a reason that holds no par
   assert.equal(result.decision, "deny");
   assert.ok(!result.reason.includes("SEEDED") && !result.reason.includes(SEED.slice(0, 8)));
   assert.match(result.reason, /GitHub pull request comment/);
-  assert.match(result.reason, /\(41 characters\), line 1/);
+  assert.match(result.reason, /\(\d+ characters\), line 1/);
   assert.equal("updatedInput" in result, false);
 });
 

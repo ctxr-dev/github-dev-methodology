@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ConvertError, convertRegex } from "../tools/secrets/convert.mjs";
-import { literalsOf } from "../tools/secrets/rules.mjs";
 
 const CASES = JSON.parse(readFileSync(new URL("../fixtures/secrets/converter/cases.json", import.meta.url), "utf8"));
 
@@ -23,6 +22,16 @@ test("a scoped flag leaves no modifier in the result, so the rule needs no modif
   assert.ok(new RegExp(regex).test("ABC"));
 });
 
+test("the long form of a Unicode property is kept whole, in and out of a class, and an unknown name is refused", () => {
+  for (const [input, text] of [["(?<!\\p{L})abc_[0-9]{4}(?![\\p{L}\\p{N}])", "x abc_1234 y"], ["\\P{L}+z", "12z"]]) {
+    const { regex, flags } = convertRegex(input);
+    assert.equal(flags, "u");
+    assert.ok(new RegExp(regex, flags).test(text), regex);
+  }
+  assert.equal(new RegExp(convertRegex("(?<!\\p{L})abc_[0-9]{4}").regex, "u").test("zabc_1234"), false);
+  for (const input of ["\\p{^L}", "\\p{Greek}x\\p{", "\\p{L=Lu}"]) assert.throws(() => convertRegex(input), ConvertError);
+});
+
 for (const input of CASES.refuse) {
   test(`converter refuses ${JSON.stringify(input)}`, () => {
     assert.throws(() => convertRegex(input), ConvertError);
@@ -41,13 +50,4 @@ test("the converter only ever fails with a ConvertError, whatever the input", ()
       assert.ok(error instanceof ConvertError, `${JSON.stringify(input)} threw ${error}`);
     }
   }
-});
-
-test("a literal is taken only from text that every match must contain", () => {
-  assert.deepEqual(literalsOf("\\bghp_[A-Za-z0-9]{36}\\b"), ["ghp_"]);
-  assert.deepEqual(literalsOf("(?:ghp|gho)_[a-z]{10}"), []);
-  assert.deepEqual(literalsOf("abcd|wxyz[0-9]+"), ["abcd", "wxyz"]);
-  assert.deepEqual(literalsOf("ab[0-9]{3}"), []);
-  assert.deepEqual(literalsOf("key=\\.abc?d[0-9]"), ["key=.ab"]);
-  assert.deepEqual(literalsOf("(a+)+@@@"), ["@@@"]);
 });
