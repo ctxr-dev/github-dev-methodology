@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createMasker } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
+import { createMasker, genericToken } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
 import { tmpDir } from "../../seams/lib/tmp.mjs";
 import { SMALL, baseRule, writeDataset } from "./helpers.mjs";
 import { EMPTY_ENV } from "./maskers.mjs";
@@ -85,4 +85,14 @@ test("hits that only touch stay two spans", async (t) => {
   const rules = [plain("t/a-front", { literals: ["abc"], regex: "abc" }), plain("t/b-back", { literals: [".de"], regex: "\\.def" })];
   const masker = maskerOf(t, rules);
   assert.equal(await masker.mask("x abc.def y"), "x ****...(16)****...(16) y");
+});
+
+test("a hit that starts inside another one and reaches past it is masked up to its own end", async (t) => {
+  const rules = [plain("t/a-front", { regex: "tkn_abc" }), plain("t/b-back", { literals: ["ef.g"], regex: "ef\\.ghijkl" })];
+  for (const order of orders(rules)) {
+    const masker = maskerOf(t, order);
+    const masked = await masker.mask("x tkn_abcdef.ghijkl y");
+    assert.equal(masked, `x ${genericToken(17)} y`);
+    assert.equal(masked.includes("ghijkl"), false);
+  }
 });
