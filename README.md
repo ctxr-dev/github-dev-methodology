@@ -183,7 +183,7 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - A review bot that reviews only the new commits may not look at an old finding again after the flagged line is changed, so a clean review of the head is evidence and not proof
 - A test file or a package script that writes a protected path is not read, because Calmer reads only the one program file that a command runs
 - A pull request rule on your default branch does not stop an agent whose token may merge
-- In the Calmer repository, the check that no admin login is within your agent's reach covers the default gh settings folder, the keychain and the environment, and no further: another settings folder, ~/.netrc, ~/.git-credentials or a project .env is not checked
+- In the Calmer repository, the check that no admin login is within your agent's reach covers the agent's gh settings folder (GH_CONFIG_DIR) and the environment; the default gh folder and the keychain are only warned about, so an agent that leaves GH_CONFIG_DIR reaches the owner's login there, and no further: another settings folder, ~/.netrc, ~/.git-credentials or a project .env is not checked
 - In the Calmer repository, the files that only the owner may merge (the lock code, the guard data and the hooks) are protected on this machine by npm run merge and the hook, and not by a rule on the server
 - A program that is named like a reader (a copy of cat or jq earlier on your PATH) can write the files that Calmer protects
 - When your agent sends a text that comes from a file, the question that your client shows holds the command and not the text: read the file first, or have your agent send replies with calmer pr round
