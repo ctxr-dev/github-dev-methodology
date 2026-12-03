@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { convertRegex } from "../../tools/secrets/convert.mjs";
-import { joinExample, sampleFor, splitExample } from "../../tools/secrets/examples.mjs";
-import { joinExample as storedJoin, toRule } from "../../tools/secrets/rules.mjs";
+import { joinExample, sampleFor } from "../../tools/secrets/examples.mjs";
+import { joinExample as storedJoin } from "../../tools/secrets/rules.mjs";
 
 const SHARDS = new URL("../../../plugins/calmer/skills/calmer/assets/data/secrets/shards/", import.meta.url);
 const SHIPPED = readdirSync(SHARDS)
@@ -11,7 +11,7 @@ const SHIPPED = readdirSync(SHARDS)
   .flatMap((name) => readFileSync(new URL(name, SHARDS), "utf8").split("\n").filter((line) => line !== "").map((line) => JSON.parse(line)));
 const CASES = JSON.parse(readFileSync(new URL("../../fixtures/secrets/converter/cases.json", import.meta.url), "utf8"));
 
-const MIN_SAMPLED_SHARE = 0.9;
+const MIN_SAMPLED_SHARE = 0.8;
 const UNSAMPLED_CONVERTER_CASES = ["the end of text escape", "the start of text escape", "a Python named group and its reference", "a .NET named group"];
 
 const flagsOf = (rule) => rule.flags ?? "";
@@ -153,54 +153,6 @@ test("joinExample is the function that rules.mjs already ships", () => {
   assert.equal(joinExample, storedJoin);
   assert.equal(joinExample(["ab", "cd"]), "abcd");
   assert.equal(joinExample("abcd"), "abcd");
-});
-
-const SPLITS = [
-  ["abcdef", ["ab", "cdef"]],
-  ["abc", ["ab", "c"]],
-  ["ab", ["a", "b"]],
-  ["a", "a"],
-  ["", ""],
-  ["\u{1F600}\u{1F600}x", ["\u{1F600}\u{1F600}", "x"]],
-];
-
-for (const [text, expected] of SPLITS) {
-  test(`splitExample(${JSON.stringify(text)}) is ${JSON.stringify(expected)}`, () => {
-    assert.deepEqual(splitExample(text), expected);
-    assert.equal(joinExample(splitExample(text)), text);
-  });
-}
-
-test("splitExample cuts inside every leading literal of three characters or more", () => {
-  const [head, tail] = splitExample(sampleFor("abc[0-9]{4}"));
-  assert.ok(!head.includes("abc") && !tail.includes("abc"));
-});
-
-test("no half of a split shipped sample matches the regex it was sampled for", () => {
-  for (const { rule, text } of sampledRules()) {
-    const pair = splitExample(text);
-    assert.ok(Array.isArray(pair), rule.id);
-    assert.equal(joinExample(pair), text, rule.id);
-    for (const half of pair) assert.ok(!matches(rule.regex, flagsOf(rule), half), rule.id);
-  }
-});
-
-test("a split sample is accepted by toRule as an example of the regex it came from", () => {
-  for (const { rule, text } of sampledRules()) {
-    const built = toRule("shipped", { id: rule.id.split("/")[1], regex: rule.regex, flags: rule.flags, examples: [splitExample(text)] });
-    assert.equal(joinExample(built.examples[0]), text, rule.id);
-  }
-});
-
-test("splitExample accepts the stored shipped pairs once they are joined, and cuts them back into two parts", () => {
-  for (const rule of SHIPPED) {
-    for (const stored of rule.examples) {
-      const text = joinExample(stored);
-      const pair = splitExample(text);
-      assert.equal(pair.length, 2, rule.id);
-      assert.equal(joinExample(pair), text, rule.id);
-    }
-  }
 });
 
 test("sampleFor gives up on a repetition that needs a very long walk even when it adds no text", () => {

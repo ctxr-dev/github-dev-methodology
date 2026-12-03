@@ -30,9 +30,23 @@ for (const input of workerData.inputs) {
 parentPort.postMessage("done");
 `;
 
-export function timeRegex({ regex, flags }, { limitMs = SLOW_MS, inputs = SWEEP_INPUTS } = {}) {
+const textOf = (example) => (Array.isArray(example) ? example.join("") : example);
+
+export function stressInputs(examples) {
+  const inputs = [];
+  for (const example of examples) {
+    const text = textOf(example);
+    const middle = text.length >> 1;
+    for (const piece of [text, text.slice(0, middle), text.slice(middle), text.slice(0, (text.length * 3) >> 2)]) {
+      if (piece !== "") inputs.push(piece, repeat(`${piece}\n`));
+    }
+  }
+  return inputs;
+}
+
+export function timeRegex({ regex, flags, examples = [] }, { limitMs = SLOW_MS, inputs = SWEEP_INPUTS } = {}) {
   return new Promise((resolve) => {
-    const worker = new Worker(WORKER, { eval: true, workerData: { source: regex, flags, inputs } });
+    const worker = new Worker(WORKER, { eval: true, workerData: { source: regex, flags, inputs: [...inputs, ...stressInputs(examples)] } });
     let worst = 0;
     let timer = null;
     const finish = (slow) => {
@@ -97,4 +111,13 @@ export async function falsePerMegabyte(scan, texts) {
     hitsCount += hits.filter((hit) => !text.slice(hit.start, hit.end).includes("SEED")).length;
   }
   return { bytes, hits: hitsCount, perMb: bytes === 0 ? 0 : hitsCount / (bytes / 1_000_000) };
+}
+
+export async function selfHitIds(scan, shardTexts) {
+  const ids = new Set();
+  for (const text of shardTexts) {
+    const lines = text.split("\n");
+    for (const hit of (await scan(text, { profile: "mask" })).hits) ids.add(JSON.parse(lines[hit.line - 1]).id);
+  }
+  return [...ids].sort();
 }

@@ -6,12 +6,14 @@ import { createMasker } from "../../../plugins/calmer/skills/calmer/scripts/core
 import { MIN_RULES, loadRules } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/rules-core.mjs";
 import { REQUIRED_SOURCES } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/status.mjs";
 import { generateCorpus } from "../../secrets/corpus.mjs";
-import { MAX_SET_BYTES, buildManifest, buildNotices, buildShards, diffSources, formatReport, probeGithub, shardBytes, sourceDigest, v0Misses } from "./dataset.mjs";
-import { sampleFor, splitExample } from "./examples.mjs";
+import { MAX_SET_BYTES, TOO_WIDE, buildManifest, buildNotices, buildShards, diffSources, fitLines, formatReport, probeGithub, shardBytes, sourceDigest, v0Misses } from "./dataset.mjs";
+import { sampleFor } from "./examples.mjs";
 import { requireAdmitted } from "./licence.mjs";
 import { readerFor } from "./readers/index.mjs";
-import { Dropped, hasExamples, toRule } from "./rules.mjs";
-import { MAX_FALSE_PER_MB, RECALL_FLOORS, falsePerMegabyte, recallOf, recallProblems, sweepRules } from "./sweep.mjs";
+import { Dropped, originOf, toRule } from "./rules.mjs";
+import { UNSPLITTABLE, separateExamples } from "./separate.mjs";
+import { MAX_ROUNDS, SELF_HIT, scrubRules, writeCandidate } from "./scrub.mjs";
+import { MAX_FALSE_PER_MB, RECALL_FLOORS, falsePerMegabyte, recallOf, recallProblems, selfHitIds, sweepRules } from "./sweep.mjs";
 
 export const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const DATA_DIR = join(ROOT, "plugins", "calmer", "skills", "calmer", "assets", "data", "secrets");
@@ -48,6 +50,15 @@ export const defaultGates = {
       masker.close();
     }
   },
+  async selfHits({ dir, minRules }) {
+    const masker = createMasker({ dataDir: dir, env: {}, minRules, requireManifest: false });
+    try {
+      const own = readdirSync(join(dir, "shards")).sort().map((name) => readFileSync(join(dir, "shards", name), "utf8"));
+      return await selfHitIds(masker.scan, own);
+    } finally {
+      masker.close();
+    }
+  },
 };
 
 function readFileRules(source, file) {
@@ -60,8 +71,6 @@ function readFileRules(source, file) {
     return null;
   }
 }
-
-const splitExamples = (examples) => examples.map((example) => (Array.isArray(example) ? example : splitExample(example)));
 
 function convertSource({ source, result }, registry, seen, report, origins) {
   const rules = [];
@@ -79,9 +88,9 @@ function convertSource({ source, result }, registry, seen, report, origins) {
         const rule = toRule(source.name, raw, registry, sampleFor);
         if (seen.has(rule.id)) throw new Dropped("duplicate id");
         seen.add(rule.id);
-        origins.set(rule.id, hasExamples(raw) ? "upstream" : "sampled");
+        origins.set(rule.id, originOf(raw, rule));
         tally.converted += 1;
-        rules.push({ ...rule, examples: splitExamples(rule.examples) });
+        rules.push(rule);
       } catch (error) {
         if (!(error instanceof Dropped)) throw error;
         report.dropped.push({ source: source.name, id: raw?.id ?? "?", reason: error.message });
@@ -130,19 +139,26 @@ export async function buildDataset({
   const seen = new Set();
   const origins = new Map();
   const converted = fetched.flatMap((entry) => convertSource(entry, registry, seen, report, origins));
-  const { kept, slow } = await sweep(converted);
+  const { kept: swept, slow } = await sweep(converted);
   for (const { id, ms } of slow) report.dropped.push({ source: id.split("/")[0], id, reason: `takes ${ms} ms on 4 KB, the limit is 200 ms` });
+  const { kept: separated, resampled, unsplittable } = separateExamples(swept, sampleFor);
+  for (const id of resampled) origins.set(id, "sampled");
+  for (const { id, source } of unsplittable) report.dropped.push({ source, id, reason: UNSPLITTABLE });
+  const { kept: fitted, tooWide } = fitLines(separated);
+  for (const { id, source } of tooWide) report.dropped.push({ source, id, reason: TOO_WIDE });
+  const scrubbed = await scrubRules(fitted, { registry, minRules: bounds.minRules, selfHits: gates.selfHits ?? (async () => []) });
+  for (const { id, source } of scrubbed.dropped) report.dropped.push({ source, id, reason: SELF_HIT });
+  const { kept } = scrubbed;
   const shards = buildShards(kept);
   const problems = [];
+  if (!scrubbed.clean) problems.push(`the shipped rules still match the generated shards after ${MAX_ROUNDS} rounds of dropping the rules they match`);
   const missed = v0Misses(kept, v0);
   if (missed.length > 0) problems.push(`the generated shards miss an example of dataset v0: ${missed.join(", ")}`);
   if (shardBytes(shards) > bounds.maxBytes) problems.push(`the set holds ${shardBytes(shards)} bytes, over the limit of ${bounds.maxBytes}`);
   if (problems.length > 0) throw new RefreshError(problems);
   const dir = mkdtempSync(join(tmpdir(), "calmer-refresh-"));
   try {
-    mkdirSync(join(dir, "shards"));
-    for (const [name, text] of Object.entries(shards)) writeFileSync(join(dir, "shards", name), text);
-    writeFileSync(join(dir, "prefixes.json"), `${JSON.stringify({ v: 1, prefixes: registry })}\n`);
+    writeCandidate(dir, shards, registry);
     const loaded = loadRules({ dir, minRules: bounds.minRules, requireManifest: false });
     if (loaded.problems.length > 0) throw new RefreshError(loaded.problems);
     const measured = await gates.measure({ dir, minRules: bounds.minRules, texts });

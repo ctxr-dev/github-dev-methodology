@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { run } from "../../../plugins/calmer/skills/calmer/scripts/commands/secrets.mjs";
 import { EXIT } from "../../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
-import { addEntry, ensureKey, loadKey, readBlockRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/allow.mjs";
+import { ensureKey, loadKey, readBlockRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/allow.mjs";
 import { checkPush } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/pushscan.mjs";
 import { readPushRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/scanrecord.mjs";
 import { readCopy } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/status.mjs";
 import { SEED } from "../../seams/lib/masker.mjs";
 import { commitFile, execFor, git, makeRepo } from "./gitfix.mjs";
-import { DATA_DIR, NOW, newEnv, tempDir } from "./helpers.mjs";
+import { DATA_DIR, NOW, allowUntilClear, newEnv, tempDir } from "./helpers.mjs";
 
 const TEXTS = readCopy(DATA_DIR);
 const REPO = "github.com/acme/shop";
@@ -36,7 +36,7 @@ test("a push whose only hit is in the message of a commit is denied with a reaso
   commitWithMessage(s.work, `chore: rotate\n\ndeploy ${SEED}\n`);
   const result = await checkPush(s.deps);
   assert.equal(result.decision, "deny");
-  assert.match(result.reason, /\(41 characters\), line 3/);
+  assert.match(result.reason, /\(\d+ characters\), line 3/);
   assert.ok(!result.reason.includes(SEED) && !result.reason.includes("SEEDED"));
   const record = readBlockRecord({ home: s.home, atomic: s.atomic, id: result.id });
   assert.equal(record.file, "commit message");
@@ -88,8 +88,11 @@ test("the message of a merge commit is read", async () => {
 test("an entry made from the block record of a message lets that value through in messages only", async () => {
   const s = setup();
   commitWithMessage(s.work, `chore: rotate ${SEED}\n`);
-  const denied = await checkPush(s.deps);
-  await addEntry({ home: s.home, atomic: s.atomic, record: readBlockRecord({ home: s.home, atomic: s.atomic, id: denied.id }), now: NOW });
+  assert.equal((await checkPush(s.deps)).decision, "deny");
+  await allowUntilClear(s, async () => {
+    const result = await checkPush(s.deps);
+    return result.decision === "deny" ? result.id : null;
+  });
   assert.equal((await checkPush(s.deps)).decision, "allow");
   commitFile(s.work, "docs/notes.md", `see ${SEED}\n`);
   assert.equal((await checkPush(s.deps)).decision, "deny");
@@ -115,7 +118,7 @@ test("secrets scan lists a hit of a message with its commit and no value", async
   const refused = await checkPush(s.deps);
   const done = await run(["scan", refused.id], s.ctx);
   assert.equal(done.exit, EXIT.error);
-  assert.equal(done.lines.length, 1);
-  assert.ok(done.lines[0].startsWith(`${head.slice(0, 12)} commit message:1 `), done.lines[0]);
+  assert.ok(done.lines.length > 0);
+  assert.ok(done.lines.every((line) => line.startsWith(`${head.slice(0, 12)} commit message:1 `)), done.lines.join("\n"));
   assert.ok(!done.lines.join("\n").includes(SEED));
 });

@@ -91,6 +91,14 @@ function braced(src, cur) {
   return `\\u{${digits}}`;
 }
 
+function longProperty(src, cur, ch) {
+  const end = src.indexOf("}", cur.pos);
+  const name = end < 0 ? "" : src.slice(cur.pos + 1, end);
+  if (!/^[A-Z][A-Za-z_]*$/.test(name)) refuse("a Unicode property name that JavaScript does not take");
+  cur.pos = end + 1;
+  return `\\${ch}{${name}}`;
+}
+
 function escape(src, cur, scope, inClass) {
   const ch = src[cur.pos + 1];
   if (ch === undefined) refuse("a trailing backslash");
@@ -105,6 +113,7 @@ function escape(src, cur, scope, inClass) {
     cur.pos += 1;
     return `\\${ch}{${name}}`;
   }
+  if ((ch === "p" || ch === "P") && src[cur.pos] === "{") return longProperty(src, cur, ch);
   if (/[A-Za-z0-9]/.test(ch)) return `\\${ch}`;
   if (scope.unicode && !SYNTAX.has(ch) && !(inClass && ch === "-")) return ch;
   return `\\${ch}`;

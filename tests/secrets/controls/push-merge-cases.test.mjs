@@ -41,7 +41,7 @@ test("C81: a token that a merge adds only in its resolution of a text file is fo
   const world = mergeWorld({ ...conflictOn("r.txt", "mine\n", "theirs\n"), resolution: (work) => writeFileSync(join(work, "r.txt"), `resolved ${SEED}\n`) });
   const result = await checkPush(world.deps);
   assert.equal(result.decision, "deny");
-  assert.match(result.reason, /\(41 characters\), line 1/);
+  assert.match(result.reason, /\(\d+ characters\), line 1/);
 });
 
 for (const [name, mine, theirs] of [

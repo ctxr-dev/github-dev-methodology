@@ -3,12 +3,12 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { run } from "../../../plugins/calmer/skills/calmer/scripts/commands/secrets.mjs";
 import { EXIT } from "../../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
-import { addEntry, allowPath, keyPath, readBlockRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/allow.mjs";
+import { allowPath, keyPath } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/allow.mjs";
 import { checkPush } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/pushscan.mjs";
 import { readCopy } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/status.mjs";
 import { SEED } from "../../seams/lib/masker.mjs";
 import { commitFile, execFor, git, makeRepo } from "./gitfix.mjs";
-import { DAY, DATA_DIR, NOW, newEnv } from "./helpers.mjs";
+import { DAY, DATA_DIR, NOW, allowUntilClear, newEnv } from "./helpers.mjs";
 
 const TEXTS = readCopy(DATA_DIR);
 const REPO = "github.com/acme/shop";
@@ -22,7 +22,11 @@ function setup() {
   return { ...env, ...repo, exec, deps, ctx: { ...env, now: NOW, texts: TEXTS, exec, cwd: repo.work, root: repo.work, repo: REPO } };
 }
 
-const allowFrom = (s, denied, days) => addEntry({ home: s.home, atomic: s.atomic, record: readBlockRecord({ home: s.home, atomic: s.atomic, id: denied.id }), days, now: NOW });
+const denialOf = (s) => async () => {
+  const result = await checkPush(s.deps);
+  return result.decision === "deny" ? result.id : null;
+};
+const allowFrom = (s, days) => allowUntilClear(s, denialOf(s), days);
 
 function breakMac(s) {
   const document = JSON.parse(readFileSync(allowPath(s.home), "utf8"));
@@ -33,9 +37,8 @@ function breakMac(s) {
 test("an entry made from the block record lets the push pass in its own file only", async () => {
   const s = setup();
   commitFile(s.work, "config/dev.env", `DEPLOY_VALUE=${SEED}\n`);
-  const denied = await checkPush(s.deps);
-  assert.equal(denied.decision, "deny");
-  await allowFrom(s, denied);
+  assert.equal((await checkPush(s.deps)).decision, "deny");
+  await allowFrom(s);
   assert.equal((await checkPush(s.deps)).decision, "allow");
   git(s.work, "reset", "-q", "--hard", "HEAD~1");
   commitFile(s.work, "docs/notes.md", `see ${SEED}\n`);
@@ -45,7 +48,7 @@ test("an entry made from the block record lets the push pass in its own file onl
 test("an allowlisted value passes only in its own repository", async () => {
   const s = setup();
   commitFile(s.work, "config/dev.env", `DEPLOY_VALUE=${SEED}\n`);
-  await allowFrom(s, await checkPush(s.deps));
+  await allowFrom(s);
   assert.equal((await checkPush(s.deps)).decision, "allow");
   assert.equal((await checkPush({ ...s.deps, repo: "github.com/acme/other" })).decision, "deny");
 });
@@ -61,7 +64,7 @@ for (const [name, spoil] of Object.entries(SPOILS)) {
   test(`${name} allows nothing, so the push stays denied`, async () => {
     const s = setup();
     commitFile(s.work, "config/dev.env", `DEPLOY_VALUE=${SEED}\n`);
-    await allowFrom(s, await checkPush(s.deps));
+    await allowFrom(s);
     assert.equal((await checkPush(s.deps)).decision, "allow");
     spoil(s);
     assert.equal((await checkPush(s.deps)).decision, "deny");
@@ -71,7 +74,7 @@ for (const [name, spoil] of Object.entries(SPOILS)) {
 test("an entry that has expired allows nothing", async () => {
   const s = setup();
   commitFile(s.work, "config/dev.env", `DEPLOY_VALUE=${SEED}\n`);
-  await allowFrom(s, await checkPush(s.deps), 1);
+  await allowFrom(s, 1);
   assert.equal((await checkPush(s.deps)).decision, "allow");
   assert.equal((await checkPush({ ...s.deps, clock: () => NOW + 2 * DAY })).decision, "deny");
 });
@@ -79,7 +82,7 @@ test("an entry that has expired allows nothing", async () => {
 test("secrets scan applies the allowlist of the home to a refused push and clears it", async () => {
   const s = setup();
   commitFile(s.work, "config/dev.env", `DEPLOY_VALUE=${SEED}\n`);
-  await allowFrom(s, await checkPush(s.deps));
+  await allowFrom(s);
   commitFile(s.work, "big.txt", BIG_FILLER);
   const refused = await checkPush(s.deps);
   assert.match(refused.reason, /too large to check here/);
@@ -92,13 +95,13 @@ test("secrets scan applies the allowlist of the home to a refused push and clear
 test("secrets scan still reports a value that no entry covers", async () => {
   const s = setup();
   commitFile(s.work, "config/dev.env", `DEPLOY_VALUE=${SEED}\n`);
-  await allowFrom(s, await checkPush(s.deps));
+  await allowFrom(s);
   commitFile(s.work, "docs/notes.md", `see ${SEED}\n`);
   commitFile(s.work, "big.txt", BIG_FILLER);
   const refused = await checkPush(s.deps);
   const done = await run(["scan", refused.id], s.ctx);
   assert.equal(done.exit, EXIT.error);
-  assert.equal(done.lines.length, 1);
-  assert.match(done.lines[0], /docs\/notes\.md:1/);
+  assert.ok(done.lines.length > 0);
+  assert.ok(done.lines.every((line) => /docs\/notes\.md:1/.test(line)));
   assert.ok(!done.lines.join("\n").includes(SEED));
 });

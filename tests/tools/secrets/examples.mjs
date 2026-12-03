@@ -5,7 +5,6 @@ export { joinExample };
 
 const MAX_LENGTH = 1000;
 const MAX_STEPS = 100000;
-const SPLIT_AT = 2;
 const PADDING = ["", "a", " "];
 const UPPER = "SEDBFHJLNPRTVXZACGIKMOQUWY";
 const LOWER = "acegikmoqsuwybdfhjlnprtvxz";
@@ -79,11 +78,4 @@ export function sampleFor(regex, flags = "") {
     }
   }
   return null;
-}
-
-export function splitExample(text) {
-  const chars = [...text];
-  if (chars.length < 2) return text;
-  const cut = Math.min(SPLIT_AT, chars.length - 1);
-  return [chars.slice(0, cut).join(""), chars.slice(cut).join("")];
 }

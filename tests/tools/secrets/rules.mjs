@@ -11,6 +11,7 @@ export class Dropped extends Error {
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._/-]*$/;
 const DEFAULT_MIN_LENGTH = 16;
 const MIN_MATCH = 8;
+export const MAX_EXAMPLE = 400;
 
 export const joinExample = (example) => (Array.isArray(example) ? example.join("") : example);
 
@@ -41,20 +42,41 @@ function convert(regex) {
 
 export const hasExamples = (raw) => Array.isArray(raw?.examples) && raw.examples.length > 0;
 
-function examplesOf(raw, regex, flags, sample) {
-  if (hasExamples(raw)) return raw.examples;
-  const text = sample === null ? null : sample(regex, flags);
-  if (text === null || text === undefined) throw new Dropped("a rule needs at least one example");
-  return [text];
+export const originOf = (raw, rule) =>
+  hasExamples(raw) && rule.examples.every((example) => raw.examples.some((upstream) => joinExample(upstream).includes(example))) ? "upstream" : "sampled";
+
+export function focusExample(text, regex, flags) {
+  const match = new RegExp(regex, flags).exec(text);
+  if (match === null) return text;
+  const from = match.index === 0 ? 0 : text.lastIndexOf("\n", match.index - 1) + 1;
+  const stop = text.indexOf("\n", match.index + match[0].length);
+  const lines = text.slice(from, stop === -1 ? text.length : stop);
+  return new RegExp(regex, flags).test(lines) ? lines : text;
 }
+
+const validExample = (example) =>
+  typeof example === "string" ? example !== "" : Array.isArray(example) && example.length === 2 && example.every((part) => typeof part === "string" && part !== "");
 
 function checkExamples(examples, regex, flags) {
   const tester = new RegExp(regex, flags);
   examples.forEach((example, index) => {
-    const valid = typeof example === "string" ? example !== "" : Array.isArray(example) && example.length === 2 && example.every((part) => typeof part === "string" && part !== "");
-    if (!valid) throw new Dropped(`example ${index + 1} is not a string or a pair of strings`);
+    if (!validExample(example)) throw new Dropped(`example ${index + 1} is not a string or a pair of strings`);
     if (!tester.test(joinExample(example))) throw new Dropped(`example ${index + 1} does not match after conversion`);
   });
+}
+
+function examplesOf(raw, regex, flags, sample) {
+  if (hasExamples(raw)) {
+    checkExamples(raw.examples, regex, flags);
+    const focused = raw.examples.map((example) => focusExample(joinExample(example), regex, flags));
+    const fitting = [...new Set(focused.filter((text) => text.length <= MAX_EXAMPLE))];
+    if (fitting.length > 0) return fitting;
+  }
+  const text = sample === null ? null : sample(regex, flags);
+  if (text === null || text === undefined) throw new Dropped("a rule needs at least one example");
+  if (text.length > MAX_EXAMPLE) throw new Dropped(`its only example is over ${MAX_EXAMPLE} characters`);
+  checkExamples([text], regex, flags);
+  return [text];
 }
 
 export function toRule(sourceName, raw, registry = {}, sample = null) {
@@ -68,7 +90,6 @@ export function toRule(sourceName, raw, registry = {}, sample = null) {
   const shortest = shortestMatch(converted.regex, flags);
   if (shortest < MIN_MATCH) throw new Dropped(`its shortest match is ${shortest} characters, a secret needs at least ${MIN_MATCH}`);
   const examples = examplesOf(raw, converted.regex, flags, sample);
-  checkExamples(examples, converted.regex, flags);
   const tier = raw.entropy === undefined ? 1 : 2;
   if (tier === 2 && !(typeof raw.entropy === "number" && raw.entropy >= 0 && raw.entropy <= 8)) throw new Dropped("entropy must be a number from 0 to 8");
   const rule = { id, source: sourceName, tier, literals, regex: converted.regex, flags, examples };
