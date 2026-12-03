@@ -28,6 +28,8 @@ const AGENT_LOGIN_STEP = "give the agent's gh its own settings folder that holds
 const AGENT_CLASS_STEP = "replace it with the agent's fine-grained token in the gh settings folder that GH_CONFIG_DIR names, and leave GH_TOKEN and GITHUB_TOKEN unset";
 const NO_ADMINISTRATION_STEP = "use a fine-grained token that has no Administration permission";
 const RETRY_STEP = "check that the token is valid, lists this repository and can reach github.com, then run bootstrap:check again";
+const DEFAULT_LOGIN_LIMIT = "Stated limit, not a refusal: an agent that unsets GH_CONFIG_DIR or reads the keychain reaches whatever login is there.";
+const NO_LOGIN_FOUND = Object.freeze({ absent: true });
 
 const asJson = (value) => `${JSON.stringify(Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))), null, 2)}\n`;
 
@@ -99,42 +101,44 @@ function withoutAgentLogin(env) {
 const classOf = (token) => TOKEN_CLASSES.find(([prefix]) => token.startsWith(prefix))?.[1] ?? "login";
 const firstLine = (text) => text.trim().split("\n")[0].slice(0, 200) || "no output";
 
-function administrationProblem({ subject, slug, answer }) {
+const problemOf = ({ text, step }) => (step === undefined ? text : `${text}. Owner step: ${step}`);
+
+function administrationFinding({ subject, slug, answer }) {
   const status = HTTP_STATUS.exec(answer.stdout)?.[1];
   const rateLimited = RATE_LIMIT.test(`${answer.stdout}\n${answer.stderr}`);
   const call = `the deploy keys list of ${slug}`;
   if (status === "403" && !rateLimited) return null;
   if (status?.startsWith("2")) {
-    return `${subject} holds a fine-grained token that is not refused ${call} (HTTP ${status}), so it has the Administration permission. Owner step: ${NO_ADMINISTRATION_STEP}`;
+    return { text: `${subject} holds a fine-grained token that is not refused ${call} (HTTP ${status}), so it has the Administration permission`, step: NO_ADMINISTRATION_STEP };
   }
   const seen = status === undefined ? "no HTTP status" : `HTTP ${status}${rateLimited ? " (rate limited)" : ""}`;
-  return `${subject} holds a fine-grained token that was not shown to lack the Administration permission: ${call} answered ${seen}, not a refusal (HTTP 403). Owner step: ${RETRY_STEP}`;
+  return { text: `${subject} holds a fine-grained token that was not shown to lack the Administration permission: ${call} answered ${seen}, not a refusal (HTTP 403)`, step: RETRY_STEP };
 }
 
-function readProblem({ subject, env, noLogin, classStep, cwd, gh, identity }) {
+function readFinding({ subject, env, classStep, cwd, gh, identity }) {
   const { host, owner, repo } = identity;
   const login = gh(["auth", "token", "--hostname", host], { env, cwd });
-  if (login.status === 1 && NO_LOGIN.test(login.stderr)) return noLogin;
+  if (login.status === 1 && NO_LOGIN.test(login.stderr)) return NO_LOGIN_FOUND;
   const token = login.status === 0 ? login.stdout.trim() : "";
-  if (token === "") return `${subject} could not be read: ${firstLine(login.stderr)}`;
+  if (token === "") return { text: `${subject} could not be read: ${firstLine(login.stderr)}` };
   const kind = classOf(token);
-  if (kind !== "fine-grained") return `${subject} holds a ${kind} token, not a fine-grained one. Owner step: ${classStep}`;
+  if (kind !== "fine-grained") return { text: `${subject} holds a ${kind} token, not a fine-grained one`, step: classStep };
   const answer = gh(["api", "-i", "--hostname", host, `repos/${owner}/${repo}/keys`], { env, cwd });
-  return administrationProblem({ subject, slug: `${owner}/${repo}`, answer });
+  return administrationFinding({ subject, slug: `${owner}/${repo}`, answer });
 }
 
 export function tokenProblems({ cwd, env, gh = spawnGh }) {
   const identity = originIdentity(cwd);
-  const reads = [
-    { subject: AGENT_SUBJECT, env, noLogin: `${AGENT_SUBJECT} has no login for ${identity.host}. Owner step: ${AGENT_LOGIN_STEP}`, classStep: AGENT_CLASS_STEP },
-    {
-      subject: DEFAULT_SUBJECT,
-      env: withoutAgentLogin(env),
-      noLogin: null,
-      classStep: `run gh auth logout --hostname ${identity.host} in your own terminal, leave GH_TOKEN and GITHUB_TOKEN unset, and do the admin steps in the browser`,
-    },
-  ];
-  return reads.map((read) => readProblem({ ...read, cwd, gh, identity })).filter((problem) => problem !== null);
+  const finding = readFinding({ subject: AGENT_SUBJECT, env, classStep: AGENT_CLASS_STEP, cwd, gh, identity });
+  if (finding === null) return [];
+  if (finding === NO_LOGIN_FOUND) return [`${AGENT_SUBJECT} has no login for ${identity.host}. Owner step: ${AGENT_LOGIN_STEP}`];
+  return [problemOf(finding)];
+}
+
+export function defaultLoginNotice({ cwd, env, gh = spawnGh }) {
+  const finding = readFinding({ subject: DEFAULT_SUBJECT, env: withoutAgentLogin(env), cwd, gh, identity: originIdentity(cwd) });
+  if (finding === null || finding === NO_LOGIN_FOUND) return null;
+  return `warning: ${finding.text}. ${DEFAULT_LOGIN_LIMIT}`;
 }
 
 function withoutRepoLocation(env) {
@@ -179,10 +183,16 @@ export function bootstrapProblems({ cwd, env = process.env, nodeVersion = proces
   return problems;
 }
 
+export function bootstrapNotices({ cwd, env = process.env, gh = spawnGh }) {
+  if (inContributorClone(cwd, env)) return [];
+  const notice = defaultLoginNotice({ cwd, env, gh });
+  return notice === null ? [] : [notice];
+}
+
 async function execute(argv, io, deps = {}) {
   if (argv.length === 1 && argv[0] === "--check") {
     const problems = bootstrapProblems({ cwd: io.cwd, env: io.env, nodeVersion: deps.nodeVersion, gh: deps.gh });
-    for (const problem of problems) io.err(`${problem}\n`);
+    for (const line of [...problems, ...bootstrapNotices({ cwd: io.cwd, env: io.env, gh: deps.gh })]) io.err(`${line}\n`);
     return problems.length === 0 ? EXIT.ok : EXIT.failed;
   }
   if (argv.length > 0) {

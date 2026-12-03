@@ -1,0 +1,5 @@
+{
+  "process/dev-bootstrap": {
+    "Bootstrap check reads the token class twice": "ff562d5ddbd31068848cd9174098fa45f8eea2a247e61231a0a8aabe260436cb"
+  }
+}
