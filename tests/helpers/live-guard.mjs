@@ -224,7 +224,8 @@ function runShim(argv) {
   }
   const result = spawnSync(realGh, argv, { env: process.env, input: stdin, encoding: "utf8" });
   if (result.error) stopShim(logPath, argv, `the real gh did not run: ${result.error.message}`);
-  const body = /^\s*[{[]/.test(result.stdout) ? parseJson(result.stdout) : null;
+  const payload = result.stdout.replace(/^HTTP\/\S+ [^\n]*\n[\s\S]*?\r?\n\r?\n/, "");
+  const body = /^\s*[{[]/.test(payload) ? parseJson(payload) : null;
   if (body !== null) guard.record(body);
   writeFileSync(statePath, JSON.stringify({ ...state, ids: [...guard.known] }));
   appendFileSync(logPath, `${JSON.stringify({ argv: redact(argv), decision: "allow", exit: result.status })}\n`);
