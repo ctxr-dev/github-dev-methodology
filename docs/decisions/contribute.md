@@ -64,3 +64,8 @@
 ## Default gh login kept by the owner (2026-12-03)
 
 - **D746** `active` The owner keeps an admin `gh` login in the default settings folder and the keychain for other projects. `bootstrap:check` and `e2e:live` print one warning that states the limit and do not refuse: an agent that unsets `GH_CONFIG_DIR` or reads the keychain reaches that login. The check of the agent's own token in `GH_CONFIG_DIR` is unchanged and stays strict: it fails on a classic or login token and on a token that passes the Administration-only call. See D472 and D730.
+
+## Owner waiver of the PR review and the copy review (2026-12-04)
+
+- **D747** `active` The owner does not review item by item. The 34 owner-merge pull requests that the PR review lists (`pr-review.md`) are accepted as merged: accepted risk 12 is closed by the owner waiver `all ok`. All 243 draft texts of the copy review (`copy-review.md`) are approved as written, except that the shorter texts that items 1 and 2 propose for the 400-character limit replace the long texts of approved items 69 and 70 in the code and in the approved copy. Items 1 to 243 are the approved items RV-1 to RV-243 of `tests/fixtures/copy/approved.md`.
+- **D748** `active` The release pull request into the default branch is squash-merged with a clean message: the message has no `Co-authored-by` line with the placeholder name `x` and the placeholder address `a@b.c`.
