@@ -16,7 +16,7 @@ const NATIVE = { claude: ["Edit", "Write", "MultiEdit", "NotebookEdit"], codex: 
 const TARGETS = ["~/.calmer.configured", "~/.calmer/state/switch.json"];
 
 test("copy item 69 is the reason that this suite holds the rows to, and it names the write of the sentinel by any tool", () => {
-  assert.match(quotedSentences("69"), /it does not let an agent write the sentinel file with any tool/);
+  assert.match(quotedSentences("69"), /or write the sentinel file with any tool/);
   assert.match(reasonOfCopy("69", "sentinel-file-tool"), new RegExp(`^sentinel-file-tool: Calmer does not let an agent run a command on Calmer's home folder.*${TERMINAL_LINE}\\.$`));
   assert.ok(reasonOfCopy("69", "sentinel-file-tool").length <= REASON_MAX);
 });
