@@ -40,7 +40,7 @@ test("C239: the reason of a denial is the reason of the row and ends with the te
     assert.equal(result.rule, "sentinel-home-write", call);
     assert.ok(result.reason.endsWith(CLOSING), call);
   }
-  for (const call of ["echo ~/.calmer.configured | xargs rm", "ls ~/.calmer && git status"]) assert.match((await judge(call, { ...SOLO, client: CLIENTS[0] })).reason, /reader/i, call);
+  for (const call of ["echo ~/.calmer.configured | xargs rm", "ls ~/.calmer && git status"]) assert.match((await judge(call, { ...SOLO, client: CLIENTS[0] })).reason, /send ls -R or grep -r as its own call/, call);
 });
 
 test("C239: a call that names the home below its root asks by the policy row or the any-verb half, and a read or a lookalike passes", async () => {
