@@ -4,7 +4,7 @@ This file is the frozen approved copy of Calmer v2. Each `##` heading holds an i
 
 Sources: the init copy and its v2 additions (the section 7 changes applied), the contribute texts of section 8 of the contribute design, the secret-masking texts of section 7 of the secret-masking report, and appendix section F2 of the plan (the three frames, the slot sentences and the numbered copy items, whose ids are the numbers of that appendix).
 
-Items RV-1 to RV-243 are the 243 draft texts of the copy review that the owner approved as written on 2026-12-04 (decision D747). The number of an RV item is its number in the copy review. RV-1 and RV-2 hold the shorter texts that replace the long texts of items 69 and 70.
+Items RV-1 to RV-243 are the 243 draft texts of the copy review that the owner approved as written on 2026-12-04 (decision D747). The number of an RV item is its number in the copy review. RV-1 and RV-2 hold the shorter texts that replace the long texts of items 69 and 70. RV-244 to RV-246 are three texts that the copy review missed; the owner approved them as written under the same decision.
 
 ## INTRO - Intro screen
 
@@ -3294,4 +3294,22 @@ Calmer could not tell what a command runs, so it stops the call.
 ```
 Calmer checked its own list of secret patterns for age and completeness.
 An old or short list may miss a new kind of secret, so keep it fresh.
+```
+
+## RV-244 - `calmer secrets scan` and the push check: a push too large to check
+
+```
+too large to check here: run `calmer secrets scan {id}`
+```
+
+## RV-245 - `calmer secrets scan` and the push check: a push that is too large or binary to check after a merge
+
+```
+too large or binary to check here: run `calmer secrets scan {id}`
+```
+
+## RV-246 - `calmer secrets scan` and the push check: a push that could not be read
+
+```
+could not read the push; run `calmer secrets scan {id}`
 ```
