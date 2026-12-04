@@ -7,7 +7,8 @@ import { DATA_DIR, ROOT } from "./helpers.mjs";
 
 const APPROVED = readFileSync(join(ROOT, "tests", "fixtures", "copy", "approved.md"), "utf8").split("\n");
 const TEXTS = readCopy(DATA_DIR);
-const UNAPPROVED = ["staleData", "refuseUnderClient", "unresolvedCarrier", "hiddenPush", "decidingField", "scanOtherEpoch", "scanUnreadable", "pushSubmodule", "pushTooLarge", "pushBinaryMerge", "pushUnreadable", "carrierOutside"];
+const APPROVED_IN_REVIEW = ["staleData", "refuseUnderClient", "unresolvedCarrier", "hiddenPush", "decidingField", "scanOtherEpoch", "scanUnreadable", "pushSubmodule", "carrierOutside"];
+const UNAPPROVED = ["pushTooLarge", "pushBinaryMerge", "pushUnreadable"];
 
 function approved(id) {
   const start = APPROVED.findIndex((line) => line.startsWith(`## ${id} - `));
@@ -42,8 +43,13 @@ test("the quoted notices and scan lines appear in their approved items", () => {
   for (const [id, text] of quoted) assert.ok(approved(id).includes(text), `${id}: ${text}`);
 });
 
+test("the texts of the copy review stand word for word in the approved fixture", () => {
+  const fixture = APPROVED.join("\n");
+  for (const key of APPROVED_IN_REVIEW) assert.ok(fixture.includes(TEXTS[key]), key);
+});
+
 test("only the listed texts have no approved wording yet", () => {
   const approvedKeys = Object.keys(TEXTS).filter((key) => !UNAPPROVED.includes(key));
-  assert.equal(approvedKeys.length, 14);
+  assert.equal(approvedKeys.length, 14 + APPROVED_IN_REVIEW.length);
   assert.deepEqual(UNAPPROVED.filter((key) => !(key in TEXTS)), []);
 });
