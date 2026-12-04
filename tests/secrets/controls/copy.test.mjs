@@ -7,7 +7,7 @@ import { DATA_DIR, ROOT } from "./helpers.mjs";
 
 const APPROVED = readFileSync(join(ROOT, "tests", "fixtures", "copy", "approved.md"), "utf8").split("\n");
 const TEXTS = readCopy(DATA_DIR);
-const UNAPPROVED = ["staleData", "refuseUnderClient", "unresolvedCarrier", "hiddenPush", "decidingField", "scanOtherEpoch", "scanUnreadable", "pushSubmodule", "pushTooLarge", "pushBinaryMerge", "pushUnreadable", "carrierOutside"];
+const UNAPPROVED = ["staleData", "refuseUnderClient", "unresolvedCarrier", "hiddenPush", "decidingField", "scanOtherEpoch", "scanUnreadable", "pushSubmodule", "carrierOutside"];
 
 function approved(id) {
   const start = APPROVED.findIndex((line) => line.startsWith(`## ${id} - `));
@@ -22,6 +22,9 @@ test("the masker copy texts equal the approved fixture", () => {
     ["SM-ASK", fill(TEXTS.ask, { name: "API_TOKEN", length: 32, line: 12 })],
     ["SM-CODEX", fill(TEXTS.codex, { id: "7f3a" })],
     ["SM-CANNOT-CHECK", TEXTS.cannotCheck],
+    ["RV-244", TEXTS.pushTooLarge],
+    ["RV-245", TEXTS.pushBinaryMerge],
+    ["RV-246", TEXTS.pushUnreadable],
     ["SM-YES", fill(TEXTS.yes, { name: "POSTGRES_PASSWORD", length: 8, file: "docker-compose.dev.yml", repo: "acme/shop", days: 30 })],
   ];
   for (const [id, text] of checks) assert.equal(text, approved(id), id);
@@ -44,6 +47,6 @@ test("the quoted notices and scan lines appear in their approved items", () => {
 
 test("only the listed texts have no approved wording yet", () => {
   const approvedKeys = Object.keys(TEXTS).filter((key) => !UNAPPROVED.includes(key));
-  assert.equal(approvedKeys.length, 14);
+  assert.equal(approvedKeys.length, 17);
   assert.deepEqual(UNAPPROVED.filter((key) => !(key in TEXTS)), []);
 });
