@@ -132,9 +132,9 @@ The release PR SHALL commit `plugins/calmer/integrity.json`, the sha256 of every
 
 ### Requirement: The release PR merges through the guarded merge command
 
-The agent SHALL push `feat/v2` (the pre-push hook refuses a tree that no record covers), open the PR with no reviewer requested and merge with squash through `npm run merge -- <pr>` once it finds a covering record at the strict base. The merge ends in `gh pr merge --squash --match-head-commit`.
+The agent SHALL push `feat/v2` (the pre-push hook refuses a tree that no record covers), open the PR with no reviewer requested and merge with squash through `npm run merge -- <pr>` once it finds a covering record at the strict base. The merge ends in `gh pr merge --squash --match-head-commit`. The squash message is clean: it has no placeholder `Co-authored-by` line.
 
-**Decisions**: D089, D274, D286
+**Decisions**: D089, D274, D286, D748
 
 #### Scenario: No record covers the tree
 - **GIVEN** a pushed tree with no covering record
@@ -266,7 +266,7 @@ Before the publish is dispatched the owner SHALL configure npm trusted publishin
 
 Before the tag the owner SHALL read the list of accepted risks and the readings of appendix §F3 and confirm or change each: the findings that the reviewers left as stated limits, the decisions taken under the standing goals that change a barrier, and the copy items that those goals settled. The tag does not start without it; the implementation does not wait for it.
 
-**Decisions**: D213, D571
+**Decisions**: D213, D571, D747
 
 #### Scenario: Owner step 0 is not done
 - **GIVEN** the owner has not confirmed the list
