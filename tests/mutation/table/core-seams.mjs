@@ -36,6 +36,12 @@ const TAG_FIRST = killer(PUBLISH_TEST, "C135: the tag input is checked by the fi
 const TAG_ONCE = killer(PUBLISH_TEST, "C135: the tag reaches the job through one environment variable");
 const SCAN_ANCHORS = killer(SOURCE_SCAN_TEST, "the source scan reads one pinned file of every tree that the size and comment rules claim to cover");
 const SCAN_FLOORS = killer(SOURCE_SCAN_TEST, "the source scan holds at least as many files in each tree as the floor that was measured");
+const OMP_SINKS_LIB = "tests/repo-rules/lib/omp-sinks.mjs";
+const SINKS_TEST = "tests/repo-rules/sinks.test.mjs";
+const OMP_WORKER_NAMED = killer(SINKS_TEST, "an OMP extension file other than maskhost.js that starts a worker thread fails and is named");
+const OMP_HOST_BY_PATH = killer(SINKS_TEST, "maskhost.js may start a worker thread only under its own name and folder");
+const OMP_FOLDER_ONLY = killer(SINKS_TEST, "the OMP scan reads the OMP folder only, and no rule but the worker rule reaches it");
+const OMP_SHIPPED = killer(SINKS_TEST, "the OMP extension files start no worker thread except the mask host");
 
 const CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1";
 const SETUP_NODE = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1";
@@ -103,6 +109,10 @@ export const rows = [
   { id: "m277-drift-members-are-built-on-every-call", mutant: "M277", defect: "the production GitHub host builds its drift members again on every call and keeps none", killedBy: [DRIFT_MEMBERS_GAP], edits: [swap(BOOTSTRAP, "(built ??= githubDriftMembers({ transport }))", "githubDriftMembers({ transport })")] },
   { id: "files-scan-matches-no-source", mutant: "M400", defect: "the code pattern of the source scan loses the mjs extension, so the size and comment rules read no module of the repository", killedBy: [SCAN_ANCHORS, SCAN_FLOORS], edits: [swap(FILES_LIB, String.raw`\.(?:mjs|cjs|js)$`, String.raw`\.(?:cjs|js)$`)] },
   { id: "files-skip-list-hides-the-tests", mutant: "M401", defect: "the skip list of the source scan also skips tests and e2e, so the size and comment rules read none of their files", killedBy: [SCAN_ANCHORS, SCAN_FLOORS], edits: [swap(FILES_LIB, String.raw`^(?:tests\/fixtures\/|`, String.raw`^(?:tests\/|e2e\/|`)] },
+  { id: "omp-seam-exempts-every-extension-file", mutant: "M986", defect: "the seam of the OMP scan matches every extension file, so any OMP file may start a worker thread and not only the mask host", killedBy: [OMP_WORKER_NAMED, OMP_HOST_BY_PATH], edits: [swap(OMP_SINKS_LIB, '{ match: (path) => path === "maskhost.js", exempt: ["worker"] },', '{ match: () => true, exempt: ["worker"] },')] },
+  { id: "omp-scan-reads-every-folder", mutant: "M987", defect: "the OMP scan reads a file outside the OMP folder too, so a file of the scripts is judged by the OMP seam", killedBy: [OMP_FOLDER_ONLY], edits: [swap(OMP_SINKS_LIB, "if (!fullPath.startsWith(`${OMP}/`)) continue;", "if (false) continue;")] },
+  { id: "omp-scan-reads-no-extension-file", mutant: "M988", defect: "the list of OMP files for the sink test names a folder that holds no file, so the shipped mask host is never read", killedBy: [OMP_SHIPPED], edits: [swap(FILES_LIB, "export const ompFiles = (root) => sourceFiles(root).filter((path) => path.startsWith(`${OMP}/`));", "export const ompFiles = (root) => sourceFiles(root).filter((path) => path.startsWith(`${OMP}/none/`));")] },
+  { id: "omp-scan-reads-the-wrong-rule", mutant: "M989", defect: "the OMP scan applies the child-process rule where it must apply the worker rule, so a worker thread in an extension file goes unseen", killedBy: [OMP_WORKER_NAMED], edits: [swap(OMP_SINKS_LIB, 'rule.id === "worker"', 'rule.id === "child"')] },
   { id: "context-supplies-no-session", mutant: "M780", defect: "the composed context supplies no client session, so a config preview binds to none and any session may apply it", killedBy: [BINDS_LOCK, REFUSES_OTHER], edits: [swap(BOOTSTRAP, "{ session: { get: clientSession, enumerable: true } }", "{}")] },
   { id: "context-session-is-hidden-from-a-spread", mutant: "M781", defect: "the session of the composed context is not enumerable, so a command that spreads the context loses it and init binds its preview to none", killedBy: [BINDS_INIT], edits: [swap(BOOTSTRAP, "{ get: clientSession, enumerable: true }", "{ get: clientSession, enumerable: false }")] },
   { id: "shell-without-a-client-gets-an-invented-session", mutant: "M782", defect: "a shell with no client session id is given the invented terminal session, so its preview binds to the parent process of the shell", killedBy: [BINDS_NONE], edits: [swap(BOOTSTRAP, 'return found.client === "unknown" ? null : found;', "return found;")] },
