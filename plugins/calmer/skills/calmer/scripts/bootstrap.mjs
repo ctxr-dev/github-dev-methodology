@@ -230,11 +230,11 @@ function composition({ seams, env, cwd, parts }) {
 }
 
 function evidenceOf(repository) {
-  const pullFor = async (query) => {
+  const fromChangeHost = (name, none) => async (...args) => {
     const changeHost = repository().built.changeHost;
-    return typeof changeHost?.pullFor === "function" ? changeHost.pullFor(query) : null;
+    return typeof changeHost?.[name] === "function" ? changeHost[name](...args) : none;
   };
-  return Object.freeze({ pullFor });
+  return Object.freeze({ pullFor: fromChangeHost("pullFor", null), openPullsOfMine: fromChangeHost("openPullsOfMine", []) });
 }
 
 export function productionContext(seams = {}) {
