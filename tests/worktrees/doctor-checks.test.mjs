@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { doctorChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/worktrees-leases.mjs";
 
@@ -66,4 +66,23 @@ test("D852: doctorChecks does not warn about the legacy folder once a root is re
   const home = homeWithRoot(t, "/Users/u/Calmer/worktrees");
   const lines = doctorChecks(portsOf(execOf({ refuse: true }), { home, env: { OMP_WORKTREE_DIR: join(home, "worktrees") } }));
   assert.deepEqual(lines.map((line) => [line.id, line.level]), [["worktrees-root", "ok"], ["client-roots", "ok"]]);
+});
+
+test("D895: doctorChecks fails a recorded worktrees root that is the Calmer home, lies inside it or holds it", (t) => {
+  const home = homeWithRoot(t, "/Users/u/Calmer/worktrees");
+  for (const root of [home, join(home, "work"), dirname(home)]) {
+    writeFileSync(join(home, "config.json"), JSON.stringify({ v: 2, scope: "global", set: { "worktrees.root": root } }));
+    const [line] = doctorChecks(portsOf(execOf({ refuse: true }), { home }));
+    assert.deepEqual([line.id, line.level], ["worktrees-root", "fail"], root);
+    assert.equal(line.message, `worktrees root ${root} overlaps the Calmer home ${home}: set a folder that is not inside it and does not hold it with calmer config set --scope global worktrees.root <absolute folder>`);
+  }
+});
+
+test("D895: doctorChecks keeps the legacy folder of the home and a folder beside the home ok", (t) => {
+  const home = homeWithRoot(t, "/Users/u/Calmer/worktrees");
+  for (const root of [join(home, "worktrees"), `${home}-work`]) {
+    writeFileSync(join(home, "config.json"), JSON.stringify({ v: 2, scope: "global", set: { "worktrees.root": root } }));
+    const [line] = doctorChecks(portsOf(execOf({ refuse: true }), { home }));
+    assert.deepEqual([line.id, line.level], ["worktrees-root", "ok"], root);
+  }
 });
