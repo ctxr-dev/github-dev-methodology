@@ -125,3 +125,27 @@ test("the two checks files that were the first to move are not red", async (t) =
     assert.ok(found.every((entry) => entry.level !== "fail"), JSON.stringify(found));
   }
 });
+
+const OFF_HERE = "GitHub features are off here: this project is on git.example.com";
+
+test("a project on a host without GitHub prints the off-here sentence as a plain line and adds no table row", async (t) => {
+  const { ctx } = machine(t, { providerOff: OFF_HERE });
+  const { exit, text } = await run([], ctx);
+  assert.equal(exit, 0, text);
+  assert.ok(text.split("\n").includes(OFF_HERE), text);
+  assert.ok(!text.split("\n").some((line) => line.startsWith("| ") && line.includes("git.example.com")), text);
+});
+
+test("a project with GitHub features on prints no off-here sentence and lists no provider check", async (t) => {
+  const { ctx } = machine(t, { providerOff: null });
+  const { text, out } = await run(["--json"], ctx);
+  assert.doesNotMatch(text, /GitHub features are off here/);
+  assert.equal(JSON.parse(out.join("")).data.checks.some((entry) => entry.id === "provider"), false);
+});
+
+test("doctor --json lists the provider check when GitHub features are off", async (t) => {
+  const { ctx } = machine(t, { providerOff: OFF_HERE });
+  const { out } = await run(["--json"], ctx);
+  const found = JSON.parse(out.join("")).data.checks.filter((entry) => entry.id === "provider");
+  assert.deepEqual(found, [{ id: "provider", level: "ok", message: OFF_HERE }]);
+});
