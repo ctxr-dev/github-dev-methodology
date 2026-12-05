@@ -110,7 +110,8 @@
     ]}
   ],
   "genericAsks": {
-    "ask-gh-api-write": {"label": "write to GitHub directly", "effect": "This changes something on GitHub without a gh command that Calmer knows"}
+    "ask-gh-api-write": {"label": "write to GitHub directly", "effect": "This changes something on GitHub without a gh command that Calmer knows"},
+    "ask-gh-admin": {"label": "change the settings of a repository", "effect": "This changes the repository itself, its secrets, its variables or its deploy keys"}
   },
   "decisions": {
     "ask": "ask",
@@ -160,6 +161,7 @@
     {"row": "ask-raw-gh-token", "decision": "ask", "calls": ["GH_TOKEN=x gh pr view 5"], "nearMisses": ["gh pr view 5"]},
     {"row": "ask-unlisted-write", "decision": "ask", "calls": ["gh api graphql -f query='mutation { madeUpMutation(input: {}) { x } }'"], "nearMisses": ["gh api graphql -f query='query { viewer { login } }'"]},
     {"row": "ask-gh-api-write", "decision": "ask", "calls": ["gh api -X POST repos/o/r/issues/5/comments -f body=x"], "nearMisses": ["gh api repos/o/r/issues/5/comments"]},
+    {"row": "ask-gh-admin", "decision": "ask", "calls": ["gh repo delete o/r --yes", "gh secret set X"], "nearMisses": ["gh repo view o/r", "gh secret list"]},
     {"row": "ask-github-api-tool", "decision": "ask", "calls": ["curl -X POST https://api.github.com/repos/o/r/issues -d x"], "nearMisses": ["curl https://api.github.com/repos/o/r"]},
     {"row": "apply-cleanup", "decision": "ask", "quoted": false, "calls": ["calmer cleanup --apply {id:cleanup}"], "nearMisses": ["calmer cleanup"]},
     {"row": "apply-contribute-send", "decision": "ask", "quoted": false, "calls": ["calmer contribute send --apply {id:contribute-send}"], "nearMisses": ["calmer contribute send"]},

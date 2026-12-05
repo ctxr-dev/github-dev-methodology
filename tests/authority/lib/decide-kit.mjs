@@ -23,6 +23,8 @@ export const STUB_PATTERNS = Object.freeze([
   gh("gh-issue-create", "issue create", "other", undefined, { send: true }),
   gh("gh-issue-close", "issue close", "pr", "close", { issue: true }),
   gh("gh-issue-edit", "issue edit", "pr", "edit", { issue: true }),
+  gh("gh-repo-delete", "repo delete", "admin"),
+  gh("gh-secret-set", "secret set", "admin"),
   graphql("mergePullRequest", "merge"),
   graphql("mergeBranch", "merge"),
   graphql("enqueuePullRequest", "merge"),

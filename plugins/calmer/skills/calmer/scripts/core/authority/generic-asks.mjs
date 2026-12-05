@@ -1,5 +1,5 @@
 import { parseArgv } from "./argv-forms.mjs";
-import { apiWrites, matchApi, readApi } from "./gh-operations.mjs";
+import { apiWrites, matchApi, matchGh, readApi } from "./gh-operations.mjs";
 import { gitPatterns } from "./patterns-git.mjs";
 
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
@@ -42,6 +42,9 @@ const pathRow = (entry) => ({
 
 const rowOf = (id, label, effect, holds) => ({ id, match: (unit, context) => (holds(unit, context) ? ask(id, label, effect) : null) });
 
+const adminRowsOf = (context) => context.patterns.filter((row) => row.class === "admin");
+const adminGh = (unit, context) => commandsOf(unit).some(({ command }) => command.tool === "gh" && matchGh(command, adminRowsOf(context)).length > 0);
+
 export const genericAskRows = [
   ...data().asks.map(pathRow),
   rowOf("ask-git-alias", "change a git alias", "This adds a shortcut that can hide a command from Calmer", (unit) => commandsOf(unit).some(({ command }) => command.tool === "git" && command.config !== null && aliasWrite(command.config))),
@@ -49,5 +52,6 @@ export const genericAskRows = [
   rowOf("ask-gh-graphql-body", "send a GitHub query that Calmer cannot read", "The query comes from a file or a variable, so Calmer cannot tell what it changes", (unit) => apiCalls(unit).some((api) => api.graphql !== null && !api.graphql.inline)),
   rowOf("ask-unlisted-write", "send a GitHub write that Calmer does not know", "No rule names this write, so Calmer cannot tell what it changes", (unit, context) => apiCalls(unit).some((api) => apiWrites(api) && !(api.graphql !== null && !api.graphql.inline) && unlisted(api, context.patterns))),
   rowOf("ask-gh-api-write", "write to GitHub directly", "This changes something on GitHub without a gh command that Calmer knows", (unit, context) => apiCalls(unit).some((api) => apiWrites(api) && !(api.graphql !== null && !api.graphql.inline) && !unlisted(api, context.patterns))),
+  rowOf("ask-gh-admin", "change the settings of a repository", "This changes the repository itself, its secrets, its variables or its deploy keys", adminGh),
   rowOf("ask-github-api-tool", "call the GitHub API with a tool", "This sends a write to the GitHub API without a gh command that Calmer knows", (unit) => segmentsOf(unit).some((segment) => apiToolHit(segment, data()))),
 ];
