@@ -16,7 +16,7 @@ function terminal({ snapshot }) {
   if (queue.state === "merged") return call("done", "merged");
   if (queue.state === "closed") return call("done", "closed");
   if (queue.state === "left") return call("you", "left_queue", { exit: EXIT.error });
-  return call("waiting", "queued");
+  return call("waiting", "queued", { position: queue.position });
 }
 
 function budget(context) {
