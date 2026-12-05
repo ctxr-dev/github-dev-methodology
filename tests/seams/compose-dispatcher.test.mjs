@@ -44,10 +44,18 @@ test("on a pr-only profile the pull request commands have a change host and the 
 
 test("commands that read no key of the layer run on a corrupt layer and leave it alone", async (t) => {
   const w = composeWorld(t, { layerText: "{ not json" });
+  const repaired = await w.inProcess(["worktrees", "repair"]);
+  assert.equal(repaired.exit, 0, repaired.out + repaired.err);
+  assert.match(repaired.out, /nothing to repair/);
+  assert.deepEqual(readdirSync(dirname(w.layerPath)), ["config.json"]);
+});
+
+test("worktrees list needs the provider for my remote-only pull requests, so a corrupt layer is named in an alert and the table still prints", async (t) => {
+  const w = composeWorld(t, { layerText: "{ not json" });
   const listed = await w.inProcess(["worktrees", "list"]);
   assert.equal(listed.exit, 0, listed.out + listed.err);
   assert.match(listed.out, /leased worktrees/);
-  assert.deepEqual(readdirSync(dirname(w.layerPath)), ["config.json"]);
+  assert.match(listed.out, /alert: remote-only pull requests of mine could not be listed: .*is not valid JSON and was moved to/);
 });
 
 test("a command that checks a work key reads naming.key_pattern and names a corrupt layer", async (t) => {

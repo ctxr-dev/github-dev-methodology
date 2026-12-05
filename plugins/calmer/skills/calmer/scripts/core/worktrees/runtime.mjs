@@ -85,7 +85,7 @@ export function runtimeOf(ctx = {}) {
       claims: ctx.claims ?? trackerClaims(ctx),
       issues: ctx.issues ?? trackerIssues(ctx),
       contextPack: ctx.contextPack,
-      login: ctx.login,
+      get login() { return ctx.login; },
       get keyPattern() { return ctx.keyPattern ?? config("naming.key_pattern") ?? undefined; },
       branchFor: ctx.branchFor ?? branchRenderer(config),
     },

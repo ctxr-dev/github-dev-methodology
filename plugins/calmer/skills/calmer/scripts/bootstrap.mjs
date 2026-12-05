@@ -119,6 +119,8 @@ function ghLogin(exec, host) {
   return login;
 }
 
+const productionLogin = (identity, exec) => (identity === undefined || identity === null ? undefined : ghLogin(exec(), identity.host));
+
 export function productionTransport({ home, host, env = process.env, atomic, exec = null, makeScheduler = null, assertSendable }) {
   return lazyTransport(async () => {
     const { createExec } = await import("./core/exec.mjs");
@@ -226,7 +228,7 @@ function composition({ seams, env, cwd, parts }) {
   };
   const upstream = productionUpstream({ home, env, atomic: () => view().atomic, exec, assertSendable: seams.assertSendable });
   const repository = settled(() => composeRepository({ parts, home: home(), identity: home() === null ? null : identityRead(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable, upstream }));
-  return { account, identity, repository, upstream };
+  return { account, identity, repository, upstream, exec };
 }
 
 function evidenceOf(repository) {
@@ -234,7 +236,11 @@ function evidenceOf(repository) {
     const changeHost = repository().built.changeHost;
     return typeof changeHost?.pullFor === "function" ? changeHost.pullFor(query) : null;
   };
-  return Object.freeze({ pullFor });
+  const openPullsOfMine = async () => {
+    const changeHost = repository().built.changeHost;
+    return typeof changeHost?.openPullsOfMine === "function" ? changeHost.openPullsOfMine() : [];
+  };
+  return Object.freeze({ pullFor, openPullsOfMine });
 }
 
 export function productionContext(seams = {}) {
@@ -242,7 +248,7 @@ export function productionContext(seams = {}) {
     const parts = await loadParts(seams);
     const env = seams.env ?? process.env;
     const cwd = seams.cwd ?? process.cwd();
-    const { account, identity, repository, upstream } = composition({ seams, env, cwd, parts });
+    const { account, identity, repository, upstream, exec } = composition({ seams, env, cwd, parts });
     const standalone = buildContext({ resolution: notSetUp(null), registry: [], upstreamFactory: () => upstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env) });
     const fixed = (value) => ({ value, enumerable: false });
     const lazy = (read) => ({ get: read, enumerable: false });
@@ -263,6 +269,7 @@ export function productionContext(seams = {}) {
       changeHost: fromRepository("changeHost"),
       governance: fromRepository("governance"),
       evidence: fixed(evidenceOf(repository)),
+      login: lazy(() => productionLogin(identity(), exec)),
       workItems: fromRepository("workItems"),
       providerOff: fromRepository("providerOff"),
       probes: fromRepository("probes"),

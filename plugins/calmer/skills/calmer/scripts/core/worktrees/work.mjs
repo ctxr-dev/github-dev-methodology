@@ -132,7 +132,7 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
     const contextLine = ownRules ? contextLineOf(kit, key) : null;
     return { exit: EXIT.ok, lines: [leaseLine(head), `worktree: ${head.path}`, ...(contextLine === null ? [] : [contextLine])], data: { lease: head, reused: true, contextLine } };
   }
-  const ready = await startReadiness(kit, key, { confirm });
+  const ready = await startReadiness(kit, key, { confirm, briefFile });
   if (ready.refused !== undefined) return fail(EXIT.notReady, ...ready.refused);
   if (ready.asks !== undefined) return fail(EXIT.needsUser, ...ready.asks);
   const named = ownRules ? branch : (branch ?? head?.branch ?? null);
@@ -167,7 +167,7 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   if (!held.ok) return fail(STALE_EXIT, staleMessage(key));
   const copied = copyIntoWorktree({ atomic: kit.atomic, sourceRoot: repo.mainRoot, destRoot: path, listed });
   const contextLine = ownRules ? contextLineOf(kit, key) : null;
-  const lines = [...claimed.lines, leaseLine(held.record), ...(wanted === null ? [] : [`branch: ${wanted}`]), `worktree: ${path}`, ...copyLines(copied), ...(contextLine === null ? [] : [contextLine])];
+  const lines = [...(ready.lines ?? []), ...claimed.lines, leaseLine(held.record), ...(wanted === null ? [] : [`branch: ${wanted}`]), `worktree: ${path}`, ...copyLines(copied), ...(contextLine === null ? [] : [contextLine])];
   const pack = typeof kit.contextPack === "function" ? await kit.contextPack(briefFile === null ? { key, path } : { key, path, briefFile }) : null;
   return { exit: EXIT.ok, lines: [...lines, ...(pack ?? [])], data: { lease: held.record, copied: copied.copied, detached, contextLine } };
 }

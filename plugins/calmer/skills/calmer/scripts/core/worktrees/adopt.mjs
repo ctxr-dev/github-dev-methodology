@@ -44,6 +44,14 @@ function treeByBranch(kit, key, trees) {
   return unclear === undefined ? { tree: null } : { unclear: `${unclear.item.branch}: ${unclear.found.message}; rename the branch so it holds one key` };
 }
 
+function loginOf(kit) {
+  try {
+    return kit.login ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function findTree(kit, key, head, trees, path) {
   if (head !== null) return { tree: at(trees, head.path) };
   if (path !== null) return { tree: at(trees, path) };
@@ -67,7 +75,7 @@ export async function adopt(kit, { key, epoch = null, confirm = false, path = nu
   if (tree === null) return fail(EXIT.error, `nothing to adopt for ${key}: no worktree of it is registered`);
   const pull = typeof kit.evidence?.pullFor === "function" ? await kit.evidence.pullFor({ branch: tree.branch }) : null;
   const assignee = typeof kit.claims?.assignee === "function" ? await kit.claims.assignee({ key }) : null;
-  const decision = decide({ head, holder: kit.holder, tracked: head !== null, pull, login: kit.login ?? null, assignee });
+  const decision = decide({ head, holder: kit.holder, tracked: head !== null, pull, login: loginOf(kit), assignee });
   if (decision.verdict === "refuse") return fail(EXIT.error, decision.why);
   const state = measure(kit, tree.path, tree.branch);
   const lines = stateLines(state, pull);
