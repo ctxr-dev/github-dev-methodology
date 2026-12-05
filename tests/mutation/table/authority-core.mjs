@@ -94,7 +94,22 @@ const SEND_FORMS = "plugins/calmer/skills/calmer/assets/guard/send-forms.json";
 const CURL_CONFIG_DENIED = killer("tests/authority/send-config-hook.test.mjs", "a seeded token in the config file that curl is told to read is denied by the outbound scan");
 const CURL_CONFIG_OPTIONS = '            "json",\n            "K",\n            "config"\n          ]';
 
+const DEFAULTS = `${AUTHORITY}/decide-defaults.mjs`;
+const VANISHED_HOOK_TEST = "tests/authority/hook-vanished.test.mjs";
+const VANISHED_HOOK_CALLS = killer(VANISHED_HOOK_TEST, "a real hook call denies a merge, asks for a locked push and passes an ordinary call");
+const VANISHED_HOOK_RESTORE = killer(VANISHED_HOOK_TEST, "a real hook call asks before a write of new settings, and a client that cannot ask denies it");
+const VANISHED_HOOK_CONTROL = killer(VANISHED_HOOK_TEST, "a sentinel that names a home with settings, and no sentinel at all, are not the vanished state");
+const VANISHED_HOOK_STATE = killer(VANISHED_HOOK_TEST, "a sentinel that cannot be read counts as the vanished state, and a state that the caller gives is not replaced");
+const STATE_IN_CONTEXT = "settingsState: settingsStateOf(context, account),";
+const STATE_UNREADABLE = "return SETTINGS_STATE.vanished;";
+const STATE_GIVEN = "if (context.settingsState !== undefined) return context.settingsState;";
+const STATE_READ = "return loadSettingsState({ account }).state;";
+
 export const rows = [
+  { id: "m750-the-hook-context-carries-no-settings-state", mutant: "M750", defect: "the context that the hook builds is given no settings state, so the vanished rows never see a vanished sentinel and a merge passes on a machine whose settings are gone", killedBy: [VANISHED_HOOK_CALLS, VANISHED_HOOK_RESTORE], edits: [swap(DEFAULTS, STATE_IN_CONTEXT, "")] },
+  { id: "m750-an-unreadable-sentinel-is-not-vanished", mutant: "M750", defect: "a sentinel that cannot be read is read as no state at all, so the vanished rows stay silent when Calmer cannot tell whether its settings exist", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_UNREADABLE, "return undefined;")] },
+  { id: "m750-a-state-that-the-caller-gives-is-replaced", mutant: "M750", defect: "the state that the caller names is thrown away for the state that the disk shows, so a caller that already knows the state cannot be trusted", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_GIVEN, "")] },
+  { id: "m750-every-sentinel-reads-as-vanished", mutant: "M750", defect: "the state of the account is always vanished, so a machine that has settings, and a machine that was never set up, are denied every merge and asked for every locked call", killedBy: [VANISHED_HOOK_CONTROL], edits: [swap(DEFAULTS, STATE_READ, "return SETTINGS_STATE.vanished;")] },
   { id: "m270-matrix-deny-of-an-ask-is-not-marked", mutant: "M270", defect: "the deny that the matrix returns for an ask the client cannot show carries no mark, so no verdict can tell that the hook would have asked the owner", killedBy: [MATRIX_MARK, FINDING_MARK, VERDICT_MARK], edits: [swap(MATRIX, MATRIX_DENY, 'return { decision: "deny", reason: terminalReason(rule, label, outcome, command) };')] },
   { id: "m270-never-deny-is-marked-as-an-ask", mutant: "M270", defect: "the deny of a never lock carries the mark of an ask that the client cannot show, so a push that is locked for good looks like a push that only needs a yes", killedBy: [MATRIX_MARK, FINDING_MARK], edits: [swap(MATRIX, NEVER_DENY, 'if (authority === "never") return { decision: "deny", reason: neverReason(rule, meta), mapped: true };')] },
   { id: "m270-lock-finding-drops-the-ask-mark", mutant: "M270", defect: "a lock finding forgets that its deny came from an ask, so the verdict of a push on Codex never says that it was asked", killedBy: [FINDING_MARK, VERDICT_MARK], edits: [swap(JUDGE, LOCK_FINDING, "mapped: true, ...extra };")] },
