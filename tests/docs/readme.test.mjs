@@ -67,6 +67,14 @@ test("an OMP section without the npm fallback line fails", () => {
   assert.equal(ompProblems(right, rules, "omp").length, 1);
 });
 
+test("a Codex update that removes the marketplace after re-adding it fails", () => {
+  const wrong = readme.replace(
+    "codex plugin marketplace remove calmer\ncodex plugin marketplace add ctxr-dev/calmer --ref <new-tag>",
+    "codex plugin marketplace add ctxr-dev/calmer --ref <new-tag>\ncodex plugin marketplace remove calmer",
+  );
+  assert.ok(readmeProblems(wrong, ROOT).some((problem) => problem.includes("wrong order")), readmeProblems(wrong, ROOT).join("\n"));
+});
+
 test("a README that does not tell the user to run cleanup first fails", () => {
   const silent = readme.replace(/run `calmer cleanup` first/gi, "run something");
   assert.ok(uninstallProblems(silent, rules, "the README").length > 0);

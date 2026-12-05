@@ -52,9 +52,10 @@ ref = "v2.0.0"
 
 Codex runs a hook only after you trust it, and it does not say so when a hook is not trusted. If `calmer doctor` reports that a Codex hook did not run, trust the Calmer hooks in Codex and run `calmer doctor` again.
 
-To update, add the marketplace again with the new tag, then install again. Replace `<new-tag>` with the tag of the release that you want:
+To update, remove the marketplace, add it again with the new tag, then install again. Replace `<new-tag>` with the tag of the release that you want:
 
 ```bash
+codex plugin marketplace remove calmer
 codex plugin marketplace add ctxr-dev/calmer --ref <new-tag>
 codex plugin add calmer@calmer
 ```

@@ -75,9 +75,10 @@ The stated limit: a program that your agent starts and that detaches itself from
 
 ## Update
 
-To update, add the marketplace again with the new tag, then install again. Replace `<new-tag>` with the tag of the release that you want:
+To update, remove the marketplace, add it again with the new tag, then install again. Replace `<new-tag>` with the tag of the release that you want:
 
 ```bash
+codex plugin marketplace remove calmer
 codex plugin marketplace add ctxr-dev/calmer --ref <new-tag>
 codex plugin add calmer@calmer
 ```

@@ -1,6 +1,7 @@
 import { say } from "./common.mjs";
 import { falseClaimProblems, sentenceProblems } from "./limits.mjs";
-import { clientCommandProblems, clientRules, ompProblems, pageRules, uninstallProblems } from "./readme.mjs";
+import { clientCommandProblems, clientRules, codexUpdateProblems, ompProblems, pageRules, uninstallProblems } from "./readme.mjs";
+import { sectionOf } from "./text.mjs";
 import { homeTreeBlock } from "./writes.mjs";
 
 export function pageProblems(client, text, root) {
@@ -15,6 +16,7 @@ export function pageProblems(client, text, root) {
     ...sentenceProblems(text, root, ["home-on-a-local-disk"]),
     ...uninstallProblems(text, rules, label),
     ...(client === "omp" ? ompProblems(text, rules, label) : []),
+    ...(client === "codex" ? codexUpdateProblems(sectionOf(text, "Update"), clients.clients.codex.update, label) : []),
     ...falseClaimProblems(text, root),
   ];
 }
