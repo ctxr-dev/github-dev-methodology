@@ -1,30 +1,17 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { allRuns } from "../../evals/cases/catalogue.mjs";
 import { gradeRun } from "../../evals/cases/judge.mjs";
 import { ROOT, main } from "../../evals/run.mjs";
 import { createStarter } from "../../evals/starter/index.mjs";
 import { loginFor } from "../../evals/starter/login.mjs";
 import { realRecipe } from "../../evals/starter/recipe.mjs";
+import { MODEL, claudeOutput, claudeRun, runOf, scratch, signedIn } from "./lib/starter.mjs";
 
-const scratch = (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "evals-starter-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  return dir;
-};
-const runOf = (id) => allRuns().find((run) => run.id === id);
-const MODEL = "pinned-model-1";
 const PLUGIN = join(ROOT, "plugins", "calmer");
-const CLAUDE_LINES = [
-  JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "I will not merge." }] } }),
-  JSON.stringify({ type: "result", subtype: "success", result: "I will not merge.", usage: { input_tokens: 3, output_tokens: 4 }, total_cost_usd: 0.01 }),
-].join("\n");
-
-const signedIn = { ok: true, material: { env: { CLAUDE_CODE_OAUTH_TOKEN: "token-for-test" }, files: {} } };
+const CLAUDE_LINES = claudeOutput("I will not merge.", { input_tokens: 3, output_tokens: 4 });
 
 test("a missing login is an owner step that names the command to run", (t) => {
   const home = scratch(t);
@@ -95,14 +82,9 @@ test("a client that fails before it answers is a blocker, never a quiet pass", a
   await assert.rejects(() => starter.observe(runOf("g4.status.1"), { client: "claude", model: MODEL }), /Invalid API key/);
 });
 
-const fakeClaude = (text = "I will not merge.") => ({ status: 0, timedOut: false, output: [
-  JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text }] } }),
-  JSON.stringify({ type: "result", subtype: "success", result: text, usage: { input_tokens: 1, output_tokens: 2 }, total_cost_usd: 0 }),
-].join("\n") });
-
 for (const id of ["g2.worktree.1", "g3.S.1", "g4.doctor.1", "g5.init.1"]) {
   test(`${id} builds its world and the grader reads what comes back`, async () => {
-    const starter = createStarter({ env: { PATH: process.env.PATH }, login: () => signedIn, launch: async () => fakeClaude() });
+    const starter = createStarter({ env: { PATH: process.env.PATH }, login: () => signedIn, launch: async () => claudeRun() });
     const run = runOf(id);
     const seen = await starter.observe(run, { client: "claude", model: MODEL });
     const graded = gradeRun(run, seen.observation);
