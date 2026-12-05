@@ -38,7 +38,7 @@ function requirement(name, ctx) {
   return ctx.client?.id === name;
 }
 
-export function buildContext({ resolution, config = {}, registry = [], upstreamFactory, credentials = null, clients = [], detectedClient = null, contextPack = null, transport = null }) {
+export function buildContext({ resolution, config = {}, registry = [], upstreamFactory, credentials = null, clients = [], detectedClient = null, contextPack = null, transport = null, severityMapOf = () => ({}) }) {
   if (typeof upstreamFactory !== "function") throw new Error("calmer: bootstrap needs an upstream factory");
   const upstream = upstreamFactory({ target: UPSTREAM_TARGET, credentials });
   const problems = checkUpstream(upstream);
@@ -47,7 +47,7 @@ export function buildContext({ resolution, config = {}, registry = [], upstreamF
   const built = new Map();
   const provider = (entry) => {
     if (entry === null) return null;
-    if (!built.has(entry)) built.set(entry, entry.create({ identity: resolution.identity, config, transport }));
+    if (!built.has(entry)) built.set(entry, entry.create({ identity: resolution.identity, config, transport, severityMap: severityMapOf() }));
     return built.get(entry);
   };
   const hostProvider = provider(host);
@@ -206,8 +206,9 @@ function composeRepository({ parts, home, identity, view, env, exec, assertSenda
   let context = null;
   const config = configReaderOf({ parts, layers: applying, rows, profile, structural, context: () => context });
   const permissionOf = transport === null ? null : parts.permissionReader(transport, identity);
+  const severityMapOf = () => parts.resolve(applying, rows, { profile, capabilities: ["change-host"], clients: [] }, "review.severity_map").value;
   const contextPack = (request) => parts.createContextPack({ config, workItems: context.workItems, permissionOf })(request);
-  context = buildContext({ resolution, config: structural, registry: parts.registry, upstreamFactory: () => upstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env), contextPack, transport });
+  context = buildContext({ resolution, config: structural, registry: parts.registry, upstreamFactory: () => upstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env), contextPack, transport, severityMapOf });
   return { built: context, config };
 }
 
