@@ -10,7 +10,7 @@ import { ABORT_EXIT, CONTROL_EXIT, DEFAULT_SHAPES, FOREIGN_READ, SANDBOX_REPO, i
 
 const REPOSITORY = "query SandboxRepository($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { id nameWithOwner } }";
 const BY_ID = "query UsesRepositoryId($repositoryId: ID!) { node(id: $repositoryId) { id } }";
-const SHAPES = [...DEFAULT_SHAPES, { operation: "UsesRepositoryId", type: "query", variables: {}, free: ["repositoryId"] }];
+const SHAPES = [...DEFAULT_SHAPES, { operation: "UsesRepositoryId", type: "query", roots: ["node"], variables: {}, free: ["repositoryId"] }];
 
 function live(t) {
   const fake = createFakeGh(t, { world: seedWorld({ viewer: { login: "octo", id: 7 }, repos: [SANDBOX_REPO, "octocat/hello-world"] }) });
