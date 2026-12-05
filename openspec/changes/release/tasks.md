@@ -17,6 +17,7 @@
 - [ ] 1.15 Ask the owner for owner step 2, before wave 4: run `claude setup-token` and make the token available to the shell that runs `npm run evals`.
 - [ ] 1.16 Ask the owner for owner step 4, at any time: buy `calmer.dev` for the README and the docs, after a check of the price at the registrar.
 - [ ] 1.17 Ask the owner for owner step 5, which is optional: on a machine with a tracker, let the agent read a ticket with the owner's own tool and start `calmer work <key> --brief-file <path>`. Without such a machine the tracker proof is listed as not run.
+- [x] 1.18 Align the token requirement of `release/sequence` with D746: no admin login is promised away from the default `gh` folder or the keychain; an admin login there is one warning and not a refusal. `tests/release/token-reach.test.mjs` pins both requirements.
 
 ## 2. Merge
 
