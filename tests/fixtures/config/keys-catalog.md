@@ -47,3 +47,4 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `wip.review_queue` | `{"oneOf":[{"type":"integer","minimum":1},{"const":"off"}]}` | global, org, repo | `5` | change-host | review | reviewers-watch |
 | `worktrees.copy_list` | `{"type":"array","items":{"type":"string"}}` | global, org, repo | `[]` | - | worktrees | worktrees-leases |
 | `worktrees.enabled` | `boolean` | global, org, repo | `true` | - | worktrees | worktrees-leases |
+| `worktrees.root` | `{"type":"string"}` | global | `""` | - | worktrees | worktrees-leases |

@@ -2,6 +2,7 @@ import { ManifestError, markerOf, orderItems, renderBody } from "../../core/acce
 import { clip } from "../../core/acceptance/finding.mjs";
 import { EXIT } from "../../core/output.mjs";
 import { RateLimited, RequestFailed } from "../../core/request/errors.mjs";
+import { prepareProject, syncProjectItem } from "./plan-project.mjs";
 
 const HOUR = 3_600_000;
 export const CREATES_PER_HOUR = 400;
@@ -26,6 +27,7 @@ export function createPacer({ perHour = CREATES_PER_HOUR, gapMs = MIN_GAP_MS, no
 
 const definite = (error) => error instanceof RateLimited || (error instanceof RequestFailed && error.status >= 400 && error.status < 500);
 const line = (verb, item, entry) => `${verb} ${item.key} #${entry.number}`;
+const refusal = (problems) => ({ exit: EXIT.error, lines: problems.map((problem) => `refused: ${problem}`), errors: problems.map((message) => ({ message })) });
 
 function fieldInput(field, value, name) {
   if (field.options !== undefined) {
@@ -37,7 +39,7 @@ function fieldInput(field, value, name) {
   return { input: { fieldId: field.id, textValue: String(value) } };
 }
 
-export function prepareItem(item, pre, epicMarker = "label") {
+export function prepareItem(item, pre, epicMarker = "label", project = null) {
   const problems = [];
   let typeId = null;
   const labelNames = [...item.labels];
@@ -52,7 +54,7 @@ export function prepareItem(item, pre, epicMarker = "label") {
   const labelIds = [];
   for (const name of labelNames) {
     if (pre.labels.has(name)) labelIds.push(pre.labels.get(name));
-    else if (!problems.some((entry) => entry.includes(`"${name}"`)) && !name.startsWith("type:")) problems.push(`${item.key}: label "${clip(name, 40)}" does not exist: run calmer validate labels --fix`);
+    else if (!problems.some((entry) => entry.includes(`"${name}"`))) problems.push(`${item.key}: label "${clip(name, 40)}" does not exist: run calmer validate labels --fix`);
   }
   const fields = [];
   for (const [name, value] of item.fields) {
@@ -64,7 +66,8 @@ export function prepareItem(item, pre, epicMarker = "label") {
       else problems.push(`${item.key}: ${made.problem}`);
     }
   }
-  return { typeId, labelNames, labelIds, fields, problems };
+  const inProject = prepareProject(item, project);
+  return { typeId, labelNames, labelIds, fields, projectFields: inProject.fields, problems: [...problems, ...inProject.problems] };
 }
 
 function mismatchesOf(item, issue, { planId, numbers, prepared }) {
@@ -88,8 +91,16 @@ function normalizeState(raw, manifest) {
   return { ...raw, items: { ...raw.items }, pending: { ...raw.pending } };
 }
 
+const projectNote = (plan, verb) => (plan.projectFields.length === 0 ? "" : ` and ${verb} project fields ${plan.projectFields.map((field) => field.name).join(", ")}`);
+
+function dryLine(item, state, plan) {
+  const entry = state.items[item.key];
+  if (entry !== undefined) return `would keep ${item.key} #${entry.number}${projectNote(plan, "check")}`;
+  return `would create ${item.key} "${clip(item.title, 60)}"${item.parent === null ? "" : ` under ${item.parent}`}${item.blockedBy.length === 0 ? "" : ` blocked by ${item.blockedBy.join(", ")}`}${plan.labelNames.length === 0 ? "" : ` with labels ${plan.labelNames.join(", ")}`}${projectNote(plan, "set")}`;
+}
+
 function dryRun(order, state, plans) {
-  const lines = order.map((item) => (state.items[item.key] === undefined ? `would create ${item.key} "${clip(item.title, 60)}"${item.parent === null ? "" : ` under ${item.parent}`}${item.blockedBy.length === 0 ? "" : ` blocked by ${item.blockedBy.join(", ")}`}${plans.get(item.key).labelNames.length === 0 ? "" : ` with labels ${plans.get(item.key).labelNames.join(", ")}`}` : `would keep ${item.key} #${state.items[item.key].number}`));
+  const lines = order.map((item) => dryLine(item, state, plans.get(item.key)));
   const toCreate = order.filter((item) => state.items[item.key] === undefined).length;
   return { exit: EXIT.ok, lines: [...lines, `dry run: ${toCreate} to create, ${order.length - toCreate} kept; nothing was written`], data: { dryRun: true, toCreate } };
 }
@@ -105,9 +116,11 @@ export async function syncPlan({ store, manifest, ledger, dryRun: preview = fals
     throw error;
   }
   const pre = await store.preflight();
-  const plans = new Map(order.map((item) => [item.key, prepareItem(item, pre, epicMarker)]));
+  const project = manifest.project === null ? null : await store.project(manifest.project);
+  if (manifest.project !== null && project === null) return refusal([`the project ${manifest.project.url} was not found or cannot be read with this token`]);
+  const plans = new Map(order.map((item) => [item.key, prepareItem(item, pre, epicMarker, project)]));
   const problems = [...plans.values()].flatMap((plan) => plan.problems);
-  if (problems.length > 0) return { exit: EXIT.error, lines: problems.map((problem) => `refused: ${problem}`), errors: problems.map((message) => ({ message })) };
+  if (problems.length > 0) return refusal(problems);
   if (preview) return dryRun(order, state, plans);
   const started = now().toISOString();
   const report = { created: [], adopted: [], kept: [], foreign: [], failed: [] };
@@ -140,7 +153,7 @@ export async function syncPlan({ store, manifest, ledger, dryRun: preview = fals
     const input = {
       repositoryId: pre.repositoryId, title: item.title, body: `${renderBody(item, numbers)}\n\n${markerOf(manifest.planId, item.key)}\n`,
       ...(plan.typeId === null ? {} : { issueTypeId: plan.typeId }), ...(item.parent === null ? {} : { parentIssueId: state.items[item.parent].id }),
-      ...(plan.labelIds.length === 0 ? {} : { labelIds: plan.labelIds }), ...(plan.fields.length === 0 ? {} : { issueFields: plan.fields }), ...(milestoneId === null ? {} : { milestoneId }),
+      ...(plan.labelIds.length === 0 ? {} : { labelIds: plan.labelIds }), ...(plan.fields.length === 0 ? {} : { issueFields: plan.fields }), ...(milestoneId === null ? {} : { milestoneId }), ...(project === null ? {} : { projectV2Ids: [project.id] }),
     };
     state.pending[item.key] = { since: started };
     await save();
@@ -183,6 +196,7 @@ export async function syncPlan({ store, manifest, ledger, dryRun: preview = fals
       for (const key of missing) await store.addBlockedBy({ issueId: entry.id, blockingIssueId: state.items[key].id });
       if (missing.length > 0) issue = await store.readback(entry.number);
       for (const message of mismatchesOf(item, issue, { planId: manifest.planId, numbers, prepared: plans.get(item.key) })) mismatches.push(`${item.key} #${entry.number}: ${message}`);
+      if (project !== null) for (const message of await syncProjectItem({ store, pace, project, entry, wanted: plans.get(item.key).projectFields })) mismatches.push(`${item.key} #${entry.number}: ${message}`);
     }
   }
   const failures = [...report.failed, ...mismatches.map((text) => `mismatch ${text}`)];

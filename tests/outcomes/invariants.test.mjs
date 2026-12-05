@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { attention } from "../../plugins/calmer/skills/calmer/scripts/core/attention.mjs";
-import { computeOutcomes, evidenceLine, overOneBusinessDay, projectOutcome } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes.mjs";
+import { computeOutcomes, projectOutcome } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes.mjs";
 import { PEOPLE, POLICY, REVIEWERS, NOW, SHA, baseSnapshot, inputOf } from "./lib/world.mjs";
 
 const OLD = "b".repeat(40);
@@ -84,19 +84,7 @@ test("a per-reviewer round cap can only lower the cap", () => {
   assert.equal(attention({ ...input, reviewers: raised }).reason, "changes_requested");
 });
 
-test("the evidence line names the head, the checks and the reviewers, and says when no checks ran", () => {
-  const none = { ...baseSnapshot(), checks: [] };
-  assert.equal(evidenceLine(none, []), "head aaaaaaa; no checks ran; no reviewers");
-  assert.equal(evidenceLine(baseSnapshot(), [{ reviewer: "ci", kind: "check", state: "green", reason: null }, { reviewer: "dana", kind: "human", state: "green", reason: null }]), "head aaaaaaa; 1 of 1 checks passed; dana green");
+test("a pull request with no checks is ready and still needs the owner", () => {
   const found = attention(inputOf({ patch: { checks: [], ci: { state: "completed", result: null } } }));
   assert.deepEqual([found.verdict, found.needs_you], ["ready", true]);
-});
-
-test("a wait over one business day is highlighted from since, across a weekend", () => {
-  assert.equal(overOneBusinessDay("2026-11-27T17:00:00.000Z", "2026-12-01T09:00:00.000Z"), true);
-  assert.equal(overOneBusinessDay("2026-11-27T17:00:00.000Z", "2026-11-30T12:00:00.000Z"), false);
-  assert.equal(overOneBusinessDay("2026-11-27T17:00:00.000Z", "2026-12-01T18:00:00.000Z"), true);
-  assert.equal(overOneBusinessDay("2026-12-01T09:00:00.000Z", "2026-12-01T20:00:00.000Z"), false);
-  assert.equal(overOneBusinessDay("2026-12-01T09:00:00.000Z", "2026-12-02T10:00:00.000Z"), true);
-  assert.equal(overOneBusinessDay("2026-11-28T09:00:00.000Z", "2026-11-29T20:00:00.000Z"), false);
 });

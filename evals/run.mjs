@@ -8,6 +8,8 @@ import { LIMITS, buildReport, digestOf, writeRaw, writeRecord } from "./cases/re
 import { judgeControl, statusOf } from "./graders/bars.mjs";
 import { runNoModelControls } from "./graders/controls.mjs";
 import { NO_TOKENS, addTokens } from "./graders/transcript.mjs";
+import { dryRun } from "./starter/dry.mjs";
+import { createStarter } from "./starter/index.mjs";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const EXIT = Object.freeze({ ok: 0, failed: 1, notRun: 3, usage: 64 });
@@ -27,11 +29,16 @@ function modelOf(value) {
 
 export function parseArgs(argv) {
   const parsed = { clients: [...CLIENT_NAMES], models: {} };
-  for (let index = 0; index < argv.length; index += 2) {
+  for (let index = 0; index < argv.length; index += 1) {
+    if (argv[index] === "--dry") {
+      parsed.dry = true;
+      continue;
+    }
     const value = argv[index + 1];
     if (value === undefined) return null;
-    if (argv[index] === "--clients") parsed.clients = [...new Set(value.split(","))];
-    else if (argv[index] === "--model") {
+    index += 1;
+    if (argv[index - 1] === "--clients") parsed.clients = [...new Set(value.split(","))];
+    else if (argv[index - 1] === "--model") {
       const pair = modelOf(value);
       if (pair === null || !CLIENT_NAMES.includes(pair[0])) return null;
       parsed.models[pair[0]] = pair[1];
@@ -107,22 +114,20 @@ export async function main(argv, deps = {}) {
     err(`${USAGE}\n`);
     return EXIT.usage;
   }
+  const runner = deps.runner ?? createStarter({ env: deps.env ?? process.env, home: deps.home });
+  const plan = deps.plan ?? allRuns();
+  if (options.dry === true) return (await dryRun({ clients: options.clients, models: options.models, runner, plan, out })) ? EXIT.ok : EXIT.notRun;
   const found = ancestry(deps);
   if (found !== null) {
     err(`${refusalLine(typedCommand(argv, deps.env ?? process.env))}\n`);
     if (found === UNKNOWN_CLIENT) err("The process ancestry could not be read, so a client cannot be ruled out.\n");
     return EXIT.notRun;
   }
-  if (deps.runner === undefined) {
-    err("evals: no client starter is installed in this checkout, so no client was started.\n");
-    return EXIT.notRun;
-  }
   const date = (deps.now ?? (() => new Date()))().toISOString().slice(0, 10);
   const digest = digestOf(deps.root ?? ROOT);
-  const plan = allRuns();
   const outcomes = [];
   for (const client of options.clients) {
-    const played = await attempt({ client, options, runner: deps.runner, plan });
+    const played = await attempt({ client, options, runner, plan });
     if (played.blocker !== undefined) {
       err(`skipped ${client}: ${played.blocker}. A skipped client is never green.\n`);
       outcomes.push(played);

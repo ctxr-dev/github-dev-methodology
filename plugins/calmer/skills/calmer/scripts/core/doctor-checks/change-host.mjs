@@ -3,7 +3,10 @@ import { reconcile } from "../merge/governance-baseline.mjs";
 import { fingerprintFile } from "../merge/governance-record.mjs";
 import { currentNodeId, oldLayersWithNodeId, renamesOf } from "../merge/governance-rename.mjs";
 import { noReaderText, renamedText, unreadableText, unstoredText } from "../merge/governance-text.mjs";
+import { layered } from "../registry/resolve.mjs";
+import { rowsOf } from "../registry/rows.mjs";
 
+const AUTHORITY_KEYS = ["permissions.merge", "permissions.auto_merge"];
 const FINGERPRINT = "change-host.fingerprint";
 const GOVERNANCE = "change-host.governance";
 const RENAMED = "change-host.renamed";
@@ -17,10 +20,21 @@ function methodsLine(facts) {
   return facts.mergeMethods.length === 0 ? warn("change-host.merge-methods", text) : ok("change-host.merge-methods", text);
 }
 
-function requiredLine(facts) {
+function scopedKeysOf(ports) {
+  try {
+    const rows = rowsOf(ports.registry);
+    return AUTHORITY_KEYS.filter((key) => layered(ports.layersRead.layers, rows.get(key)).value === "scoped");
+  } catch {
+    return [];
+  }
+}
+
+function requiredLine(facts, scopedKeys) {
   const approvals = facts.requiredApprovals === 0 ? "no approval" : `${facts.requiredApprovals} ${facts.requiredApprovals === 1 ? "approval" : "approvals"}`;
   const checks = facts.requiredChecks.length === 0 ? "no check" : `the ${facts.requiredChecks.length === 1 ? "check" : "checks"} ${facts.requiredChecks.join(", ")}`;
-  return ok("change-host.required", `${facts.branch} needs ${approvals} and ${checks}`);
+  const text = `${facts.branch} needs ${approvals} and ${checks}`;
+  if (facts.requiredChecks.length > 0 || scopedKeys.length === 0) return ok("change-host.required", text);
+  return fail("change-host.required", `${text}, but ${scopedKeys.join(" and ")} ${scopedKeys.length === 1 ? "is" : "are"} scoped. With no required check on ${facts.branch}, nothing on GitHub stops a failing change from merging. Add a required check to ${facts.branch}, or set ${scopedKeys.join(" and ")} to ask`);
 }
 
 function bypassLine(facts) {
@@ -53,16 +67,16 @@ async function fingerprintLines(facts, ports) {
   return [line(FINGERPRINT, verdict.level, verdict.message)];
 }
 
-async function readFacts(governance) {
-  const facts = await governance.read();
-  return { facts, lines: [methodsLine(facts), requiredLine(facts), bypassLine(facts), queueLine(facts)] };
+async function readFacts(ports) {
+  const facts = await ports.governance.read();
+  return { facts, lines: [methodsLine(facts), requiredLine(facts, scopedKeysOf(ports)), bypassLine(facts), queueLine(facts)] };
 }
 
 export async function governanceChecks(ports) {
   if (typeof ports.governance?.read !== "function") return [];
   let read;
   try {
-    read = await readFacts(ports.governance);
+    read = await readFacts(ports);
   } catch (error) {
     return [fail(GOVERNANCE, unreadableText(error, ports.acceptRules === true))];
   }

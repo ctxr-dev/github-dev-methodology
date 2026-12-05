@@ -42,6 +42,16 @@ test("a client missing from the adapters, or frozen without a row, is reported",
   assert.deepEqual(compareFacts(facts, markdown), ["omp: no adapter facts are frozen for this client", "vim: frozen here but absent from the signed exit table"]);
 });
 
+test("a frozen fact that was deleted from an adapter is reported and not skipped", () => {
+  const facts = clone();
+  delete facts.claude.shellKeepsCwd;
+  delete facts.codex.payloadCwdFollows;
+  assert.deepEqual(compareFacts(facts, markdown), [
+    "claude: shellKeepsCwd is missing from the adapter but the signed exit table says true",
+    "codex: payloadCwdFollows is missing from the adapter but the signed exit table says false",
+  ]);
+});
+
 test("Codex keeps no working folder and a FakeClient reads the same two fields through the port", () => {
   const codex = createClientAdapter("codex");
   const fake = createFakeClient({ like: "codex" });

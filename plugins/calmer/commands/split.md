@@ -1,5 +1,5 @@
 ---
-description: "Print a plan that splits a big change into pull requests that fit the size limit."
+description: "Print a plan that groups the scenarios of a task into slices."
 argument-hint: ""
 disable-model-invocation: true
 ---

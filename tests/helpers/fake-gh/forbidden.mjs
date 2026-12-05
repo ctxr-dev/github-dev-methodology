@@ -20,6 +20,15 @@ function literalPairs(query) {
   return tokens.flatMap((token, index) => (token.kind === "name" && tokens[index + 1]?.value === ":" && tokens[index + 2] ? [[token.value, tokens[index + 2].value]] : []));
 }
 
+const FILE_CHANGES = ["additions", "deletions"];
+
+function isEmptyCommit({ roots, variables, query }) {
+  if (!roots.includes("createCommitOnBranch")) return false;
+  const written = tokenize(query).some((token) => token.kind === "name" && FILE_CHANGES.includes(token.value));
+  const supplied = FILE_CHANGES.some((name) => holds(variables, name, (value) => !Array.isArray(value) || value.length > 0));
+  return !written && !supplied;
+}
+
 function graphqlReason({ roots, variables, query }) {
   if (roots.includes("dismissPullRequestReview")) return "dismissPullRequestReview: an agent never dismisses a review";
   const writes = roots.filter((root) => REVIEW_WRITES.includes(root));
@@ -28,6 +37,7 @@ function graphqlReason({ roots, variables, query }) {
   if (roots.includes("updateRef") && (holds(variables, "force", (value) => value === true) || literalPairs(query).some(([name, value]) => name === "force" && value === "true"))) {
     return "updateRef with force: an agent never force-updates a ref";
   }
+  if (isEmptyCommit({ roots, variables, query })) return "createCommitOnBranch with no file change: an agent never makes an empty commit";
   return null;
 }
 

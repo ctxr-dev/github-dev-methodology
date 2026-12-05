@@ -17,9 +17,28 @@ const API_TEST = "tests/authority/gh-api.test.mjs";
 const DENY_TEST = "tests/authority/rows-deny-gh.test.mjs";
 const ASK_TEST = "tests/authority/rows-ask-github.test.mjs";
 const GENERIC_TEST = "tests/authority/generic-asks.test.mjs";
+const ADMIN_TEST = "tests/authority/gh-admin-asks.test.mjs";
+const GENERIC_ASKS = `${AUTHORITY}/generic-asks.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const ADMIN_EVERY_ROW = killer(ADMIN_TEST, "every gh admin row asks under every authority value, and it reads no setting to do so");
+const ADMIN_NAMED = killer(ADMIN_TEST, "the named probe commands of the review are no longer allowed");
+const ADMIN_WRAPPED = killer(ADMIN_TEST, "an admin command inside a wrapper is still asked");
+const ALWAYS_DENY_TEST = "tests/authority/always-deny-data.test.mjs";
+const ALWAYS_DENY_ROWS_GH = `${AUTHORITY}/rows-deny-gh.mjs`;
+const ALWAYS_DENY_EVERY_ROW = killer(ALWAYS_DENY_TEST, "every always-deny row of every form is denied under every authority value");
+const ALWAYS_DENY_NAMED = killer(ALWAYS_DENY_TEST, "a graphql row that the data names always-deny is denied, and a similar name the data does not list is only asked");
+const ALWAYS_DENY_REST = killer(ALWAYS_DENY_TEST, "a rest row that the data names always-deny is denied for its method and route only");
+const CONTRIBUTE_FACTS = `${AUTHORITY}/contribute-facts.mjs`;
+const CONTRIBUTE_PUSH = `${AUTHORITY}/contribute-push.mjs`;
+const CONTRIBUTE_PUSH_TEST = "tests/authority/rows-contribute-push.test.mjs";
+const COMMON_DIR_ALONE_DENIES = killer(CONTRIBUTE_PUSH_TEST, "a worktree of the managed clone is denied by its git common dir alone, with no fork identity held");
+const FACTS_READ_THE_COMMON_DIR = killer(CONTRIBUTE_PUSH_TEST, "the facts read the common dir with git and compare the real path");
+const SECOND_CLONE_DENIED = killer(CONTRIBUTE_PUSH_TEST, "a second clone of the fork made elsewhere is denied by the identity of its push url");
+const FORK_URL_DENIED = killer(CONTRIBUTE_PUSH_TEST, "a push to the url of the fork from any repository is denied");
+const MANAGED_CLONE_BY_COMMON_DIR = "managedClone: common !== undefined && inClones(resolve(where, common)),";
+const MANAGED_OR_FORK_PUSH = "return facts.managedClone || facts.targetsFork(command.operands.map(valueOf));";
 
 const SECRETS_ONLY = `${AUTHORITY}/decide-secrets-only.mjs`;
 const SECRETS_ONLY_TEST = "tests/authority/decide-secrets-only.test.mjs";
@@ -94,7 +113,43 @@ const SEND_FORMS = "plugins/calmer/skills/calmer/assets/guard/send-forms.json";
 const CURL_CONFIG_DENIED = killer("tests/authority/send-config-hook.test.mjs", "a seeded token in the config file that curl is told to read is denied by the outbound scan");
 const CURL_CONFIG_OPTIONS = '            "json",\n            "K",\n            "config"\n          ]';
 
+const DEFAULTS = `${AUTHORITY}/decide-defaults.mjs`;
+const VANISHED_HOOK_TEST = "tests/authority/hook-vanished.test.mjs";
+const VANISHED_HOOK_CALLS = killer(VANISHED_HOOK_TEST, "a real hook call denies a merge, asks for a locked push and passes an ordinary call");
+const VANISHED_HOOK_RESTORE = killer(VANISHED_HOOK_TEST, "a real hook call asks before a write of new settings, and a client that cannot ask denies it");
+const VANISHED_HOOK_CONTROL = killer(VANISHED_HOOK_TEST, "a sentinel that names a home with settings, and no sentinel at all, are not the vanished state");
+const VANISHED_HOOK_STATE = killer(VANISHED_HOOK_TEST, "a sentinel that cannot be read counts as the vanished state, and a state that the caller gives is not replaced");
+const STATE_IN_CONTEXT = "settingsState: settingsStateOf(context, account),";
+const STATE_UNREADABLE = "return SETTINGS_STATE.vanished;";
+const STATE_GIVEN = "if (context.settingsState !== undefined) return context.settingsState;";
+const STATE_READ = "return loadSettingsState({ account }).state;";
+const ROWS_KIT = `${AUTHORITY}/rows-kit.mjs`;
+const AMBIGUOUS_DENIED = killer("tests/authority/decide-ambiguous-options.test.mjs", "an ambiguous abbreviation of a denied git option is denied for every authority and client");
+const AMBIGUOUS_FOUND = killer("tests/authority/rows-kit.test.mjs", "an ambiguous prefix is found too");
+const AMBIGUOUS_SKIP = killer("tests/authority/rows-deny-git.test.mjs", "skip-checks: each way to skip a hook is denied");
+const AMBIGUOUS_RECORDED = killer("tests/authority/rows-deny-git.test.mjs", "denies the ones that git rejects as ambiguous");
+const NAMED_FILTER = "filter((option) => option.names.some";
+const NAMED_FILTER_SKIPS_AMBIGUOUS = "filter((option) => !option.ambiguous && option.names.some";
+const COMMANDS = `${AUTHORITY}/commands.mjs`;
+const SCRIPT_NAME_TEST = killer("tests/authority/decide-calmer-script-name.test.mjs", "only a script named calmer.mjs can be the Calmer CLI");
+const SCRIPT_NAME_EXACT = 'script.value.split("/").pop() !== CALMER_SCRIPT';
+const SCRIPT_NAME_PREFIX = '!script.value.split("/").pop().startsWith("calmer.")';
+const GH_OPERATIONS = `${AUTHORITY}/gh-operations.mjs`;
+const QUOTED_REVIEW_TEST = killer("tests/authority/decide-quoted-review-data.test.mjs", "a double-quoted variable on a review takes the decision of the review row");
+const HOLDS_CERTAIN = "(!certain && gatedByOption(row) && mayHoldAnOption(command))";
+const HOLDS_ANY_OPTION = "(gatedByOption(row) && mayHoldAnOption(command))";
+const HOLDS_NAMED_ONLY = "(row.when ?? []).every((entry) => condition(command, entry)) || (!certain && gatedByOption(row) && mayHoldAnOption(command))";
+const HOLDS_NEVER_UNCERTAIN = "(row.when ?? []).every((entry) => condition(command, entry))";
+
 export const rows = [
+  { id: "m750-the-hook-context-carries-no-settings-state", mutant: "M750", defect: "the context that the hook builds is given no settings state, so the vanished rows never see a vanished sentinel and a merge passes on a machine whose settings are gone", killedBy: [VANISHED_HOOK_CALLS, VANISHED_HOOK_RESTORE], edits: [swap(DEFAULTS, STATE_IN_CONTEXT, "")] },
+  { id: "m750-an-unreadable-sentinel-is-not-vanished", mutant: "M750", defect: "a sentinel that cannot be read is read as no state at all, so the vanished rows stay silent when Calmer cannot tell whether its settings exist", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_UNREADABLE, "return undefined;")] },
+  { id: "m750-a-state-that-the-caller-gives-is-replaced", mutant: "M750", defect: "the state that the caller names is thrown away for the state that the disk shows, so a caller that already knows the state cannot be trusted", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_GIVEN, "")] },
+  { id: "m750-every-sentinel-reads-as-vanished", mutant: "M750", defect: "the state of the account is always vanished, so a machine that has settings, and a machine that was never set up, are denied every merge and asked for every locked call", killedBy: [VANISHED_HOOK_CONTROL], edits: [swap(DEFAULTS, STATE_READ, "return SETTINGS_STATE.vanished;")] },
+  { id: "m751-an-ambiguous-git-abbreviation-is-not-a-named-option", mutant: "M751", defect: "an option that git would reject as ambiguous is left out when a row looks for its name, so an abbreviation of a denied option such as no-verify or an empty commit passes and the table depends on the git version of the user", killedBy: [AMBIGUOUS_DENIED, AMBIGUOUS_FOUND, AMBIGUOUS_SKIP, AMBIGUOUS_RECORDED], edits: [swap(ROWS_KIT, NAMED_FILTER, NAMED_FILTER_SKIPS_AMBIGUOUS)] },
+  { id: "m752-a-file-that-starts-with-calmer-is-the-cli", mutant: "M752", defect: "any script whose name starts with calmer is read as the Calmer CLI, so a copy such as calmer.mjs.bak runs a read verb without its text ever being read", killedBy: [SCRIPT_NAME_TEST], edits: [swap(COMMANDS, SCRIPT_NAME_EXACT, SCRIPT_NAME_PREFIX)] },
+  { id: "m753-a-quoted-variable-holds-an-always-deny-row", mutant: "M753", defect: "an option that a double-quoted variable may hold satisfies an always-deny row, so gh pr review 5 with a quoted variable is denied for good when the spec gives it the decision of the review lock, an ask that the owner could answer", killedBy: [QUOTED_REVIEW_TEST], edits: [swap(GH_OPERATIONS, HOLDS_CERTAIN, HOLDS_ANY_OPTION)] },
+  { id: "m753-an-uncertain-option-never-holds-a-lock-row", mutant: "M753", defect: "a double-quoted variable that may hold the option of a lock row no longer holds it, so a review or a push with a quoted variable slips past the lock it may belong to", killedBy: [QUOTED_REVIEW_TEST], edits: [swap(GH_OPERATIONS, HOLDS_NAMED_ONLY, HOLDS_NEVER_UNCERTAIN)] },
   { id: "m270-matrix-deny-of-an-ask-is-not-marked", mutant: "M270", defect: "the deny that the matrix returns for an ask the client cannot show carries no mark, so no verdict can tell that the hook would have asked the owner", killedBy: [MATRIX_MARK, FINDING_MARK, VERDICT_MARK], edits: [swap(MATRIX, MATRIX_DENY, 'return { decision: "deny", reason: terminalReason(rule, label, outcome, command) };')] },
   { id: "m270-never-deny-is-marked-as-an-ask", mutant: "M270", defect: "the deny of a never lock carries the mark of an ask that the client cannot show, so a push that is locked for good looks like a push that only needs a yes", killedBy: [MATRIX_MARK, FINDING_MARK], edits: [swap(MATRIX, NEVER_DENY, 'if (authority === "never") return { decision: "deny", reason: neverReason(rule, meta), mapped: true };')] },
   { id: "m270-lock-finding-drops-the-ask-mark", mutant: "M270", defect: "a lock finding forgets that its deny came from an ask, so the verdict of a push on Codex never says that it was asked", killedBy: [FINDING_MARK, VERDICT_MARK], edits: [swap(JUDGE, LOCK_FINDING, "mapped: true, ...extra };")] },
@@ -127,6 +182,8 @@ export const rows = [
   { id: "m293-find-reads-the-first-clause-only", mutant: "M293", defect: "only the first exec clause of a find call is read, so a push behind a harmless clause is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_FIRST_CLAUSE, "if (FIND_EXEC.has(word.value) && clauses.length === 0) clause = [];")] },
   { id: "m293-find-clause-ignores-the-plus-terminator", mutant: "M293", defect: "a plus does not end an exec clause, so the plus becomes a word of the pushed command", killedBy: [FIND_EXEC_UNWRAPPED], edits: [swap(UNWRAP, FIND_PLUS, "")] },
   { id: "m300-curl-config-file-is-not-a-send", mutant: "M300", defect: "-K and --config are no payload option of the curl send form, so a curl call that only reads a config file is no send segment and the token in the config file is never scanned", killedBy: [CURL_CONFIG_DENIED], edits: [swap(SEND_FORMS, CURL_CONFIG_OPTIONS, '            "json"\n          ]')] },
+  { id: "m35-contribute-deny-is-keyed-on-the-clone-path", mutant: "M35", defect: "the contribute deny is keyed on the folder of the checkout and not on the git common dir, so a worktree of the managed clone that sits outside the clones folder is not denied", killedBy: [COMMON_DIR_ALONE_DENIES, FACTS_READ_THE_COMMON_DIR], edits: [swap(CONTRIBUTE_FACTS, MANAGED_CLONE_BY_COMMON_DIR, "managedClone: inClones(where),")] },
+  { id: "m59-contribute-deny-is-keyed-on-the-common-dir-only", mutant: "M59", defect: "the contribute deny is keyed on the git common dir only, so a clone of the fork made anywhere else, and a push to the url of the fork from another repository, are not denied", killedBy: [SECOND_CLONE_DENIED, FORK_URL_DENIED], edits: [swap(CONTRIBUTE_PUSH, MANAGED_OR_FORK_PUSH, "return facts.managedClone;")] },
   { id: "m306-secrets-only-reads-no-send", mutant: "M306", defect: "the send-only decision finds no send, so a send that the scan would deny passes while the guard is paused", killedBy: [SENDS_DENIED, WRAPPED_SENDS], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_SEND_SCAN, "")] },
   { id: "m306-secrets-only-trusts-an-unreadable-command", mutant: "M306", defect: "a command that cannot be read is no finding, so a send that hides behind a variable, a script or a carrier passes while the guard is paused", killedBy: [UNREADABLE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_UNREADABLE_USE, "")] },
   { id: "m306-secrets-only-reads-a-variable-command-as-readable", mutant: "M306", defect: "a command that comes from a variable is read as a command that can be checked, so a push by variable passes while the guard is paused", killedBy: [UNREADABLE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_KINDS, 'new Set(["unresolved-carrier"])')] },
@@ -134,4 +191,6 @@ export const rows = [
   { id: "m306-secrets-only-leaves-the-mcp-fields-unscanned", mutant: "M306", defect: "the fields of an MCP call are not scanned, so a secret that an MCP tool would send passes while the guard is paused", killedBy: [MCP_SCANNED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_MCP, "mcp: async () => []")] },
   { id: "m306-secrets-only-judges-without-a-scan-function", mutant: "M306", defect: "a call whose command cannot be read is denied even when no scan function exists, so secrets switched off still block a call", killedBy: [NO_SCAN_FUNCTION], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_NO_SCAN_GATE, "")] },
   { id: "m306-secrets-only-allows-a-call-that-cannot-be-judged", mutant: "M306", defect: "a call that throws is allowed, so a call that Calmer could not judge passes while the guard is paused", killedBy: [BROKEN_CALL_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_FAILURE, "finalize([], context)")] },
+  { id: "m430-admin-gh-ask-row-matches-no-command", mutant: "M430", defect: "the gh admin ask row finds no gh command, so a repository delete, a visibility change, an archive, a rename, a secret write or a deploy key write passes with no question under every authority", killedBy: [ADMIN_EVERY_ROW, ADMIN_NAMED, ADMIN_WRAPPED], edits: [swap(GENERIC_ASKS, 'command.tool === "gh" && matchGh(command, adminRowsOf(context)).length > 0', "false")] },
+  { id: "m431-always-deny-data-row-matches-no-command", mutant: "M431", defect: "the always-deny row finds no command, so a write the guard data names always-deny but the hand-written deny rows do not know, such as a graphql mutation or a rest route added to the data, is asked or allowed instead of denied", killedBy: [ALWAYS_DENY_EVERY_ROW, ALWAYS_DENY_NAMED, ALWAYS_DENY_REST], edits: [swap(ALWAYS_DENY_ROWS_GH, "namedInTheData(unit, context) && !coveredBySpecificRow(unit, context) ? deny(\"always-deny\") : null", "null")] },
 ];

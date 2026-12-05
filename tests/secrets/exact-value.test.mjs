@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createMasker } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
+import { createMasker, isMaskToken } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
 import { SMALL } from "./core/helpers.mjs";
 import { DATA_DIR, body } from "./core/maskers.mjs";
 
@@ -117,4 +117,13 @@ test("a huge text with many near misses is scanned and the secret at its end is 
   const text = `${near.repeat(80_000)}${PLAIN}`;
   const masked = await masker.mask(text);
   assert.equal(masked.endsWith("****...(32)") || masked.endsWith("****...(64)"), true);
+});
+
+test("every form of a value that the exact layer masks is replaced by one mask token", async (t) => {
+  const masker = maskerOf(t);
+  const url = encodeURIComponent(SPECIAL);
+  const password = `p@ss/word${body(9)}`;
+  const hex = Buffer.from(PLAIN).toString("hex");
+  const forms = [PLAIN, SPECIAL, url, url.replaceAll("%20", "+"), JSON.stringify(SPECIAL).slice(1, -1), `'${SPECIAL.replaceAll("'", "'\\''")}'`, `"${SPECIAL.replaceAll(/["\\$`]/g, "\\$&")}"`, hex, hex.toUpperCase(), encode(PLAIN), encode(`a${PLAIN}`), password, encodeURIComponent(password)];
+  for (const form of forms) assert.equal(isMaskToken((await masker.mask(` ${form} `)).slice(1, -1)), true, form);
 });

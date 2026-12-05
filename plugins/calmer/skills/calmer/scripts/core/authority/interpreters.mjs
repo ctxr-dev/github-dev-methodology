@@ -7,6 +7,7 @@ const INTERPRETERS = [
   { kind: "perl", match: /^perl[0-9.]*$/, evalShort: "eE", evalLong: [], valueShort: "I", valueLong: [], moduleShort: "" },
 ];
 
+export const CALMER_SCRIPT = "calmer.mjs";
 export const isShellName = (name) => SHELL_NAMES.has(name);
 export const interpreterSpec = (name) => INTERPRETERS.find((spec) => spec.match.test(name)) ?? null;
 

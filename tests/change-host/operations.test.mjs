@@ -1,20 +1,19 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
 import { test } from "node:test";
 import { decide } from "../../plugins/calmer/skills/calmer/scripts/core/authority/decide.mjs";
 import { checkPatterns } from "../../plugins/calmer/skills/calmer/scripts/core/authority/gh-operations.mjs";
-import { CLASSES, classifyDump, classifyForms } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/classify.mjs";
+import { CLASSES, adminName, classifyDump, classifyForms, nearName } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/classify.mjs";
 import { forms, guardPatterns, operations } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
 import { PATHS, REPO, main, regenerate } from "../tools/classify-operations.mjs";
 import { contextOf } from "../authority/lib/decide-kit.mjs";
 
 const read = (path) => JSON.parse(readFileSync(join(REPO, path), "utf8"));
 const dump = read(PATHS.dump);
-const hand = read(PATHS.hand);
 const gql = (name) => operations().find((row) => row.form === "graphql" && row.name === name);
 const rest = (method, route) => operations().find((row) => row.form === "rest" && row.method === method && row.route === route);
-const withHand = (change) => classifyDump(dump, change(structuredClone(hand)));
 const tinyDump = (...names) => ({ graphql: names.map((entry) => (typeof entry === "string" ? { name: entry, text: [] } : entry)), rest: [] });
 const tinyHand = (exact = [], families = []) => ({ exact, families });
 
@@ -138,7 +137,7 @@ test("the engine denies the always-deny forms and a made-up mutation or an admin
   const ruleset = "gh api graphql -f query='mutation { deleteRepositoryRuleset(input: {repositoryRulesetId: \"x\"}) { clientMutationId } }'";
   assert.equal((await callOf(ruleset)).decision, "deny");
   assert.equal((await callOf("gh pr review 5 --approve")).decision, "deny");
-  for (const value of ["scoped", "ask"]) {
+  for (const value of ["scoped", "ask", "never"]) {
     for (const setUp of [true, false]) {
       const extra = { permissions: ALL(value), setUp };
       assert.equal((await callOf("gh api -X PUT repos/o/r/rulesets/5 -f name=x", extra)).decision, "ask", `${value} ${setUp}`);
@@ -146,6 +145,10 @@ test("the engine denies the always-deny forms and a made-up mutation or an admin
       assert.equal((await callOf("gh api graphql -f query='mutation { updateRepository(input: {repositoryId: \"x\"}) { clientMutationId } }'", extra)).decision, "ask", `${value} ${setUp}`);
     }
   }
+  const askedByClaude = await callOf("gh api -X PUT repos/o/r/rulesets/5 -f name=x", { permissions: ALL("ask") });
+  const deniedByCodex = await callOf("gh api -X PUT repos/o/r/rulesets/5 -f name=x", { permissions: ALL("ask"), client: "codex" });
+  assert.equal(askedByClaude.decision, "ask");
+  assert.equal(deniedByCodex.decision, "deny");
 });
 
 test("the engine reads the merge, push and pr rows of the data under ask and never", async () => {
@@ -154,4 +157,26 @@ test("the engine reads the merge, push and pr rows of the data under ask and nev
   assert.equal((await callOf("gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'", { permissions: ALL("never") })).decision, "deny");
   assert.equal((await callOf("gh api -X PUT repos/o/r/pulls/5/update-branch", { permissions: ALL("never") })).decision, "deny");
   assert.equal((await callOf("gh pr close 5", { permissions: ALL("never") })).decision, "deny");
+});
+
+test("resolveReviewThread and unresolveReviewThread are a fixed ask: scoped and ask keep the question, and pr never still denies", async () => {
+  for (const name of ["resolveReviewThread", "unresolveReviewThread"]) {
+    const text = `gh api graphql -f query='mutation { ${name}(input: {threadId: "x"}) { clientMutationId } }'`;
+    for (const value of ["scoped", "ask"]) assert.equal((await callOf(text, { permissions: ALL(value) })).decision, "ask", `${name} ${value}`);
+    assert.equal((await callOf(text, { permissions: ALL("never") })).decision, "deny", `${name} never`);
+  }
+});
+
+test("the generator exits 1 when the dump holds a near-miss with no class, and the problems name it", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "classify-dump-")), "dump.json");
+  writeFileSync(file, JSON.stringify(tinyDump("approvePullRequestFoo")));
+  const dumpArg = relative(REPO, file);
+  assert.ok(JSON.stringify(regenerate({ root: REPO, dump: dumpArg }).problems).includes("approvePullRequestFoo"));
+  assert.equal(main(["check", "--dump", dumpArg]), 1);
+});
+
+test("calmer drift can use the generator's own near-miss and admin name tests", () => {
+  for (const name of ["approvePullRequestFoo", "mergePullRequest", "enqueuePullRequest", "createCommitOnBranch", "updateRef"]) assert.equal(nearName(name), true, name);
+  for (const name of ["deleteRepositoryRulesetX", "updateEnvironment", "updateBranchProtectionRule"]) assert.equal(adminName(name), true, name);
+  for (const name of ["addStar", "createGist"]) assert.equal(nearName(name) || adminName(name), false, name);
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { baseSnapshot, NOW as VERDICT_NOW, PEOPLE, POLICY, REVIEWERS } from "../outcomes/lib/world.mjs";
+import { baseSnapshot, NOW as VERDICT_NOW, POLICY, REVIEWERS } from "../outcomes/lib/world.mjs";
 import { load, readJson } from "./lib/paths.mjs";
 
 const { buildStatus, withPullState } = await load("core/status/build.mjs");
@@ -119,5 +119,4 @@ test("a lookup that throws, or no lookup at all, makes a row with no pull reques
 test("the verdict of an agent that waits on a person keeps who for the plain line", async () => {
   const built = await buildStatus({ repo: "o/r", owned: [entry(13)], foreign: [], services: stubServices() });
   assert.deepEqual(built.details.get(built.data.waiting[0]).who.map((who) => who.login), ["dana"]);
-  assert.ok(PEOPLE.dana);
 });

@@ -3,19 +3,11 @@ import { isatty } from "node:tty";
 import { EXIT } from "../core/output.mjs";
 import { replyCheckOf } from "../core/outcomes/contribution.mjs";
 import { applyRound, previewRound, refOf } from "../core/outcomes/round-run.mjs";
+import { reviewSettings } from "../core/outcomes/settings.mjs";
 import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
 const USAGE = "calmer pr round <n> [--replies <file>] [--apply <preview-id>]";
 export const meta = { description: "plan a review round, show every reply, and send it after one confirmation", surfaces: "none", needs: ["github"], usage: USAGE, canary: { args: ["--bogus"] } };
-
-const settingOf = (config, key, fallback) => {
-  try {
-    const value = config(key);
-    return value === undefined || value === null ? fallback : value;
-  } catch {
-    return fallback;
-  }
-};
 
 const askLine = (output) => async (text) => {
   await output.line(text);
@@ -29,13 +21,19 @@ const askLine = (output) => async (text) => {
   });
 };
 
-function envOf(kit, ctx, pull) {
-  const timeouts = settingOf(kit.config, "review.timeout_min", {});
+function settingsOf(kit, ctx) {
+  const read = (key) => {
+    const value = kit.config(key);
+    return value === undefined || value === null ? undefined : value;
+  };
+  const settings = reviewSettings(read);
+  return { reviewers: ctx.reviewers ?? settings.reviewers, policy: ctx.policy ?? settings.policy, resolvePersonThreads: read("permissions.resolve_person_threads") === true };
+}
+
+function envOf(kit, ctx, pull, settings) {
   return {
     kit, pull, changeHost: ctx.changeHost, ref: refOf(kit, pull), login: kit.login ?? ctx.login ?? null,
-    reviewers: ctx.reviewers ?? settingOf(kit.config, "review.reviewers", {}),
-    policy: ctx.policy ?? { timeout_min: timeouts.bot ?? 15, round_cap: settingOf(kit.config, "review.round_cap", { ci: 2, review: 3 }) },
-    resolvePersonThreads: settingOf(kit.config, "permissions.resolve_person_threads", false) === true,
+    ...settings,
     assertSendable: ctx.assertSendable,
     replyCheck: replyCheckOf({ kit, pull, who: ctx.who }),
     isTerminal: ctx.isTerminal ?? (isatty(0) && isatty(1)),
@@ -52,6 +50,13 @@ export async function run(args, ctx) {
   const opened = openKit(ctx);
   if (opened.failure) return opened.failure;
   if (ctx.changeHost === null || ctx.changeHost === undefined) return { exit: EXIT.error, lines: ["calmer: this repository has no review host, so there is no round to run"], errors: [{ message: "no review host" }] };
-  const env = envOf(opened.kit, ctx, pull);
+  let settings;
+  try {
+    settings = settingsOf(opened.kit, ctx);
+  } catch (error) {
+    const message = "calmer: review settings cannot be read: " + error.message;
+    return { exit: EXIT.error, lines: [message], errors: [{ message }] };
+  }
+  const env = envOf(opened.kit, ctx, pull, settings);
   return parsed.options.apply === undefined ? previewRound(env, parsed.options.replies) : applyRound(env, parsed.options.apply);
 }

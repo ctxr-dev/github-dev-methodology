@@ -1,11 +1,20 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { readJson } from "./files.mjs";
+import { REPO_URL } from "./versions.mjs";
 
 const REQUIRED = ["test", "check", "mutate", "record", "merge", "openspec:check", "secrets:refresh", "validate:release", "evals", "e2e:clients", "e2e:live"];
 const FILE_TOKEN = /(?:^|\s)((?:[\w.-]+\/)+[\w.-]+\.mjs)(?=\s|$)/g;
 const SHIPPED_FOLDER = "plugins/calmer";
 const NEVER_SHIPPED = ["tests", "evals", "e2e", "docs", "openspec", ".github"];
+const HOMEPAGE = REPO_URL.replace(/\.git$/, "");
+const METADATA = [
+  ["repository", { type: "git", url: `git+${REPO_URL}` }],
+  ["license", "MIT"],
+  ["homepage", HOMEPAGE],
+  ["bugs", { url: `${HOMEPAGE}/issues` }],
+];
 
 export function scriptProblems(root) {
   const read = readJson(root, "package.json");
@@ -29,4 +38,12 @@ export function packageFilesProblems(root) {
     if (NEVER_SHIPPED.some((folder) => entry === folder || entry.startsWith(`${folder}/`))) found.push(`package.json files lists ${entry}, which must not ship`);
   }
   return found;
+}
+
+export function packageMetadataProblems(root) {
+  const read = readJson(root, "package.json");
+  if (read.problem !== undefined) return [read.problem];
+  return METADATA
+    .filter(([field, wanted]) => !isDeepStrictEqual(read.value?.[field], wanted))
+    .map(([field, wanted]) => `package.json ${field} must be ${JSON.stringify(wanted)}`);
 }

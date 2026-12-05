@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { composeWorld, layerOf } from "./lib/compose-world.mjs";
 
 const NO_CHANGE_HOST = /no change host/;
+const TOOL_READ = /^(--version|auth token|[a-z]+( [a-z]+)? --help)$/;
 const snapshotCalls = (fake) => fake.calls().filter((call) => call.graphql?.operation === "Snapshot");
 const jsonOf = (text) => JSON.parse(text.trim().split("\n").at(-1));
 
@@ -105,6 +106,21 @@ test("started as a program, a repository that is not set up is silent: no change
   assert.equal(run.exit, 0, run.err);
   assert.match(run.out, NO_CHANGE_HOST);
   assert.equal(w.fake.calls().length, 0);
+});
+
+test("started as a program, on branches-only status and drift make no gh call, and doctor and drift check make no call that reaches GitHub", (t) => {
+  const w = composeWorld(t, { layer: layerOf({ profile: "branches-only" }) });
+  const status = w.asProcess(["status"]);
+  const listed = w.asProcess(["drift"]);
+  assert.deepEqual([status.exit, listed.exit], [0, 0], status.out + status.err + listed.out + listed.err);
+  assert.match(status.out, /nothing needs anyone/);
+  w.fake.assertNoCalls();
+  const checked = w.asProcess(["drift", "check"]);
+  const doctor = w.asProcess(["doctor"]);
+  assert.match(checked.out, /Calmer checked \d+ things/);
+  assert.match(doctor.out, /is on a local disk/);
+  const reachingGithub = w.fake.calls().map((call) => call.argv.join(" ")).filter((line) => !TOOL_READ.test(line));
+  assert.deepEqual(reachingGithub, []);
 });
 
 test("started as a program, an unknown command and a missing home still answer with the dispatcher's own exit codes", (t) => {

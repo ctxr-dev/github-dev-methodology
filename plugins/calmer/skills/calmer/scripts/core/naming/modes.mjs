@@ -39,7 +39,7 @@ export function optionOf(kind, stored) {
 export function answerFor(kind, option, typed) {
   if (!(CARD_OPTIONS[kind] ?? []).includes(option)) throw new NamingError("unknown-option", `${option} is not a card for the ${kind} (the cards are ${(CARD_OPTIONS[kind] ?? []).join(", ")})`);
   if (option === "own") return { mode: "own" };
-  if (option === "calmer") return { mode: "template" };
+  if (option === "calmer") return { mode: "template", template: BUILT_IN[kind] };
   if (option === "calmer-prefixed") return { mode: "template", template: PREFIXED_BRANCH };
   parseTemplate(typed, kind);
   return { mode: "template", template: typed };

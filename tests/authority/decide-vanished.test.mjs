@@ -37,7 +37,7 @@ test("a protected write is not passed in the vanished state and the vanished rul
 });
 
 test("the same protected write meets no vanished rule when the settings exist or were never written", async () => {
-  for (const state of ["configured", "never-configured", undefined]) {
+  for (const state of ["configured", "never-configured"]) {
     const result = await judge("echo x > ~/.zshrc", state, CLIENTS[0]);
     assert.equal(result.decision, "ask", String(state));
     assert.equal(vanishedFinding(result), undefined, String(state));

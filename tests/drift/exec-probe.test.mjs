@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { TIMEOUT_MS, resolveArgv, runExec } from "../../plugins/calmer/skills/calmer/scripts/core/drift/exec-probe.mjs";
+import { GIT_READ_LIMIT_MS } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-git.mjs";
+import { DEFAULT_DEADLINE_MS } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
 import { FakeRefused, fakeExec } from "./lib/fakes.mjs";
 import { row } from "./lib/rows.mjs";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const SPEC_PATHS = ["openspec/changes/selfheal-drift/specs/selfheal/contracts/spec.md", "openspec/specs/selfheal/contracts/spec.md"].map((path) => join(ROOT, path));
 
 const versionRow = (extra = {}) => row({ id: "gh.version", run: ["gh", "--version"], expect: { exit: 0, version: { parse: "gh version (\\d+\\.\\d+\\.\\d+)" } }, lock: false, ...extra });
 const run = (found, table, vars = {}) => {
@@ -68,10 +76,23 @@ test("a command that is not on the allowlist is refused and nothing is spawned",
   assert.deepEqual(exec.calls, []);
 });
 
-test("every spawn has a 60 second ceiling and runs in the folder it is given", () => {
+test("every spawn has a 30 second ceiling and runs in the folder it is given", () => {
   const { exec } = run(row({ run: ["git", "worktree", "list", "--porcelain"], needs: ["repo"], expect: {} }), { "git worktree list --porcelain": { stdout: "worktree /r" } }, { cwd: "/repo" });
-  assert.equal(TIMEOUT_MS, 60_000);
+  assert.equal(TIMEOUT_MS, 30_000);
   assert.deepEqual(exec.calls[0].options, { timeout: TIMEOUT_MS, cwd: "/repo" });
+});
+
+test("the probe ceiling is an inner read: no more than a git read and below the deadline of node", () => {
+  assert.ok(TIMEOUT_MS <= GIT_READ_LIMIT_MS, "a probe may not wait longer than the longest inner read");
+  assert.ok(TIMEOUT_MS < DEFAULT_DEADLINE_MS, "a probe must end before the deadline of node");
+});
+
+test("the contracts spec states the probe ceiling that the code uses", () => {
+  const found = SPEC_PATHS.find((path) => existsSync(path));
+  assert.ok(found, "the contracts spec is in neither the change nor the main specs");
+  const stated = /Each probe SHALL have an? (\d+) second timeout/.exec(readFileSync(found, "utf8"));
+  assert.ok(stated, "the spec has no line that states the probe timeout in seconds");
+  assert.equal(Number(stated[1]) * 1000, TIMEOUT_MS);
 });
 
 test("a check that needs a repository is not checked outside one", () => {

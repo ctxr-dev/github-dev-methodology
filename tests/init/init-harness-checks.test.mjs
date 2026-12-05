@@ -5,8 +5,6 @@ import { test } from "node:test";
 import { checks } from "../../plugins/calmer/skills/calmer/scripts/commands/validate-release/init-harness.mjs";
 import { initHarnessChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/init-harness.mjs";
 import { loadTopics } from "../../plugins/calmer/skills/calmer/scripts/core/harness-scan/topics.mjs";
-import { renderCodexRules } from "../../plugins/calmer/skills/calmer/scripts/core/init/codex-rules.mjs";
-import { TOKEN_CLASS_LINES } from "../../plugins/calmer/skills/calmer/scripts/core/init/token-line.mjs";
 import { REPO_ROOT } from "../seams/lib/tmp.mjs";
 import { put, tmpDir } from "./lib/world.mjs";
 
@@ -83,18 +81,12 @@ test("a hook switch that the data names and the banner does not fails the guard 
   assert.ok(byName("init guard data").run(root).some((problem) => problem.includes("NEWMANAGER_OFF")));
 });
 
-test("the doctor lines of this slice carry the scan, the Codex rules, the launch variables and the token class", (t) => {
+test("the doctor lines of this slice carry the lock sentence and the scan, and nothing the doctor already owns", (t) => {
   const account = tmpDir(t);
   const repoRoot = tmpDir(t);
-  const script = "/opt/calmer/skills/calmer/scripts/calmer.mjs";
   put(join(repoRoot, "AGENTS.md"), "Branch names use type/KEY.\n");
-  const text = renderCodexRules({ global: { "permissions.merge": "scoped" }, scriptPath: script }).text;
-  const lines = initHarnessChecks({ scan: { files: [join(repoRoot, "AGENTS.md")], skipped: [], hits: [{ topic: "branch-names", path: join(repoRoot, "AGENTS.md"), line: 1, quote: "Branch names use type/KEY." }], exclusions: [] }, topics: loadTopics(), roots: { account, repoRoot }, codexRules: { present: true, text, scriptPath: script }, env: { HUSKY: "0", PATH: "/bin" }, account, tokenPrefix: "github_pat_SECRET" });
-  const ids = lines.map((line) => line.id);
-  assert.ok(ids.includes("harness-scan.branch-names"));
-  assert.ok(ids.includes("codex-rules") && ids.includes("codex-rules.merge") && ids.includes("codex-rules.best-effort"));
-  assert.deepEqual(lines.filter((line) => line.id === "launch-environment").map((line) => line.level), ["warn"]);
-  assert.deepEqual(lines.filter((line) => line.id === "token").map((line) => line.message), [TOKEN_CLASS_LINES.fine]);
-  assert.ok(!JSON.stringify(lines).includes("SECRET"));
+  const scan = { files: [join(repoRoot, "AGENTS.md")], skipped: [], hits: [{ topic: "branch-names", path: join(repoRoot, "AGENTS.md"), line: 1, quote: "Branch names use type/KEY." }], exclusions: [] };
+  const lines = initHarnessChecks({ scan, topics: loadTopics(), roots: { account, repoRoot } });
+  assert.deepEqual(lines.map((line) => line.id), ["harness-scan.branch-names"]);
   assert.deepEqual(initHarnessChecks({}), []);
 });
