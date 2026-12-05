@@ -97,6 +97,22 @@ test("an unknown preview id is refused and writes nothing", async (t) => {
   assert.deepEqual(world.upstream.calls, []);
 });
 
+test("U3: a check of the commits that fails after the preview stops the apply before any fork, push or pull request", async (t) => {
+  const world = sendWorld(t);
+  const { id, worktree } = await previewedPull(world);
+  const seen = [];
+  const refusal = "calmer: the push scan found a token in the commits";
+  world.deps.checks.checkContribution = async ({ facts }) => {
+    seen.push(facts);
+    return { ok: false, lines: [refusal] };
+  };
+  const result = await applySend({ deps: world.deps, id });
+  assert.deepEqual({ exit: result.exit, lines: result.lines }, { exit: 1, lines: [refusal] });
+  assert.deepEqual(seen.map(({ mode, branch, headSha }) => ({ mode, branch, headSha })), [{ mode: "pull", branch: "fix/fix-1", headSha: plainGit(worktree, "rev-parse", "HEAD") }]);
+  assert.deepEqual(world.upstream.writes(), []);
+  assert.equal(readRecord({ home: world.home, id: "FIX-1" }).state, "previewed");
+});
+
 test("a web hand-off prints the compare address and the body to paste and opens nothing", async (t) => {
   const compare = "https://github.com/ctxr-dev/calmer/compare/main...alice:fix/fix-1?expand=1";
   const world = sendWorld(t, { upstream: { pull: { kind: "handoff", url: compare, bodyInUrl: false } } });
