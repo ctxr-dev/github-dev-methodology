@@ -13,6 +13,7 @@ import { establishHome } from "./home.mjs";
 import { menuResult, questionsResult } from "./menu.mjs";
 import { firstRecordPs, probeAncestor, recordTools } from "./records.mjs";
 import { chooseScope, initState } from "./state.mjs";
+import { establishWorktreesRoot } from "./worktrees-root.mjs";
 
 export const INIT_USAGE = "calmer init [--layer global|org|repo] [--menu | --categories <ids> --questions | --answers <json> | --decline | --apply <preview-id>] [--limit <n>]";
 const VALUE_FLAGS = Object.freeze(["layer", "categories", "answers", "apply", "limit"]);
@@ -61,6 +62,11 @@ const askYesNo = (output) => async (question) => {
   return /^y(es)?$/i.test(readTerminalLine().trim());
 };
 
+const askFolder = (output) => async (question) => {
+  await output?.errorLine(question);
+  return readTerminalLine().trim();
+};
+
 function detectAncestor({ account, env, candidates, roots, probe = probeAncestor }) {
   const first = firstRecordPs({ candidates, pathValue: env.PATH ?? "", roots });
   return first === null ? null : probe({ home: defaultHome(account), env, psPath: first.path });
@@ -77,8 +83,9 @@ async function prepare(ctx) {
   const lines = home.status === "written" || home.status === "migrated" ? [`Calmer keeps its settings in ${home.home}.`] : [];
   const records = isTerminal && ancestor === null ? await recordTools({ home: home.home, env, atomic, ...ctx.recordOptions }) : { lines: [] };
   const context = configContext({ ...ctx, home: home.home, atomic });
+  const worktrees = await establishWorktreesRoot({ account, home: home.home, isTerminal, ancestor, askRoot: ctx.askRoot ?? askFolder(ctx.output), atomic, registry: context.registry });
   const inputs = { account, facts: ctx.facts ?? {}, processEnv: env, scriptPath: ctx.scriptPath, template: ctx.template, repoRoot: ctx.repoRoot, skillFiles: ctx.skillFiles ?? [] };
-  return { lines, warnings: records.lines, env: { ...context, ...inputs } };
+  return { lines: [...lines, ...worktrees.lines], warnings: records.lines, env: { ...context, ...inputs } };
 }
 
 async function act(parsed, env) {
