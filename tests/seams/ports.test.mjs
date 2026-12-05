@@ -139,14 +139,14 @@ test("the upstream port has the seven methods and the fake stands in for it", as
   assert.match(checkUpstream({ viewer() {} }).join("\n"), /upstream\.repoPolicy must be a function/);
 });
 
-test("the adapters hold the measured facts: Codex keeps no working folder and a FakeClient reads the same fields through the port", () => {
+test("the adapters hold the measured facts: Codex keeps no working folder, and a FakeClient serves the facts of the client it is like", () => {
   const codex = createClientAdapter("codex");
   assert.deepEqual([codex.shellKeepsCwd, codex.payloadCwdFollows], [false, false]);
   assert.deepEqual([createClientAdapter("claude").shellKeepsCwd, createClientAdapter("claude").payloadCwdFollows], [true, true]);
   assert.deepEqual([createClientAdapter("omp").shellKeepsCwd, createClientAdapter("omp").payloadCwdFollows], [false, false]);
   const fake = createFakeClient({ like: "codex", denyForm: "json" });
   assert.deepEqual([fake.shellKeepsCwd, fake.payloadCwdFollows, fake.denyForm], [false, false, "json"]);
-  assert.deepEqual(fake.reads, ["shellKeepsCwd", "payloadCwdFollows", "denyForm"]);
+  assert.equal(createFakeClient({ like: "claude", shellKeepsCwd: false }).shellKeepsCwd, false);
   assert.ok(Object.isFrozen(CLIENT_FACTS.codex));
   assert.throws(() => createClientAdapter("vim"), /no measured facts/);
 });
