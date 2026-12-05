@@ -30,15 +30,21 @@ The init scenario SHALL cover init at three layers, live inheritance, the affect
 
 ### Requirement: Offline e2e proves branches-only with zero GitHub calls
 
-The `branches-only` scenario SHALL run end to end with 0 GitHub calls, proven by the fake `gh` log, and with the default config so that the footprint checks apply.
+The `branches-only` scenario SHALL run end to end with 0 GitHub calls, proven by the fake `gh` log, and with the default config so that the footprint checks apply. On that profile `pr watch` and `pr request-reviews` SHALL read no pull request, even where the host holds an open one.
 
-**Decisions**: D169, D221
+**Decisions**: D169, D221, D225
 
 #### Scenario: No call reaches GitHub
 
 - **GIVEN** a repo on `branches-only` with the default config
 - **WHEN** the scenario runs from init to cleanup
 - **THEN** the fake `gh` log holds 0 invocations
+
+#### Scenario: The review commands read no pull request
+
+- **GIVEN** a repo on `branches-only` with the default config and an open pull request on the fake host
+- **WHEN** `pr watch` and `pr request-reviews` run for that pull request
+- **THEN** each prints that the profile does not use reviews, and the fake `gh` log holds 0 invocations
 
 ### Requirement: Offline e2e proves plan sync, validate and a refused claim
 
