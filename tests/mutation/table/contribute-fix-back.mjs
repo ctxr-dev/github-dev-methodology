@@ -17,7 +17,6 @@ const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
 const COMMAND = `${SCRIPTS}/commands/contribute.mjs`;
-const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
 const COMMAND_APPLY_TEST = "tests/contribute/command-apply.test.mjs";
 const REFUSES_IN_TERMINAL = killer(COMMAND_APPLY_TEST, "L6: the command refuses send --apply in a terminal when the context names a client or a client binary is an ancestor, and writes nothing");
 const ASKS_IN_TERMINAL = killer(COMMAND_APPLY_TEST, "L6: in a terminal with no client the command asks the owner, sends nothing on an n and sends on a y");
