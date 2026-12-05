@@ -55,6 +55,10 @@ const REST = (route) => `"route":"${route}"`;
 const RULESET_ROUTE = "/repos/{owner}/{repo}/rulesets/{ruleset_id}";
 const SWITCH_OFF_DENY = ',"deny":[{"field":"enforcement","in":["disabled","evaluate"]}]';
 
+const GUARD_INDEX = "plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
+const GUARD_EXPORTS = killer("tests/change-host/guard-exports.test.mjs", "CHA-10: every export of the guard table module is imported by a script");
+const GUARD_PATTERNS_EXPORT = "export const guardPatterns = () => (combined ??= Object.freeze([...load().forms, ...load().operations]));";
+
 export const rows = [
   { id: "m40-the-generator-accepts-other-for-an-administration-name", mutant: "M40", defect: "the generator accepts the class other for a repository-administration name", killedBy: [ADMIN_OTHER], edits: [swap(CLASSIFY, OTHER_ADMIN_RULE, "")] },
   { id: "m40-the-administration-words-leave-out-repository", mutant: "M40", defect: "the generator no longer takes a name with Repository in it for an administration name, so other passes for it", killedBy: [ADMIN_OTHER], edits: [swap(CLASSIFY, ADMIN_WORDS, 'const ADMIN_WORDS = ["ruleset", "protection", "environment", "deployment"];')] },
@@ -83,4 +87,5 @@ export const rows = [
   { id: "m438-own-pulls-truncates-quietly", mutant: "M438", defect: "openPullsOfMine returns what it has read when the pages pass its limit, so a long list is cut with no error", killedBy: [OWN_PULLS_CAP], edits: [swap(OWN_PULLS, "throw new Error(`calmer: ${where} has more open pull requests than one read can hold`);", "return Object.freeze(mine);")] },
   { id: "m741-the-stack-read-counts-the-position-from-zero", mutant: "M741", defect: "the fake gh answers the stack entry of the asked pull request one place early, so a stack read shows entry 1 of 2 for the second pull request", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "stack.pulls.findIndex((pull) => pull.number === number) + 1", "stack.pulls.findIndex((pull) => pull.number === number)")] },
   { id: "m742-the-stack-read-always-has-more-entries", mutant: "M742", defect: "the fake gh answers hasNextPage true for every stack, so the read of a complete stack is reported as partial", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "pageInfo: { hasNextPage: false }", "pageInfo: { hasNextPage: true }")] },
+  { id: "m990-the-guard-module-exports-a-reader-that-no-script-imports", mutant: "M990", defect: "the guard table module exports a reader of the dump sources that no script imports, so its dead export grows back", killedBy: [GUARD_EXPORTS], edits: [swap(GUARD_INDEX, GUARD_PATTERNS_EXPORT, `${GUARD_PATTERNS_EXPORT}\nexport const sources = () => load().sources;`)] },
 ];
