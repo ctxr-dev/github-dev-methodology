@@ -31,6 +31,7 @@ export const CHANGE_HOST_SIGNATURES = Object.freeze({
   refUrl: signature(1, spec),
   readText: signature(1, ref, options),
   pullFor: signature(1, query),
+  openPullsOfMine: signature(0),
 });
 
 function shapeProblem(name, { min, max, params }, args) {
@@ -63,6 +64,7 @@ export function createFakeProvider({ id = "fake", offers = BOTH, snapshots = {},
     refUrl: ({ kind, ...parts }) => `https://fake.example/${id}/${kind}/${Object.values(parts).join("/")}`,
     readText: (ref) => texts[ref?.id ?? ref] ?? "",
     pullFor: () => null,
+    openPullsOfMine: () => [],
   };
   const workItemHandlers = {
     get: (key) => items.get(key) ?? null,

@@ -26,7 +26,7 @@ export const SNAPSHOT_KEYS = names(
 );
 export const PERSON_KEYS = names("id", "login", "kind", "association", "writeAccess");
 export const CHANGE_HOST_METHODS = names("snapshot", "merge", "requestReviews", "reply", "resolveThread", "rerunChecks", "checks", "queue", "refUrl");
-export const CHANGE_HOST_TOOLS = names("readText", "pullFor");
+export const CHANGE_HOST_TOOLS = names("readText", "pullFor", "openPullsOfMine");
 export const WORK_ITEM_METHODS = names("get", "list", "create", "claim");
 export const WORK_ITEM_TOOLS = names(
   "preflight", "addBlockedBy", "readback", "findMarked", "ensureMilestone", "syncPlan", "labels", "createLabel", "archiveLabel",

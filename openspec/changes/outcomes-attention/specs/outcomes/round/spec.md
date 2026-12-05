@@ -30,9 +30,15 @@ A re-request SHALL go only to reviewers with `changes_requested` on an older hea
 
 #### Scenario: The cap stops re-requests
 
-- **GIVEN** a pull request at 3 review rounds
+- **GIVEN** a pull request whose history holds 4 red review heads, one more than the cap of 3
 - **WHEN** `planRerequests` runs
 - **THEN** it plans no re-request
+
+#### Scenario: A cap of 3 is spent by the fourth red review head, not the third
+
+- **GIVEN** a pull request whose history holds 3 red review heads and a review cap of 3
+- **WHEN** `planRerequests` runs for a reviewer whose threads are handled
+- **THEN** it plans the re-request
 
 ### Requirement: A round is previewed first and prints in full
 

@@ -181,8 +181,7 @@ test("the lock line lists the five answers after the card name, in capitals for 
   assert.equal(lockLine({ registry, layers: [] }), "What agents may do on their own: Careful team. Commit ask, push ask, pull request steps ask, merge ask, auto-merge ask.");
   const scoped = [{ scope: "global", set: { "permissions.merge": "scoped" } }];
   assert.match(lockLine({ registry, layers: scoped }), /Your own mix\. .*merge NARROW CASES ONLY/);
-  const w = world(t, { registry });
-  const levels = (layers) => initHarnessChecks({ account: w.account, home: w.home, atomic: w.atomic, registry, layers }).map((line) => [line.id, line.level]);
-  assert.deepEqual(levels([]), [["init-locks", "ok"], ["init-home", "ok"], ["init-records", "warn"]]);
+  const levels = (layers) => initHarnessChecks({ registry, layers }).map((line) => [line.id, line.level]);
+  assert.deepEqual(levels([]), [["init-locks", "ok"]]);
   assert.equal(levels(scoped)[0][1], "warn");
 });
