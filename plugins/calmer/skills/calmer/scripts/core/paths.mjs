@@ -2,6 +2,8 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { userInfo } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
+import { canonicalKey } from "./work-key.mjs";
+
 export const SENTINEL_NAME = ".calmer.configured";
 export const DEFAULT_HOME_NAME = ".calmer";
 export const WORKTREES_ROOT_KEY = "worktrees.root";
@@ -116,4 +118,4 @@ function identityDir(root, identity) {
 
 export const repoLayerDir = (home, identity) => identityDir(join(home, "repos"), identity);
 export const worktreesDir = (home, identity) => identityDir(worktreesRoot(home), identity);
-export const leaseChainDir = (home, identity, key) => join(identityDir(join(home, "leases"), identity), safeSegment(key));
+export const leaseChainDir = (home, identity, key) => join(identityDir(join(home, "leases"), identity), safeSegment(canonicalKey(key)));
