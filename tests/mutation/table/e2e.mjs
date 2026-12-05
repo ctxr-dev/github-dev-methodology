@@ -18,6 +18,11 @@ const REPOSITORY_WIRING = 'plugin: new URL("../../plugins/calmer", import.meta.u
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
+const REVIEWERS_RUN = "plugins/calmer/skills/calmer/scripts/core/reviewers/run.mjs";
+const SCHEME_A = "e2e/scenarios/12-reviewer-scheme-a.scenario.mjs";
+const NO_NATIVE_SOURCE = killer(SCHEME_A, "with no native source there is no wait, and the fallback reviewer is asked when nobody else is present");
+const NO_NATIVE_SOURCE_GUARD = "  if (!nativeSourceOn(snapshot)) return 0;\n";
+
 const NUMBERS = killer(RUN_TEST, "a missing, repeated or out-of-range scenario number is a problem");
 const FAILING = killer(RUN_TEST, "a failing scenario fails the runner and the passing one beside it does not hide it");
 const EMPTY_FOLDER = killer(RUN_TEST, "a folder with no scenario fails, because a pass that checked nothing is no pass");
@@ -69,4 +74,5 @@ export const rows = [
   { id: "m316-bootstrap-token-problems-read-the-default-login", mutant: "M316", defect: "tokenProblems returns the problem of the default gh login again, so it is a refusal", killedBy: [killer(BOOTSTRAP_TOKEN_TEST, "tokenProblems makes the agent's read alone and none of the default read, without the hook, Node and tool checks")], edits: [swap(BOOTSTRAP, "  return [problemOf(finding)];\n}\n\nexport function defaultLoginNotice", "  return [problemOf(finding), ...[defaultLoginNotice({ cwd, env, gh })].filter((line) => line !== null)];\n}\n\nexport function defaultLoginNotice")] },
 
   { id: "m520-clients-run-the-plugin-of-the-repository", mutant: "M520", defect: "npm run e2e:clients starts Claude, OMP and Codex with the plugin of the repository and not with the sandbox copy", killedBy: [killer(COPY_TEST, "Claude is started with the sandbox copy of the product and not with the plugin of the repository"), killer(COPY_TEST, "OMP is started with the extension of the sandbox copy and not with the one of the repository"), killer(COPY_TEST, "the Codex hooks run the launcher of the sandbox copy and never the one of the repository")], edits: [swap(PROVE, SANDBOX_WIRING, REPOSITORY_WIRING)] },
+  { id: "m500-no-native-source-still-waits", mutant: "M500", defect: "the settle wait is applied when no native review source is on, so the fallback reviewer is asked one full settle wait late", killedBy: [NO_NATIVE_SOURCE], edits: [swap(REVIEWERS_RUN, NO_NATIVE_SOURCE_GUARD, "")] },
 ];
