@@ -10,7 +10,9 @@ import { accountFolder, defaultHome } from "../paths.mjs";
 import { answersResult, applyStored, declineResult } from "./apply.mjs";
 import { loadCopy } from "./copy.mjs";
 import { establishHome } from "./home.mjs";
+import { readHostFacts } from "./host-facts.mjs";
 import { menuResult, questionsResult } from "./menu.mjs";
+import { askedCategories, readSuggestions } from "./reviewer-suggest.mjs";
 import { firstRecordPs, probeAncestor, recordTools } from "./records.mjs";
 import { chooseScope, initState } from "./state.mjs";
 import { establishWorktreesRoot } from "./worktrees-root.mjs";
@@ -85,15 +87,23 @@ async function prepare(ctx) {
   const records = isTerminal && ancestor === null ? await recordTools({ home: home.home, env, atomic, ...ctx.recordOptions }) : { lines: [] };
   const context = configContext({ ...ctx, home: home.home, atomic });
   const worktrees = await establishWorktreesRoot({ account, home: home.home, isTerminal, ancestor, askRoot: ctx.askRoot ?? askFolder(ctx.output), atomic, registry: context.registry });
-  const inputs = { account, facts: ctx.facts ?? {}, processEnv: env, scriptPath: ctx.scriptPath, template: ctx.template, repoRoot: ctx.repoRoot, skillFiles: ctx.skillFiles ?? [] };
+  const inputs = { account, facts: ctx.facts ?? {}, governanceOf: () => ctx.governance, processEnv: env, scriptPath: ctx.scriptPath, template: ctx.template, repoRoot: ctx.repoRoot, skillFiles: ctx.skillFiles ?? [] };
   return { lines: [...lines, ...worktrees.lines], warnings: records.lines, env: { ...context, ...inputs } };
 }
 
 async function act(parsed, env) {
   if (parsed.apply !== undefined) return applyStored(parsed.apply, env);
-  const copy = loadCopy(ASSETS_DIR);
-  const state = initState(env, { scope: chooseScope(parsed.layer, env.identity), copy });
-  if (parsed.switches.has("decline")) return declineResult(env, state);
+  const base = initState(env, { scope: chooseScope(parsed.layer, env.identity), copy: loadCopy(ASSETS_DIR) });
+  if (parsed.switches.has("decline")) return declineResult(env, base);
+  const hosted = await readHostFacts(base, env.governanceOf);
+  const suggested = await readSuggestions(base, env.governanceOf, askedCategories(parsed));
+  const state = { ...base, facts: { ...hosted.facts, ...base.facts }, suggestions: suggested.suggestions };
+  const warnings = [...hosted.warnings, ...suggested.warnings];
+  const result = await choose(parsed, env, state);
+  return { ...result, lines: [...warnings, ...(result.lines ?? [])], warnings: [...warnings, ...(result.warnings ?? [])] };
+}
+
+function choose(parsed, env, state) {
   if (parsed.answers !== undefined) return answersResult(parsed.answers, env, state);
   if (parsed.switches.has("questions")) return questionsResult(state, parsed.categories);
   return menuResult(state, parsed.limit);

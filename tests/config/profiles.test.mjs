@@ -148,3 +148,12 @@ test("doctorChecks lists the custom profiles like the bridge did, is silent with
   const [broken] = doctorChecks({ home: ctx.home, assetsDir });
   assert.deepEqual([broken.id, broken.level], ["custom-profiles", "fail"]);
 });
+
+test("doctorChecks warns once per layer that holds an unknown key and stays silent for a clean layer", (t) => {
+  const assetsDir = join(SKILL_DIR, "assets");
+  const ctx = world(t);
+  const layersRead = { layers: [{ v: 2, scope: "global", set: {}, ignored: ["nope.key", "other.key"] }, { v: 2, scope: "org:github.com/acme", set: {}, ignored: [] }], error: null };
+  const lines = doctorChecks({ home: ctx.home, assetsDir, layersRead });
+  assert.deepEqual(lines, [{ id: "ignored-keys-global", level: "warn", message: "layer global holds the unknown keys nope.key, other.key, which are ignored: fix or remove them in its file" }]);
+  assert.deepEqual(doctorChecks({ home: ctx.home, assetsDir, layersRead: { layers: [], error: null } }), []);
+});

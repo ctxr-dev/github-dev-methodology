@@ -38,3 +38,7 @@ test("an admin login in the default gh folder or the keychain is one warning tha
 test("the default login requirement cites D746, which made that login a stated limit", () => {
   assert.match(requirement(DEFAULT_LOGIN), /\*\*Decisions\*\*:[^\n]*\bD746\b/);
 });
+
+test("the default login requirement cites D871, which says no spec may promise more than D746", () => {
+  assert.match(requirement(DEFAULT_LOGIN), /\*\*Decisions\*\*:[^\n]*\bD871\b/);
+});
