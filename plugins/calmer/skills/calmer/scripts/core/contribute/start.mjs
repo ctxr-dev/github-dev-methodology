@@ -7,7 +7,7 @@ import { assertBundleSendable } from "./bundle.mjs";
 import { contributionBranch, ensureRepoLayer, prepareClone } from "./clone.mjs";
 import { evidenceBundle } from "./evidence.mjs";
 import { runPreflight } from "./preflight.mjs";
-import { RECORD_VERSION, bundleFile, nextFixKey, readRecord, writeBundle, writeRecord } from "./record.mjs";
+import { RECORD_VERSION, bundleFile, listRecords, nextFixKey, readRecord, writeBundle, writeRecord } from "./record.mjs";
 
 const GUIDE = Object.freeze([
   "read AGENTS.md and CONTRIBUTING.md in the worktree first: they win over everything here",
@@ -27,6 +27,15 @@ const freshRecord = ({ id, login, lease, clone, source, stamp }) => ({
   kind: source.kind, driftId: source.driftId, since: null, created_at: stamp, updated_at: stamp,
 });
 
+const heldKeys = (kit) => new Set(kit.chains.summary(kit.repository.identity).filter((summary) => summary.head !== null && summary.head.state !== "released").map((summary) => summary.key));
+
+function openElsewhere({ home, id, kit }) {
+  const held = heldKeys(kit);
+  return listRecords({ home }).filter((record) => record.state === "opened" && record.id !== id && held.has(record.key));
+}
+
+const openWarning = (record) => `warning: ${record.id} is still open${typeof record.url === "string" ? ` at ${record.url}` : ""}. The maintainers have not answered it yet, and a second contribution adds to what they read`;
+
 export async function startContribution({ deps, key, clonePath, source }) {
   const pre = await runPreflight({ upstream: deps.upstream, installed: deps.installed });
   if (pre.stop !== null) return { exit: EXIT.notReady, lines: pre.lines, data: { stage: "stopped", stop: pre.stop } };
@@ -40,11 +49,12 @@ export async function startContribution({ deps, key, clonePath, source }) {
   await writeBundle({ atomic: deps.atomic, home: deps.home, id, bundle });
   const opened = openKit(deps, cloned.path, pre.viewer.login);
   if (opened.failure !== undefined) return opened.failure;
+  const stillOpen = openElsewhere({ home: deps.home, id, kit: opened.kit });
   const worked = await work(opened.kit, { key: id, branch: contributionBranch(id), base: null, briefFile: bundleFile(deps.home, id), listed: [] });
   if (worked.exit !== EXIT.ok) return worked;
   const lease = worked.data.lease;
   const stamp = new Date(deps.now()).toISOString();
   const record = readRecord({ home: deps.home, id }) ?? freshRecord({ id, login: pre.viewer.login, lease, clone: cloned.path, source, stamp });
   await writeRecord({ atomic: deps.atomic, home: deps.home, record });
-  return { exit: EXIT.ok, lines: [...worked.lines, `brief: ${bundleFile(deps.home, id)}`, ...GUIDE], data: { stage: "started", id, worktree: lease.path, clone: cloned.path, branch: lease.branch } };
+  return { exit: EXIT.ok, lines: [...worked.lines, ...stillOpen.map(openWarning), `brief: ${bundleFile(deps.home, id)}`, ...GUIDE], data: { stage: "started", id, worktree: lease.path, clone: cloned.path, branch: lease.branch, stillOpen: stillOpen.map((record) => record.id) } };
 }

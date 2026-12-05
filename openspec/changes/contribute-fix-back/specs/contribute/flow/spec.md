@@ -44,7 +44,7 @@ Before any write the flow SHALL read, in about five reads, the github.com login,
 
 A newer release SHALL stop the flow with "update first". A user with write access SHALL be sent to `calmer work` in the project and the flow SHALL stop. When pull requests are closed to outsiders the flow SHALL be issue only, and when issues are closed too it SHALL stop and say so. `--apply` SHALL read the preflight again, so a stored pull request preview SHALL stop before the fork and the push when the project has since closed its pull requests, while a stored issue preview SHALL still be sent.
 
-**Decisions**: D296
+**Decisions**: D296, D793
 
 #### Scenario: A user with write access writes nothing
 
@@ -253,15 +253,27 @@ When changes are requested the agent SHALL fix in the same worktree, rerun `chec
 
 ### Requirement: A closed contribution is met with silence
 
-When the maintainers close a contribution unmerged the flow SHALL stop: no reopen, no reply, no post elsewhere, and the lease SHALL be released. The folder stays until cleanup. The flow SHALL warn, and only warn, when another contribution is already open.
+When the maintainers close a contribution unmerged the flow SHALL stop: no reopen, no reply, no post elsewhere, and the lease SHALL be released. The folder stays until cleanup. The flow SHALL warn, and only warn, when another contribution is already open: a contribution is open while its record says `opened` and its lease is held, and `contribute start` SHALL print one warning for each open contribution after the start has succeeded, with no change to the exit code.
 
-**Decisions**: D296
+**Decisions**: D296, D794
 
 #### Scenario: Closed unmerged means no call
 
 - **GIVEN** a contribution closed unmerged
 - **WHEN** the flow reads the state
 - **THEN** it makes no write call and releases the lease
+
+#### Scenario: Another contribution is open
+
+- **GIVEN** a contribution whose record says `opened` and whose lease is held
+- **WHEN** `contribute start` begins another contribution
+- **THEN** it starts, exits 0 and prints one warning that names the open contribution and its address
+
+#### Scenario: A contribution that ended is not open
+
+- **GIVEN** a contribution that is merged, closed or handed off, or whose lease was released
+- **WHEN** `contribute start` begins another contribution
+- **THEN** it prints no warning
 
 ### Requirement: Contribute follows the locks and not the reviewer scheme
 

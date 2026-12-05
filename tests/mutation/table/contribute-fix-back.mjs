@@ -58,6 +58,12 @@ const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
 const PULLS_CLOSED_GUARD = "if (preview.mode !== \"issue\" && pre.mode === \"issue\") return pullsClosedStop(pre);";
 const PULLS_CLOSED_AFTER_PREVIEW = killer("tests/contribute/apply-pulls-closed.test.mjs", "U4: pull requests that close after the preview stop the apply before the fork, the push and the pull request");
 const ISSUE_AFTER_PULLS_CLOSE = killer("tests/contribute/apply-pulls-closed.test.mjs", "U4: an issue preview is still sent when the pull requests close after it");
+const START = `${SCRIPTS}/core/contribute/start.mjs`;
+const OPEN_FILTER = "record.state === \"opened\" && record.id !== id && held.has(record.key)";
+const OPEN_WARNS = killer("tests/contribute/start-opened.test.mjs", "L4: a start while another contribution is open warns once, names it and still starts");
+const OPEN_NOT_ITSELF = killer("tests/contribute/start-opened.test.mjs", "L4: no warning when no other contribution is open, and a restart of the open one does not warn about itself");
+const DONE_NOT_OPEN = killer("tests/contribute/start-opened.test.mjs", "L4: a merged, a closed and a handed-off contribution are not open");
+const RELEASED_NOT_OPEN = killer("tests/contribute/start-opened.test.mjs", "L4: a contribution whose record still says opened but whose lease was released is not open");
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
@@ -80,4 +86,8 @@ export const rows = [
   { id: "m315-a-secret-ends-with-its-first-hit", mutant: "M315", defect: "a collapsed secret ends where its first hit ends, so a longer hit that overlaps it is cut short", killedBy: [SPANS_EVERY_HIT], edits: [swap(SCAN_DEDUP_FILE, DEDUP_END, "  const end = first.end;")] },
   { id: "m550-closed-pull-requests-do-not-stop-the-apply", mutant: "M550", defect: "pull requests that closed after the preview do not stop the apply of a pull request, so the fork and the push are made before the pull request is refused", killedBy: [PULLS_CLOSED_AFTER_PREVIEW], edits: [swap(APPLY, PULLS_CLOSED_GUARD, PULLS_CLOSED_GUARD.replace("preview.mode !== \"issue\" && pre.mode === \"issue\"", "false"))] },
   { id: "m550-closed-pull-requests-stop-an-issue-apply", mutant: "M550", defect: "pull requests that closed after the preview stop the apply of an issue too, which the project still takes", killedBy: [ISSUE_AFTER_PULLS_CLOSE], edits: [swap(APPLY, PULLS_CLOSED_GUARD, PULLS_CLOSED_GUARD.replace("preview.mode !== \"issue\" && ", ""))] },
+  { id: "m551-an-open-contribution-gives-no-warning", mutant: "M551", defect: "a start while another contribution is open prints no warning", killedBy: [OPEN_WARNS], edits: [swap(START, OPEN_FILTER, "false")] },
+  { id: "m551-a-contribution-warns-about-itself", mutant: "M551", defect: "a restart of the open contribution warns about the contribution itself", killedBy: [OPEN_NOT_ITSELF], edits: [swap(START, OPEN_FILTER, "record.state === \"opened\" && held.has(record.key)")] },
+  { id: "m551-a-finished-contribution-counts-as-open", mutant: "M551", defect: "a merged, closed or handed-off contribution is warned about as open", killedBy: [DONE_NOT_OPEN], edits: [swap(START, OPEN_FILTER, "record.state !== \"started\" && record.id !== id && held.has(record.key)")] },
+  { id: "m551-a-released-lease-counts-as-open", mutant: "M551", defect: "a contribution whose lease was released after the maintainers closed it is still warned about as open", killedBy: [RELEASED_NOT_OPEN], edits: [swap(START, OPEN_FILTER, "record.state === \"opened\" && record.id !== id")] },
 ];
