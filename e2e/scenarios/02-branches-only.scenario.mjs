@@ -4,12 +4,14 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { freshInstallProblems, nameProblems } from "../../tests/helpers/footprint.mjs";
 import { answers, ok, previewId } from "./lib/cli.mjs";
+import { openPull, pullWorld } from "./lib/pulls.mjs";
 import { remoteProblems, watchFootprint } from "./lib/watch.mjs";
 import { createWorld } from "./lib/world.mjs";
 
 const SESSION = { CLAUDE_CODE_SESSION_ID: "sess-A" };
 const NAMING = ["--key", "ABC-123", "--type", "feat", "--title", "Handle empty password at login"];
 const LOCAL_ONLY = ["calmer"];
+const NO_REVIEWS = "this profile does not use reviews";
 
 function commitAndPush(world, worktree, branch) {
   mkdirSync(join(worktree, "src"), { recursive: true });
@@ -61,6 +63,20 @@ test("the explicit calmer-prefixed card pushes calmer/ names, so the name check 
   const problems = nameProblems({ ...origin, requestLog: world.calls(), localOnly: LOCAL_ONLY });
   assert.ok(problems.some((problem) => problem.includes(`refs/heads/${branch}`) && problem.endsWith("holds the name calmer")), problems.join("\n"));
   assert.deepEqual(watched.problems, []);
+  world.gh.assertNoCalls();
+});
+
+test("pr watch and pr request-reviews on branches-only read no pull request, make 0 GitHub calls and say that the profile has no reviews", (t) => {
+  const world = pullWorld(t);
+  const repo = world.repo();
+  const watched = watchFootprint(world, repo);
+  ok(watched.calmer(["init", "--answers", answers()]), "init");
+  openPull(world, 8);
+  for (const args of [["pr", "watch", "8"], ["pr", "request-reviews", "8"]]) {
+    assert.equal(ok(watched.calmer(args), args.join(" ")).stdout.trim(), NO_REVIEWS, args.join(" "));
+  }
+  assert.deepEqual(watched.problems, []);
+  assert.equal(world.calls().length, 0, JSON.stringify(world.calls()));
   world.gh.assertNoCalls();
 });
 

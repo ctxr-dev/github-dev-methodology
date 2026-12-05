@@ -1,0 +1,68 @@
+{
+  "fixture": "item-17e-gh-alias-list",
+  "date": "2026-12-05",
+  "item": "17(e)",
+  "client": "gh",
+  "versions": {
+    "gh": "gh version 2.104.0 (2026-11-12)",
+    "node": "v26.13.1",
+    "os": "darwin arm64"
+  },
+  "status": "measured",
+  "method": "Every command ran with the real gh 2.104.0 binary and only read: stdout and stderr were redirected to files (as the hook's read is, never a terminal), GH_TOKEN and GITHUB_TOKEN were unset, and GH_CONFIG_DIR named either the agent's own config folder (read only) or a throwaway folder under the scratch directory. The aliases of the last case were written with gh alias set into the throwaway folder only. The user's gh config was not touched.",
+  "commands": [
+    "env -u GH_TOKEN -u GITHUB_TOKEN GH_CONFIG_DIR=<scratch>/empty gh alias list > out 2> err   (config.yml holds only: version: \"1\")",
+    "env -u GH_TOKEN -u GITHUB_TOKEN GH_CONFIG_DIR=<scratch>/missing gh alias list > out 2> err   (the folder does not exist)",
+    "env -u GH_TOKEN -u GITHUB_TOKEN GH_CONFIG_DIR=<HOME>/.config/gh-calmer-agent gh alias list > out 2> err",
+    "env -u GH_TOKEN -u GITHUB_TOKEN GH_CONFIG_DIR=<scratch>/set gh alias set pv 'pr view $1'; gh alias set --shell sh 'echo hi'; gh alias set rv 'pr view 1 --json title'; gh alias list > out 2> err"
+  ],
+  "results": [
+    {
+      "case": "config.yml without an aliases key",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "case": "GH_CONFIG_DIR names a folder that does not exist",
+      "exit": 0,
+      "stdout": "co: pr checkout\n",
+      "stderr": "",
+      "createdTheFolder": false
+    },
+    {
+      "case": "the agent's config folder, which holds one alias in its config.yml",
+      "exit": 0,
+      "stdout": "co: pr checkout\n",
+      "stderr": ""
+    },
+    {
+      "case": "a plain alias, an alias with $1, a shell alias and a plain alias with options, set in that order after the default co",
+      "configOrder": ["co", "pv", "sh", "rv"],
+      "exit": 0,
+      "stdout": "co: pr checkout\npv: pr view $1\nrv: pr view 1 --json title\nsh: '!echo hi'\n",
+      "stderr": ""
+    }
+  ],
+  "summary": {
+    "noAlias": "exit 0, empty stdout and empty stderr: a config.yml with no aliases key lists nothing and says nothing, so an empty read is the answer 'no alias' and not a failed read",
+    "defaultConfig": "a config that gh has to create (the folder is missing) lists the seeded alias 'co: pr checkout'; the folder is not created by the read",
+    "line": "<name>: <expansion> and a newline, one alias per line",
+    "shellAlias": "an expansion that starts with ! is printed as a single-quoted scalar: sh: '!echo hi'",
+    "order": "sorted by alias name, not the order of the file (co, pv, rv, sh against co, pv, sh, rv in config.yml)",
+    "exitOnEveryCase": 0
+  },
+  "unavailable": [],
+  "surprises": [
+    {
+      "planLine": 616,
+      "plan": "(e) the output of `gh alias list` with no alias",
+      "observed": "no alias prints nothing at all: exit 0 with empty stdout and empty stderr. The plan's phrase leaves open a notice line; none is printed when stdout is not a terminal. A missing config folder is not 'no alias': the seeded 'co: pr checkout' is listed"
+    },
+    {
+      "planLine": 201,
+      "plan": "A gh verb outside the known list is resolved with one `gh alias list` read and the expansion is judged",
+      "observed": "an empty read must be an empty alias map (the verb is then an extension and asks), never the unresolved-alias failure; a shell alias arrives as a single-quoted scalar that has to be unquoted before the leading ! is seen"
+    }
+  ]
+}

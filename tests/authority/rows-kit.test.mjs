@@ -43,12 +43,15 @@ test("calmer readings leave the speculative ones out unless asked", () => {
   assert.equal(calmerReadings(unwrap("calmer probe").units[0]).length, 1);
 });
 
-test("options are found by their canonical name and an ambiguous prefix is left out", () => {
+test("options are found by their canonical name and an ambiguous prefix is found too, so the table does not depend on the git version", () => {
   const command = gitReadings(gitUnit("git commit --no-veri -m x").unit)[0].command;
   assert.equal(hasNamed(command, "no-verify"), true);
   assert.equal(optionsNamed(command, "message").length, 1);
   const ambiguous = gitReadings(gitUnit("git commit --no-ver -m x").unit)[0].command;
-  assert.equal(hasNamed(ambiguous, "no-verify"), false);
+  assert.equal(ambiguous.options[0].ambiguous, true);
+  assert.equal(hasNamed(ambiguous, "no-verify"), true);
+  assert.equal(optionsNamed(ambiguous, "no-verify").length, 1);
+  assert.equal(hasNamed(ambiguous, "allow-empty"), false);
 });
 
 test("variables in front of a wrapper reach the command that the wrapper runs", () => {

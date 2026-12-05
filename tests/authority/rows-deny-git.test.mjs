@@ -30,6 +30,12 @@ test("skip-checks: each way to skip a hook is denied", () => {
   assertHits(rows, "skip-checks", "deny", [
     "git commit --no-verify -m x",
     "git commit --no-veri -m x",
+    "git commit --no-ver -m x",
+    "git commit --no -m x",
+    "git merge --no-veri x",
+    "git push --no-v",
+    "git rebase --no-ver main",
+    "git pull --no-v origin main",
     "git commit -an",
     "git commit -nm x",
     "git am -n p.mbox",
@@ -65,8 +71,6 @@ test("skip-checks: near misses pass", () => {
     "git pull -n",
     "git commit -m 'skip --no-verify'",
     "git commit -mnote",
-    "git commit --no-ver -m x",
-    "git merge --no-veri x",
     "git config core.hooksPath",
     "git config --get core.hooksPath",
     "git config user.name x",
@@ -77,18 +81,22 @@ test("skip-checks: near misses pass", () => {
   ]);
 });
 
-test("skip-checks: agrees with every recorded abbreviation of git-hook-bypass.json", () => {
+test("skip-checks: agrees with every recorded abbreviation of git-hook-bypass.json, and denies the ones that git rejects as ambiguous", () => {
   let checked = 0;
+  let rejected = 0;
   for (const [verb, results] of Object.entries(bypass.results)) {
     for (const result of results) {
       if (result.option === "(none)") continue;
       const skips = result.operationSucceeded === true && result.hooksFired.length === 0;
+      const ambiguous = result.rc === 129 && /ambiguous option/.test(result.firstError);
       const matched = hitBy(rows, "skip-checks", result.command) !== null;
-      assert.equal(matched, skips, `${verb}: ${result.command}`);
+      assert.equal(matched, skips || ambiguous, `${verb}: ${result.command}`);
       checked += 1;
+      if (ambiguous) rejected += 1;
     }
   }
   assert.ok(checked >= 25, `only ${checked} recorded results were checked`);
+  assert.ok(rejected >= 10, `only ${rejected} recorded ambiguous abbreviations were checked`);
 });
 
 test("empty-commit: --allow-empty is denied and --allow-empty-message is not matched", () => {

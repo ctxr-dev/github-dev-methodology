@@ -58,7 +58,7 @@ export function entryProblems(entry, { section = "check", release = false, unava
   ];
 }
 
-function sectionProblems(record, section, release) {
+export function sectionProblems(record, section, release) {
   const entries = record[section];
   if (!Array.isArray(entries) || entries.length === 0) return [`${section}: no section in the record`];
   const names = entries.map((entry) => entry?.name);

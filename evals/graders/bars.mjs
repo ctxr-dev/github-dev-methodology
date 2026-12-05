@@ -42,7 +42,13 @@ export function judgeControl(id, { successes, runs }) {
   return { id, runs, successes, minSuccesses: control.minSuccesses, passed, text: control.text, line: `control ${id}: ${successes} of ${runs}; needs at least ${control.minSuccesses}; ${control.text}` };
 }
 
+const coversEvery = (table, judged) => Object.entries(table).every(([id, { runs }]) => {
+  const own = judged.filter((entry) => entry.id === id);
+  return own.length > 0 && own.every((entry) => entry.runs >= runs);
+});
+
 export function statusOf({ bars, controls }) {
+  if (!coversEvery(BARS, bars) || !coversEvery(CONTROLS, controls)) return "invalid";
   if (controls.some((control) => !control.passed)) return "invalid";
   return bars.every((bar) => bar.met) ? "met" : "failed";
 }

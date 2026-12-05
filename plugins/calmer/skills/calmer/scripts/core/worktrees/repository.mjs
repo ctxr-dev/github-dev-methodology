@@ -11,10 +11,9 @@ const real = (path) => {
 };
 
 export function resolveRepository({ git, cwd }) {
-  if (git.text(cwd, ["rev-parse", "--is-inside-git-dir"]) !== "false" || git.text(cwd, ["rev-parse", "--is-inside-work-tree"]) !== "true") return null;
-  const lines = (git.text(cwd, ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"]) ?? "").split("\n");
-  if (lines.length !== 3) return null;
-  const [root, gitDir, commonDir] = lines.map(real);
+  const lines = (git.text(cwd, ["rev-parse", "--is-inside-git-dir", "--is-inside-work-tree", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"]) ?? "").split("\n");
+  if (lines.length !== 5 || lines[0] !== "false" || lines[1] !== "true") return null;
+  const [root, gitDir, commonDir] = lines.slice(2).map(real);
   const originUrl = git.text(cwd, ["config", "--file", join(commonDir, "config"), "--get", "remote.origin.url"]);
   const identity = identityOf({ root: commonDir, originUrl });
   const isMain = gitDir === commonDir;

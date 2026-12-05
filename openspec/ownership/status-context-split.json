@@ -9,10 +9,8 @@
     "plugins/calmer/skills/calmer/scripts/core/context/pack.mjs",
     "plugins/calmer/skills/calmer/scripts/commands/status.mjs",
     "plugins/calmer/skills/calmer/scripts/commands/split.mjs",
-    "plugins/calmer/skills/calmer/assets/sinks/status-context-split.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/status-context-split.mjs",
     "tests/status",
-    "tests/fixtures/status",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/status-context-split.mjs",
     "tests/mutation/table/status-context-split.mjs"
   ],

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BUNDLE_KEYS, FAILING_OUTPUT_LINES, assertBundleSendable, buildBundle } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/bundle.mjs";
+import { FAILING_OUTPUT_LINES, assertBundleSendable, buildBundle } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/bundle.mjs";
 
 const FACTS = Object.freeze({
   calmer: { version: "1.0.1", commit: "a34eead" },
@@ -19,7 +19,7 @@ const refuseGitlabToken = async (text) => {
 
 test("the bundle holds only the allowlisted keys and drops everything else", () => {
   const bundle = buildBundle({ ...FACTS, repository: "acme/secret-project", issueTitle: "Fix the payroll", config: { a: 1 }, branch: "feat/payroll", worktree: "/Users/pat/w/payroll" }, { who: WHO });
-  assert.deepEqual(Object.keys(bundle).sort(), [...BUNDLE_KEYS].sort());
+  assert.deepEqual(Object.keys(bundle).sort(), ["calmer", "client", "drift", "failing", "gh", "git", "node", "os", "v"]);
   const text = JSON.stringify(bundle);
   for (const leaked of ["secret-project", "payroll", "feat/", "/Users/pat"]) assert.equal(text.includes(leaked), false, leaked);
 });
