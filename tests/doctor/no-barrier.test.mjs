@@ -48,7 +48,7 @@ test("C221: with both recorded as refused, and no login in the default folder, n
   assert.deepEqual(noBarrierLines(scene(t, {}).ports), []);
 });
 
-test("C221: a login found by the second read is yellow, states the limit and shows the line whatever the record says (M74, M325)", (t) => {
+test("C221: a login found by the second read is yellow, states the limit and shows the line whatever the record says (M74, M570)", (t) => {
   for (const record of [REFUSED, { rulesetDelete: "allowed", deploymentApproval: "allowed" }, undefined]) {
     const lines = noBarrierLines(scene(t, { record, token: CLASSIC }).ports);
     assert.deepEqual(lines.map((line) => [line.id, line.level]), [["no-barrier", "warn"]]);

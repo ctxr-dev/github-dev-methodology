@@ -3313,15 +3313,3 @@ too large or binary to check here: run `calmer secrets scan {id}`
 ```
 could not read the push; run `calmer secrets scan {id}`
 ```
-
-## RV-247 - `calmer doctor`, no-barrier line: a login of yours within reach of the agent
-
-```
-In this repository the rulesets and the approval before publishing to npm are no barrier against your agent: a login of yours that can do both is within its reach. Stated limit, not a refusal: an agent that unsets GH_CONFIG_DIR or reads the keychain reaches whatever login is there.
-```
-
-## RV-248 - `calmer doctor`, config line: a settings file that breaks its schema
-
-```
-Calmer cannot read its settings, so commands that need them stop: <the file and the key that break the schema>. Fix this, then run calmer doctor again.
-```
