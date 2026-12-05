@@ -6,7 +6,7 @@ The harness scan lets Calmer respect the rules a user already has: at init and i
 
 ### Requirement: The harness scan reads an allowlist of paths, read-only
 
-The harness scan SHALL read, read-only and only from a path allowlist, `~/.agents/{rules,skills,agents,commands}`, `~/.claude/{CLAUDE.md,rules,skills,commands}`, `~/.omp/agent/{rules,skills,managed-skills,commands}`, `~/.codex/AGENTS.md`, the SKILL.md of installed plugins, and the repository's AGENTS.md, CLAUDE.md, CONTRIBUTING.md, pull request template, `.agents`, `.claude`, `.omp` and commit-lint files; it SHALL never recurse through a client home and never read credentials.
+The harness scan SHALL read, read-only and only from a path allowlist, `~/.agents/{rules,skills,agents,commands}`, `~/.claude/{CLAUDE.md,rules,skills,commands}`, `~/.omp/agent/{rules,skills,managed-skills,commands}`, `~/.codex/AGENTS.md`, the SKILL.md files the caller names in `skillFiles`, and the repository's AGENTS.md, CLAUDE.md, CONTRIBUTING.md, pull request template, `.agents`, `.claude`, `.omp` and commit-lint files; it SHALL never recurse through a client home and never read credentials.
 
 **Decisions**: D171
 
@@ -21,6 +21,36 @@ The harness scan SHALL read, read-only and only from a path allowlist, `~/.agent
 - **GIVEN** a folder in a client home that is not on the allowlist
 - **WHEN** the scan runs
 - **THEN** it is not read
+
+### Requirement: Plugin skill files are scanned only when the caller names them
+
+The scan SHALL read the SKILL.md of an installed plugin only when its path is in `skillFiles`; no module of Calmer SHALL read a client's plugin registry or plugin cache to find such files, so a normal init or doctor run scans none, and a result of "found none" does not prove that no installed plugin carries a rule.
+
+**Decisions**: D812
+
+#### Scenario: A named plugin skill file
+
+- **GIVEN** the path of a plugin SKILL.md that holds a branch rule is in `skillFiles`
+- **WHEN** the scan runs
+- **THEN** the file is read and the branch rule is found
+
+#### Scenario: No file is named
+
+- **GIVEN** `skillFiles` is empty
+- **WHEN** the scan runs
+- **THEN** no plugin file is read
+
+### Requirement: The Calmer answer of a naming topic is explicit
+
+The data file SHALL give the Calmer answer of each naming topic as the built-in template of its kind, the value `answerFor(kind, "calmer")` returns, and never as a bare `template` mode, so that an organization's custom template cannot beat the project's own answer in the layer merge.
+
+**Decisions**: D810
+
+#### Scenario: An organization template and a project answer
+
+- **GIVEN** the organization layer stores a custom branch template
+- **WHEN** the user answers "Calmer's pattern" for branch names at the project place
+- **THEN** the effective answer for `naming.branch` is Calmer's pattern
 
 ### Requirement: Overlap topics come from one data file and five of them yield
 

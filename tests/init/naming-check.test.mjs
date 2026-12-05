@@ -65,10 +65,13 @@ test("a change of merge style checks the custom title that is already stored", a
 
 test("the merge style of this run counts, not the one stored before", async (t) => {
   const w = await mergeWorld(t);
-  await w.run(["--answers", w.answer(["Q3.2", "squash"])]);
-  const result = await w.run(["--answers", w.answer(["Q3.2", "merge"], ["Q3.5", "custom"], ["Q3.5.1", undefined, "<title:max200>"])]);
-  assert.equal(result.exit, 0, result.lines.join("\n"));
-  assert.deepEqual(warningsOf(result), []);
+  assert.equal((await w.run(["--answers", w.answer(["Q3.2", "merge"])])).exit, 0);
+  const squashed = await w.run(["--answers", w.answer(["Q3.2", "squash"], ["Q3.5", "custom"], ["Q3.5.1", undefined, "<title>"])]);
+  assert.equal(squashed.exit, 0, squashed.lines.join("\n"));
+  assert.ok(warningsOf(squashed).some((line) => line.includes(TITLE_WARNING)), squashed.lines.join("\n"));
+  const merged = await w.run(["--answers", w.answer(["Q3.2", "merge"], ["Q3.5", "custom"], ["Q3.5.1", undefined, "<title>"])]);
+  assert.equal(merged.exit, 0, merged.lines.join("\n"));
+  assert.ok(!warningsOf(merged).some((line) => line.includes(TITLE_WARNING)), merged.lines.join("\n"));
 });
 
 test("a branch pattern that git refuses is reported as a problem and still saved", async (t) => {

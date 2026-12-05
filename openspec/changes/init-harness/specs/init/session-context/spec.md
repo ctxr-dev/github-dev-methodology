@@ -42,15 +42,21 @@ A repository SHALL be activated by `calmer init` at the repo layer, an empty sel
 
 ### Requirement: The defaults place shows the global lock note once
 
-The "your defaults" place SHALL show note G1 once, "Your merge and push-to-main locks also apply in repos where Calmer is not set up", with the pull request lock and the reading of `scoped` as `ask`, and the sentence that names which locks still apply after Calmer is switched off in a repository; the one-line org hint SHALL appear only when an org file exists for the repository's owner.
+The "your defaults" place SHALL show note G1 once, right before the card question Q5.0, "Your merge and push-to-main locks also apply in repos where Calmer is not set up", with the pull request lock and the reading of `scoped` as `ask`, and the sentence that names which locks still apply after Calmer is switched off in a repository; the organization and project places SHALL NOT show it, and no separate organization hint exists because no approved text for one exists.
 
-**Decisions**: D208, D265
+**Decisions**: D208, D265, D811
 
 #### Scenario: First visit to your defaults
 
 - **GIVEN** the user edits the global layer
 - **WHEN** the questions are emitted
 - **THEN** note G1 is shown once
+
+#### Scenario: The organization and project places
+
+- **GIVEN** the user edits the organization layer or the project layer
+- **WHEN** the permissions questions are emitted
+- **THEN** note G1 is not shown
 
 ### Requirement: The session start context is bounded and lists what is in force
 
