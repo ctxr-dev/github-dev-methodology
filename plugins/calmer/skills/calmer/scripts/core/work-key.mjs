@@ -15,8 +15,3 @@ export function parseKey(raw, pattern = DEFAULT_KEY_PATTERN) {
   const key = canonicalKey(text);
   return { key, kind: kindOf(key), source: "input" };
 }
-
-export function leaseIdentity(repoId, raw) {
-  const key = canonicalKey(raw);
-  return { repo: repoId, key, id: `${repoId}/${key}` };
-}
