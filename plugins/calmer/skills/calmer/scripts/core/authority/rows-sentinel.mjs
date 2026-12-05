@@ -18,7 +18,7 @@ const RESTORE = {
 
 const framed = (rule, text) => `${rule}: ${text}`;
 const denial = (rule, text) => ({ decision: "deny", rule, reason: framed(rule, text), mapped: true });
-const question = (rule, context, { label, text, codexText }) => (context.client === "codex" ? denial(rule, codexText) : { decision: "ask", rule, reason: framed(rule, text), action: label });
+const question = (rule, context, { label, text, codexText }) => (context.client === "codex" ? { ...denial(rule, codexText), fromAsk: true } : { decision: "ask", rule, reason: framed(rule, text), action: label });
 
 const isVanished = (context) => context.settingsState === SETTINGS_STATE.vanished;
 const isInterpreterText = (unit) => unit.kind === "interpreter-text";

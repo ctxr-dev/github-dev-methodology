@@ -31,11 +31,15 @@ const WRAPPED = [
   "xargs git push",
   "git -C . push",
   "find . -exec git push origin HEAD \\;",
-  "find . -execdir git push origin HEAD \\;",
   "find . -ok git push origin HEAD \\;",
   "git push origin @",
 ];
+const IN_MATCH_FOLDER = [
+  "find . -execdir git push origin HEAD \\;",
+  "find . -okdir git push origin HEAD \\;",
+];
 const SECRET = /seems to contain a secret/;
+const PLAIN_PUSH = /run a plain git push/;
 const ports = (world) => ({ account: world.home, home: world.home, identity: IDENTITY, exec: world.exec, masker, now: world.now, script: "/p/scripts/calmer.mjs", ...world.extra });
 
 async function askWorld(t) {
@@ -71,10 +75,23 @@ for (const command of WRAPPED) {
   });
 }
 
+for (const command of IN_MATCH_FOLDER) {
+  test(`a push that runs in the folder of each match is denied closed for ${command} when the lock asks`, async (t) => {
+    const answer = await judge(await askWorld(t), command);
+    assert.equal(answer.d, "deny");
+    assert.match(answer.r, PLAIN_PUSH);
+  });
+  test(`a push that runs in the folder of each match is denied closed for ${command} when the lock allows`, async (t) => {
+    const answer = await judge(await scopedWorld(t), command);
+    assert.equal(answer.d, "deny");
+    assert.match(answer.r, PLAIN_PUSH);
+  });
+}
+
 test("a push hidden under more wrappers than can be read is denied closed", async (t) => {
   const answer = await judge(await askWorld(t), `${"env ".repeat(10)}git push`);
   assert.equal(answer.d, "deny");
-  assert.match(answer.r, /run a plain git push/);
+  assert.match(answer.r, PLAIN_PUSH);
 });
 
 test("a wrapped command that is no push is not denied", async (t) => {

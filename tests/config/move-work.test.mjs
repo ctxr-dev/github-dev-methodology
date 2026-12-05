@@ -83,3 +83,38 @@ test("config move keeps the layer under the old name and the preview when the wo
   assert.ok(existsSync(newTree(env)));
   assert.equal(existsSync(repoFile(env.home)), false);
 });
+
+function failingOnceAt(env, path) {
+  let failed = false;
+  const removeKind = (kind, file) => {
+    if (file === path && !failed) {
+      failed = true;
+      throw new Error("stopped after the new layer was written");
+    }
+    return env.atomic.removeKind(kind, file);
+  };
+  return { ...ctxOf(env), atomic: { ...env.atomic, removeKind } };
+}
+
+test("config move that stops after the new layer is written finishes on the same apply and removes the old layer last", async (t) => {
+  const env = await configured(t);
+  const id = await plan(env);
+  await assert.rejects(applyMove(failingOnceAt(env, repoFile(env.home)), OLD, NEW, id), /stopped after the new layer was written/);
+  assert.equal(existsSync(repoFile(env.home)), true);
+  assert.equal(existsSync(join(env.home, "repos", NEW, "config.json")), true);
+  const again = await apply(env, id);
+  assert.equal(again.exit, EXIT.ok, text(again));
+  assert.equal(existsSync(repoFile(env.home)), false);
+  assert.deepEqual(read(join(env.home, "repos", NEW, "config.json")), layerDoc(`repo:${NEW}`, { "size.mode": "off" }, { active: true }));
+  assert.ok(existsSync(newTree(env)));
+});
+
+test("config move refuses a new name whose layer differs from the old one", async (t) => {
+  const env = await configured(t);
+  const id = await plan(env);
+  write(join(env.home, "repos", NEW, "config.json"), layerDoc(`repo:${NEW}`, { "size.mode": "on" }, { active: true }));
+  const result = await apply(env, id);
+  assert.equal(result.exit, EXIT.conflict, text(result));
+  assert.match(text(result), /already has a repository layer/);
+  assert.equal(existsSync(repoFile(env.home)), true);
+});

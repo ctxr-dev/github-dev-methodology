@@ -9,6 +9,7 @@ const FALLBACK = "plugins/calmer/skills/calmer/assets/guard/fallback.json";
 const GENERATOR = "tests/tools/gen/hook-wiring.mjs";
 const PUSH_SCAN = `${SCRIPTS}/clients/secrets/push.mjs`;
 
+const NO_COMMIT = "a repository that is not set up never gets a commit lock from the global file";
 const LAUNCHER_TEST = "tests/launcher/launcher.test.mjs";
 const HOOK_TEST = "tests/launcher/hook.test.mjs";
 const SEAMS_TEST = "tests/launcher/hook-seams.test.mjs";
@@ -197,4 +198,5 @@ export const rows = [
   { id: "m687-other-tool-engine-drops-the-field-scan", mutant: "M687", defect: "the engine calls of an unlisted tool leave out the field scan once the file call exists", killedBy: [killer("tests/launcher/call-other-tools.test.mjs", "a tool that names no path, an MCP tool and a read tool carry no file path")], edits: [swap(`${SCRIPTS}/clients/call.mjs`, 'return [...fileEngines, { tool: "mcp", name: call.name, fields: call.fields }];', "return fileEngines;")] },
   { id: "m687-path-field-list-loses-notebook-path", mutant: "M687", defect: "the notebook path field of a tool call is not read", killedBy: [killer("tests/launcher/call-other-tools.test.mjs", "an OMP tool that the adapter does not list is judged as an edit on every path field it carries")], edits: [swap(`${SCRIPTS}/clients/call.mjs`, '["file_path", "notebook_path", "path"]', '["file_path", "path"]')] },
   { id: "m687-unlisted-tool-path-is-judged-as-a-read", mutant: "M687", defect: "the path of an unlisted tool is judged under a read tool name, so a protected file is allowed", killedBy: [killer("tests/launcher/call-other-tools.test.mjs", "an OMP tool that the adapter does not list is judged as an edit on every path field it carries")], edits: [swap(`${SCRIPTS}/clients/call.mjs`, 'const FILE_STAND_IN = "edit";', 'const FILE_STAND_IN = "read";')] },
+  { id: "m938-not-set-up-repo-gets-a-commit-lock", mutant: "M938", defect: "a repository that is not set up is judged by a global commit lock, which the spec does not give it", killedBy: [killer("tests/launcher/global-locks.test.mjs", NO_COMMIT)], edits: [swap(`${SCRIPTS}/clients/state.mjs`, "LOCKS.filter((lock) => lock !== \"commit\")", "LOCKS")] },
 ];

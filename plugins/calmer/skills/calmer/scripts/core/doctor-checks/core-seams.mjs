@@ -58,6 +58,11 @@ export function assertLeaseWriteAllowed(home, options) {
   if (!verdict.ok) throw new FilesystemRefused(`a lease write is refused: ${verdict.reason}`);
 }
 
+export const BINDING_OFF_MESSAGE = "this shell gives no client session id, so a preview is bound to the repository, the home and the expiry only";
+
+export const bindingCheck = (session) => (session === null ? [{ id: "preview-binding", level: "warn", message: BINDING_OFF_MESSAGE }] : []);
+
 export function doctorChecks(ports) {
-  return ports.home === null ? [] : filesystemCheck(ports.home, { fsType: ports.fsType });
+  const filesystem = ports.home === null ? [] : [filesystemCheck(ports.home, { fsType: ports.fsType })];
+  return [...filesystem, ...bindingCheck(ports.session)];
 }
