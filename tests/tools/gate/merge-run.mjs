@@ -30,7 +30,7 @@ async function prefixProblems({ cwd, base, head, branch }) {
   }
 }
 
-async function execute(io, { cwd, pr, view, base, gh, bootstrapCheck = bootstrapProblems }) {
+async function execute(io, { cwd, pr, view, base, gh, bootstrapCheck = bootstrapProblems, readyOnly = false }) {
   const setup = bootstrapCheck({ cwd, env: io.env });
   if (setup.length > 0) throw new GateError(`bootstrap:check fails:\n${listed(setup)}`);
   if (view.isCrossRepository !== false) {
@@ -50,6 +50,10 @@ async function execute(io, { cwd, pr, view, base, gh, bootstrapCheck = bootstrap
   const gateMoved = describeCommit(cwd, head).gateDigest !== describeCommit(cwd, base).gateDigest;
   if (gateMoved) {
     throw new GateError("this pull request changes what a green record means (gate tooling or scripts): the owner merges it", EXIT.ownerOnly);
+  }
+  if (readyOnly) {
+    io.out(`ready: pull request ${pr} at ${head} passes every check that the merge makes\n`);
+    return EXIT.ok;
   }
   io.out(gh(["pr", "merge", pr, "--squash", "--match-head-commit", head], cwd));
   return EXIT.ok;

@@ -1,13 +1,16 @@
+import { isAbsolute } from "node:path";
 import { EXIT } from "../output.mjs";
-import { previewFile } from "../paths.mjs";
+import { WORKTREES_ROOT_KEY, previewFile } from "../paths.mjs";
 import { askSentence, buildPreview, writePreview } from "../preview.mjs";
 import { LAYERS, rowsOf, schemaOf } from "../registry/rows.mjs";
 import { layered } from "../registry/resolve.mjs";
 import { openPreview, repoLabel } from "./apply-preview.mjs";
+import { NEEDS_YOU } from "./cmd-guard.mjs";
 import { usageResult } from "./failure.mjs";
 import { describeProblems, readLayer, readLayers, setKey, unsetKey, usageError } from "./layers.mjs";
 import { codexRulesInputs, globalEntries } from "../init/codex-inputs.mjs";
 import { refreshCodexRules } from "../init/codex-rules.mjs";
+import { realpathOf } from "../init/home.mjs";
 import { rulesLine } from "../init/rules-step.mjs";
 import { affectedBy } from "./repo-list.mjs";
 import { filterSessionText } from "./session-text.mjs";
@@ -15,6 +18,13 @@ import { filterSessionText } from "./session-text.mjs";
 const SET_USAGE = "usage: calmer config set --scope global|org|repo <key> <value>  |  calmer config set --apply <preview-id>";
 const UNSET_USAGE = "usage: calmer config unset --scope global|org|repo <key> [<entry>]";
 const display = (value) => (typeof value === "string" ? value : JSON.stringify(value));
+const refusesRoot = (key, env) => key === WORKTREES_ROOT_KEY && (env.exec.clientAncestor() !== null || env.isTerminal !== true);
+
+function folderOf(key, value) {
+  if (key !== WORKTREES_ROOT_KEY) return value;
+  if (typeof value !== "string" || !isAbsolute(value)) throw usageError(`${key} must be an absolute folder, for example /Users/you/Calmer/worktrees`);
+  return realpathOf(value);
+}
 
 function parseArgs(args) {
   const parsed = { positional: [] };
@@ -63,6 +73,7 @@ async function makePreview({ env, key, scope, value, from, row }) {
   lines.push(askSentence(preview));
   if (preview.affected?.length > 0) lines.push(`changes the value in: ${preview.affected.join(", ")}`);
   if (preview.unaffected?.length > 0) lines.push(`unaffected, because they override it: ${preview.unaffected.join(", ")}`);
+  if (preview.unreadable?.length > 0) lines.push(`not listed, because their layer could not be read: ${preview.unreadable.join(", ")}`);
   lines.push(`Nothing is changed yet. After the user agrees, run: calmer config set --apply ${preview.id}`);
   return { exit: EXIT.needsUser, lines: await Promise.all(lines.map(async (line) => String(await env.mask(line)))), data: { preview } };
 }
@@ -74,8 +85,9 @@ async function planSet(parsed, env) {
   const row = rowsOf(env.registry).get(key);
   if (row === undefined) throw usageError(`the key ${key} is not in the registry`);
   if (!row.layers.includes(scope)) throw usageError(`the key ${key} may live only on ${row.layers.join(", ")}, not on ${scope}`);
+  if (refusesRoot(key, env)) return { exit: EXIT.error, lines: [NEEDS_YOU] };
   needIdentity(env, scope);
-  const value = row.sessionContext ? checkedText(row, key, filterSessionText(text)) : parseValue(row, key, text);
+  const value = folderOf(key, row.sessionContext ? checkedText(row, key, filterSessionText(text)) : parseValue(row, key, text));
   const repoLayer = scope === "repo" ? readLayer({ ...env, scope: "repo" }) : undefined;
   const lowering = key === "active" && value === false && repoLayer?.active === true;
   if (!previewNeeded({ key, row, scope, lowering })) {
@@ -97,6 +109,7 @@ async function applyPreview(id, env) {
   const opened = openPreview({ id, env, kind: "config-set", what: "a config write" });
   if (opened.stored === undefined) return opened;
   const stored = opened.stored;
+  if (refusesRoot(stored.key, env)) return { exit: EXIT.error, lines: [NEEDS_YOU] };
   needIdentity(env, stored.scope);
   await setKey({ ...env, scope: stored.scope, key: stored.key, value: stored.value });
   const codexRules = isLock(stored.scope, stored.key) ? await refreshRules(env) : null;
@@ -116,6 +129,7 @@ export async function runUnset(args, env) {
   const parsed = parseArgs(args);
   const [key, entry] = parsed.positional;
   if (!LAYERS.includes(parsed.scope) || key === undefined || parsed.positional.length > 2) return usageResult(UNSET_USAGE);
+  if (refusesRoot(key, env)) return { exit: EXIT.error, lines: [NEEDS_YOU] };
   if (key.startsWith("permissions.")) return usageResult(`calmer: ${key} is a lock: change it with calmer config set, which asks the user first`);
   needIdentity(env, parsed.scope);
   const { changed } = await unsetKey({ ...env, scope: parsed.scope, key, entry });

@@ -1,4 +1,4 @@
-const FIELDS = Object.freeze(["event", "needs_you", "reason"]);
+const FIELDS = Object.freeze(["event", "needs_you", "reason", "position"]);
 const REF = /^[^/]+\/([^#]+)#(\d+)$/;
 
 export function parseRef(id) {
@@ -11,5 +11,6 @@ export const tupleOf = (result) => JSON.stringify([result.verdict, ...FIELDS.map
 
 export function lineOf(snapshot, result, ts) {
   const { repo, pr } = parseRef(snapshot.id);
-  return { proto: 1, ts, repo, pr, sha: snapshot.headSha, ...Object.fromEntries(FIELDS.map((field) => [field, result[field]])) };
+  const given = FIELDS.filter((field) => result[field] !== undefined);
+  return { proto: 1, ts, repo, pr, sha: snapshot.headSha, ...Object.fromEntries(given.map((field) => [field, result[field]])) };
 }

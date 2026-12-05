@@ -1,3 +1,4 @@
+import { measure } from "./measure.mjs";
 import { LIMITS, SPLITTING_GUIDE } from "./limits.mjs";
 
 const over = (measured, limit) => measured.lines > limit.lines || measured.files > limit.files;
@@ -14,4 +15,9 @@ export function sizeVerdict({ mode, measured, guide = true, complete = true }) {
   else if (warn) lines.push(`larger than ${limitText(LIMITS.warn)}: smaller pull requests are easier to review and to undo`);
   if (warn && guide) lines.push(`if you have no rule of your own for splitting, the default guide is ${SPLITTING_GUIDE}`);
   return Object.freeze({ exit: mode === "block" && loud ? 3 : 0, level: loud ? "loud" : warn ? "warn" : "ok", lines: Object.freeze(lines) });
+}
+
+export function sizeFor(settings, { files, complete }) {
+  const measured = measure(files, settings.exclude);
+  return Object.freeze({ measured, verdict: sizeVerdict({ mode: settings.sizeMode, measured, guide: settings.guide !== "off", complete }) });
 }

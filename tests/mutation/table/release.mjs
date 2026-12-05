@@ -6,11 +6,17 @@ const LIMITS = "tests/release/lib/limits.mjs";
 const DONE = "tests/release/lib/done.mjs";
 const SHIPPED = "tests/release/lib/shipped.mjs";
 const SCRIPTS = "tests/release/lib/scripts.mjs";
+const PROBLEMS = "tests/release/lib/problems.mjs";
 const PATHS = "tests/release/lib/paths.mjs";
 const DOCS_PIN = "tests/release/lib/docs-pin.mjs";
+const RUNBOOK_SCRIPTS = "tests/release/lib/runbook-scripts.mjs";
+const DEV_CALMER = "tests/tools/dev/calmer.mjs";
+const RUNBOOK_SCRIPTS_TEST = "tests/release/runbook-scripts.test.mjs";
+const DEV_CALMER_TEST = "tests/dev/calmer.test.mjs";
 
 const VERSIONS_TEST = "tests/release/versions.test.mjs";
 const FILES_TEST = "tests/release/package-files.test.mjs";
+const PROBLEMS_TEST = "tests/release/problems.test.mjs";
 const INTEGRITY_TEST = "tests/release/integrity-list.test.mjs";
 const LIMITS_TEST = "tests/release/limits.test.mjs";
 const RUNBOOK_TEST = "tests/release/runbook.test.mjs";
@@ -31,10 +37,22 @@ const SEVENTEEN_ITEMS = killer(RUNBOOK_TEST, "a definition of done with 17 items
 const SCHEDULE = killer(FILES_TEST, "a workflow with a schedule trigger is refused, because the dataset refresh stays manual");
 const NO_FILES_LIST = killer(FILES_TEST, "a package.json with no files list is refused");
 const TESTS_FOLDER = killer(FILES_TEST, "a files list that names tests is refused");
+const NO_REPOSITORY = killer(FILES_TEST, "a package.json with no repository is named");
+const NO_LICENSE = killer(FILES_TEST, "a package.json with no license is named");
+const NO_HOMEPAGE = killer(FILES_TEST, "a package.json with no homepage is named");
+const NO_BUGS = killer(FILES_TEST, "a package.json with no bugs is named");
+const OLD_REPOSITORY = killer(FILES_TEST, "a repository url that names the old repository is refused, because provenance binds to the repository name");
+const CHECK_NAMES = killer(PROBLEMS_TEST, "each release check has its own name");
+const METADATA_NAMED = killer(PROBLEMS_TEST, "a package.json with no repository is printed with the name of its check");
 const HOOK_SCRIPT = killer(PATHS_TEST, "a hook command that runs a script the plugin lacks is named");
 const OMP_EXTENSION = killer(PATHS_TEST, "an OMP extension file that does not exist is named");
 const EMPTY_HOOKS = killer(PATHS_TEST, "a hook file with no command that runs a plugin file is refused");
 const PIN_SOURCE = killer(DOCS_PIN_TEST, "pages that show the github form for a plugin that lives in a folder are named, key by key");
+const MISSING_SCRIPT = killer(RUNBOOK_SCRIPTS_TEST, "a script that the runbook runs and package.json lacks is named once");
+const COLON_NAME = killer(RUNBOOK_SCRIPTS_TEST, "a script name with a colon is read whole");
+const DEV_ARGUMENTS = killer(DEV_CALMER_TEST, "dev:calmer runs the calmer entry of this repository with every argument and returns its exit code");
+const DEV_TERMINAL = killer(DEV_CALMER_TEST, "dev:calmer hands the terminal, the working directory and the environment to the child");
+const DEV_SIGNAL = killer(DEV_CALMER_TEST, "a child that a signal ended fails with exit 1 and names the signal");
 const PIN_REF = killer(DOCS_PIN_TEST, "a page that shows another tag than the catalog is named");
 
 export const rows = [
@@ -52,6 +70,17 @@ export const rows = [
   { id: "m259-a-hook-file-with-no-command-passes", mutant: "M259", defect: "the path check accepts a hook file in which no command runs a file of the plugin", killedBy: [EMPTY_HOOKS], edits: [swap(PATHS, "if (named.length === 0) return [", "if (false) return [")] },
   { id: "m252-the-docs-may-show-another-source-kind", mutant: "M252", defect: "the docs pin check accepts pages that show another source kind than the catalog, such as github for a plugin in a folder", killedBy: [PIN_SOURCE], edits: [swap(DOCS_PIN, ".filter((pair) => !text.includes(pair))", ".filter((pair) => !text.includes(pair) && pair.startsWith('\"ref\"'))")] },
   { id: "m252-the-docs-may-show-another-tag", mutant: "M252", defect: "the docs pin check accepts a page that shows another tag than the ref of the catalog", killedBy: [PIN_REF], edits: [swap(DOCS_PIN, "Object.entries(source).map(", "Object.entries(source).filter(([key]) => key !== 'ref').map(")] },
+  { id: "m650-a-package-without-a-repository-passes", mutant: "M650", defect: "the metadata check does not require the repository field, so npm publishes without provenance and fails with a 422 at the tag", killedBy: [NO_REPOSITORY], edits: [swap(SCRIPTS, '  ["repository", { type: "git", url: `git+${REPO_URL}` }],\n', "")] },
+  { id: "m650-a-package-without-a-license-passes", mutant: "M650", defect: "the metadata check does not require the license field of the package", killedBy: [NO_LICENSE], edits: [swap(SCRIPTS, '  ["license", "MIT"],\n', "")] },
+  { id: "m650-a-package-without-a-homepage-passes", mutant: "M650", defect: "the metadata check does not require the homepage field of the package", killedBy: [NO_HOMEPAGE], edits: [swap(SCRIPTS, '  ["homepage", HOMEPAGE],\n', "")] },
+  { id: "m650-a-package-without-a-bugs-url-passes", mutant: "M650", defect: "the metadata check does not require the bugs url of the package", killedBy: [NO_BUGS], edits: [swap(SCRIPTS, '  ["bugs", { url: `${HOMEPAGE}/issues` }],\n', "")] },
+  { id: "m650-a-repository-of-the-old-name-passes", mutant: "M650", defect: "the metadata check accepts any repository value, so a url that names the old repository passes and npm provenance binds to the wrong name", killedBy: [OLD_REPOSITORY], edits: [swap(SCRIPTS, "!isDeepStrictEqual(read.value?.[field], wanted)", "read.value?.[field] === undefined")] },
+  { id: "m650-the-metadata-check-is-never-run", mutant: "M650", defect: "the metadata check is left out of the list of release checks, so validate release never runs it", killedBy: [CHECK_NAMES, METADATA_NAMED], edits: [swap(PROBLEMS, '  { name: "package metadata", run: packageMetadataProblems },\n', "")] },
   { id: "m258-a-package-without-a-files-list-passes", mutant: "M258", defect: "the files check accepts a package.json with no files list, so npm would pack the tests, the evals and the fixtures", killedBy: [NO_FILES_LIST], edits: [swap(SCRIPTS, 'return ["package.json has no files list, so npm would pack tests, evals and fixtures"];', "return [];")] },
   { id: "m258-the-tests-folder-may-be-packed", mutant: "M258", defect: "the files check lets the tests folder into the files list of the package", killedBy: [TESTS_FOLDER], edits: [swap(SCRIPTS, 'const NEVER_SHIPPED = ["tests", "evals", "e2e", "docs", "openspec", ".github"];', 'const NEVER_SHIPPED = ["evals", "e2e", "docs", "openspec", ".github"];')] },
+  { id: "m530-a-missing-runbook-script-passes", mutant: "M530", defect: "the runbook script check accepts an npm script that package.json does not hold, such as dev:calmer or check:matrix", killedBy: [MISSING_SCRIPT], edits: [swap(RUNBOOK_SCRIPTS, ".filter((name) => !Object.hasOwn(scripts, name))", ".filter((name) => false)")] },
+  { id: "m530-a-colon-ends-the-script-name", mutant: "M530", defect: "the runbook script check reads dev:calmer as dev, so it misses a script whose name has a colon", killedBy: [COLON_NAME], edits: [swap(RUNBOOK_SCRIPTS, "/\\bnpm run ([\\w:-]+)/g", "/\\bnpm run (\\w+)/g")] },
+  { id: "m531-dev-calmer-drops-the-arguments", mutant: "M531", defect: "dev:calmer starts calmer without the arguments of the owner, so config move and init run as a bare calmer", killedBy: [DEV_ARGUMENTS], edits: [swap(DEV_CALMER, "[ENTRY, ...argv]", "[ENTRY]")] },
+  { id: "m531-dev-calmer-runs-without-the-terminal", mutant: "M531", defect: "dev:calmer pipes the output of calmer, so the owner sees no preview and no prompt", killedBy: [DEV_TERMINAL], edits: [swap(DEV_CALMER, 'stdio: "inherit"', 'stdio: "pipe"')] },
+  { id: "m531-a-signal-passes-as-success", mutant: "M531", defect: "dev:calmer returns a null exit code when a signal ended calmer, which the shell reads as success", killedBy: [DEV_SIGNAL], edits: [swap(DEV_CALMER, "if (result.status === null)", "if (false)")] },
 ];

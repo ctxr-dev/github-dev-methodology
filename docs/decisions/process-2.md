@@ -103,7 +103,7 @@
 
 - **D478** `history` (superseded by D568) Result: outbound passed, with one medium finding (P6-O1). Supply failed on one medium (W1). Locks failed on three high and two medium findings. The pass is not clean.
 - **D481** `active` Supply:
-  - W1: owner step 1d adds "no other `gh` settings folder, `~/.netrc`, `~/.git-credentials` or project `.env` holds a github.com admin credential while the agent works here". The README's stated limits say the guarantee reaches the default folder, the keychain and the environment, and no further. In the Calmer repo `doctor` makes the live second read instead of reading the wave-0 fixture. Add that leg to C221.
+  - W1: owner step 1d adds "no other `gh` settings folder, `~/.netrc`, `~/.git-credentials` or project `.env` holds a github.com admin credential while the agent works here". The README's stated limits say the guarantee reaches the default folder, the keychain and the environment, and no further (amended by D746: the default folder and the keychain are a warned, accepted limit, not a protected one). In the Calmer repo `doctor` makes the live second read instead of reading the wave-0 fixture. Add that leg to C221.
   - Refinements accepted:
     - (1) the README token section lists Actions write for the rerun step;
     - (2) wave-0 item 11 reads the sandbox ruleset and compares its three rules before the merge.

@@ -1,4 +1,4 @@
-import { loadLedger } from "../lib/ledger.mjs";
+import { indexFindings, loadLedger } from "../lib/ledger.mjs";
 import { readSpecs } from "../lib/spec-inventory.mjs";
 import { blocksOfKinds, decisionLines } from "../lib/spec-text.mjs";
 
@@ -49,6 +49,7 @@ export async function check({ root }) {
   const citedIds = new Set(cited.map(({ id }) => id));
   return [
     ...problems,
+    ...indexFindings(root, rows),
     ...citationFindings(cited, rows),
     ...[...rows.values()].flatMap((row) => rowFindings(row, rows, citedIds)),
   ];

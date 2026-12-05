@@ -76,7 +76,7 @@ const namedAlwaysDeny = (row) => row.class === "always-deny" && row.deny === und
 
 function namedInTheData(unit, context) {
   const named = (context.patterns ?? []).filter(namedAlwaysDeny);
-  return ghReadings(unit).some(({ command }) => (command.canonical === "api" ? matchApi(readOperation(command), named) : matchGh(command, named)).length > 0);
+  return ghReadings(unit).some(({ command }) => (command.canonical === "api" ? matchApi(readOperation(command), named) : matchGh(command, named, { certain: true })).length > 0);
 }
 
 const specificRows = [
