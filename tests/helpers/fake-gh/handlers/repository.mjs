@@ -43,7 +43,9 @@ const graphql = graphqlHandler({
   },
 });
 
-export const match = (request) => (request.kind === "graphql" ? graphql.match(request) : request.method === "GET" && matchPath(ROUTE, request.path) !== null);
+const PULL_REQUEST_FIELD = /\bpullRequests?\b\s*[({]/;
+
+export const match = (request) => (request.kind === "graphql" ? !PULL_REQUEST_FIELD.test(request.graphql.query) && graphql.match(request) : request.method === "GET" && matchPath(ROUTE, request.path) !== null);
 
 export function handle(request, world, context) {
   if (request.kind === "graphql") return graphql.handle(request, world, context);
