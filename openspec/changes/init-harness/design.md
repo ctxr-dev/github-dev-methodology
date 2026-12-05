@@ -31,7 +31,7 @@ Slice I of the plan (wave 2). Init is the only place where the user changes Calm
 
 ## Cards
 
-A card only pre-fills the five lock keys at the layer being edited. `postureOf(effective)` in the init module names a card for display only (menu row, SessionStart line, `status`, `doctor`); an import-rule test fails if the authority module imports it. Writing a card is an authority change: a preview naming the five keys, `--apply`, the native confirmation; on Codex the user runs the command.
+A card only pre-fills the five lock keys at the layer being edited. `postureOf(effective)` in the init module names a card for display only (menu row, SessionStart line, `doctor`); `status` shows no card name; an import-rule test fails if the authority module imports it. Writing a card is an authority change: a preview naming the five keys, `--apply`, the native confirmation; on Codex the user runs the command.
 
 ## Harness scan
 
