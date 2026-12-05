@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { check } from "../tools/openspec/guards/prefix.mjs";
 import { commitAll, git, makeRepo, ownershipFiles, writeTree } from "./tree-fixtures.mjs";
@@ -127,6 +129,7 @@ test("a chore/ownership branch counts a deleted file and both paths of a rename"
   const root = makeRepo(t, BASE_FILES);
   git(root, "checkout", "-q", "-b", "chore/ownership-x");
   git(root, "rm", "-q", "src/outside.txt");
+  mkdirSync(join(root, "docs"));
   git(root, "mv", "openspec/ownership/doctor.json", "docs/doctor.json");
   commitAll(root, "work");
   assert.deepEqual(await run(root), [ownershipOutside("docs/doctor.json"), ownershipOutside("src/outside.txt")]);
