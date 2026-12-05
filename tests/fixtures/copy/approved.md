@@ -1881,12 +1881,6 @@ the live-guard stopped no call during the scenarios
 gh is not on PATH, so the live run cannot start
 ```
 
-## RV-13 - `npm run evals` in a checkout without a client starter
-
-```
-evals: no client starter is installed in this checkout, so no client was started.
-```
-
 ## RV-14 - `npm run evals` when no `--model` is given for a client
 
 ```
@@ -3342,6 +3336,36 @@ Checked the {kind} pattern:
 
 ```
 git could not be run here, so the branch names were not checked against git's rules: run calmer doctor.
+```
+
+## RV-490 - `npm run evals`, owner steps: the login of each client that the evals use
+
+```
+owner step: run `claude setup-token` in your own terminal and export the token it prints as CLAUDE_CODE_OAUTH_TOKEN
+owner step: run `codex login` in your own terminal, with Codex 0.156.1 or later
+owner step: log in to OMP in your own terminal so that its agent folder holds your login
+```
+
+## RV-491 - `npm run evals -- --dry`, one run of each kind and the closing line
+
+```
+world built: <the id of the run>
+would start: <the client> <the command and its arguments>
+cannot build: <the id of the run> for <the client>: <the reason>
+no client was started and no model was called
+```
+
+## RV-492 - `npm run evals`, a client that has no scripted-answer driver for the init questions
+
+```
+G5 has no scripted-answer driver for <the client>, so <the client> is skipped and never counted green
+```
+
+## RV-493 - `npm run evals`, a client that does not answer
+
+```
+<the client> did not finish in time: <the end of its output>
+<the client> failed before it answered (exit <its exit code>): <the end of its output>
 ```
 
 ## RV-580 - `calmer init`: the question about the folder for working copies
