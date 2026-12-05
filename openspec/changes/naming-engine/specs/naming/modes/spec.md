@@ -52,7 +52,7 @@ The built-in text SHALL follow the comment-style rule: short, plain words and no
 
 The card `calmer` SHALL store `{mode: "template", template: <the built-in string of the text>}`, so that a custom template on the organization or global layer cannot win over a repository that picked Calmer's pattern. An absent `template` SHALL still read as the built-in string. A later release that changes a built-in string SHALL NOT reach a repository that already stored it; that repository reads back as `custom` until the card is picked again.
 
-**Decisions**: D750, D172, D175
+**Decisions**: D753, D172, D175
 
 #### Scenario: A repository keeps Calmer's pattern over an organization pattern
 - **GIVEN** an organization layer with a custom `naming.branch` template and a repository layer that holds the answer of the card `calmer`

@@ -121,7 +121,7 @@ Parse-back SHALL be only the `naming.key_pattern` finder run over the branch nam
 
 `doctor` SHALL treat a task key as required when `tracker.kind` is not `none`, and SHALL read Conventional Branch from the prefix of the pattern itself (`feature/`, `bugfix/`, `hotfix/`, `release/` or `chore/`). The flags `--key-required` and `--conventional-branch` of the hidden `calmer naming check` stay explicit overrides.
 
-**Decisions**: D175, D751
+**Decisions**: D175, D754
 
 #### Scenario: A tracker and a branch pattern with no key
 - **GIVEN** `tracker.kind` is `github` and a branch pattern with no `<key>`
