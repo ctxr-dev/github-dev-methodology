@@ -5,7 +5,10 @@ import { SANDBOX_REPO, startupControl } from "../../tests/helpers/live-guard.mjs
 import { defaultLoginNotice, tokenProblems } from "../../tests/tools/dev/bootstrap.mjs";
 import { GateError } from "../../tests/tools/gate/errors.mjs";
 import { recordPort } from "../clients/record-port.mjs";
+import { namesOf, newRunId } from "./identity.mjs";
+import { liveScenarios } from "./scenarios/index.mjs";
 import { openShim } from "./session.mjs";
+import { liveShapes } from "./shapes.mjs";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const EXIT = Object.freeze({ ok: 0, failed: 1, notRun: 3, usage: 64 });
@@ -114,13 +117,14 @@ export async function main(argv, deps = {}) {
     return refused(error, err);
   }
   if (ready.exit !== undefined) return ready.exit;
-  const session = (deps.openShim ?? openShim)({ env });
+  const names = namesOf(deps.runId ?? newRunId());
+  const session = (deps.openShim ?? openShim)({ env, shapes: liveShapes(names.runId) });
   if (session.problem !== undefined) {
     err(`${session.problem}\n`);
     return EXIT.notRun;
   }
   try {
-    return prepare({ session, err }) ?? (await execute({ session, record: ready.record, scenarios: deps.scenarios ?? [], env, out }));
+    return prepare({ session, err }) ?? (await execute({ session, record: ready.record, scenarios: deps.scenarios ?? liveScenarios(names), env, out }));
   } finally {
     session.close();
   }
