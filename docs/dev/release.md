@@ -11,7 +11,7 @@ Run these checks on the candidate. Every check must be green. None may be skippe
 - `npm run e2e:clients` starts the real clients. The owner runs it in a plain terminal and never under a client, because it refuses to run there. `npm run e2e:live` needs the sandbox repository and the token of your agent. `npm run evals` makes real model calls on the owner's account, and the owner runs it in a terminal too. An agent session never runs these three.
 - `npm run check` also runs `npm run e2e:clients` and `npm run e2e:live` as steps. A runner that exits 3 because a prerequisite is missing is recorded as unavailable. A local run prints the unavailable step and still passes, but a release record refuses it, so no step may be unavailable at the tag: run both runners green on the release tree first.
 - `npm run openspec -- guard skills-exclusion` needs the network, so it runs in this step and not in `npm run check`.
-- `calmer validate release` names every release file that is wrong: the README and the docs, the version files, the two catalogs, the hook and extension paths, the files list of the package, the changelog, the integrity list and the files that v2.0.0 must not ship.
+- `calmer validate release` names every release file that is wrong: the README and the docs, the version files, the two catalogs, the hook and extension paths, the files list of the package, the repository, license, homepage and bugs fields of the package, which npm provenance needs, the changelog, the integrity list and the files that v2.0.0 must not ship.
 
 Each check writes its own section of one record. The record is the file evidence/release.json, and it holds the sections `check`, `matrix`, `e2e-live`, `e2e-clients` and `evals` for the fingerprint of the release tree.
 

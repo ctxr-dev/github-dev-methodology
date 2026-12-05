@@ -95,7 +95,7 @@ test("a home whose git is not recorded fails the composed fields with the way ou
 
 test("the composed fields are not copied by an object spread, so a helper that rebuilds its own view from the context computes it afresh", async (t) => {
   const ctx = await composeWorld(t).context();
-  assert.deepEqual(Object.keys(ctx).sort(), ["args", "cwd", "env", "flags", "output"]);
+  assert.deepEqual(Object.keys(ctx).sort(), ["args", "cwd", "env", "flags", "output", "session"]);
   const copy = { ...ctx, home: "elsewhere" };
   for (const name of [...COMPOSED, "config", "contextPack", "identity", "clients", "client", "upstream", "facts", "accountHome"]) assert.equal(copy[name], undefined, name);
 });

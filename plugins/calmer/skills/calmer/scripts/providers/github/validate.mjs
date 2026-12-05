@@ -2,12 +2,10 @@ import { fail, warn } from "../../core/acceptance/finding.mjs";
 import { DEFAULT_FORM, validateAcceptance } from "../../core/acceptance/rules.mjs";
 import { scoreReadiness } from "../../core/acceptance/readiness.mjs";
 
-export const SIZES = Object.freeze({ target: 10, warn: 25, fail: 90 });
-export const DEFAULT_LEVELS = 4;
-export const FLOW_LEVELS = 3;
 const MAX_WALK = 20;
+const INITIATIVE = "Initiative";
 
-export const levelsFor = (profile) => (profile === "flow" ? FLOW_LEVELS : DEFAULT_LEVELS);
+export const limitsOf = (profile) => ({ children: profile.sizes.children, depthCap: profile.levels.includes(INITIATIVE) ? profile.sizes.depthCap : profile.sizes.depthCapWithoutInitiative });
 const tag = (issue, found) => ({ number: issue.number, ...found });
 
 export function treeOf(issues) {
@@ -57,8 +55,10 @@ export function validateIssues({ issues, mode = "warn", form = DEFAULT_FORM, sin
   return { findings, checked, legacy: [...legacy].map(([root, count]) => ({ root, count })) };
 }
 
-export function treeFindings({ issues, root, profile = null }) {
+export function treeFindings({ issues, root, profile }) {
   const { byNumber, children } = treeOf(issues);
+  const limits = limitsOf(profile);
+  const sizes = limits.children;
   if (!byNumber.has(root)) return { problem: `issue #${root} was not found`, findings: [], levels: 0 };
   const findings = [];
   const seen = new Set([root]);
@@ -68,8 +68,8 @@ export function treeFindings({ issues, root, profile = null }) {
     const next = [];
     for (const number of frontier) {
       const kids = children.get(number) ?? [];
-      if (kids.length >= SIZES.fail) findings.push({ number, ...fail("TR002", `#${number} has ${kids.length} children, which reaches the fail size of ${SIZES.fail}`, "link a successor epic with Relates-to and move the rest there") });
-      else if (kids.length > SIZES.warn) findings.push({ number, ...warn("TR001", `#${number} has ${kids.length} children, over the warn size of ${SIZES.warn}`, `aim for about ${SIZES.target} children per parent`) });
+      if (kids.length >= sizes.fail) findings.push({ number, ...fail("TR002", `#${number} has ${kids.length} children, which reaches the fail size of ${sizes.fail}`, "link a successor epic with Relates-to and move the rest there") });
+      else if (kids.length > sizes.warn) findings.push({ number, ...warn("TR001", `#${number} has ${kids.length} children, over the warn size of ${sizes.warn}`, `aim for about ${sizes.target} children per parent`) });
       for (const kid of kids) {
         if (seen.has(kid)) findings.push({ number: kid, ...fail("TR004", `#${kid} sits in a loop of parents`, "remove one parent link to break the loop") });
         else {
@@ -81,8 +81,7 @@ export function treeFindings({ issues, root, profile = null }) {
     if (next.length > 0) levels += 1;
     frontier = next;
   }
-  const allowed = levelsFor(profile);
-  if (levels > allowed) findings.push({ number: root, ...fail("TR003", `the tree under #${root} has ${levels} levels; the ${profile ?? "default"} profile allows at most ${allowed}`, "flatten the tree or split it into two epics") });
+  if (levels > limits.depthCap) findings.push({ number: root, ...fail("TR003", `the tree under #${root} has ${levels} levels; the ${profile.id} profile allows at most ${limits.depthCap}`, "flatten the tree or split it into two epics") });
   return { findings, levels };
 }
 

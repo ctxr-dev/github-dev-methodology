@@ -6,7 +6,7 @@ The GitHub operation data classifies every write that the hook can meet, so that
 
 ### Requirement: Operation classes: every write operation has one class
 
-The file operations.json SHALL be generated from the wave-0 GraphQL schema and REST dump, list every mutation and write endpoint, and classify each by hand as merge, commit, push, `pr`, always-deny, `admin` or `other`. An entry of the class `other` SHALL carry a one-line reason.
+The file operations.json SHALL be generated from the wave-0 GraphQL schema and REST dump, list every mutation and write endpoint, and classify each by hand as merge, `auto-merge`, commit, push, `pr`, always-deny, `admin` or `other`. The class `auto-merge` holds the forms that switch automatic merging on (`gh pr merge --auto` and `enablePullRequestAutoMerge`) and is judged under `permissions.auto_merge`, not under `permissions.merge`. An entry of the class `other` SHALL carry a one-line reason.
 
 **Decisions**: D024, D196, D240
 
@@ -21,6 +21,12 @@ The file operations.json SHALL be generated from the wave-0 GraphQL schema and R
 - **GIVEN** the fetched dump and operations.json
 - **WHEN** the hermetic suite runs
 - **THEN** every write operation of the dump has a class
+
+#### Scenario: Switching on automatic merge has its own class
+
+- **GIVEN** `gh pr merge 5 --auto` and the GraphQL mutation `enablePullRequestAutoMerge`
+- **WHEN** operations.json classifies them
+- **THEN** both entries have the class `auto-merge` and neither has the class `merge`
 
 ### Requirement: Operation classes: the generator refuses an unclassified near-miss
 

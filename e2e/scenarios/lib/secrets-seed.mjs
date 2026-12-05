@@ -47,7 +47,6 @@ const ACTIONS = {
     const bundle = buildBundle({ ...BUNDLE_FACTS, failing: { command: "calmer status", output: note } }, { who: {}, hide: [] });
     await record.writeBundle({ atomic, home, id, bundle });
     await record.writeProof({ atomic, home, id, proof: { steps: [{ name: "unit", output: note }] } });
-    await record.writeStoredText({ atomic, home, id, text: { summary: "The check fails", output: note } });
     let refused = null;
     try {
       await record.writeRecord({ atomic, home, record: { ...head, branch: secret, note: "second write" } });

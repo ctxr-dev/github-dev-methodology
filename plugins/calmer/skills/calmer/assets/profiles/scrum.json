@@ -45,5 +45,7 @@
     "work-items"
   ],
   "flags": {},
-  "inertReasons": {}
+  "inertReasons": {},
+  "statusFromVerdict": true,
+  "keepMergedInReview": true
 }

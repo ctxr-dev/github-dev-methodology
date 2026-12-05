@@ -1,5 +1,5 @@
 import { readConfigForm } from "./config-form.mjs";
-import { isShellName, readInterpreter } from "./interpreters.mjs";
+import { CALMER_SCRIPT, isShellName, readInterpreter } from "./interpreters.mjs";
 import { compileCommand } from "./option-tables.mjs";
 import { optionsNamed, readOptions } from "./options.mjs";
 import { DYNAMIC, maskedValue } from "./words.mjs";
@@ -136,7 +136,7 @@ export function readCalmerCommand(words, via) {
 function nodeCalmer(words, name) {
   const interpreter = name === "node" || name === "nodejs" ? readInterpreter(name, words.slice(1)) : null;
   const script = interpreter?.script ?? null;
-  if (script === null || !script.value.split("/").pop().startsWith("calmer.")) return null;
+  if (script === null || script.value.split("/").pop() !== CALMER_SCRIPT) return null;
   return readCalmerCommand(words.slice(words.indexOf(script)), "node");
 }
 

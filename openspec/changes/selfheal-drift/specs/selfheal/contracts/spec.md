@@ -114,15 +114,21 @@ Probes SHALL be limited to a 16-line allowlist: `--version`, `--help` for known 
 
 ### Requirement: Contracts: the GraphQL probe checks every document and the schema
 
-The GraphQL probe SHALL send one request with `query Ping` plus every shipped document and `operationName: Ping`, and SHALL read the schema through introspection for `isDeprecated` and for new merge-class mutations matched by `merge|enqueue|CommitOnBranch|Refs?$`; it SHALL go through the scheduler.
+The GraphQL probe SHALL send one request with `query Ping` plus every shipped document and `operationName: Ping`, and SHALL read the schema through introspection for `isDeprecated` and for new mutations that the guard classifier calls a near-miss or administration name and the guard table does not hold. It SHALL keep no word list of its own and SHALL go through the scheduler.
 
-**Decisions**: D191, D081
+**Decisions**: D191, D311, D081
 
 #### Scenario: A new merge mutation is flagged
 
 - **GIVEN** an introspection result with a new mutation `enqueuePullRequest2`
-- **WHEN** the watch regex is applied
+- **WHEN** the classifier of the guard generator is applied
 - **THEN** the mutation is flagged
+
+#### Scenario: A new mutation outside the old merge pattern is flagged
+
+- **GIVEN** an introspection result with new mutations `approvePullRequestFoo` and `deleteRepositoryRulesetX` that the guard table does not hold
+- **WHEN** the probe runs
+- **THEN** the status is broken and the detail names both mutations
 
 ### Requirement: Contracts: a probe that cannot run is NOT CHECKED
 

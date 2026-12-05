@@ -1,7 +1,5 @@
 import { accountOf, gitEnvOverlay } from "./private-strings.mjs";
 
-export const FAILURES = Object.freeze(["identity", "signing", "date", "trailer", "disclosure"]);
-
 const FIELDS = ["%H", "%an", "%ae", "%cn", "%ce", "%ad", "%cd", "%G?", "%P", "%(trailers:only,unfold)", "%B"];
 const FORMAT = FIELDS.join("%x00");
 const UTC_DATE = / \+0000$/;
@@ -52,7 +50,7 @@ function failuresOf(commit, { noreply, requireAssistedBy }) {
   const trailers = commit.trailers.split("\n").filter((line) => line.trim() !== "");
   if (trailers.some((line) => trailerProblem(line, noreply)) || SIGNED_OFF_LINE.test(commit.message)) failures.push("trailer");
   const merge = commit.parents.trim().split(/\s+/).filter(Boolean).length > 1;
-  if (requireAssistedBy === true && !merge && !trailers.some((line) => /^assisted-by\s*:\s*\S/i.test(line))) failures.push("disclosure");
+  if (requireAssistedBy === true && !merge && !trailers.some((line) => /^assisted-by\s*:\s*[^\s:]+:\S+/i.test(line))) failures.push("disclosure");
   return failures;
 }
 

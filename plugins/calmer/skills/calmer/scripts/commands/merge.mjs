@@ -1,9 +1,8 @@
 import { judgeMerge } from "../core/merge/judge.mjs";
 import { EXIT } from "../core/output.mjs";
 import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
-import { measure } from "../core/size/measure.mjs";
 import { prSettings } from "../core/size/settings.mjs";
-import { sizeVerdict } from "../core/size/verdict.mjs";
+import { sizeFor } from "../core/size/verdict.mjs";
 import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 import { runtimeOf } from "../core/worktrees/runtime.mjs";
 
@@ -63,7 +62,7 @@ export async function run(args, ctx) {
   const verdict = judgeMerge({ snapshot, automatic: settings.mergePermission === "scoped" });
   for (const line of verdict.evidence) await print(line);
   if (!verdict.ready) return stop(EXIT.notReady, [...printed, ...verdict.reasons.map((reason) => `not ready: ${reason}`)], { merged: false, reasons: verdict.reasons });
-  const size = sizeVerdict({ mode: settings.sizeMode, measured: measure(snapshot.pull.files, settings.exclude), guide: settings.guide !== "off", complete: snapshot.pull.filesComplete });
+  const { verdict: size } = sizeFor(settings, { files: snapshot.pull.files, complete: snapshot.pull.filesComplete });
   if (size.exit !== EXIT.ok) return stop(size.exit, [...printed, ...size.lines, "refused: the pull request is over the size limit"], { merged: false, size: size.level });
   try {
     await host.merge(ref, { sha: snapshot.headSha, method: settings.mergeStyle });

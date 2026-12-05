@@ -1,15 +1,31 @@
 import { contributeFacts } from "./contribute-facts.mjs";
 import { loadProtectedFacts, protectedVerdict } from "./protected.mjs";
+import { SETTINGS_STATE, loadSettingsState } from "./sentinel-state.mjs";
 
 const gitOf = (exec) => (args, cwd) => exec.run("git", args, { cwd });
+
+function readSettingsState(account) {
+  try {
+    return loadSettingsState({ account }).state;
+  } catch {
+    return SETTINGS_STATE.vanished;
+  }
+}
+
+function settingsStateOf(context, account) {
+  if (context.settingsState !== undefined) return context.settingsState;
+  return typeof account === "string" ? readSettingsState(account) : undefined;
+}
 
 export function productionContext(context) {
   const facts = context.protectedFacts ?? loadProtectedFacts({ account: context.account, env: context.env, cwd: context.cwd, realpath: context.realpath, guardData: context.guardData });
   const calmerHome = context.calmerHome ?? facts.calmerHome;
+  const account = context.account ?? facts.account;
   return {
     ...context,
+    settingsState: settingsStateOf(context, account),
     protectedFacts: facts,
-    account: context.account ?? facts.account,
+    account,
     calmerHome,
     realpath: context.realpath ?? facts.realpath,
     protectedVerdict: context.protectedVerdict ?? protectedVerdict,

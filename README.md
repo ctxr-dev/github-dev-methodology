@@ -52,9 +52,10 @@ ref = "v2.0.0"
 
 Codex runs a hook only after you trust it, and it does not say so when a hook is not trusted. If `calmer doctor` reports that a Codex hook did not run, trust the Calmer hooks in Codex and run `calmer doctor` again.
 
-To update, add the marketplace again with the new tag, then install again. Replace `<new-tag>` with the tag of the release that you want:
+To update, remove the marketplace, add it again with the new tag, then install again. Replace `<new-tag>` with the tag of the release that you want:
 
 ```bash
+codex plugin marketplace remove calmer
 codex plugin marketplace add ctxr-dev/calmer --ref <new-tag>
 codex plugin add calmer@calmer
 ```
@@ -102,6 +103,7 @@ Uninstalling the plugin or the npm package leaves these behind, for both install
 
 - `~/.codex/rules/calmer.rules`, the rules file that `calmer init` wrote for Codex. Delete it by hand.
 - `~/.calmer`, your Calmer home, and its sentinel `~/.calmer.configured`. Delete both if you want to reset Calmer on purpose.
+- `~/Calmer/worktrees`, or the folder that you chose for your working copies, which a file manager shows. Run `calmer cleanup` first, then delete the folder if you want to reset Calmer on purpose. A Calmer home that records no such folder keeps its working copies in `~/.calmer/worktrees`, and they go with the home.
 - Locked worktrees, leases and pins under `refs/calmer/pruned` in your repositories, if you did not run `calmer cleanup` first.
 
 ## Check that it works
@@ -139,7 +141,8 @@ This table lists every place where Calmer writes. The test `tests/harness/footpr
 
 | Where | What Calmer writes | Which command, and when |
 |---|---|---|
-| Your Calmer home, `~/.calmer` unless you chose another folder | The folders `profiles/`, `orgs/`, `repos/`, `clones/`, `contrib/`, `leases/`, `worktrees/`, `state/`, `drift/` and `previews/`, and the files `config.json`, `secrets.key` and `secrets-allow.json`. The folder `state/` holds `switch.json`, `tool-paths` and `node-path`. The managed clone and the bundles of a contribution appear only after an explicit yes at `contribute start`. | From the first `calmer init` or `calmer config set`. |
+| Your Calmer home, `~/.calmer` unless you chose another folder | The folders `profiles/`, `orgs/`, `repos/`, `clones/`, `contrib/`, `leases/`, `state/`, `drift/` and `previews/`, and the files `config.json`, `secrets.key` and `secrets-allow.json`. The folder `state/` holds `switch.json`, `tool-paths` and `node-path`. The managed clone and the bundles of a contribution appear only after an explicit yes at `contribute start`. A home whose `config.json` records no folder for working copies also holds a `worktrees/` folder. | From the first `calmer init` or `calmer config set`. |
+| Your folder for working copies, `~/Calmer/worktrees` unless you chose another folder | One folder per working copy that Calmer makes, under `<host>/<owner>/<repo>/`. It is outside the hidden Calmer home, so a file manager shows it. Its path is the value `worktrees.root` in the `config.json` of your Calmer home. No agent can change that value. | `calmer init` asks for the folder and records it, in a terminal, once. `calmer work` makes the working copies. |
 | The sentinel, `~/.calmer.configured` | One line with the path of your Calmer home. It holds no secret. | `calmer init` writes it, in a terminal, once. |
 | The `.git` folder of your repository | Worktree metadata, the lock reason of a worktree and local-only refs under `refs/calmer/pruned/*`. Calmer never pushes these refs. | `calmer work` and `calmer cleanup`. |
 | The files of your repository | Nothing, except the issue templates in `.github/ISSUE_TEMPLATE/*` after an explicit yes at question Q2.3. If you answered no, no file is written in your repositories. | `calmer init`, after your yes. |
@@ -198,6 +201,7 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - Codex skips a hook that has no trust record without a message, and Codex fails open on a hook error.
 - Some Codex tools run no hook, and the hook does not see the `workdir` of a shell call.
 - Codex hooks mask no result, so shell, patch and MCP output reaches the model as it is.
+- Codex locks, and the Balanced and Solo cards, are best-effort until a hook fires on this machine and the canary is green.
 
 ### Failed calls and copies on disk
 
@@ -220,6 +224,7 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - The push scan trusts the local remote-tracking refs and the cleared records, which anything that runs as you can change once it is past the protected-path ask, and it does not check a value that exists only in the environment.
 - GitHub push protection and `calmer secrets scan` are the cover for these gaps.
 - A push that you type yourself is not scanned. The secret and pattern data age between releases.
+- Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer.
 
 ### The checks of the tools that Calmer depends on
 

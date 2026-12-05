@@ -2,7 +2,6 @@ import { LINE_LIMIT, cutLines, redactText } from "../drift/redact.mjs";
 import { UPSTREAM_SLUG } from "./record.mjs";
 
 export const BUNDLE_VERSION = 2;
-export const BUNDLE_KEYS = Object.freeze(["v", "calmer", "client", "os", "node", "gh", "git", "drift", "failing"]);
 export const FAILING_OUTPUT_LINES = LINE_LIMIT;
 const CLIENT_NAMES = Object.freeze(["claude", "codex", "omp", "unknown"]);
 const VERSION = /^[0-9A-Za-z][0-9A-Za-z._+-]{0,39}$/;

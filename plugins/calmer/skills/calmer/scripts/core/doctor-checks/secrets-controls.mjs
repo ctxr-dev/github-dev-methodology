@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { readSwitches } from "../switch.mjs";
 import { liveEntries, loadKey } from "../secrets/allow.mjs";
 import { ageInDays, fill, readCopy, readManifest } from "../secrets/status.mjs";
+import { STATED_LIMITS } from "../secrets/toolresult.mjs";
 
 const DAY_MS = 86_400_000;
 const LOUD_DAYS = 120;
@@ -30,6 +31,8 @@ export function secretsCheck({ home, atomic, dataDir, now = Date.now(), read = r
     const left = Math.max(0, Math.ceil((Date.parse(entry.expiresAt) - now) / DAY_MS));
     lines.push(`allowed ${entry.id}: rule ${entry.rule}, repo ${entry.repo}, file ${entry.file}, ${left} days left`);
   }
+  lines.push(STATED_LIMITS.codex);
+  lines.push(STATED_LIMITS.failedCalls);
   const level = found.level === "ok" && !(keyMissing && entries.length > 0) && !guard.active ? "ok" : "warn";
   return { id: "secrets", level, loud: found.level === "loud", message: lines.join("\n"), lines };
 }

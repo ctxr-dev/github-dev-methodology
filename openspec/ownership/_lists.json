@@ -475,12 +475,6 @@
       "after": "authority-core"
     },
     {
-      "path": "plugins/calmer/skills/calmer/scripts/providers/github/guard/patterns.mjs",
-      "from": "change-host",
-      "to": "contribute-fix-back",
-      "after": "change-host"
-    },
-    {
       "path": "tests/tools/dev/bootstrap.mjs",
       "from": "process-tooling",
       "to": "contribute-fix-back",
