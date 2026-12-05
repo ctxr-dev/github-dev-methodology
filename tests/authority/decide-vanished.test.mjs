@@ -90,3 +90,14 @@ test("a calmer init or config set asks to restore the settings in the vanished s
   }
   assert.equal((await judge("calmer config guard on", "vanished", CLIENTS[0])).decision, "allow");
 });
+
+test("a vanished-settings question that a client cannot ask is a deny that stands for an ask, and a merge-class deny is not", async () => {
+  for (const client of CLIENTS.filter((entry) => entry.client === "codex" || (entry.client === "omp" && !entry.cap.hasUI))) {
+    const question = await judge("git push origin feat/x", "vanished", client);
+    assert.equal(question.decision, "deny", client.client);
+    assert.equal(question.asked, true, client.client);
+    const lock = await judge("git push origin main", "vanished", client);
+    assert.equal(lock.decision, "deny", client.client);
+    assert.equal(lock.asked, undefined, client.client);
+  }
+});
