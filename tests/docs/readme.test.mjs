@@ -24,6 +24,8 @@ const LIMIT_LINES = [
   ["timing-budgets", "timing budgets hold on a quiet machine"],
   ["push-scan-trust", "trusts the local remote-tracking refs and the cleared records"],
   ["typed-push-and-data-age", "A push that you type yourself is not scanned"],
+  ["codex-locks-best-effort", "best-effort until a hook fires"],
+  ["masker-unreachable-traffic", "Model-provider traffic outside tool results"],
 ];
 
 test("the README raises no problem", () => {
@@ -65,6 +67,14 @@ test("an OMP section that installs before it adds the marketplace fails", () => 
 test("an OMP section without the npm fallback line fails", () => {
   const right = "omp plugin marketplace add somewhere\nomp plugin install calmer@calmer\n";
   assert.equal(ompProblems(right, rules, "omp").length, 1);
+});
+
+test("a Codex update that removes the marketplace after re-adding it fails", () => {
+  const wrong = readme.replace(
+    "codex plugin marketplace remove calmer\ncodex plugin marketplace add ctxr-dev/calmer --ref <new-tag>",
+    "codex plugin marketplace add ctxr-dev/calmer --ref <new-tag>\ncodex plugin marketplace remove calmer",
+  );
+  assert.ok(readmeProblems(wrong, ROOT).some((problem) => problem.includes("wrong order")), readmeProblems(wrong, ROOT).join("\n"));
 });
 
 test("a README that does not tell the user to run cleanup first fails", () => {

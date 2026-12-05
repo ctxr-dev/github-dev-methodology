@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { MAX_QUOTES, QO, QO_TOPICS, overlapQuestions, overlapWrites } from "../../plugins/calmer/skills/calmer/scripts/core/harness-scan/question.mjs";
 import { PATTERN_TOTAL, TOPICS_PATH, YIELDING_TOTAL, loadTopics, topicProblems, topicsOfLine } from "../../plugins/calmer/skills/calmer/scripts/core/harness-scan/topics.mjs";
 import { CATEGORIES } from "../../plugins/calmer/skills/calmer/scripts/core/init/categories.mjs";
+import { answerFor } from "../../plugins/calmer/skills/calmer/scripts/core/naming/modes.mjs";
 import { SKILL_DIR } from "./lib/world.mjs";
 
 const data = () => JSON.parse(readFileSync(TOPICS_PATH, "utf8"));
@@ -34,10 +35,10 @@ test("the data file holds twelve line patterns and five yielding topics", () => 
 
 test("the five yielding topics write the values the spec names", () => {
   const yields = Object.fromEntries(topics.filter((topic) => topic.yields !== null).map((topic) => [topic.id, topic.yields]));
-  for (const [id, key] of [["branch-names", "naming.branch"], ["pr-titles", "naming.title"], ["pr-descriptions", "naming.body"]]) {
+  for (const [id, key, kind] of [["branch-names", "naming.branch", "branch"], ["pr-titles", "naming.title", "title"], ["pr-descriptions", "naming.body", "body"]]) {
     assert.equal(yields[id].key, key);
     assert.deepEqual(yields[id].yourRule, { mode: "own" });
-    assert.deepEqual(yields[id].calmer, { mode: "template" });
+    assert.deepEqual(yields[id].calmer, answerFor(kind, "calmer"));
   }
   assert.deepEqual(yields["pr-splitting"], { key: "splitting.guide", yourRule: "off", calmer: "on" });
   assert.deepEqual(yields.review, { key: "review.enabled", yourRule: false, calmer: true });
@@ -112,7 +113,7 @@ test("a path outside the repository and the account is quoted as it is", () => {
 
 test("the answer writes the row's yield for your rule and the row's own value for Calmer, at the layer only", () => {
   assert.deepEqual(overlapWrites(topics, { "branch-names": "yours", "pr-splitting": "yours", review: "yours" }), { "naming.branch": { mode: "own" }, "splitting.guide": "off", "review.enabled": false });
-  assert.deepEqual(overlapWrites(topics, { "pr-titles": "calmer", "pr-descriptions": "calmer", "pr-splitting": "calmer", review: "calmer" }), { "naming.title": { mode: "template" }, "naming.body": { mode: "template" }, "splitting.guide": "on", "review.enabled": true });
+  assert.deepEqual(overlapWrites(topics, { "pr-titles": "calmer", "pr-descriptions": "calmer", "pr-splitting": "calmer", review: "calmer" }), { "naming.title": answerFor("title", "calmer"), "naming.body": answerFor("body", "calmer"), "splitting.guide": "on", "review.enabled": true });
   const written = overlapWrites(topics, { "branch-names": "yours" });
   written["naming.branch"].mode = "changed";
   assert.deepEqual(overlapWrites(topics, { "branch-names": "yours" }), { "naming.branch": { mode: "own" } });

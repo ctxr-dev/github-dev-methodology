@@ -192,9 +192,9 @@ With the tracker `other`, the readiness advisory SHALL run on the text of `--bri
 
 ### Requirement: Validate: sizes follow the active profile
 
-Sizes SHALL follow the active profile: children target 10, warn at 25 and fail at 90 counting closed ones; at 90 a successor epic is linked with Relates-to; the `flow` profile SHALL accept 2 or 3 levels. An epic at most 6 weeks, a feature 2 weeks and a task 1 week and one pull request are limits for the author and are not measured, because the work-item model holds no duration.
+`validate tree` SHALL read sizes and depth caps from the active profile: `sizes.children`, `sizes.depthCap` and `sizes.depthCapWithoutInitiative`. A profile with an Initiative level SHALL use `depthCap` and any other profile `depthCapWithoutInitiative`. At 90 children the check SHALL fail and tell the author to link a successor epic with Relates-to; it SHALL NOT write the link. Epic, feature and task durations are author limits and are not measured, as the work-item model holds no duration.
 
-**Decisions**: D009, D010, D011, D043
+**Decisions**: D009, D010, D011, D043, D768
 
 #### Scenario: Children over the warn size
 
@@ -206,7 +206,13 @@ Sizes SHALL follow the active profile: children target 10, warn at 25 and fail a
 
 - **GIVEN** an epic with 90 children, closed ones counted
 - **WHEN** `validate tree` runs
-- **THEN** it fails and names the successor epic with Relates-to
+- **THEN** it fails and tells the author to link a successor epic with Relates-to, and it creates no link
+
+#### Scenario: Depth follows the profile
+
+- **GIVEN** a tree of 4 levels
+- **WHEN** `validate tree` runs under `scrum`, and then under `initiative-roadmap`
+- **THEN** it fails under `scrum`, which allows 3 levels, and passes under `initiative-roadmap`, which allows 4
 
 ### Requirement: Validate: a profile switch checks only new or touched issues
 

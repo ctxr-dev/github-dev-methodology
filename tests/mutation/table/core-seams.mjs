@@ -2,6 +2,7 @@ const PUBLISH = ".github/workflows/publish.yml";
 const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 const SWITCH = "plugins/calmer/skills/calmer/scripts/core/switch.mjs";
 const INTEGRITY = "tests/tools/release/integrity.mjs";
+const FILES_LIB = "tests/repo-rules/lib/files.mjs";
 
 const PUBLISH_TEST = "tests/seams/publish-workflow.test.mjs";
 const EXEC_TEST = "tests/seams/exec.test.mjs";
@@ -11,6 +12,7 @@ const EXEC_GAP = "tests/mutation/gaps/exec.test.mjs";
 const SWITCH_GAP = "tests/mutation/gaps/switch.test.mjs";
 const BOOTSTRAP = "plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
 const COMPOSE_DRIFT_TEST = "tests/seams/compose-drift.test.mjs";
+const SOURCE_SCAN_TEST = "tests/seams/source-scan.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -19,6 +21,8 @@ const DRIFT_MEMBERS_GAP = killer("tests/mutation/gaps/drift-members.test.mjs", "
 const NO_TOKEN = killer(PUBLISH_TEST, "C135: no workflow of the repository holds a token");
 const TAG_FIRST = killer(PUBLISH_TEST, "C135: the tag input is checked by the first step");
 const TAG_ONCE = killer(PUBLISH_TEST, "C135: the tag reaches the job through one environment variable");
+const SCAN_ANCHORS = killer(SOURCE_SCAN_TEST, "the source scan reads one pinned file of every tree that the size and comment rules claim to cover");
+const SCAN_FLOORS = killer(SOURCE_SCAN_TEST, "the source scan holds at least as many files in each tree as the floor that was measured");
 
 const CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1";
 const SETUP_NODE = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1";
@@ -53,10 +57,12 @@ export const rows = [
   { id: "m25-checkout-ref-is-the-raw-input", mutant: "M25", defect: "the checkout of publish.yml reads inputs.tag directly and not the checked variable", killedBy: [TAG_ONCE], edits: [swap(PUBLISH, "          ref: refs/tags/${{ env.TAG }}", "          ref: refs/tags/${{ inputs.tag }}")] },
   { id: "m25-tag-input-written-into-a-script", mutant: "M25", defect: "a script step of publish.yml has inputs.tag written into its text", killedBy: [TAG_ONCE], edits: [swap(PUBLISH, 'test "v${version}" = "${TAG}"', 'test "v${version}" = "${{ inputs.tag }}"')] },
 
+  { id: "m11-exec-spawns-with-inherited-output", mutant: "M11", defect: "exec.mjs spawns its child with the output inherited instead of piped, so the caller reads nothing and the child writes to the terminal", killedBy: [killer(EXEC_TEST, "a child is always piped and a request to inherit is refused")], edits: [swap(EXEC, 'stdio: ["pipe", "pipe", "pipe"],', 'stdio: "inherit",')] },
+
   { id: "m29-git-found-through-path", mutant: "M29", defect: "exec.mjs runs the git that PATH finds and not the recorded one", killedBy: [killer(EXEC_TEST, "a git planted in a bin folder below the repo is never run, the recorded git is")], edits: [swap(EXEC, BINARY, '  const binary = (tool) => (tool === "git" ? "git" : recordedBinary(home, tool, read));')] },
   { id: "m29-gh-found-through-path", mutant: "M29", defect: "exec.mjs runs the gh that PATH finds and not the recorded one", killedBy: [killer(EXEC_TEST, "a missing, unreadable or non-executable record makes the seam refuse")], edits: [swap(EXEC, BINARY, '  const binary = (tool) => (tool === "gh" ? "gh" : recordedBinary(home, tool, read));')] },
   { id: "m29-missing-record-falls-back-to-path", mutant: "M29", defect: "exec.mjs falls back to the program name, and so to PATH, when no record can be read", killedBy: [killer(EXEC_TEST, "a missing, unreadable or non-executable record makes the seam refuse")], edits: [swap(EXEC, "    throw new ExecRefused(`there is no readable record of ${tool}: run calmer doctor`);", "    return tool;")] },
-  { id: "m29-relative-record-accepted", mutant: "M29", defect: "exec.mjs accepts a relative path in the record, which a spawn then looks up through PATH", killedBy: [killer(EXEC_TEST, "M29: a relative record is refused")], edits: [swap(EXEC, 'if (typeof path !== "string" || !isAbsolute(path)) throw', 'if (typeof path !== "string") throw')] },
+  { id: "m29-relative-record-accepted", mutant: "M29", defect: "exec.mjs accepts a relative path in the record, which a spawn then looks up through PATH", killedBy: [killer(EXEC_TEST, "M29: a relative record is refused")], edits: [swap(EXEC, 'if (typeof path !== "string" || !isAbsolute(path)) throw new ExecRefused(`there is no recorded', 'if (typeof path !== "string") throw new ExecRefused(`there is no recorded')] },
   { id: "m29-directory-accepted-as-a-program", mutant: "M29", defect: "exec.mjs no longer checks that the recorded program is a file", killedBy: [killer(EXEC_TEST, "M29: a directory recorded for a program is refused")], edits: [swap(EXEC, '    if (!statSync(path).isFile()) throw new Error("not a file");\n', "")] },
   { id: "m29-cleanpath-keeps-relative-entries", mutant: "M29", defect: "cleanPath keeps the relative entries of PATH", killedBy: [killer(EXEC_TEST, "cleanPath drops relative entries")], edits: [swap(EXEC, ".filter((entry) => isAbsolute(entry) && !barred.some(", ".filter((entry) => !barred.some(")] },
 
@@ -82,4 +88,6 @@ export const rows = [
   { id: "m260-contracts-are-empty", mutant: "M260", defect: "the production host's provider returns no lock rows although its members have them", killedBy: [killer(COMPOSE_DRIFT_TEST, "the production GitHub host gives its provider the drift rows and probes")], edits: [swap(BOOTSTRAP, "contracts: () => members().contracts(), probes: () => members().probes()", "contracts: () => [], probes: () => members().probes()")] },
   { id: "m277-drift-members-are-built-when-the-host-is-created", mutant: "M277", defect: "the production GitHub host builds its drift members as soon as a provider is created, so the hook path that only reads scope facts reads the contract files", killedBy: [DRIFT_MEMBERS_GAP], edits: [swap(BOOTSTRAP, "  let built = null;\n  const members = () => (built ??= githubDriftMembers({ transport }));", "  const built = githubDriftMembers({ transport });\n  const members = () => built;")] },
   { id: "m277-drift-members-are-built-on-every-call", mutant: "M277", defect: "the production GitHub host builds its drift members again on every call and keeps none", killedBy: [DRIFT_MEMBERS_GAP], edits: [swap(BOOTSTRAP, "(built ??= githubDriftMembers({ transport }))", "githubDriftMembers({ transport })")] },
+  { id: "files-scan-matches-no-source", mutant: "M400", defect: "the code pattern of the source scan loses the mjs extension, so the size and comment rules read no module of the repository", killedBy: [SCAN_ANCHORS, SCAN_FLOORS], edits: [swap(FILES_LIB, String.raw`\.(?:mjs|cjs|js)$`, String.raw`\.(?:cjs|js)$`)] },
+  { id: "files-skip-list-hides-the-tests", mutant: "M401", defect: "the skip list of the source scan also skips tests and e2e, so the size and comment rules read none of their files", killedBy: [SCAN_ANCHORS, SCAN_FLOORS], edits: [swap(FILES_LIB, String.raw`^(?:tests\/fixtures\/|`, String.raw`^(?:tests\/|e2e\/|`)] },
 ];

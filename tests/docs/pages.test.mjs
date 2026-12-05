@@ -48,6 +48,15 @@ test("the Codex page without the pinned auto-update setting fails", () => {
   assert.ok(pageProblems("codex", text, ROOT).some((problem) => problem.includes("auto_update")));
 });
 
+test("the Codex page with the marketplace removed after re-adding it fails", () => {
+  const text = readText(ROOT, "docs/install/codex.md").replace(
+    "codex plugin marketplace remove calmer\ncodex plugin marketplace add ctxr-dev/calmer --ref <new-tag>",
+    "codex plugin marketplace add ctxr-dev/calmer --ref <new-tag>\ncodex plugin marketplace remove calmer",
+  );
+  const problems = pageProblems("codex", text, ROOT);
+  assert.ok(problems.some((problem) => problem.includes("wrong order")), problems.join("\n"));
+});
+
 test("an install page of 301 lines fails the cap and is named", () => {
   const lines = (count) => Array.from({ length: count }, () => "line").join("\n");
   assert.deepEqual(capProblems([{ path: "docs/install/claude.md", text: lines(301) }]), ["docs/install/claude.md has 301 lines; the cap is 300"]);

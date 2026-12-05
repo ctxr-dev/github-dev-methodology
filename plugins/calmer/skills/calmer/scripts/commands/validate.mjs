@@ -1,5 +1,6 @@
 import { configValue, parseFlags } from "../core/acceptance/args.mjs";
 import { DEFAULT_FORM, FORMS } from "../core/acceptance/rules.mjs";
+import { configContext } from "../core/config/context.mjs";
 import { EXIT } from "../core/output.mjs";
 
 const USAGE = "calmer validate issues [--touched 1,2] [--since <iso>] [--state open|all] | tree <issue> [--up] | labels [--fix]";
@@ -33,16 +34,23 @@ async function issues(store, parsed, ctx) {
   return outcome("issues", result.findings, [...legacy, `${result.checked} issues checked`]);
 }
 
+const profileOf = (ctx) => {
+  const profile = typeof ctx.profile === "string" ? configContext(ctx).profiles.get(ctx.profile) : undefined;
+  return profile === undefined || profile.sizes === null ? undefined : profile;
+};
+
 async function tree(store, parsed, ctx) {
   const number = numberOf(parsed.positional[1]);
   if (number === null) return refuse("calmer: validate tree needs an issue number or URL");
+  const profile = parsed.options.up === true ? null : profileOf(ctx);
+  if (profile === undefined) return refuse("calmer: validate needs the GitHub tracker, and this project does not use it");
   const all = await store.list({ states: ["OPEN", "CLOSED"] });
   if (parsed.options.up === true) {
     const up = store.validateUp({ issues: all, number });
     if (!up.found) return { exit: EXIT.error, lines: [`issue #${number} was not found`], errors: [{ message: `issue #${number} was not found` }] };
     return { exit: EXIT.ok, lines: [up.chain.map((member) => `#${member}`).join(" <- "), ...up.blockers.map((entry) => `#${entry.number} is blocked by open #${entry.blocker}`)], data: up };
   }
-  const result = store.validateTree({ issues: all, root: number, profile: ctx.profile ?? null });
+  const result = store.validateTree({ issues: all, root: number, profile });
   if (result.problem !== undefined) return { exit: EXIT.error, lines: [result.problem], errors: [{ message: result.problem }] };
   return outcome("tree", result.findings, [`${result.levels} levels under #${number}`]);
 }
