@@ -13,7 +13,7 @@ A consumer must ignore unknown events, reasons, keys and columns. A removal need
 
 ## Command line
 
-Global flags: `--json`, `--help`. Commands are found by file name under `scripts/commands/`; each command file exports `meta` and `run`.
+Global flags: `--json`, `--help`, `--fast`. Commands are found by file name under `scripts/commands/`; each command file exports `meta` and `run`.
 
 ## Exit codes
 

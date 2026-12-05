@@ -5,7 +5,6 @@ import { UPSTREAM_METHODS, UPSTREAM_TARGET, checkUpstream } from "./core/ports.m
 export const GITHUB_HOSTS_KEY = "provider.github.hosts";
 export const DEFAULT_GITHUB_HOSTS = Object.freeze(["github.com"]);
 export const BRANCHES_ONLY = "branches-only";
-const LOGIN_TIMEOUT_MS = 60_000;
 
 export const featuresOffMessage = (host) => `GitHub features are off here: this project is on ${host}`;
 
@@ -111,23 +110,16 @@ export const lazyTransport = (build) => Object.freeze(lazyPort(build, ["graphql"
 
 export const lazyUpstream = (build) => Object.freeze({ target: UPSTREAM_TARGET, ...lazyPort(build, UPSTREAM_METHODS) });
 
-function ghLogin(exec, host) {
-  const hostArgs = host === "github.com" ? [] : ["--hostname", host];
-  const result = exec.run("gh", ["api", ...hostArgs, "user", "--jq", ".login"], { timeout: LOGIN_TIMEOUT_MS });
-  const login = String(result.stdout ?? "").trim();
-  if (result.status !== 0 || login === "") throw new Error(`calmer: cannot read the gh login on ${host}: run gh auth login`);
-  return login;
-}
-
-export function productionTransport({ home, host, env = process.env, atomic, exec = null, makeScheduler = null, assertSendable, budgetMs = null }) {
+export function productionTransport({ home, host, env = process.env, atomic, exec = null, makeScheduler = null, assertSendable, budgetMs = null, fast = false }) {
   return lazyTransport(async () => {
     const { boundedExec, createExec } = await import("./core/exec.mjs");
+    const { readLogin } = await import("./providers/github/login.mjs");
     const { createLoginScheduler } = await import("./core/request/scheduler.mjs");
     const { createTransport } = await import("./providers/github/transport.mjs");
     const base = exec ?? createExec({ home, env });
     const runner = budgetMs === null ? base : boundedExec(base, budgetMs);
-    const login = ghLogin(runner, host);
-    const scheduler = (makeScheduler ?? createLoginScheduler)({ home, host, login, atomic });
+    const login = readLogin(runner, host);
+    const scheduler = (makeScheduler ?? createLoginScheduler)({ home, host, login, atomic, fast });
     return createTransport({ exec: runner, scheduler, assertSendable, hostname: host });
   });
 }
@@ -196,14 +188,14 @@ function configReaderOf({ parts, layers, rows, profile, structural, context }) {
   return (key) => (Object.hasOwn(structural, key) ? structural[key] : parts.resolve(layers, rows, facts(), key).value);
 }
 
-function composeRepository({ parts, home, identity, view, env, exec, assertSendable, upstream }) {
+function composeRepository({ parts, home, identity, view, env, exec, assertSendable, upstream, fast, makeScheduler }) {
   const layers = home === null ? [] : parts.readLayers({ home, identity, atomic: view.atomic, registry: view.registry });
   const active = identity !== null && parts.isActive(layers.find((layer) => parts.layerKind(layer) === "repo"));
   const applying = active ? layers : globalLayers(layers, parts);
   const rows = parts.rowsOf(view.registry);
   const profiles = home === null ? parts.loadProfiles(join(parts.ASSETS_DIR, "profiles")) : view.profiles;
   const { profile, structural, resolution } = structuralResolution({ parts, identity, layers: applying, active, rows, profiles });
-  const transport = resolution.profile === BRANCHES_ONLY ? null : productionTransport({ home, host: identity.host, env, atomic: view.atomic, exec, assertSendable });
+  const transport = resolution.profile === BRANCHES_ONLY ? null : productionTransport({ home, host: identity.host, env, atomic: view.atomic, exec, assertSendable, fast, makeScheduler });
   let context = null;
   const config = configReaderOf({ parts, layers: applying, rows, profile, structural, context: () => context });
   const permissionOf = transport === null ? null : parts.permissionReader(transport, identity);
@@ -212,7 +204,7 @@ function composeRepository({ parts, home, identity, view, env, exec, assertSenda
   return { built: context, config };
 }
 
-function composition({ seams, env, cwd, parts }) {
+function composition({ seams, env, cwd, parts, fast }) {
   const account = settled(() => seams.account ?? accountFolder());
   const home = settled(() => calmerHome(account()));
   const exec = settled(() => seams.exec ?? parts.createExec({ home: home(), env }));
@@ -226,7 +218,7 @@ function composition({ seams, env, cwd, parts }) {
     }
   };
   const upstream = productionUpstream({ home, env, atomic: () => view().atomic, exec, assertSendable: seams.assertSendable });
-  const repository = settled(() => composeRepository({ parts, home: home(), identity: home() === null ? null : identityRead(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable, upstream }));
+  const repository = settled(() => composeRepository({ parts, home: home(), identity: home() === null ? null : identityRead(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable, upstream, fast, makeScheduler: seams.makeScheduler ?? null }));
   return { account, identity, repository, upstream };
 }
 
@@ -243,7 +235,7 @@ export function productionContext(seams = {}) {
     const parts = await loadParts(seams);
     const env = seams.env ?? process.env;
     const cwd = seams.cwd ?? process.cwd();
-    const { account, identity, repository, upstream } = composition({ seams, env, cwd, parts });
+    const { account, identity, repository, upstream } = composition({ seams, env, cwd, parts, fast: base.flags?.fast === true });
     const standalone = buildContext({ resolution: notSetUp(null), registry: [], upstreamFactory: () => upstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env) });
     const fixed = (value) => ({ value, enumerable: false });
     const lazy = (read) => ({ get: read, enumerable: false });

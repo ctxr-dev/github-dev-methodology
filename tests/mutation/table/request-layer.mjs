@@ -30,6 +30,20 @@ const FOLLOWS_FRESH = bounds("RL-3: the spawn limit of the scope read follows th
 const FOLLOWS_LATE = bounds("RL-3: the spawn limit of the scope read follows the time left to the hook deadline and never passes 30 s (35 s have passed)");
 const HOOK_LIMIT = "Math.min(scopeBudgetMs(ports) ?? LIMITS.hookMaxWaitMs, LIMITS.hookMaxWaitMs)";
 
+const FAST_TESTS = "tests/request/fast-flag.test.mjs";
+const LOGIN_TESTS = "tests/request/login-failure.test.mjs";
+const DEAD_TESTS = "tests/request/dead-code.test.mjs";
+const GLOBAL_FLAG = killer(FAST_TESTS, "RL-5: --fast is a global flag, so the dispatcher takes it before a command sees its arguments");
+const FAST_PACING = killer(FAST_TESTS, "RL-5: a transport built with fast sends every write one second after the last, and one built without it slows to eight seconds after the burst");
+const FAST_CLI = killer(FAST_TESTS, "RL-5: a CLI run with --fast builds the scheduler with fast, and a run without it does not");
+const GATE_NAMED = killer(LOGIN_TESTS, "RL-9: a rate limit on the login read is named as one, ends with exit 3 and prints no stack");
+const AUTH_NAMED = killer(LOGIN_TESTS, "RL-9: a login read that fails for another reason still says to run gh auth login, ends with exit 1 and prints no stack");
+const LOOP_POLL = killer(DEAD_TESTS, "RL-7: the watch loop takes its poll delay from the request layer and keeps no interval of its own");
+const ONE_POLL_HELPER = killer(DEAD_TESTS, "RL-7: the request layer keeps one poll helper, and it reads the interval and the jitter from the limits");
+const NO_GUARDED_EXEC = killer(DEAD_TESTS, "RL-8: the transport exports no guarded exec, which nothing outside its own test ever used");
+const D080_TEXT = killer("tests/request/decision-text.test.mjs", "RL-10: D080 names the exit code the store-unavailable path really returns and the command that prints the fix");
+const LOGIN_FILE = `${SCOPE_DIR}/providers/github/login.mjs`;
+
 export const rows = [
   { id: "m760-an-unreadable-store-is-no-repair-candidate", mutant: "M760", defect: "cleanup does not offer a store that cannot be read, such as one with a stray journal, so doctor tells the user to run a repair that skips it", killedBy: [CANDIDATES], edits: [swap(STORE, REPAIRABLE, 'const REPAIRABLE = new Set(["damaged", "format"]);')] },
   { id: "m760-a-foreign-format-store-is-no-repair-candidate", mutant: "M760", defect: "cleanup does not offer a store that another version of calmer made, so the repair that the error names does nothing for it", killedBy: [CANDIDATES], edits: [swap(STORE, REPAIRABLE, 'const REPAIRABLE = new Set(["damaged", "unreadable"]);')] },
@@ -48,4 +62,14 @@ export const rows = [
   { id: "m762-a-spawn-keeps-its-own-longer-limit", mutant: "M762", defect: "the bounded exec lets a call keep its own 60 s limit when that is longer than what is left of the budget", killedBy: [TOGETHER], edits: [swap(`${SCOPE_DIR}/core/exec.mjs`, "timeout: Math.min(options.timeout ?? left, left)", "timeout: options.timeout ?? left")] },
   { id: "m762-the-hook-limit-is-not-capped", mutant: "M762", defect: "the scope read gets all the time left to the hook deadline, about 39 s, so the login read and the scope read together can pass the 30 s the hook allows", killedBy: [FOLLOWS_FRESH], edits: [swap(`${SCOPE_DIR}/clients/hook-providers.mjs`, HOOK_LIMIT, "scopeBudgetMs(ports) ?? LIMITS.hookMaxWaitMs")] },
   { id: "m762-the-hook-limit-ignores-the-time-left", mutant: "M762", defect: "the scope read always gets 30 s, even when the hook has 4 s left before its deadline", killedBy: [FOLLOWS_LATE], edits: [swap(`${SCOPE_DIR}/clients/hook-providers.mjs`, HOOK_LIMIT, "LIMITS.hookMaxWaitMs")] },
+  { id: "m763-the-flag-is-not-taken-as-a-global-flag", mutant: "M763", defect: "the dispatcher reads --fast and then drops it, so a run started with --fast still paces writes at the normal speed", killedBy: [GLOBAL_FLAG, FAST_CLI], edits: [swap(`${SCOPE_DIR}/calmer.mjs`, "else if (arg === GLOBAL_FLAGS.fast) flags.fast = true;", "else if (arg === GLOBAL_FLAGS.fast) flags.fast = false;")] },
+  { id: "m763-the-context-ignores-the-flag", mutant: "M763", defect: "the production context builds the transport without the flag of the run, so --fast reaches the context and stops there", killedBy: [FAST_CLI], edits: [swap(`${SCOPE_DIR}/bootstrap.mjs`, "fast: base.flags?.fast === true", "fast: false")] },
+  { id: "m763-the-transport-does-not-pass-fast-on", mutant: "M763", defect: "the production transport builds the login scheduler without the fast option, so the flag never reaches the write pacer", killedBy: [FAST_PACING, FAST_CLI], edits: [swap(`${SCOPE_DIR}/bootstrap.mjs`, "({ home, host, login, atomic, fast })", "({ home, host, login, atomic })")] },
+  { id: "m764-a-gate-is-reported-as-a-login-failure", mutant: "M764", defect: "a rate limit on the login read is reported as a missing gh login, so the user is told to log in again while GitHub only asks for a pause", killedBy: [GATE_NAMED], edits: [swap(LOGIN_FILE, "GATE.test(detail)", "false")] },
+  { id: "m764-every-failure-is-reported-as-a-gate", mutant: "M764", defect: "every failed login read is reported as a rate limit, so a user who is not logged in is told to wait", killedBy: [AUTH_NAMED], edits: [swap(LOGIN_FILE, "GATE.test(detail)", "true")] },
+  { id: "m764-a-gate-exits-as-a-plain-error", mutant: "M764", defect: "a rate limit on the login read ends with exit 1 instead of exit 3, so a script cannot tell a pause from a failure", killedBy: [GATE_NAMED], edits: [swap(LOGIN_FILE, '{ status, verdict: "secondary" }', '{ status, verdict: "client" }')] },
+  { id: "m765-the-watch-loop-keeps-its-own-interval", mutant: "M765", defect: "the watch loop computes its own 60 s plus or minus 15 percent delay, so a change to the shared limit never reaches the watch", killedBy: [LOOP_POLL], edits: [swap(`${SCOPE_DIR}/core/watch/loop.mjs`, "const delay = pollDelayMs(random);", "const delay = Math.round(60_000 * (1 + (random() * 2 - 1) * 0.15));")] },
+  { id: "m765-the-poll-helper-ignores-the-limits", mutant: "M765", defect: "the poll helper keeps its own interval instead of the one in the limits", killedBy: [ONE_POLL_HELPER], edits: [swap(`${SCOPE_DIR}/core/request/poll.mjs`, "intervalMs = LIMITS.pollMs", "intervalMs = 30_000")] },
+  { id: "m765-the-guarded-exec-comes-back", mutant: "M765", defect: "the unused guarded exec returns to the transport, so dead code that only its own test calls is kept", killedBy: [NO_GUARDED_EXEC], edits: [swap(`${SCOPE_DIR}/providers/github/transport.mjs`, "export function createTransport(", "export const createGuardedExec = () => null;\nexport function createTransport(")] },
+  { id: "m765-the-ledger-names-the-old-exit-code", mutant: "M765", defect: "decision D080 says exit 3 and rdm doctor again, so the ledger disagrees with the code and the spec", killedBy: [D080_TEXT], edits: [swap("docs/decisions/requests.md", "exit 7, `calmer doctor` prints the fix", "exit 3, `rdm doctor` prints the fix")] },
 ];

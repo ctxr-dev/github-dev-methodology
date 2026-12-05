@@ -28,7 +28,7 @@ function commandsIn(t, files) {
 }
 
 test("global flags are taken out and the leading words name the command", () => {
-  assert.deepEqual(parseArgv(["pr", "watch", "--json", "o/r#7"]), { flags: { json: true, help: false }, args: ["pr", "watch", "o/r#7"], words: ["pr", "watch"] });
+  assert.deepEqual(parseArgv(["pr", "watch", "--json", "o/r#7"]), { flags: { json: true, help: false, fast: false }, args: ["pr", "watch", "o/r#7"], words: ["pr", "watch"] });
   assert.deepEqual(parseArgv(["work", "ABC-1"]).words, ["work"]);
   assert.deepEqual(parseArgv(["-h"]).flags.help, true);
   assert.deepEqual(parseArgv(["a", "b", "c", "d"]).words, ["a", "b", "c"]);
