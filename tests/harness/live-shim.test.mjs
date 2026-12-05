@@ -10,7 +10,7 @@ import { ABORT_EXIT, CONTROL_EXIT, DEFAULT_SHAPES, FOREIGN_READ, SANDBOX_REPO, i
 
 const REPOSITORY = "query SandboxRepository($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { id nameWithOwner } }";
 const BY_ID = "query UsesRepositoryId($repositoryId: ID!) { node(id: $repositoryId) { id } }";
-const SHAPES = [...DEFAULT_SHAPES, { operation: "UsesRepositoryId", type: "query", variables: {}, free: ["repositoryId"] }];
+const SHAPES = [...DEFAULT_SHAPES, { operation: "UsesRepositoryId", type: "query", roots: ["node"], variables: {}, free: ["repositoryId"] }];
 
 function live(t) {
   const fake = createFakeGh(t, { world: seedWorld({ viewer: { login: "octo", id: 7 }, repos: [SANDBOX_REPO, "octocat/hello-world"] }) });
@@ -87,6 +87,23 @@ test("a node id that one call returned is accepted in the next call, and an inve
   const second = gh(graphql(BY_ID, `repositoryId=${id}`));
   assert.notEqual(second.status, ABORT_EXIT);
   assert.match(second.stderr, /no handler for the graphql operation UsesRepositoryId/);
+  assert.equal(fake.calls().length, 2);
+});
+
+test("a node id returned to a call made with -i is recorded from the body after the status line and the headers", (t) => {
+  const { fake, gh } = live(t);
+  const withHeaders = (args) => ["api", "-i", ...args.slice(1)];
+  const first = gh(withHeaders(graphql(REPOSITORY, "owner=ctxr-dev", "name=calmer-e2e-sandbox")));
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /^HTTP\/2\.0 200 OK\n(?:[^\n]+\r\n)+\r\n\{/);
+  const id = JSON.parse(first.stdout.slice(first.stdout.indexOf("\r\n\r\n") + 4)).data.repository.id;
+  const second = gh(withHeaders(graphql(BY_ID, `repositoryId=${id}`)));
+  assert.notEqual(second.status, ABORT_EXIT, second.stderr);
+  assert.match(second.stderr, /no handler for the graphql operation UsesRepositoryId/);
+  assert.equal(fake.calls().length, 2);
+  const invented = gh(withHeaders(graphql(BY_ID, "repositoryId=MDEwOlNEEDinvented1")));
+  assert.equal(invented.status, ABORT_EXIT);
+  assert.match(invented.stderr, /the node id MDEwOlNEEDinvented1 was not returned by a sandbox call/);
   assert.equal(fake.calls().length, 2);
 });
 

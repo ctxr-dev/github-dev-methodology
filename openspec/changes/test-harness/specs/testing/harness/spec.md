@@ -180,7 +180,7 @@ A hook call with no sentinel SHALL leave the home folder, its state folder and t
 
 ### Requirement: The live-guard allows only exact call shapes pinned to the sandbox
 
-`tests/helpers/live-guard.mjs` SHALL fail closed: it wraps the real `gh`, allows only exact call shapes (method and endpoint, or GraphQL operation name with its variables) pinned to `ctxr-dev/calmer-e2e-sandbox`, and MUST abort on any call it cannot parse.
+`tests/helpers/live-guard.mjs` SHALL fail closed: it wraps the real `gh`, allows only exact call shapes (method and endpoint, or a GraphQL call matched by its operation name and its root fields, with its variables) pinned to `ctxr-dev/calmer-e2e-sandbox`, and MUST abort on any call it cannot parse.
 
 **Decisions**: D155, D196
 
@@ -189,6 +189,42 @@ A hook call with no sentinel SHALL leave the home folder, its state folder and t
 - **GIVEN** a call shape that is not on the allowlist
 - **WHEN** it reaches the live-guard
 - **THEN** the guard aborts before the call leaves the machine
+
+### Requirement: The live-guard matches a GraphQL call by its root fields as well as its name
+
+The live-guard SHALL match every GraphQL call by the root fields of its selection: the root fields of the call MUST equal the root fields of the shape. A named call SHALL match only the shape that carries its name, and an anonymous call SHALL match only a shape without a name, because a name can be chosen freely and the root fields cannot. A shape without root fields MUST allow no call.
+
+**Decisions**: D155, D196
+
+#### Scenario: An anonymous call on an allowed root field passes
+
+- **GIVEN** a shape without a name that allows the root field `repository`
+- **WHEN** an anonymous query reads only `repository` with the pinned owner and name
+- **THEN** the guard lets the call through
+
+#### Scenario: An anonymous call on another root field aborts
+
+- **GIVEN** a shape without a name that allows the root field `repository`
+- **WHEN** an anonymous query reads `viewer`, or reads `repository` and `viewer`
+- **THEN** the guard aborts and names the root fields it saw
+
+#### Scenario: A named call must use the allowed root fields
+
+- **GIVEN** a shape named `SandboxRepository` that allows the root field `repository`
+- **WHEN** a call named `SandboxRepository` reads `viewer`
+- **THEN** the guard aborts and names both sets of root fields
+
+### Requirement: The live-guard accepts a percent-encoded name only in a name segment of a listed shape
+
+The live-guard SHALL accept a percent-encoded escape in an endpoint only in the `{name}` segment of a listed shape, and MUST abort on an escape that encodes a dot, a slash, a backslash or a null byte, and on a percent sign that is not followed by two hexadecimal digits.
+
+**Decisions**: D155, D196
+
+#### Scenario: An encoded label name passes and a traversal escape aborts
+
+- **GIVEN** a shape `PATCH repos/{repo}/labels/{name}`
+- **WHEN** a call names the label `priority%3Ae2e-abc`, and another call names `a%2Fb` or `%2e%2e`
+- **THEN** the first call passes and the others abort as paths that cannot be read plainly
 
 ### Requirement: The live-guard accepts only node ids from the sandbox
 
