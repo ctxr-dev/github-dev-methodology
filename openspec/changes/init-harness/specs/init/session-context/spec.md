@@ -60,15 +60,27 @@ The "your defaults" place SHALL show note G1 once, right before the card questio
 
 ### Requirement: The session start context is bounded and lists what is in force
 
-The SessionStart context SHALL stay within 8,000 characters and hold the effective settings, the tracker hint, the line of an active switch with its end time, at most 2 splitting lines and one line naming the card in force; there SHALL be no static OMP rule file, and the skill text SHALL never mention `xd://` or client-only tool names.
+The SessionStart context SHALL stay within 8,000 characters, counting the lines that the launcher adds after the lock sentence, and hold the effective settings, the tracker hint, the line of an active switch with its end time, at most 2 splitting lines and one line naming the card in force; there SHALL be no static OMP rule file, and the skill text SHALL never mention `xd://` or client-only tool names.
 
-**Decisions**: D077, D097
+**Decisions**: D077, D097, D750
 
 #### Scenario: Every line present at once
 
 - **GIVEN** a switch is open, a tracker hint is set and two splitting lines apply
 - **WHEN** the context is built
 - **THEN** it is at most 8,000 characters
+
+#### Scenario: A notice after a full context
+
+- **GIVEN** the lines before the lock sentence fill the cap, and the launcher adds a request to run `calmer probe` and a drift notice after the lock sentence
+- **WHEN** the context is built
+- **THEN** it is at most 8,000 characters, both added lines are whole, the header and the lock sentence stay, and the lines before the lock sentence end with the cut note
+
+#### Scenario: An added line that cannot fit
+
+- **GIVEN** an added line is longer than the room that is left beside the header, the cut note and the lock sentence
+- **WHEN** the context is built
+- **THEN** that line and the lines after it are left out and the context counts as cut
 
 #### Scenario: A repository that is not set up
 
