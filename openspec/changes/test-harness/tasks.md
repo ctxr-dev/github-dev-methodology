@@ -13,7 +13,7 @@
 - [x] 2.3 Write `tests/helpers/sandbox-copy.mjs` from the `git archive` export and the blob-id check of `check`, with the node lookup module as the first lookup site
 - [x] 2.4 Test that the copy equals the export apart from the lookup sites and fails on a third changed file
 - [x] 2.5 Test that on the host only the lookup's answer is checked (C94; the node lookup half)
-- [ ] 2.6 Install the sandbox copy for each client that a test starts: open because the client starts belong to `launcher-clients-fence` and `e2e`
+- [x] 2.6 Install the sandbox copy for each client that a test starts. Done: the `e2e` change owns it: `installProduct` in `e2e/scenarios/lib/product.mjs` builds one sandbox copy per world, and `wireClient` in `e2e/clients/setup.mjs` points Claude (`--plugin-dir`), OMP (`-e <copy>/omp/extension.js`) and Codex (`codex/hooks.json`) at that copy; the pin that no client runs the plugin of the repository is task 3.3 of the `e2e` change
 - [x] 2.7 Add the launcher home-lookup site to `DEFAULT_SITES` and test the launcher half of the lookup answer (M156). Done: `LAUNCHER_LOOKUP_SITE` in `tests/helpers/sandbox-copy.mjs` rewrites the single `eval "account=~$user"` line of `plugins/calmer/skills/calmer/scripts/clients/launcher.sh` to the sandbox account folder; `tests/harness/sandbox-copy.test.mjs` covers the build, the fail-closed shape check and a real launcher run under a hostile `HOME` and `CALMER_HOME`; rows `m156-sandbox-copy-*` in `tests/mutation/table/test-harness.mjs` are killed by `node tests/mutation/run.mjs --only M156`.
 
 ## 3. Footprint
@@ -21,7 +21,7 @@
 - [x] 3.1 Write `tests/helpers/footprint.mjs` with the allowlist, which lists every state file of the home tree
 - [x] 3.2 Add the three checks: no `refs/calmer/**` pushed, no Calmer name on a remote, nothing written on a fresh install
 - [x] 3.3 Test that the footprint catches a stray file, a pushed `refs/calmer/**` ref and a Calmer-named branch, tag, commit message, title, body, label or comment (hardening case C189)
-- [ ] 3.4 Run the default-config scenario and the `calmer-prefixed` scenario against the product and the hook call on a fresh account: open because the naming cards and the hook commands belong to other changes and the scenario runs belong to `e2e`
+- [x] 3.4 Run the default-config scenario and the `calmer-prefixed` scenario against the product and the hook call on a fresh account. Done: `e2e/scenarios/02-branches-only.scenario.mjs` runs all three through the real CLI in a throwaway home with the fake `gh` and the footprint check (`branches-only runs from init to cleanup with 0 GitHub calls, the default config and a clean footprint`, `the explicit calmer-prefixed card pushes calmer/ names, so the name check can fail` and `a hook call on a fresh account leaves the home folder, its state folder and the sentinel absent`); `e2e` task 1.4 carries the same run
 
 ## 4. Live-guard
 
@@ -35,4 +35,4 @@
 
 ## 6. Layer commands
 
-- [ ] 6.1 Add the seven layer scripts to the root `package.json` and compose `npm run check` from the unit, e2e and mutation steps with `absent` for a missing runner: open because `package.json` is outside the ownership prefixes of this change; `e2e`, `e2e:clients`, `e2e:live`, `evals`, `mutate` and `check:matrix` belong to the changes that add their runners
+- [ ] 6.1 Add the seven layer scripts to the root `package.json` and compose `npm run check` from the unit, e2e and mutation steps with `absent` for a missing runner. Done: six scripts exist (`test`, `e2e`, `e2e:clients`, `e2e:live`, `evals` and `mutate`), and `check` runs `unit`, `e2e`, `openspec`, `mutate`, `e2e:clients` and `e2e:live` through `SCRIPT_STEPS` in `tests/tools/gate/steps.mjs`, with `absent` for an optional runner that is missing; `evals` runs by hand. Open: `check:matrix`, the seventh script, has no runner; `release` task 1.2 adds the script with its runner and this task closes with it
