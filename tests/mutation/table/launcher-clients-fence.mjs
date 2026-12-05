@@ -19,6 +19,11 @@ const WRAPPED_TEST = "tests/launcher/secret-push-wrapped.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const SESSION = `${SCRIPTS}/clients/session.mjs`;
+const SESSION_CAP_TEST = "tests/launcher/session-cap.test.mjs";
+const FULL_CONTEXT = killer(SESSION_CAP_TEST, "I5: a context that nearly fills the cap still holds the probe request and the drift notice whole");
+const PROBE_ALONE = killer(SESSION_CAP_TEST, "I5: the probe request alone stays inside the cap at every number of launch lines");
+const LINE_ORDER = killer(SESSION_CAP_TEST, "I5: a short context keeps the order of the lines");
 
 const STUB_NODE = killer(LAUNCHER_TEST, "the recorded node runs and a stub node first on PATH does not (M20)");
 const MISSING_RECORD = killer(LAUNCHER_TEST, "a missing or non-executable node record is a node-stage failure");
@@ -204,4 +209,8 @@ export const rows = [
   { id: "m687-unlisted-tool-path-is-judged-as-a-read", mutant: "M687", defect: "the path of an unlisted tool is judged under a read tool name, so a protected file is allowed", killedBy: [killer("tests/launcher/call-other-tools.test.mjs", "an OMP tool that the adapter does not list is judged as an edit on every path field it carries")], edits: [swap(`${SCRIPTS}/clients/call.mjs`, 'const FILE_STAND_IN = "edit";', 'const FILE_STAND_IN = "read";')] },
   { id: "m938-not-set-up-repo-gets-a-commit-lock", mutant: "M938", defect: "a repository that is not set up is judged by a global commit lock, which the spec does not give it", killedBy: [killer("tests/launcher/global-locks.test.mjs", NO_COMMIT)], edits: [swap(`${SCRIPTS}/clients/state.mjs`, "LOCKS.filter((lock) => lock !== \"commit\")", "LOCKS")] },
   { id: "m980-upstream-guard-reads-a-damaged-record-as-no-record", mutant: "M980", defect: "a record file of a contribution that holds text that is not JSON is read as no record, so the private-strings check of a text to the upstream does not stop on it and a lock that asks or allows lets the text go", killedBy: [BROKEN_RECORD_STOPS], edits: [swap(CONTRIB_RECORD, RECORD_PARSE_THROWS, RECORD_PARSE_THROWS.replace("throw new Error(UNREADABLE);", "return null;"))] },
+  { id: "m982-the-launcher-appends-its-lines-after-the-cap", mutant: "M982", defect: "the launcher gives the builder no added lines and appends them to the finished text, so the answer passes the 8,000 characters when the launch lines fill the context", killedBy: [FULL_CONTEXT, PROBE_ALONE], edits: [swap(SESSION, "    trailing,\n    now: ports.now(),\n  }).text;", "    now: ports.now(),\n  }).text + trailing.map((line) => \"\\n\" + line).join(\"\");")] },
+  { id: "m982-the-launcher-leaves-out-the-probe-request", mutant: "M982", defect: "the launcher leaves the request to run calmer probe out of the added lines, so a client that has no proof is never asked to prove its deny", killedBy: [PROBE_ALONE, LINE_ORDER], edits: [swap(SESSION, "...(proved ? [] : [PROBE_LINE]), ", "")] },
+  { id: "m982-the-launcher-leaves-out-the-drift-lines", mutant: "M982", defect: "the launcher leaves the drift notice and its answer line out of the added lines, so a changed tool is never shown to the user", killedBy: [FULL_CONTEXT, LINE_ORDER], edits: [swap(SESSION, ", ...(await driftLines({ ports, state, env }))]", "]")] },
+  { id: "m982-the-drift-lines-come-before-the-probe-request", mutant: "M982", defect: "the launcher puts the drift lines before the probe request, so the answer line of a notice is no longer the last line and the order of the context changes", killedBy: [FULL_CONTEXT, LINE_ORDER], edits: [swap(SESSION, "const trailing = [...(proved ? [] : [PROBE_LINE]), ...(await driftLines({ ports, state, env }))];", "const trailing = [...(await driftLines({ ports, state, env })), ...(proved ? [] : [PROBE_LINE])];")] },
 ];
