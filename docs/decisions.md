@@ -55,7 +55,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |core|[core.md](decisions/core.md)|D002 to D626|20|19|0|0|1|
 |docs|[docs.md](decisions/docs.md)|D329 to D329|1|1|0|0|0|
 |init|[init.md](decisions/init.md)|D020 to D641|31|27|3|0|1|
-|leases|[leases.md](decisions/leases.md)|D005 to D148|19|17|1|1|0|
+|leases|[leases.md](decisions/leases.md)|D005 to D809|22|20|1|1|0|
 |locks|[locks-1.md](decisions/locks-1.md)|D024 to D472|54|51|2|1|0|
 |locks|[locks-2.md](decisions/locks-2.md)|D479 to D701|87|45|0|0|42|
 |locks|[locks-3.md](decisions/locks-3.md)|D702 to D742|18|0|0|0|18|
