@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { main } from "../../plugins/calmer/skills/calmer/scripts/calmer.mjs";
-import { EVERYDAY, MAINTENANCE, helpLines } from "../../plugins/calmer/skills/calmer/scripts/commands/help.mjs";
+import { EVERYDAY, MAINTENANCE, helpLines, meta } from "../../plugins/calmer/skills/calmer/scripts/commands/help.mjs";
 import { createOutput } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { REPO_ROOT, tmpDir } from "../seams/lib/tmp.mjs";
 
@@ -65,6 +65,13 @@ test("the real command exits 0, prints the everyday forms that exist and keeps m
   assert.equal(all.exit, 0, all.text);
   assert.match(all.text, /calmer stack status/);
   assert.match(all.text, /calmer iterations extend/);
+});
+
+test("help --all lists every everyday form and every maintenance form of the spec, and its description promises the maintenance commands and no more", async () => {
+  const text = (await helpLines({ all: true })).join("\n");
+  for (const form of [...SPEC_EVERYDAY, ...SPEC_MAINTENANCE]) assert.match(text, new RegExp(`^  calmer ${form}:`, "m"), form);
+  assert.match(meta.description, /maintenance commands/);
+  assert.doesNotMatch(meta.description, /every command/);
 });
 
 test("an argument that help does not know is a usage error", async () => {

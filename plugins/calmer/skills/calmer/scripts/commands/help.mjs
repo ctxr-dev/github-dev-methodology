@@ -7,7 +7,7 @@ const COMMANDS_DIR = dirname(fileURLToPath(import.meta.url));
 
 const USAGE = "calmer help [--all]";
 
-export const meta = { description: "list the everyday commands, or every command with --all", surfaces: "none", needs: [], usage: USAGE, canary: { args: [] } };
+export const meta = { description: "list the everyday commands, or the maintenance commands as well with --all", surfaces: "none", needs: [], usage: USAGE, canary: { args: [] } };
 
 export const EVERYDAY = Object.freeze([
   "init", "status", "work", "release", "adopt", "cleanup", "plan sync", "pr check", "pr request-reviews", "pr watch", "pr round", "pr read",
