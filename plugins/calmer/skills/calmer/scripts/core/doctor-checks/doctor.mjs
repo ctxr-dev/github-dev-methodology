@@ -1,4 +1,5 @@
 import { clientsLines } from "../doctor/clients.mjs";
+import { configLines } from "../doctor/config-lines.mjs";
 import { denyProofLines } from "../doctor/deny-proof.mjs";
 import { environmentLines } from "../doctor/environment.mjs";
 import { hooksLines } from "../doctor/hooks.mjs";
@@ -12,7 +13,7 @@ import { sentinelLines, switchLines } from "../doctor/sentinel.mjs";
 
 export function doctorChecks(ports) {
   return [
-    ...hooksLines(ports), ...clientsLines(ports), ...recordLines(ports), ...sentinelLines(ports), ...switchLines(ports), ...environmentLines(ports),
+    ...hooksLines(ports), ...clientsLines(ports), ...recordLines(ports), ...sentinelLines(ports), ...switchLines(ports), ...configLines(ports), ...environmentLines(ports),
     ...integrityLines(ports), ...denyProofLines(ports), ...pathDropLines(ports), ...otherHookLines(ports), ...noBarrierLines(ports), ...limitLines(ports),
   ];
 }
