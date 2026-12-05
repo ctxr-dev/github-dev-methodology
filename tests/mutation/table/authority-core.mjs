@@ -21,6 +21,21 @@ const GENERIC_TEST = "tests/authority/generic-asks.test.mjs";
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
+const QUESTION = `${AUTHORITY}/preview-question.mjs`;
+const ITERATIONS_TEST = "tests/authority/iterations-gate.test.mjs";
+const ITERATIONS_ASKS = killer(ITERATIONS_TEST, "the apply of an iterations preview asks on Claude and OMP and the question names the project, the field and every added iteration");
+const ITERATIONS_COMMAND = killer(ITERATIONS_TEST, "the apply on Codex is a deny that names the iterations command of this preview and what it would do");
+const ITERATIONS_RULE = killer(ITERATIONS_TEST, "decide on the apply call of an iterations preview asks on Claude and OMP, denies on Codex and names the iterations rule");
+const ITERATIONS_FIELD = killer(ITERATIONS_TEST, "a preview for a field other than the default names that field in the question and in the command");
+const ITERATIONS_REFUSED = killer(ITERATIONS_TEST, "a stored iterations preview without a valid project, field, count, kept number or list of iterations is refused and shows no question");
+const ITERATIONS_BUILDER = '"config-move": moveQuestion, "iterations-extend": iterationsQuestion };';
+const ITERATIONS_COMMAND_USE = '"iterations-extend": (preview) => "calmer iterations extend --count "';
+const ITERATIONS_RULE_USE = 'rule: "apply-iterations-extend"';
+const ITERATIONS_FIELD_FLAG = '(field === "Iteration" ? "" : " --field \'" + field + "\'")';
+const ITERATIONS_PROJECT_CHECK = "PROJECT_URL.test(project)";
+const ITERATIONS_FIELD_CHECK = "FIELD_NAME.test(field)";
+const ITERATIONS_COUNT_CHECK = "added.length !== count";
+
 const SECRETS_ONLY = `${AUTHORITY}/decide-secrets-only.mjs`;
 const SECRETS_ONLY_TEST = "tests/authority/decide-secrets-only.test.mjs";
 
@@ -134,4 +149,11 @@ export const rows = [
   { id: "m306-secrets-only-leaves-the-mcp-fields-unscanned", mutant: "M306", defect: "the fields of an MCP call are not scanned, so a secret that an MCP tool would send passes while the guard is paused", killedBy: [MCP_SCANNED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_MCP, "mcp: async () => []")] },
   { id: "m306-secrets-only-judges-without-a-scan-function", mutant: "M306", defect: "a call whose command cannot be read is denied even when no scan function exists, so secrets switched off still block a call", killedBy: [NO_SCAN_FUNCTION], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_NO_SCAN_GATE, "")] },
   { id: "m306-secrets-only-allows-a-call-that-cannot-be-judged", mutant: "M306", defect: "a call that throws is allowed, so a call that Calmer could not judge passes while the guard is paused", killedBy: [BROKEN_CALL_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_FAILURE, "finalize([], context)")] },
+  { id: "m470-iterations-extend-has-no-question-builder", mutant: "M470", defect: "the iterations preview has no question builder, so its apply is refused as a preview that cannot be shown and the owner can never confirm an extension", killedBy: [ITERATIONS_ASKS], edits: [swap(QUESTION, ITERATIONS_BUILDER, '"config-move": moveQuestion };')] },
+  { id: "m470-iterations-extend-names-the-settings-command", mutant: "M470", defect: "the terminal instruction of an iterations preview names the settings command, so Codex sends the owner to a command that does not extend the iterations", killedBy: [ITERATIONS_COMMAND], edits: [swap(QUESTION, ITERATIONS_COMMAND_USE, '"iterations-extend-off": (preview) => "calmer iterations extend --count "')] },
+  { id: "m470-iterations-extend-apply-takes-the-settings-rule", mutant: "M470", defect: "the apply of an iterations preview is judged as a change of Calmer's settings, so its question and its verdict carry the wrong rule", killedBy: [ITERATIONS_RULE], edits: [swap(GATE, ITERATIONS_RULE_USE, 'rule: "apply-config-change"')] },
+  { id: "m470-iterations-extend-command-drops-the-field", mutant: "M470", defect: "the terminal instruction of an iterations preview forgets a field that is not the default one, so the owner extends the default field instead of the one that was shown", killedBy: [ITERATIONS_FIELD], edits: [swap(QUESTION, ITERATIONS_FIELD_FLAG, '""')] },
+  { id: "m470-iterations-question-accepts-any-project-text", mutant: "M470", defect: "a stored extension whose project is not a project address is shown, so a project text with a shell fragment reaches the terminal instruction", killedBy: [ITERATIONS_REFUSED], edits: [swap(QUESTION, ITERATIONS_PROJECT_CHECK, "isName(project)")] },
+  { id: "m470-iterations-question-accepts-any-field-text", mutant: "M470", defect: "a stored extension whose field is not a plain field name is shown, so a field text with a quote reaches the terminal instruction", killedBy: [ITERATIONS_REFUSED], edits: [swap(QUESTION, ITERATIONS_FIELD_CHECK, "isName(field)")] },
+  { id: "m470-iterations-question-accepts-a-count-that-does-not-match-the-list", mutant: "M470", defect: "a stored extension whose count differs from its list of added iterations is shown, so the question lists other iterations than the command adds", killedBy: [ITERATIONS_REFUSED], edits: [swap(QUESTION, ITERATIONS_COUNT_CHECK, "false")] },
 ];
