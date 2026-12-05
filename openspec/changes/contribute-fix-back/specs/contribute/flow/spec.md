@@ -127,14 +127,14 @@ A fix and pull request SHALL be offered only for a defect or a drift update that
 
 ### Requirement: Contribute start makes a managed clone, a worktree and a lease
 
-After an explicit yes, `contribute start` SHALL make a normal managed clone at `~/.calmer/clones/github.com/ctxr-dev/calmer` with the upstream as read-only `origin` (not bare); `--clone-path` SHALL take an existing clone whose origin is the upstream. `work` SHALL then claim the key (an issue number or `FIX-n`) and make the worktree `~/.calmer/worktrees/github.com/ctxr-dev/calmer/<branch>`, the lease and, only if missing, the repo layer with the profile `oss-tracking`.
+After an explicit yes, `contribute start` SHALL make a normal managed clone at `~/.calmer/clones/github.com/ctxr-dev/calmer` with the upstream as read-only `origin` (not bare); `--clone <path>` SHALL take an existing clone whose origin is the upstream. `work` SHALL then claim the key (an issue number or `FIX-n`) and make the worktree `~/.calmer/worktrees/github.com/ctxr-dev/calmer/<branch>`, the lease and, only if missing, the repo layer with the profile `oss-tracking`.
 
-**Decisions**: D296, D584
+**Decisions**: D296, D584, D792
 
 #### Scenario: A clone path with another origin is refused
 
 - **GIVEN** a clone whose origin is not the upstream
-- **WHEN** `contribute start --clone-path` is given it
+- **WHEN** `contribute start --clone <path>` is given it
 - **THEN** the command refuses it and writes nothing
 
 ### Requirement: Contribution work follows the project's own method
