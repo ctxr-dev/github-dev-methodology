@@ -17,6 +17,7 @@ Slice I of the plan (wave 2). Init is the only place where the user changes Calm
 - Seven categories, ids Q1 to Q7 stable; no category 8 until metrics arrive in v2.1. A category is listed when the registry holds a row of the name in its `rows` field and the profile has that row's capabilities; Q5 lists the rows named `permissions`, which is the name the registry files give them.
 - Conditional questions are listed in the spec; Q5.7 and Q5.8 require a change host through `requires: change-host` on the question, so the keys stay in force on every profile while the questions are inert on `branches-only`.
 - Texts live in the registry copy files (each at most 300 lines), are frozen in the approved copy file and are checked by a copy-lint test that bans the avoided terms.
+- The registry holds only texts that code prints. The approved copy file also keeps authoring notes that no code prints (the page 1 description, the first-option explanation, the guard note, the work layout descriptions P0 to P6, the pattern help and the overlap question); they stay there as the source of the registry options, and the registry does not copy them. The reviewer line of Q4.2 (`Q4.2-LINE`) is printed by init before Q4.2 for each person who reviewed 3 or more of the last 30 pull requests.
 
 ## Bindings to registry rows
 
