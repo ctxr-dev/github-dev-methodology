@@ -42,7 +42,7 @@ Before any write the flow SHALL read, in about five reads, the github.com login,
 
 ### Requirement: Contribute preflight outcomes stop or narrow the flow
 
-A newer release SHALL stop the flow with "update first". A user with write access SHALL be sent to `calmer work` in the project and the flow SHALL stop. When pull requests are closed to outsiders the flow SHALL be issue only, and when issues are closed too it SHALL stop and say so.
+A newer release SHALL stop the flow with "update first". A user with write access SHALL be sent to `calmer work` in the project and the flow SHALL stop. When pull requests are closed to outsiders the flow SHALL be issue only, and when issues are closed too it SHALL stop and say so. `--apply` SHALL read the preflight again, so a stored pull request preview SHALL stop before the fork and the push when the project has since closed its pull requests, while a stored issue preview SHALL still be sent.
 
 **Decisions**: D296
 
@@ -57,6 +57,18 @@ A newer release SHALL stop the flow with "update first". A user with write acces
 - **GIVEN** an upstream with pull request creation limited to collaborators
 - **WHEN** the preflight runs
 - **THEN** the flow offers an issue only
+
+#### Scenario: Pull requests close after the preview
+
+- **GIVEN** a stored pull request preview and an upstream that has since limited pull request creation to collaborators
+- **WHEN** `contribute send --apply <id>` runs
+- **THEN** it stops with the issue-only line and makes no fork, no push and no pull request
+
+#### Scenario: Pull requests close after an issue preview
+
+- **GIVEN** a stored issue preview and an upstream that has since limited pull request creation to collaborators
+- **WHEN** `contribute send --apply <id>` runs
+- **THEN** the issue is opened
 
 ### Requirement: The safety question comes before any public step
 

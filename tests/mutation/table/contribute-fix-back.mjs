@@ -54,6 +54,10 @@ const SCAN_DEDUP_USE = "masker: onePerSecret(masker),";
 const DEDUP_ORDER = "const outranks = (a, b) => a.tier - b.tier || (a.rule < b.rule ? -1 : 1);";
 const DEDUP_BREAK = "if (cluster.length > 0 && hit.start >= reach) {";
 const DEDUP_END = "  const end = cluster.reduce((high, hit) => Math.max(high, hit.end), 0);";
+const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
+const PULLS_CLOSED_GUARD = "if (preview.mode !== \"issue\" && pre.mode === \"issue\") return pullsClosedStop(pre);";
+const PULLS_CLOSED_AFTER_PREVIEW = killer("tests/contribute/apply-pulls-closed.test.mjs", "U4: pull requests that close after the preview stop the apply before the fork, the push and the pull request");
+const ISSUE_AFTER_PULLS_CLOSE = killer("tests/contribute/apply-pulls-closed.test.mjs", "U4: an issue preview is still sent when the pull requests close after it");
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
@@ -74,4 +78,6 @@ export const rows = [
   { id: "m315-the-higher-rule-id-names-the-secret", mutant: "M315", defect: "a secret that two rules of one tier hit is named by the higher rule id and not the lower one", killedBy: [ONE_LINE_ON_TIE], edits: [swap(SCAN_DEDUP_FILE, DEDUP_ORDER, DEDUP_ORDER.replace("-1 : 1", "1 : -1"))] },
   { id: "m315-hits-that-only-touch-are-one-secret", mutant: "M315", defect: "two hits where one starts at the end of the other are collapsed into one secret", killedBy: [TOUCHING_HITS], edits: [swap(SCAN_DEDUP_FILE, DEDUP_BREAK, DEDUP_BREAK.replace(">=", ">"))] },
   { id: "m315-a-secret-ends-with-its-first-hit", mutant: "M315", defect: "a collapsed secret ends where its first hit ends, so a longer hit that overlaps it is cut short", killedBy: [SPANS_EVERY_HIT], edits: [swap(SCAN_DEDUP_FILE, DEDUP_END, "  const end = first.end;")] },
+  { id: "m550-closed-pull-requests-do-not-stop-the-apply", mutant: "M550", defect: "pull requests that closed after the preview do not stop the apply of a pull request, so the fork and the push are made before the pull request is refused", killedBy: [PULLS_CLOSED_AFTER_PREVIEW], edits: [swap(APPLY, PULLS_CLOSED_GUARD, PULLS_CLOSED_GUARD.replace("preview.mode !== \"issue\" && pre.mode === \"issue\"", "false"))] },
+  { id: "m550-closed-pull-requests-stop-an-issue-apply", mutant: "M550", defect: "pull requests that closed after the preview stop the apply of an issue too, which the project still takes", killedBy: [ISSUE_AFTER_PULLS_CLOSE], edits: [swap(APPLY, PULLS_CLOSED_GUARD, PULLS_CLOSED_GUARD.replace("preview.mode !== \"issue\" && ", ""))] },
 ];
