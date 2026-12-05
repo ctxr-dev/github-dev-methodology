@@ -12,6 +12,7 @@ import { defaultRefOf, listWorktrees } from "./git.mjs";
 import { stateRecord } from "./kit.mjs";
 import { branchLabel, checkRefName, folderOf, isCalmerLock, lockReasonOf } from "./names.mjs";
 import { contextLineOf, detachedPlan, ownKeyPath, ownRulesMode } from "./own-rules.mjs";
+import { listPins } from "./pin.mjs";
 import { needsRepair, repairKey } from "./repair.mjs";
 import { real } from "./repository.mjs";
 
@@ -20,12 +21,23 @@ export const leaseLine = (record) => `lease: ${record.key} ${record.state} by ${
 const at = (worktrees, path) => worktrees.find((item) => real(item.path) === real(path)) ?? null;
 const firstLine = (text) => String(text).trim().split("\n")[0];
 
-async function refuseResurrection(kit, head, wanted) {
+const resurrectionMessage = (key, branch) => `${key} was already merged on ${branch} and is never resurrected: ask for ${key}-2`;
+
+function prunedBranchOf(kit, chain) {
   const cwd = kit.repository.root;
-  const tip = head === null || wanted === null ? null : kit.git.text(cwd, ["rev-parse", "--verify", "--quiet", `refs/heads/${wanted}`]);
+  const gone = (name) => kit.git.text(cwd, ["rev-parse", "--verify", "--quiet", `refs/heads/${name}`]) === null && listPins(kit.git, cwd, name).length > 0;
+  return chain.records.filter((record) => record.state === "pruning" && record.branch !== null).map((record) => record.branch).find(gone) ?? null;
+}
+
+async function refuseResurrection(kit, chain, wanted) {
+  if (chain.head === null) return null;
+  const pruned = prunedBranchOf(kit, chain);
+  if (pruned !== null) return resurrectionMessage(chain.head.key, pruned);
+  const cwd = kit.repository.root;
+  const tip = wanted === null ? null : kit.git.text(cwd, ["rev-parse", "--verify", "--quiet", `refs/heads/${wanted}`]);
   if (tip === null) return null;
   const merged = await mergedEvidence({ git: kit.git, cwd, branch: wanted, tip, defaultRef: defaultRefOf(kit.git, cwd), provider: kit.evidence });
-  return merged.merged ? `${head.key} was already merged on ${wanted} and is never resurrected: ask for ${head.key}-2` : null;
+  return merged.merged ? resurrectionMessage(chain.head.key, wanted) : null;
 }
 
 function addArguments({ key, branch, path, base, branchExists }) {
@@ -123,7 +135,7 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   const wanted = detached ? null : (named ?? kit.branchFor?.(key) ?? key.toLowerCase());
   const problem = wanted === null ? null : checkRefName(wanted);
   if (problem !== null) return fail(EXIT.usage, problem);
-  const resurrected = await refuseResurrection(kit, head, wanted ?? head?.branch ?? null);
+  const resurrected = await refuseResurrection(kit, chain, wanted ?? head?.branch ?? null);
   if (resurrected !== null) return fail(EXIT.error, resurrected);
   const planned = detached ? planDetached(kit, { key, base }) : { plan: null };
   if (planned.failure) return planned.failure;
