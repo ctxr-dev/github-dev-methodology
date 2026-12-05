@@ -53,7 +53,8 @@ export async function openMatrixWorld(t, client) {
   const session = { id: SESSION_IDS[launcher], env: SESSIONS[launcher](SESSION_IDS[launcher]) };
   ok(await world.calmerAsync(["init", "--answers", answers(["Q1.1", "flow"])], { cwd: repo.dir }), "init with the flow profile");
   const tree = worktreeOf(ok(await world.calmerAsync(["work", "LOCK-1", "--branch", "feat/x"], { cwd: repo.dir, extra: session.env }), "work"));
-  ok(await world.calmerAsync(["work", "LOCK-2", "--branch", "x"], { cwd: repo.dir, extra: session.env }), "work for the sibling tree that ../x names");
+  const sibling = worktreeOf(ok(await world.calmerAsync(["work", "LOCK-2", "--branch", "x"], { cwd: repo.dir, extra: session.env }), "work for the sibling tree that ../x names"));
+  mkdirSync(join(sibling, "y"));
   ok(await world.runAsync(process.execPath, [SEED, world.product.scripts, world.home, world.account]), "the secret checks off, a clean drift check is recorded and the OMP directory marketplace is registered");
   const stored = ok(await world.runAsync(process.execPath, [PREVIEWS, world.product.scripts, world.home, `github.com/${SLUG}`, session.id]), "stored previews");
   const tools = JSON.parse(readFileSync(join(world.home, "state", "tool-paths"), "utf8"));
