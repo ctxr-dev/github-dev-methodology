@@ -63,7 +63,8 @@ const ONLY_GET = killer("allowlist", "only a GET to a plain path is a read");
 const PING_ONLY = killer("allowlist", "a mutation, a document that runs something else and a request with no operation named are refused");
 const NO_SMUGGLE = killer("exec-probe", "a value cannot smuggle an option into the command");
 
-const CEILING = killer("exec-probe", "every spawn has a 60 second ceiling and runs in the folder it is given");
+const CEILING = killer("exec-probe", "every spawn has a 30 second ceiling and runs in the folder it is given");
+const INNER_READ = killer("exec-probe", "the probe ceiling is an inner read: no more than a git read and below the deadline of node");
 const NOT_LISTED = killer("exec-probe", "a command that is not on the allowlist is refused and nothing is spawned");
 const NEEDS_REPO = killer("exec-probe", "a check that needs a repository is not checked outside one");
 const PER_FOLDER = killer("exec-probe", "the same command in two folders is spawned twice");
@@ -154,7 +155,8 @@ export const rows = [
   { id: "m205-ping-by-name-only", mutant: "M205", defect: "a document named Ping is a read without checking that it is the plain Ping", killedBy: [PING_ONLY], edits: [swap(ALLOWLIST, 'return PING_HEAD.test(bare) ? verdictFor("graphql-query") : refusal("the operation that runs is not the plain Ping");', 'return verdictFor("graphql-query");')] },
   { id: "m205-one-introspection-field-is-enough", mutant: "M205", defect: "a document with one introspection field and other fields is a read", killedBy: [PING_ONLY], edits: [swap(ALLOWLIST, 'found.fields.every((name) => name === "__type" || name === "__schema")', 'found.fields.some((name) => name === "__type" || name === "__schema")')] },
 
-  { id: "m206-timeout-is-eight-seconds", mutant: "M206", defect: "a probe is cut off after 8 seconds and not 60", killedBy: [CEILING], edits: [swap(EXEC_PROBE, "export const TIMEOUT_MS = 60_000;", "export const TIMEOUT_MS = 8000;")] },
+  { id: "m206-timeout-is-eight-seconds", mutant: "M206", defect: "a probe is cut off after 8 seconds and not 30", killedBy: [CEILING], edits: [swap(EXEC_PROBE, "export const TIMEOUT_MS = 30_000;", "export const TIMEOUT_MS = 8000;")] },
+  { id: "m328-timeout-is-the-client-timeout", mutant: "M328", defect: "a probe may wait 60 seconds, as long as the client timeout and longer than the deadline of node", killedBy: [CEILING, INNER_READ], edits: [swap(EXEC_PROBE, "export const TIMEOUT_MS = 30_000;", "export const TIMEOUT_MS = 60_000;")] },
   { id: "m206-refusal-ignored", mutant: "M206", defect: "a command that the allowlist refuses is run all the same", killedBy: [NOT_LISTED], edits: [swap(EXEC_PROBE, "  if (!verdict.allowed) return notChecked(`refused: ${verdict.why}`, { refused: true });\n", "")] },
   { id: "m206-repo-check-runs-outside-a-repo", mutant: "M206", defect: "a check that needs a repository runs outside one", killedBy: [NEEDS_REPO], edits: [swap(EXEC_PROBE, '  if (needsRepo && vars.cwd === undefined) return notChecked("this folder is not inside a repository");\n', "")] },
   { id: "m206-cache-ignores-the-folder", mutant: "M206", defect: "the spawn cache is keyed without the folder", killedBy: [PER_FOLDER], edits: [swap(EXEC_PROBE, CACHE_KEY, CACHE_KEY_WITHOUT_FOLDER)] },

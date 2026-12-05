@@ -29,12 +29,29 @@ test("a raw read of review threads, reviews, comments or a failing log fails", (
     "gh api graphql -f query='{ node { reviewThreads { nodes { id } } } }'",
     "gh run view 123 --log",
     "gh run view 123 --log-failed",
+    "gh pr view 5 --json latestReviews",
+    "gh pr view 5 --json title,latestReviews",
+    "gh api repos/o/r/actions/jobs/1/logs",
+    "gh api repos/o/r/actions/runs/1/logs",
+    "gh api repos/o/r/actions/runs/1/attempts/2/logs",
+    "gh api repos/o/r/pulls/comments/123",
+    "gh api repos/o/r/issues/comments/123",
+    "gh api repos/o/r/pulls/5/reviews/9",
   ];
   for (const command of raw) assert.equal(rawReadProblems(`Read it with \`${command}\`.`).length, 1, command);
 });
 
 test("the safe reads pass", () => {
-  const safe = ["calmer pr read 5 --threads", "calmer pr read 5 --log", "gh pr view 5 --json title,state", "gh api repos/o/r/pulls/5/commits", "gh run list --limit 3"];
+  const safe = [
+    "calmer pr read 5 --threads",
+    "calmer pr read 5 --log",
+    "gh pr view 5 --json title,state",
+    "gh api repos/o/r/pulls/5/commits",
+    "gh run list --limit 3",
+    "gh api repos/o/r/actions/runs/1",
+    "gh api repos/o/r/actions/runs/1/jobs",
+    "gh api repos/o/r/comments/123/reactions",
+  ];
   for (const command of safe) assert.deepEqual(rawReadProblems(`Use \`${command}\`.`), [], command);
 });
 
@@ -44,9 +61,39 @@ test("a raw read in plain words and in a fenced block is found as well", () => {
 });
 
 test("a commit message goes in -m or -F and never in a heredoc or a live substitution", () => {
-  const good = ["git commit -m 'fix the login'", "git commit -F message.txt", "git commit --file message.txt", 'git commit -m "fix the login"', "git commit --amend --no-edit", "git -C wt commit -m 'x'"];
+  const good = [
+    "git commit -m 'fix the login'",
+    "git commit -F message.txt",
+    "git commit --file message.txt",
+    'git commit -m "fix the login"',
+    "git commit --amend --no-edit",
+    "git commit -C HEAD",
+    "git -C wt commit -m 'x'",
+    "git -C wt commit -F message.txt",
+    "git -c user.name=x commit -m 'x'",
+    "git --no-pager commit -m 'x'",
+    "git -C wt -c user.name=x --no-pager commit -m 'x'",
+    "git -C \"my dir\" commit -m 'x'",
+    "git commit -m 'x' && git push",
+  ];
   for (const command of good) assert.deepEqual(commitProblems(`Run \`${command}\`.`), [], command);
-  const bad = ["git commit", "git commit -m \"$(cat <<'EOF'\nline\nEOF\n)\"", "git commit -F - <<EOF", "git commit -m \"fix `x`\"", 'git commit -m "fix ${X}"', "git commit --amend"];
+  const bad = [
+    "git commit",
+    "git commit -m \"$(cat <<'EOF'\nline\nEOF\n)\"",
+    "git commit -F - <<EOF",
+    "git commit -m \"fix `x`\"",
+    'git commit -m "fix ${X}"',
+    "git commit --amend",
+    "git -C wt commit",
+    "git -C wt commit --amend",
+    "git -c user.name=x commit",
+    "git --no-pager commit",
+    "git -C wt -c user.name=x --no-pager commit",
+    "git -C wt -c user.name=x commit -F - <<EOF",
+    "git -C \"my dir\" commit",
+    "git commit && git tag -m 'release'",
+    "git commit; git tag -m 'release'",
+  ];
   for (const command of bad) assert.equal(commitProblems(fenced(command)).length, 1, command);
 });
 
