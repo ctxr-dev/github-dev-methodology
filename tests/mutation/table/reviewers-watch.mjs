@@ -11,6 +11,7 @@ const LOOP = `${SCRIPTS}/core/watch/loop.mjs`;
 const WATCH_STACK = `${SCRIPTS}/core/watch/stack.mjs`;
 const WATCH_LINE = `${SCRIPTS}/core/watch/line.mjs`;
 const WATCH_COMMAND = `${SCRIPTS}/commands/pr-watch.mjs`;
+const WATCH_INPUTS = `${SCRIPTS}/core/reviewers/context.mjs`;
 const CLOSED = `${SCRIPTS}/core/reviewers/closed-contribution.mjs`;
 
 const PEOPLE_TEST = "tests/reviewers/people.test.mjs";
@@ -74,6 +75,10 @@ const QUEUE_PLACE_LINE = [
   killer(WATCH_QUEUE_TEST, "CHB-2: the watch prints a line each time the position changes and keeps watching until merged"),
 ];
 const QUEUE_PLACE_TEXT = killer(WATCH_QUEUE_TEST, "CHB-2: calmer pr watch says queued, position N");
+const SAME_SETTINGS = [
+  killer("tests/reviewers/context.test.mjs", "the review mode set in the config reaches the policy that attention reads"),
+  killer("tests/reviewers/context.test.mjs", "pr watch, status and pr round read the same settings, so no setting reaches one of them only"),
+];
 
 export const rows = [
   { id: "m60-an-entry-with-no-id-counts-as-available", mutant: "M60", defect: "a reviewer entry with no id counts as available", killedBy: [NO_ID], edits: [swap(PEOPLE, "available: filled(entry.id)", "available: true")] },
@@ -98,4 +103,5 @@ export const rows = [
   { id: "m702-an-unreadable-stack-is-asked-for-on-every-poll", mutant: "M702", defect: "a stack read that failed once is tried and reported again on every poll, so one broken field turns the watch into a stream of notices", killedBy: [STACK_DROPPED_ONCE], edits: [swap(WATCH_STACK, "withStack = false;", "withStack = true;")] },
   { id: "m703-the-queue-position-is-left-out-of-the-watch-line", mutant: "M703", defect: "the watch line and its change tuple carry no queue position, so a pull request that moves up the queue prints nothing", killedBy: QUEUE_PLACE_LINE, edits: [swap(WATCH_LINE, 'const FIELDS = Object.freeze(["event", "needs_you", "reason", "position"]);', 'const FIELDS = Object.freeze(["event", "needs_you", "reason"]);')] },
   { id: "m704-the-text-line-never-says-the-queue-position", mutant: "M704", defect: "calmer pr watch prints a queued line without the position, though the spec says queued, position N", killedBy: [QUEUE_PLACE_TEXT], edits: [swap(WATCH_COMMAND, "line.position === undefined ? \"\" : `, position ${line.position}`", "true ? \"\" : `, position ${line.position}`")] },
+  { id: "m705-the-review-mode-never-reaches-the-watch-policy", mutant: "M705", defect: "pr watch and status read the review settings on their own and drop the review mode, so a mode set in the config is applied by pr round only", killedBy: SAME_SETTINGS, edits: [swap(WATCH_INPUTS, "policy: ctx.policy ?? settings.policy,", "policy: ctx.policy ?? { timeout_min: settings.policy.timeout_min, round_cap: settings.policy.round_cap },")] },
 ];
