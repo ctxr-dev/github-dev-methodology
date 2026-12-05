@@ -102,7 +102,7 @@ export async function readComments(transport, { owner, repo, number }) {
   for (;;) {
     const issue = (await gql(transport, "comments", { owner, name: repo, number, after })).repository?.issue;
     if (issue === null || issue === undefined) return [];
-    found.push(...issue.comments.nodes.map((node) => ({ who: node.author?.login ?? "ghost", association: node.authorAssociation ?? "NONE", text: node.body ?? "" })));
+    found.push(...issue.comments.nodes.map((node) => ({ who: node.author?.login ?? "ghost", kind: node.author?.__typename === "Bot" ? "bot" : "human", id: node.author?.id ?? null, association: node.authorAssociation ?? "NONE", text: node.body ?? "" })));
     if (!issue.comments.pageInfo.hasNextPage) return found;
     if (found.length >= MAX_COMMENTS) throw new Error(`calmer: issue ${number} has more than ${MAX_COMMENTS} comments, which is more than one read holds`);
     after = issue.comments.pageInfo.endCursor;
