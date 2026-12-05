@@ -3313,3 +3313,57 @@ too large or binary to check here: run `calmer secrets scan {id}`
 ```
 could not read the push; run `calmer secrets scan {id}`
 ```
+
+## RV-430 - `calmer work`: a branch pattern needs a value
+
+```
+calmer: needs a value for: {slots}: give it with --title or --type, or name the branch with --branch
+```
+
+## RV-431 - `calmer worktrees add`: a branch name that holds two keys
+
+```
+calmer: {branch}: the name holds {count} keys: {keys}; say which one with --key <key>
+```
+
+## RV-432 - `calmer adopt`: a worktree branch that holds two keys
+
+```
+calmer: {branch}: the name holds {count} keys: {keys}; rename the branch so it holds one key
+```
+
+## RV-433 - `calmer worktrees list`: a held lease whose pull request is finished
+
+```
+{key}: its pull request #{number} is {state} but the lease is still held
+```
+
+## RV-434 - `calmer worktrees list`: a held lease whose issue is closed
+
+```
+{key}: its issue is closed but the lease is still held
+```
+
+## RV-435 - `calmer worktrees list`: the pull request or issue could not be checked
+
+```
+{key}: could not check its pull request or issue: {reason}
+```
+
+## RV-436 - `calmer worktrees list`: remote-only pull requests could not be listed
+
+```
+remote-only pull requests of mine could not be listed: {reason}
+```
+
+## RV-437 - `calmer work`: the ask mode hint
+
+```
+if the user says only warn, run calmer work {key} --confirm
+```
+
+## RV-438 - `calmer work`: usage
+
+```
+calmer work [<key>] [--branch <name>] [--base <ref>] [--type <t>] [--title <text>] [--brief-file <path>] [--confirm]
+```
