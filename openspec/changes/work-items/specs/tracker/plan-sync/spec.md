@@ -66,7 +66,7 @@ Before it creates anything, plan sync SHALL check the available issue types and 
 
 ### Requirement: Plan sync: issues are created by GraphQL createIssue
 
-Plan sync SHALL create each issue with the GraphQL `createIssue` mutation, with its type, parent, labels, fields and project.
+Plan sync SHALL create each issue with the GraphQL `createIssue` mutation, with its type, parent, labels, fields and project. When the manifest names a project with `project_url`, plan sync SHALL read that project before any write and SHALL refuse the whole run when the project cannot be read, when a name in `project_fields` is not a field of the project, or when a value is not an option, an iteration title, a number or a date that the field accepts.
 
 **Decisions**: D081
 
@@ -76,9 +76,15 @@ Plan sync SHALL create each issue with the GraphQL `createIssue` mutation, with 
 - **WHEN** it is created
 - **THEN** one `createIssue` call carries the type, parent, labels, fields and project
 
+#### Scenario: A project the run cannot use refuses it
+
+- **GIVEN** a manifest whose `project_fields` names an iteration that the project does not have
+- **WHEN** plan sync runs its preflight
+- **THEN** it exits 1, names the item and the iterations that exist, and creates no issue
+
 ### Requirement: Plan sync: blockers and iterations follow the create
 
-After the creates, plan sync SHALL add blockers with `addBlockedBy` and set iterations through `updateProjectV2ItemFieldValue`.
+After the creates, plan sync SHALL add blockers with `addBlockedBy`. When the manifest names a project, plan sync SHALL add each issue that is not yet an item of that project with `addProjectV2ItemById`, and SHALL write each project field of an item, an iteration by its title, through `updateProjectV2ItemFieldValue`, only where the item does not already hold the value. Adding an item is paced like a creation.
 
 **Decisions**: D081
 
@@ -88,9 +94,27 @@ After the creates, plan sync SHALL add blockers with `addBlockedBy` and set iter
 - **WHEN** the edges are written
 - **THEN** `addBlockedBy` links them
 
+#### Scenario: An iteration is set after the create
+
+- **GIVEN** a manifest with a project whose item names the iteration "Sprint 2"
+- **WHEN** the plan is synced
+- **THEN** the created issue is an item of the project and its Iteration field holds "Sprint 2"
+
+#### Scenario: An issue from an earlier run joins the project
+
+- **GIVEN** an issue that an earlier run created before the manifest named a project
+- **WHEN** the plan is synced again
+- **THEN** the issue is added with `addProjectV2ItemById` and its project fields are set
+
+#### Scenario: A second run writes nothing to the project
+
+- **GIVEN** a plan whose items already hold every project field value
+- **WHEN** the plan is synced again
+- **THEN** no project write is sent
+
 ### Requirement: Plan sync: every write is read back and a mismatch exits 1
 
-Plan sync SHALL read back what it wrote and SHALL exit 1 on a mismatch.
+Plan sync SHALL read back what it wrote, project fields included, and SHALL exit 1 on a mismatch.
 
 **Decisions**: D081
 
@@ -99,6 +123,12 @@ Plan sync SHALL read back what it wrote and SHALL exit 1 on a mismatch.
 - **GIVEN** a field write that GitHub accepted but did not store
 - **WHEN** the read-back runs
 - **THEN** plan sync exits 1 and names the field
+
+#### Scenario: A dropped project field fails the run
+
+- **GIVEN** a project field write that GitHub accepted but did not store
+- **WHEN** the read-back runs
+- **THEN** plan sync exits 1 and names the item and the project field
 
 ### Requirement: Plan sync: an unknown-outcome create is resolved by one listing
 

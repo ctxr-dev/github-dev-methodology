@@ -6,7 +6,7 @@ const provider = await load("providers/github/work-items.mjs");
 const { capabilityOf, checkProvider } = await load("core/ports.mjs");
 const identity = { host: "github.com", owner: "o", repo: "r" };
 
-const note = (login, association, body) => ({ author: login === null ? null : { login }, authorAssociation: association, body });
+const note = (login, association, body, author = {}) => ({ author: login === null ? null : { __typename: "User", login, id: `U_${login}`, ...author }, authorAssociation: association, body });
 
 function transportOver(rows, { missing = false, pageSize = 2 } = {}) {
   const calls = [];
@@ -32,15 +32,15 @@ test("comments is a known optional member of the work-item store and a provider 
   assert.deepEqual(checkProvider({ id: "github-issues", workItems: store }), []);
 });
 
-test("comments reads every page and returns who, association and text for each one", async () => {
-  const transport = transportOver([note("octo", "OWNER", "one"), note("bob", "NONE", "two"), note(null, "NONE", "three"), note("amy", "MEMBER", null), note("zed", "CONTRIBUTOR", "five")]);
+test("comments reads every page and returns who, kind, node id, association and text for each one", async () => {
+  const transport = transportOver([note("octo", "OWNER", "one"), note("bob", "NONE", "two"), note(null, "NONE", "three"), note("amy", "MEMBER", null), note("copilot-pull-request-reviewer", "NONE", "five", { __typename: "Bot", id: "BOT_1" })]);
   const found = await storeOver(transport).comments(7);
   assert.deepEqual(found, [
-    { who: "octo", association: "OWNER", text: "one" },
-    { who: "bob", association: "NONE", text: "two" },
-    { who: "ghost", association: "NONE", text: "three" },
-    { who: "amy", association: "MEMBER", text: "" },
-    { who: "zed", association: "CONTRIBUTOR", text: "five" },
+    { who: "octo", kind: "human", id: "U_octo", association: "OWNER", text: "one" },
+    { who: "bob", kind: "human", id: "U_bob", association: "NONE", text: "two" },
+    { who: "ghost", kind: "human", id: null, association: "NONE", text: "three" },
+    { who: "amy", kind: "human", id: "U_amy", association: "MEMBER", text: "" },
+    { who: "copilot-pull-request-reviewer", kind: "bot", id: "BOT_1", association: "NONE", text: "five" },
   ]);
   assert.equal(transport.calls.length, 3);
   assert.deepEqual([transport.calls[0].variables.owner, transport.calls[0].variables.name, transport.calls[0].variables.number], ["o", "r", 7]);
