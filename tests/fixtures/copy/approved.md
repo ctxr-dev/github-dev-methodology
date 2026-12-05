@@ -1277,7 +1277,7 @@ This is exactly what will be posted under your name: {title} {body}. Nothing is 
 ## CT-CLOSED - Contribute: Closed
 
 ```
-The maintainers closed this. I will not reopen it or reply. The folder stays until you run cleanup. Thanks for trying.
+The maintainers closed this. I will not reopen it or reply. The folder stays, and cleanup keeps it because the work was not merged. Thanks for trying.
 ```
 
 ## SM-DENY - Secret masking: Deny
