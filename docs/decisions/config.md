@@ -37,3 +37,8 @@
 ## Plan rev 26 full review under the owner priorities (owner answers 2026-11-28; reports: local://plan26-review-{arch,reliability,simplicity}.md)
 
 - **D429** `active` `keys_version` and its counter are removed; absent means 1.
+
+## Config-registry review round 1
+
+- **D843** `active` The review of round 1 for outcomes task 6.2 makes the Status rules of a profile profile data, so no code names a profile. A profile carries two optional fields that default to false: `statusFromVerdict`, which makes the issue Status follow the verdict, and `keepMergedInReview`, which keeps a merged row In review until a person finishes the review. `flow`, `solo` and `scrum` set `statusFromVerdict`, and `scrum` also sets `keepMergedInReview`. A profile that sets `keepMergedInReview` without `statusFromVerdict`, or `statusFromVerdict` without `change-host` and `work-items` in `uses`, is refused by the same check for built-in and custom profiles. No profile named `kanban` exists in v2.0.0: the Kanban-style rule is the `statusFromVerdict` of `flow` and `solo`.
+- **D844** `active` The review of round 1 fixes what `doctor` and the preview of a config write do with the repositories of a profile or a key. A repository uses the profile that its own layer, its organization layer or the global layer chooses, in that order, and only an activated repository counts, so a profile chosen in the global layer is not reported as unused. A layer that cannot be read is named in a `doctor` warning and in the preview of a global or organization write as not listed; it is never skipped in silence and is counted neither as changed nor as unaffected.
