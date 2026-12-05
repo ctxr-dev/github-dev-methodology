@@ -60,3 +60,15 @@ test("a skill with its denial rule cut out fails the rule test", () => {
   const cut = skill.replace("Try nothing else", "Do what you like");
   assert.deepEqual(mentions(cut, "Try nothing else"), ["Try nothing else"]);
 });
+
+test("the skill gives the agent the tracker rules: use the user's own tracker tool, stay read-only, ask for a new login, put a time limit on every external command, check site and project against the hint", () => {
+  const section = skill.split(/^## /m).find((part) => part.startsWith("Tracker"));
+  assert.ok(section, "the skill has no Tracker section");
+  assert.deepEqual(mentions(section, "whatever tracker tool the user has", "help, its docs and its real output", "read-only", "unless the user's own rules say otherwise", "log in again", "time limit on every external command", "site and the project", "hint"), []);
+});
+
+test("the review round reference documents the three wake wrappers per client, and says that Calmer builds none", () => {
+  const round = read("references/review-round.md");
+  assert.deepEqual(mentions(round, "ScheduleWakeup", "`async`", "`notify`", "bounded", "Calmer builds no wake-up command"), []);
+  assert.deepEqual(forms.filter((form) => /wake/i.test(form)), []);
+});

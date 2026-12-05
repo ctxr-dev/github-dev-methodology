@@ -1,5 +1,6 @@
 import { EXIT } from "../output.mjs";
 import { lineOf, tupleOf } from "./line.mjs";
+import { placeOf, pullReader } from "./stack.mjs";
 
 export const INTERVAL_MS = 60_000;
 export const JITTER = 0.15;
@@ -8,25 +9,36 @@ export const MAX_ERRORS = 3;
 export const intervalMs = (random) => Math.round(INTERVAL_MS * (1 + (random() * 2 - 1) * JITTER));
 const finished = (result) => result.exit !== null && result.exit !== undefined && result.exit !== EXIT.notReady;
 
-export async function watchPull({ changeHost, ref, attention, now = Date.now, sleep, random = Math.random, boundedSeconds = null, maxErrors = MAX_ERRORS, emit = () => {} }) {
+export async function watchPull({ changeHost, ref, attention, now = Date.now, sleep, random = Math.random, boundedSeconds = null, maxErrors = MAX_ERRORS, emit = () => {}, emitStack = () => {}, emitStackLost = () => {} }) {
   const pollState = { unknownReads: 0 };
+  const readPull = pullReader(changeHost, ref);
   const started = now();
   let previous = null;
+  let place = null;
   let errors = 0;
   let last = null;
+  let lastError = null;
   for (;;) {
     let snapshot = null;
+    let stackLost = null;
     try {
-      snapshot = await changeHost.snapshot(ref);
+      ({ snapshot, lost: stackLost } = await readPull());
       errors = 0;
     } catch (error) {
       errors += 1;
+      lastError = error;
       if (errors >= maxErrors) return { exit: EXIT.error, error: error.message, last };
     }
+    if (stackLost !== null) emitStackLost(stackLost);
     if (snapshot !== null) {
       pollState.unknownReads = snapshot.mergeState === "unknown" ? pollState.unknownReads + 1 : 0;
       const result = await attention(snapshot, { ...pollState });
       last = { snapshot, result };
+      const here = placeOf(snapshot.stack);
+      if (here !== null && here !== place) {
+        place = here;
+        emitStack(snapshot.stack, snapshot);
+      }
       if (tupleOf(result) !== previous) {
         previous = tupleOf(result);
         emit(lineOf(snapshot, result, new Date(now()).toISOString()), last);
@@ -37,6 +49,7 @@ export async function watchPull({ changeHost, ref, attention, now = Date.now, sl
     const delay = intervalMs(random);
     if (left <= delay) {
       if (left > 0) await sleep(left);
+      if (last === null) return { exit: EXIT.error, error: lastError.message, last };
       return { exit: EXIT.notReady, last };
     }
     await sleep(delay);

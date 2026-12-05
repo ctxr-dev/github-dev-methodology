@@ -16,6 +16,8 @@
 
 - [x] 3.1 Write `tests/canary/canary.test.mjs` over the `meta` of the commands that exist, with the throw and split-write fixtures; it fails a command that has no fixture. (`validate-release` has no `meta.canary` and belongs to `core-seams`; it is on a stale-guarded exempt list in `tests/canary/harness.mjs`.)
 - [x] 3.2 Confirm that the mutants M1, M4 and M9 fail the suite and that M38 fails its case. Done: `tests/mutation/table/secrets-core.mjs` holds 12 rows, and `node tests/mutation/run.mjs --only M1,M4,M9,M38` kills every one of them (M1 by `tests/canary/canary.test.mjs` and `tests/secrets/core/index.test.mjs`, M4 by the canary fixture test, M9 by `tests/secrets/mask-format.test.mjs`, M38 by `tests/secrets/core/untrusted.test.mjs`).
+- [x] 3.3 Write `tests/canary/hook-output.test.mjs` (the hook-output canary of the masking spec, D305): it reads every hook entry of `hooks/hooks.json` and `hooks/codex-hooks.json`, runs each through its own `sh -c` command and the real launcher with a canary in the environment, in the call, in a file operand, in the output of the tool and in the path and the origin of the repository, and fails when the value, its base64, its base64url form or its last 4 characters appear in any output or file the hook leaves. The OMP handlers run through the real extension. A new hook entry that the test does not cover fails the entry list.
+- [x] 3.4 Add the dataset-wide mask-token property: `tests/secrets/mask-format.test.mjs` runs every shipped example through `mask()` and asserts `isMaskToken` on each replacement, and `tests/secrets/exact-value.test.mjs` does the same for every encoded form the exact layer masks.
 
 ## 4. Class module
 

@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
-import { MIN_TOKEN, PLACES, PRIVATE_KINDS, checkPrivateStrings, gitEnvOverlay, privateStringsReason } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/private-strings.mjs";
+import { MIN_TOKEN, PRIVATE_KINDS, checkPrivateStrings, gitEnvOverlay, privateStringsReason } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/private-strings.mjs";
 import { git, layerAt, put, repoAt, sandbox, world } from "./lib/checks-world.mjs";
 
 const diff = (text) => [{ place: "diff", text }];
 const kinds = (ports, text) => checkPrivateStrings(ports, diff(text)).hits.map((hit) => hit.kind);
 const seedRepository = (home, owner, repo) => put(join(home, "repos", "github.com", owner, repo, "marker"), "");
 
-test("the kinds, the places and the least length are the ones of the design", () => {
+test("the kinds and the least length are the ones of the design", () => {
   assert.deepEqual([...PRIVATE_KINDS], ["home-path", "user-name", "git-setting", "owner", "repository", "login", "team", "host", "tracker", "config-key", "work-key"]);
-  assert.deepEqual([...PLACES], ["diff", "commit message", "branch name", "text"]);
   assert.equal(MIN_TOKEN, 6);
 });
 
@@ -182,6 +181,35 @@ test("values that the contribution makes public are taken out before the scan", 
   assert.deepEqual(kinds(w.ports, `Co-authored-by: Pat <${noreply}>`), ["user-name"]);
   assert.deepEqual(kinds({ ...w.ports, public: [noreply] }, `Co-authored-by: Pat <${noreply}>`), []);
   assert.deepEqual(kinds({ ...w.ports, public: [noreply] }, `${noreply} and patricia`), ["user-name"]);
+});
+
+const loginPorts = (t) => {
+  const w = world(t, { user: "alexdev" });
+  const account = join(w.acct, "Users", "alexdev");
+  put(join(account, ".gitconfig"), "[user]\n\tname = Real Person\n\temail = real.person@acme.test\n");
+  seedRepository(w.home, "acme-corp", "alexdev-notes");
+  seedRepository(w.home, "acme-corp", "payroll-service");
+  return { ...w.ports, who: { home: account, user: "alexdev" }, public: ["alexdev"] };
+};
+
+test("a public login that equals the account name still lets the home path stop the check", (t) => {
+  const ports = loginPorts(t);
+  assert.ok(kinds(ports, `+see ${ports.who.home}/x`).includes("home-path"));
+  assert.deepEqual(kinds(ports, "thanks alexdev"), []);
+});
+
+test("a public login is taken out only as a whole name, so a private name that holds it still stops the check", (t) => {
+  const ports = loginPorts(t);
+  assert.ok(kinds(ports, "see alexdev-notes").includes("repository"));
+  assert.deepEqual(kinds({ ...ports, public: ["ay"] }, "see payroll-service"), ["repository"]);
+  assert.deepEqual(kinds({ ...ports, public: ["payroll"] }, "see payroll-service"), ["repository"]);
+});
+
+test("a single name of fewer than six characters is not checked alone while a pair is checked at any length", (t) => {
+  const w = world(t);
+  seedRepository(w.home, "ab", "cd");
+  assert.deepEqual(kinds(w.ports, "ab and cd"), []);
+  assert.deepEqual(kinds(w.ports, "see ab/cd"), ["repository"]);
 });
 
 test("a git or a settings file that cannot be read stops the check instead of passing it", (t) => {

@@ -213,3 +213,50 @@ test("loadLedger reads CRLF text and a BOM", (t) => {
 test("loadLedger returns no rows for a tree without a ledger", (t) => {
   assert.deepEqual(loadLedger(makeTree(t)), { rows: new Map(), problems: [] });
 });
+
+test("a table row with swapped Active and History counts fails and names both", async (t) => {
+  const rows = [
+    { id: "D001", status: "active" },
+    { id: "D002", status: "active" },
+    { id: "D003", status: "history", by: ["D001"] },
+  ];
+  const files = ledgerFiles(rows);
+  files["docs/decisions.md"] = files["docs/decisions.md"].replace(
+    "|process|[process.md](decisions/process.md)|D001 to D003|3|2|1|0|0|",
+    "|process|[process.md](decisions/process.md)|D001 to D003|3|1|2|0|0|",
+  );
+  const findings = await findingsOf(makeTree(t, { ...files, ...citing("D001", "D002") }));
+  assert.equal(findings.length, 2);
+  assert.match(findings.join("\n"), /docs\/decisions\.md table: docs\/decisions\/process\.md Active says 1, the ledger has 2/);
+  assert.match(findings.join("\n"), /docs\/decisions\.md table: docs\/decisions\/process\.md History says 2, the ledger has 1/);
+});
+
+test("a header total that disagrees with the ledger fails", async (t) => {
+  const files = ledgerFiles(ROWS);
+  files["docs/decisions.md"] = files["docs/decisions.md"].replace(
+    "The ledger holds 4 rows: 3 decisions (1 active, 1 history, 1 deferred) and 1 plan readings.",
+    "The ledger holds 4 rows: 3 decisions (2 active, 1 history, 1 deferred) and 1 plan readings.",
+  );
+  const findings = await findingsOf(tree(t, ROWS, { ...citing("D001"), "docs/decisions.md": files["docs/decisions.md"] }));
+  assert.match(findings.join("\n"), /docs\/decisions\.md header: says 2 active, the ledger has 1/);
+});
+
+test("the table has no row for a ledger file fails", async (t) => {
+  const files = ledgerFiles(ROWS);
+  files["docs/decisions.md"] = [
+    "# Decisions", "",
+    "The ledger holds 4 rows: 3 decisions (1 active, 1 history, 1 deferred) and 1 plan readings.", "",
+    "|Area|File|ID range|Rows|Active|History|Deferred|Readings|",
+    "|---|---|---|---|---|---|---|---|",
+    "",
+  ].join("\n");
+  const findings = await findingsOf(makeTree(t, { ...files, ...citing("D001") }));
+  assert.match(findings.join("\n"), /docs\/decisions\.md table: has no row for docs\/decisions\/process\.md/);
+});
+
+test("the table lists a file that has no ledger rows fails", async (t) => {
+  const files = ledgerFiles(ROWS);
+  files["docs/decisions.md"] += "|other|[other.md](decisions/other.md)|D900 to D901|2|2|0|0|0|\n";
+  const findings = await findingsOf(makeTree(t, { ...files, ...citing("D001") }));
+  assert.match(findings.join("\n"), /docs\/decisions\.md table: lists docs\/decisions\/other\.md, which has no ledger rows/);
+});

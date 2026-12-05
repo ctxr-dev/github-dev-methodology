@@ -3,6 +3,7 @@ import { layerKind, layered } from "../registry/resolve.mjs";
 import { EXIT } from "../output.mjs";
 import { liveCategories } from "./categories.mjs";
 import { askedOverlaps, gateRegular } from "./overlap.mjs";
+import { lockNotes } from "./lock-notes.mjs";
 import { pages } from "./pages.mjs";
 import { RANK, bindingOf, displayValue, emitQuestion, holdsBinding, isLive, overriddenHere } from "./questions.mjs";
 import { placeLine } from "./state.mjs";
@@ -40,10 +41,11 @@ export function menuResult(state, limit) {
   return { exit: EXIT.ok, lines, data: { layer: state.scope, place, categories, pages: pages(listed, { limit }) } };
 }
 
-function questionLines(question) {
+function questionLines(question, notes) {
+  const before = notes.filter((note) => note.before === question.id).map((note) => note.text);
   const header = `${question.id} ${question.text}`;
-  if (question.options.length === 0) return [header, "  (a typed answer)"];
-  return [header, ...question.options.map((option, index) => `  ${index + 1}. ${option.text}`)];
+  if (question.options.length === 0) return [...before, header, "  (a typed answer)"];
+  return [...before, header, ...question.options.map((option, index) => `  ${index + 1}. ${option.text}`)];
 }
 
 export function questionsResult(state, categoriesArg) {
@@ -56,7 +58,8 @@ export function questionsResult(state, categoriesArg) {
   const regular = liveQuestions(state).filter((question) => ids.includes(question.category)).map((question) => gateRegular(emitQuestion(question, state), question, overlaps, state));
   const questions = [...overlaps, ...regular];
   const warnings = requested.includes("keep") && ids.length > 0 ? [KEEP_IGNORED] : [];
-  return { exit: EXIT.ok, lines: [...warnings, ...questions.flatMap(questionLines)], warnings, data: { questions } };
+  const notes = lockNotes(state, questions);
+  return { exit: EXIT.ok, lines: [...warnings, ...questions.flatMap((question) => questionLines(question, notes))], warnings, data: { questions, notes } };
 }
 
 export const effectiveValue = (state, row) => layered(state.layers, row).value;

@@ -3314,6 +3314,78 @@ too large or binary to check here: run `calmer secrets scan {id}`
 could not read the push; run `calmer secrets scan {id}`
 ```
 
+## RV-247 - `calmer doctor`, no-barrier line: a login of yours within reach of the agent
+
+```
+In this repository the rulesets and the approval before publishing to npm are no barrier against your agent: a login of yours that can do both is within its reach. Stated limit, not a refusal: an agent that unsets GH_CONFIG_DIR or reads the keychain reaches whatever login is there.
+```
+
+## RV-248 - `calmer doctor`, config line: a settings file that breaks its schema
+
+```
+Calmer cannot read its settings, so commands that need them stop: <the file and the key that break the schema>. Fix this, then run calmer doctor again.
+```
+
+## RV-270 - `calmer doctor`: the repository is not set up here
+
+```
+not set up here: run calmer init
+```
+
+## RV-440 - `calmer init`: the line before the previews of a naming pattern it saved
+
+```
+Checked the {kind} pattern:
+```
+
+## RV-441 - `calmer init`: git could not be run, so the branch names were not checked
+
+```
+git could not be run here, so the branch names were not checked against git's rules: run calmer doctor.
+```
+
+## RV-580 - `calmer init`: the question about the folder for working copies
+
+```
+Where should Calmer keep the working copies it makes? Press Enter for {folder}, a folder you can see in your file manager, or type another folder:
+```
+
+## RV-581 - `calmer init`: the line that names the folder for working copies
+
+```
+Calmer keeps its working copies in {folder}.
+```
+
+## RV-582 - `calmer init`: working copies already live in the old folder
+
+```
+Calmer keeps using {folder} for working copies, because some already live there. They stay where they are. Nothing was moved.
+```
+
+## RV-583 - `calmer init`: the answer is not an absolute folder
+
+```
+The folder for working copies must be an absolute path, or start with ~. Nothing was written.
+```
+
+## RV-584 - `calmer doctor`: the folder for working copies is the one recorded in the home config
+
+```
+worktrees live in {folder} (the root recorded in the Calmer home config)
+```
+
+## RV-585 - `calmer doctor`: the folder for working copies is the legacy folder of the Calmer home
+
+```
+worktrees live in {folder} (the legacy folder inside the Calmer home: no root is recorded)
+```
+
+## RV-586 - `calmer config set`: the folder for working copies is not an absolute folder
+
+```
+{key} must be an absolute folder, for example /Users/you/Calmer/worktrees
+```
+
 ## RV-430 - `calmer work`: a branch pattern needs a value
 
 ```

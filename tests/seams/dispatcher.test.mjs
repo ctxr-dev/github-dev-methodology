@@ -137,6 +137,12 @@ test("the real entry point with no writable terminal exits with 1 and does not l
   assert.equal(run.status, 1, `exit ${run.status}, signal ${run.signal}`);
 });
 
+test("the real entry point sets umask 077 before it does anything else", () => {
+  const probe = new URL("./lib/umask-probe.preload.mjs", import.meta.url).href;
+  const run = spawnSync(process.execPath, ["--import", probe, join(SCRIPTS_DIR, "calmer.mjs"), "--help"], { encoding: "utf8", timeout: 120_000 });
+  assert.match(run.stderr, /umask=0077\n$/);
+});
+
 test("the real entry point refuses to print without a masker and lists commands with one", () => {
   const entry = join(SCRIPTS_DIR, "calmer.mjs");
   const run = (...args) => spawnSync(process.execPath, [entry, ...args], { encoding: "utf8" });

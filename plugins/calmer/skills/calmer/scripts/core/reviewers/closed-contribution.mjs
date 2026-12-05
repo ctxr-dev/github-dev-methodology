@@ -11,7 +11,7 @@ const sameRepo = (identity) => ["host", "owner", "repo"].every((part) => String(
 
 export const closedWords = () => JSON.parse(readFileSync(COPY_FILE, "utf8")).texts["CT-CLOSED"];
 
-const closedVerdict = (snapshot) => ({ verdict: "done", event: "closed", reason: "closed", needs_you: false, since: snapshot.updatedAt, who: [], outcomes: [], exit: EXIT.ok });
+const CLOSED_QUEUE = Object.freeze({ position: 0, state: "closed" });
 
 function homeOf(ctx) {
   const built = runtimeOf(ctx);
@@ -35,10 +35,11 @@ export function contributionWatchOf({ ctx, ref, releaseKey = (key) => releaseThr
       return false;
     }
   };
+  const view = async (snapshot) => ((await isClosed()) ? { ...snapshot, queue: CLOSED_QUEUE } : snapshot);
   const end = async ({ words }) => {
     const released = await releaseKey(record.key);
     const told = words ? [closedWords()] : [];
     return { exit: released.exit, lines: released.exit === EXIT.ok ? told : [...told, ...released.lines] };
   };
-  return Object.freeze({ isClosed, verdict: closedVerdict, end });
+  return Object.freeze({ view, end });
 }

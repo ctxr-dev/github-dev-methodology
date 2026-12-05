@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const SCRIPTS = "plugins/calmer/skills/calmer/scripts";
-const CODE_FILE = /\.(?:mjs|cjs|js)$/;
-const SKIPPED = /^(?:tests\/fixtures\/|\.claude\/|\.agents\/|\.omp\/|node_modules\/|.*\/node_modules\/)/;
+export const CODE_FILE = /\.(?:mjs|cjs|js)$/;
+export const SKIPPED = /^(?:tests\/fixtures\/|\.claude\/|\.agents\/|\.omp\/|node_modules\/|.*\/node_modules\/)/;
 
 export function listFiles(root) {
   const out = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });

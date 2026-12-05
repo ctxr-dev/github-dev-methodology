@@ -3,9 +3,11 @@ import { join } from "node:path";
 import { FolderError, loadFolder } from "../data.mjs";
 
 export const BUILT_IN_PROFILES = Object.freeze(["branches-only", "flow", "scrum", "initiative-roadmap", "oss-tracking", "solo", "pr-only"]);
-const FIELDS = Object.freeze(["id", "name", "levels", "optionalLevels", "acceptedDepths", "parents", "types", "sizes", "iteration", "milestones", "tracker", "uses", "flags", "inertReasons", "checklistPrimary", "subIssues"]);
+const FIELDS = Object.freeze(["id", "name", "levels", "optionalLevels", "acceptedDepths", "parents", "types", "sizes", "iteration", "milestones", "tracker", "uses", "flags", "inertReasons", "checklistPrimary", "subIssues", "statusFromVerdict", "keepMergedInReview"]);
 const REQUIRED = Object.freeze(["id", "name", "levels", "optionalLevels", "acceptedDepths", "parents", "types", "sizes", "iteration", "milestones", "tracker", "uses", "flags", "inertReasons"]);
 const ENUMS = Object.freeze({ tracker: ["none", "github", "other"], iteration: ["none", "projects-v2"], milestones: ["never", "optional-release"], subIssues: ["none", "optional", "required"] });
+const SWITCHES = Object.freeze(["checklistPrimary", "statusFromVerdict", "keepMergedInReview"]);
+const STATUS_NEEDS = Object.freeze(["change-host", "work-items"]);
 const ID = /^[a-z][a-z0-9-]*$/;
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const strings = (value) => Array.isArray(value) && value.every((item) => typeof item === "string" && item !== "");
@@ -40,6 +42,13 @@ function checkLists(profile, where) {
   return problems;
 }
 
+function checkSwitches(profile, where) {
+  const problems = SWITCHES.filter((field) => field in profile && typeof profile[field] !== "boolean").map((field) => `${where}: the field ${field} must be true or false`);
+  if (profile.keepMergedInReview === true && profile.statusFromVerdict !== true) problems.push(`${where}: the field keepMergedInReview needs statusFromVerdict`);
+  if (profile.statusFromVerdict !== true || !strings(profile.uses)) return problems;
+  return [...problems, ...STATUS_NEEDS.filter((name) => !profile.uses.includes(name)).map((name) => `${where}: the field statusFromVerdict needs ${name} in uses`)];
+}
+
 export function checkProfile(profile, where) {
   if (!isObject(profile)) return [`${where}: a profile must be an object`];
   const problems = Object.keys(profile).filter((field) => !FIELDS.includes(field)).map((field) => `${where}: unknown field ${field}`);
@@ -48,8 +57,7 @@ export function checkProfile(profile, where) {
   if (typeof profile.id !== "string" || !ID.test(profile.id)) problems.push(`${where}: the field id must be a lower-case name`);
   if (typeof profile.name !== "string" || profile.name === "") problems.push(`${where}: the field name must be a non-empty string`);
   for (const [field, allowed] of Object.entries(ENUMS)) if (field in profile && !allowed.includes(profile[field])) problems.push(`${where}: the field ${field} must be one of ${allowed.join(", ")}`);
-  if ("checklistPrimary" in profile && typeof profile.checklistPrimary !== "boolean") problems.push(`${where}: the field checklistPrimary must be true or false`);
-  problems.push(...checkLists(profile, where));
+  problems.push(...checkLists(profile, where), ...checkSwitches(profile, where));
   if (strings(profile.levels)) problems.push(...checkSizes(profile.sizes, profile.levels, where));
   return problems;
 }

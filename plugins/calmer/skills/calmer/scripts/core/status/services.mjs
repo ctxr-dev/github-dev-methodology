@@ -22,11 +22,13 @@ function lookupOf(kit, changeHost) {
 }
 
 export function pullServices({ ctx, kit, identity, wanted }) {
-  if (!wanted) return { services: {}, warnings: [] };
-  const changeHost = ctx.profile === "branches-only" ? null : (ctx.changeHost ?? null);
-  if (changeHost === null) return { services: {}, warnings: [] };
+  const off = typeof ctx.providerOff === "string" && ctx.providerOff !== "" ? ctx.providerOff : null;
+  const unread = (...warnings) => ({ services: {}, warnings: off === null ? warnings : [off] });
+  if (!wanted || ctx.profile === "branches-only") return unread();
+  const changeHost = ctx.changeHost ?? null;
+  if (changeHost === null) return unread(NO_PULL_SOURCE);
   const lookup = lookupOf(kit, changeHost);
-  if (lookup === null) return { services: {}, warnings: [NO_PULL_SOURCE] };
+  if (lookup === null) return unread(NO_PULL_SOURCE);
   const { judge, problems } = judgeOf(ctx, kit.now());
   const services = {
     pullFor: async (entry) => {
