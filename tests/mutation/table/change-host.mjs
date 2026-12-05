@@ -20,6 +20,13 @@ const DOCTOR_TEST = "tests/change-host/doctor.test.mjs";
 const SCOPED_NO_CHECK = killer(DOCTOR_TEST, "a scoped merge or auto-merge with no required check is an error that names the key and the branch");
 const SCOPED_BOTH = killer(DOCTOR_TEST, "both keys scoped with no required check are both named in the one error");
 const SCOPED_NEGATIVES = killer(DOCTOR_TEST, "a scoped key with one required check, or no check with ask or never, stays ok");
+
+const OWN_PULLS = "plugins/calmer/skills/calmer/scripts/providers/github/own-pulls.mjs";
+const OWN_PULLS_TEST = "tests/change-host/own-pulls.test.mjs";
+const OWN_PULLS_LISTS = killer(OWN_PULLS_TEST, "it lists the open pull requests the viewer opened as branch, number and title, in the order read");
+const OWN_PULLS_FORKS = killer(OWN_PULLS_TEST, "a pull request from a fork and a pull request with no author are not listed");
+const OWN_PULLS_PAGES = killer(OWN_PULLS_TEST, "it follows the cursor until the last page and keeps the order across pages");
+const OWN_PULLS_CAP = killer(OWN_PULLS_TEST, "it refuses to answer from a partial read when there are more pages than it will follow");
 const NESTED_GRAPHQL = killer(SEND_TEXT_TEST, "a text field nested in an input object or a list is found in a GraphQL mutation, after the top-level names, and a loop ends");
 const NESTED_REST = killer(SEND_TEXT_TEST, "a text field nested in a REST body, behind a $ref, in a free-form object or in a raw body is found, and typed fields are not");
 const EVERY_TEXT_SENDS = killer(SEND_TEXT_TEST, "every operation with a free-text field is a send, unless its row gives a justified reason that it sends no user text");
@@ -68,4 +75,8 @@ export const rows = [
   { id: "m432-scoped-merge-with-no-check-stays-ok", mutant: "M432", defect: "the required line stays ok when the merge authority is scoped and the branch has no required check, so doctor says nothing about a scoped merge that no check can stop", killedBy: [SCOPED_NO_CHECK, SCOPED_BOTH], edits: [swap(DOCTOR_CHECK, "facts.requiredChecks.length > 0 || scopedKeys.length === 0", "true")] },
   { id: "m433-doctor-reads-only-the-merge-key", mutant: "M433", defect: "the doctor reads only permissions.merge, so a scoped permissions.auto_merge with no required check is never reported", killedBy: [SCOPED_NO_CHECK, SCOPED_BOTH], edits: [swap(DOCTOR_CHECK, 'const AUTHORITY_KEYS = ["permissions.merge", "permissions.auto_merge"];', 'const AUTHORITY_KEYS = ["permissions.merge"];')] },
   { id: "m434-any-non-ask-authority-fails-the-required-line", mutant: "M434", defect: "the required line fails for every authority other than ask, so a never authority with no required check is reported as an error although it never merges", killedBy: [SCOPED_NEGATIVES], edits: [swap(DOCTOR_CHECK, '.value === "scoped"', '.value !== "ask"')] },
+  { id: "m435-own-pulls-lists-every-author", mutant: "M435", defect: "openPullsOfMine lists the open pull requests of every author, so the remote-only rows of worktree list show other people's branches", killedBy: [OWN_PULLS_LISTS], edits: [swap(OWN_PULLS, "node.author?.login === login && node.isCrossRepository !== true", "node.isCrossRepository !== true")] },
+  { id: "m436-own-pulls-lists-fork-pulls", mutant: "M436", defect: "openPullsOfMine lists the pull requests whose branch lives in a fork, so it offers a branch name that this repository does not have", killedBy: [OWN_PULLS_FORKS], edits: [swap(OWN_PULLS, "node.author?.login === login && node.isCrossRepository !== true", "node.author?.login === login")] },
+  { id: "m437-own-pulls-reads-one-page", mutant: "M437", defect: "openPullsOfMine stops after the first page of 100, so every open pull request past the hundredth is missing from the list", killedBy: [OWN_PULLS_PAGES, OWN_PULLS_CAP], edits: [swap(OWN_PULLS, "if (pulls.pageInfo.hasNextPage !== true) return Object.freeze(mine);", "return Object.freeze(mine);")] },
+  { id: "m438-own-pulls-truncates-quietly", mutant: "M438", defect: "openPullsOfMine returns what it has read when the pages pass its limit, so a long list is cut with no error", killedBy: [OWN_PULLS_CAP], edits: [swap(OWN_PULLS, "throw new Error(`calmer: ${where} has more open pull requests than one read can hold`);", "return Object.freeze(mine);")] },
 ];

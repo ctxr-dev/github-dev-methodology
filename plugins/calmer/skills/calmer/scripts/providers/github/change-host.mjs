@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createMerge } from "./merge.mjs";
 import { createPullLookup, createQueueRead } from "./merge-queue.mjs";
+import { createOwnPulls } from "./own-pulls.mjs";
 import { createReadText } from "./read-text.mjs";
 import { requestReviews } from "./review-requests.mjs";
 import { readSnapshot } from "./snapshot.mjs";
@@ -212,6 +213,7 @@ export function createChangeHost({ transport, identity, severityMap = {}, seen =
   const readStack = createStackRead({ graphql, mapEnum });
   const readQueue = createQueueRead({ graphql, mapEnum });
   const pullFor = createPullLookup({ graphql, mapEnum, identity });
+  const openPullsOfMine = createOwnPulls({ graphql, identity });
   const mergeInto = createMerge({ transport });
   const readComments = createReadText({ graphql, rest: get, mapEnum, botLogin, writePermissions: tables.writePermissions });
   return {
@@ -262,5 +264,6 @@ export function createChangeHost({ transport, identity, severityMap = {}, seen =
     queue: async (ref) => readQueue(target(ref)),
     readText: async (ref, options) => readComments(target(ref), options),
     pullFor,
+    openPullsOfMine,
   };
 }
