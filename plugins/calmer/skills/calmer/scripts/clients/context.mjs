@@ -25,6 +25,7 @@ export function buildDecideContext({ client, call, ports, env, secretsOn, state 
     calmerRepo: repositoryHoldsPin(call.cwd),
     readFile: readRegularFile,
     calmerScript: ports.script,
+    exec: ports.exec,
     protectedFacts,
     protectedVerdict,
     ports: { readScript: ports.readScript ?? readRegularFile, readGitAliases: ports.readGitAliases ?? (() => null), readGhAliases: ports.readGhAliases ?? (() => null), cwd: call.cwd },
