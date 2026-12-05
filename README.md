@@ -103,6 +103,7 @@ Uninstalling the plugin or the npm package leaves these behind, for both install
 
 - `~/.codex/rules/calmer.rules`, the rules file that `calmer init` wrote for Codex. Delete it by hand.
 - `~/.calmer`, your Calmer home, and its sentinel `~/.calmer.configured`. Delete both if you want to reset Calmer on purpose.
+- `~/Calmer/worktrees`, or the folder that you chose for your working copies, which a file manager shows. Run `calmer cleanup` first, then delete the folder if you want to reset Calmer on purpose. A Calmer home that records no such folder keeps its working copies in `~/.calmer/worktrees`, and they go with the home.
 - Locked worktrees, leases and pins under `refs/calmer/pruned` in your repositories, if you did not run `calmer cleanup` first.
 
 ## Check that it works
@@ -140,7 +141,8 @@ This table lists every place where Calmer writes. The test `tests/harness/footpr
 
 | Where | What Calmer writes | Which command, and when |
 |---|---|---|
-| Your Calmer home, `~/.calmer` unless you chose another folder | The folders `profiles/`, `orgs/`, `repos/`, `clones/`, `contrib/`, `leases/`, `worktrees/`, `state/`, `drift/` and `previews/`, and the files `config.json`, `secrets.key` and `secrets-allow.json`. The folder `state/` holds `switch.json`, `tool-paths` and `node-path`. The managed clone and the bundles of a contribution appear only after an explicit yes at `contribute start`. | From the first `calmer init` or `calmer config set`. |
+| Your Calmer home, `~/.calmer` unless you chose another folder | The folders `profiles/`, `orgs/`, `repos/`, `clones/`, `contrib/`, `leases/`, `state/`, `drift/` and `previews/`, and the files `config.json`, `secrets.key` and `secrets-allow.json`. The folder `state/` holds `switch.json`, `tool-paths` and `node-path`. The managed clone and the bundles of a contribution appear only after an explicit yes at `contribute start`. A home whose `config.json` records no folder for working copies also holds a `worktrees/` folder. | From the first `calmer init` or `calmer config set`. |
+| Your folder for working copies, `~/Calmer/worktrees` unless you chose another folder | One folder per working copy that Calmer makes, under `<host>/<owner>/<repo>/`. It is outside the hidden Calmer home, so a file manager shows it. Its path is the value `worktrees.root` in the `config.json` of your Calmer home. No agent can change that value. | `calmer init` asks for the folder and records it, in a terminal, once. `calmer work` makes the working copies. |
 | The sentinel, `~/.calmer.configured` | One line with the path of your Calmer home. It holds no secret. | `calmer init` writes it, in a terminal, once. |
 | The `.git` folder of your repository | Worktree metadata, the lock reason of a worktree and local-only refs under `refs/calmer/pruned/*`. Calmer never pushes these refs. | `calmer work` and `calmer cleanup`. |
 | The files of your repository | Nothing, except the issue templates in `.github/ISSUE_TEMPLATE/*` after an explicit yes at question Q2.3. If you answered no, no file is written in your repositories. | `calmer init`, after your yes. |
