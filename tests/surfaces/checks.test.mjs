@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { checks, surfaceProblems } from "../../plugins/calmer/skills/calmer/scripts/commands/validate-release/skill-surfaces.mjs";
 import { skillSurfacesChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/skill-surfaces.mjs";
 import { declaresAllClients } from "../tools/gen/surfaces.mjs";
-import { NO_SURFACE, USER_COMMANDS } from "./lib/surface-table.mjs";
+import { NO_SURFACE, SURFACES, USER_COMMANDS } from "./lib/surface-table.mjs";
 import { REPO_ROOT } from "../seams/lib/tmp.mjs";
 
 const ROOT = "/r";
@@ -82,6 +82,13 @@ test("the two checks of the real repository pass and every command file declares
     assert.ok(meta.surfaces === "none" || Array.isArray(meta.surfaces), `${name} has no surfaces`);
     assert.ok(Array.isArray(meta.needs), `${name} has no needs`);
   }
+});
+
+test("the description of a surface in the table is the description in the meta of its command", async () => {
+  const { commandMetas } = await import("../tools/gen/surfaces.mjs");
+  const metas = await commandMetas(REPO_ROOT);
+  const drifted = SURFACES.filter((entry) => metas.has(entry.name) && entry.description !== metas.get(entry.name).description).map((entry) => entry.name);
+  assert.deepEqual(drifted, []);
 });
 
 test("doctor: a missing skill file fails, a missing quick reference and missing thin skills warn, a whole install is ok", () => {
