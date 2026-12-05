@@ -36,3 +36,9 @@ test("an activated repository keeps all five locks", (t) => {
   assert.equal(state.setUp, true);
   assert.deepEqual(Object.keys(state.permissions), ["commit", "push", "pr", "merge", "auto_merge"]);
 });
+
+test("a repository that is not set up never gets a commit lock from the global file", (t) => {
+  const ctx = world(t);
+  write(globalFile(ctx.home), layerDoc(GLOBAL_STAMP, { "permissions.commit": "never", "permissions.merge": "never" }));
+  assert.deepEqual(stateOf(ctx).permissions, { merge: "never" });
+});
