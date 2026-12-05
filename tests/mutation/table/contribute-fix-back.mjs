@@ -21,6 +21,8 @@ const ATTACHED_REPO_FLAG = killer(UPSTREAM_TEXT_TEST, "an attached -R value name
 const ATTACHED_REPO_DENIED = killer(UPSTREAM_TEXT_TEST, "a raw comment with an attached -R of the upstream is denied from an own-repository working directory");
 const UNMAPPED_TARGET_DENIED = killer(UPSTREAM_TEXT_TEST, "a target that is a placeholder or a variable cannot be mapped, so the text counts as the upstream");
 const UNMAPPED_TARGET_MAPS = killer(UPSTREAM_TEXT_TEST, "targetsOf maps only a real owner and repository");
+const FORK_WITHOUT_DEFAULT = killer("tests/contribute/upstream-fork-push.test.mjs", "a fork whose default branch is not named is refused before any git push, so the default branch is never touched");
+const FORK_DEFAULT_CHECK = `        if (typeof body.default_branch !== "string" || body.default_branch === "") throw new UpstreamRefused("fork_not_ready", \`the fork \${slug} does not name its default branch, so nothing is pushed\`);\n`;
 const REPO_FLAG_PATTERN = "const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$|^-R(.+)$/;";
 const SLUG_GATE = "  return SLUG.test(candidate) ? candidate.toLowerCase() : null;";
 
@@ -138,4 +140,5 @@ export const rows = [
   { id: "m71-the-private-report-drops-the-line-against-the-api", mutant: "M71", defect: "the private report no longer tells the agent not to file it through the API, so an agent that holds the token may send it", killedBy: [PRIVATE_REPORT_SAYS_NO_API], edits: [swap(PRIVATE_REPORT, NO_API_LINE, "Open the page for the user and paste the text below.")] },
   { id: "m827-an-attached-repo-flag-is-not-read", mutant: "M827", defect: "the repository flag in its attached form -Rowner/repo is not read as the target, so a text sent to the upstream from an own-repository working directory is never checked for private strings", killedBy: [ATTACHED_REPO_FLAG, ATTACHED_REPO_DENIED], edits: [swap(UPSTREAM_TEXT, REPO_FLAG_PATTERN, "const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$/;")] },
   { id: "m828-a-placeholder-target-is-read-as-a-repository", mutant: "M828", defect: "a target such as repos/{owner}/{repo} or repos/$VAR is read as a repository that is not the upstream, so the text sent to it is never checked for private strings", killedBy: [UNMAPPED_TARGET_DENIED, UNMAPPED_TARGET_MAPS], edits: [swap(UPSTREAM_TEXT, SLUG_GATE, "  return candidate.toLowerCase();")] },
+  { id: "m829-a-fork-without-a-default-branch-name-is-pushed-to", mutant: "M829", defect: "a fork whose answer names no default branch is read as ready, so the comparison with the pushed branch is false and the fork's default branch can be pushed to", killedBy: [FORK_WITHOUT_DEFAULT], edits: [swap(UPSTREAM, FORK_DEFAULT_CHECK, "")] },
 ];

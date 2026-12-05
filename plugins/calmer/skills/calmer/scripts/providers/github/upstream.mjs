@@ -127,6 +127,7 @@ export function createGithubUpstream({ transport, exec, target = UPSTREAM_TARGET
       if (body !== null) {
         const { state, reason } = forkVerdict(body);
         if (state !== "ready") throw forkRefusal(reason, slug);
+        if (typeof body.default_branch !== "string" || body.default_branch === "") throw new UpstreamRefused("fork_not_ready", `the fork ${slug} does not name its default branch, so nothing is pushed`);
         return { slug, defaultBranch: body.default_branch };
       }
       if (attempt >= readyAttempts) throw new UpstreamRefused("fork_not_ready", `the fork ${slug} cannot be read yet: try again in a minute`);
