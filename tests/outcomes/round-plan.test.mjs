@@ -80,3 +80,11 @@ test("a team goes to teamSlugs and the lists are sorted and unique", () => {
   const outcomes = [outcome("dana", "human", "stale", "approval_stale"), outcome("alpha", "human", "stale", "approval_stale"), outcome("dana", "human", "stale", "approval_stale")];
   assert.deepEqual(plan({ reviews }, outcomes).userLogins, ["alpha", "dana"]);
 });
+
+const redHeads = (count) => Array.from({ length: count }, (_, index) => String(index).repeat(40));
+
+test("three older red review heads still ask for a re-request and four stop it", () => {
+  const asked = (count) => plan({ reviews: [redReview(OLD)], threads: [settled], history: { reviewRedHeads: redHeads(count), ciRedHeads: [] } }, [outcome("dana", "human", "red_blocking", "changes_requested")]);
+  assert.deepEqual(asked(3).userLogins, ["dana"]);
+  assert.deepEqual(asked(4), NONE);
+});
