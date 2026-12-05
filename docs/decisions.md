@@ -61,7 +61,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |locks|[locks-3.md](decisions/locks-3.md)|D702 to D742|18|0|0|0|18|
 |merge|[merge.md](decisions/merge.md)|D022 to D744|9|6|1|2|0|
 |naming|[naming.md](decisions/naming.md)|D006 to D810|21|15|6|0|0|
-|outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D716|18|14|2|0|2|
+|outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D898|20|16|2|0|2|
 |posture|[posture.md](decisions/posture.md)|D026 to D576|10|7|0|1|2|
 |process|[process-1.md](decisions/process-1.md)|D055 to D409|85|43|42|0|0|
 |process|[process-2.md](decisions/process-2.md)|D415 to D740|125|21|49|0|55|
@@ -74,7 +74,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |status|[status.md](decisions/status.md)|D035 to D116|7|1|1|5|0|
 |testing|[testing.md](decisions/testing.md)|D054 to D870|23|20|1|0|2|
 |tracker|[tracker.md](decisions/tracker.md)|D009 to D768|31|27|3|1|0|
-|worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D177|5|5|0|0|0|
+|worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D895|7|7|0|0|0|
 
 The IDs of an area are not contiguous: the ID range only bounds them. To find a row, search for its ID, for example `grep -rn '\*\*D264\*\*' docs/decisions`.
 

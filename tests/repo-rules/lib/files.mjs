@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const SCRIPTS = "plugins/calmer/skills/calmer/scripts";
+export const OMP = "plugins/calmer/omp";
 export const CODE_FILE = /\.(?:mjs|cjs|js)$/;
 export const SKIPPED = /^(?:tests\/fixtures\/|\.claude\/|\.agents\/|\.omp\/|node_modules\/|.*\/node_modules\/)/;
 
@@ -22,3 +23,4 @@ export function readSources(root, paths) {
 }
 
 export const scriptFiles = (root) => sourceFiles(root).filter((path) => path.startsWith(`${SCRIPTS}/`));
+export const ompFiles = (root) => sourceFiles(root).filter((path) => path.startsWith(`${OMP}/`));
