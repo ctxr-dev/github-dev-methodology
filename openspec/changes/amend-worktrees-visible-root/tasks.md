@@ -13,7 +13,7 @@
 - [x] 2.3 `core/config/cmd-set.mjs`: the refusal and the real path.
 - [x] 2.4 `core/init/worktrees-root.mjs` and `core/init/run.mjs`: the question and the record.
 - [x] 2.5 `core/doctor-checks/worktrees-leases.mjs` and `core/doctor/pathdrops.mjs`: the root in use.
-- [ ] 2.6 `core/paths.mjs`: the predicate `worktreesRootOverlap`, and the entry `legacyWorktrees` of `homeTree` in place of `worktrees`.
+- [ ] 2.6 `core/paths.mjs`: the predicate `worktreesRootOverlap`, and the `worktrees` entry of `homeTree` only while that folder is the root in use.
 - [ ] 2.7 The refusal of an overlapping folder in `core/config/cmd-set.mjs` and `core/init/worktrees-root.mjs`, and the failed check in `core/doctor-checks/worktrees-leases.mjs`.
 
 ## 3. Specs and rows
