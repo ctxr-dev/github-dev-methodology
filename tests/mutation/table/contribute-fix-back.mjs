@@ -7,6 +7,11 @@ const PR_TEMPLATE = "plugins/calmer/skills/calmer/assets/contribute/pr.md";
 const CLONE = `${SCRIPTS}/core/contribute/clone.mjs`;
 const PUSH_SCAN_FILE = `${SCRIPTS}/core/contribute/push-scan.mjs`;
 const SCAN_DEDUP_FILE = `${SCRIPTS}/core/contribute/scan-dedup.mjs`;
+const COMMIT_CHECKS = `${SCRIPTS}/core/contribute/commit-checks.mjs`;
+const OUTCOME_CONTRIBUTION = `${SCRIPTS}/core/outcomes/contribution.mjs`;
+const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
+const ENTRY = `${SCRIPTS}/core/contribute/entry.mjs`;
+const PRIVATE_REPORT = `${SCRIPTS}/core/contribute/private-report.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -37,6 +42,16 @@ const ONE_LINE_ON_TIE = killer(OVERLAP_TEST, "two rules that hit one token on a 
 const CAP_COUNTS_SECRETS = killer(OVERLAP_TEST, "the five-line cap counts secrets, not hits");
 const TOUCHING_HITS = killer(OVERLAP_TEST, "hits that only touch end to end are two secrets");
 const SPANS_EVERY_HIT = killer(OVERLAP_TEST, "a collapsed secret spans every hit that joined it");
+const COMMIT_CHECKS_TEST = "tests/contribute/commit-checks.test.mjs";
+const BOTH_DATES = killer(COMMIT_CHECKS_TEST, "one date at +0000 and the other at +0200 still fails");
+const AMEND_WITH_WORKTREE = killer(COMMIT_CHECKS_TEST, "an author set by the shell fails the identity check and gets the amend line with the worktree");
+const ROUND_PRIVATE_STOP = killer("tests/outcomes/pr-round-contribute.test.mjs", "C217: a reply that holds a private name stops the round when a record names the pull request, and nothing is stored or sent");
+const APPLY_SCAN_TEST = "tests/contribute/send-apply-scan.test.mjs";
+const APPLY_HANDS_THE_RANGE = killer(APPLY_SCAN_TEST, "apply hands the checks every commit that it pushes, the head that it pushes and the diff of both, before any write");
+const APPLY_STOPS_ON_REFUSAL = killer(APPLY_SCAN_TEST, "a refusal of the checks stops apply before any write, prints the refusal as it is and leaves the record previewed");
+const SCAN_EVERY_COMMIT = killer(APPLY_SCAN_TEST, "checkContribution scans every commit of the pull, so a token in the first of two commits is refused");
+const PRIVATE_REPORT_NO_WRITE = killer("tests/contribute/flow.test.mjs", "a yes or unsure answer gives the private report only and makes no search and no write");
+const PRIVATE_REPORT_SAYS_NO_API = killer("tests/contribute/entry.test.mjs", "an unsure answer prints the private report address and the text and calls nothing");
 
 const PRIVATE_CHECK = "if (!privates.ok) lines.push(privateStringsReason(privates));";
 const COMMIT_CHECK = "if (facts.mode === \"pull\") lines.push(...checkCommits({ ...checks, base: facts.baseTip, head: facts.headSha }).lines);";
@@ -54,6 +69,13 @@ const SCAN_DEDUP_USE = "masker: onePerSecret(masker),";
 const DEDUP_ORDER = "const outranks = (a, b) => a.tier - b.tier || (a.rule < b.rule ? -1 : 1);";
 const DEDUP_BREAK = "if (cluster.length > 0 && hit.start >= reach) {";
 const DEDUP_END = "  const end = cluster.reduce((high, hit) => Math.max(high, hit.end), 0);";
+const DATE_CHECK = "if (!UTC_DATE.test(commit.authorDate) || !UTC_DATE.test(commit.committerDate)) failures.push(\"date\");";
+const AMEND_WORDS = "const words = [\"git\", \"-C\", quoted(worktree), \"commit\", \"--amend\", \"--reset-author\"];";
+const ROUND_PRIVATE_CHECK = "return (text) => checkPrivateStrings(ports, [{ place: \"text\", text }]);";
+const APPLY_CHECK_RESULT = "if (!checked.ok) return fail(...checked.lines);";
+const APPLY_RANGE = "...gitFacts({ git: deps.git, cwd: record.worktree, base, head })";
+const REPORT_BUILT = "const report = buildPrivateReport({ bundle, policy: pre.policy, checks: deps.checks, ports: deps.ports });";
+const NO_API_LINE = "Open the page for the user and paste the text below. Do not file it through the API: the user must see the report before it is sent.";
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
@@ -74,4 +96,14 @@ export const rows = [
   { id: "m315-the-higher-rule-id-names-the-secret", mutant: "M315", defect: "a secret that two rules of one tier hit is named by the higher rule id and not the lower one", killedBy: [ONE_LINE_ON_TIE], edits: [swap(SCAN_DEDUP_FILE, DEDUP_ORDER, DEDUP_ORDER.replace("-1 : 1", "1 : -1"))] },
   { id: "m315-hits-that-only-touch-are-one-secret", mutant: "M315", defect: "two hits where one starts at the end of the other are collapsed into one secret", killedBy: [TOUCHING_HITS], edits: [swap(SCAN_DEDUP_FILE, DEDUP_BREAK, DEDUP_BREAK.replace(">=", ">"))] },
   { id: "m315-a-secret-ends-with-its-first-hit", mutant: "M315", defect: "a collapsed secret ends where its first hit ends, so a longer hit that overlaps it is cut short", killedBy: [SPANS_EVERY_HIT], edits: [swap(SCAN_DEDUP_FILE, DEDUP_END, "  const end = first.end;")] },
+  { id: "m66-author-date-is-not-checked", mutant: "M66", defect: "the author date of a commit is not checked, so a commit whose author date is not in UTC passes when its committer date is", killedBy: [BOTH_DATES], edits: [swap(COMMIT_CHECKS, DATE_CHECK, "if (!UTC_DATE.test(commit.committerDate)) failures.push(\"date\");")] },
+  { id: "m66-committer-date-is-not-checked", mutant: "M66", defect: "the committer date of a commit is not checked, so a commit whose committer date is not in UTC passes when its author date is", killedBy: [BOTH_DATES], edits: [swap(COMMIT_CHECKS, DATE_CHECK, "if (!UTC_DATE.test(commit.authorDate)) failures.push(\"date\");")] },
+  { id: "m146-amend-line-names-no-folder", mutant: "M146", defect: "the amend line that the preview prints names no folder, so it runs in whatever folder the owner is in", killedBy: [AMEND_WITH_WORKTREE], edits: [swap(COMMIT_CHECKS, AMEND_WORDS, "const words = [\"git\", \"commit\", \"--amend\", \"--reset-author\"];")] },
+  { id: "m146-amend-line-starts-with-cd", mutant: "M146", defect: "the amend line that the preview prints starts with a cd into the worktree and not with git -C", killedBy: [AMEND_WITH_WORKTREE], edits: [swap(COMMIT_CHECKS, AMEND_WORDS, "const words = [\"cd\", quoted(worktree), \"&&\", \"git\", \"commit\", \"--amend\", \"--reset-author\"];")] },
+  { id: "m70-pr-round-skips-the-private-strings-check", mutant: "M70", defect: "a round on a contribution pull request posts its reply with no private-strings check", killedBy: [ROUND_PRIVATE_STOP], edits: [swap(OUTCOME_CONTRIBUTION, ROUND_PRIVATE_CHECK, "return () => ({ ok: true, hits: [] });")] },
+  { id: "m23-apply-sends-when-the-checks-refuse", mutant: "M23", defect: "send --apply ignores what the checks say, so a commit message or an added line that holds a secret is pushed", killedBy: [APPLY_STOPS_ON_REFUSAL], edits: [swap(APPLY, APPLY_CHECK_RESULT, "if (checked.ok === undefined) return fail(...checked.lines);")] },
+  { id: "m23-apply-checks-an-empty-range", mutant: "M23", defect: "send --apply gives the checks the commits of an empty range, so what it pushes is never scanned", killedBy: [APPLY_HANDS_THE_RANGE], edits: [swap(APPLY, APPLY_RANGE, "...gitFacts({ git: deps.git, cwd: record.worktree, base: head, head })")] },
+  { id: "m23-the-scan-covers-only-the-last-commit", mutant: "M23", defect: "the secret scan covers only the last commit of the range that is pushed, so a secret in an earlier commit is pushed", killedBy: [SCAN_EVERY_COMMIT], edits: [swap(PREVIEW, SECRET_SCAN, SECRET_SCAN.replace("facts.commits ?? []", "(facts.commits ?? []).slice(-1)"))] },
+  { id: "m71-the-private-report-is-filed-through-the-api", mutant: "M71", defect: "a yes or unsure answer to the safety question files the private report through the API as an issue, so the user never sees it before it is sent", killedBy: [PRIVATE_REPORT_NO_WRITE], edits: [swap(ENTRY, REPORT_BUILT, `${REPORT_BUILT}\n    if (report.ok) await deps.upstream.createIssue({ title: "Private report", body: report.text, since: null, onPosted: () => {} });`)] },
+  { id: "m71-the-private-report-drops-the-line-against-the-api", mutant: "M71", defect: "the private report no longer tells the agent not to file it through the API, so an agent that holds the token may send it", killedBy: [PRIVATE_REPORT_SAYS_NO_API], edits: [swap(PRIVATE_REPORT, NO_API_LINE, "Open the page for the user and paste the text below.")] },
 ];
