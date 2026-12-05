@@ -52,6 +52,20 @@ test("the owner-merge list comes from the base tip, so a pull request cannot nar
   assert.match(io.stderr(), /openspec\/ownership\/_lists\.json/);
 });
 
+test("a pull request that moves an owner-merge file out of the list is refused: the old path counts", async () => {
+  const repo = makeRepo({ extra: { "tests/tools/gate/extra.mjs": "export const kept = true;\n".repeat(6) } });
+  git(repo.root, "config", "diff.renames", "true");
+  git(repo.root, "push", "-q", "--no-verify", "origin", "main");
+  git(repo.root, "checkout", "-q", "-b", "feat/x");
+  git(repo.root, "mv", "tests/tools/gate/extra.mjs", "src/extra.mjs");
+  repo.commit("move the file out of the list");
+  record(repo);
+  const { code, io, mergeCalls } = await merge(repo);
+  assert.equal(code, 4);
+  assert.match(io.stderr(), /merged by the owner[\s\S]*tests\/tools\/gate\/extra\.mjs/);
+  assert.equal(mergeCalls.length, 0);
+});
+
 test("a covered pull request is merged with squash and match-head-commit", async () => {
   const repo = pullRequest();
   record(repo);
