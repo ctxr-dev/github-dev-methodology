@@ -27,3 +27,11 @@ test("doctorChecks reads the stored patterns and fails on an unknown name", () =
   assert.match(lines[0].message, /unknown name: ticket/);
   assert.match(lines[2].message, /own rules/);
 });
+
+test("doctorChecks warns about a branch pattern with no key when the project has a tracker", () => {
+  const branch = { "naming.branch": { mode: "template", template: "<type>/<title>" } };
+  const tracked = doctorChecks(portsOf([repoLayer({ "tracker.kind": "github", ...branch })]));
+  assert.equal(tracked[0].level, "warn");
+  assert.match(tracked[0].message, /needs a task key/);
+  assert.equal(doctorChecks(portsOf([repoLayer(branch)]))[0].level, "ok");
+});

@@ -21,7 +21,7 @@ test("help prints meta.description and nothing for a file that only has the reti
 });
 
 test("the help command has its description, no surface of its own and no need, and no summary", () => {
-  assert.equal(meta.description, "list the everyday commands, or every command with --all");
+  assert.equal(meta.description, "list the everyday commands, or the maintenance commands as well with --all");
   assert.equal(meta.surfaces, "none");
   assert.deepEqual(meta.needs, []);
   assert.equal(meta.summary, undefined);

@@ -9,7 +9,7 @@ export const gitReadings = (unit) => everyGitReading(unit).filter(({ command }) 
 export const ghReadings = (unit) => readingsOf(unit, "gh").filter(({ command }) => command.speculative !== true || (command.path.length > 0 && !command.unknownVerb && !command.topLevelUnknown));
 export const calmerReadings = (unit, { speculative = false } = {}) => readingsOf(unit, "calmer").filter(({ command }) => speculative || command.speculative !== true);
 
-export const optionsNamed = (command, ...names) => command.options.filter((option) => !option.ambiguous && option.names.some((name) => names.includes(name)));
+export const optionsNamed = (command, ...names) => command.options.filter((option) => option.names.some((name) => names.includes(name)));
 export const hasNamed = (command, ...names) => optionsNamed(command, ...names).length > 0;
 
 function* wrapperLinks(unit, context) {

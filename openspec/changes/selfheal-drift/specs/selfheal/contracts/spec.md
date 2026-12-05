@@ -20,7 +20,7 @@ The table SHALL cover only `git`, `gh`, the hook and plugin interfaces of the th
 
 Rows for `git`, the three clients and Calmer itself SHALL live in `assets/contracts/<surface>.json`, one file per surface; rows for GitHub SHALL live with the GitHub provider and reach the table through `provider.contracts()`. A row SHALL be `{id, surface, kind, tier, run|rest|schema|events, expect, lock, client, files, changelog, plain{what, affects}, slow}`.
 
-**Decisions**: D191
+**Decisions**: D191, D749
 
 #### Scenario: A GitHub row reaches the table
 
@@ -42,9 +42,9 @@ A test in `npm test` SHALL check that every row has a read-only command or an in
 
 ### Requirement: Contracts: every shipped GraphQL document is covered by a row
 
-Every GraphQL document that the query loader loads from `assets/documents/<slice>-*.graphql` SHALL be covered by a contract row, and a test SHALL assert it.
+Every GraphQL document that the query loader loads from `assets/documents/<slice>/<name>.graphql`, one folder per slice, SHALL be covered by a contract row, and a test SHALL assert it.
 
-**Decisions**: D081, D191
+**Decisions**: D081, D191, D749
 
 #### Scenario: An uncovered document fails
 
@@ -114,21 +114,27 @@ Probes SHALL be limited to a 16-line allowlist: `--version`, `--help` for known 
 
 ### Requirement: Contracts: the GraphQL probe checks every document and the schema
 
-The GraphQL probe SHALL send one request with `query Ping` plus every shipped document and `operationName: Ping`, and SHALL read the schema through introspection for `isDeprecated` and for new merge-class mutations matched by `merge|enqueue|CommitOnBranch|Refs?$`; it SHALL go through the scheduler.
+The GraphQL probe SHALL send one request with `query Ping` plus every shipped document and `operationName: Ping`, and SHALL read the schema through introspection for `isDeprecated` and for new mutations that the guard classifier calls a near-miss or administration name and the guard table does not hold. It SHALL keep no word list of its own and SHALL go through the scheduler.
 
-**Decisions**: D191, D081
+**Decisions**: D191, D311, D081
 
 #### Scenario: A new merge mutation is flagged
 
 - **GIVEN** an introspection result with a new mutation `enqueuePullRequest2`
-- **WHEN** the watch regex is applied
+- **WHEN** the classifier of the guard generator is applied
 - **THEN** the mutation is flagged
+
+#### Scenario: A new mutation outside the old merge pattern is flagged
+
+- **GIVEN** an introspection result with new mutations `approvePullRequestFoo` and `deleteRepositoryRulesetX` that the guard table does not hold
+- **WHEN** the probe runs
+- **THEN** the status is broken and the detail names both mutations
 
 ### Requirement: Contracts: a probe that cannot run is NOT CHECKED
 
-Each probe SHALL have an 8 second timeout; a timeout or a missing tool SHALL be "NOT CHECKED" and SHALL be neither an error nor a cap.
+Each probe SHALL have a 30 second timeout, the limit of every read inside a hook, which is below the 40 second deadline of node, the 50 second launcher watchdog and the 60 second client timeout; a timeout or a missing tool SHALL be "NOT CHECKED" and SHALL be neither an error nor a cap.
 
-**Decisions**: D191
+**Decisions**: D191, D749
 
 #### Scenario: A missing tool
 

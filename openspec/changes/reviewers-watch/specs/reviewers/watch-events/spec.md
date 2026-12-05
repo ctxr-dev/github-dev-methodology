@@ -20,7 +20,7 @@ The file snapshot.mjs SHALL hold the one GraphQL snapshot query and nothing else
 
 ### Requirement: Watch: the snapshot carries the review facts
 
-The snapshot SHALL carry `headPushedAt`, `viewerPermission` (write or read), `checks[]` with a `missing` row for each required name that never reported, `reviews[]`, `threads[]` with `commenters[]` and `severity`, `requested[]`, `decision` and `history`, every value in a neutral enum.
+The snapshot SHALL carry `headPushedAt`, `viewerPermission` (write or read), `checks[]` with a `missing` row for each required name that never reported, `reviews[]`, `threads[]` with `commenters[]`, `severity` and `lastDigest`, `requested[]`, `decision` and `history`, every value in a neutral enum.
 
 **Decisions**: D240, D458
 
@@ -29,6 +29,18 @@ The snapshot SHALL carry `headPushedAt`, `viewerPermission` (write or read), `ch
 - **GIVEN** a required check name with no run on the head
 - **WHEN** the snapshot is built
 - **THEN** `checks[]` holds a row for it with the state `missing`
+
+#### Scenario: A force push replaces a red head
+
+- **GIVEN** a head that ended red and was then replaced by a force push
+- **WHEN** the snapshot is built
+- **THEN** `history.ciRedHeads` still holds that head, once, and never the head under watch
+
+#### Scenario: A thread carries the digest of its last comment
+
+- **GIVEN** a thread whose last comment reads `cafe` followed by a combining accent
+- **WHEN** the snapshot is built
+- **THEN** `lastDigest` is the sha256 hex of the NFC text of that comment, and a thread with no comment has none
 
 ### Requirement: Watch: no checks and the bot clock
 
@@ -98,7 +110,7 @@ The watch loop SHALL poll `changeHost.snapshot` and hand each snapshot to `atten
 
 ### Requirement: Watch: a line prints only when the verdict tuple changes
 
-The watch SHALL print a line and fire an event only when `{verdict, event, reason, needs_you, exit}` differs from the previous poll. A line SHALL be `{proto, ts, repo, pr, sha, event, needs_you, reason}` and the events SHALL be `ci`, `review`, `ready`, `queue`, `merged`, `closed` and `handoff`.
+The watch SHALL print a line and fire an event only when `{verdict, event, reason, needs_you, position, exit}` differs from the previous poll. A line SHALL be `{proto, ts, repo, pr, sha, event, needs_you, reason}`, plus `position` while the pull request is in the merge queue, and the events SHALL be `ci`, `review`, `ready`, `queue`, `merged`, `closed` and `handoff`.
 
 **Decisions**: D075, D114
 
@@ -113,6 +125,12 @@ The watch SHALL print a line and fire an event only when `{verdict, event, reaso
 - **GIVEN** a second poll with another reason
 - **WHEN** the loop runs it
 - **THEN** it prints a second line
+
+#### Scenario: A move up the merge queue prints
+
+- **GIVEN** a queued pull request whose position goes from 3 to 2 between two polls
+- **WHEN** the loop runs both
+- **THEN** it prints a second line, which reads `queued, position 2` in text mode and carries `position` 2 with `--events`, and the watch goes on until `merged`
 
 ### Requirement: Watch: the loop derives no event of its own
 

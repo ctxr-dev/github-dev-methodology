@@ -3,7 +3,8 @@
     "kind": "branch",
     "option": "calmer",
     "answer": {
-      "mode": "template"
+      "mode": "template",
+      "template": "[<type>/][<key>-]<title:max40>"
     },
     "preview": "feat/ABC-123-handle-empty-password-at-login"
   },
@@ -38,7 +39,8 @@
     "kind": "title",
     "option": "calmer",
     "answer": {
-      "mode": "template"
+      "mode": "template",
+      "template": "<type>[(<scope>)]: <title>"
     },
     "preview": "feat(auth): Handle empty password at login"
   },
@@ -64,7 +66,8 @@
     "kind": "body",
     "option": "calmer",
     "answer": {
-      "mode": "template"
+      "mode": "template",
+      "template": "## Summary\n\n<title>\n\n## How it was checked\n\n[Work item: <key>]"
     },
     "preview": "## Summary\n\nHandle empty password at login\n\n## How it was checked\n\nWork item: ABC-123"
   },

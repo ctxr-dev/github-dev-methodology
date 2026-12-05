@@ -2,10 +2,12 @@ import { load } from "./load.mjs";
 
 const { RequestFailed } = await load("core/request/errors.mjs");
 
-export function createFakeStore({ viewer = "me", types = ["Epic", "Task"], labels = ["type:epic", "area:core"], fields = [], foreign = [], dropFields = false, dropBlocked = false, loseNext = 0, rejectNext = 0 } = {}) {
+export function createFakeStore({ viewer = "me", types = ["Epic", "Task"], labels = ["type:epic", "area:core"], fields = [], foreign = [], dropFields = false, dropBlocked = false, loseNext = 0, rejectNext = 0, project = null, dropProject = false } = {}) {
   const issues = [];
   const calls = [];
   const state = { loseNext, rejectNext };
+  const members = new Map();
+  const projectWrites = [];
   const pre = {
     viewer, repositoryId: "R1", ownerKind: "organization",
     types: new Map(types.map((name) => [name, `T_${name}`])),
@@ -13,13 +15,20 @@ export function createFakeStore({ viewer = "me", types = ["Epic", "Task"], label
     labels: new Map(labels.map((name) => [name, `L_${name}`])),
   };
   const byId = (id) => issues.find((issue) => issue.id === id);
+  const projectField = (id) => project.fields.find((field) => field.id === id);
+  const shownOf = (field, value) => field.options?.find((option) => option.id === value.singleSelectOptionId)?.name ?? field.iterations?.find((entry) => entry.id === value.iterationId)?.title ?? String(value.text ?? value.number ?? value.date);
+  const join = (issueId) => {
+    const member = { id: `PVTI_${members.size + 1}`, values: new Map() };
+    members.set(issueId, member);
+    return member;
+  };
   const shape = (issue) => ({
     number: issue.number, id: issue.id, url: issue.url, title: issue.title, state: "OPEN", body: issue.body, kind: "task", typeName: issue.typeName,
     labels: issue.labels, author: { login: issue.author, association: "OWNER" }, parent: issue.parentId === null ? null : byId(issue.parentId).number,
     blockers: issue.blockedBy.map((id) => ({ number: byId(id).number, state: "OPEN" })), updatedAt: null, fields: issue.fields,
   });
   const store = {
-    calls, issues, state,
+    calls, issues, state, projectWrites,
     async preflight() {
       calls.push("preflight");
       return pre;
@@ -44,6 +53,7 @@ export function createFakeStore({ viewer = "me", types = ["Epic", "Task"], label
         parentId: input.parentIssueId ?? null, blockedBy: [], fields: stored, input,
       };
       issues.push(issue);
+      if (project !== null && (input.projectV2Ids ?? []).includes(project.id)) join(issue.id);
       if (state.loseNext > 0) {
         state.loseNext -= 1;
         throw new RequestFailed("Bad Gateway", { status: 502 });
@@ -69,6 +79,25 @@ export function createFakeStore({ viewer = "me", types = ["Epic", "Task"], label
     async ensureMilestone(title) {
       calls.push(`milestone:${title}`);
       return `M_${title}`;
+    },
+    async project() {
+      calls.push("project");
+      return project === null ? null : { id: project.id, fields: new Map(project.fields.map((field) => [field.name, field])) };
+    },
+    async projectItem({ number }) {
+      calls.push("projectItem");
+      const member = members.get(issues.find((entry) => entry.number === number)?.id);
+      return member === undefined ? null : { id: member.id, values: new Map(member.values) };
+    },
+    async addToProject({ contentId }) {
+      calls.push("addToProject");
+      projectWrites.push({ op: "add", contentId });
+      return (members.get(contentId) ?? join(contentId)).id;
+    },
+    async setProjectField({ itemId, fieldId, value }) {
+      calls.push("setProjectField");
+      projectWrites.push({ op: "set", itemId, fieldId, value });
+      if (!dropProject) [...members.values()].find((member) => member.id === itemId).values.set(projectField(fieldId).name, shownOf(projectField(fieldId), value));
     },
   };
   return store;

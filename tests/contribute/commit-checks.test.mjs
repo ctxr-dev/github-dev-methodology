@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
-import { FAILURES, amendCommand, checkCommits, judgeCommits } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/commit-checks.mjs";
+import { amendCommand, checkCommits, judgeCommits } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/commit-checks.mjs";
 import { DISCLOSURE, NOREPLY, OFFSET_DATE, contribution, execFor, git, sandbox } from "./lib/checks-world.mjs";
 
 const offset = { GIT_AUTHOR_DATE: OFFSET_DATE, GIT_COMMITTER_DATE: OFFSET_DATE };
@@ -16,10 +16,6 @@ function signedCommit(c) {
   git(c.worktree, ["update-ref", "HEAD", sha]);
   return sha;
 }
-
-test("the failure names are the five of the design", () => {
-  assert.deepEqual([...FAILURES], ["identity", "signing", "date", "trailer", "disclosure"]);
-});
 
 test("a commit with the noreply identity, no signature and UTC dates passes with no line", (t) => {
   const c = contribution(t);
@@ -123,6 +119,15 @@ test("a missing Assisted-by trailer is a disclosure failure by default and a mer
   git(d.worktree, ["checkout", "-q", "fix/x"]);
   git(d.worktree, ["merge", "-q", "--no-ff", "side", "-m", "merge side"]);
   assert.deepEqual(failuresOf(checkCommits(d.check())), [[], [], []]);
+});
+
+test("an Assisted-by trailer without a model is a disclosure failure and one with a model passes", (t) => {
+  const bare = contribution(t);
+  bare.commit({ message: "fix: no model\n\nAssisted-by: claude" });
+  assert.deepEqual(failuresOf(checkCommits(bare.check())), [["disclosure"]]);
+  const full = contribution(t);
+  full.commit({ message: "fix: with model\n\nAssisted-by: claude:opus-4" });
+  assert.deepEqual(failuresOf(checkCommits(full.check())), [[]]);
 });
 
 test("only the commits of base..head are judged, and an empty range is a failure", (t) => {

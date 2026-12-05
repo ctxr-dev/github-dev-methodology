@@ -1,0 +1,35 @@
+const SCRIPTS = "plugins/calmer/skills/calmer/scripts";
+const DOCTOR_INIT = `${SCRIPTS}/core/doctor-checks/init-harness.mjs`;
+const INIT = `${SCRIPTS}/core/init`;
+const APPLY = `${INIT}/apply.mjs`;
+const NAMING_CHECK = `${INIT}/naming-check.mjs`;
+const LOCK_NOTES = `${INIT}/lock-notes.mjs`;
+const OVERLAP_DATA = "plugins/calmer/skills/calmer/assets/data/overlap-topics.json";
+
+const swap = (file, find, replace) => ({ file, find, replace });
+const killer = (file, test) => ({ file, test });
+
+const SAYS_NOT_SET_UP = killer("tests/init/not-set-up-here.test.mjs", "doctorChecks tells the user the repo is not set up here when the repo layer is not active");
+const NAMING_TEST = "tests/init/naming-check.test.mjs";
+const NOTES_TEST = "tests/init/lock-notes.test.mjs";
+const WARNS_AT_INIT = killer(NAMING_TEST, "a custom title without a type part warns at init when merges squash");
+const THIS_RUN_COUNTS = killer(NAMING_TEST, "the merge style of this run counts, not the one stored before");
+const RECHECKS_STORED = killer(NAMING_TEST, "a change of merge style checks the custom title that is already stored");
+const SAYS_GIT_MISSING = killer(NAMING_TEST, "when git cannot run, the answer is saved and the line says the branch names were not checked");
+const CALMER_YIELDS_TEMPLATE = killer("tests/init/overlap-topics.test.mjs", "the five yielding topics write the values the spec names");
+const CALMER_BEATS_ORG = killer("tests/init/overlap-flow.test.mjs", "the answer Calmer's pattern at the repository beats a custom pattern of the organization");
+const SHOWS_G1 = killer(NOTES_TEST, "the defaults place shows note G1 once, right before the card question");
+const NO_G2_WHEN_CAREFUL = killer(NOTES_TEST, "the project place shows no note while the effective card is Careful team");
+const NO_NOTE_ELSEWHERE = killer(NOTES_TEST, "a category that does not hold the card question carries neither note");
+
+export const rows = [
+  { id: "m422-doctor-never-says-not-set-up", mutant: "M422", defect: "doctor never shows the line that the repo is not set up here, so a user in a repo that init never ran in gets a clean report", killedBy: [SAYS_NOT_SET_UP], edits: [swap(DOCTOR_INIT, "const repoSetUp = ports.identity == null ? undefined : isActive(repoLayer);", "const repoSetUp = undefined;")] },
+  { id: "m600-init-never-checks-naming", mutant: "M600", defect: "init saves a naming pattern without rendering its previews or its warnings, so a title with no type part under squash passes unwarned", killedBy: [WARNS_AT_INIT], edits: [swap(APPLY, "const notes = [...identified, ...namingLines(env, state, writes)];", "const notes = [...identified];")] },
+  { id: "m601-init-checks-the-stored-merge-style", mutant: "M601", defect: "the naming check at init reads the settings stored before this run, so an answer given in the same run is judged against the old merge style", killedBy: [THIS_RUN_COUNTS], edits: [swap(NAMING_CHECK, "const layers = layersAfter(state.layers, state.scope, writes);", "const layers = state.layers;")] },
+  { id: "m602-init-skips-the-stored-custom-pattern", mutant: "M602", defect: "changing the merge style, the key pattern or the tracker does not re-check a custom pattern that is already stored", killedBy: [RECHECKS_STORED], edits: [swap(NAMING_CHECK, "(settingsChanged && optionOf(kind, valueOf(`naming.${kind}`)) === \"custom\")", "false")] },
+  { id: "m603-init-hides-that-git-did-not-run", mutant: "M603", defect: "when git cannot run, init says nothing, so the user thinks the branch names were checked against git's rules", killedBy: [SAYS_GIT_MISSING], edits: [swap(NAMING_CHECK, "skipped.add(name);", "void name;")] },
+  { id: "m604-calmer-pattern-has-no-template", mutant: "M604", defect: "the overlap answer Calmer's pattern for branch names stores a bare template mode, so an organization's custom template wins over the project's explicit answer", killedBy: [CALMER_YIELDS_TEMPLATE, CALMER_BEATS_ORG], edits: [swap(OVERLAP_DATA, "\"calmer\": { \"mode\": \"template\", \"template\": \"[<type>/][<key>-]<title:max40>\" }", "\"calmer\": { \"mode\": \"template\" }")] },
+  { id: "m605-defaults-place-never-shows-g1", mutant: "M605", defect: "the note about locks in repos where Calmer is not set up is never shown at your defaults", killedBy: [SHOWS_G1], edits: [swap(LOCK_NOTES, "if (state.scope === \"global\") return \"G1\";", "if (state.scope === \"global\") return null;")] },
+  { id: "m606-project-always-shows-g2", mutant: "M606", defect: "the project place warns that agents may act on their own even when the effective card is Careful team", killedBy: [NO_G2_WHEN_CAREFUL], edits: [swap(LOCK_NOTES, "return currentOption(state.copy.questions.get(CARD_QUESTION), state) === CAREFUL ? null : \"G2\";", "return \"G2\";")] },
+  { id: "m607-lock-note-leaks-into-other-topics", mutant: "M607", defect: "the lock notes are added to a list of questions that does not hold the card question", killedBy: [NO_NOTE_ELSEWHERE], edits: [swap(LOCK_NOTES, "if (!questions.some((question) => question.id === CARD_QUESTION)) return [];", "if (questions.length < 0) return [];")] },
+];

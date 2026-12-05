@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { lintContribution, loadTemplates, renderIssue, renderPull, versionsLine } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/body.mjs";
 import { collectFacts, parseVersion } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/facts.mjs";
 import { TEXT_KEYS, missingKeys, readText } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/text.mjs";
+import { ROOT } from "../canary/harness.mjs";
 import { tmpDir } from "../seams/lib/tmp.mjs";
 
 const ASSETS = join(dirname(fileURLToPath(import.meta.url)), "../../plugins/calmer/skills/calmer/assets/contribute");
@@ -48,6 +49,20 @@ test("a pull request body has every section, the proof lines, the record and the
   assert.equal(made.draft, false);
 });
 
+const KIND_LABELS = Object.freeze(["- Anyone can verify:", "- Run by me, for information only:", "- Run by the maintainer:"]);
+
+const inOrder = (text, needles) => {
+  const places = needles.map((needle) => text.indexOf(needle));
+  return places.every((place, index) => place >= 0 && (index === 0 || place > places[index - 1]));
+};
+
+test("the body labels the three kinds of evidence in order, and the repository template mirrors the labels", () => {
+  const made = renderPull({ templates: templates(), text: PULL_TEXT, bundle: BUNDLE, proof: PROOF, record: { ...COMPLETE, block: recordBlockOf() } });
+  assert.ok(inOrder(made.body, [...KIND_LABELS, `tree id: ${TREE}`]), made.body);
+  const mirror = readFileSync(join(ROOT, ".github/PULL_REQUEST_TEMPLATE.md"), "utf8");
+  assert.ok(inOrder(mirror, KIND_LABELS), mirror);
+});
+
 test("a partial record names the steps that were not run and makes a draft", () => {
   const made = renderPull({ templates: templates(), text: PULL_TEXT, bundle: BUNDLE, proof: PROOF, record: { ...PARTIAL, block: recordBlockOf() } });
   assert.match(made.body, /plugin: claude was not found/);
@@ -71,6 +86,10 @@ test("the assistant name can be set by the text and is never empty", () => {
   assert.match(named.body, /Assisted by claude-code:model-x\./);
   const unknown = renderPull({ templates: templates(), text: PULL_TEXT, bundle: { ...BUNDLE, client: { name: "unknown", version: null } }, proof: PROOF, record: { ...COMPLETE, block: recordBlockOf() } });
   assert.match(unknown.body, /Assisted by an AI assistant\./);
+  for (const assistant of ["", "   "]) {
+    const blank = renderPull({ templates: templates(), text: { ...PULL_TEXT, assistant }, bundle: BUNDLE, proof: PROOF, record: { ...COMPLETE, block: recordBlockOf() } });
+    assert.match(blank.body, /Assisted by claude\./);
+  }
 });
 
 test("an issue body has the sections, the tool output of at most twenty lines and the AI line", () => {

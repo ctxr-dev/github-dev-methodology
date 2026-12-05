@@ -20,6 +20,7 @@ test("a project with no GitHub profile composes no probe", async (t) => {
   const w = composeWorld(t, { layer: layerOf({ profile: "branches-only" }) });
   const ctx = await w.context();
   assert.deepEqual(ctx.probes(), []);
+  w.fake.assertNoCalls();
 });
 
 test("the production GitHub host gives its provider the drift rows and probes", async () => {

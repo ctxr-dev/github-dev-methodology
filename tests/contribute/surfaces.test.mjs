@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -34,7 +34,7 @@ test("the three surfaces name the same three forms", () => {
   assert.equal(JSON.parse(read("commands/omp.json")).commands.find((command) => command.name === "calmer-contribute").argumentHint, hint);
 });
 
-test("the command meta declares all three surfaces and the description of the generated files", { skip: existsSync(COMMAND) ? false : "commands/contribute.mjs is not in this branch yet" }, async () => {
+test("the command meta declares all three surfaces and the description of the generated files", async () => {
   const { meta } = await import(pathToFileURL(COMMAND).href);
   assert.deepEqual(meta.surfaces, ["claude", "omp", "codex"]);
   assert.equal(meta.description, DESCRIPTION);

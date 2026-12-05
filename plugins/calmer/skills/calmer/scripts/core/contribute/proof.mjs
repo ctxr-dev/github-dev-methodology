@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 
-export const PROOF_VERSION = 3;
 const SCRATCH_BYTES = 8;
 const TEST_FILE = /^tests\/.+\.test\.(?:mjs|cjs|js)$/;
 const ANY_TEST_FILE = /\.test\.(?:mjs|cjs|js)$/;

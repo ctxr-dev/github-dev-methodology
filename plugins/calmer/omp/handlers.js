@@ -58,7 +58,7 @@ export function createHandlers({ portsOf, runHook, stamps, maskHost, escapeReaso
     try {
       ports = portsOf();
     } catch {
-      return undefined;
+      return uncheckedResult(event);
     }
     if (ports.home === null) return undefined;
     try {
