@@ -71,6 +71,10 @@ test("the assistant name can be set by the text and is never empty", () => {
   assert.match(named.body, /Assisted by claude-code:model-x\./);
   const unknown = renderPull({ templates: templates(), text: PULL_TEXT, bundle: { ...BUNDLE, client: { name: "unknown", version: null } }, proof: PROOF, record: { ...COMPLETE, block: recordBlockOf() } });
   assert.match(unknown.body, /Assisted by an AI assistant\./);
+  for (const assistant of ["", "   "]) {
+    const blank = renderPull({ templates: templates(), text: { ...PULL_TEXT, assistant }, bundle: BUNDLE, proof: PROOF, record: { ...COMPLETE, block: recordBlockOf() } });
+    assert.match(blank.body, /Assisted by claude\./);
+  }
 });
 
 test("an issue body has the sections, the tool output of at most twenty lines and the AI line", () => {
