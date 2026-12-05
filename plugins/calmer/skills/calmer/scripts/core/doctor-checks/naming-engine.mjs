@@ -27,6 +27,7 @@ export function doctorChecks(ports) {
   const naming = Object.fromEntries(KINDS.map((kind) => [kind, valueOf(`naming.${kind}`)]));
   const mergeStyle = rows.has("merge.style") ? valueOf("merge.style") : null;
   const keyPattern = rows.has("naming.key_pattern") ? valueOf("naming.key_pattern") : undefined;
+  const keyRequired = rows.has("tracker.kind") && valueOf("tracker.kind") !== "none";
   const refCheck = gitRefCheck((tool, args) => ports.exec.run(tool, args));
-  return namingChecks({ naming, mergeStyle, ...(keyPattern === undefined ? {} : { keyPattern }) }, { refCheck });
+  return namingChecks({ naming, mergeStyle, keyRequired, ...(keyPattern === undefined ? {} : { keyPattern }) }, { refCheck });
 }
