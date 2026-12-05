@@ -13,10 +13,14 @@ export function effectiveCaps(policy = {}, reviewers = {}) {
   return caps;
 }
 
+const headsWith = (heads, headSha, red) => redHeadCount([...(heads ?? []), ...(red ? [headSha] : [])]);
+
+const redReviewOnHead = (snapshot) => (snapshot.reviews ?? []).some((review) => review.state === "changes_requested" && review.sha === snapshot.headSha);
+
 export function budgetSpent({ snapshot, counted, caps }) {
   const ciRed = counted.some((outcome) => outcome.domain === "ci" && outcome.state === "red_blocking" && outcome.reason === "ci_red");
   const reviewRed = counted.some((outcome) => outcome.domain === "review" && outcome.state === "red_blocking");
-  if (ciRed && redHeadCount(snapshot.history?.ciRedHeads) > caps.ci) return "round_cap_ci";
-  if (reviewRed && redHeadCount(snapshot.history?.reviewRedHeads) > caps.review) return "round_cap_review";
+  if (ciRed && headsWith(snapshot.history?.ciRedHeads, snapshot.headSha, true) > caps.ci) return "round_cap_ci";
+  if (reviewRed && headsWith(snapshot.history?.reviewRedHeads, snapshot.headSha, redReviewOnHead(snapshot)) > caps.review) return "round_cap_review";
   return null;
 }

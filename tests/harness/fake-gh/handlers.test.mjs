@@ -79,3 +79,13 @@ test("a repository with no permissions fields reads as READ", async (t) => {
   const out = await call("api", "graphql", "-f", 'query=query { repository(owner: "acme", name: "widgets") { viewerPermission } }');
   assert.equal(out.json.data.repository.viewerPermission, "READ");
 });
+
+test("a repository query that selects a pull request is left to the handler of that read and is never answered as a bare repository", async (t) => {
+  const { call } = setUp(t);
+  for (const field of ["pullRequest(number: 1) { number }", "pullRequests(first: 5, headRefName: \"feat/x\") { nodes { number } }"]) {
+    const out = await call("api", "graphql", "-f", `query=query { repository(owner: "acme", name: "widgets") { ${field} } }`);
+    assert.equal(out.exit, 1, field);
+    assert.equal(out.json.errors[0].type, "NOT_IMPLEMENTED", field);
+    assert.match(out.json.errors[0].message, /no handler for the graphql operation/, field);
+  }
+});

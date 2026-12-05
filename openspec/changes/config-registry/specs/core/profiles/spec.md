@@ -78,15 +78,15 @@ On `branches-only`, naming `github` as the tracker SHALL be only a hint to the a
 
 ### Requirement: Hierarchy rules cap the size of a tree
 
-Children SHALL target 10, warn at 25 and fail at 90, counting closed ones. An epic SHALL take at most 6 weeks, a feature 2 weeks, and a task 1 week and one pull request. At 90 children a successor epic SHALL be linked with Relates-to. The depth cap SHALL be 4, or 3 without Initiative.
+Children SHALL target 10, warn at 25 and fail at 90, counting closed ones. An epic SHALL take at most 6 weeks, a feature 2 weeks, and a task 1 week and one pull request. At 90 children validation SHALL fail and tell the author to link a successor epic with Relates-to; it SHALL NOT write the link. The depth cap SHALL be 4 with an Initiative level and 3 without it, read from `sizes.depthCap` and `sizes.depthCapWithoutInitiative`.
 
-**Decisions**: D010
+**Decisions**: D010, D768
 
 #### Scenario: The 91st child
 
 - **GIVEN** an epic with 90 children, closed ones counted
 - **WHEN** a 91st child is added
-- **THEN** validation fails and names the successor epic with Relates-to
+- **THEN** validation fails and tells the author to link a successor epic with Relates-to
 
 ### Requirement: An org without an Epic type gets the label fallback
 
