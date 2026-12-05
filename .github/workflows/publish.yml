@@ -44,7 +44,10 @@ jobs:
           npm pack --ignore-scripts --json --pack-destination "${RUNNER_TEMP}" > "${RUNNER_TEMP}/pack.json"
           tarball="$(node -p "require(process.env.RUNNER_TEMP + '/pack.json')[0].filename")"
           node tests/tools/release/integrity.mjs --pack "${RUNNER_TEMP}/${tarball}"
+      - name: Check that npm can publish with a trusted publisher
+        run: |
+          node -e 'const [major, minor, patch] = process.argv[1].split(".").map(Number); process.exit(major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1))) ? 0 : 1)' "$(npm --version)" || { echo "trusted publishing needs npm 11.5.1 or later, and this runner has npm $(npm --version)"; exit 1; }
       - name: Publish the checked tarball
         run: |
           tarball="$(node -p "require(process.env.RUNNER_TEMP + '/pack.json')[0].filename")"
-          npm publish --provenance --access public --ignore-scripts "${RUNNER_TEMP}/${tarball}" || { echo "npm refused the publish: trusted publishing needs npm 11.5.1 or later and a trusted publisher for this package, this workflow and the npm environment (owner step 3), so the owner checks that and dispatches this workflow again"; exit 1; }
+          npm publish --provenance --access public --ignore-scripts "${RUNNER_TEMP}/${tarball}" || { echo "npm refused the publish with npm $(npm --version): read the npm error above; if it says that the package has no trusted publisher, the owner adds one for this workflow and the npm environment (owner step 3); then the owner dispatches this workflow again"; exit 1; }
