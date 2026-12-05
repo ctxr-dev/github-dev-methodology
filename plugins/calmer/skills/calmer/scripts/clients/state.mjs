@@ -1,28 +1,28 @@
 import { join } from "node:path";
 import { BRANCHES_ONLY, GITHUB_HOSTS_KEY } from "../bootstrap.mjs";
 import { ASSETS_DIR } from "../core/config/context.mjs";
-import { LOCK_KEYS, isActive, unsetRepoLock } from "../core/config/activation.mjs";
+import { isActive } from "../core/config/activation.mjs";
 import { identityFeed } from "../core/config/identity-feed.mjs";
 import { readLayers } from "../core/config/layers.mjs";
 import { loadRegistry } from "../core/registry/load.mjs";
 import { rowsOf } from "../core/registry/rows.mjs";
-import { resolve } from "../core/registry/resolve.mjs";
+import { resolve, resolveGlobalOnly } from "../core/registry/resolve.mjs";
 import { ExecRefused, createExec } from "../core/exec.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
 export const LOCKS = Object.freeze(["commit", "push", "pr", "merge", "auto_merge"]);
 export const FENCE_KEY = "permissions.write_fence";
-const PERMISSIONS_PREFIX = "permissions.";
+const ANSWERS = Object.freeze(["ask", "scoped", "never"]);
 let sharedRegistry;
 const registryOf = () => (sharedRegistry ??= loadRegistry(join(ASSETS_DIR, "registry")));
 const NOT_SET_UP = Object.freeze({ setUp: false, permissions: Object.freeze({}), effective: Object.freeze({}), layers: [] });
 
-function globalOnly(layers) {
+function globalOnly(layers, registry) {
   const global = layers.find((layer) => layer.scope === "global");
   const permissions = {};
-  for (const key of LOCK_KEYS) {
-    const lock = unsetRepoLock(global, key);
-    if (lock.enforced) permissions[key.slice(PERMISSIONS_PREFIX.length)] = lock.value;
+  for (const lock of LOCKS) {
+    const found = resolveGlobalOnly(global, registry, `permissions.${lock}`);
+    if (found.source === "global" && ANSWERS.includes(found.value)) permissions[lock] = found.value === "scoped" ? "ask" : found.value;
   }
   return { setUp: false, permissions, effective: {}, layers };
 }
@@ -44,7 +44,7 @@ export function resolveState({ home, cwd, ports }) {
   const identity = ports.identity !== undefined ? ports.identity : identityOfCwd(exec, cwd);
   const layers = readLayers({ home, identity, atomic, registry });
   const repo = layers.find((layer) => String(layer.scope).startsWith("repo"));
-  if (!isActive(repo)) return globalOnly(layers);
+  if (!isActive(repo)) return globalOnly(layers, registry);
   const facts = { profile: { flags: {} }, capabilities: new Set(["change-host", "work-items"]), clients: new Map() };
   const permissions = {};
   const effective = {};

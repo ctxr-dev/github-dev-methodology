@@ -42,7 +42,7 @@ The profiles `flow`, `scrum`, `initiative-roadmap`, `oss-tracking`, `solo` and `
 
 ### Requirement: The Status rules of a profile are profile data
 
-A profile SHALL carry the Status rules that `attention/spec.md` gives it as two optional fields that default to false: `statusFromVerdict`, which makes the issue Status follow the verdict, and `keepMergedInReview`, which keeps a merged row In review until a person finishes the review. `flow`, `solo` and `scrum` SHALL set `statusFromVerdict`, and `scrum` SHALL also set `keepMergedInReview`. A profile that sets `keepMergedInReview` without `statusFromVerdict`, or sets `statusFromVerdict` without the change host and the work items in `uses`, SHALL be refused under the same schema check as the built-in profiles. No profile named `kanban` exists in v2.0.0: the Kanban-style rule is the `statusFromVerdict` of `flow` and `solo`.
+A profile SHALL carry the Status rules of `attention/spec.md` as two optional fields that default to false: `statusFromVerdict`, which makes the issue Status follow the verdict, and `keepMergedInReview`, which keeps a merged row In review until a person finishes the review. `flow`, `solo` and `scrum` SHALL set `statusFromVerdict`, and `scrum` SHALL also set `keepMergedInReview`.
 
 **Decisions**: D843, D225
 
@@ -51,6 +51,18 @@ A profile SHALL carry the Status rules that `attention/spec.md` gives it as two 
 - **GIVEN** the seven built-in profiles
 - **WHEN** their data is read
 - **THEN** `flow`, `solo` and `scrum` carry `statusFromVerdict`, only `scrum` carries `keepMergedInReview`, and a custom profile with `keepMergedInReview` and no `statusFromVerdict` is refused
+
+#### Scenario: A custom profile breaks the Status rules
+
+- **GIVEN** a custom profile that sets `keepMergedInReview` without `statusFromVerdict`, or `statusFromVerdict` without the change host and the work items in `uses`
+- **WHEN** the profiles are loaded
+- **THEN** it is refused under the same schema check as the built-in profiles
+
+#### Scenario: No kanban profile exists
+
+- **GIVEN** the built-in profiles of v2.0.0
+- **WHEN** a Kanban-style Status rule is needed
+- **THEN** it is the `statusFromVerdict` of `flow` and `solo`, and no profile named `kanban` exists
 
 ### Requirement: pr-only keeps tasks in an external tracker
 
@@ -126,7 +138,7 @@ Iterations SHALL grow only through `iterations extend --count N`, with a preview
 
 ### Requirement: Custom profiles live in the user's layers
 
-Custom profiles SHALL live in `profiles/*.json` at the global or organization layer under the same schema validation. Built-in profile ids SHALL be reserved: a custom profile that reuses one SHALL be rejected with a message naming the id, so live inheritance cannot change a built-in silently. `doctor` SHALL list the repositories that use each custom profile. A repository uses the profile that its own layer, its organization layer or the global layer chooses, in that order, and only an activated repository counts. A layer that `doctor` cannot read SHALL be named in a warning, never skipped in silence.
+Custom profiles SHALL live in `profiles/*.json` at the global or organization layer under the same schema validation. Built-in profile ids SHALL be reserved: a custom profile that reuses one SHALL be rejected with a message naming the id, so live inheritance cannot change a built-in silently. `doctor` SHALL list the repositories that use each custom profile, and SHALL name a layer it cannot read.
 
 **Decisions**: D049, D128, D844
 
@@ -140,7 +152,7 @@ Custom profiles SHALL live in `profiles/*.json` at the global or organization la
 
 - **GIVEN** a global `profile` of a custom profile and two activated repositories with no `profile` of their own
 - **WHEN** `doctor` lists the repositories that use each custom profile
-- **THEN** both repositories are listed for that profile
+- **THEN** both repositories are listed for that profile, because a repository uses the profile that its own layer, its organization layer or the global layer chooses, in that order, and only an activated repository counts
 
 #### Scenario: A repository layer cannot be read
 

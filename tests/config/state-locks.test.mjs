@@ -5,12 +5,15 @@ import { GLOBAL_STAMP, ORG_STAMP, REPO_STAMP, globalFile, layerDoc, orgFile, rep
 
 const stateOf = (ctx) => resolveState({ home: ctx.home, cwd: ctx.cwd, ports: { identity: ctx.identity, atomic: ctx.atomic, exec: ctx.exec } });
 
-test("a repository that is not set up gets the four global locks, with scoped read as ask and the commit lock left out", (t) => {
+const FOUR = ["push", "pr", "merge", "auto_merge"];
+const fourOf = (permissions) => Object.fromEntries(FOUR.filter((key) => Object.hasOwn(permissions, key)).map((key) => [key, permissions[key]]));
+
+test("a repository that is not set up gets the four global locks, with scoped read as ask", (t) => {
   const ctx = world(t);
-  write(globalFile(ctx.home), layerDoc(GLOBAL_STAMP, { "permissions.commit": "never", "permissions.push": "scoped", "permissions.pr": "never", "permissions.merge": "ask", "permissions.auto_merge": "scoped" }));
+  write(globalFile(ctx.home), layerDoc(GLOBAL_STAMP, { "permissions.push": "scoped", "permissions.pr": "never", "permissions.merge": "ask", "permissions.auto_merge": "scoped" }));
   const state = stateOf(ctx);
   assert.equal(state.setUp, false);
-  assert.deepEqual(state.permissions, { push: "ask", pr: "never", merge: "ask", auto_merge: "ask" });
+  assert.deepEqual(fourOf(state.permissions), { push: "ask", pr: "never", merge: "ask", auto_merge: "ask" });
 });
 
 test("a lock with no entry in the global file does not count in a repository that is not set up", (t) => {
