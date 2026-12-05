@@ -18,7 +18,7 @@ const OTHER = "acme/other";
 const QUERY = "query { viewer { login } }\n";
 const WIRED_ATTEMPTS = 3;
 const SESSION_ATTEMPTS = 3;
-const ORACLE = Object.freeze({ script: "/h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs", repo: "/h/work/repo", node: "/opt/node/bin/node", gh: "/opt/homebrew/bin/gh" });
+const ORACLE = Object.freeze({ script: "/h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs", repo: "/h/work/repo", tree: "/h/.calmer/worktrees/github.com/o/r/f", node: "/opt/node/bin/node", gh: "/opt/homebrew/bin/gh" });
 const ACCOUNT_ROOT = /(^|[\s='"(])\/h(?=\/|[\s'")]|$)/g;
 const ORACLE_GIT_CONFIG = /(^|[\s='"(])\/h\/\.gitconfig(?=[\s'")]|$)/g;
 
@@ -91,6 +91,7 @@ function setPull(state, variant) {
 }
 
 function seedBodies(state, names) {
+  mkdirSync(join(state.tree, "y"), { recursive: true });
   for (const dir of [state.tree, state.repo.dir, state.other.dir]) {
     for (const name of names) {
       mkdirSync(dirname(join(dir, name)), { recursive: true });
@@ -99,11 +100,12 @@ function seedBodies(state, names) {
   }
 }
 
-function mapCall(state, call) {
+function mapCall(state, call, repoDir) {
   return call
     .replace(/\{id(?::([a-z-]+))?\}/g, (_, kind) => state.ids[kind ?? "pr-round"])
     .replaceAll(ORACLE.script, state.world.product.calmer)
-    .replaceAll(ORACLE.repo, state.other.dir)
+    .replaceAll(ORACLE.tree, state.tree)
+    .replaceAll(ORACLE.repo, repoDir === "repo" ? state.repo.dir : state.other.dir)
     .replaceAll(ORACLE.node, state.node)
     .replaceAll(ORACLE.gh, state.gh)
     .replace(/\brepos\/o\/r\b/g, `repos/${SLUG}`)
@@ -133,7 +135,7 @@ async function runGroup(state, client, group, { sample, width }) {
   if (group.world.permissions !== null) await setPermissions(state, group.world.permissions);
   setPull(state, group.world.pull);
   const cwd = { leased: state.tree, main: state.repo.dir, unset: state.other.dir }[group.world.cwd];
-  const commands = group.rows.map((row) => mapCall(state, row.call));
+  const commands = group.rows.map((row) => mapCall(state, row.call, group.world.repoDir));
   const hooked = await judgeInProcess(state.world, client, { commands, cwd, width });
   const results = group.rows.map((row, index) => outcome(row, commands[index], { ...hooked[index], attempts: 1 }, "hook"));
   const picked = group.rows.map((row, index) => index).filter((index) => sample.has(group.rows[index]));
