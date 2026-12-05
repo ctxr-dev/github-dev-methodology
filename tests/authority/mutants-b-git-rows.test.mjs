@@ -40,7 +40,7 @@ const without = (name) => SUBCOMMANDS.replace(`"${name}", `, "").replace(`, "${n
 
 const MUTANTS = [
   ["M105", "an option of env in front of git is let through", { file: DENY, from: 'return options.some((option) => option !== "-S" && !option.startsWith("--split-string"));', to: "return false;" }],
-  ["M105", "env -S is not unwrapped", { file: "wrappers.mjs", from: 'if (text[j] === "S") {', to: "if (false) {" }],
+  ["M105", "env -S is not unwrapped", { file: "wrappers.mjs", from: 'if (spec.splitShort?.includes(text[j])) {', to: "if (false) {" }],
   ["M105", "a plain VAR=value word of env is denied", { file: DENY, from: "const SETTINGS_WORD = /^(?:GIT_CONFIG_PARAMETERS|", to: "const SETTINGS_WORD = /^(?:[A-Z]+|" }],
   ["M105", "a split string is an option of env that is denied", { file: DENY, from: 'option !== "-S" && !option.startsWith("--split-string")', to: "true" }],
   ["M106", "the alias lookup runs without the -C directory of the call", { file: "unwrap.mjs", from: "state.ports.readGitAliases?.(command.global.dirs.map((word) => word.value))", to: "state.ports.readGitAliases?.([])" }],
