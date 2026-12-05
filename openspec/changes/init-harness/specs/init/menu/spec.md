@@ -465,3 +465,27 @@ The canonical texts SHALL be English and all repository files and docs SHALL sta
 - **GIVEN** the user's conversation language is not English
 - **WHEN** the agent asks an init question
 - **THEN** the display text is translated and the option ids sent to `--answers` are the English ids
+
+### Requirement: Init checks the naming patterns it saves
+
+When an init run writes a naming answer, or changes the merge style, the key pattern or the tracker so that a stored custom pattern is judged differently, init SHALL run the naming check on each affected pattern with the values in force after the run, and SHALL print the four previews and every warning and problem; a warning or a problem SHALL never stop the save. When git cannot be run, init SHALL say that the branch names were not checked against git's rules.
+
+**Decisions**: D810
+
+#### Scenario: A custom title without a type part under squash
+
+- **GIVEN** the merge style is squash
+- **WHEN** the user answers Q3.5 with the custom pattern `<title>`
+- **THEN** init saves the pattern and prints the four previews and the warning that the title has no type: part
+
+#### Scenario: A change of merge style
+
+- **GIVEN** a custom title pattern without a type part is stored and the merge style is not squash
+- **WHEN** the user changes the merge style to squash
+- **THEN** init prints the warning for the stored pattern
+
+#### Scenario: Git cannot be run
+
+- **GIVEN** git cannot be run
+- **WHEN** the user saves a custom branch pattern
+- **THEN** init saves it and says the branch names were not checked against git's rules

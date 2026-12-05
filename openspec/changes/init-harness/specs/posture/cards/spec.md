@@ -58,6 +58,12 @@ A card SHALL never turn reviews on, set a reviewer mode or let an AI approval co
 - **WHEN** the effective answers are resolved in a project of that organization
 - **THEN** the narrower place wins
 
+#### Scenario: Note G2 at the project place
+
+- **GIVEN** the effective card is Solo autopilot
+- **WHEN** the permissions questions are emitted for the project place
+- **THEN** note G2 is shown once, right before the card question, and it is not shown while the effective card is Careful team or at another place
+
 ### Requirement: postureOf names a card for display only
 
 `postureOf(effective)` in the init module SHALL name a card only for the three exact answer sets and otherwise name none; it SHALL feed only the init menu row, one SessionStart line, `status` and `doctor`; no "posture" key SHALL exist, and an import-rule test SHALL fail if anything under the authority module imports it.
