@@ -22,7 +22,18 @@ export function customProfileUsage({ home, builtIn }) {
   return [...lines, ...unreadable.map(unreadableLine)];
 }
 
+
+
+export function ignoredKeyLines(layers) {
+  return layers.filter((layer) => layer.ignored?.length > 0).map((layer) => ({
+    id: `ignored-keys-${layer.scope}`,
+    level: "warn",
+    message: `layer ${layer.scope} holds the unknown ${layer.ignored.length === 1 ? "key" : "keys"} ${layer.ignored.join(", ")}, which ${layer.ignored.length === 1 ? "is" : "are"} ignored: fix or remove ${layer.ignored.length === 1 ? "it" : "them"} in its file`,
+  }));
+}
+
 export function doctorChecks(ports) {
   if (ports.home === null) return [];
-  return customProfileUsage({ home: ports.home, builtIn: loadProfiles(join(ports.assetsDir, "profiles")) });
+  const usage = customProfileUsage({ home: ports.home, builtIn: loadProfiles(join(ports.assetsDir, "profiles")) });
+  return [...usage, ...ignoredKeyLines(ports.layersRead?.layers ?? [])];
 }
