@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileProblems, loadTable, mutantCount, rowProblems, tableProblems } from "./lib/table.mjs";
-import { tmpDir, writeTree } from "./helpers.mjs";
+import { MUTATION_DIR, REPO_ROOT, tmpDir, writeTree } from "./helpers.mjs";
 
 const good = (extra = {}) => ({
   id: "m1-identity",
@@ -94,4 +94,10 @@ test("the files that a row names must exist in the tree", (t) => {
   const dir = writeTree(tmpDir(t), { "tests/a.test.mjs": "x\n", "src/a.mjs": "y\n" });
   assert.deepEqual(fileProblems(good(), dir), []);
   assert.deepEqual(fileProblems(good({ killedBy: [{ file: "tests/gone.test.mjs", test: "masks" }] }), dir), ["tests/gone.test.mjs does not exist"]);
+});
+
+test("every table file of the repository loads, its rows are well formed, and the tests that kill them exist", async () => {
+  const { rows, problems } = await loadTable(join(MUTATION_DIR, "table"));
+  assert.deepEqual(problems, []);
+  assert.deepEqual(rows.flatMap((row) => fileProblems(row, REPO_ROOT).map((problem) => `${row.id}: ${problem}`)), []);
 });

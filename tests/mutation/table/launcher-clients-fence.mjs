@@ -41,6 +41,10 @@ const CLIENTS_DIR = `${SCRIPTS}/clients`;
 const DRIFT_CAP = `${CLIENTS_DIR}/drift-cap.mjs`;
 const DRIFT_SESSION = `${CLIENTS_DIR}/drift-session.mjs`;
 const HOOK_PAYLOAD = `${CLIENTS_DIR}/hook-payload.mjs`;
+const UPSTREAM_GUARD_TEST = "tests/launcher/upstream-guard.test.mjs";
+const CONTRIB_RECORD = `${SCRIPTS}/core/contribute/record.mjs`;
+const BROKEN_RECORD_STOPS = killer(UPSTREAM_GUARD_TEST, "C222: a record file that cannot be read stops the text closed on every client and names doctor where the lock asks");
+const RECORD_PARSE_THROWS = "    return isObject(value) ? value : null;\n  } catch {\n    throw new Error(UNREADABLE);\n  }";
 
 const CAPS_A_BROKEN_LOCK = killer(DRIFT_CAP_TEST, "a broken lock row of the client caps a scoped merge to ask, and a dismissed or reported group still caps");
 const ASKS_UNTIL_FIRST_CHECK = killer(DRIFT_SESSION_TEST, "a scoped merge asks until the first session check has passed and is allowed after it");
@@ -199,4 +203,5 @@ export const rows = [
   { id: "m687-path-field-list-loses-notebook-path", mutant: "M687", defect: "the notebook path field of a tool call is not read", killedBy: [killer("tests/launcher/call-other-tools.test.mjs", "an OMP tool that the adapter does not list is judged as an edit on every path field it carries")], edits: [swap(`${SCRIPTS}/clients/call.mjs`, '["file_path", "notebook_path", "path"]', '["file_path", "path"]')] },
   { id: "m687-unlisted-tool-path-is-judged-as-a-read", mutant: "M687", defect: "the path of an unlisted tool is judged under a read tool name, so a protected file is allowed", killedBy: [killer("tests/launcher/call-other-tools.test.mjs", "an OMP tool that the adapter does not list is judged as an edit on every path field it carries")], edits: [swap(`${SCRIPTS}/clients/call.mjs`, 'const FILE_STAND_IN = "edit";', 'const FILE_STAND_IN = "read";')] },
   { id: "m938-not-set-up-repo-gets-a-commit-lock", mutant: "M938", defect: "a repository that is not set up is judged by a global commit lock, which the spec does not give it", killedBy: [killer("tests/launcher/global-locks.test.mjs", NO_COMMIT)], edits: [swap(`${SCRIPTS}/clients/state.mjs`, "LOCKS.filter((lock) => lock !== \"commit\")", "LOCKS")] },
+  { id: "m980-upstream-guard-reads-a-damaged-record-as-no-record", mutant: "M980", defect: "a record file of a contribution that holds text that is not JSON is read as no record, so the private-strings check of a text to the upstream does not stop on it and a lock that asks or allows lets the text go", killedBy: [BROKEN_RECORD_STOPS], edits: [swap(CONTRIB_RECORD, RECORD_PARSE_THROWS, RECORD_PARSE_THROWS.replace("throw new Error(UNREADABLE);", "return null;"))] },
 ];
