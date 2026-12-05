@@ -47,6 +47,7 @@ const FIXTURE_FOR_EVERY_COMMAND = killer(CANARY_TEST, "every command that exists
 const EXACT_LENGTH = killer(FORMAT_TEST, "a 40-character GitHub token is masked to its vendor prefix and its exact length");
 const NO_LENGTH = killer(FORMAT_TEST, "a fixed-length token shows its exact length and a variable one shows none");
 const LENGTH_CLASS = killer(FORMAT_TEST, "a generic match shows no prefix and a length class");
+const CLASS_PREFIX = killer("tests/mutation/gaps/mask-class-prefix.test.mjs", "a named prefix with the class length mode shows the prefix, the stars and a length class, and no character of the value");
 const DEFAULT_MASKS = killer(INDEX_TEST, "the default masker masks with the shipped dataset and clears a send of clean text");
 const NO_NEWLINE = killer(UNTRUSTED_TEST, "a newline in a comment cannot start a line of its own");
 const LABEL_CLEAN = killer(UNTRUSTED_TEST, "a label cannot carry a newline, a bidirectional override or a control character");
@@ -71,7 +72,8 @@ export const rows = [
 
   { id: "m4-command-without-a-canary-fixture", mutant: "M4", defect: "a new command that declares no canary fixture is added", killedBy: [FIXTURE_FOR_EVERY_COMMAND], edits: [{ file: `${COMMANDS}/orphan.mjs`, create: ORPHAN_COMMAND }] },
 
-  { id: "m9-exact-length-mask-keeps-a-suffix", mutant: "M9", defect: "a mask with an exact length keeps the last four characters of the value", killedBy: [EXACT_LENGTH], edits: [swap(MASK, LENGTH_PART, `${LENGTH_PART.slice(0, -2)})\${mode === "exact" ? secret.slice(-4) : ""}\`;`)] },
+  { id: "m9-exact-length-mask-keeps-a-suffix", mutant: "M9", defect: "a mask with an exact length keeps the last four characters of the value", killedBy: [EXACT_LENGTH], edits: [swap(MASK, LENGTH_PART, `${LENGTH_PART.slice(0, -2)}\${mode === "exact" ? secret.slice(-4) : ""}\`;`)] },
+  { id: "m9-class-length-mask-keeps-a-suffix", mutant: "M9", defect: "a mask of a named prefix with a length class keeps the last four characters of the value", killedBy: [CLASS_PREFIX], edits: [swap(MASK, LENGTH_PART, `${LENGTH_PART.slice(0, -2)}\${mode === "class" ? secret.slice(-4) : ""}\`;`)] },
   { id: "m9-no-length-mask-keeps-a-suffix", mutant: "M9", defect: "a mask with no length keeps the last four characters of the value", killedBy: [NO_LENGTH], edits: [swap(MASK, NONE_RETURN, "  if (mode === \"none\") return `${prefix}${STARS}${secret.slice(-4)}`;")] },
   { id: "m9-generic-mask-keeps-a-suffix", mutant: "M9", defect: "a generic mask keeps the last four characters of the value", killedBy: [LENGTH_CLASS], edits: [swap(MASK, GENERIC_RETURN, "token: pem ? pemToken(secret) : `${genericToken(secret.length)}${secret.slice(-4)}` };")] },
 
