@@ -98,6 +98,20 @@ const OPEN_NOT_ITSELF = killer("tests/contribute/start-opened.test.mjs", "L4: no
 const DONE_NOT_OPEN = killer("tests/contribute/start-opened.test.mjs", "L4: a merged, a closed and a handed-off contribution are not open");
 const RELEASED_NOT_OPEN = killer("tests/contribute/start-opened.test.mjs", "L4: a contribution whose record still says opened but whose lease was released is not open");
 
+const MERGE_QUEUE = `${SCRIPTS}/providers/github/merge-queue.mjs`;
+const COMMAND_START_TEST = "tests/contribute/command-start.test.mjs";
+const APPLY_FORM_ONLY = killer("tests/contribute/command.test.mjs", "C177: the apply flag is read only as --apply <id> directly after send, and every other form is a usage failure that prints the usage line");
+const ISSUE_NUMBER_KEY = killer(COMMAND_START_TEST, "L8: start takes an issue number as its key and works on fix/issue-<number>");
+const BAD_KEYS_REFUSED = killer(COMMAND_START_TEST, "L8: a key that is neither an issue number nor FIX-<number> is a usage failure that writes nothing");
+const TRAILER_NAMES_CLIENT = killer(COMMAND_START_TEST, "E12: start tells the agent to end every commit with an Assisted-by trailer that names the detected client");
+const TRAILER_FALLBACK = killer(COMMAND_START_TEST, "E12: with no client detected the trailer line names <tool>:<model> for the agent to fill in");
+const FIX_LINE_NAMES_TRAILER = killer("tests/contribute/commit-checks.test.mjs", "E12: the Fix line for a missing Assisted-by trailer names the detected client as the tool and leaves the model to the agent");
+const FORK_PULL_OF_VIEWER = killer("tests/change-host/pull-for.test.mjs", "L3: a pull request from a fork is the answer when the viewer wrote it, so a contribution shows its pull request, and it is not when someone else wrote it");
+const APPLY_WITHOUT_TERMINAL = killer("tests/contribute/send-apply.test.mjs", "L7: with no terminal a client binary as an ancestor does not refuse the apply, the hook of the client gates it");
+const KEY_PATTERN = "/^(?:FIX-[1-9][0-9]*|[1-9][0-9]*)$/";
+const FORK_FILTER = "node.isCrossRepository !== true || (typeof viewer === \"string\" && node.author?.login === viewer)";
+const TERMINAL_GATE = "if (deps.isTerminal && ((deps.exec.clientAncestor?.() ?? null) !== null || (deps.client ?? null) !== null)) return fail(NEEDS_YOU);";
+
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
   { id: "m214-the-commit-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the identity, signature, date and trailer check of every commit it pushes", killedBy: [COMMIT_STOP], edits: [swap(PREVIEW, COMMIT_CHECK, COMMIT_CHECK.replace("facts.mode === \"pull\"", "false"))] },
@@ -142,4 +156,13 @@ export const rows = [
   { id: "m551-a-contribution-warns-about-itself", mutant: "M551", defect: "a restart of the open contribution warns about the contribution itself", killedBy: [OPEN_NOT_ITSELF], edits: [swap(START, OPEN_FILTER, "record.state === \"opened\" && held.has(record.key)")] },
   { id: "m551-a-finished-contribution-counts-as-open", mutant: "M551", defect: "a merged, closed or handed-off contribution is warned about as open", killedBy: [DONE_NOT_OPEN], edits: [swap(START, OPEN_FILTER, "record.state !== \"started\" && record.id !== id && held.has(record.key)")] },
   { id: "m551-a-released-lease-counts-as-open", mutant: "M551", defect: "a contribution whose lease was released after the maintainers closed it is still warned about as open", killedBy: [RELEASED_NOT_OPEN], edits: [swap(START, OPEN_FILTER, "record.state === \"opened\" && record.id !== id")] },
+  { id: "m830-apply-in-the-wrong-form-prints-no-form", mutant: "M830", defect: "a send --apply that is not the form send --apply <id> prints only the generic usage line and never says how to write it", killedBy: [APPLY_FORM_ONLY], edits: [swap(COMMAND, "args.some(isApplyToken) && !isApplyForm(args)", "false")] },
+  { id: "m831-start-refuses-an-issue-number", mutant: "M831", defect: "start refuses an issue number as its key, so the fix/issue-<number> branch cannot be reached", killedBy: [ISSUE_NUMBER_KEY], edits: [swap(COMMAND, KEY_PATTERN, "/^FIX-[1-9][0-9]*$/")] },
+  { id: "m832-start-takes-any-digits-as-a-key", mutant: "M832", defect: "start takes 0 or a number with a leading zero as a key", killedBy: [BAD_KEYS_REFUSED], edits: [swap(COMMAND, KEY_PATTERN, "/^(?:FIX-[1-9][0-9]*|[0-9]+)$/")] },
+  { id: "m833-start-prints-no-trailer-line", mutant: "M833", defect: "start prints no line about the Assisted-by trailer, so the agent finds out only when the commit check refuses", killedBy: [TRAILER_NAMES_CLIENT, TRAILER_FALLBACK], edits: [swap(START, "end every commit message with the trailer Assisted-by:", "end every commit message with a trailer:")] },
+  { id: "m834-the-trailer-line-ignores-the-client", mutant: "M834", defect: "the trailer line of start names <tool> even when a client is detected", killedBy: [TRAILER_NAMES_CLIENT], edits: [swap(START, "${client?.id ?? \"<tool>\"}", "<tool>")] },
+  { id: "m835-the-fix-line-omits-the-trailer", mutant: "M835", defect: "the check of the commits does not say which trailer to add when it is missing", killedBy: [FIX_LINE_NAMES_TRAILER], edits: [swap(COMMIT_CHECKS, "failures.includes(\"disclosure\") ? [trailerFix(tool)] : []", "[]")] },
+  { id: "m836-a-fork-pull-of-the-viewer-is-never-found", mutant: "M836", defect: "the lookup by branch drops every pull request from a fork, so the status of a contribution never finds its pull request", killedBy: [FORK_PULL_OF_VIEWER], edits: [swap(MERGE_QUEUE, FORK_FILTER, "node.isCrossRepository !== true")] },
+  { id: "m837-a-fork-pull-of-anyone-is-found", mutant: "M837", defect: "the lookup by branch takes a pull request from a fork whoever wrote it, so a stranger's branch of the same name shows as the contribution", killedBy: [FORK_PULL_OF_VIEWER], edits: [swap(MERGE_QUEUE, FORK_FILTER, "true")] },
+  { id: "m838-apply-without-a-terminal-is-refused-for-a-client", mutant: "M838", defect: "send --apply is refused when a client binary is an ancestor even with no terminal, so an agent can never apply", killedBy: [APPLY_WITHOUT_TERMINAL], edits: [swap(APPLY, TERMINAL_GATE, TERMINAL_GATE.replace("deps.isTerminal && ", ""))] },
 ];
