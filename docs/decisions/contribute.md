@@ -77,3 +77,7 @@
 ## Counts in the posted text are read against the record (2026-12-05)
 
 - **D862** `active` The contribute `send` refuses a pull request whose free text states a count of tests or checks that the record does not hold. The free text is the `area`, `summary`, `wrong` and `changed` keys of the text file; an issue has no record, so its text is not read. A count is a number written directly beside one of the words tests, specs, checks, assertions, cases, scenarios, passed, passing, failed or failing, or after one of them with a colon or an equals sign. The record is the red and green lines of the proof and the step lines of the check record. Digits are compared without leading zeros, and the digits of the tree id never make a count true. Other numbers are the agent's own words and are not read. The requirement "The proof runs the changed tests on a clean base and a clean head" of `contribute/evidence` cites this row. See D296.
+
+## The client version comes from the adapter and no commit is stored (2026-12-05)
+
+- **D864** `active` The evidence bundle holds the Calmer version and no commit hash, because an installed copy of Calmer carries no git data and a commit could never be filled. The client version in the bundle is the one that the client adapter reads from the environment of the command, and it is null when the adapter states none; the posted versions line then names the client as `unknown`. The requirement "The evidence bundle is a typed allowlist" of `contribute/evidence` says so, in the change `contribute-fix-back`. See D296.
