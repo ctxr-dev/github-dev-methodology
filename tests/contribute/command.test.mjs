@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { meta, run } from "../../plugins/calmer/skills/calmer/scripts/commands/contribute.mjs";
 import { readRecord } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
 import { EXIT } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
+import { ROOT } from "../canary/harness.mjs";
 import { SESSION_A } from "../worktrees/lib/env.mjs";
 import { PULL_TEXT, sendWorld } from "./helpers/send-world.mjs";
+
+const APPROVED = readFileSync(join(ROOT, "tests/fixtures/copy/approved.md"), "utf8");
+
+function approvedWording(number) {
+  const block = APPROVED.slice(APPROVED.indexOf(`\n## ${number} - `)).split("\n```")[1];
+  return /: "(.*)"$/m.exec(block)[1];
+}
 
 function contextOf(world, extra = {}) {
   const { deps } = world;
@@ -55,7 +63,7 @@ test("C177: the apply flag is read only as --apply <id> directly after send, and
     const result = await run(args, ctx);
     assert.equal(result.exit, EXIT.usage, args.join(" "));
     assert.equal(result.lines.at(-1), `usage: ${meta.usage}`, args.join(" "));
-    assert.ok(result.lines.includes("calmer: write it as `calmer contribute send --apply <id>`"), args.join(" "));
+    assert.ok(result.lines.includes(`calmer: ${approvedWording(54)}`), args.join(" "));
   }
   assert.deepEqual(world.upstream.calls, []);
 });
