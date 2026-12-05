@@ -69,3 +69,9 @@
 
 - **D747** `active` The owner does not review item by item. The 34 owner-merge pull requests that the PR review lists (`pr-review.md`) are accepted as merged: accepted risk 12 is closed by the owner waiver `all ok`. All 243 draft texts of the copy review (`copy-review.md`) are approved as written, except that the shorter texts that items 1 and 2 propose for the 400-character limit replace the long texts of approved items 69 and 70 in the code and in the approved copy. Items 1 to 243 are the approved items RV-1 to RV-243 of `tests/fixtures/copy/approved.md`.
 - **D748** `active` The release pull request into the default branch is squash-merged with a clean message: the message has no `Co-authored-by` line with the placeholder name `x` and the placeholder address `a@b.c`.
+
+## Contribute core, review round 1 (2026-12-05)
+
+- **D792** `active` The flag that takes an existing clone is `contribute start --clone <path>`, as the code has it; the spec text `--clone-path` is renamed. Any other spelling is a usage failure and writes nothing. See D296 and D584.
+- **D793** `active` `contribute send --apply` reads the preflight again. A stored pull request preview stops with the issue-only line before the fork and the push when the project has since closed its pull requests; a stored issue preview is still sent. See D296.
+- **D794** `active` `contribute start` warns, and only warns, once for each open contribution, that is one whose record says `opened` and whose lease is still held. A merged, closed or handed-off contribution and one whose lease was released are not open, a restart of the same key does not warn about itself, and the exit code does not change. See D296.
