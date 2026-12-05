@@ -138,3 +138,23 @@ The gate SHALL build the question of a `config-move` preview from its stored nam
 - **GIVEN** a stored `config-move` preview that lacks `from`, `to` or `keys`
 - **WHEN** the hook judges its apply
 - **THEN** it is denied with the gate reason and no question is shown
+
+### Requirement: The apply of an iterations extension asks with the iterations named
+The gate SHALL build the question of an `iterations-extend` preview from its stored project, field and added iterations, naming each added iteration with its start date and length, and SHALL refuse with no question a stored extension whose project, field, count, kept number or list of added iterations is not valid. On Codex the terminal instruction SHALL be the `calmer iterations extend` command of that preview.
+
+**Decisions**: D045
+
+#### Scenario: An iterations apply asks and Codex gets the command
+- **GIVEN** a stored `iterations-extend` preview and a `calmer iterations extend --count <n> --project <url> --apply <id>` call
+- **WHEN** the hook judges the call
+- **THEN** Claude and OMP ask the question that names the project, the field and the added iterations, and Codex denies with the terminal instruction that names that command
+
+#### Scenario: An extension without its project or iterations is refused
+- **GIVEN** a stored `iterations-extend` preview whose project is not a project address or whose added list is empty
+- **WHEN** the hook judges its apply
+- **THEN** it is denied with the gate reason and no question is shown
+
+#### Scenario: A field other than the default one is named in the command
+- **GIVEN** a stored `iterations-extend` preview for a field called `Sprint`
+- **WHEN** the hook judges its apply
+- **THEN** the question names the `Sprint` field and the terminal instruction carries `--field 'Sprint'`

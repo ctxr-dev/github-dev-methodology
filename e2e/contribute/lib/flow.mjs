@@ -44,7 +44,7 @@ export function writeText(c, name, text) {
 
 export const startFix = (c, extra = []) => ok(contribute(c, ["start", "--from-drift", DRIFT_ID, ...extra]), "contribute start");
 
-export function commitFix(c, { files = FIX_FILES, message = "fix(answer): return 42", trailer = "Assisted-by: Claude Code" } = {}) {
+export function commitFix(c, { files = FIX_FILES, message = "fix(answer): return 42", trailer = "Assisted-by: claude:opus-4" } = {}) {
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(c.worktree, name)), { recursive: true });
     writeFileSync(join(c.worktree, name), text);

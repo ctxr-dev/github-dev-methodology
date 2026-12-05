@@ -13,11 +13,13 @@ function pushScope(facts) {
   return facts?.destination?.resolved === true && facts.destination.isDefault === false ? yes("to a branch that is not the default branch") : NO;
 }
 
+const sameName = (left, right) => typeof left === "string" && left === right;
+
 function pullScope(facts) {
   const pull = facts?.pull;
   if (pull?.kind !== "pull-request" || typeof facts.leasedBranch !== "string") return NO;
   const own = pull.headBranch === facts.leasedBranch && pull.headBranch !== pull.defaultBranch;
-  return own && pull.headRepo === pull.baseRepo && pull.author === pull.viewer ? yes("on the branch Calmer made for this task") : NO;
+  return own && sameName(pull.headRepo, pull.baseRepo) && sameName(pull.author, pull.viewer) ? yes("on the branch Calmer made for this task") : NO;
 }
 
 function passesCommand(facts, sha) {

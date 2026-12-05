@@ -12,10 +12,12 @@ const OUTCOME_CONTRIBUTION = `${SCRIPTS}/core/outcomes/contribution.mjs`;
 const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
 const ENTRY = `${SCRIPTS}/core/contribute/entry.mjs`;
 const PRIVATE_REPORT = `${SCRIPTS}/core/contribute/private-report.mjs`;
+const NUMBERS = `${SCRIPTS}/core/contribute/numbers.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
+const FULL_SHA_ONCE = killer("tests/contribute/full-sha-once.test.mjs", "the pattern of a full commit sha is written once, in the merge judge, and every other module imports it");
 const COMMAND = `${SCRIPTS}/commands/contribute.mjs`;
 const COMMAND_APPLY_TEST = "tests/contribute/command-apply.test.mjs";
 const REFUSES_IN_TERMINAL = killer(COMMAND_APPLY_TEST, "L6: the command refuses send --apply in a terminal when the context names a client or a client binary is an ancestor, and writes nothing");
@@ -89,6 +91,29 @@ const APPLY_CHECK_RESULT = "if (!checked.ok) return fail(...checked.lines);";
 const APPLY_RANGE = "...gitFacts({ git: deps.git, cwd: record.worktree, base, head })";
 const REPORT_BUILT = "const report = buildPrivateReport({ bundle, policy: pre.policy, checks: deps.checks, ports: deps.ports });";
 const NO_API_LINE = "Open the page for the user and paste the text below. Do not file it through the API: the user must see the report before it is sent.";
+const SEND_NUMBERS_TEST = "tests/contribute/send-numbers.test.mjs";
+const NUMBERS_TEST = "tests/contribute/numbers.test.mjs";
+const STRAY_REFUSED = killer(SEND_NUMBERS_TEST, "E16: a count of tests that the record does not hold stops the preview, names it and stores nothing");
+const EVERY_KEY_READ = killer(SEND_NUMBERS_TEST, "E16: the count is read in every free-text key of the pull request");
+const PROOF_COUNTS_HELD = killer(SEND_NUMBERS_TEST, "E16: a count that the proof lines hold and numbers that count nothing go through");
+const RECORD_COUNTS_HELD = killer(SEND_NUMBERS_TEST, "E16: a count that the check record holds goes through and another one beside it is refused");
+const TREE_ID_NOT_A_COUNT = killer(SEND_NUMBERS_TEST, "E16: digits inside the tree id of the record do not make a count true");
+const PHRASES_READ = killer(NUMBERS_TEST, "E16: a count of tests or checks that the record does not hold is stray in every kind of phrase");
+const OTHER_NUMBERS_FREE = killer(NUMBERS_TEST, "E16: other numbers are the agent's own words and are not stray");
+const LEADING_ZEROS = killer(NUMBERS_TEST, "E16: a number is judged by its digits, so leading zeros and a repeated number do not hide it");
+const KEYS_ALL_READ = killer(NUMBERS_TEST, "E16: every free-text key of the pull request is read");
+const MISSING_KEY_EMPTY = killer(NUMBERS_TEST, "E16: a missing or non-text key and a record without lines are read as empty");
+const STRAY_CALL = "const stray = strayCounts({ text, keys: REQUIRED_KEYS.pull, allowed: [proof.red?.line, proof.green?.line, ...recordLines(checked)] });";
+const FACTS_FILE = `${SCRIPTS}/core/contribute/facts.mjs`;
+const BUNDLE_FILE = `${SCRIPTS}/core/contribute/bundle.mjs`;
+const EVIDENCE_FILE = `${SCRIPTS}/core/contribute/evidence.mjs`;
+const VERSIONS_TEST = "tests/contribute/versions.test.mjs";
+const ADAPTER_VERSION_STORED = killer(VERSIONS_TEST, "E7: start stores the client version that the client adapter reads from the environment");
+const NO_VERSION_STAYS_NULL = killer(VERSIONS_TEST, "E7: a client whose adapter states no version is stored with a null version and named unknown in the posted line");
+const NO_COMMIT_STORED = killer(VERSIONS_TEST, "E7: the bundle holds the Calmer version and no commit, because an installed copy carries none");
+const CLIENT_VERSION_READ = "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) : null);";
+const CALMER_FACT = "calmer: { version: matching(VERSION, calmer.version) },";
+const FACTS_CALL = "client: deps.client ?? null, env: deps.env });";
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
@@ -113,6 +138,18 @@ export const rows = [
   { id: "m694-the-not-run-line-drops-an-unavailable-step", mutant: "M694", defect: "the Not run here line leaves out a step that the record names as unavailable, so a pull request that did not run the live step says that every step ran", killedBy: [UNAVAILABLE_NAMED], edits: [swap(BODY, "const lines = [...record.notRun.map(({ name, reason }) => `- ${name}: ${reason}`), ...record.problems.map((problem) => `- ${problem}`)];", "const lines = record.problems.map((problem) => `- ${problem}`);")] },
   { id: "m695-the-apply-skips-the-check-of-the-commits", mutant: "M695", defect: "send --apply no longer runs the push range and push scan checks over the commits before it pushes", killedBy: [FAILING_CHECK_STOPS_APPLY], edits: [swap(APPLY, "const checked = await deps.checks.checkContribution({ checks: checksArgument({ deps, viewer: pre.viewer, worktree: record?.worktree ?? null }), facts });", "const checked = { ok: true, lines: [] };")] },
   { id: "m696-the-apply-ignores-a-failing-check-of-the-commits", mutant: "M696", defect: "send --apply runs the check of the commits and goes on to push when the check fails", killedBy: [FAILING_CHECK_STOPS_APPLY], edits: [swap(APPLY, "if (!checked.ok) return fail(...checked.lines);", "")] },
+  { id: "m840-a-stray-count-is-not-refused", mutant: "M840", defect: "send previews a pull request whose text states a count of tests that the record does not hold", killedBy: [STRAY_REFUSED], edits: [swap(SEND, "if (stray.length > 0) return fail(strayLine(stray));", "")] },
+  { id: "m840-the-count-is-read-in-one-key", mutant: "M840", defect: "send reads only the changed key of the pull request for a count, so the same claim in the area, the summary or the wrong text goes through", killedBy: [EVERY_KEY_READ], edits: [swap(SEND, STRAY_CALL, STRAY_CALL.replace("REQUIRED_KEYS.pull", "[\"changed\"]"))] },
+  { id: "m840-the-proof-lines-hold-no-count", mutant: "M840", defect: "send does not read the red and green lines of the proof as the record of a count, so a count that the proof holds is refused", killedBy: [PROOF_COUNTS_HELD], edits: [swap(SEND, STRAY_CALL, STRAY_CALL.replace("proof.red?.line, proof.green?.line, ", ""))] },
+  { id: "m840-the-check-record-holds-no-count", mutant: "M840", defect: "send does not read the check record as the record of a count, so a count that the record holds is refused", killedBy: [RECORD_COUNTS_HELD], edits: [swap(SEND, STRAY_CALL, STRAY_CALL.replace(", ...recordLines(checked)", ""))] },
+  { id: "m840-the-tree-id-holds-a-count", mutant: "M840", defect: "send reads the tree id of the record as a source of counts, so a number that sits in the hash makes a made-up count pass", killedBy: [TREE_ID_NOT_A_COUNT], edits: [swap(SEND, STRAY_CALL, STRAY_CALL.replace("...recordLines(checked)", "block"))] },
+  { id: "m841-a-count-after-an-equals-sign-is-not-read", mutant: "M841", defect: "a count that follows a word such as passed or tests and an equals sign is not read as a count", killedBy: [PHRASES_READ], edits: [swap(NUMBERS, "[:=]", "[:]")] },
+  { id: "m841-a-failing-count-is-not-read", mutant: "M841", defect: "a count beside the word failing or failed is not read as a count", killedBy: [PHRASES_READ], edits: [swap(NUMBERS, "(?:passed|passing|failed|failing)", "(?:passed|passing)")] },
+  { id: "m841-a-count-with-a-word-between-is-not-read", mutant: "M841", defect: "a count with one word between the number and the word tests, as in 7 new tests, is not read as a count", killedBy: [PHRASES_READ], edits: [swap(NUMBERS, "(?:\\\\s+[\\\\p{L}-]+)?", "")] },
+  { id: "m841-the-end-of-a-word-counts-as-a-number", mutant: "M841", defect: "the digits at the end of a word such as v2 or es2020 are read as a count of tests", killedBy: [OTHER_NUMBERS_FREE], edits: [swap(NUMBERS, "const FREE_STANDING = \"(?<![\\\\p{L}\\\\p{N}_.])\";", "const FREE_STANDING = \"\";")] },
+  { id: "m841-leading-zeros-hide-a-count", mutant: "M841", defect: "a number is judged by its text and not its digits, so 007 and 7 are two numbers", killedBy: [LEADING_ZEROS], edits: [swap(NUMBERS, "digits.replace(/^0+(?=\\d)/, \"\")", "digits")] },
+  { id: "m841-only-the-first-key-is-read", mutant: "M841", defect: "only the first key of the text is read for a count", killedBy: [KEYS_ALL_READ], edits: [swap(NUMBERS, "for (const key of keys) {", "for (const key of keys.slice(0, 1)) {")] },
+  { id: "m841-a-missing-key-is-not-read-as-empty", mutant: "M841", defect: "a key that is missing or is not text stops the read with an error instead of being read as empty", killedBy: [MISSING_KEY_EMPTY], edits: [swap(NUMBERS, "typeof text[key] === \"string\" ? text[key] : \"\"", "text[key]")] },
   { id: "m315-the-scan-lists-one-line-per-hit", mutant: "M315", defect: "the secret scan of the commits hands every raw hit on, so one token that several rules hit is listed once for each rule", killedBy: [ONE_LINE_MESSAGE, ONE_LINE_DIFF, CAP_COUNTS_SECRETS], edits: [swap(PUSH_SCAN_FILE, SCAN_DEDUP_USE, "masker,")] },
   { id: "m315-the-higher-tier-names-the-secret", mutant: "M315", defect: "a secret that rules of two tiers hit is named by the tier 2 rule and not the tier 1 rule", killedBy: [ONE_LINE_MESSAGE], edits: [swap(SCAN_DEDUP_FILE, DEDUP_ORDER, DEDUP_ORDER.replace("a.tier - b.tier", "b.tier - a.tier"))] },
   { id: "m315-the-higher-rule-id-names-the-secret", mutant: "M315", defect: "a secret that two rules of one tier hit is named by the higher rule id and not the lower one", killedBy: [ONE_LINE_ON_TIE], edits: [swap(SCAN_DEDUP_FILE, DEDUP_ORDER, DEDUP_ORDER.replace("-1 : 1", "1 : -1"))] },
@@ -128,4 +165,10 @@ export const rows = [
   { id: "m23-the-scan-covers-only-the-last-commit", mutant: "M23", defect: "the secret scan covers only the last commit of the range that is pushed, so a secret in an earlier commit is pushed", killedBy: [SCAN_EVERY_COMMIT], edits: [swap(PREVIEW, SECRET_SCAN, SECRET_SCAN.replace("facts.commits ?? []", "(facts.commits ?? []).slice(-1)"))] },
   { id: "m71-the-private-report-is-filed-through-the-api", mutant: "M71", defect: "a yes or unsure answer to the safety question files the private report through the API as an issue, so the user never sees it before it is sent", killedBy: [PRIVATE_REPORT_NO_WRITE], edits: [swap(ENTRY, REPORT_BUILT, `${REPORT_BUILT}\n    if (report.ok) await deps.upstream.createIssue({ title: "Private report", body: report.text, since: null, onPosted: () => {} });`)] },
   { id: "m71-the-private-report-drops-the-line-against-the-api", mutant: "M71", defect: "the private report no longer tells the agent not to file it through the API, so an agent that holds the token may send it", killedBy: [PRIVATE_REPORT_SAYS_NO_API], edits: [swap(PRIVATE_REPORT, NO_API_LINE, "Open the page for the user and paste the text below.")] },
+  { id: "m994-the-upstream-push-keeps-its-own-sha-pattern", mutant: "M994", defect: "the upstream push check holds its own copy of the full sha pattern, so a change to the pattern in the merge judge leaves the push check on the old one", killedBy: [FULL_SHA_ONCE], edits: [swap(UPSTREAM, 'import { FULL_SHA } from "../../core/merge/judge.mjs";\n', "const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;\n")] },
+  { id: "m842-the-client-version-is-never-read", mutant: "M842", defect: "start does not ask the client adapter for its version, so the posted line always says the client is unknown", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = () => null;")] },
+  { id: "m842-the-adapter-gets-no-environment", mutant: "M842", defect: "the client adapter is asked for its version with no environment, so a client that reads its version from the environment states none", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = (client) => (typeof client?.version === \"function\" ? client.version({}) : null);")] },
+  { id: "m842-the-evidence-drops-the-environment", mutant: "M842", defect: "the evidence collector is not handed the environment of the command, so the version of the client is never found", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(EVIDENCE_FILE, FACTS_CALL, "client: deps.client ?? null });")] },
+  { id: "m842-a-missing-version-is-a-word", mutant: "M842", defect: "a client whose adapter states no version is stored with the word unknown as its version and not with null", killedBy: [NO_VERSION_STAYS_NULL], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) ?? \"unknown\" : \"unknown\");")] },
+  { id: "m842-the-bundle-keeps-a-commit-field", mutant: "M842", defect: "the bundle holds a commit field again, which an installed copy of Calmer cannot fill", killedBy: [NO_COMMIT_STORED], edits: [swap(BUNDLE_FILE, CALMER_FACT, "calmer: { version: matching(VERSION, calmer.version), commit: null },")] },
 ];

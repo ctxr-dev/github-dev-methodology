@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { reduceGraphql, reduceRest } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/dump.mjs";
-import { operations } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
 import { PATHS, REPO } from "../tools/classify-operations.mjs";
+import { operations } from "./guard-rows.mjs";
 
 const dump = JSON.parse(readFileSync(join(REPO, PATHS.dump), "utf8"));
 

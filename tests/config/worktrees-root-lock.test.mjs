@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, realpathSync, symlinkSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { run } from "../../plugins/calmer/skills/calmer/scripts/commands/config.mjs";
 import { NEEDS_YOU } from "../../plugins/calmer/skills/calmer/scripts/core/config/cmd-guard.mjs";
@@ -57,4 +57,34 @@ test("D852: a relative worktrees root is a usage error and nothing is stored", a
 test("D852: the worktrees root lives only on the global layer", async (t) => {
   const ctx = world(t, { registry });
   for (const scope of ["org", "repo"]) assert.equal((await run(["set", "--scope", scope, KEY, "/abs/wt"], ctx)).exit, EXIT.usage, scope);
+});
+
+test("D895: a worktrees root that is the Calmer home, lies inside it or holds it is refused and nothing is stored", async (t) => {
+  const ctx = world(t, { registry });
+  for (const target of [ctx.home, join(ctx.home, "work"), join(ctx.home, "leases"), dirname(ctx.home)]) {
+    const result = await run(["set", "--scope", "global", KEY, target], ctx);
+    assert.equal(result.exit, EXIT.usage, target);
+    assert.match(result.lines.join("\n"), new RegExp(`${KEY} must not overlap the Calmer home ${ctx.home}`), target);
+    assert.equal(existsSync(globalFile(ctx.home)), false, target);
+    assert.equal(existsSync(join(ctx.home, "previews")), false, target);
+  }
+});
+
+test("D895: a link into the Calmer home cannot hide an overlapping worktrees root", async (t) => {
+  const ctx = world(t, { registry });
+  const holder = tmpDir(t, "wt-link-");
+  const link = join(holder, "into-home");
+  symlinkSync(ctx.home, link);
+  const result = await run(["set", "--scope", "global", KEY, join(link, "work")], ctx);
+  assert.equal(result.exit, EXIT.usage);
+  assert.equal(existsSync(globalFile(ctx.home)), false);
+});
+
+test("D895: the legacy worktrees folder of the Calmer home and a folder beside the home are valid roots", async (t) => {
+  const ctx = world(t, { registry });
+  for (const target of [join(ctx.home, "worktrees"), `${ctx.home}-work`]) {
+    const preview = await run(["set", "--scope", "global", KEY, target], ctx);
+    assert.equal(preview.exit, EXIT.needsUser, target);
+    assert.equal(preview.data.preview.touches[0].to, target);
+  }
 });

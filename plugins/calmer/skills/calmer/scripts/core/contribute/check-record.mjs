@@ -78,7 +78,6 @@ function stepLine(step) {
   return `${step.name}: not run (${step.reason})`;
 }
 
-export function recordBlock(found) {
-  const lines = found.found ? found.steps.map(stepLine) : [`check: not run (${NO_RECORD})`];
-  return [`tree id: ${found.treeId}`, ...lines].join("\n");
-}
+export const recordLines = (found) => (found.found ? found.steps.map(stepLine) : [`check: not run (${NO_RECORD})`]);
+
+export const recordBlock = (found) => [`tree id: ${found.treeId}`, ...recordLines(found)].join("\n");

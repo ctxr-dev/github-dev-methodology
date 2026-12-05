@@ -45,6 +45,8 @@ const noSend = (row) => row.replace(',"send":true', "");
 const GRAPHQL_DESCENT = "    if (inputs.has(type)) found.push(...graphqlText({ typeName: type, inputs, path: here, trail: [...trail, typeName] }));\n";
 const FREE_FORM_NAME = "(TEXT_FIELDS.includes(name) || isFreeForm(spec, child, seen))";
 const CHECK_RUN_ROW = '{"id":"gql-createCheckRun","form":"graphql","name":"createCheckRun","class":"other","reason":"a write outside pull requests, issues, branches and repository administration","test":{},"send":true}';
+const SIZE_VERDICT = "plugins/calmer/skills/calmer/scripts/core/size/verdict.mjs";
+const SIZE_EXIT_NAMES = killer("tests/change-host/size-exit-codes.test.mjs", "the size step names its exit codes through EXIT and writes no bare number");
 
 const OTHER_ADMIN_RULE = '  if (source.class === "other" && entry.admin) problems.push(`${at}: an administration name cannot be other`);\n';
 const ADMIN_WORDS = 'const ADMIN_WORDS = ["ruleset", "protection", "environment", "deployment", "repository"];';
@@ -58,6 +60,14 @@ const GRAPHQL = (name) => `"name":"${name}"`;
 const REST = (route) => `"route":"${route}"`;
 const RULESET_ROUTE = "/repos/{owner}/{repo}/rulesets/{ruleset_id}";
 const SWITCH_OFF_DENY = ',"deny":[{"field":"enforcement","in":["disabled","evaluate"]}]';
+
+const GUARD_INDEX = "plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
+const GUARD_EXPORTS = killer("tests/change-host/guard-exports.test.mjs", "CHA-10: every export of the guard table module is imported by a script");
+const GUARD_PATTERNS_EXPORT = "export const guardPatterns = () => (combined ??= Object.freeze([...load().forms, ...load().operations]));";
+const GUARD_STEPS_SOURCE = killer("tests/change-host/guard-steps.test.mjs", "CHA-11: the guard generator takes the pull request steps from the lock reasons and keeps no list of its own");
+const GUARD_STEPS_ACCEPTED = killer("tests/change-host/guard-steps.test.mjs", "CHA-11: the generator accepts every pull request step of the lock reasons and names them all when it refuses another");
+const STEP_DERIVATION = 'const PR_ROW_STEPS = Object.freeze(PR_STEPS.map((action) => action.replace(/^pr-/, "")));';
+const STEP_LITERAL = 'const PR_ROW_STEPS = Object.freeze(["create", "ready", "comment", "review", "edit", "close", "reopen", "lock", "rerun", "reviewers", "round", "update-branch"]);';
 
 export const rows = [
   { id: "m40-the-generator-accepts-other-for-an-administration-name", mutant: "M40", defect: "the generator accepts the class other for a repository-administration name", killedBy: [ADMIN_OTHER], edits: [swap(CLASSIFY, OTHER_ADMIN_RULE, "")] },
@@ -76,6 +86,7 @@ export const rows = [
   { id: "m285-the-generator-does-not-read-nested-input-text", mutant: "M285", defect: "the GraphQL reduction stops at the top level of an input, so a check run summary or an annotation message is not listed as text and its mutation is not a send", killedBy: [NESTED_GRAPHQL], edits: [swap(REDUCER, GRAPHQL_DESCENT, "")] },
   { id: "m286-the-generator-lists-only-fields-named-like-text", mutant: "M286", defect: "the REST reduction lists a field only by its name, so a dispatch client_payload, a workflow input map or a snapshot metadata object is not listed as text", killedBy: [NESTED_REST], edits: [swap(REDUCER, FREE_FORM_NAME, "TEXT_FIELDS.includes(name)")] },
   { id: "m287-a-check-run-mutation-is-not-a-send", mutant: "M287", defect: "the row for createCheckRun carries no send, so a token in its output summary reaches the generic ask and is not denied", killedBy: [EVERY_TEXT_SENDS, GRAPHQL_TEXT_DENIED], edits: [swap(OPERATIONS, CHECK_RUN_ROW, CHECK_RUN_ROW.replace(',"send":true', ""))] },
+  { id: "m993-the-size-step-writes-its-block-exit-as-a-bare-number", mutant: "M993", defect: "the size verdict writes the not ready exit as the bare number 3, so the size step names an exit code in a way the exit table does not see", killedBy: [SIZE_EXIT_NAMES], edits: [swap(SIZE_VERDICT, 'mode === "block" && loud ? EXIT.notReady : EXIT.ok', 'mode === "block" && loud ? 3 : EXIT.ok')] },
   { id: "m301-a-gist-write-is-not-a-send", mutant: "M301", defect: "the rows of gh gist create and gh gist edit carry no send, so a gist call is never scanned and a token in its file operands or description is uploaded", killedBy: [GIST_RELEASE_DENIED], edits: [swap(OPERATIONS, gistRow("create"), noSend(gistRow("create"))), swap(OPERATIONS, gistRow("edit"), noSend(gistRow("edit")))] },
   { id: "m302-a-release-write-is-not-a-send", mutant: "M302", defect: "the rows of gh release create, edit and upload carry no send, so the release ask is the only answer and the notes, title and asset files of a release are never scanned", killedBy: [GIST_RELEASE_DENIED], edits: ["create", "edit", "upload"].map((verb) => swap(OPERATIONS, releaseRow(verb), noSend(releaseRow(verb)))) },
   { id: "m432-scoped-merge-with-no-check-stays-ok", mutant: "M432", defect: "the required line stays ok when the merge authority is scoped and the branch has no required check, so doctor says nothing about a scoped merge that no check can stop", killedBy: [SCOPED_NO_CHECK, SCOPED_BOTH], edits: [swap(DOCTOR_CHECK, "facts.requiredChecks.length > 0 || scopedKeys.length === 0", "true")] },
@@ -90,4 +101,7 @@ export const rows = [
   { id: "m1002-recent-reviewers-include-the-author", mutant: "M1002", defect: "recentReviewers counts a person who replied to reviews on their own pull request, so the author is suggested as a reviewer of themselves", killedBy: [REVIEWED_BY_PEOPLE_ONLY], edits: [swap(REVIEW_HISTORY, " && who.login !== pull.author?.login", "")] },
   { id: "m741-the-stack-read-counts-the-position-from-zero", mutant: "M741", defect: "the fake gh answers the stack entry of the asked pull request one place early, so a stack read shows entry 1 of 2 for the second pull request", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "stack.pulls.findIndex((pull) => pull.number === number) + 1", "stack.pulls.findIndex((pull) => pull.number === number)")] },
   { id: "m742-the-stack-read-always-has-more-entries", mutant: "M742", defect: "the fake gh answers hasNextPage true for every stack, so the read of a complete stack is reported as partial", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "pageInfo: { hasNextPage: false }", "pageInfo: { hasNextPage: true }")] },
+  { id: "m990-the-guard-module-exports-a-reader-that-no-script-imports", mutant: "M990", defect: "the guard table module exports a reader of the dump sources that no script imports, so its dead export grows back", killedBy: [GUARD_EXPORTS], edits: [swap(GUARD_INDEX, GUARD_PATTERNS_EXPORT, `${GUARD_PATTERNS_EXPORT}\nexport const sources = () => load().sources;`)] },
+  { id: "m991-the-generator-keeps-the-action-prefix-of-a-pull-request-step", mutant: "M991", defect: "the generator derives its pull request steps from the lock reasons but keeps the pr- prefix of each action name, so no pr row in the table has a valid step", killedBy: [GUARD_STEPS_ACCEPTED], edits: [swap(CLASSIFY, STEP_DERIVATION, 'const PR_ROW_STEPS = Object.freeze(PR_STEPS.map((action) => action));')] },
+  { id: "m992-the-generator-holds-its-own-list-of-pull-request-steps", mutant: "M992", defect: "the generator holds a hand-kept list of pull request steps again instead of deriving it from the lock reasons, so the two lists can drift", killedBy: [GUARD_STEPS_SOURCE], edits: [swap(CLASSIFY, STEP_DERIVATION, STEP_LITERAL)] },
 ];
