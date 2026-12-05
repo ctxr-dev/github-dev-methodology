@@ -7,8 +7,8 @@ const NEAR_ROUTE = /\/(pulls|issues|reviews|comments|threads|branches|merges?|me
 const ADMIN_ROUTE = /\/(rulesets|environments|deployments|pending_deployments|protection)(\/|$)|^\/repos\/\{owner\}\/\{repo\}$|\/(transfer|topics|visibility)$/;
 
 const compact = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(" ");
-const nearName = (name) => compact(name).join("").length > 0 && (NEAR_WORDS.some((word) => compact(name).join("").includes(word)) || compact(name).some((word) => word === "ref" || word === "refs"));
-const adminName = (name) => ADMIN_WORDS.some((word) => compact(name).join("").includes(word));
+export const nearName = (name) => compact(name).join("").length > 0 && (NEAR_WORDS.some((word) => compact(name).join("").includes(word)) || compact(name).some((word) => word === "ref" || word === "refs"));
+export const adminName = (name) => ADMIN_WORDS.some((word) => compact(name).join("").includes(word));
 const slug = (route) => route.replace(/[{}]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
 
 const entryOf = (form, op) => (form === "graphql"
