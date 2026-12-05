@@ -52,6 +52,7 @@ test("a live lease on an unpushed branch denies every write of the table", (t) =
     "git branch -D feat", "git branch -d -f feat", "git branch -df feat", "git branch -fd feat", "git branch --delete --force feat", "git branch --delete --forc feat", "git branch --delete -f feat", "git branch -d --force feat",
     "git branch --del --force feat", "git branch -f feat main", "git branch -M other feat", "git branch -C other feat", "git branch --copy --force other feat", "git branch --delete-merged origin/main",
     "git update-ref -d refs/heads/feat", "git update-ref refs/heads/feat main", "git symbolic-ref refs/heads/feat refs/heads/main", "git push . :feat", "git push . +main:feat", "git fetch . +main:feat", "git fetch origin +other:feat",
+    "git fetch -f origin other:feat", "git fetch --force origin other:feat", "git pull origin +other:feat", "git pull -f origin other:feat", "git fetch origin '+refs/heads/*:refs/heads/*'", "git pull --force origin 'refs/heads/*:refs/heads/*'", "git push . '+refs/heads/*:refs/heads/*'",
   ];
   assert.deepEqual(outcomes(forms, context).filter(([, decision]) => decision !== "deny"), []);
 });
@@ -71,7 +72,7 @@ test("a pin of the tip lets the delete and the fetch through and creating the pi
   assert.equal(judge("git branch -D feat", context).decision, "deny");
   assert.equal(judge(`git update-ref refs/calmer/pruned/feat/${UTC}-${tip.slice(0, 7)} ${tip}`, context), null);
   pin("feat", tip);
-  assert.deepEqual(outcomes(["git branch -D feat", "git fetch origin +other:feat", "git update-ref -d refs/heads/feat", "git push . :feat"], context).map(([, decision]) => decision), [null, null, null, null]);
+  assert.deepEqual(outcomes(["git branch -D feat", "git fetch origin +other:feat", "git fetch -f origin other:feat", "git pull origin +other:feat", "git update-ref -d refs/heads/feat", "git push . :feat"], context).map(([, decision]) => decision), [null, null, null, null, null, null]);
 });
 
 test("a pin of an older tip does not count after the branch moves on", (t) => {

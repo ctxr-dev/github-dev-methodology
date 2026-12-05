@@ -12,15 +12,15 @@ export function processStart(exec, pid) {
 export function createKit(runtime) {
   const git = createGit({ exec: runtime.exec });
   const chains = createChains({ atomic: runtime.atomic, home: runtime.home, fsType: runtime.fsType, masker: runtime.masker });
-  return Object.freeze({
-    ...runtime,
+  const own = Object.defineProperties({}, Object.getOwnPropertyDescriptors(runtime));
+  return Object.freeze(Object.assign(own, {
     git,
     chains,
     holder: holderOf(runtime.session),
     now: runtime.now ?? Date.now,
     repository: resolveRepository({ git, cwd: runtime.cwd }),
     creator: () => ({ pid: process.pid, start: processStart(runtime.exec, process.pid) ?? "unknown" }),
-  });
+  }));
 }
 
 export const stateRecord = (kit, head, fields) => ({

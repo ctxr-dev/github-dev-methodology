@@ -1,7 +1,7 @@
 import { STALE_EXIT, staleMessage } from "../leases/chain.mjs";
 import { newRecord } from "../leases/record.mjs";
 import { EXIT } from "../output.mjs";
-import { keyFromBranch } from "../work-key.mjs";
+import { findKey } from "../naming/parse.mjs";
 import { defaultRefOf, listWorktrees } from "./git.mjs";
 import { lockReasonOf } from "./names.mjs";
 import { ownKeyPath } from "./own-rules.mjs";
@@ -34,10 +34,29 @@ export function decide({ head, holder, tracked, pull, login, assignee }) {
   return { verdict: "ask", why: why.join("; ") };
 }
 
+const at = (trees, path) => trees.find((item) => real(item.path) === real(path)) ?? null;
+
+function treeByBranch(kit, key, trees) {
+  const named = trees.filter((item) => item.branch !== null).map((item) => ({ item, found: findKey(item.branch, kit.keyPattern) }));
+  const one = named.find(({ found }) => found.state === "one" && found.key === key);
+  if (one !== undefined) return { tree: one.item };
+  const unclear = named.find(({ found }) => found.state === "ambiguous" && found.keys.includes(key));
+  return unclear === undefined ? { tree: null } : { unclear: `${unclear.item.branch}: ${unclear.found.message}; rename the branch so it holds one key` };
+}
+
+function loginOf(kit) {
+  try {
+    return kit.login ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function findTree(kit, key, head, trees, path) {
-  if (head !== null) return trees.find((item) => real(item.path) === real(head.path)) ?? null;
-  if (path !== null) return trees.find((item) => real(item.path) === real(path)) ?? null;
-  return trees.find((item) => item.branch !== null && keyFromBranch(item.branch, kit.keyPattern)?.key === key) ?? trees.find((item) => real(item.path) === real(ownKeyPath(kit, key))) ?? null;
+  if (head !== null) return { tree: at(trees, head.path) };
+  if (path !== null) return { tree: at(trees, path) };
+  const byBranch = treeByBranch(kit, key, trees);
+  return byBranch.tree === null && byBranch.unclear === undefined ? { tree: at(trees, ownKeyPath(kit, key)) } : byBranch;
 }
 
 export async function adopt(kit, { key, epoch = null, confirm = false, path = null }) {
@@ -50,11 +69,13 @@ export async function adopt(kit, { key, epoch = null, confirm = false, path = nu
   }
   const head = chain.head;
   if (epoch !== null && (head?.epoch ?? 0) !== epoch) return fail(STALE_EXIT, staleMessage(key));
-  const tree = findTree(kit, key, head, listWorktrees(git, repo.root), path);
+  const found = findTree(kit, key, head, listWorktrees(git, repo.root), path);
+  if (found.unclear !== undefined) return fail(EXIT.needsUser, `calmer: ${found.unclear}`);
+  const { tree } = found;
   if (tree === null) return fail(EXIT.error, `nothing to adopt for ${key}: no worktree of it is registered`);
   const pull = typeof kit.evidence?.pullFor === "function" ? await kit.evidence.pullFor({ branch: tree.branch }) : null;
   const assignee = typeof kit.claims?.assignee === "function" ? await kit.claims.assignee({ key }) : null;
-  const decision = decide({ head, holder: kit.holder, tracked: head !== null, pull, login: kit.login ?? null, assignee });
+  const decision = decide({ head, holder: kit.holder, tracked: head !== null, pull, login: loginOf(kit), assignee });
   if (decision.verdict === "refuse") return fail(EXIT.error, decision.why);
   const state = measure(kit, tree.path, tree.branch);
   const lines = stateLines(state, pull);
