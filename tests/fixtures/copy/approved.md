@@ -3313,9 +3313,3 @@ too large or binary to check here: run `calmer secrets scan {id}`
 ```
 could not read the push; run `calmer secrets scan {id}`
 ```
-
-## RV-247 - `calmer doctor`, no-barrier line: a login of yours within reach of the agent
-
-```
-In this repository the rulesets and the approval before publishing to npm are no barrier against your agent: a login of yours that can do both is within its reach. Stated limit, not a refusal: an agent that unsets GH_CONFIG_DIR or reads the keychain reaches whatever login is there.
-```
