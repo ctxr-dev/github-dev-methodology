@@ -68,8 +68,23 @@ const SECRETS_ONLY_UNREADABLE_USE = "...unreadableFindings(unresolved), ";
 const SECRETS_ONLY_KINDS = 'new Set(["variable-command", "unresolved-carrier"])';
 const SECRETS_ONLY_SEND_SCAN = "...(await sendFindings(units, { ...context, units }))";
 const SECRETS_ONLY_MCP = "mcp: mcpSendFindings";
-const SECRETS_ONLY_NO_SCAN_GATE = 'if (typeof context.outbound !== "function") return finalize([], context);';
+const SECRETS_ONLY_NO_SCAN_GATE = 'if (typeof context.outbound !== "function") return finalize(await unscannedFindings(rawCall, context), context);';
 const SECRETS_ONLY_FAILURE = "finalize([failure()], context)";
+const PAUSED_PUSH_TEST = "tests/authority/decide-secrets-only-push.test.mjs";
+const IDENTIFY_TEST = "tests/authority/contribute-identify.test.mjs";
+const DECIDE_DEFAULTS = `${AUTHORITY}/decide-defaults.mjs`;
+const PAUSED_CLONE_PUSH_DENIED = killer(PAUSED_PUSH_TEST, "while the guard is paused a plain push from a managed clone is denied by the plain-push rule, in every form of the call");
+const UNSCANNED_CLONE_PUSH_DENIED = killer(PAUSED_PUSH_TEST, "a push from a managed clone is denied with no scan function too, so the secrets switch does not lift it");
+const PAUSED_FORK_PUSH_DENIED = killer(PAUSED_PUSH_TEST, "a push that names a fork the facts hold is denied from any repository while the guard is paused");
+const PAUSED_FACT_FAILURE_DENIED = killer(PAUSED_PUSH_TEST, "a fact that cannot be read denies the push, and a context with no exec port judges no push");
+const IDENTIFY_URLS = killer(IDENTIFY_TEST, "the facts compare the push urls of the remotes through the identify function they are given");
+const IDENTIFY_OPERANDS = killer(IDENTIFY_TEST, "the facts compare the operands of a push through the identify function they are given");
+const IDENTIFY_FORWARDED = killer(IDENTIFY_TEST, "the production context hands the identify function of its context to the facts");
+const SECRETS_ONLY_PUSH_USE = "...pushFindings(units, context), ";
+const SECRETS_ONLY_UNSCANNED_PUSHES = "pushFindings(unwrapped(call, context).units, context)";
+const SECRETS_ONLY_HOME = "context.calmerHome ?? context.protectedFacts?.calmerHome";
+const FACTS_IDENTIFY_USE = "[...pushUrls(), ...operands].map(identify)";
+const DEFAULTS_IDENTIFY_FORWARD = "identify: context.identifyRemote";
 
 const PLAIN_ROUTE = killer(ENDPOINT_TEST, "a plain route is kept, and leading and trailing slashes, a query and a fragment are cut");
 const FULL_URL = killer(ENDPOINT_TEST, "a full URL is the route that its host serves");
@@ -230,4 +245,9 @@ export const rows = [
   { id: "m922-pull-has-no-ref-write-handler", mutant: "M922", defect: "git pull reads no refspec, so git pull origin +x:b overwrites a leased branch and passes", killedBy: [FORCE_OPTION_FORCES, FORCED_FETCH_DENIED], edits: [swap(REF_WRITES, ", pull: fetchWrites }", " }")] },
   { id: "m923-a-pattern-destination-overwrites-no-branch", mutant: "M923", defect: "a forced refspec whose destination is a pattern of branch names is read as a write of no branch, so git fetch origin +refs/heads/*:refs/heads/* overwrites a leased branch and passes", killedBy: [PATTERN_DESTINATION, FORCED_FETCH_DENIED], edits: [swap(REF_WRITES, "allBranches ||= reachesBranches(spec.destination)", "allBranches ||= false")] },
   { id: "m923-a-pattern-destination-outside-the-branches-overwrites-all", mutant: "M923", defect: "every pattern destination counts as one that reaches the branches, so a fetch into the remote-tracking namespace is denied like a write of every branch", killedBy: [PATTERN_DESTINATION], edits: [swap(REF_WRITES, "fixed.startsWith(BRANCH_PREFIX) || BRANCH_PREFIX.startsWith(fixed)", "true")] },
+  { id: "m825-secrets-only-judges-no-plain-push", mutant: "M825", defect: "the send-only decision judges no plain push, so a push from a managed clone or to the fork passes while the guard is paused", killedBy: [PAUSED_CLONE_PUSH_DENIED, PAUSED_FORK_PUSH_DENIED, PAUSED_FACT_FAILURE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_PUSH_USE, "")] },
+  { id: "m825-secrets-only-judges-no-plain-push-without-a-scan-function", mutant: "M825", defect: "the plain-push check is skipped when no scan function exists, so a push from a managed clone passes while the secrets switch is off", killedBy: [UNSCANNED_CLONE_PUSH_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_UNSCANNED_PUSHES, "[]")] },
+  { id: "m825-secrets-only-reads-no-home-from-the-protected-facts", mutant: "M825", defect: "the calmer home is read from the context only and not from the protected facts, so the hook never builds the clone facts and a push from a managed clone passes while the guard is paused", killedBy: [PAUSED_CLONE_PUSH_DENIED, UNSCANNED_CLONE_PUSH_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_HOME, "context.calmerHome")] },
+  { id: "m823-fork-facts-compare-push-urls-by-readable-identity", mutant: "M823", defect: "a push url is compared by its readable identity whatever identify function is given, so a fork held as a hash is never matched and a second clone of the fork passes", killedBy: [IDENTIFY_URLS, IDENTIFY_OPERANDS], edits: [swap(CONTRIBUTE_FACTS, FACTS_IDENTIFY_USE, "[...pushUrls(), ...operands].map(identityOf)")] },
+  { id: "m823-production-context-drops-the-identify-function", mutant: "M823", defect: "the production context does not hand its identify function to the clone facts, so the identity of a push url is never compared the way the fork was recorded", killedBy: [IDENTIFY_FORWARDED], edits: [swap(DECIDE_DEFAULTS, DEFAULTS_IDENTIFY_FORWARD, "identify: undefined")] },
 ];
