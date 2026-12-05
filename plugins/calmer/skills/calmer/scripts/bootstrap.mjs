@@ -119,12 +119,13 @@ function ghLogin(exec, host) {
   return login;
 }
 
-export function productionTransport({ home, host, env = process.env, atomic, exec = null, makeScheduler = null, assertSendable }) {
+export function productionTransport({ home, host, env = process.env, atomic, exec = null, makeScheduler = null, assertSendable, budgetMs = null }) {
   return lazyTransport(async () => {
-    const { createExec } = await import("./core/exec.mjs");
+    const { boundedExec, createExec } = await import("./core/exec.mjs");
     const { createLoginScheduler } = await import("./core/request/scheduler.mjs");
     const { createTransport } = await import("./providers/github/transport.mjs");
-    const runner = exec ?? createExec({ home, env });
+    const base = exec ?? createExec({ home, env });
+    const runner = budgetMs === null ? base : boundedExec(base, budgetMs);
     const login = ghLogin(runner, host);
     const scheduler = (makeScheduler ?? createLoginScheduler)({ home, host, login, atomic });
     return createTransport({ exec: runner, scheduler, assertSendable, hostname: host });

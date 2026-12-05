@@ -20,6 +20,16 @@ const MISSING_RECORD = "if (!existsSync(recordPath)) return [`${CHANGELOG_RECORD
 const MISSING_SOURCE = "if (!isObject(source)) return [`${label} is missing`];";
 const record = (name) => killer(RECORD_TESTS, name);
 
+const BOUNDS = "tests/request/hook-scope-bounds.test.mjs";
+const SCOPE_DIR = "plugins/calmer/skills/calmer/scripts";
+const bounds = (name) => killer(BOUNDS, name);
+const TOGETHER = bounds("RL-3: with a hook budget the login read and the scope read together never get a spawn limit above 30 s");
+const HOOK_PATH = bounds("RL-3: the hook path passes its budget on, so no spawn of the scope read runs longer than 30 s");
+const GATE_AWAY = bounds("RL-4: the scope read over a gate five minutes away gives up within 30 s of sleep and never sends again");
+const FOLLOWS_FRESH = bounds("RL-3: the spawn limit of the scope read follows the time left to the hook deadline and never passes 30 s (no time has passed)");
+const FOLLOWS_LATE = bounds("RL-3: the spawn limit of the scope read follows the time left to the hook deadline and never passes 30 s (35 s have passed)");
+const HOOK_LIMIT = "Math.min(scopeBudgetMs(ports) ?? LIMITS.hookMaxWaitMs, LIMITS.hookMaxWaitMs)";
+
 export const rows = [
   { id: "m760-an-unreadable-store-is-no-repair-candidate", mutant: "M760", defect: "cleanup does not offer a store that cannot be read, such as one with a stray journal, so doctor tells the user to run a repair that skips it", killedBy: [CANDIDATES], edits: [swap(STORE, REPAIRABLE, 'const REPAIRABLE = new Set(["damaged", "format"]);')] },
   { id: "m760-a-foreign-format-store-is-no-repair-candidate", mutant: "M760", defect: "cleanup does not offer a store that another version of calmer made, so the repair that the error names does nothing for it", killedBy: [CANDIDATES], edits: [swap(STORE, REPAIRABLE, 'const REPAIRABLE = new Set(["damaged", "unreadable"]);')] },
@@ -32,4 +42,10 @@ export const rows = [
   { id: "m761-a-gap-after-the-version-date-passes", mutant: "M761", defect: "the release check accepts a read that starts after the API version date, so the entries between the version and the first one read stay unread", killedBy: [record("the release check rejects a source that starts after the API version date")], edits: [swap(RECORD_SOURCE, "source.readFrom > record.apiVersion", "false")] },
   { id: "m761-a-missing-source-passes", mutant: "M761", defect: "the release check accepts a record that holds only one of the two changelogs", killedBy: [record("the release check rejects no GraphQL source"), record("the release check rejects no REST source")], edits: [swap(RECORD_SOURCE, MISSING_SOURCE, "if (!isObject(source)) return [];")] },
   { id: "m761-an-uncovered-kind-passes", mutant: "M761", defect: "the release check accepts a record that found nothing of a kind the spec names, such as removed APIs", killedBy: [record("the release check rejects no finding of kind removed"), record("the release check rejects no finding of kind deprecated")], edits: [swap(RECORD_SOURCE, "!covered.has(kind)", "false")] },
+  { id: "m762-the-scope-read-ignores-the-hook-limit", mutant: "M762", defect: "the scope read sends its query without the hook limit, so a gate minutes away makes the guard sleep and resend until the hook is killed", killedBy: [GATE_AWAY], edits: [swap(`${SCOPE_DIR}/providers/github/guard/scope-facts.mjs`, "{ owner, name, number }, { hook: true, maxWaitMs: limit })", "{ owner, name, number })")] },
+  { id: "m762-the-hook-path-does-not-bound-the-scope-spawns", mutant: "M762", defect: "the hook builds the scope transport without a budget, so a stuck gh process freezes the hook for the full 60 s spawn limit", killedBy: [HOOK_PATH, FOLLOWS_FRESH], edits: [swap(`${SCOPE_DIR}/clients/hook-providers.mjs`, "exec: ports.exec, budgetMs: scopeLimitMs(ports) });", "exec: ports.exec });")] },
+  { id: "m762-the-transport-ignores-the-budget", mutant: "M762", defect: "the production transport accepts a budget and then runs gh without it", killedBy: [TOGETHER], edits: [swap(`${SCOPE_DIR}/bootstrap.mjs`, "const runner = budgetMs === null ? base : boundedExec(base, budgetMs);", "const runner = base;")] },
+  { id: "m762-a-spawn-keeps-its-own-longer-limit", mutant: "M762", defect: "the bounded exec lets a call keep its own 60 s limit when that is longer than what is left of the budget", killedBy: [TOGETHER], edits: [swap(`${SCOPE_DIR}/core/exec.mjs`, "timeout: Math.min(options.timeout ?? left, left)", "timeout: options.timeout ?? left")] },
+  { id: "m762-the-hook-limit-is-not-capped", mutant: "M762", defect: "the scope read gets all the time left to the hook deadline, about 39 s, so the login read and the scope read together can pass the 30 s the hook allows", killedBy: [FOLLOWS_FRESH], edits: [swap(`${SCOPE_DIR}/clients/hook-providers.mjs`, HOOK_LIMIT, "scopeBudgetMs(ports) ?? LIMITS.hookMaxWaitMs")] },
+  { id: "m762-the-hook-limit-ignores-the-time-left", mutant: "M762", defect: "the scope read always gets 30 s, even when the hook has 4 s left before its deadline", killedBy: [FOLLOWS_LATE], edits: [swap(`${SCOPE_DIR}/clients/hook-providers.mjs`, HOOK_LIMIT, "LIMITS.hookMaxWaitMs")] },
 ];
