@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { LeaseError, newRecord } from "../leases/record.mjs";
 import { worktreesDir } from "../paths.mjs";
+import { closedAlerts } from "./closed-alerts.mjs";
 import { foreignTable, loadForeignRoots, resolveRoots } from "./foreign.mjs";
 import { listWorktrees } from "./git.mjs";
 import { stateRecord } from "./kit.mjs";
@@ -31,10 +32,23 @@ async function leasedRow(kit, summary, trees, alerts) {
     const pin = head.branch === null ? undefined : listPins(kit.git, kit.repository.root, head.branch).at(-1);
     alerts.push(`${head.key}: ${VANISHED}${pin ? `; newest pin ${pin.ref}` : ""}`);
   }
+  if (head.state === "held") alerts.push(...(await closedAlerts(kit, head)));
   if (!changed) return row;
   alerts.push(`${head.key}: branch changed: ${branchLabel(head.branch)} to ${branchLabel(observed)}`);
   const written = head.state === "held" ? await recordBranch(kit, summary.dir, head, observed) : null;
   return written === null ? row : { ...row, recordedBranch: written.branch, epoch: written.epoch };
+}
+
+async function remoteOnly(kit, trees, alerts) {
+  if (typeof kit.evidence?.openPullsOfMine !== "function") return [];
+  try {
+    const local = new Set(trees.map((item) => item.branch).filter(Boolean));
+    const mine = await kit.evidence.openPullsOfMine();
+    return mine.filter((pull) => !local.has(pull.branch)).map((pull) => ({ branch: pull.branch, number: pull.number, title: pull.title ?? null }));
+  } catch (error) {
+    alerts.push(`remote-only pull requests of mine could not be listed: ${error.message}`);
+    return [];
+  }
 }
 
 export async function listAll(kit, { sizeOf } = {}) {
@@ -51,9 +65,7 @@ export async function listAll(kit, { sizeOf } = {}) {
   const layout = worktreesDir(kit.home, repo.identity);
   const untracked = unleased.filter((item) => inside(item.path, layout)).map((item) => ({ path: item.path, branch: item.branch, detached: item.detached }));
   const foreign = foreignTable({ registered: trees, leasedPaths: heads.filter(Boolean).map((head) => head.path), mainRoot: repo.mainRoot, roots, sizeOf });
-  const mine = typeof kit.evidence?.openPullsOfMine === "function" ? await kit.evidence.openPullsOfMine() : [];
-  const local = new Set(trees.map((item) => item.branch).filter(Boolean));
-  const remote = mine.filter((pull) => !local.has(pull.branch)).map((pull) => ({ branch: pull.branch, number: pull.number, title: pull.title ?? null }));
+  const remote = await remoteOnly(kit, trees, alerts);
   return { leased, untracked, remote, foreign, alerts };
 }
 

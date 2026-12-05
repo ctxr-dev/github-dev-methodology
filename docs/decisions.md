@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 771 rows: 601 decisions (461 active, 128 history, 12 deferred) and 170 plan readings.
+The ledger holds 779 rows: 609 decisions (469 active, 128 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -51,11 +51,11 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |---|---|---|---|---|---|---|---|
 |clients|[clients.md](decisions/clients.md)|D071 to D743|22|20|1|1|0|
 |config|[config.md](decisions/config.md)|D001 to D888|17|17|0|0|0|
-|contribute|[contribute.md](decisions/contribute.md)|D291 to D871|18|15|1|0|2|
+|contribute|[contribute.md](decisions/contribute.md)|D291 to D871|19|16|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D883|21|19|1|0|1|
 |docs|[docs.md](decisions/docs.md)|D329 to D329|1|1|0|0|0|
 |init|[init.md](decisions/init.md)|D020 to D812|33|29|3|0|1|
-|leases|[leases.md](decisions/leases.md)|D005 to D148|19|17|1|1|0|
+|leases|[leases.md](decisions/leases.md)|D005 to D889|24|22|1|1|0|
 |locks|[locks-1.md](decisions/locks-1.md)|D024 to D472|54|51|2|1|0|
 |locks|[locks-2.md](decisions/locks-2.md)|D479 to D701|87|45|0|0|42|
 |locks|[locks-3.md](decisions/locks-3.md)|D702 to D742|18|0|0|0|18|
@@ -74,7 +74,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |status|[status.md](decisions/status.md)|D035 to D116|7|1|1|5|0|
 |testing|[testing.md](decisions/testing.md)|D054 to D827|19|16|1|0|2|
 |tracker|[tracker.md](decisions/tracker.md)|D009 to D768|31|27|3|1|0|
-|worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D177|5|5|0|0|0|
+|worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D895|7|7|0|0|0|
 
 The IDs of an area are not contiguous: the ID range only bounds them. To find a row, search for its ID, for example `grep -rn '\*\*D264\*\*' docs/decisions`.
 

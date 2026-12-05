@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { generate, hasInternalFlag, markInternal, regen } from "../tools/openspec/regen.mjs";
 import { makeFakeOpenspec, profileText, tempDir, TWELVE_WORKFLOWS } from "./fake-bins.mjs";
 
@@ -199,4 +201,12 @@ test("regen never touches a file outside the generated set", () => {
 test("regen without a committed profile says so", () => {
   const root = tempDir("noprofile");
   assert.throws(() => regen({ root, bin: makeFakeOpenspec() }), /profile\.json/);
+});
+
+test("regen run from the command line takes the locked openspec and never one that PATH finds", () => {
+  const script = fileURLToPath(new URL("../tools/openspec/regen.mjs", import.meta.url));
+  const env = { PATH: dirname(makeFakeOpenspec()), GATE_STATE_DIR: tempDir() };
+  const result = spawnSync(process.execPath, [script], { encoding: "utf8", env });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /openspec is not installed from its lockfile/);
 });
