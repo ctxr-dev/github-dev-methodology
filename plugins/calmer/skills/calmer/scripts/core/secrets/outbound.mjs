@@ -144,7 +144,7 @@ function addValue(out, value, ctx, deciding = false) {
 function extractGh(given, ctx, out) {
   const [, sub, verbWord] = given;
   const verb = ghVerb(verbWord);
-  const words = separateAttached(given, sub === "api" ? 2 : 3, ghSpec(sub));
+  const words = separateAttached(given, sub === "api" ? 2 : 3, ghSpec(sub, verb));
   if (sub === "api") {
     for (let at = 2; at < words.length; at += 1) {
       const { name, value, used } = flagValue(words, at);
@@ -161,7 +161,7 @@ function extractGh(given, ctx, out) {
     return;
   }
   if (!GH_SENDS[sub]?.includes(verb)) return;
-  const kinds = ghFlagKinds(sub);
+  const kinds = ghFlagKinds(sub, verb);
   const operands = [];
   for (let at = 3; at < words.length; at += 1) {
     const { name, value, used } = flagValue(words, at);
