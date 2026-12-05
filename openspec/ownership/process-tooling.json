@@ -33,6 +33,7 @@
     "tests/dev/bootstrap-ancestor.test.mjs",
     "tests/dev/bootstrap-locks.test.mjs",
     "tests/dev/bootstrap-token.test.mjs",
+    "tests/mutation/table/process-tooling.mjs",
     ".claude/skills",
     ".claude/commands/opsx",
     ".agents/skills",
