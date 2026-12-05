@@ -142,11 +142,25 @@ test("C222: a text that is not a send to GitHub is not an upstream text", async 
   assert.equal(stopped(await judge(world, `echo ${SECRET_REPO}`)), false);
 });
 
-test("C222: the record that a closed or any other state holds still counts, and the record folder of another shape does not", async (t) => {
+const UNREADABLE = /^send-secret: A file of a contribution in your Calmer home cannot be read, so the private-strings check cannot run: run calmer doctor\./;
+
+test("C222: the record that a closed or any other state holds still counts, and a record folder that holds no record object does not", async (t) => {
   const closed = await upstreamWorld(t, { records: [{ ...FIX_RECORD, state: "closed" }] });
   assert.equal(stopped(await judge(closed, FORMS[0])), true);
   const stray = await upstreamWorld(t, { records: [] });
   put(join(stray.home, "contrib", "stray", "record.json"), "[1]");
-  put(join(stray.home, "contrib", "broken", "record.json"), "{ not json");
-  assert.equal(stopped(await judge(stray, FORMS[0])), false);
+  const answer = await judge(stray, FORMS[0]);
+  assert.equal(stopped(answer), false);
+  assert.doesNotMatch(answer.r, UNREADABLE);
+});
+
+test("C222: a record file that cannot be read stops the text closed on every client and names doctor where the lock asks", async (t) => {
+  const world = await upstreamWorld(t, { records: [] });
+  put(join(world.home, "contrib", "broken", "record.json"), "{ not json");
+  for (const client of CLIENTS) {
+    const answer = await judge(world, FORMS[0], { client });
+    assert.equal(answer.d, "deny", `${client} -> ${JSON.stringify(answer)}`);
+    assert.equal(leaksNothing(answer), true, client);
+  }
+  assert.match((await judge(world, FORMS[0])).r, UNREADABLE);
 });

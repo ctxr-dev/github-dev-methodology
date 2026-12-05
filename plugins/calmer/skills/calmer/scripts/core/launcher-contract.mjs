@@ -1,6 +1,5 @@
 export const REASON_MAX = 400;
 export const END_TOKEN = "END";
-export const DENY_LINE_PREFIX = "calmer: ";
 
 export const ANSWER_KEYS = Object.freeze({ decision: "d", reason: "r", kind: "k" });
 export const DECISIONS = Object.freeze({ allow: "allow", deny: "deny", ask: "ask" });
@@ -35,12 +34,6 @@ export const PROTOCOL_TOKENS = Object.freeze([
   row(DECISIONS.ask, "decision value"),
   row(ANSWER_KINDS.doctor, "kind value: the call was a doctor canary"),
 ]);
-
-export function launcherOutcome(code) {
-  if (code === LAUNCHER_EXIT.decided) return "decided";
-  if (code === LAUNCHER_EXIT.denyExit2) return "deny";
-  return "broken";
-}
 
 export function overlongTexts(texts, max = REASON_MAX) {
   return Object.entries(texts)
