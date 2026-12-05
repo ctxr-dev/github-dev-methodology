@@ -82,6 +82,22 @@ const OMP_CHANGED = "  return same(value, { content, details, isError }) ? { cha
 const GENERIC_TOKEN = "export const genericToken = (length) => `${STARS}(${lengthClass(length)})`;";
 const CLASS_TOP = "  return TOP_CLASS;";
 
+const ENGINE = "plugins/calmer/skills/calmer/scripts/core/secrets/engine.mjs";
+const ENGINE_TEST = "tests/secrets/core/engine.test.mjs";
+const BOUNDARY_TEST = "tests/secrets/core/dataset-boundary.test.mjs";
+const GROUP_END = killer(ENGINE_TEST, "a hit of a rule with an unnamed group ends where its last group ends when the rest of the match is only a separator");
+const KEEPS_TOKEN_TAIL = killer(ENGINE_TEST, "a hit of a rule with an unnamed group keeps text after the group that holds a letter or a digit as part of the secret");
+const KEEPS_PADDING = killer(ENGINE_TEST, "a hit of a rule with an unnamed group keeps a padding or a path character after the group as part of the secret");
+const NO_GROUP = killer(ENGINE_TEST, "a hit of a rule with no group ends before the white space that closes its match and keeps any other closing character");
+const LAST_GROUP = killer(ENGINE_TEST, "a hit of a rule with several unnamed groups ends where the last one ends");
+const OPTIONAL_GROUP = killer(ENGINE_TEST, "a hit of a rule whose optional group did not take part still has a secret");
+const REFINE_GROUP = killer(ENGINE_TEST, "a hit takes the refine group as its secret, and a secret group wins when a rule has both");
+const FOLLOWING_WORD = killer(BOUNDARY_TEST, "every shipped example keeps the word that follows it, except the rules whose value may run over spaces or lines");
+const SPAN_END = "  const end = reach < to && SEPARATOR_RUN.test(match[0].slice(reach - from)) ? reach : to;";
+const SPAN_RETURN = "  return [from, from + match[0].slice(0, end - from).trimEnd().length];";
+const SEPARATOR_RUN = "const SEPARATOR_RUN = /^[\\s'\"`;,)\\]}>&\\\\]+$/;";
+const GROUP_LOOP = "  for (const span of match.indices.slice(1)) if (span !== undefined && span[1] > reach) reach = span[1];";
+const REFINE_CHAIN = "  const named = groups.secret ?? groups.lone ?? groups.value ?? groups.refine;";
 const ORPHAN_COMMAND = 'export const meta = { description: "a command that has no canary fixture" };\n\nexport async function run() {\n  return 0;\n}\n';
 
 export const rows = [
@@ -125,4 +141,11 @@ export const rows = [
   { id: "m885-generic-mask-shows-the-exact-length", mutant: "M885", defect: "a generic mask shows the exact length of the value and not a length class", killedBy: [LENGTH_CLASS, REPLACEMENTS_ARE_MASKS], edits: [swap(MASK, GENERIC_TOKEN, "export const genericToken = (length) => `${STARS}(${length})`;")] },
   { id: "m886-generic-mask-is-not-a-mask-token", mutant: "M886", defect: "a generic mask drops its stars, so it is not a mask token", killedBy: [LENGTH_CLASS, REPLACEMENTS_ARE_MASKS], edits: [swap(MASK, GENERIC_TOKEN, "export const genericToken = (length) => `(${lengthClass(length)})`;")] },
   { id: "m887-top-length-class-is-the-exact-length", mutant: "M887", defect: "the top length class returns the length it was given, so a long generic match shows an exact length", killedBy: [LENGTH_CLASS], edits: [swap(MASK, CLASS_TOP, "  return length;")] },
+  { id: "m1030-unnamed-group-end-ignored", mutant: "M1030", defect: "a hit of a rule with an unnamed group takes its whole match as the secret, so the separator that the match consumed after the group is masked and the next word is masked with it", killedBy: [GROUP_END, FOLLOWING_WORD], edits: [swap(ENGINE, SPAN_END, "  const end = to;")] },
+  { id: "m1031-closing-white-space-kept", mutant: "M1031", defect: "a hit of a rule with no group keeps the white space that closes its match inside the secret", killedBy: [NO_GROUP, FOLLOWING_WORD], edits: [swap(ENGINE, SPAN_RETURN, "  return [from, end];")] },
+  { id: "m1032-any-text-after-the-group-trimmed", mutant: "M1032", defect: "a hit of a rule with an unnamed group ends at its last group whatever follows it, so letters and digits of the token that sit after the group are left in clear text", killedBy: [KEEPS_TOKEN_TAIL, KEEPS_PADDING], edits: [swap(ENGINE, SEPARATOR_RUN, "const SEPARATOR_RUN = /^[^]+$/;")] },
+  { id: "m1033-padding-and-path-characters-trimmed", mutant: "M1033", defect: "a hit of a rule with an unnamed group counts an equals sign and a slash after the group as a separator, so a padding or a path character of the token is left in clear text", killedBy: [KEEPS_PADDING], edits: [swap(ENGINE, SEPARATOR_RUN, "const SEPARATOR_RUN = /^[\\s'\"`;,)\\]}>&\\\\=/]+$/;")] },
+  { id: "m1034-refine-group-ignored", mutant: "M1034", defect: "the engine does not read the refine group of a rule as its secret, so the characters that the rule uses as its boundary are masked with the token", killedBy: [REFINE_GROUP], edits: [swap(ENGINE, REFINE_CHAIN, "  const named = groups.secret ?? groups.lone ?? groups.value;")] },
+  { id: "m1035-first-group-ends-the-secret", mutant: "M1035", defect: "a hit of a rule with several unnamed groups ends at its first group, so the groups after it are left in clear text", killedBy: [LAST_GROUP], edits: [swap(ENGINE, GROUP_LOOP, "  for (const span of match.indices.slice(1, 2)) if (span !== undefined && span[1] > reach) reach = span[1];")] },
+  { id: "m1036-optional-group-not-skipped", mutant: "M1036", defect: "a hit of a rule with an optional group that did not take part throws while the secret is read, so the scan of the rule never finishes", killedBy: [OPTIONAL_GROUP], edits: [swap(ENGINE, GROUP_LOOP, "  for (const span of match.indices.slice(1)) if (span[1] > reach) reach = span[1];")] },
 ];
