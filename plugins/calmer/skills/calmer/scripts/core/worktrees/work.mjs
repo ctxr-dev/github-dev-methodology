@@ -111,14 +111,13 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   }
   const head = chain.head;
   const worktrees = listWorktrees(git, repo.root);
-  if (head !== null && head.state !== "released") {
-    if (head.session_id !== kit.holder.holder) return fail(EXIT.needsUser, `${key} is held by ${head.client} session ${head.session_id} at ${head.path}: run calmer adopt ${key} to take it over`);
-    if (at(worktrees, head.path) !== null) {
-      const contextLine = ownRules ? contextLineOf(kit, key) : null;
-      return { exit: EXIT.ok, lines: [leaseLine(head), `worktree: ${head.path}`, ...(contextLine === null ? [] : [contextLine])], data: { lease: head, reused: true, contextLine } };
-    }
-  }
+  const live = head !== null && head.state !== "released";
+  if (live && head.session_id !== kit.holder.holder) return fail(EXIT.needsUser, `${key} is held by ${head.client} session ${head.session_id} at ${head.path}: run calmer adopt ${key} to take it over`);
   if (!ownRules && head?.branch && branch !== null && branch !== head.branch) return fail(EXIT.error, `${key} already has the branch ${head.branch}: one key has one branch`);
+  if (live && at(worktrees, head.path) !== null) {
+    const contextLine = ownRules ? contextLineOf(kit, key) : null;
+    return { exit: EXIT.ok, lines: [leaseLine(head), `worktree: ${head.path}`, ...(contextLine === null ? [] : [contextLine])], data: { lease: head, reused: true, contextLine } };
+  }
   const named = ownRules ? branch : (branch ?? head?.branch ?? null);
   const detached = ownRules && named === null;
   const wanted = detached ? null : (named ?? kit.branchFor?.(key) ?? key.toLowerCase());
