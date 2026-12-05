@@ -14,6 +14,12 @@ const killer = (file, test) => ({ file, test });
 const ADMIN_OTHER = killer(OPERATIONS_TEST, "an administration name classified other fails the generator");
 const RELEASE_RULES = killer(INTEGRITY_TEST, "C184: a ruleset that is not active, lists a bypass actor or can be bypassed by the caller is named");
 const BARRIER_FORMS = killer(OPERATIONS_TEST, "the forms that remove the server barrier are always-deny and every other administration write is admin");
+
+const DOCTOR_CHECK = "plugins/calmer/skills/calmer/scripts/core/doctor-checks/change-host.mjs";
+const DOCTOR_TEST = "tests/change-host/doctor.test.mjs";
+const SCOPED_NO_CHECK = killer(DOCTOR_TEST, "a scoped merge or auto-merge with no required check is an error that names the key and the branch");
+const SCOPED_BOTH = killer(DOCTOR_TEST, "both keys scoped with no required check are both named in the one error");
+const SCOPED_NEGATIVES = killer(DOCTOR_TEST, "a scoped key with one required check, or no check with ask or never, stays ok");
 const NESTED_GRAPHQL = killer(SEND_TEXT_TEST, "a text field nested in an input object or a list is found in a GraphQL mutation, after the top-level names, and a loop ends");
 const NESTED_REST = killer(SEND_TEXT_TEST, "a text field nested in a REST body, behind a $ref, in a free-form object or in a raw body is found, and typed fields are not");
 const EVERY_TEXT_SENDS = killer(SEND_TEXT_TEST, "every operation with a free-text field is a send, unless its row gives a justified reason that it sends no user text");
@@ -59,4 +65,7 @@ export const rows = [
   { id: "m287-a-check-run-mutation-is-not-a-send", mutant: "M287", defect: "the row for createCheckRun carries no send, so a token in its output summary reaches the generic ask and is not denied", killedBy: [EVERY_TEXT_SENDS, GRAPHQL_TEXT_DENIED], edits: [swap(OPERATIONS, CHECK_RUN_ROW, CHECK_RUN_ROW.replace(',"send":true', ""))] },
   { id: "m301-a-gist-write-is-not-a-send", mutant: "M301", defect: "the rows of gh gist create and gh gist edit carry no send, so a gist call is never scanned and a token in its file operands or description is uploaded", killedBy: [GIST_RELEASE_DENIED], edits: [swap(OPERATIONS, gistRow("create"), noSend(gistRow("create"))), swap(OPERATIONS, gistRow("edit"), noSend(gistRow("edit")))] },
   { id: "m302-a-release-write-is-not-a-send", mutant: "M302", defect: "the rows of gh release create, edit and upload carry no send, so the release ask is the only answer and the notes, title and asset files of a release are never scanned", killedBy: [GIST_RELEASE_DENIED], edits: ["create", "edit", "upload"].map((verb) => swap(OPERATIONS, releaseRow(verb), noSend(releaseRow(verb)))) },
+  { id: "m432-scoped-merge-with-no-check-stays-ok", mutant: "M432", defect: "the required line stays ok when the merge authority is scoped and the branch has no required check, so doctor says nothing about a scoped merge that no check can stop", killedBy: [SCOPED_NO_CHECK, SCOPED_BOTH], edits: [swap(DOCTOR_CHECK, "facts.requiredChecks.length > 0 || scopedKeys.length === 0", "true")] },
+  { id: "m433-doctor-reads-only-the-merge-key", mutant: "M433", defect: "the doctor reads only permissions.merge, so a scoped permissions.auto_merge with no required check is never reported", killedBy: [SCOPED_NO_CHECK, SCOPED_BOTH], edits: [swap(DOCTOR_CHECK, 'const AUTHORITY_KEYS = ["permissions.merge", "permissions.auto_merge"];', 'const AUTHORITY_KEYS = ["permissions.merge"];')] },
+  { id: "m434-any-non-ask-authority-fails-the-required-line", mutant: "M434", defect: "the required line fails for every authority other than ask, so a never authority with no required check is reported as an error although it never merges", killedBy: [SCOPED_NEGATIVES], edits: [swap(DOCTOR_CHECK, '.value === "scoped"', '.value !== "ask"')] },
 ];
