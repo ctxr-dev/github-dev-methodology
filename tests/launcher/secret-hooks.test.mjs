@@ -95,6 +95,22 @@ test("a Write of a new file that holds a token asks, and Codex and OMP without a
   assert.equal((await judge("codex", null)).d, "deny");
 });
 
+test("a Claude ask becomes a deny with the terminal instruction when a mode cannot show it (R1-01)", async () => {
+  const { ports, call, cwd } = hookEnv();
+  const file = join(cwd, "auto.txt");
+  const judgeFile = (mode) => judgeSecrets({ client: "claude", payload: { tool_input: { file_path: file, content: `x ${MASKED}` } }, call: call({ tool: "Write", kind: "file", paths: [file], mode }), ports });
+  assert.equal((await judgeFile(null)).d, "ask");
+  for (const mode of ["acceptEdits", "bypassPermissions"]) {
+    const found = await judgeFile(mode);
+    assert.equal(found.d, "deny", mode);
+    assert.match(found.r, /needs your yes/);
+    assert.ok(!found.r.includes(MASKED) && found.r.length <= REASON_MAX, mode);
+  }
+  const judgeShell = (mode) => judgeSecrets({ client: "claude", payload: {}, call: call({ text: `sed -i 's/a/${MASKED}/' notes.txt`, mode }), ports });
+  assert.equal((await judgeShell(null)).d, "ask");
+  assert.equal((await judgeShell("bypassPermissions")).d, "deny");
+});
+
 test("a shell write that holds a token asks, and a command with no write form or no token makes no decision", async () => {
   const { ports, call } = hookEnv();
   const judge = (text) => judgeSecrets({ client: "claude", payload: {}, call: call({ text }), ports });
