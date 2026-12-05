@@ -86,11 +86,11 @@ const sitsOn = (path, words) => path.split(" ").every((word, index) => words[ind
 
 const mayHoldAnOption = (command) => (command.unreadable?.length ?? 0) > 0 || (command.quotedVariables?.length ?? 0) > 0;
 const gatedByOption = (row) => (row.when ?? []).some((entry) => Object.keys(entry).some((key) => key.startsWith("option")));
-const holdsWhen = (command, row) => (row.when ?? []).every((entry) => condition(command, entry)) || (gatedByOption(row) && mayHoldAnOption(command));
+const holdsWhen = (command, row, certain) => (row.when ?? []).every((entry) => condition(command, entry)) || (!certain && gatedByOption(row) && mayHoldAnOption(command));
 
-export function matchGh(command, patterns) {
+export function matchGh(command, patterns, { certain = false } = {}) {
   const words = wordsOfPath(command);
-  return patterns.filter((row) => row.form === "gh" && sitsOn(row.path, words) && holdsWhen(command, row) && !(row.unless ?? []).some((entry) => condition(command, entry)));
+  return patterns.filter((row) => row.form === "gh" && sitsOn(row.path, words) && holdsWhen(command, row, certain) && !(row.unless ?? []).some((entry) => condition(command, entry)));
 }
 
 export function actionOf(row) {

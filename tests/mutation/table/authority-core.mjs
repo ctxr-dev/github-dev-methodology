@@ -104,7 +104,43 @@ const SEND_FORMS = "plugins/calmer/skills/calmer/assets/guard/send-forms.json";
 const CURL_CONFIG_DENIED = killer("tests/authority/send-config-hook.test.mjs", "a seeded token in the config file that curl is told to read is denied by the outbound scan");
 const CURL_CONFIG_OPTIONS = '            "json",\n            "K",\n            "config"\n          ]';
 
+const DEFAULTS = `${AUTHORITY}/decide-defaults.mjs`;
+const VANISHED_HOOK_TEST = "tests/authority/hook-vanished.test.mjs";
+const VANISHED_HOOK_CALLS = killer(VANISHED_HOOK_TEST, "a real hook call denies a merge, asks for a locked push and passes an ordinary call");
+const VANISHED_HOOK_RESTORE = killer(VANISHED_HOOK_TEST, "a real hook call asks before a write of new settings, and a client that cannot ask denies it");
+const VANISHED_HOOK_CONTROL = killer(VANISHED_HOOK_TEST, "a sentinel that names a home with settings, and no sentinel at all, are not the vanished state");
+const VANISHED_HOOK_STATE = killer(VANISHED_HOOK_TEST, "a sentinel that cannot be read counts as the vanished state, and a state that the caller gives is not replaced");
+const STATE_IN_CONTEXT = "settingsState: settingsStateOf(context, account),";
+const STATE_UNREADABLE = "return SETTINGS_STATE.vanished;";
+const STATE_GIVEN = "if (context.settingsState !== undefined) return context.settingsState;";
+const STATE_READ = "return loadSettingsState({ account }).state;";
+const ROWS_KIT = `${AUTHORITY}/rows-kit.mjs`;
+const AMBIGUOUS_DENIED = killer("tests/authority/decide-ambiguous-options.test.mjs", "an ambiguous abbreviation of a denied git option is denied for every authority and client");
+const AMBIGUOUS_FOUND = killer("tests/authority/rows-kit.test.mjs", "an ambiguous prefix is found too");
+const AMBIGUOUS_SKIP = killer("tests/authority/rows-deny-git.test.mjs", "skip-checks: each way to skip a hook is denied");
+const AMBIGUOUS_RECORDED = killer("tests/authority/rows-deny-git.test.mjs", "denies the ones that git rejects as ambiguous");
+const NAMED_FILTER = "filter((option) => option.names.some";
+const NAMED_FILTER_SKIPS_AMBIGUOUS = "filter((option) => !option.ambiguous && option.names.some";
+const COMMANDS = `${AUTHORITY}/commands.mjs`;
+const SCRIPT_NAME_TEST = killer("tests/authority/decide-calmer-script-name.test.mjs", "only a script named calmer.mjs can be the Calmer CLI");
+const SCRIPT_NAME_EXACT = 'script.value.split("/").pop() !== CALMER_SCRIPT';
+const SCRIPT_NAME_PREFIX = '!script.value.split("/").pop().startsWith("calmer.")';
+const GH_OPERATIONS = `${AUTHORITY}/gh-operations.mjs`;
+const QUOTED_REVIEW_TEST = killer("tests/authority/decide-quoted-review-data.test.mjs", "a double-quoted variable on a review takes the decision of the review row");
+const HOLDS_CERTAIN = "(!certain && gatedByOption(row) && mayHoldAnOption(command))";
+const HOLDS_ANY_OPTION = "(gatedByOption(row) && mayHoldAnOption(command))";
+const HOLDS_NAMED_ONLY = "(row.when ?? []).every((entry) => condition(command, entry)) || (!certain && gatedByOption(row) && mayHoldAnOption(command))";
+const HOLDS_NEVER_UNCERTAIN = "(row.when ?? []).every((entry) => condition(command, entry))";
+
 export const rows = [
+  { id: "m750-the-hook-context-carries-no-settings-state", mutant: "M750", defect: "the context that the hook builds is given no settings state, so the vanished rows never see a vanished sentinel and a merge passes on a machine whose settings are gone", killedBy: [VANISHED_HOOK_CALLS, VANISHED_HOOK_RESTORE], edits: [swap(DEFAULTS, STATE_IN_CONTEXT, "")] },
+  { id: "m750-an-unreadable-sentinel-is-not-vanished", mutant: "M750", defect: "a sentinel that cannot be read is read as no state at all, so the vanished rows stay silent when Calmer cannot tell whether its settings exist", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_UNREADABLE, "return undefined;")] },
+  { id: "m750-a-state-that-the-caller-gives-is-replaced", mutant: "M750", defect: "the state that the caller names is thrown away for the state that the disk shows, so a caller that already knows the state cannot be trusted", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_GIVEN, "")] },
+  { id: "m750-every-sentinel-reads-as-vanished", mutant: "M750", defect: "the state of the account is always vanished, so a machine that has settings, and a machine that was never set up, are denied every merge and asked for every locked call", killedBy: [VANISHED_HOOK_CONTROL], edits: [swap(DEFAULTS, STATE_READ, "return SETTINGS_STATE.vanished;")] },
+  { id: "m751-an-ambiguous-git-abbreviation-is-not-a-named-option", mutant: "M751", defect: "an option that git would reject as ambiguous is left out when a row looks for its name, so an abbreviation of a denied option such as no-verify or an empty commit passes and the table depends on the git version of the user", killedBy: [AMBIGUOUS_DENIED, AMBIGUOUS_FOUND, AMBIGUOUS_SKIP, AMBIGUOUS_RECORDED], edits: [swap(ROWS_KIT, NAMED_FILTER, NAMED_FILTER_SKIPS_AMBIGUOUS)] },
+  { id: "m752-a-file-that-starts-with-calmer-is-the-cli", mutant: "M752", defect: "any script whose name starts with calmer is read as the Calmer CLI, so a copy such as calmer.mjs.bak runs a read verb without its text ever being read", killedBy: [SCRIPT_NAME_TEST], edits: [swap(COMMANDS, SCRIPT_NAME_EXACT, SCRIPT_NAME_PREFIX)] },
+  { id: "m753-a-quoted-variable-holds-an-always-deny-row", mutant: "M753", defect: "an option that a double-quoted variable may hold satisfies an always-deny row, so gh pr review 5 with a quoted variable is denied for good when the spec gives it the decision of the review lock, an ask that the owner could answer", killedBy: [QUOTED_REVIEW_TEST], edits: [swap(GH_OPERATIONS, HOLDS_CERTAIN, HOLDS_ANY_OPTION)] },
+  { id: "m753-an-uncertain-option-never-holds-a-lock-row", mutant: "M753", defect: "a double-quoted variable that may hold the option of a lock row no longer holds it, so a review or a push with a quoted variable slips past the lock it may belong to", killedBy: [QUOTED_REVIEW_TEST], edits: [swap(GH_OPERATIONS, HOLDS_NAMED_ONLY, HOLDS_NEVER_UNCERTAIN)] },
   { id: "m270-matrix-deny-of-an-ask-is-not-marked", mutant: "M270", defect: "the deny that the matrix returns for an ask the client cannot show carries no mark, so no verdict can tell that the hook would have asked the owner", killedBy: [MATRIX_MARK, FINDING_MARK, VERDICT_MARK], edits: [swap(MATRIX, MATRIX_DENY, 'return { decision: "deny", reason: terminalReason(rule, label, outcome, command) };')] },
   { id: "m270-never-deny-is-marked-as-an-ask", mutant: "M270", defect: "the deny of a never lock carries the mark of an ask that the client cannot show, so a push that is locked for good looks like a push that only needs a yes", killedBy: [MATRIX_MARK, FINDING_MARK], edits: [swap(MATRIX, NEVER_DENY, 'if (authority === "never") return { decision: "deny", reason: neverReason(rule, meta), mapped: true };')] },
   { id: "m270-lock-finding-drops-the-ask-mark", mutant: "M270", defect: "a lock finding forgets that its deny came from an ask, so the verdict of a push on Codex never says that it was asked", killedBy: [FINDING_MARK, VERDICT_MARK], edits: [swap(JUDGE, LOCK_FINDING, "mapped: true, ...extra };")] },
