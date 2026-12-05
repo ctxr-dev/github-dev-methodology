@@ -59,7 +59,7 @@ The text file is one JSON object that you write from what you did, in plain word
 - Run `calmer pr watch <pr> --bounded 540`. `calmer status` shows the row as waiting on the maintainers.
 - When changes are requested, fix them in the same worktree and run `calmer pr round <pr>`. The check for private strings runs on every reply first. Push with `calmer contribute send --apply <id>`.
 - When the base moved, merge the project's default branch into the worktree. Never rebase or force-push.
-- When the maintainers close it, say the closing text once and stop. Do not reopen, reply or offer it again. The folder stays until the user runs `calmer cleanup`.
+- When the maintainers close it, say the closing text once and stop. Do not reopen, reply or offer it again. The folder stays, and `calmer cleanup` keeps it because the work was not merged.
 
 ## What never to do
 
