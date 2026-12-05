@@ -55,6 +55,7 @@ test("C177: the apply flag is read only as --apply <id> directly after send, and
     const result = await run(args, ctx);
     assert.equal(result.exit, EXIT.usage, args.join(" "));
     assert.equal(result.lines.at(-1), `usage: ${meta.usage}`, args.join(" "));
+    assert.ok(result.lines.includes("calmer: write it as `calmer contribute send --apply <id>`"), args.join(" "));
   }
   assert.deepEqual(world.upstream.calls, []);
 });

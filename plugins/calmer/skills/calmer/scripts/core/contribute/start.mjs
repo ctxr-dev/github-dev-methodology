@@ -9,12 +9,13 @@ import { evidenceBundle } from "./evidence.mjs";
 import { runPreflight } from "./preflight.mjs";
 import { RECORD_VERSION, bundleFile, listRecords, nextFixKey, readRecord, writeBundle, writeRecord } from "./record.mjs";
 
-const GUIDE = Object.freeze([
+const guide = (client) => [
   "read AGENTS.md and CONTRIBUTING.md in the worktree first: they win over everything here",
   "fix it with the project's own method: an OpenSpec change (proposal, spec delta, tasks), a failing test first and small Conventional Commits; do not archive the change, the maintainer does",
+  `end every commit message with the trailer Assisted-by: ${client?.id ?? "<tool>"}:<model>, naming your own model: the commit check refuses a commit without it`,
   "check it in the worktree with npm run bootstrap:check, then npm run check",
   "when it is ready, write the text file and run: calmer contribute send --text-file <file>",
-]);
+];
 
 function openKit(deps, clonePath, login) {
   const config = configReader({ account: deps.accountHome, home: deps.home, cwd: clonePath, env: deps.env, exec: deps.exec, atomic: deps.atomic });
@@ -56,5 +57,5 @@ export async function startContribution({ deps, key, clonePath, source }) {
   const stamp = new Date(deps.now()).toISOString();
   const record = readRecord({ home: deps.home, id }) ?? freshRecord({ id, login: pre.viewer.login, lease, clone: cloned.path, source, stamp });
   await writeRecord({ atomic: deps.atomic, home: deps.home, record });
-  return { exit: EXIT.ok, lines: [...worked.lines, ...stillOpen.map(openWarning), `brief: ${bundleFile(deps.home, id)}`, ...GUIDE], data: { stage: "started", id, worktree: lease.path, clone: cloned.path, branch: lease.branch, stillOpen: stillOpen.map((record) => record.id) } };
+  return { exit: EXIT.ok, lines: [...worked.lines, ...stillOpen.map(openWarning), `brief: ${bundleFile(deps.home, id)}`, ...guide(deps.client)], data: { stage: "started", id, worktree: lease.path, clone: cloned.path, branch: lease.branch, stillOpen: stillOpen.map((record) => record.id) } };
 }

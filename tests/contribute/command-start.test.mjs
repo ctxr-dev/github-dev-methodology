@@ -44,3 +44,29 @@ test("L1: --clone-path is not a flag of start, so it is a usage failure that wri
   assert.equal(result.exit, EXIT.usage, linesOf(result));
   for (const name of PUBLIC_FOLDERS) assert.equal(existsSync(join(world.home, name)), false, name);
 });
+
+test("L8: start takes an issue number as its key and works on fix/issue-<number>", async (t) => {
+  const world = sendWorld(t);
+  const result = await run(["start", "42", "--clone", upstreamClone(world)], commandContext(world));
+  assert.equal(result.exit, EXIT.ok, linesOf(result));
+  assert.equal(readRecord({ home: world.home, id: "42" }).branch, "fix/issue-42");
+});
+
+test("L8: a key that is neither an issue number nor FIX-<number> is a usage failure that writes nothing", async (t) => {
+  const world = sendWorld(t);
+  for (const key of ["0", "042", "fix-1", "FIX-0", "4x"]) assert.equal((await run(["start", key], commandContext(world))).exit, EXIT.usage, key);
+  for (const name of PUBLIC_FOLDERS) assert.equal(existsSync(join(world.home, name)), false, name);
+});
+
+test("E12: start tells the agent to end every commit with an Assisted-by trailer that names the detected client", async (t) => {
+  const world = sendWorld(t);
+  const result = await run(["start", "--clone", upstreamClone(world)], commandContext(world, { client: { id: "claude" } }));
+  assert.equal(result.exit, EXIT.ok, linesOf(result));
+  assert.match(linesOf(result), /Assisted-by: claude:<model>/);
+});
+
+test("E12: with no client detected the trailer line names <tool>:<model> for the agent to fill in", async (t) => {
+  const world = sendWorld(t);
+  const result = await run(["start", "--clone", upstreamClone(world)], commandContext(world, { client: null }));
+  assert.match(linesOf(result), /Assisted-by: <tool>:<model>/);
+});
