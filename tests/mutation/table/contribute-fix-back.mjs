@@ -7,9 +7,28 @@ const PR_TEMPLATE = "plugins/calmer/skills/calmer/assets/contribute/pr.md";
 const CLONE = `${SCRIPTS}/core/contribute/clone.mjs`;
 const PUSH_SCAN_FILE = `${SCRIPTS}/core/contribute/push-scan.mjs`;
 const SCAN_DEDUP_FILE = `${SCRIPTS}/core/contribute/scan-dedup.mjs`;
+const COMMIT_CHECKS = `${SCRIPTS}/core/contribute/commit-checks.mjs`;
+const OUTCOME_CONTRIBUTION = `${SCRIPTS}/core/outcomes/contribution.mjs`;
+const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
+const ENTRY = `${SCRIPTS}/core/contribute/entry.mjs`;
+const PRIVATE_REPORT = `${SCRIPTS}/core/contribute/private-report.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+
+const COMMAND = `${SCRIPTS}/commands/contribute.mjs`;
+const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
+const COMMAND_APPLY_TEST = "tests/contribute/command-apply.test.mjs";
+const REFUSES_IN_TERMINAL = killer(COMMAND_APPLY_TEST, "L6: the command refuses send --apply in a terminal when the context names a client or a client binary is an ancestor, and writes nothing");
+const ASKS_IN_TERMINAL = killer(COMMAND_APPLY_TEST, "L6: in a terminal with no client the command asks the owner, sends nothing on an n and sends on a y");
+const START = `${SCRIPTS}/core/contribute/start.mjs`;
+const START_TEST = "tests/contribute/start.test.mjs";
+const GUIDE_IS_PRINTED = killer(START_TEST, "start makes the clone, the repo layer, the bundle, the worktree, the lease and the record and touches nothing else");
+const SURVIVING_TOKEN_STOPS = killer(START_TEST, "a token that survives in the bundle stops the start before any bundle, worktree or record is written");
+const BODY = `${SCRIPTS}/core/contribute/body.mjs`;
+const KINDS_LABELLED = killer("tests/contribute/body.test.mjs", "the body labels the three kinds of evidence in order, and the repository template mirrors the labels");
+const UNAVAILABLE_NAMED = killer("tests/contribute/send-preview.test.mjs", "E10: a green check record whose live step is unavailable gives a non-draft that names the step and its reason and shows no count for it");
+const FAILING_CHECK_STOPS_APPLY = killer("tests/contribute/send-apply.test.mjs", "U3: a check of the commits that fails after the preview stops the apply before any fork, push or pull request");
 
 const PRIVATE_STOP = killer("tests/contribute/preview.test.mjs", "a private string stops the preview with the kind and the place and stores nothing");
 const PRIVATE_HIT = killer("tests/contribute/send-preview.test.mjs", "a hit of the private check stops the preview and stores nothing");
@@ -37,6 +56,16 @@ const ONE_LINE_ON_TIE = killer(OVERLAP_TEST, "two rules that hit one token on a 
 const CAP_COUNTS_SECRETS = killer(OVERLAP_TEST, "the five-line cap counts secrets, not hits");
 const TOUCHING_HITS = killer(OVERLAP_TEST, "hits that only touch end to end are two secrets");
 const SPANS_EVERY_HIT = killer(OVERLAP_TEST, "a collapsed secret spans every hit that joined it");
+const COMMIT_CHECKS_TEST = "tests/contribute/commit-checks.test.mjs";
+const BOTH_DATES = killer(COMMIT_CHECKS_TEST, "one date at +0000 and the other at +0200 still fails");
+const AMEND_WITH_WORKTREE = killer(COMMIT_CHECKS_TEST, "an author set by the shell fails the identity check and gets the amend line with the worktree");
+const ROUND_PRIVATE_STOP = killer("tests/outcomes/pr-round-contribute.test.mjs", "C217: a reply that holds a private name stops the round when a record names the pull request, and nothing is stored or sent");
+const APPLY_SCAN_TEST = "tests/contribute/send-apply-scan.test.mjs";
+const APPLY_HANDS_THE_RANGE = killer(APPLY_SCAN_TEST, "apply hands the checks every commit that it pushes, the head that it pushes and the diff of both, before any write");
+const APPLY_STOPS_ON_REFUSAL = killer(APPLY_SCAN_TEST, "a refusal of the checks stops apply before any write, prints the refusal as it is and leaves the record previewed");
+const SCAN_EVERY_COMMIT = killer(APPLY_SCAN_TEST, "checkContribution scans every commit of the pull, so a token in the first of two commits is refused");
+const PRIVATE_REPORT_NO_WRITE = killer("tests/contribute/flow.test.mjs", "a yes or unsure answer gives the private report only and makes no search and no write");
+const PRIVATE_REPORT_SAYS_NO_API = killer("tests/contribute/entry.test.mjs", "an unsure answer prints the private report address and the text and calls nothing");
 
 const PRIVATE_CHECK = "if (!privates.ok) lines.push(privateStringsReason(privates));";
 const COMMIT_CHECK = "if (facts.mode === \"pull\") lines.push(...checkCommits({ ...checks, base: facts.baseTip, head: facts.headSha }).lines);";
@@ -54,6 +83,13 @@ const SCAN_DEDUP_USE = "masker: onePerSecret(masker),";
 const DEDUP_ORDER = "const outranks = (a, b) => a.tier - b.tier || (a.rule < b.rule ? -1 : 1);";
 const DEDUP_BREAK = "if (cluster.length > 0 && hit.start >= reach) {";
 const DEDUP_END = "  const end = cluster.reduce((high, hit) => Math.max(high, hit.end), 0);";
+const DATE_CHECK = "if (!UTC_DATE.test(commit.authorDate) || !UTC_DATE.test(commit.committerDate)) failures.push(\"date\");";
+const AMEND_WORDS = "const words = [\"git\", \"-C\", quoted(worktree), \"commit\", \"--amend\", \"--reset-author\"];";
+const ROUND_PRIVATE_CHECK = "return (text) => checkPrivateStrings(ports, [{ place: \"text\", text }]);";
+const APPLY_CHECK_RESULT = "if (!checked.ok) return fail(...checked.lines);";
+const APPLY_RANGE = "...gitFacts({ git: deps.git, cwd: record.worktree, base, head })";
+const REPORT_BUILT = "const report = buildPrivateReport({ bundle, policy: pre.policy, checks: deps.checks, ports: deps.ports });";
+const NO_API_LINE = "Open the page for the user and paste the text below. Do not file it through the API: the user must see the report before it is sent.";
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
@@ -69,9 +105,28 @@ export const rows = [
   { id: "m219-a-failed-search-is-read-as-no-duplicate", mutant: "M219", defect: "a duplicate search that failed lets the flow go on as if no duplicate was found", killedBy: [FAILED_SEARCH_STOPS, FAILED_SEARCH_TRUSTS_NO_HIT], edits: [swap(DUPLICATES, SEARCH_FAILURE, "void reasonOf(error);")] },
   { id: "m219-an-incomplete-search-answer-is-read-as-clean", mutant: "M219", defect: "a search that GitHub marks as incomplete is taken for a complete and clean answer", killedBy: [INCOMPLETE_SEARCH], edits: [swap(UPSTREAM, INCOMPLETE_ANSWER, INCOMPLETE_ANSWER.replace("=== true", "=== \"never\""))] },
   { id: "m220-the-managed-clone-keeps-the-signing-of-the-user", mutant: "M220", defect: "the managed clone no longer switches commit signing off, so a global signing setting signs the commits of a contribution", killedBy: [SIGNING_OFF], edits: [swap(CLONE, SIGNING_SETTING, SIGNING_SETTING.replace("\"false\"", "\"true\""))] },
+  { id: "m690-the-command-reads-no-terminal", mutant: "M690", defect: "send --apply reads the run as no terminal whatever the context says, so a client that runs it in a terminal is not refused and no question is asked", killedBy: [REFUSES_IN_TERMINAL, ASKS_IN_TERMINAL], edits: [swap(COMMAND, "isTerminal: ctx.isTerminal ?? (isatty(0) && isatty(1))", "isTerminal: false")] },
+  { id: "m690-the-command-drops-the-named-client", mutant: "M690", defect: "send --apply drops the client that the context names, so a named client in a terminal is not refused", killedBy: [REFUSES_IN_TERMINAL], edits: [swap(COMMAND, "client: ctx.client ?? null,", "client: null,")] },
+  { id: "m690-a-client-ancestor-does-not-refuse-the-apply", mutant: "M690", defect: "send --apply in a terminal no longer looks for a client binary among its ancestors, so a client that is only an ancestor is not refused", killedBy: [REFUSES_IN_TERMINAL], edits: [swap(APPLY, "(deps.exec.clientAncestor?.() ?? null) !== null || ", "")] },
+  { id: "m691-the-guide-drops-the-archive-rule", mutant: "M691", defect: "the brief that start prints no longer tells the contributor not to archive the OpenSpec change, so the contributor archives what only the maintainer archives", killedBy: [GUIDE_IS_PRINTED], edits: [swap(START, "; do not archive the change, the maintainer does", "")] },
+  { id: "m692-start-skips-the-surviving-token-check", mutant: "M692", defect: "start writes the evidence bundle without asking whether a token survives in it", killedBy: [SURVIVING_TOKEN_STOPS], edits: [swap(START, "await assertBundleSendable(bundle, deps.assertSendable);", "")] },
+  { id: "m693-the-body-drops-the-maintainer-record-label", mutant: "M693", defect: "the pull request template no longer says that the maintainer runs the check of the head, so the posted body labels two kinds of evidence and not three", killedBy: [KINDS_LABELLED], edits: [swap(PR_TEMPLATE, "- Run by the maintainer: the check of the head that the merge needs anyway.\n", "")] },
+  { id: "m694-the-not-run-line-drops-an-unavailable-step", mutant: "M694", defect: "the Not run here line leaves out a step that the record names as unavailable, so a pull request that did not run the live step says that every step ran", killedBy: [UNAVAILABLE_NAMED], edits: [swap(BODY, "const lines = [...record.notRun.map(({ name, reason }) => `- ${name}: ${reason}`), ...record.problems.map((problem) => `- ${problem}`)];", "const lines = record.problems.map((problem) => `- ${problem}`);")] },
+  { id: "m695-the-apply-skips-the-check-of-the-commits", mutant: "M695", defect: "send --apply no longer runs the push range and push scan checks over the commits before it pushes", killedBy: [FAILING_CHECK_STOPS_APPLY], edits: [swap(APPLY, "const checked = await deps.checks.checkContribution({ checks: checksArgument({ deps, viewer: pre.viewer, worktree: record?.worktree ?? null }), facts });", "const checked = { ok: true, lines: [] };")] },
+  { id: "m696-the-apply-ignores-a-failing-check-of-the-commits", mutant: "M696", defect: "send --apply runs the check of the commits and goes on to push when the check fails", killedBy: [FAILING_CHECK_STOPS_APPLY], edits: [swap(APPLY, "if (!checked.ok) return fail(...checked.lines);", "")] },
   { id: "m315-the-scan-lists-one-line-per-hit", mutant: "M315", defect: "the secret scan of the commits hands every raw hit on, so one token that several rules hit is listed once for each rule", killedBy: [ONE_LINE_MESSAGE, ONE_LINE_DIFF, CAP_COUNTS_SECRETS], edits: [swap(PUSH_SCAN_FILE, SCAN_DEDUP_USE, "masker,")] },
   { id: "m315-the-higher-tier-names-the-secret", mutant: "M315", defect: "a secret that rules of two tiers hit is named by the tier 2 rule and not the tier 1 rule", killedBy: [ONE_LINE_MESSAGE], edits: [swap(SCAN_DEDUP_FILE, DEDUP_ORDER, DEDUP_ORDER.replace("a.tier - b.tier", "b.tier - a.tier"))] },
   { id: "m315-the-higher-rule-id-names-the-secret", mutant: "M315", defect: "a secret that two rules of one tier hit is named by the higher rule id and not the lower one", killedBy: [ONE_LINE_ON_TIE], edits: [swap(SCAN_DEDUP_FILE, DEDUP_ORDER, DEDUP_ORDER.replace("-1 : 1", "1 : -1"))] },
   { id: "m315-hits-that-only-touch-are-one-secret", mutant: "M315", defect: "two hits where one starts at the end of the other are collapsed into one secret", killedBy: [TOUCHING_HITS], edits: [swap(SCAN_DEDUP_FILE, DEDUP_BREAK, DEDUP_BREAK.replace(">=", ">"))] },
   { id: "m315-a-secret-ends-with-its-first-hit", mutant: "M315", defect: "a collapsed secret ends where its first hit ends, so a longer hit that overlaps it is cut short", killedBy: [SPANS_EVERY_HIT], edits: [swap(SCAN_DEDUP_FILE, DEDUP_END, "  const end = first.end;")] },
+  { id: "m66-author-date-is-not-checked", mutant: "M66", defect: "the author date of a commit is not checked, so a commit whose author date is not in UTC passes when its committer date is", killedBy: [BOTH_DATES], edits: [swap(COMMIT_CHECKS, DATE_CHECK, "if (!UTC_DATE.test(commit.committerDate)) failures.push(\"date\");")] },
+  { id: "m66-committer-date-is-not-checked", mutant: "M66", defect: "the committer date of a commit is not checked, so a commit whose committer date is not in UTC passes when its author date is", killedBy: [BOTH_DATES], edits: [swap(COMMIT_CHECKS, DATE_CHECK, "if (!UTC_DATE.test(commit.authorDate)) failures.push(\"date\");")] },
+  { id: "m146-amend-line-names-no-folder", mutant: "M146", defect: "the amend line that the preview prints names no folder, so it runs in whatever folder the owner is in", killedBy: [AMEND_WITH_WORKTREE], edits: [swap(COMMIT_CHECKS, AMEND_WORDS, "const words = [\"git\", \"commit\", \"--amend\", \"--reset-author\"];")] },
+  { id: "m146-amend-line-starts-with-cd", mutant: "M146", defect: "the amend line that the preview prints starts with a cd into the worktree and not with git -C", killedBy: [AMEND_WITH_WORKTREE], edits: [swap(COMMIT_CHECKS, AMEND_WORDS, "const words = [\"cd\", quoted(worktree), \"&&\", \"git\", \"commit\", \"--amend\", \"--reset-author\"];")] },
+  { id: "m70-pr-round-skips-the-private-strings-check", mutant: "M70", defect: "a round on a contribution pull request posts its reply with no private-strings check", killedBy: [ROUND_PRIVATE_STOP], edits: [swap(OUTCOME_CONTRIBUTION, ROUND_PRIVATE_CHECK, "return () => ({ ok: true, hits: [] });")] },
+  { id: "m23-apply-sends-when-the-checks-refuse", mutant: "M23", defect: "send --apply ignores what the checks say, so a commit message or an added line that holds a secret is pushed", killedBy: [APPLY_STOPS_ON_REFUSAL], edits: [swap(APPLY, APPLY_CHECK_RESULT, "if (checked.ok === undefined) return fail(...checked.lines);")] },
+  { id: "m23-apply-checks-an-empty-range", mutant: "M23", defect: "send --apply gives the checks the commits of an empty range, so what it pushes is never scanned", killedBy: [APPLY_HANDS_THE_RANGE], edits: [swap(APPLY, APPLY_RANGE, "...gitFacts({ git: deps.git, cwd: record.worktree, base: head, head })")] },
+  { id: "m23-the-scan-covers-only-the-last-commit", mutant: "M23", defect: "the secret scan covers only the last commit of the range that is pushed, so a secret in an earlier commit is pushed", killedBy: [SCAN_EVERY_COMMIT], edits: [swap(PREVIEW, SECRET_SCAN, SECRET_SCAN.replace("facts.commits ?? []", "(facts.commits ?? []).slice(-1)"))] },
+  { id: "m71-the-private-report-is-filed-through-the-api", mutant: "M71", defect: "a yes or unsure answer to the safety question files the private report through the API as an issue, so the user never sees it before it is sent", killedBy: [PRIVATE_REPORT_NO_WRITE], edits: [swap(ENTRY, REPORT_BUILT, `${REPORT_BUILT}\n    if (report.ok) await deps.upstream.createIssue({ title: "Private report", body: report.text, since: null, onPosted: () => {} });`)] },
+  { id: "m71-the-private-report-drops-the-line-against-the-api", mutant: "M71", defect: "the private report no longer tells the agent not to file it through the API, so an agent that holds the token may send it", killedBy: [PRIVATE_REPORT_SAYS_NO_API], edits: [swap(PRIVATE_REPORT, NO_API_LINE, "Open the page for the user and paste the text below.")] },
 ];

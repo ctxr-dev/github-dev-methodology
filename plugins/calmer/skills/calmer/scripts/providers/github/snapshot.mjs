@@ -1,3 +1,4 @@
+import { textDigest } from "../../core/outcomes/round-apply.mjs";
 import { ownersOfPaths, parseCodeowners } from "../../core/reviewers/codeowners.mjs";
 import { accessOf, needsPermissionRead, pushedAt, requiredRows, threadSeverity } from "../../core/reviewers/facts.mjs";
 
@@ -24,7 +25,7 @@ export const SNAPSHOT_QUERY = String.raw`query Snapshot($owner: String!, $name: 
           ... on ReadyForReviewEvent { createdAt }
           ... on ReviewRequestedEvent { createdAt requestedReviewer { ...Asked } }
           ... on ReviewRequestRemovedEvent { createdAt requestedReviewer { ...Asked } }
-          ... on HeadRefForcePushedEvent { createdAt afterCommit { oid } }
+          ... on HeadRefForcePushedEvent { createdAt afterCommit { oid } beforeCommit { oid statusCheckRollup { state } } }
         }
       }
       head: commits(last: 1) { nodes { commit { oid statusCheckRollup { state contexts(first: 100) { pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion isRequired(pullRequestNumber: $number) checkSuite { workflowRun { runAttempt } } } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } }
@@ -76,10 +77,12 @@ function threadOf(thread, ctx) {
   const readers = comments.map((comment) => readPerson(comment.author, comment.authorAssociation, ctx));
   const author = readers[0]?.person ?? { ...GHOST };
   const unavailable = thread.comments?.pageInfo?.hasNextPage === true || readers.some((reader, index) => reader.unreadable && (index === 0 || reader.person.id !== ctx.authorId));
+  const last = comments.at(-1);
   return {
     id: thread.id, author, resolved: thread.isResolved, outdated: thread.isOutdated, lastAuthor: readers.at(-1)?.person ?? author,
     commenters: distinct(readers.map((reader) => reader.person), (person) => person.id),
     severity: threadSeverity({ firstComment: comments[0], authorKind: author.kind, severityMap: ctx.severityMap }),
+    ...(typeof last?.body === "string" ? { lastDigest: textDigest(last.body) } : {}),
     ...(unavailable ? { unavailable: true } : {}),
   };
 }
@@ -105,7 +108,7 @@ function timelineOf(pull, ctx) {
     else if (event.__typename === "ReviewRequestRemovedEvent") latest.delete(id);
   }
   const asked = [...latest.entries()].filter(([, row]) => readyAt === null || row.at >= readyAt).map(([id, row]) => ({ kind: row.reviewer.__typename === "Team" ? "team" : mapped(ctx.mapping.personKind, row.reviewer.__typename, "unknown"), id, login: row.reviewer.slug ?? row.reviewer.login, at: row.at }));
-  const forcePushes = events.filter((event) => event.__typename === "HeadRefForcePushedEvent").map((event) => ({ oid: event.afterCommit?.oid, at: event.createdAt }));
+  const forcePushes = events.filter((event) => event.__typename === "HeadRefForcePushedEvent").map((event) => ({ oid: event.afterCommit?.oid, at: event.createdAt, replaced: event.beforeCommit ?? null }));
   return { readyAt, asked, forcePushes, requestedAt: (id) => latest.get(id)?.at ?? ctx.nowIso };
 }
 
@@ -122,11 +125,13 @@ function codeownersOf(base, paths) {
   return found === undefined ? null : ownersOfPaths(parseCodeowners(found), paths);
 }
 
-function historyOf(pull, ctx, reviews) {
+function historyOf(pull, ctx, reviews, timeline) {
   const head = pull.headRefOid;
   const red = (state) => mapped(ctx.mapping.rollup, state, {}).result === "failure";
+  const replaced = timeline.forcePushes.map((push) => push.replaced);
+  const seen = [...nodes(pull.recent).map((node) => node.commit), ...replaced].filter((commit) => commit?.oid && commit.oid !== head && red(commit.statusCheckRollup?.state));
   return {
-    ciRedHeads: distinct(nodes(pull.recent).map((node) => node.commit).filter((commit) => commit.oid !== head && red(commit.statusCheckRollup?.state)).map((commit) => commit.oid), (oid) => oid),
+    ciRedHeads: distinct(seen.map((commit) => commit.oid), (oid) => oid),
     reviewRedHeads: distinct(reviews.filter((review) => mapped(ctx.mapping.reviewState, review.state, "pending") === "changes_requested" && review.commit?.oid && review.commit.oid !== head).map((review) => review.commit.oid), (oid) => oid),
   };
 }
@@ -163,7 +168,7 @@ export function buildSnapshot(repository, { ref, mapping, permissions = new Map(
     requested: pending.requested,
     decision: mapped(mapping.decision, pull.reviewDecision, "none"), mergeState: mapped(mapping.mergeState, pull.mergeStateStatus, "unknown"),
     queue: queue ? { position: queue.position, state: mapped(mapping.queueState, queue.state, String(queue.state).toLowerCase()) } : null,
-    history: historyOf(pull, ctx, reviews), author: personOf(pull.author, pull.authorAssociation, ctx), updatedAt: pull.updatedAt,
+    history: historyOf(pull, ctx, reviews, timeline), author: personOf(pull.author, pull.authorAssociation, ctx), updatedAt: pull.updatedAt,
     review: {
       nodeId: pull.id, readyAt: timeline.readyAt, asked: timeline.asked, assignees: nodes(pull.assignees).map((actor) => personOf(actor, "NONE", ctx)),
       requestedTeams: pending.requestedTeams, paths, pathsComplete: pull.files?.pageInfo?.hasNextPage !== true,

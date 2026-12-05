@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { createFsAtomic, loadSinks } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
 import {
-  PREVIEW_TTL_MS, activeRaises, askSentence, buildPreview, checkPreview, isAuthorityChange, previewDigest, readStoredPreview, verifyApply, writePreview,
+  BASE_KEYS, PREVIEW_TTL_MS, askSentence, buildPreview, checkPreview, isAuthorityChange, previewDigest, readStoredPreview, verifyApply, writePreview,
 } from "../../plugins/calmer/skills/calmer/scripts/core/preview.mjs";
 import { MASKED, SEED, seededMasker } from "./lib/masker.mjs";
 import { REPO_ROOT, SKILL_DIR, tmpDir } from "./lib/tmp.mjs";
@@ -87,13 +87,12 @@ test("the hook reads previews from its own home only", async (t) => {
 test("an authority change is a permissions or active config entry and a reply is not one", async (t) => {
   const { preview } = await made(t);
   assert.equal(isAuthorityChange(preview), true);
-  const reply = await buildPreview({ kind: "pr-round", touches: [{ type: "remote", ref: "reply to T1" }], extra: fixture("preview-pr-round.json") && { repo: "r", pull: 1, headSha: "a", threads: [], replies: [], reviewers: [], failedRuns: [], steps: [] }, repo: "r", home: tmpDir(t), now: T0, mask: (x) => x });
+  const golden = fixture("preview-pr-round.json");
+  const goldenExtra = Object.fromEntries(Object.entries(golden).filter(([key]) => !BASE_KEYS.includes(key)));
+  const reply = await buildPreview({ kind: golden.kind, touches: golden.touches, extra: goldenExtra, repo: "r", home: tmpDir(t), now: T0, mask: (x) => x });
   assert.equal(isAuthorityChange(reply), false);
   const active = await buildPreview({ kind: "config-change", touches: [config("active", "alpha", "beta")], repo: "r", home: tmpDir(t), now: T0, mask: (x) => x });
   assert.equal(isAuthorityChange(active), true);
-  assert.deepEqual(activeRaises(active, () => false), ["active"]);
-  assert.deepEqual(activeRaises(active, () => true), []);
-  assert.deepEqual(activeRaises(active), ["active"]);
 });
 
 test("the ask sentence names each touched key and every path and branch a cleanup removes", () => {

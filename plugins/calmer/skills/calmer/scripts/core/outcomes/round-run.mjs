@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { NEEDS_YOU } from "../config/cmd-guard.mjs";
 import { privateStringsReason } from "../contribute/private-strings.mjs";
 import { EXIT, currentMasker } from "../output.mjs";
@@ -11,6 +13,8 @@ export const MAX_REPLIES = 200;
 export const CONFIRM = "Send this review round? Type y to send it, or anything else to send nothing:";
 
 const fail = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
+
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 function privateProblems(env, composed) {
   if (env.replyCheck === null || env.replyCheck === undefined) return [];
@@ -44,9 +48,11 @@ async function portsOf(env, head) {
 }
 
 function readReplies(path) {
+  let bytes;
   let list;
   try {
-    list = JSON.parse(readFileSync(path, "utf8"));
+    bytes = readFileSync(path);
+    list = JSON.parse(bytes.toString("utf8"));
   } catch (error) {
     return { problems: ["calmer: the replies file cannot be read as JSON: " + error.message] };
   }
@@ -58,14 +64,14 @@ function readReplies(path) {
     else if (seen.has(entry.thread)) problems.push("Thread " + entry.thread + ": it has two replies.");
     else seen.add(entry.thread);
   }
-  return { list, problems };
+  return { list, problems, file: { path: resolve(path), sha256: sha256(bytes) } };
 }
 
-async function writeRound(env, { snapshot, runs, composed }) {
+async function writeRound(env, { snapshot, runs, composed, repliesFile = null }) {
   const { kit } = env;
   const { facts } = roundFacts({ snapshot, repo: kit.repository.id, pull: env.pull, composed, runs, reviewers: env.reviewers, policy: env.policy, now: kit.now(), resolvePersonThreads: env.resolvePersonThreads });
   const masker = kit.masker ?? currentMasker();
-  const preview = await buildPreview({ kind: "pr-round", touches: facts.steps.map(touchOf), extra: facts, repo: kit.repository.id, session: kit.holder.holder, home: kit.home, now: kit.now(), mask: (text) => masker.mask(text) });
+  const preview = await buildPreview({ kind: "pr-round", touches: facts.steps.map(touchOf), extra: { ...facts, repliesFile }, repo: kit.repository.id, session: kit.holder.holder, home: kit.home, now: kit.now(), mask: (text) => masker.mask(text) });
   await writePreview({ atomic: kit.atomic, home: kit.home, preview });
   return preview;
 }
@@ -91,7 +97,7 @@ export async function previewRound(env, repliesPath) {
   }
   problems.push(...privateProblems(env, composed));
   if (problems.length > 0) return fail(...problems);
-  return shown(await writeRound(env, { snapshot, runs, composed }));
+  return shown(await writeRound(env, { snapshot, runs, composed, repliesFile: entries.file ?? null }));
 }
 
 const composedFrom = (preview) => preview.steps.filter((step) => step.startsWith("reply ")).map((step, index) => ({ thread: step.slice(6), text: preview.replies[index], kind: preview.replies[index].startsWith("Fixed in ") ? "fixed" : "not_changed" }));
@@ -99,6 +105,25 @@ const composedFrom = (preview) => preview.steps.filter((step) => step.startsWith
 async function confirmed(env, preview) {
   for (const line of previewLines(preview)) await env.output.line(line);
   return /^y(es)?$/i.test(String((await env.prompt(CONFIRM)) ?? "").trim());
+}
+
+function repliesFileDigest(path) {
+  try {
+    return sha256(readFileSync(path));
+  } catch {
+    return null;
+  }
+}
+
+async function editedRepliesFile(env, preview) {
+  const stored = preview.repliesFile ?? null;
+  if (stored === null) return null;
+  const now = repliesFileDigest(stored.path);
+  if (now === null) return fail("calmer: the replies file " + stored.path + " cannot be read now, so nothing was sent: restore it or run calmer pr round " + env.pull + " again");
+  if (now === stored.sha256) return null;
+  const renewed = await previewRound(env, stored.path);
+  const head = "calmer: the replies file changed since the preview, so nothing was sent. This is the new preview:";
+  return { exit: EXIT.error, lines: [head, ...renewed.lines], errors: [{ message: "the replies file changed since the preview" }], data: renewed.data };
 }
 
 export async function applyRound(env, id) {
@@ -109,19 +134,22 @@ export async function applyRound(env, id) {
   const verdict = verifyApply({ preview, id, now: kit.now(), repo: kit.repository.id, session: kit.holder.holder, home: kit.home });
   if (!verdict.ok) return { exit: EXIT.error, lines: [verdict.message, ...previewLines(preview)], errors: [{ message: verdict.message }] };
   if (preview.pull !== env.pull) return fail("calmer: preview " + id + " is for pull request " + preview.pull + ", not " + env.pull);
+  const edited = await editedRepliesFile(env, preview);
+  if (edited !== null) return edited;
   const state = await readState(env);
   const composed = composedFrom(preview).map((item) => ({ ...item, text: item.text.normalize("NFC") }));
   const stopped = privateProblems(env, composed);
   if (stopped.length > 0) return fail(...stopped);
-  const done = doneSteps(preview.steps, { ...state, login: env.login });
+  const texts = new Map(composed.map((item) => [item.thread, item.text]));
+  const login = env.login ?? state.snapshot.author?.login ?? null;
+  const done = doneSteps(preview.steps, { ...state, login, texts });
   const fresh = roundFacts({ snapshot: state.snapshot, repo: kit.repository.id, pull: env.pull, composed, runs: state.runs, reviewers: env.reviewers, policy: env.policy, now: kit.now(), resolvePersonThreads: env.resolvePersonThreads });
   const problems = drift({ preview, fresh: fresh.facts, done });
   if (problems.length > 0) {
-    const renewed = await writeRound(env, { ...state, composed });
+    const renewed = await writeRound(env, { ...state, composed, repliesFile: preview.repliesFile ?? null });
     return { exit: EXIT.error, lines: ["calmer: the pull request changed since the preview (" + problems.join("; ") + "), so nothing was sent. This is the new preview:", ...previewLines(renewed)], errors: [{ message: "the pull request changed since the preview" }], data: { previewId: renewed.id } };
   }
   if (env.isTerminal && !(await confirmed(env, preview))) return { exit: EXIT.ok, lines: ["Nothing was sent."], data: { sent: 0 } };
-  const texts = new Map(composed.map((item) => [item.thread, item.text]));
   const aimed = { ...env.ref, nodeId: state.snapshot.review?.nodeId };
   const sent = await sendSteps({ preview, done, env: { ...env, ref: aimed }, plan: fresh.plan, texts });
   return { exit: sent.ok ? EXIT.ok : EXIT.error, lines: sent.lines, data: { sent: sent.lines.filter((line) => line.startsWith("sent ")).length } };

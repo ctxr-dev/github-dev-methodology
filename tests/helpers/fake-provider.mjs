@@ -31,6 +31,7 @@ export const CHANGE_HOST_SIGNATURES = Object.freeze({
   refUrl: signature(1, spec),
   readText: signature(1, ref, options),
   pullFor: signature(1, query),
+  openPullsOfMine: signature(0),
 });
 
 function shapeProblem(name, { min, max, params }, args) {
@@ -53,16 +54,17 @@ export function createFakeProvider({ id = "fake", offers = BOTH, snapshots = {},
       if (found === undefined) throw new Error(`the fake provider has no snapshot for ${ref?.id ?? ref}`);
       return found;
     },
-    merge: () => ({ merged: true }),
-    requestReviews: (ref, logins) => ({ requested: logins }),
-    reply: () => ({ posted: true }),
+    merge: () => ({ accepted: true, status: 200 }),
+    requestReviews: (ref, wanted) => ({ requested: BUCKETS.flatMap((group) => wanted[group] ?? []), unavailable: false }),
+    reply: (ref, thread) => ({ posted: true, id: `${id}-comment-on-${thread}`, url: `https://fake.example/${id}/comment/${thread}` }),
     resolveThread: () => ({ resolved: true }),
-    rerunChecks: () => ({ rerun: true }),
+    rerunChecks: (ref, runIds) => ({ rerun: true, runs: [...runIds] }),
     checks: () => [],
-    queue: () => null,
+    queue: () => ({ state: "open", enabled: false, entry: null }),
     refUrl: ({ kind, ...parts }) => `https://fake.example/${id}/${kind}/${Object.values(parts).join("/")}`,
-    readText: (ref) => texts[ref?.id ?? ref] ?? "",
+    readText: (ref) => texts[ref?.id ?? ref] ?? [],
     pullFor: () => null,
+    openPullsOfMine: () => [],
   };
   const workItemHandlers = {
     get: (key) => items.get(key) ?? null,

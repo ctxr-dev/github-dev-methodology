@@ -2,6 +2,7 @@ const PUBLISH = ".github/workflows/publish.yml";
 const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 const SWITCH = "plugins/calmer/skills/calmer/scripts/core/switch.mjs";
 const INTEGRITY = "tests/tools/release/integrity.mjs";
+const FILES_LIB = "tests/repo-rules/lib/files.mjs";
 
 const PUBLISH_TEST = "tests/seams/publish-workflow.test.mjs";
 const EXEC_TEST = "tests/seams/exec.test.mjs";
@@ -11,14 +12,30 @@ const EXEC_GAP = "tests/mutation/gaps/exec.test.mjs";
 const SWITCH_GAP = "tests/mutation/gaps/switch.test.mjs";
 const BOOTSTRAP = "plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
 const COMPOSE_DRIFT_TEST = "tests/seams/compose-drift.test.mjs";
+const SOURCE_SCAN_TEST = "tests/seams/source-scan.test.mjs";
+const PREVIEW = "plugins/calmer/skills/calmer/scripts/core/preview.mjs";
+const SESSION_TEST = "tests/seams/session-binding.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const BINDS_LOCK = killer(SESSION_TEST, "config set of a lock through the real command binds the preview to the session that the client gives");
+const BINDS_INIT = killer(SESSION_TEST, "the lock preview of init through the real command is bound to the session too");
+const REFUSES_OTHER = killer(SESSION_TEST, "a lock preview from one session is refused in another session and applies in its own");
+const BINDS_NONE = killer(SESSION_TEST, "where no client gives a session the preview is bound to none and applies from any shell");
+const FAKE_PROVIDER = "tests/helpers/fake-provider.mjs";
+const FAKE_SHAPES_TEST = "tests/seams/fake-provider-shapes.test.mjs";
+const FAKE_MERGE = killer(FAKE_SHAPES_TEST, "the fake provider answers merge with the keys the real GitHub host answers it with");
+const FAKE_NAMES = killer(FAKE_SHAPES_TEST, "the fake provider answers requestReviews with the list of names it asked for, as the real host does");
+const FAKE_REPLY = killer(FAKE_SHAPES_TEST, "the fake provider answers reply with the keys the real GitHub host answers it with");
+const FAKE_RERUN = killer(FAKE_SHAPES_TEST, "the fake provider answers rerunChecks with the keys the real GitHub host answers it with");
+const FAKE_QUEUE = killer(FAKE_SHAPES_TEST, "the fake provider answers queue with the keys the real GitHub host answers it with");
 const DRIFT_MEMBERS_GAP = killer("tests/mutation/gaps/drift-members.test.mjs", "the production GitHub host reads its contract folder when a row or a probe is asked for, once, and not when the provider is only created");
 
 const NO_TOKEN = killer(PUBLISH_TEST, "C135: no workflow of the repository holds a token");
 const TAG_FIRST = killer(PUBLISH_TEST, "C135: the tag input is checked by the first step");
 const TAG_ONCE = killer(PUBLISH_TEST, "C135: the tag reaches the job through one environment variable");
+const SCAN_ANCHORS = killer(SOURCE_SCAN_TEST, "the source scan reads one pinned file of every tree that the size and comment rules claim to cover");
+const SCAN_FLOORS = killer(SOURCE_SCAN_TEST, "the source scan holds at least as many files in each tree as the floor that was measured");
 
 const CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1";
 const SETUP_NODE = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1";
@@ -53,10 +70,12 @@ export const rows = [
   { id: "m25-checkout-ref-is-the-raw-input", mutant: "M25", defect: "the checkout of publish.yml reads inputs.tag directly and not the checked variable", killedBy: [TAG_ONCE], edits: [swap(PUBLISH, "          ref: refs/tags/${{ env.TAG }}", "          ref: refs/tags/${{ inputs.tag }}")] },
   { id: "m25-tag-input-written-into-a-script", mutant: "M25", defect: "a script step of publish.yml has inputs.tag written into its text", killedBy: [TAG_ONCE], edits: [swap(PUBLISH, 'test "v${version}" = "${TAG}"', 'test "v${version}" = "${{ inputs.tag }}"')] },
 
+  { id: "m11-exec-spawns-with-inherited-output", mutant: "M11", defect: "exec.mjs spawns its child with the output inherited instead of piped, so the caller reads nothing and the child writes to the terminal", killedBy: [killer(EXEC_TEST, "a child is always piped and a request to inherit is refused")], edits: [swap(EXEC, 'stdio: ["pipe", "pipe", "pipe"],', 'stdio: "inherit",')] },
+
   { id: "m29-git-found-through-path", mutant: "M29", defect: "exec.mjs runs the git that PATH finds and not the recorded one", killedBy: [killer(EXEC_TEST, "a git planted in a bin folder below the repo is never run, the recorded git is")], edits: [swap(EXEC, BINARY, '  const binary = (tool) => (tool === "git" ? "git" : recordedBinary(home, tool, read));')] },
   { id: "m29-gh-found-through-path", mutant: "M29", defect: "exec.mjs runs the gh that PATH finds and not the recorded one", killedBy: [killer(EXEC_TEST, "a missing, unreadable or non-executable record makes the seam refuse")], edits: [swap(EXEC, BINARY, '  const binary = (tool) => (tool === "gh" ? "gh" : recordedBinary(home, tool, read));')] },
   { id: "m29-missing-record-falls-back-to-path", mutant: "M29", defect: "exec.mjs falls back to the program name, and so to PATH, when no record can be read", killedBy: [killer(EXEC_TEST, "a missing, unreadable or non-executable record makes the seam refuse")], edits: [swap(EXEC, "    throw new ExecRefused(`there is no readable record of ${tool}: run calmer doctor`);", "    return tool;")] },
-  { id: "m29-relative-record-accepted", mutant: "M29", defect: "exec.mjs accepts a relative path in the record, which a spawn then looks up through PATH", killedBy: [killer(EXEC_TEST, "M29: a relative record is refused")], edits: [swap(EXEC, 'if (typeof path !== "string" || !isAbsolute(path)) throw', 'if (typeof path !== "string") throw')] },
+  { id: "m29-relative-record-accepted", mutant: "M29", defect: "exec.mjs accepts a relative path in the record, which a spawn then looks up through PATH", killedBy: [killer(EXEC_TEST, "M29: a relative record is refused")], edits: [swap(EXEC, 'if (typeof path !== "string" || !isAbsolute(path)) throw new ExecRefused(`there is no recorded', 'if (typeof path !== "string") throw new ExecRefused(`there is no recorded')] },
   { id: "m29-directory-accepted-as-a-program", mutant: "M29", defect: "exec.mjs no longer checks that the recorded program is a file", killedBy: [killer(EXEC_TEST, "M29: a directory recorded for a program is refused")], edits: [swap(EXEC, '    if (!statSync(path).isFile()) throw new Error("not a file");\n', "")] },
   { id: "m29-cleanpath-keeps-relative-entries", mutant: "M29", defect: "cleanPath keeps the relative entries of PATH", killedBy: [killer(EXEC_TEST, "cleanPath drops relative entries")], edits: [swap(EXEC, ".filter((entry) => isAbsolute(entry) && !barred.some(", ".filter((entry) => !barred.some(")] },
 
@@ -82,4 +101,16 @@ export const rows = [
   { id: "m260-contracts-are-empty", mutant: "M260", defect: "the production host's provider returns no lock rows although its members have them", killedBy: [killer(COMPOSE_DRIFT_TEST, "the production GitHub host gives its provider the drift rows and probes")], edits: [swap(BOOTSTRAP, "contracts: () => members().contracts(), probes: () => members().probes()", "contracts: () => [], probes: () => members().probes()")] },
   { id: "m277-drift-members-are-built-when-the-host-is-created", mutant: "M277", defect: "the production GitHub host builds its drift members as soon as a provider is created, so the hook path that only reads scope facts reads the contract files", killedBy: [DRIFT_MEMBERS_GAP], edits: [swap(BOOTSTRAP, "  let built = null;\n  const members = () => (built ??= githubDriftMembers({ transport }));", "  const built = githubDriftMembers({ transport });\n  const members = () => built;")] },
   { id: "m277-drift-members-are-built-on-every-call", mutant: "M277", defect: "the production GitHub host builds its drift members again on every call and keeps none", killedBy: [DRIFT_MEMBERS_GAP], edits: [swap(BOOTSTRAP, "(built ??= githubDriftMembers({ transport }))", "githubDriftMembers({ transport })")] },
+  { id: "files-scan-matches-no-source", mutant: "M400", defect: "the code pattern of the source scan loses the mjs extension, so the size and comment rules read no module of the repository", killedBy: [SCAN_ANCHORS, SCAN_FLOORS], edits: [swap(FILES_LIB, String.raw`\.(?:mjs|cjs|js)$`, String.raw`\.(?:cjs|js)$`)] },
+  { id: "files-skip-list-hides-the-tests", mutant: "M401", defect: "the skip list of the source scan also skips tests and e2e, so the size and comment rules read none of their files", killedBy: [SCAN_ANCHORS, SCAN_FLOORS], edits: [swap(FILES_LIB, String.raw`^(?:tests\/fixtures\/|`, String.raw`^(?:tests\/|e2e\/|`)] },
+  { id: "context-supplies-no-session", mutant: "M780", defect: "the composed context supplies no client session, so a config preview binds to none and any session may apply it", killedBy: [BINDS_LOCK, REFUSES_OTHER], edits: [swap(BOOTSTRAP, "{ session: { get: clientSession, enumerable: true } }", "{}")] },
+  { id: "context-session-is-hidden-from-a-spread", mutant: "M781", defect: "the session of the composed context is not enumerable, so a command that spreads the context loses it and init binds its preview to none", killedBy: [BINDS_INIT], edits: [swap(BOOTSTRAP, "{ get: clientSession, enumerable: true }", "{ get: clientSession, enumerable: false }")] },
+  { id: "shell-without-a-client-gets-an-invented-session", mutant: "M782", defect: "a shell with no client session id is given the invented terminal session, so its preview binds to the parent process of the shell", killedBy: [BINDS_NONE], edits: [swap(BOOTSTRAP, 'return found.client === "unknown" ? null : found;', "return found;")] },
+  { id: "preview-binds-the-session-record", mutant: "M783", defect: "a preview stores the whole session record where the binding takes the id, so the stored binding is no string", killedBy: [BINDS_LOCK, BINDS_INIT], edits: [swap(PREVIEW, "bound: { repo, session: sessionIdOf(session), home: resolveHome(home) }", "bound: { repo, session, home: resolveHome(home) }")] },
+  { id: "apply-compares-the-session-record", mutant: "M784", defect: "the apply check compares the whole session record with the stored id, so the session that made a preview is refused", killedBy: [REFUSES_OTHER], edits: [swap(PREVIEW, "const sessionId = sessionIdOf(session);", "const sessionId = session;")] },
+  { id: "fake-merge-answers-the-old-flag", mutant: "M785", defect: "the fake provider answers a merge with a merged flag where the real host answers accepted and status", killedBy: [FAKE_MERGE], edits: [swap(FAKE_PROVIDER, "merge: () => ({ accepted: true, status: 200 }),", "merge: () => ({ merged: true }),")] },
+  { id: "fake-request-reviews-answers-the-asked-object", mutant: "M786", defect: "the fake provider answers a review request with the object it was asked for where the real host answers the list of names", killedBy: [FAKE_NAMES], edits: [swap(FAKE_PROVIDER, "{ requested: BUCKETS.flatMap((group) => wanted[group] ?? []), unavailable: false }", "{ requested: wanted, unavailable: false }")] },
+  { id: "fake-reply-answers-no-comment", mutant: "M787", defect: "the fake provider answers a reply with no comment id and no url, where the real host answers both", killedBy: [FAKE_REPLY], edits: [swap(FAKE_PROVIDER, "reply: (ref, thread) => ({ posted: true, id: `${id}-comment-on-${thread}`, url: `https://fake.example/${id}/comment/${thread}` }),", "reply: () => ({ posted: true }),")] },
+  { id: "fake-rerun-answers-no-runs", mutant: "M788", defect: "the fake provider answers a rerun with no list of runs, where the real host answers the runs it started", killedBy: [FAKE_RERUN], edits: [swap(FAKE_PROVIDER, "rerunChecks: (ref, runIds) => ({ rerun: true, runs: [...runIds] }),", "rerunChecks: () => ({ rerun: true }),")] },
+  { id: "fake-queue-answers-nothing", mutant: "M789", defect: "the fake provider answers a queue read with null, where the real host always answers a state, an enabled flag and an entry", killedBy: [FAKE_QUEUE], edits: [swap(FAKE_PROVIDER, 'queue: () => ({ state: "open", enabled: false, entry: null }),', "queue: () => null,")] },
 ];

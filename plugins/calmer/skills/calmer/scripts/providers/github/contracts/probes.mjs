@@ -3,6 +3,7 @@ import { graphqlAllowed, restAllowed } from "../../../core/drift/allowlist.mjs";
 import { classifyFailure } from "../../../core/drift/classify.mjs";
 import { checkBody, describeFailures } from "../../../core/drift/evaluate.mjs";
 import { API_VERSION } from "../transport.mjs";
+import { adminName, nearName } from "../guard/classify.mjs";
 import { PING_NAME, buildPing, readDocuments } from "./documents.mjs";
 
 const SCHEMA_QUERY = "query Schema { __schema { mutationType { fields { name } } } }";
@@ -50,9 +51,8 @@ async function runMutations(row, { transport, signatures, known }) {
   if (result !== undefined) return result;
   const fields = reply.body?.data?.__schema?.mutationType?.fields;
   if (!Array.isArray(fields)) return notChecked("GitHub did not answer as expected");
-  const watch = new RegExp(row.schema.mutations.watch);
   const accepted = new Set([...(row.schema.mutations.accepted ?? []), ...known]);
-  const fresh = fields.map((field) => field.name).filter((name) => watch.test(name) && !accepted.has(name));
+  const fresh = fields.map((field) => field.name).filter((name) => (nearName(name) || adminName(name)) && !accepted.has(name));
   return fresh.length === 0 ? { status: "ok" } : broken(`new actions that can move code: ${fresh.join(", ")}`);
 }
 

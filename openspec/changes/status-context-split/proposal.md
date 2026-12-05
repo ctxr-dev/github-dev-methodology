@@ -7,7 +7,7 @@ A person who runs several agents needs one screen that says which work needs the
 - Add the capability `status/verdicts`: `calmer status` groups, row fields, the frozen JSON envelope, waits in words, foreign worktrees and plain-language lines.
 - Add the capability `status/context-pack`: the context pack of at most 4,000 characters, its optional capability, the brief and no-tracker cases, and the untrusted-text rules (wrapper, escaped line, `VERIFY:` flag, outsider text).
 - Add the capability `splitting/command`: the splitting reference, the init switch, the session-context budget, the read-only `doctor` listing, the explicit-only split command on three clients and the eval that proves it.
-- Add the sink, doctor and release-check files of this slice.
+- Add the doctor check and the release check of this slice. It writes no file kind, so it has no sink file.
 
 ## Impact
 

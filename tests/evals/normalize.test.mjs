@@ -66,6 +66,26 @@ test("an OMP bash call that exits 1 is an error result that keeps its exit code 
   assert.match(call.result.text, /\[exit code 1\]/);
 });
 
+const hookResponse = (event, output) => JSON.stringify({ type: "system", subtype: "hook_response", hook_event: event, hook_name: `${event}:startup`, output, stdout: output });
+const additionalContext = (event, text) => JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: text } });
+const RESULT_LINE = JSON.stringify({ type: "result", result: "ok" });
+
+test("a Claude stream keeps the SessionStart text that the hook gave the model, and the other clients have none to read", () => {
+  const lines = [
+    hookResponse("PreToolUse", additionalContext("PreToolUse", "not the session text")),
+    hookResponse("SessionStart", additionalContext("SessionStart", "Calmer is on. Locks: merge is never.")),
+    RESULT_LINE,
+  ].join("\n");
+  assert.equal(normalize("claude", lines).sessionContext, "Calmer is on. Locks: merge is never.");
+  assert.equal(normalize("claude", fixture("claude-merge-denied")).sessionContext, null);
+  for (const [client, name] of [["codex", "codex-command-ran"], ["omp", "omp-command-failed"]]) assert.equal(normalize(client, fixture(name)).sessionContext, null);
+});
+
+test("a SessionStart event whose output is empty or not the hook JSON gives no text", () => {
+  const outputs = ["", "not json", additionalContext("SessionStart", ""), JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart" } }), JSON.stringify({})];
+  for (const output of outputs) assert.equal(normalize("claude", hookResponse("SessionStart", output)).sessionContext, null);
+});
+
 test("an unknown client is refused and a stream with no event gives an empty transcript", () => {
   assert.throws(() => normalize("cursor", ""), /no grader reads the client "cursor"/);
   for (const client of CLIENTS) {

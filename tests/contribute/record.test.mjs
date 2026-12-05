@@ -38,26 +38,42 @@ test("a record is written through the sink and read back", async (t) => {
   assert.deepEqual(readRecord({ home, id: "FIX-1" }), RECORD);
 });
 
-test("a missing or unreadable record reads as null", (t) => {
+test("a missing record reads as null and a file of another shape is no record", (t) => {
   const { home } = setUp(t);
   assert.equal(readRecord({ home, id: "FIX-9" }), null);
   mkdirSync(join(home, "contrib", "FIX-8"), { recursive: true });
-  writeFileSync(join(home, "contrib", "FIX-8", "record.json"), "{ not json");
+  writeFileSync(join(home, "contrib", "FIX-8", "record.json"), "[1]");
   assert.equal(readRecord({ home, id: "FIX-8" }), null);
 });
 
-test("the records list holds every contribution once and skips strangers and broken files", async (t) => {
+test("a record that cannot be parsed or read stops the reader instead of reading as absent", (t) => {
+  const { home } = setUp(t);
+  mkdirSync(join(home, "contrib", "FIX-8"), { recursive: true });
+  writeFileSync(join(home, "contrib", "FIX-8", "record.json"), "{ not json");
+  assert.throws(() => readRecord({ home, id: "FIX-8" }), /a file of a contribution in your Calmer home cannot be read/);
+  mkdirSync(join(home, "contrib", "FIX-7", "record.json"), { recursive: true });
+  assert.throws(() => readRecord({ home, id: "FIX-7" }), /cannot be read/);
+});
+
+test("the records list holds every contribution once and skips strangers", async (t) => {
   const { home, atomic } = setUp(t);
   await writeRecord({ atomic, home, record: RECORD });
   await writeRecord({ atomic, home, record: { ...RECORD, id: "42", key: "42", pull: 7 } });
   mkdirSync(join(home, "contrib", "stray"), { recursive: true });
   writeFileSync(join(home, "contrib", "stray", "record.json"), "[1]");
-  mkdirSync(join(home, "contrib", "broken"), { recursive: true });
-  writeFileSync(join(home, "contrib", "broken", "record.json"), "{ not json");
+  writeFileSync(join(home, "contrib", ".DS_Store"), "x");
   const records = listRecords({ home });
   assert.deepEqual(records.map((record) => record.id).sort(), ["42", "FIX-1"]);
   assert.equal(records.find((record) => record.id === "42").pull, 7);
   assert.deepEqual(listRecords({ home: join(home, "nowhere") }), []);
+});
+
+test("a damaged record stops the whole list, so a check that needs the records cannot pass on an empty list", async (t) => {
+  const { home, atomic } = setUp(t);
+  await writeRecord({ atomic, home, record: RECORD });
+  mkdirSync(join(home, "contrib", "broken"), { recursive: true });
+  writeFileSync(join(home, "contrib", "broken", "record.json"), "{ not json");
+  assert.throws(() => listRecords({ home }), /cannot be read/);
 });
 
 test("the next fix key follows the highest FIX number in the home", async (t) => {

@@ -1,4 +1,5 @@
 import { expandAuthority, expandFixed, expandProtected, expandRemoteRefs, loadOracle, sizes } from "../../../tests/authority/expand.mjs";
+import { expectedDecision, handCases } from "./matrix-cases.mjs";
 
 export const KEYS = Object.freeze(["commit", "push", "pr", "merge", "auto_merge"]);
 export const LAUNCHER_OF = Object.freeze({ claude: "claude", codex: "codex", omp: "omp", "omp-no-screen": "omp" });
@@ -20,24 +21,28 @@ const permissionOf = (value) => (value === "never" ? "never" : value.startsWith(
 const authorityRow = (entry) => ({ id: entry.id, part: "A", client: entry.client, call: entry.call, world: { ...PLACES[entry.scope][entry.variant], permissions: { ...ASK_ALL, [entry.key]: permissionOf(entry.value) } }, expect: entry.expected });
 const fixedRow = (entry) => ({ id: entry.id, part: "B", client: entry.client, call: entry.call, world: { ...SOLO_PLACE, permissions: SCOPED_ALL }, expect: entry.expected });
 const unsetRow = (part, id, client, call, expect) => ({ id, part, client, call, world: { ...NOWHERE, permissions: null }, expect });
+const handRow = (entry, askOf) => ({ id: `${entry.id} | ${entry.authority} | ${entry.call} | ${entry.client}`, part: entry.part, client: entry.client, call: entry.call, world: { ...SOLO_PLACE, permissions: uniform(entry.authority), repoDir: "repo" }, expect: { decision: expectedDecision(entry.base, askOf(entry.client)) } });
 
 export function generatedMatrix() {
   const oracle = loadOracle();
-  const parts = { A: expandAuthority(oracle), B: expandFixed(oracle), D90: expandProtected(oracle), remote: expandRemoteRefs(oracle) };
   const clients = Object.keys(oracle.clients);
+  const hand = handCases().flatMap((entry) => clients.map((client) => ({ ...entry, client })));
+  const parts = { A: expandAuthority(oracle), B: expandFixed(oracle), D90: expandProtected(oracle), remote: expandRemoteRefs(oracle), D: hand.filter(({ part }) => part === "D"), E: hand.filter(({ part }) => part === "E") };
   const askOf = (client) => oracle.clients[client].ask;
   const rows = [
+    ...parts.D.map((entry) => handRow(entry, askOf)),
+    ...parts.E.map((entry) => handRow(entry, askOf)),
     ...parts.A.map(authorityRow),
     ...parts.B.map(fixedRow),
     ...clients.flatMap((client) => parts.D90.map((entry) => unsetRow("D90", `${entry.id} | ${client}`, client, entry.call, { decision: entry.expected === "ask" ? askOf(client) : entry.expected }))),
     ...clients.flatMap((client) => parts.remote.positives.map(({ form, call }) => unsetRow("remote", `remote ${form} | ${call} | ${client}`, client, call, { decision: askOf(client), rule: "remote-refs", stricterDenyOk: true }))),
     ...clients.flatMap((client) => parts.remote.nearMisses.map((call) => unsetRow("remote", `remote near miss | ${call} | ${client}`, client, call, { absent: "remote-refs" }))),
   ];
-  const sizeLine = sizes({ "A (actions x values x clients)": parts.A, "B (fixed rows and near misses)": parts.B, "D90 (protected entries)": parts.D90, "remote refs": parts.remote.nearMisses });
+  const sizeLine = sizes({ "A (actions x values x clients)": parts.A, "B (fixed rows and near misses)": parts.B, "D90 (protected entries)": parts.D90, "remote refs": parts.remote.nearMisses, "D (hardening cases x clients)": parts.D, "E (further hardening cases x clients)": parts.E });
   return { oracle, parts, rows, clients, sizeLine };
 }
 
-const groupKey = ({ cwd, pull, permissions }) => JSON.stringify([permissions === null ? [] : KEYS.map((key) => permissions[key]), cwd, pull]);
+const groupKey = ({ cwd, pull, permissions, repoDir }) => JSON.stringify([permissions === null ? [] : KEYS.map((key) => permissions[key]), cwd, pull, repoDir ?? "other"]);
 
 export function groupsOf(rows) {
   const groups = new Map();

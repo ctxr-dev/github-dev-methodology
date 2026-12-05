@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, describe, it, test } from "node:test";
 import { runFront } from "./lib/gh-front.mjs";
+import { handCases } from "./lib/matrix-cases.mjs";
 import { classesOf, flipped, mismatchOf, summaryOf } from "./lib/matrix-compare.mjs";
 import { chunksOf, generatedMatrix, sampleOf } from "./lib/matrix-rows.mjs";
 import { openMatrixWorld, runClient, widthOf } from "./lib/matrix-world.mjs";
@@ -12,7 +13,7 @@ const matrix = generatedMatrix();
 const SHOWN = 25;
 const CHUNK = 60;
 const CONCURRENT_CHUNKS = 4;
-const PARTS = ["A", "B", "D90", "remote"];
+const PARTS = ["A", "B", "D", "D90", "E", "remote"];
 const rowsOf = (client) => matrix.rows.filter((row) => row.client === client);
 
 function decisionGrid({ parts, clients }) {
@@ -72,6 +73,20 @@ test("every chunk of each client holds a row that the negative control can flip,
     chunksOf(rowsOf(client), CHUNK).forEach((chunk, at) => {
       assert.ok(chunk.some((row) => flipped(row) !== null), `chunk ${at + 1} of ${client} holds ${chunk.length} rows of the part ${chunk[0].part} and none of them can be flipped`);
     });
+  }
+});
+
+test("the hand-written cases of the parts D and E run each of their calls once on every client under the authority they name", () => {
+  const entries = handCases();
+  const seen = new Set();
+  for (const { id, authority, call } of entries) {
+    assert.ok(!seen.has(`${authority} | ${call}`), `${id} repeats the call ${call} under ${authority}`);
+    seen.add(`${authority} | ${call}`);
+  }
+  for (const part of ["D", "E"]) {
+    const wanted = entries.filter((entry) => entry.part === part).length;
+    assert.ok(wanted > 0, `part ${part} holds no hand-written case`);
+    for (const client of matrix.clients) assert.equal(rowsOf(client).filter((row) => row.part === part).length, wanted, `${client} runs every call of part ${part} once`);
   }
 });
 

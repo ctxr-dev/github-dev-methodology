@@ -4,7 +4,7 @@
     {
       "id": "branch-names",
       "category": "pull-requests",
-      "yields": { "key": "naming.branch", "yourRule": { "mode": "own" }, "calmer": { "mode": "template" } },
+      "yields": { "key": "naming.branch", "yourRule": { "mode": "own" }, "calmer": { "mode": "template", "template": "[<type>/][<key>-]<title:max40>" } },
       "patterns": [
         "branch(?:es)?\\s+(?:names?|naming|prefix(?:es)?|format|pattern|convention)",
         "(?:name|call|prefix)\\s+(?:your\\s+|the\\s+)?branch(?:es)?\\b"
@@ -13,7 +13,7 @@
     {
       "id": "pr-titles",
       "category": "pull-requests",
-      "yields": { "key": "naming.title", "yourRule": { "mode": "own" }, "calmer": { "mode": "template" } },
+      "yields": { "key": "naming.title", "yourRule": { "mode": "own" }, "calmer": { "mode": "template", "template": "<type>[(<scope>)]: <title>" } },
       "patterns": [
         "(?:pull[- ]request|\\bPR)\\s+titles?",
         "\\btitles?\\b.{0,40}\\b(?:conventional|semantic)\\b"
@@ -22,7 +22,7 @@
     {
       "id": "pr-descriptions",
       "category": "pull-requests",
-      "yields": { "key": "naming.body", "yourRule": { "mode": "own" }, "calmer": { "mode": "template" } },
+      "yields": { "key": "naming.body", "yourRule": { "mode": "own" }, "calmer": { "mode": "template", "template": "## Summary\n\n<title>\n\n## How it was checked\n\n[Work item: <key>]" } },
       "patterns": [
         "(?:pull[- ]request|\\bPR)\\s+(?:descriptions?|bod(?:y|ies)|templates?)",
         "\\bdescri(?:be|ption)\\b.{0,40}\\b(?:pull[- ]request|PR)\\b"

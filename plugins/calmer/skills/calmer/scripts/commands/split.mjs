@@ -1,14 +1,13 @@
-import { readFileSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { BODY_CAP } from "../core/acceptance/parse.mjs";
 import { VERIFY_FLAG, flagVerify, stripMarkers, wrapForge } from "../core/acceptance/untrusted.mjs";
 import { EXIT } from "../core/output.mjs";
+import { readTextFile } from "../core/status/text-file.mjs";
 import { planSlices, readTask } from "../core/status/slices.mjs";
 import { escapeRefused } from "../core/text-classes.mjs";
 import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
 const USAGE = "calmer split <task-file> [--per <scenarios>]";
-export const meta = { description: "print a plan that splits a big change into pull requests that fit the size limit", surfaces: ["claude", "omp", "codex"], needs: [], usage: USAGE, canary: { args: ["--bogus"] } };
+export const meta = { description: "print a plan that groups the scenarios of a task into slices", surfaces: ["claude", "omp", "codex"], needs: [], usage: USAGE, canary: { args: ["--bogus"] } };
 
 const SOURCE = "task file";
 const OWN_RULES = "If you or your repository have a rule of your own for splitting, follow it instead of this plan.";
@@ -17,12 +16,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const failure = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
 const block = (source, texts) => wrapForge(source, texts.map((text) => ({ who: SOURCE, association: "none", text }))).split("\n");
 
-function readFileText(path) {
-  const stat = statSync(path);
-  if (!stat.isFile()) throw new Error("it is not a regular file");
-  if (stat.size > BODY_CAP) throw new Error("it is longer than 64 KB");
-  return readFileSync(path, "utf8");
-}
+const readFileText = (path) => readTextFile(path, { tooLong: "it is longer than 64 KB" });
 
 function linesOf({ name, slices, count, unchanged, verify }) {
   const lines = [`Slice plan for ${name}: ${plural(count, "scenario")} in ${plural(slices.length, "slice")}.`, OWN_RULES];

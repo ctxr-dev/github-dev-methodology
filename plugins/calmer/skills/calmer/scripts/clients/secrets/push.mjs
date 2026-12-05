@@ -6,12 +6,14 @@ import { checkPush } from "../../core/secrets/pushscan.mjs";
 import { createGit } from "../../core/worktrees/git.mjs";
 import { resolveRepository } from "../../core/worktrees/repository.mjs";
 import { readRegularFile } from "../hook-files.mjs";
+import { planFolders, whereOf, withGitDirs } from "./push-folders.mjs";
 
 const UNREADABLE = new Set(["depth-exceeded", "unresolved-carrier", "unparsable"]);
 const NAMES_A_PUSH = /(^|[^\w-])push([^\w-]|$)/;
 const TAKES_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix", "--attr-source"]);
 const OWN_REPOSITORY = /^--(git-dir|work-tree)(=|$)/;
 const PUSH_SETTING = /^(remote|push|branch|url)\./i;
+const OWN_REPOSITORY_VARIABLES = new Set(["GIT_DIR", "GIT_WORK_TREE"]);
 
 const folderOf = (cwd, dirs) => dirs.reduce((folder, dir) => resolve(folder, dir), cwd);
 
@@ -31,29 +33,47 @@ function settingOf(word, value) {
 
 const valueOf = (word) => word.value;
 
-function pushOf(words, cwd) {
-  let folder = cwd;
-  let own = false;
-  for (let i = 0; i < words.length; i += 1) {
-    const word = words[i];
-    const value = TAKES_VALUE.has(word) ? (words[(i += 1)] ?? "") : "";
-    if (word === "-C") folder = resolve(folder, value);
-    else if (word.startsWith("-")) own ||= OWN_REPOSITORY.test(word) || PUSH_SETTING.test(settingOf(word, value));
-    else return word === "push" ? { words: ["git", "push", ...words.slice(i + 1)], cwd: folder, own } : null;
+function wordsOf(command) {
+  const verb = command.verb === null ? [] : [{ value: command.verb }];
+  return [...command.global.words, ...verb, ...command.args];
+}
+
+function verbPush(verb, rest, context, found) {
+  if (verb === "push") return { words: ["git", "push", ...rest.map(valueOf)], ...found };
+  const { tables, text, strict } = context;
+  const known = tables.git.verbs.has(verb) || tables.git.builtins.has(verb);
+  return known || !strict || !NAMES_A_PUSH.test(text) ? null : { words: ["git", "push"], dirs: [], own: true };
+}
+
+function pushOf(entries, context) {
+  const found = { dirs: [], own: context.own };
+  for (let i = 0; i < entries.length; i += 1) {
+    const text = entries[i].value;
+    const value = TAKES_VALUE.has(text) ? entries[(i += 1)] : undefined;
+    if (!text.startsWith("-")) return verbPush(text, entries.slice(i + 1), context, found);
+    if (text === "-C" && value !== undefined) found.dirs.push(value);
+    found.own ||= OWN_REPOSITORY.test(text) || PUSH_SETTING.test(settingOf(text, value?.value ?? ""));
   }
   return null;
 }
 
-function pushesIn(units, cwd) {
+function placed(push, folders, speculative, where) {
+  const starts = withGitDirs(folders, push.dirs, where);
+  if (starts !== null) return [...starts].map((cwd) => ({ ...push, cwd }));
+  return speculative ? [] : [{ ...push, own: true }];
+}
+
+function pushesIn(units, plan, where, text) {
   const tables = shippedTables();
   const pushes = [];
   for (const unit of units) {
     for (const segment of unit.call?.segments ?? []) {
+      const ownsRepository = segment.vars.some((variable) => OWN_REPOSITORY_VARIABLES.has(variable.name));
       for (const command of readCommands(segment, tables)) {
         if (command.tool !== "git") continue;
-        const words = [...command.global.words.map(valueOf), ...(command.verb === null ? [] : [command.verb]), ...command.args.map(valueOf)];
-        const push = pushOf(words, cwd);
-        if (push !== null) pushes.push(push);
+        const speculative = command.speculative === true;
+        const push = pushOf(wordsOf(command), { tables, text, strict: !speculative, own: !speculative && ownsRepository });
+        if (push !== null) pushes.push(...placed(push, plan.get(segment) ?? null, speculative, where));
       }
     }
   }
@@ -69,7 +89,8 @@ export async function judgePush({ call, kit, ports }) {
     readGitAliases: ports.readGitAliases ?? aliasReader(git, call.cwd),
     readGhAliases: ports.readGhAliases ?? (() => null),
   });
-  const pushes = pushesIn(units, call.cwd);
+  const where = whereOf({ cwd: call.cwd, env: ports.env, account: ports.account });
+  const pushes = pushesIn(units, planFolders(units, where), where, call.text);
   if (pushes.some((push) => push.own)) return { d: "deny", r: kit.texts.hiddenPush };
   for (const push of pushes) {
     const repo = resolveRepository({ git, cwd: push.cwd });

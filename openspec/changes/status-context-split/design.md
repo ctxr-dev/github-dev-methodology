@@ -1,6 +1,6 @@
 ## Context
 
-`calmer status` and the context pack are read-only views over state that other slices own: leases and worktrees (`worktrees-leases`), verdicts (`outcomes-attention`), authority (`authority-core`) and the watch loop (`reviewers-watch`). This slice adds no state and no write path.
+`calmer status` and the context pack are read-only views over state that other slices own: leases and worktrees (`worktrees-leases`), verdicts (`outcomes-attention`), authority (`authority-core`) and the watch loop (`reviewers-watch`). This slice adds no state of its own. The one write it makes is the lease repair that `calmer status` runs first (`repairAll`, the same repair `worktrees-leases` owns, pinned by `tests/status/repair-first.test.mjs`); the context pack and `calmer split` write nothing.
 
 ## Status
 

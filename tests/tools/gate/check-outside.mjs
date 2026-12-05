@@ -16,7 +16,7 @@ export function imageRef(key = config.outside, images = config.images) {
   return ref;
 }
 
-export function dockerArgs({ image, platform = config.platform, user = config.user, limits = config.limits }) {
+export function dockerArgs({ image, platform = config.platform, user = config.user, limits = config.limits, script = containerScript(limits) }) {
   return [
     "run", "-i", "--rm", "--platform", platform,
     "--network", "none", "--read-only",
@@ -24,7 +24,7 @@ export function dockerArgs({ image, platform = config.platform, user = config.us
     "--pids-limit", String(limits.pids),
     "--memory", limits.memory, "--memory-swap", limits.memory,
     "--user", user, "-e", "HOME=/tmp", "-w", "/tmp",
-    image, "sh", "-c", containerScript(limits),
+    image, "sh", "-c", script,
   ];
 }
 

@@ -21,7 +21,8 @@ stamp() {
   [ -n "$home" ] && [ -d "$home/state" ] || return 0
   now=$(date +%s 2>/dev/null) || return 0
   tmp="$home/state/.$1.$$"
-  if { printf '%s\n' "$now" >"$tmp" && mv -f "$tmp" "$home/state/$1"; } 2>/dev/null; then :; else rm -f "$tmp" 2>/dev/null; fi
+  ( set -C; printf '%s\n' "$now" >"$tmp" ) 2>/dev/null || return 0
+  mv -f "$tmp" "$home/state/$1" 2>/dev/null || rm -f "$tmp" 2>/dev/null
   return 0
 }
 

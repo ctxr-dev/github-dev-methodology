@@ -12,7 +12,7 @@
     "codex": {
       "name": "Codex",
       "install": ["codex plugin marketplace add ctxr-dev/calmer --ref v2.0.0", "codex plugin add calmer@calmer"],
-      "update": ["codex plugin marketplace add ctxr-dev/calmer --ref <new-tag>", "codex plugin add calmer@calmer"],
+      "update": ["codex plugin marketplace remove calmer", "codex plugin marketplace add ctxr-dev/calmer --ref <new-tag>", "codex plugin add calmer@calmer"],
       "uninstall": ["codex plugin remove calmer@calmer", "codex plugin marketplace remove calmer"],
       "config": ["[marketplaces.calmer]", "auto_update = false", "ref = \"v2.0.0\""]
     },
