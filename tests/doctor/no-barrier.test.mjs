@@ -8,6 +8,7 @@ import { doctorWorld, levels } from "./lib/world.mjs";
 
 const CLASSIC = "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const FINE = "github_pat_11AAAAAAA0123456789_zzzzzzzzzzzz";
+const STATED_LIMIT = "Stated limit, not a refusal: an agent that unsets GH_CONFIG_DIR or reads the keychain reaches whatever login is there.";
 
 function calmerRepo(t, { record, name = "@ctxr/calmer" } = {}) {
   const root = tmpDir(t, "doctor-barrier-");
@@ -47,11 +48,11 @@ test("C221: with both recorded as refused, and no login in the default folder, n
   assert.deepEqual(noBarrierLines(scene(t, {}).ports), []);
 });
 
-test("C221: a login found by the second read is red and shows the line whatever the record says (M74)", (t) => {
+test("C221: a login found by the second read is yellow, states the limit and shows the line whatever the record says (M74, M325)", (t) => {
   for (const record of [REFUSED, { rulesetDelete: "allowed", deploymentApproval: "allowed" }, undefined]) {
     const lines = noBarrierLines(scene(t, { record, token: CLASSIC }).ports);
-    assert.deepEqual(lines.map((line) => [line.id, line.level]), [["no-barrier", "fail"]]);
-    assert.equal(lines[0].message, noBarrierText(NO_BARRIER_REASONS.login));
+    assert.deepEqual(lines.map((line) => [line.id, line.level]), [["no-barrier", "warn"]]);
+    assert.equal(lines[0].message, `${noBarrierText(NO_BARRIER_REASONS.login)} ${STATED_LIMIT}`);
   }
   assert.equal(noBarrierReason({ wave0: REFUSED, login: "found" }), NO_BARRIER_REASONS.login);
   assert.equal(noBarrierReason({ wave0: REFUSED, login: "none" }), null);
@@ -60,7 +61,7 @@ test("C221: a login found by the second read is red and shows the line whatever 
 test("C221: doctor makes the second read itself, in the default folder, and a stale record cannot hide a new login (M89)", (t) => {
   const { ports, calls } = scene(t, { record: { ...REFUSED, login: false }, token: CLASSIC });
   const [line] = noBarrierLines(ports);
-  assert.equal(line.level, "fail");
+  assert.equal(line.level, "warn");
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].args, ["auth", "token"]);
   for (const name of ["GH_CONFIG_DIR", "GH_TOKEN", "GITHUB_TOKEN", "XDG_CONFIG_HOME"]) assert.ok(name in calls[0].options.env && calls[0].options.env[name] === undefined, name);
