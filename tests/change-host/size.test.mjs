@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { guideLines, sizeRuleLines } from "../../plugins/calmer/skills/calmer/scripts/core/size/guide.mjs";
 import { LIMITS, SPLITTING_GUIDE } from "../../plugins/calmer/skills/calmer/scripts/core/size/limits.mjs";
 import { globMatches, isExcluded, measure } from "../../plugins/calmer/skills/calmer/scripts/core/size/measure.mjs";
-import { sizeVerdict } from "../../plugins/calmer/skills/calmer/scripts/core/size/verdict.mjs";
+import { sizeFor, sizeVerdict } from "../../plugins/calmer/skills/calmer/scripts/core/size/verdict.mjs";
 import { parseNumstat, workingDiff } from "../../plugins/calmer/skills/calmer/scripts/core/size/working-diff.mjs";
 import { createGit } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/git.mjs";
 import { REPO } from "../tools/classify-operations.mjs";
@@ -106,6 +106,21 @@ test("the warning points to the guide unless the guide is off, and off leaves no
   assert.deepEqual(guideLines("off"), []);
   assert.ok(guideLines("on").length >= 1 && guideLines("on").length <= 2);
   assert.match(guideLines("on").join("\n"), /your own rules come first/);
+});
+
+test("sizeFor composes the measurement and the verdict from the settings for the off, warn and block modes", () => {
+  const settings = (sizeMode, extra = {}) => ({ sizeMode, exclude: ["lock.json"], guide: "on", ...extra });
+  const files = [file("a.mjs", 450), file("lock.json", 900)];
+  const off = sizeFor(settings("off"), { files, complete: true });
+  assert.deepEqual([off.verdict.exit, off.verdict.level, off.verdict.lines], [0, "silent", []]);
+  const warn = sizeFor(settings("warn"), { files, complete: true });
+  assert.deepEqual([warn.verdict.exit, warn.verdict.level], [0, "loud"]);
+  assert.equal(warn.verdict.lines[0], "size: 450 changed lines in 1 files, 1 excluded");
+  const block = sizeFor(settings("block"), { files, complete: false });
+  assert.deepEqual([block.verdict.exit, block.verdict.level], [3, "loud"]);
+  assert.equal(block.verdict.lines[0], "size: at least 450 changed lines in 1 files, 1 excluded");
+  assert.deepEqual([block.measured.lines, block.measured.files, block.measured.excluded], [450, 1, 1]);
+  assert.match(sizeFor(settings("warn", { guide: "off" }), { files, complete: true }).verdict.lines.join("\n"), /^((?!guide).)*$/s);
 });
 
 test("the splitting reference opens with the four levels in order, calls itself a default and has no hard wording", () => {
