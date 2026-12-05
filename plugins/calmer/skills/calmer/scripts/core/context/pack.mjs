@@ -1,6 +1,6 @@
 import { BODY_CAP, TOO_LONG, parseBody, sectionOf } from "../acceptance/parse.mjs";
 import { adviseBrief, decideStart } from "../acceptance/readiness.mjs";
-import { VERIFY_FLAG, authorTrusted, flagVerify, stripMarkers, wrapForge } from "../acceptance/untrusted.mjs";
+import { VERIFY_FLAG, authorTrusted, flagVerify, isVerifyLine, stripMarkers, wrapForge } from "../acceptance/untrusted.mjs";
 import { matchPerson } from "../reviewers/people.mjs";
 import { readTextFile } from "../status/text-file.mjs";
 import { escapeRefused } from "../text-classes.mjs";
@@ -15,7 +15,6 @@ const MAX_ITEM_CHARS = 400;
 const MAX_PERMISSION_READS = 30;
 const READ_ASSOCIATIONS = new Set(["owner", "member", "collaborator"]);
 const UNCHANGED = /^unchanged\b/i;
-const VERIFY_START = /^\s*(?:[-*]\s+)?(?:\[[ xX]\]\s+)?VERIFY:/;
 const BRIEF_SOURCE = "brief file";
 
 const size = (lines) => lines.join("\n").length + 1;
@@ -28,26 +27,12 @@ const itemsOf = (lines, who, association) => lines.map((text) => ({ who, associa
 const note = (...lines) => ({ notes: lines });
 
 const readBriefFile = (path) => readTextFile(path, { tooLong: BRIEF_TOO_LONG });
-
-const MARKER_ANYWHERE = /<!--\s*(?:plan|lease|claim)\s*[=:][\s\S]{0,512}?(?:-->|$)/gi;
-const MARKER_PASSES = 4;
-
-function cleaned(text) {
-  let current = stripMarkers(text);
-  for (let pass = 0; pass < MARKER_PASSES; pass += 1) {
-    const next = stripMarkers(current.replace(MARKER_ANYWHERE, ""));
-    if (next === current) return current;
-    current = next;
-  }
-  return current.replaceAll("<!--", "<!- -");
-}
-
-const notVerify = (lines) => filled(lines).filter((line) => !VERIFY_START.test(line));
+const notVerify = (lines) => filled(lines).filter((line) => !isVerifyLine(line));
 const scenarioLines = (scenario) => [`Scenario: ${scenario.title}`, ...notVerify(scenario.lines)];
 
 function bodyParts(text) {
   if (Buffer.byteLength(text) > BODY_CAP) return { tooLong: true, clean: "", acceptance: [], unchanged: [] };
-  const clean = cleaned(text);
+  const clean = stripMarkers(text);
   const parsed = parseBody(clean);
   if (parsed.tooLong) return { tooLong: true, clean: "", acceptance: [], unchanged: [] };
   const section = sectionOf(parsed, "acceptance");
@@ -58,7 +43,7 @@ function bodyParts(text) {
 }
 
 function decisionsOf(body) {
-  const section = sectionOf(parseBody(cleaned(body)), "decision log");
+  const section = sectionOf(parseBody(stripMarkers(body)), "decision log");
   return section === undefined ? [] : filled(section.lines).slice(-MAX_DECISIONS);
 }
 

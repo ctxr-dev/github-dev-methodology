@@ -21,5 +21,88 @@
     "per_reviewer": false,
     "yield": null,
     "copy": null
+  },
+  {
+    "id": "request.api_budget",
+    "type": {
+      "type": "object",
+      "properties": {
+        "burst": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sustained_s": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "spacing_s": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "burst",
+        "sustained_s",
+        "spacing_s"
+      ],
+      "additionalProperties": false
+    },
+    "layers": [
+      "global"
+    ],
+    "default": {
+      "burst": 40,
+      "sustained_s": 8,
+      "spacing_s": 1
+    },
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "context.pack_max_chars",
+    "type": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "layers": [
+      "global"
+    ],
+    "default": 4000,
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
+  },
+  {
+    "id": "merge.bot_logins",
+    "type": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "layers": [
+      "global"
+    ],
+    "default": [
+      "dependabot[bot]",
+      "renovate[bot]"
+    ],
+    "requires": [],
+    "since": 1,
+    "category": "work-structure",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
   }
 ]
