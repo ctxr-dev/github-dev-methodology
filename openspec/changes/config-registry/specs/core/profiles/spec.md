@@ -40,6 +40,18 @@ The profiles `flow`, `scrum`, `initiative-roadmap`, `oss-tracking`, `solo` and `
 - **WHEN** the tree is validated
 - **THEN** it passes
 
+### Requirement: The Status rules of a profile are profile data
+
+A profile SHALL carry the Status rules that `attention/spec.md` gives it as two optional fields that default to false: `statusFromVerdict`, which makes the issue Status follow the verdict, and `keepMergedInReview`, which keeps a merged row In review until a person finishes the review. `flow`, `solo` and `scrum` SHALL set `statusFromVerdict`, and `scrum` SHALL also set `keepMergedInReview`. A profile that sets `keepMergedInReview` without `statusFromVerdict`, or sets `statusFromVerdict` without the change host and the work items in `uses`, SHALL be refused under the same schema check as the built-in profiles. No profile named `kanban` exists in v2.0.0: the Kanban-style rule is the `statusFromVerdict` of `flow` and `solo`.
+
+**Decisions**: D843, D225
+
+#### Scenario: Only the named profiles write a Status
+
+- **GIVEN** the seven built-in profiles
+- **WHEN** their data is read
+- **THEN** `flow`, `solo` and `scrum` carry `statusFromVerdict`, only `scrum` carries `keepMergedInReview`, and a custom profile with `keepMergedInReview` and no `statusFromVerdict` is refused
+
 ### Requirement: pr-only keeps tasks in an external tracker
 
 On `pr-only` the tracker SHALL be `other`: tasks live in an external tracker and GitHub carries the pull requests. Tracker keys SHALL be accepted in `work`.
