@@ -8,6 +8,7 @@ import { load, readJson, SCRIPTS } from "./lib/paths.mjs";
 
 const { run: runStatus, meta } = await load("commands/status.mjs");
 const { run: runWork } = await load("commands/work.mjs");
+const { NO_PULL_SOURCE } = await load("core/status/services.mjs");
 const { compileSchema } = await load("core/data.mjs");
 const { main } = await import(join(SCRIPTS, "calmer.mjs"));
 
@@ -124,11 +125,11 @@ test("the profile branches-only makes no host call at all and prints the lease a
   assert.deepEqual([result.data.holds_lease.length, result.data.foreign.length], [1, 1]);
 });
 
-test("a setup with no change host makes no call either, and a host without a pull request source warns once", async (t) => {
+test("a setup with no change host warns that pull requests are not read and makes no call, and a host without a pull request source warns once", async (t) => {
   const env = makeEnv(t);
   await claim(env, "ABC-1", "feat/abc-one");
   const none = await runStatus([], ctxOf(env, {}, { evidence: pullsOf({ "feat/abc-one": { state: "open", number: 12 } }) }));
-  assert.deepEqual([none.exit, none.warnings, none.data.holds_lease[0].pr], [0, [], null]);
+  assert.deepEqual([none.exit, none.warnings, none.data.holds_lease[0].pr], [0, [NO_PULL_SOURCE], null]);
   const blind = await runStatus([], ctxOf(env, { changeHost: { snapshot: async () => baseSnapshot() }, ...reviewed }));
   assert.equal(blind.warnings.length, 1);
   assert.match(blind.warnings[0], /pull requests are not read/);
@@ -166,7 +167,10 @@ test("the verdict of a pull request puts the oldest wait first in Needs you", as
 
 test("bad usage exits 2 and a folder outside a repository exits 2", async (t) => {
   const env = makeEnv(t);
-  assert.equal((await runStatus(["--bogus"], ctxOf(env))).exit, 2);
+  const bogus = await runStatus(["--bogus"], ctxOf(env));
+  assert.equal(bogus.exit, 2);
+  assert.match(bogus.lines.join("\n"), /usage: calmer status \[--json\]/);
+  assert.equal((await runStatus(["--json"], ctxOf(env))).exit, 0);
   assert.equal((await runStatus(["extra"], ctxOf(env))).exit, 2);
   const outside = await runStatus([], { output, runtime: env.runtime(undefined, { cwd: env.base }) });
   assert.equal(outside.exit, 2);
@@ -188,7 +192,7 @@ test("through the dispatcher, status --json prints the stable envelope with the 
   assert.equal(exit, 0);
   assert.equal(printed.length, 1);
   assert.deepEqual(Object.keys(printed[0]).sort(), ["data", "errors", "ok", "proto", "warnings"]);
-  assert.deepEqual([printed[0].proto, printed[0].ok, printed[0].errors, printed[0].warnings], [1, true, [], []]);
+  assert.deepEqual([printed[0].proto, printed[0].ok, printed[0].errors, printed[0].warnings], [1, true, [], [NO_PULL_SOURCE]]);
   assert.deepEqual(Object.keys(printed[0].data), GROUP_KEYS);
   assert.deepEqual(schema(printed[0]), []);
   assert.deepEqual(printed[0].data.holds_lease.map((row) => row.key), ["ABC-1"]);
