@@ -112,6 +112,11 @@ const UNREADABLE_FOLDER = killer(FOLDER_TEST, "a push whose folder cannot be rea
 const SCANS_IN_CD_FOLDER = killer(FOLDER_TEST, "a push after cd into another repository is scanned in that repository");
 const NOT_BUILT_IN_VERB = killer(FOLDER_TEST, "a push through a git verb that is not a built-in command is denied closed");
 
+const SECRET_RESULT_HOOK = `${SCRIPTS}/clients/secrets/result.mjs`;
+const UNKNOWN_HOOK_TEST = "tests/launcher/secret-unknown-shape.test.mjs";
+const RECORDS_CLAUDE = killer(UNKNOWN_HOOK_TEST, "F038: a Claude result of an unknown shape is masked and recorded by tool name and key names only");
+const RECORDS_OMP = killer(UNKNOWN_HOOK_TEST, "F038: an OMP result whose details are of an unknown shape is recorded on the OMP file, and a known shape records nothing");
+const RECORD_FAILS_SOFT = killer(UNKNOWN_HOOK_TEST, "F038: a record that cannot be written does not stop the masking");
 export const rows = [
   { id: "m20-launcher-runs-node-from-path", mutant: "M20", defect: "the launcher starts the hook with the node that PATH finds and not the node of the record", killedBy: [STUB_NODE], edits: [swap(LAUNCHER, NODE_RUN, NODE_RUN.replace('"$node"', "node"))] },
   { id: "m20-launcher-falls-back-to-path-node", mutant: "M20", defect: "the launcher falls back to the node that PATH finds when the record is missing or does not name an executable file", killedBy: [MISSING_RECORD], edits: [swap(LAUNCHER, NODE_RECORD_CHECKS, 'case $node in /*) ;; *) node=node ;; esac\n[ -f "$node" ] && [ -x "$node" ] || node=node')] },
@@ -204,4 +209,7 @@ export const rows = [
   { id: "m687-unlisted-tool-path-is-judged-as-a-read", mutant: "M687", defect: "the path of an unlisted tool is judged under a read tool name, so a protected file is allowed", killedBy: [killer("tests/launcher/call-other-tools.test.mjs", "an OMP tool that the adapter does not list is judged as an edit on every path field it carries")], edits: [swap(`${SCRIPTS}/clients/call.mjs`, 'const FILE_STAND_IN = "edit";', 'const FILE_STAND_IN = "read";')] },
   { id: "m938-not-set-up-repo-gets-a-commit-lock", mutant: "M938", defect: "a repository that is not set up is judged by a global commit lock, which the spec does not give it", killedBy: [killer("tests/launcher/global-locks.test.mjs", NO_COMMIT)], edits: [swap(`${SCRIPTS}/clients/state.mjs`, "LOCKS.filter((lock) => lock !== \"commit\")", "LOCKS")] },
   { id: "m980-upstream-guard-reads-a-damaged-record-as-no-record", mutant: "M980", defect: "a record file of a contribution that holds text that is not JSON is read as no record, so the private-strings check of a text to the upstream does not stop on it and a lock that asks or allows lets the text go", killedBy: [BROKEN_RECORD_STOPS], edits: [swap(CONTRIB_RECORD, RECORD_PARSE_THROWS, RECORD_PARSE_THROWS.replace("throw new Error(UNREADABLE);", "return null;"))] },
+  { id: "m985-the-result-hook-records-no-unknown-shape", mutant: "M985", defect: "the result hook does not hand the walker a recorder, so a result of an unknown shape is masked but never counted and doctor never shows it", killedBy: [RECORDS_CLAUDE, RECORDS_OMP], edits: [swap(SECRET_RESULT_HOOK, "onUnknown: (record) => noteUnknownShape({ kit, client, record })", "onUnknown: null")] },
+  { id: "m985-an-omp-result-is-recorded-as-claude", mutant: "M985", defect: "an OMP result of an unknown shape is counted on the Claude file, so doctor shows it under the wrong client", killedBy: [RECORDS_OMP], edits: [swap(SECRET_RESULT_HOOK, 'options(kit, "omp")', 'options(kit, "claude")')] },
+  { id: "m985-a-failed-record-stops-the-masking", mutant: "M985", defect: "a state folder that cannot be written makes the result hook fail, so the masked result is lost for a diagnostic", killedBy: [RECORD_FAILS_SOFT], edits: [swap(SECRET_RESULT_HOOK, ".catch(() => undefined)", "")] },
 ];
