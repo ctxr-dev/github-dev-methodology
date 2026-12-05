@@ -43,10 +43,8 @@ test("a file that only reads, and a name that is only a word, pass", () => {
   assert.deepEqual(check('const words = ["writeFile", "unlink", "chmod"];\n'), []);
 });
 
-test("openSync with the literal read flag passes, and every other way to open a file fails", () => {
-  assert.deepEqual(check('import { closeSync, openSync, readSync } from "node:fs";\nconst fd = openSync(path, "r");\nreadSync(fd, buffer, 0, 8, 0);\ncloseSync(fd);\n'), []);
-  assert.deepEqual(check('import { openSync } from "node:fs";\nconst fd = openSync(join(dir, "a.txt"), \'r\');\n'), []);
-  for (const call of ['openSync(path, "w")', 'openSync(path, "r+")', 'openSync(path, "a")', "openSync(path, flags)", "openSync(path)", 'openSync(path, "r", 0o666)', 'openSync(path, "wx", 0o600)']) {
+test("openSync is a writer in every form, because its flag can hide a write", () => {
+  for (const call of ['openSync(path, "r")', 'openSync(path, "w")', "openSync(path, flags)", "openSync(path)"]) {
     assert.deepEqual(ruleOf(check(`import { openSync } from "node:fs";\nconst fd = ${call};\n`)), ["files"], call);
   }
   assert.deepEqual(ruleOf(check('import { openSync as open } from "node:fs";\nopen(path, "w");\n')), ["files"]);

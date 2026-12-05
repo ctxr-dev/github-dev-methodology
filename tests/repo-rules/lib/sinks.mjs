@@ -9,22 +9,20 @@ const FS_DYNAMIC = new RegExp(String.raw`\bimport\s*\(\s*${FS_MODULE}`);
 const FS_WHOLE = new RegExp(String.raw`\bimport\s+(?:\*\s+as\s+)?[A-Za-z_$][\w$]*\s*(?:,\s*\{[^}]*\})?\s*from\s*${FS_MODULE}`);
 const FS_NAMED = new RegExp(String.raw`\bimport\s*\{([^}]*)\}\s*from\s*${FS_MODULE}`, "g");
 const FS_READ_ONLY = new Set([
-  "accessSync", "closeSync", "constants", "createReadStream", "existsSync", "fstatSync", "lstatSync", "opendirSync", "readFileSync", "readSync", "readdirSync",
+  "accessSync", "constants", "createReadStream", "existsSync", "fstatSync", "lstatSync", "opendirSync", "readFileSync", "readSync", "readdirSync",
   "readlinkSync", "readvSync", "realpathSync", "statSync", "statfsSync",
 ]);
 const FS_CALLED_WRITER = new RegExp(String.raw`\b(?:${[
   "writeFileSync", "writeFile", "appendFileSync", "appendFile", "createWriteStream", "copyFileSync", "copyFile", "cpSync", "renameSync", "rename", "rmSync", "rmdirSync",
-  "unlinkSync", "symlinkSync", "linkSync", "truncateSync", "ftruncateSync", "mkdirSync", "mkdtempSync", "writeSync", "writevSync", "chmodSync", "fchmodSync",
+  "unlinkSync", "symlinkSync", "linkSync", "truncateSync", "ftruncateSync", "mkdirSync", "mkdtempSync", "openSync", "writeSync", "writevSync", "chmodSync", "fchmodSync",
   "lchmodSync", "chownSync", "fchownSync", "lchownSync", "utimesSync", "futimesSync", "lutimesSync",
 ].join("|")})\s*\(`);
-const FS_OPEN_NOT_FOR_READ = /\bopenSync\s*\((?!\s*(?:[^(),]|\([^()]*\))+,\s*["']r["']\s*\))/;
 
 const specifiersOf = (source) => [...source.matchAll(FS_NAMED)].flatMap((match) => match[1].split(",").map((part) => part.trim().split(/\s+as\s+/)).filter(([name]) => name));
-const staysReadOnly = ([name, local = name]) => FS_READ_ONLY.has(name) || (name === "openSync" && local === name);
 
 const filesRule = {
-  test: (source) => FS_CALLED_WRITER.test(source) || FS_OPEN_NOT_FOR_READ.test(source) || FS_PROMISES.test(source) || FS_WHOLE.test(source) || FS_DYNAMIC.test(source)
-    || specifiersOf(source).some((specifier) => !staysReadOnly(specifier)),
+  test: (source) => FS_CALLED_WRITER.test(source) || FS_PROMISES.test(source) || FS_WHOLE.test(source) || FS_DYNAMIC.test(source)
+    || specifiersOf(source).some(([name]) => !FS_READ_ONLY.has(name)),
 };
 
 export const RULES = Object.freeze([
