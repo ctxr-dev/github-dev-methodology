@@ -102,7 +102,7 @@ A contribution's own check needs only the offline steps. An `e2e:clients` or `e2
 
 ### Requirement: The private-strings check covers the whole contribution
 
-`send` SHALL scan the diff, the commit messages, the branch name and the text for this machine's private strings: `$HOME`, the user name as a whole token of at least 6 characters, the git `user.*` values, the owners and repository names of Calmer's home, the user's logins, team slugs, hosts, tracker hint and the keys of the config layers and leases. The upstream's own owner and repository SHALL be excluded.
+`send` SHALL scan the diff, the commit messages, the branch name and the text for this machine's private strings: `$HOME`, the user name, the git `user.*` values, the owners and repository names of Calmer's home, the user's logins, team slugs, hosts, tracker hint and the keys of the config layers and leases. The upstream's own owner and repository SHALL be excluded.
 
 **Decisions**: D296, D318, D451
 
@@ -111,6 +111,18 @@ A contribution's own check needs only the offline steps. An `e2e:clients` or `e2
 - **GIVEN** a diff line that holds the user's home path
 - **WHEN** the private-strings check runs
 - **THEN** the send stops and names the kind and the place and never the string
+
+### Requirement: A private name is found as a whole token of at least six characters
+
+The private-strings check SHALL find the user name, a git value, an owner, a repository name, a login, a team slug, the tracker hint, a config key and a lease key only as a whole token of at least 6 characters, so a private name of 5 or fewer characters is not found on its own. A home path, a host, a pair of an owner and a repository and an address SHALL be found at any length.
+
+**Decisions**: D318, D910
+
+#### Scenario: A short name is not found on its own
+
+- **GIVEN** an owner, a repository name, a login, a team slug and a task key of five characters each, and the same of six characters, in Calmer's home
+- **WHEN** a seeded diff holds one of them alone
+- **THEN** the check passes the five-character name and stops the six-character name, and it stops a pair of an owner and a repository of any length
 
 ### Requirement: The private-strings inputs come from the account and the session repository
 
