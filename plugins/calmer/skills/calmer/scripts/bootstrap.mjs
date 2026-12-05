@@ -174,7 +174,8 @@ async function loadParts(seams) {
   const { createContextPack } = await import("./core/context/pack.mjs");
   const { permissionReader } = await import("./core/acceptance/untrusted.mjs");
   const registry = seams.registry ?? (await productionRegistry());
-  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, createContextPack, permissionReader, registry };
+  const { sessionFromEnvironment } = await import("./core/worktrees/runtime.mjs");
+  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, createContextPack, permissionReader, registry, sessionFromEnvironment };
 }
 
 const adaptersOf = (parts) => Object.values(parts.ADAPTERS);
@@ -227,7 +228,7 @@ function composition({ seams, env, cwd, parts }) {
   };
   const upstream = productionUpstream({ home, env, atomic: () => view().atomic, exec, assertSendable: seams.assertSendable });
   const repository = settled(() => composeRepository({ parts, home: home(), identity: home() === null ? null : identityRead(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable, upstream }));
-  return { account, identity, repository, upstream };
+  return { account, identity, repository, upstream, exec };
 }
 
 function evidenceOf(repository) {
@@ -243,13 +244,18 @@ export function productionContext(seams = {}) {
     const parts = await loadParts(seams);
     const env = seams.env ?? process.env;
     const cwd = seams.cwd ?? process.cwd();
-    const { account, identity, repository, upstream } = composition({ seams, env, cwd, parts });
+    const { account, identity, repository, upstream, exec } = composition({ seams, env, cwd, parts });
     const standalone = buildContext({ resolution: notSetUp(null), registry: [], upstreamFactory: () => upstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env) });
     const fixed = (value) => ({ value, enumerable: false });
     const lazy = (read) => ({ get: read, enumerable: false });
     const fromRepository = (name) => lazy(() => repository().built[name]);
     const configKey = (key) => repository().config(key);
     const packFor = async (request) => repository().built.contextPack(request);
+    const clientSession = () => {
+      const found = parts.sessionFromEnvironment({ env, ancestor: () => exec().clientAncestor?.() ?? null });
+      return found.client === "unknown" ? null : found;
+    };
+    const ownSession = base.session === undefined ? { session: { get: clientSession, enumerable: true } } : {};
     return Object.defineProperties({ ...base, env, cwd }, {
       accountHome: lazy(account),
       identity: lazy(identity),
@@ -268,6 +274,7 @@ export function productionContext(seams = {}) {
       providerOff: fromRepository("providerOff"),
       probes: fromRepository("probes"),
       requires: fromRepository("requires"),
+      ...ownSession,
     });
   };
 }
