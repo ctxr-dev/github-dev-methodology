@@ -14,12 +14,26 @@ const STATE = `${SCRIPTS}/clients/state.mjs`;
 const STATE_LOCKS = "tests/config/state-locks.test.mjs";
 const UNSET_REPO_LOCKS = "a repository that is not set up gets the four global locks, with scoped read as ask";
 const NO_ENTRY = "a lock with no entry in the global file does not count in a repository that is not set up";
+const UNKNOWN_KEY = "a layer file with an unknown key reads without it and names the key, while a write of that key stays refused";
+const IGNORED_DOCTOR = "doctorChecks warns once per layer that holds an unknown key and stays silent for a clean layer";
 const REPO_LIST = `${SCRIPTS}/core/config/repo-list.mjs`;
 const DOCTOR = `${SCRIPTS}/core/doctor-checks/config-registry.mjs`;
 const PROFILES_TEST = "tests/config/profiles.test.mjs";
 const INHERITED = "doctor counts a custom profile chosen in the global or the organization layer for each activated repository that inherits it";
 const UNREADABLE_DOCTOR = "doctor names a layer it cannot read, so a profile that the layer chose is not missed in silence";
 const UNREADABLE_PREVIEW = "a global write names a repository layer it cannot read instead of counting it as changed";
+const WHOLE = "tests/config/whole-registry.test.mjs";
+const PROVIDER = "plugins/calmer/skills/calmer/assets/registry/provider.json";
+const BUDGET_TEST = "the API budget, the context pack size and the bot login allowlist are default-only rows that equal the constants the code uses";
+const MOVE_WORK = "tests/config/move-work.test.mjs";
+const CMD_MOVE = `${SCRIPTS}/core/config/cmd-move.mjs`;
+const MOVE_RESUME = "config move that stops after the new layer is written finishes on the same apply and removes the old layer last";
+const MOVE_DIFFERS = "config move refuses a new name whose layer differs from the old one";
+const MOVE_PREVIEW = "tests/config/move-preview.test.mjs";
+const MOVE_PREVIEW_SRC = `${SCRIPTS}/core/config/move-preview.mjs`;
+const MOVE_VALUE = "config move --apply refuses when a value changed after the preview although the key names did not";
+const EXPLAIN_GUARD = "tests/config/explain-move-guard.test.mjs";
+const MOVE_REFUSALS = "config move refuses a missing source, an existing target, a bad name and the same name";
 
 export const rows = [
   { id: "m770-scrum-drops-the-in-review-rule", mutant: "M770", defect: "the scrum profile no longer keeps a merged row In review, so the sprint review the profile promises never happens", killedBy: [killer(RULES, "only scrum keeps a merged row In review until the sprint review")], edits: [swap(SCRUM, "\"keepMergedInReview\": true", "\"keepMergedInReview\": false")] },
@@ -35,4 +49,13 @@ export const rows = [
   { id: "m778-doctor-hides-an-unreadable-layer", mutant: "M778", defect: "doctor never says that a layer could not be read, so a corrupt file hides the profile it chose", killedBy: [killer(PROFILES_TEST, UNREADABLE_DOCTOR)], edits: [swap(DOCTOR, "return [...lines, ...unreadable.map(unreadableLine)];", "return lines;")] },
   { id: "m779-preview-counts-an-unreadable-layer-as-changed", mutant: "M779", defect: "the preview of a global write counts a repository whose layer cannot be read as changed, though nobody can tell whether it overrides the key", killedBy: [killer(SET_COMMAND, UNREADABLE_PREVIEW)], edits: [swap(REPO_LIST, "if (own.unreadable) continue;", "")] },
   { id: "m779-preview-omits-the-unreadable-line", mutant: "M779", defect: "the preview does not tell the user that a repository layer could not be read", killedBy: [killer(SET_COMMAND, UNREADABLE_PREVIEW)], edits: [swap(CMD_SET, "if (preview.unreadable?.length > 0) lines.push(", "if (false) lines.push(")] },
+  { id: "m930-api-budget-row-drifts-from-the-pacer", mutant: "M930", defect: "the registry row of the API budget names another burst than the pacer allows, so a reader of the registry is told a wrong budget", killedBy: [killer(WHOLE, BUDGET_TEST)], edits: [swap(PROVIDER, "\"burst\": 40,", "\"burst\": 41,")] },
+  { id: "m931-pack-size-row-drifts-from-the-pack-limit", mutant: "M931", defect: "the registry row of the context pack size names another limit than the pack cuts at", killedBy: [killer(WHOLE, BUDGET_TEST)], edits: [swap(PROVIDER, "\"default\": 4000,", "\"default\": 4001,")] },
+  { id: "m932-bot-allowlist-row-drifts-from-the-scoped-merge", mutant: "M932", defect: "the registry row of the bot login allowlist names another bot than the scoped merge trusts", killedBy: [killer(WHOLE, BUDGET_TEST)], edits: [swap(PROVIDER, "\"renovate[bot]\"", "\"renovate-fork[bot]\"")] },
+  { id: "m933-move-rerun-refuses-its-own-new-layer", mutant: "M933", defect: "a config move that stopped after the new layer was written cannot be run again, so the user is left with two layers", killedBy: [killer(MOVE_WORK, MOVE_RESUME)], edits: [swap(CMD_MOVE, "isDeepStrictEqual(target.value, withScope(source.value, to))", "false")] },
+  { id: "m934-move-accepts-a-different-layer-at-the-new-name", mutant: "M934", defect: "a config move takes a new name whose layer holds other settings as its own finished work, so the settings under the new name are lost", killedBy: [killer(MOVE_WORK, MOVE_DIFFERS)], edits: [swap(CMD_MOVE, "target.status === \"ok\" && isDeepStrictEqual(target.value, withScope(source.value, to))", "target.status === \"ok\"")] },
+  { id: "m935-stale-preview-check-compares-key-names-only", mutant: "M935", defect: "a config move accepts a preview after a value of the old layer changed, because only the key names are compared, so the user moves settings that nobody agreed to", killedBy: [killer(MOVE_PREVIEW, MOVE_VALUE)], edits: [swap(MOVE_PREVIEW_SRC, " && digestOf(layer) === preview.layer_digest", "")] },
+  { id: "m936-move-plan-accepts-an-existing-new-layer", mutant: "M936", defect: "a new move plan is written for a name that already has an identical layer, so the plan hides that the name is taken", killedBy: [killer(EXPLAIN_GUARD, MOVE_REFUSALS)], edits: [swap(CMD_MOVE, "if (!resume) throw", "if (false) throw")] },
+  { id: "m937-write-drops-the-unknown-keys-of-a-layer", mutant: "M937", defect: "a config set rewrites the file without the keys that the registry does not list, so a key of a newer calmer is lost in silence", killedBy: [killer("tests/config/layers.test.mjs", UNKNOWN_KEY)], edits: [swap(`${SCRIPTS}/core/config/layers.mjs`, "set: { ...set, ...existing.unknown }", "set: { ...set }")] },
+  { id: "m939-doctor-is-silent-about-an-ignored-key", mutant: "M939", defect: "doctor says nothing about a key that a layer holds and Calmer ignores, so a typo in a settings file stays unseen", killedBy: [killer(PROFILES_TEST, IGNORED_DOCTOR)], edits: [swap(DOCTOR, "layer.ignored?.length > 0", "false")] },
 ];

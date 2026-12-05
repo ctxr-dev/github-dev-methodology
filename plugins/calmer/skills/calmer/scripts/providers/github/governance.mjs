@@ -72,10 +72,25 @@ async function lockedLabelsOf(transport, identity) {
   return { entries: kept.map((label) => `${label.name}|${label.color}|${label.description}`).sort(), total: LOCKED.length };
 }
 
+const RECENT_PULLS = 30;
+const RECENT_REVIEWS = "query($query: String!, $first: Int!) { search(query: $query, type: ISSUE, first: $first) { nodes { __typename ... on PullRequest { author { login } reviews(first: 100) { nodes { author { login __typename } } } } } } }";
+
+async function recentReviewersOf(transport, identity) {
+  const variables = { query: `repo:${identity.owner}/${identity.repo} is:pr author:@me sort:created-desc`, first: RECENT_PULLS };
+  const nodes = (await transport.graphql(RECENT_REVIEWS, variables)).body?.data?.search?.nodes ?? [];
+  const counts = new Map();
+  for (const pull of nodes.filter((node) => node.__typename === "PullRequest")) {
+    const people = (pull.reviews?.nodes ?? []).map((entry) => entry.author).filter((who) => who?.__typename === "User" && who.login !== pull.author?.login);
+    for (const login of new Set(people.map((who) => who.login))) counts.set(login, (counts.get(login) ?? 0) + 1);
+  }
+  return [...counts].map(([login, reviewed]) => ({ login, reviewed })).sort((left, right) => right.reviewed - left.reviewed || left.login.localeCompare(right.login));
+}
+
 export function createGovernance({ transport, identity }) {
   if (transport === undefined || transport === null) throw new Error("calmer: the governance reader needs a transport from the composition root");
   const base = `repos/${identity.owner}/${identity.repo}`;
   return Object.freeze({
+    recentReviewers: async () => recentReviewersOf(transport, identity),
     read: async ({ branch } = {}) => {
       const repo = (await transport.rest("GET", base)).body;
       const target = branch ?? repo.default_branch;

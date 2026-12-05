@@ -4,7 +4,7 @@ import { printThrown } from "../../plugins/calmer/skills/calmer/scripts/core/out
 import { createMasker } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
 import { SMALL } from "../secrets/core/helpers.mjs";
 import { DATA_DIR, body } from "../secrets/core/maskers.mjs";
-import { CANARY_EXEMPT, capture, discoverCommands, runCanary, staleExemptions, withoutFixture } from "./harness.mjs";
+import { capture, discoverCommands, runCanary, withoutFixture } from "./harness.mjs";
 
 const SECRET = `Qm9${body(30, 5)}`;
 const SPECIAL = `pa$$ w0rd/"q"+${body(10, 2)}`;
@@ -42,16 +42,10 @@ const printer = (name, canary = { args: [] }) => ({
   },
 });
 
-test("every command that exists declares a canary fixture or is on the exempt list", async () => {
+test("every command that exists declares a canary fixture", async () => {
   const commands = await discoverCommands();
   assert.ok(commands.length >= 1);
   assert.deepEqual(withoutFixture(commands), []);
-});
-
-test("the exempt list holds no command that vanished and none that has a fixture now", async () => {
-  assert.deepEqual(staleExemptions(await discoverCommands()), []);
-  assert.deepEqual(staleExemptions([{ name: "validate-release", meta: { canary: { args: [] } } }]), ["validate-release"]);
-  assert.deepEqual(staleExemptions([]), [...CANARY_EXEMPT]);
 });
 
 test("a command without a fixture fails the harness", () => {

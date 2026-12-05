@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { EXIT } from "../output.mjs";
 import { previewFile, safeSegment } from "../paths.mjs";
 import { repoId } from "../identity.mjs";
@@ -33,11 +34,16 @@ function parseId(text) {
   return { host: parts[0].toLowerCase(), owner: parts[1], repo: parts[2] };
 }
 
-function movableLayer(env, from, to) {
+const withScope = (layer, to) => ({ ...layer, scope: stampOf("repo", to) });
+
+function movableLayer(env, from, to, { resume = false } = {}) {
   const source = env.atomic.readKind(LAYER_KIND, layerPath(env.home, "repo", from));
   if (source.status !== "ok") throw usageError(`there is no repository layer for ${repoId(from)}`);
-  if (env.atomic.readKind(LAYER_KIND, layerPath(env.home, "repo", to)).status !== "missing") throw new ConfigError(`${repoId(to)} already has a repository layer`, "conflict");
-  return source.value;
+  const target = env.atomic.readKind(LAYER_KIND, layerPath(env.home, "repo", to));
+  if (target.status === "missing") return { layer: source.value, written: false };
+  if (!resume) throw new ConfigError(`${repoId(to)} already has a repository layer`, "conflict");
+  if (target.status === "ok" && isDeepStrictEqual(target.value, withScope(source.value, to))) return { layer: source.value, written: true };
+  throw new ConfigError(`${repoId(to)} already has a repository layer`, "conflict");
 }
 
 async function moveWork({ env, from, to }) {
@@ -53,13 +59,13 @@ async function applyMove({ env, from, to, id }) {
   const opened = openPreview({ id, env, kind: MOVE_KIND, what: "a config move" });
   if (opened.stored === undefined) return opened;
   if (opened.stored.from !== repoId(from) || opened.stored.to !== repoId(to)) return { exit: EXIT.error, lines: [`calmer: this preview moves ${opened.stored.from} to ${opened.stored.to}, not ${repoId(from)} to ${repoId(to)}`] };
-  const layer = movableLayer(env, from, to);
+  const { layer, written } = movableLayer(env, from, to, { resume: true });
   if (!holdsSettings(layer, opened.stored)) return { exit: EXIT.error, lines: [`calmer: the settings of ${repoId(from)} changed since the preview: make a new one`] };
   const stored = storedFingerprint(env, from);
   const moved = await moveWork({ env, from, to });
-  await writeLayer({ home: env.home, scope: "repo", identity: to, atomic: env.atomic, layer: { ...layer, scope: stampOf("repo", to) } });
-  env.atomic.removeKind(LAYER_KIND, layerPath(env.home, "repo", from));
+  if (!written) await writeLayer({ home: env.home, scope: "repo", identity: to, atomic: env.atomic, layer: withScope(layer, to) });
   const carried = await carryFingerprint({ env, from, to, stored });
+  env.atomic.removeKind(LAYER_KIND, layerPath(env.home, "repo", from));
   env.atomic.removeKind("preview", previewFile(env.home, id));
   const lines = [
     `moved the layer of ${repoId(from)} to ${repoId(to)}`,
@@ -77,5 +83,5 @@ export async function runMove(args, env) {
   if (from === null || to === null) return usageResult("calmer: give each repository as host/owner/repo");
   if (repoId(from) === repoId(to)) return usageResult("calmer: the old and the new name are the same");
   if (apply !== undefined) return applyMove({ env, from, to, id: apply });
-  return writeMovePreview({ env, from, to, layer: movableLayer(env, from, to) });
+  return writeMovePreview({ env, from, to, layer: movableLayer(env, from, to).layer });
 }
