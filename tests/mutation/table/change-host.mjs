@@ -58,6 +58,10 @@ const SWITCH_OFF_DENY = ',"deny":[{"field":"enforcement","in":["disabled","evalu
 const GUARD_INDEX = "plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
 const GUARD_EXPORTS = killer("tests/change-host/guard-exports.test.mjs", "CHA-10: every export of the guard table module is imported by a script");
 const GUARD_PATTERNS_EXPORT = "export const guardPatterns = () => (combined ??= Object.freeze([...load().forms, ...load().operations]));";
+const GUARD_STEPS_SOURCE = killer("tests/change-host/guard-steps.test.mjs", "CHA-11: the guard generator takes the pull request steps from the lock reasons and keeps no list of its own");
+const GUARD_STEPS_ACCEPTED = killer("tests/change-host/guard-steps.test.mjs", "CHA-11: the generator accepts every pull request step of the lock reasons and names them all when it refuses another");
+const STEP_DERIVATION = 'const PR_ROW_STEPS = Object.freeze(PR_STEPS.map((action) => action.replace(/^pr-/, "")));';
+const STEP_LITERAL = 'const PR_ROW_STEPS = Object.freeze(["create", "ready", "comment", "review", "edit", "close", "reopen", "lock", "rerun", "reviewers", "round", "update-branch"]);';
 
 export const rows = [
   { id: "m40-the-generator-accepts-other-for-an-administration-name", mutant: "M40", defect: "the generator accepts the class other for a repository-administration name", killedBy: [ADMIN_OTHER], edits: [swap(CLASSIFY, OTHER_ADMIN_RULE, "")] },
@@ -88,4 +92,6 @@ export const rows = [
   { id: "m741-the-stack-read-counts-the-position-from-zero", mutant: "M741", defect: "the fake gh answers the stack entry of the asked pull request one place early, so a stack read shows entry 1 of 2 for the second pull request", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "stack.pulls.findIndex((pull) => pull.number === number) + 1", "stack.pulls.findIndex((pull) => pull.number === number)")] },
   { id: "m742-the-stack-read-always-has-more-entries", mutant: "M742", defect: "the fake gh answers hasNextPage true for every stack, so the read of a complete stack is reported as partial", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "pageInfo: { hasNextPage: false }", "pageInfo: { hasNextPage: true }")] },
   { id: "m990-the-guard-module-exports-a-reader-that-no-script-imports", mutant: "M990", defect: "the guard table module exports a reader of the dump sources that no script imports, so its dead export grows back", killedBy: [GUARD_EXPORTS], edits: [swap(GUARD_INDEX, GUARD_PATTERNS_EXPORT, `${GUARD_PATTERNS_EXPORT}\nexport const sources = () => load().sources;`)] },
+  { id: "m991-the-generator-keeps-the-action-prefix-of-a-pull-request-step", mutant: "M991", defect: "the generator derives its pull request steps from the lock reasons but keeps the pr- prefix of each action name, so no pr row in the table has a valid step", killedBy: [GUARD_STEPS_ACCEPTED], edits: [swap(CLASSIFY, STEP_DERIVATION, 'const PR_ROW_STEPS = Object.freeze(PR_STEPS.map((action) => action));')] },
+  { id: "m992-the-generator-holds-its-own-list-of-pull-request-steps", mutant: "M992", defect: "the generator holds a hand-kept list of pull request steps again instead of deriving it from the lock reasons, so the two lists can drift", killedBy: [GUARD_STEPS_SOURCE], edits: [swap(CLASSIFY, STEP_DERIVATION, STEP_LITERAL)] },
 ];
