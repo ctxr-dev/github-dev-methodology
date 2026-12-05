@@ -36,13 +36,15 @@ async function maskDeep(value, mask) {
   return masked;
 }
 
+const sessionIdOf = (session) => (session !== null && typeof session === "object" ? (session.parentId ?? session.id ?? null) : (session ?? null));
+
 export async function buildPreview({ kind, touches, extra = {}, repo, session = null, home, now = Date.now(), mask, resolveHome = realpathSync }) {
   const clash = Object.keys(extra).filter((key) => BASE_KEYS.includes(key));
   if (clash.length > 0) throw new Error(`calmer: a preview cannot redefine ${clash.join(", ")}`);
   const content = await maskDeep({
     v: PREVIEW_VERSION, kind, touches, ...extra,
     created_at: new Date(now).toISOString(), expires_at: new Date(now + PREVIEW_TTL_MS).toISOString(),
-    bound: { repo, session, home: resolveHome(home) },
+    bound: { repo, session: sessionIdOf(session), home: resolveHome(home) },
   }, mask);
   const digest = previewDigest(content);
   const { v, kind: kindName, touches: touched, created_at: created, expires_at: expires, bound, ...rest } = content;
@@ -96,7 +98,8 @@ export function verifyApply({ preview, id, now = Date.now(), repo, session = nul
   if (now > Date.parse(preview.expires_at)) return refuse("expired", "it is older than 30 minutes: make a new preview");
   if (preview.bound.repo !== repo) return refuse("repo", "it was made for another repository");
   if (preview.bound.home !== resolveHome(home)) return refuse("home", "it was made in another Calmer home");
-  if (preview.bound.session !== null && preview.bound.session !== session) return refuse("session", "it was made in another session");
+  const sessionId = sessionIdOf(session);
+  if (preview.bound.session !== null && preview.bound.session !== sessionId) return refuse("session", "it was made in another session");
   return { ok: true, bindingOff: preview.bound.session === null };
 }
 

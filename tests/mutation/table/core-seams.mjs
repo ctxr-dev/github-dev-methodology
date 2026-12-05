@@ -13,9 +13,15 @@ const SWITCH_GAP = "tests/mutation/gaps/switch.test.mjs";
 const BOOTSTRAP = "plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
 const COMPOSE_DRIFT_TEST = "tests/seams/compose-drift.test.mjs";
 const SOURCE_SCAN_TEST = "tests/seams/source-scan.test.mjs";
+const PREVIEW = "plugins/calmer/skills/calmer/scripts/core/preview.mjs";
+const SESSION_TEST = "tests/seams/session-binding.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const BINDS_LOCK = killer(SESSION_TEST, "config set of a lock through the real command binds the preview to the session that the client gives");
+const BINDS_INIT = killer(SESSION_TEST, "the lock preview of init through the real command is bound to the session too");
+const REFUSES_OTHER = killer(SESSION_TEST, "a lock preview from one session is refused in another session and applies in its own");
+const BINDS_NONE = killer(SESSION_TEST, "where no client gives a session the preview is bound to none and applies from any shell");
 const DRIFT_MEMBERS_GAP = killer("tests/mutation/gaps/drift-members.test.mjs", "the production GitHub host reads its contract folder when a row or a probe is asked for, once, and not when the provider is only created");
 
 const NO_TOKEN = killer(PUBLISH_TEST, "C135: no workflow of the repository holds a token");
@@ -90,4 +96,9 @@ export const rows = [
   { id: "m277-drift-members-are-built-on-every-call", mutant: "M277", defect: "the production GitHub host builds its drift members again on every call and keeps none", killedBy: [DRIFT_MEMBERS_GAP], edits: [swap(BOOTSTRAP, "(built ??= githubDriftMembers({ transport }))", "githubDriftMembers({ transport })")] },
   { id: "files-scan-matches-no-source", mutant: "M400", defect: "the code pattern of the source scan loses the mjs extension, so the size and comment rules read no module of the repository", killedBy: [SCAN_ANCHORS, SCAN_FLOORS], edits: [swap(FILES_LIB, String.raw`\.(?:mjs|cjs|js)$`, String.raw`\.(?:cjs|js)$`)] },
   { id: "files-skip-list-hides-the-tests", mutant: "M401", defect: "the skip list of the source scan also skips tests and e2e, so the size and comment rules read none of their files", killedBy: [SCAN_ANCHORS, SCAN_FLOORS], edits: [swap(FILES_LIB, String.raw`^(?:tests\/fixtures\/|`, String.raw`^(?:tests\/|e2e\/|`)] },
+  { id: "context-supplies-no-session", mutant: "M780", defect: "the composed context supplies no client session, so a config preview binds to none and any session may apply it", killedBy: [BINDS_LOCK, REFUSES_OTHER], edits: [swap(BOOTSTRAP, "{ session: { get: clientSession, enumerable: true } }", "{}")] },
+  { id: "context-session-is-hidden-from-a-spread", mutant: "M781", defect: "the session of the composed context is not enumerable, so a command that spreads the context loses it and init binds its preview to none", killedBy: [BINDS_INIT], edits: [swap(BOOTSTRAP, "{ get: clientSession, enumerable: true }", "{ get: clientSession, enumerable: false }")] },
+  { id: "shell-without-a-client-gets-an-invented-session", mutant: "M782", defect: "a shell with no client session id is given the invented terminal session, so its preview binds to the parent process of the shell", killedBy: [BINDS_NONE], edits: [swap(BOOTSTRAP, 'return found.client === "unknown" ? null : found;', "return found;")] },
+  { id: "preview-binds-the-session-record", mutant: "M783", defect: "a preview stores the whole session record where the binding takes the id, so the stored binding is no string", killedBy: [BINDS_LOCK, BINDS_INIT], edits: [swap(PREVIEW, "bound: { repo, session: sessionIdOf(session), home: resolveHome(home) }", "bound: { repo, session, home: resolveHome(home) }")] },
+  { id: "apply-compares-the-session-record", mutant: "M784", defect: "the apply check compares the whole session record with the stored id, so the session that made a preview is refused", killedBy: [REFUSES_OTHER], edits: [swap(PREVIEW, "const sessionId = sessionIdOf(session);", "const sessionId = session;")] },
 ];
