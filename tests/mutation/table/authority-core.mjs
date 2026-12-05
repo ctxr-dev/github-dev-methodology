@@ -17,9 +17,19 @@ const API_TEST = "tests/authority/gh-api.test.mjs";
 const DENY_TEST = "tests/authority/rows-deny-gh.test.mjs";
 const ASK_TEST = "tests/authority/rows-ask-github.test.mjs";
 const GENERIC_TEST = "tests/authority/generic-asks.test.mjs";
+const ADMIN_TEST = "tests/authority/gh-admin-asks.test.mjs";
+const GENERIC_ASKS = `${AUTHORITY}/generic-asks.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const ADMIN_EVERY_ROW = killer(ADMIN_TEST, "every gh admin row asks under every authority value, and it reads no setting to do so");
+const ADMIN_NAMED = killer(ADMIN_TEST, "the named probe commands of the review are no longer allowed");
+const ADMIN_WRAPPED = killer(ADMIN_TEST, "an admin command inside a wrapper is still asked");
+const ALWAYS_DENY_TEST = "tests/authority/always-deny-data.test.mjs";
+const ALWAYS_DENY_ROWS_GH = `${AUTHORITY}/rows-deny-gh.mjs`;
+const ALWAYS_DENY_EVERY_ROW = killer(ALWAYS_DENY_TEST, "every always-deny row of every form is denied under every authority value");
+const ALWAYS_DENY_NAMED = killer(ALWAYS_DENY_TEST, "a graphql row that the data names always-deny is denied, and a similar name the data does not list is only asked");
+const ALWAYS_DENY_REST = killer(ALWAYS_DENY_TEST, "a rest row that the data names always-deny is denied for its method and route only");
 
 const SECRETS_ONLY = `${AUTHORITY}/decide-secrets-only.mjs`;
 const SECRETS_ONLY_TEST = "tests/authority/decide-secrets-only.test.mjs";
@@ -162,4 +172,6 @@ export const rows = [
   { id: "m306-secrets-only-leaves-the-mcp-fields-unscanned", mutant: "M306", defect: "the fields of an MCP call are not scanned, so a secret that an MCP tool would send passes while the guard is paused", killedBy: [MCP_SCANNED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_MCP, "mcp: async () => []")] },
   { id: "m306-secrets-only-judges-without-a-scan-function", mutant: "M306", defect: "a call whose command cannot be read is denied even when no scan function exists, so secrets switched off still block a call", killedBy: [NO_SCAN_FUNCTION], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_NO_SCAN_GATE, "")] },
   { id: "m306-secrets-only-allows-a-call-that-cannot-be-judged", mutant: "M306", defect: "a call that throws is allowed, so a call that Calmer could not judge passes while the guard is paused", killedBy: [BROKEN_CALL_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_FAILURE, "finalize([], context)")] },
+  { id: "m430-admin-gh-ask-row-matches-no-command", mutant: "M430", defect: "the gh admin ask row finds no gh command, so a repository delete, a visibility change, an archive, a rename, a secret write or a deploy key write passes with no question under every authority", killedBy: [ADMIN_EVERY_ROW, ADMIN_NAMED, ADMIN_WRAPPED], edits: [swap(GENERIC_ASKS, 'command.tool === "gh" && matchGh(command, adminRowsOf(context)).length > 0', "false")] },
+  { id: "m431-always-deny-data-row-matches-no-command", mutant: "M431", defect: "the always-deny row finds no command, so a write the guard data names always-deny but the hand-written deny rows do not know, such as a graphql mutation or a rest route added to the data, is asked or allowed instead of denied", killedBy: [ALWAYS_DENY_EVERY_ROW, ALWAYS_DENY_NAMED, ALWAYS_DENY_REST], edits: [swap(ALWAYS_DENY_ROWS_GH, "namedInTheData(unit, context) && !coveredBySpecificRow(unit, context) ? deny(\"always-deny\") : null", "null")] },
 ];

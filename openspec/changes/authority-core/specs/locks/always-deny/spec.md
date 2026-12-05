@@ -1,6 +1,6 @@
 ## Purpose
 
-The always-deny rows are the forms that an agent never does, in any posture: approving a review, editing a comment, forcing a push, skipping git's own checks, an empty commit, the secrets allowlist, the server-side barrier, git global options that change what git sees, and the loss of the sentinel or the Calmer home. They deny on every client, read no setting and cannot be loosened by a card, a key or a confirmation.
+The always-deny rows are the forms that an agent never does, in any posture: approving a review, editing a comment, forcing a push, skipping git's own checks, an empty commit, the secrets allowlist, the server-side barrier, any other write that the data names always-deny, git global options that change what git sees, and the loss of the sentinel or the Calmer home. They deny on every client, read no setting and cannot be loosened by a card, a key or a confirmation.
 
 ## ADDED Requirements
 
@@ -188,6 +188,21 @@ A `gh api` write whose deciding field cannot be read SHALL be denied under every
 - **GIVEN** `gh api graphql -F query=@f` with `f` over 1 MB, and a review `event` built by the shell
 - **WHEN** the calls are judged
 - **THEN** each is denied rather than asked, because one habitual yes would approve a review or delete a ruleset
+
+### Requirement: A write that the data names always-deny and no row above reads is denied
+A `gh` or `gh api` write that the data of the change host names always-deny, and that no row above reads (the edit or delete of a discussion comment, for one), SHALL be denied by the row `always-deny` on every client and under every authority value, in a repo that is not set up as well. The row SHALL stay silent when a row above already names the call, so that one row names each call.
+
+**Decisions**: D240, D241, D462
+
+#### Scenario: A named write that no row above reads is denied
+- **GIVEN** the data names GraphQL `deleteDiscussionComment` always-deny and no row above reads it
+- **WHEN** `gh api graphql -f query='mutation { deleteDiscussionComment(input: {}) { clientMutationId } }'` is judged under `scoped`, `ask` and `never`, with the repo set up and not set up
+- **THEN** it is denied by `always-deny` on every client, while a query that only reads passes
+
+#### Scenario: A row above keeps the call
+- **GIVEN** `gh pr review 5 --approve`, `gh api -X DELETE repos/o/r/rulesets/7` and `gh api -X DELETE repos/o/r/pulls/comments/5`, which the data and a row above both name
+- **WHEN** they are judged
+- **THEN** the rules are `review-approve`, `barrier` and `comment-edit`, and `always-deny` is named by none of them
 
 ### Requirement: A gh api call names the same route in every spelling that a server reads as one route
 Every row that reads the route of a `gh api` call, and the classifier of the merge-class and pull request steps, SHALL read it through one function, so that a call is judged the same in each spelling of its route: a full URL, a GitHub Enterprise Server URL, a query, a fragment, a dot segment, a repeated slash and an escaped letter. An escaped slash, an escaped percent sign and a malformed escape SHALL stay as written.

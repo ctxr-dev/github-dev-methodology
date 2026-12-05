@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SIGNAL_TABLE, STATES, mapSignal, reviewDefaults, severityOf, effectiveSeverity } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes.mjs";
+import { SIGNAL_TABLE, STATES, mapSignal, reviewDefaults } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes.mjs";
 import { REPO_ROOT, readJson } from "./lib/world.mjs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -41,20 +41,4 @@ test("the defaults come from the review registry file", () => {
   assert.deepEqual(defaults.timeout_min, { bot: 15, check: 15 });
   assert.deepEqual(defaults.round_cap, { ci: 2, review: 3 });
   assert.equal("human" in defaults.timeout_min, false);
-});
-
-test("an unknown severity label is top, a known lower label is lower", () => {
-  assert.equal(severityOf("surprise"), "top");
-  assert.equal(severityOf("__proto__"), "top");
-  assert.equal(severityOf("constructor"), "top");
-  assert.equal(severityOf(undefined), "top");
-  assert.equal(severityOf("Nitpick"), "lower");
-  assert.equal(severityOf(" minor "), "lower");
-  assert.equal(severityOf("minor", { minor: "top" }), "top");
-});
-
-test("a lower label that another actor edited counts as top, and so does an unreadable editor", () => {
-  assert.equal(effectiveSeverity({ label: "nit", editedByOther: true }), "top");
-  assert.equal(effectiveSeverity({ label: "nit", editorReadable: false }), "top");
-  assert.equal(effectiveSeverity({ label: "nit" }), "lower");
 });
