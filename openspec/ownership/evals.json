@@ -12,6 +12,7 @@
     "tests/fixtures/evals",
     "plugins/calmer/skills/calmer/assets/sinks/evals.json",
     "evals/records",
+    "evals/starter",
     "tests/mutation/table/evals.mjs"
   ],
   "wave": 4,
