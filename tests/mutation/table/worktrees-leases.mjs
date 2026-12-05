@@ -7,6 +7,7 @@ const START_READINESS = "plugins/calmer/skills/calmer/scripts/core/worktrees/sta
 const CLOSED_ALERTS = "plugins/calmer/skills/calmer/scripts/core/worktrees/closed-alerts.mjs";
 const ADOPT = "plugins/calmer/skills/calmer/scripts/core/worktrees/adopt.mjs";
 const WORKTREES_COMMAND = "plugins/calmer/skills/calmer/scripts/commands/worktrees.mjs";
+const WORK_COMMAND = "plugins/calmer/skills/calmer/scripts/commands/work.mjs";
 
 const ONE_BRANCH_TEST = "tests/worktrees/one-branch.test.mjs";
 const COPY_SYMLINK_TEST = "tests/worktrees/copy-symlink.test.mjs";
@@ -18,6 +19,7 @@ const ALERTS_TEST = "tests/worktrees/list-alerts.test.mjs";
 const SEAMS_TEST = "tests/worktrees/runtime-seams.test.mjs";
 const DISPATCHER_TEST = "tests/seams/compose-dispatcher.test.mjs";
 const PACK_TEST = "tests/worktrees/reused-pack.test.mjs";
+const QUEUE_TEST = "tests/worktrees/review-queue-notice.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -52,4 +54,9 @@ export const rows = [
   { id: "m598-the-login-is-read-at-start", mutant: "M598", defect: "runtimeOf reads the gh login when it builds the runtime instead of when a command asks for it, so every command pays for a login that most never use", killedBy: [killer(SEAMS_TEST, "the gh login is read from the context only when a command asks for it")], edits: [swap(RUNTIME, "get login() { return ctx.login; },", "login: ctx.login,")] },
   { id: "m599-a-held-key-prints-no-context-pack", mutant: "M599", defect: "work finds a key that the session already holds and prints the lease lines without the context pack, so a second work gives the agent no brief and drops --brief-file", killedBy: [killer(PACK_TEST, "a second work of a held key in the same session reuses the lease and prints the context pack again"), killer(PACK_TEST, "a reused lease hands the --brief-file path to the context pack")], edits: [swap(WORK, "const pack = await packLinesOf(kit, { key, path: head.path, briefFile });", "const pack = [];")] },
   { id: "m940-a-brief-over-the-cap-is-scored-cut", mutant: "M940", defect: "start readiness reads the brief file up to the cap and not one byte past it, so a brief one byte over 64 KB reaches the score cut to the cap and is scored as an ordinary brief instead of failing the too-long point", killedBy: [killer(READINESS_TEST, "block mode refuses a brief file one byte over 64 KB with the too-long point and starts nothing")], edits: [swap(START_READINESS, "{ start: 0, end: BODY_CAP }", "{ start: 0, end: BODY_CAP - 1 }")] },
+  { id: "m941-work-prints-no-review-queue-notice", mutant: "M941", defect: "work never asks for the review queue notice, so a start with as many agent pull requests waiting as wip.review_queue prints no warning line", killedBy: [killer(QUEUE_TEST, "a start with as many agent pull requests waiting as the limit prints one warning line and still starts")], edits: [swap(WORK_COMMAND, "const notice = await waitingNotice(opened.kit, ctx, started);", "const notice = null;")] },
+  { id: "m942-the-notice-counts-the-wrong-group", mutant: "M942", defect: "the notice counts the pull requests that wait for someone else instead of the ones that wait for the person, so a start with enough pull requests in Needs you prints no warning line", killedBy: [killer(QUEUE_TEST, "a start with as many agent pull requests waiting as the limit prints one warning line and still starts")], edits: [swap(WORK_COMMAND, "built.data.needs_you.length", "built.data.waiting.length")] },
+  { id: "m943-an-off-limit-still-reads-the-pull-requests", mutant: "M943", defect: "work builds the status of every held key before it looks at wip.review_queue, so with the limit off a start still reads every pull request", killedBy: [killer(QUEUE_TEST, "with wip.review_queue off a start prints no warning line and reads no pull request")], edits: [swap(WORK_COMMAND, "typeof kit.config !== \"function\" || waitingLimitOf(kit.config) === null", "typeof kit.config !== \"function\"")] },
+  { id: "m944-a-reused-lease-prints-the-notice", mutant: "M944", defect: "work prints the notice for a key that the session already holds, so a second work of a held key warns about work that it does not start", killedBy: [killer(QUEUE_TEST, "a second work of a key the session already holds starts nothing and prints no warning line")], edits: [swap(WORK_COMMAND, " || started.data?.reused === true", "")] },
+  { id: "m945-the-key-that-starts-is-counted", mutant: "M945", defect: "the notice counts the key that has just started among the work that waits for the person, so a start reads the pull request of its own branch and a start with a limit of one warns about itself", killedBy: [killer(QUEUE_TEST, "the key that starts is not counted, so its own pull request neither raises the warning nor is read")], edits: [swap(WORK_COMMAND, ".filter((entry) => entry.key !== startedKey)", "")] },
 ];
