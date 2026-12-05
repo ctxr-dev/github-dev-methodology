@@ -44,7 +44,6 @@ export function describeProblems(row, key, problems) {
 
 function checkEntry(rows, scope, key, value, fail) {
   const row = rows.get(key);
-  if (row === undefined) throw fail(`the key ${key} is not in the registry`);
   if (key === "active") throw fail("active lives beside set, not inside it");
   if (!row.layers.includes(scope)) throw fail(`the key ${key} may live only on ${row.layers.join(", ")}`);
   const problems = schemaOf(row.type)(value);
@@ -64,9 +63,15 @@ export function checkLayerDoc(doc, { scope, stamp, path, registry }) {
   if (!isObject(doc.set)) throw fail("set must be an object");
   if (scope === "repo" && typeof doc.active !== "boolean") throw fail("active must be true or false");
   const rows = rowsOf(registry);
-  for (const [key, value] of Object.entries(doc.set)) checkEntry(rows, scope, key, value, fail);
-  return doc;
+  const known = Object.entries(doc.set).filter(([key]) => rows.has(key));
+  for (const [key, value] of known) checkEntry(rows, scope, key, value, fail);
+  const unknown = Object.entries(doc.set).filter(([key]) => !rows.has(key));
+  const layer = { ...doc, set: Object.fromEntries(known) };
+  Object.defineProperty(layer, "ignored", { value: unknown.map(([key]) => key), enumerable: false });
+  return Object.defineProperty(layer, "unknown", { value: Object.fromEntries(unknown), enumerable: false });
 }
+
+const keepingUnknown = (existing, set) => ({ ...existing, set: { ...set, ...existing.unknown } });
 
 export function readLayer({ home, scope, identity, atomic, registry }) {
   const path = layerPath(home, scope, identity);
@@ -99,7 +104,7 @@ export async function setKey({ home, scope, identity, atomic, registry, key, val
   const problems = schemaOf(row.type)(value);
   if (problems.length > 0) throw usageError(describeProblems(row, key, problems));
   const existing = readLayer({ home, scope, identity, atomic, registry }) ?? emptyLayer(scope, identity);
-  const layer = key === "active" ? { ...existing, active: value } : { ...existing, set: { ...existing.set, [key]: value } };
+  const layer = key === "active" ? { ...keepingUnknown(existing, existing.set), active: value } : keepingUnknown(existing, { ...existing.set, [key]: value });
   await writeLayer({ home, scope, identity, atomic, layer });
   return { key, scope, value };
 }
@@ -113,6 +118,6 @@ export async function unsetKey({ home, scope, identity, atomic, registry, key, e
   if (entry === undefined) delete next[key];
   else if (isObject(next[key]) && Object.hasOwn(next[key], entry)) next[key] = Object.fromEntries(Object.entries(next[key]).filter(([name]) => name !== entry));
   else return { changed: false };
-  await writeLayer({ home, scope, identity, atomic, layer: { ...existing, set: next } });
+  await writeLayer({ home, scope, identity, atomic, layer: keepingUnknown(existing, next) });
   return { changed: true };
 }

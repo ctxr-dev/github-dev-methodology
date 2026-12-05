@@ -56,8 +56,6 @@ test("an unknown key, a value of the wrong type, a retired counter and a setting
   await assert.rejects(() => setKey(args(ctx, { scope: "global", key: "permissions.merge", value: "always" })), /ask.*scoped.*never|one of/);
   write(globalFile(ctx.home), { ...layerDoc(GLOBAL_STAMP, {}), keys_version: 1 });
   assert.throws(() => readLayer(args(ctx, { scope: "global" })), /keys_version/);
-  write(globalFile(ctx.home), layerDoc(GLOBAL_STAMP, { "nope.key": 1 }));
-  assert.throws(() => readLayer(args(ctx, { scope: "global" })), /nope\.key/);
   write(globalFile(ctx.home), layerDoc(GLOBAL_STAMP, {}, { active: true }));
   assert.throws(() => readLayer(args(ctx, { scope: "global" })), /active/);
 });
@@ -158,4 +156,25 @@ test("a host without a provider gets no GitHub features and a local repository n
   assert.equal(githubFeatures({ host: "github.com", owner: "a", repo: "b" }, ["github.com"]), true);
   assert.equal(githubFeatures({ host: "ghe.example.com", owner: "a", repo: "b" }, ["github.com"]), false);
   assert.equal(githubFeatures({ host: "local", owner: null, repo: "abc" }, ["local", "github.com"]), false);
+});
+
+test("a layer file with an unknown key reads without it and names the key, while a write of that key stays refused", async (t) => {
+  const ctx = world(t);
+  write(globalFile(ctx.home), layerDoc(GLOBAL_STAMP, { "nope.key": 1, "size.limit": 300, "other.key": true }));
+  const layer = readLayer(args(ctx, { scope: "global" }));
+  assert.deepEqual(layer.set, { "size.limit": 300 });
+  assert.deepEqual(layer.ignored, ["nope.key", "other.key"]);
+  assert.deepEqual(Object.keys(layer), ["v", "scope", "set"]);
+  await assert.rejects(() => setKey(args(ctx, { scope: "global", key: "nope.key", value: 1 })), /nope\.key/);
+  assert.deepEqual(read(globalFile(ctx.home)).set, { "nope.key": 1, "size.limit": 300, "other.key": true });
+  await setKey(args(ctx, { scope: "global", key: "size.limit", value: 250 }));
+  assert.deepEqual(read(globalFile(ctx.home)).set, { "size.limit": 250, "nope.key": 1, "other.key": true });
+  await unsetKey(args(ctx, { scope: "global", key: "size.limit" }));
+  assert.deepEqual(read(globalFile(ctx.home)).set, { "nope.key": 1, "other.key": true });
+});
+
+test("a known key on the wrong layer is still an error on read", (t) => {
+  const ctx = world(t);
+  write(globalFile(ctx.home), layerDoc(GLOBAL_STAMP, { "nope.key": 1, "permissions.merge": "ask", "provider.github.hosts": "x" }));
+  assert.throws(() => readLayer(args(ctx, { scope: "global" })), /provider\.github\.hosts/);
 });

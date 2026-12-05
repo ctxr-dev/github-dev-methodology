@@ -20,7 +20,13 @@
     "tests/worktrees",
     "tests/fixtures/worktrees",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/worktrees-leases.mjs",
-    "tests/mutation/table/worktrees-leases.mjs"
+    "tests/mutation/table/worktrees-leases.mjs",
+    "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/work-key.mjs",
+    "tests/seams/compose-dispatcher.test.mjs",
+    "tests/seams/compose-evidence.test.mjs",
+    "tests/seams/work-key.test.mjs",
+    "tests/surfaces/lib/surface-table.mjs"
   ],
   "wave": 2,
   "needs": [

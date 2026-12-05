@@ -143,6 +143,19 @@ test("config move --apply refuses when the settings changed after the preview an
   assert.equal(existsSync(newLayer(ctx)), false);
 });
 
+test("config move --apply refuses when a value changed after the preview although the key names did not", async (t) => {
+  const ctx = configured(t);
+  const id = await planMove(ctx, OLD, NEW);
+  const changed = layerDoc(REPO_STAMP, { "permissions.merge": "ask", "worktrees.enabled": false }, { active: true });
+  write(repoFile(ctx.home), changed);
+  const result = await applyMove(ctx, OLD, NEW, id);
+  assert.equal(result.exit, EXIT.error);
+  assert.match(text(result), /the settings of github\.com\/acme\/widgets changed since the preview/);
+  assert.deepEqual(read(repoFile(ctx.home)), changed);
+  assert.equal(existsSync(newLayer(ctx)), false);
+  assert.equal(existsSync(previewFile(ctx, id)), true);
+});
+
 test("a refused plan writes no preview", async (t) => {
   const ctx = world(t);
   assert.equal((await run(["move", OLD, NEW], ctx)).exit, EXIT.usage);
