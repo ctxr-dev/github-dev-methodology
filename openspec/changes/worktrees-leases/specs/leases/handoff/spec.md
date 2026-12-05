@@ -66,12 +66,12 @@ There SHALL be no handoff command: `release` is the handoff.
 
 ### Requirement: Adopt takes over a worktree that Calmer did not make
 
-`adopt` SHALL take over a worktree made by plain `git worktree add` at the Calmer layout, and one under a foreign root, without moving or losing it. The legacy v1 folder `~/.github-dev-methodology/worktrees/<host>/<owner>/<repo>/<branch>` is a fixture.
+`adopt` SHALL take over a worktree made by plain `git worktree add` under the recorded worktrees root or under the `worktrees/` folder of the Calmer home, and one under a foreign root, without moving or losing it. The legacy v1 folder `~/.github-dev-methodology/worktrees/<host>/<owner>/<repo>/<branch>` is a fixture.
 
-**Decisions**: D288, D289
+**Decisions**: D288, D289, D852
 
 #### Scenario: A plain git worktree is adopted in place
-- **GIVEN** a worktree made by plain `git worktree add` at the Calmer layout and no lease for it
+- **GIVEN** a worktree made by plain `git worktree add` under the recorded worktrees root and no lease for it
 - **WHEN** `adopt` runs and the answer is yes
 - **THEN** a lease is written for its path and the folder is not moved
 
