@@ -48,19 +48,3 @@ test("with no change host pullFor finds nothing and reads no layer until it is c
   assert.deepEqual(readdirSync(dirname(corrupt.layerPath)), ["config.json"]);
   await assert.rejects(ctx.evidence.pullFor({ branch: "feat/x" }), /is not valid JSON and was moved to/);
 });
-
-test("openPullsOfMine is forwarded to the change host of the registry, so list fills the remote-only rows in production", async (t) => {
-  const seen = {};
-  const ctx = await composeWorld(t, { registry: Object.freeze([hostEntry(seen)]) }).context();
-  assert.equal(typeof ctx.evidence.openPullsOfMine, "function");
-  assert.deepEqual(await ctx.evidence.openPullsOfMine(), []);
-  assert.deepEqual(seen.provider.calls.map((call) => call.name), ["changeHost.openPullsOfMine"]);
-});
-
-test("the worktree runtime carries the own-pull lookup, and with no change host it finds nothing and reads no layer", async (t) => {
-  const w = composeWorld(t, { layer: layerOf({ profile: "branches-only" }) });
-  const ctx = await w.context();
-  assert.equal(typeof runtimeOf(ctx).runtime.evidence.openPullsOfMine, "function");
-  assert.deepEqual(await ctx.evidence.openPullsOfMine(), []);
-  w.fake.assertNoCalls();
-});
