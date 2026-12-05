@@ -10,6 +10,10 @@ const CLASSIC_AGENT_TEST = "a classic token in the agent's settings folder stops
 const BOOTSTRAP_TOKEN_TEST = "tests/dev/bootstrap-token.test.mjs";
 const BOOTSTRAP = "tests/tools/dev/bootstrap.mjs";
 const TOKEN_CALL = "(deps.tokenProblems ?? tokenProblems)({ cwd: deps.cwd ?? ROOT, env, gh: deps.tokenGh })";
+const PROVE = "e2e/clients/prove.mjs";
+const COPY_TEST = "tests/e2e/clients-sandbox-copy.test.mjs";
+const SANDBOX_WIRING = "plugin: world.product.plugin, shimDir";
+const REPOSITORY_WIRING = 'plugin: new URL("../../plugins/calmer", import.meta.url).pathname, shimDir';
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -63,4 +67,6 @@ export const rows = [
   { id: "m316-bootstrap-check-fails-on-the-default-login-warning", mutant: "M316", defect: "npm run bootstrap:check exits 1 when the default gh login holds a classic or admin token", killedBy: [killer(BOOTSTRAP_TOKEN_TEST, "--check exits 0 with one warning line when only the default login is classic or an admin login")], edits: [swap(BOOTSTRAP, "return problems.length === 0 ? EXIT.ok : EXIT.failed;", "return problems.length === 0 && bootstrapNotices({ cwd: io.cwd, env: io.env, gh: deps.gh }).length === 0 ? EXIT.ok : EXIT.failed;")] },
   { id: "m316-bootstrap-warning-drops-the-limit", mutant: "M316", defect: "the warning about the default gh login does not state the limit", killedBy: [killer(BOOTSTRAP_TOKEN_TEST, "--check exits 0 with one warning line when only the default login is classic or an admin login")], edits: [swap(BOOTSTRAP, "return `warning: ${finding.text}. ${DEFAULT_LOGIN_LIMIT}`;", "return `warning: ${finding.text}.`;")] },
   { id: "m316-bootstrap-token-problems-read-the-default-login", mutant: "M316", defect: "tokenProblems returns the problem of the default gh login again, so it is a refusal", killedBy: [killer(BOOTSTRAP_TOKEN_TEST, "tokenProblems makes the agent's read alone and none of the default read, without the hook, Node and tool checks")], edits: [swap(BOOTSTRAP, "  return [problemOf(finding)];\n}\n\nexport function defaultLoginNotice", "  return [problemOf(finding), ...[defaultLoginNotice({ cwd, env, gh })].filter((line) => line !== null)];\n}\n\nexport function defaultLoginNotice")] },
+
+  { id: "m520-clients-run-the-plugin-of-the-repository", mutant: "M520", defect: "npm run e2e:clients starts Claude, OMP and Codex with the plugin of the repository and not with the sandbox copy", killedBy: [killer(COPY_TEST, "Claude is started with the sandbox copy of the product and not with the plugin of the repository"), killer(COPY_TEST, "OMP is started with the extension of the sandbox copy and not with the one of the repository"), killer(COPY_TEST, "the Codex hooks run the launcher of the sandbox copy and never the one of the repository")], edits: [swap(PROVE, SANDBOX_WIRING, REPOSITORY_WIRING)] },
 ];
