@@ -24,6 +24,8 @@ const LIMIT_LINES = [
   ["timing-budgets", "timing budgets hold on a quiet machine"],
   ["push-scan-trust", "trusts the local remote-tracking refs and the cleared records"],
   ["typed-push-and-data-age", "A push that you type yourself is not scanned"],
+  ["codex-locks-best-effort", "best-effort until a hook fires"],
+  ["masker-unreachable-traffic", "Model-provider traffic outside tool results"],
 ];
 
 test("the README raises no problem", () => {
