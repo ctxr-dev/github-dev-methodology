@@ -3,6 +3,7 @@ const INTEGRITY = `${DOCTOR}/integrity.mjs`;
 const PORTS = `${DOCTOR}/ports.mjs`;
 const LIMITS = `${DOCTOR}/limits.mjs`;
 const BARRIER = `${DOCTOR}/no-barrier.mjs`;
+const PROVIDER = `${DOCTOR}/provider.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -18,6 +19,10 @@ const CONFIG = "plugins/calmer/skills/calmer/scripts/core/doctor/config-lines.mj
 const DOCTOR_CHECKS = "plugins/calmer/skills/calmer/scripts/core/doctor-checks/doctor.mjs";
 const CONFIG_RED = killer("tests/doctor/config-lines.test.mjs", "a settings file that breaks its schema shows one red config line that names the file and the key");
 const CONFIG_TEXT = killer("tests/doctor/config-lines.test.mjs", "the config line says that commands stop, drops the calmer prefix and the closing full stop of the error, and tells the next step");
+
+const OFF_PLAIN = killer("tests/doctor/end-to-end.test.mjs", "a project on a host without GitHub prints the off-here sentence as a plain line and adds no table row");
+const OFF_JSON = killer("tests/doctor/end-to-end.test.mjs", "doctor --json lists the provider check when GitHub features are off");
+const OFF_QUIET = killer("tests/doctor/end-to-end.test.mjs", "a project with GitHub features on prints no off-here sentence and lists no provider check");
 
 const FOLDER_FILTER = "adapter.shellKeepsCwd === true && adapter.payloadCwdFollows !== true";
 
@@ -38,4 +43,8 @@ export const rows = [
   { id: "m571-the-config-line-is-yellow", mutant: "M571", defect: "the config line for a settings file that breaks its schema is yellow, so doctor exits 0 on a machine where every command that needs the settings stops", killedBy: [CONFIG_RED, CONFIG_TEXT], edits: [swap(CONFIG, 'import { fail } from "./lines.mjs";', 'import { warn as fail } from "./lines.mjs";')] },
   { id: "m571-the-config-line-hides-the-file-and-the-key", mutant: "M571", defect: "the config line does not name the file and the key that break the schema, so the reader cannot tell what to fix", killedBy: [CONFIG_RED, CONFIG_TEXT], edits: [swap(CONFIG, ": ${detailOf(error)}.", ".")] },
   { id: "m571-doctor-does-not-run-the-config-line", mutant: "M571", defect: "the doctor checks do not include the config line, so the line exists but never shows", killedBy: [CONFIG_RED], edits: [swap(DOCTOR_CHECKS, "...configLines(ports), ", "")] },
+  { id: "m850-doctor-does-not-print-the-off-here-sentence", mutant: "M850", defect: "the provider line returns nothing, so doctor stays silent on a project whose host has no GitHub features", killedBy: [OFF_PLAIN, OFF_JSON], edits: [swap(PROVIDER, 'return typeof off === "string" && off !== "" ? [ok("provider", off)] : [];', "return [];")] },
+  { id: "m850-the-off-here-line-is-yellow", mutant: "M850", defect: "the provider line is yellow, so every project on a host without GitHub gets a Needs attention row that nothing can fix", killedBy: [OFF_PLAIN, OFF_JSON], edits: [swap(PROVIDER, 'import { ok } from "./lines.mjs";', 'import { warn as ok } from "./lines.mjs";')] },
+  { id: "m850-the-provider-line-prints-for-every-project", mutant: "M850", defect: "the provider line prints even when the project has no off-here sentence", killedBy: [OFF_QUIET], edits: [swap(PROVIDER, 'return typeof off === "string" && off !== "" ? [ok("provider", off)] : [];', 'return [ok("provider", off ?? "GitHub features are off here")];')] },
+  { id: "m850-doctor-does-not-run-the-provider-line", mutant: "M850", defect: "the doctor checks do not include the provider line, so the line exists but never shows", killedBy: [OFF_PLAIN, OFF_JSON], edits: [swap(DOCTOR_CHECKS, ", ...providerLines(ports),", ",")] },
 ];

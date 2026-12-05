@@ -6,9 +6,11 @@ import { test } from "node:test";
 import { checks, mappingProblems, tableProblems } from "../../plugins/calmer/skills/calmer/scripts/commands/validate-release/change-host.mjs";
 import { REPO } from "../tools/classify-operations.mjs";
 
-const GUARD = "plugins/calmer/skills/calmer/scripts/providers/github/guard";
-const MAPPING = "plugins/calmer/skills/calmer/scripts/providers/github/mapping.json";
-const FILES = [`${GUARD}/classes.json`, `${GUARD}/operations.json`, `${GUARD}/classify.mjs`, `${GUARD}/dump.mjs`, "tests/tools/classify-operations.mjs", MAPPING, "tests/fixtures/change-host/dump/operations-dump.json", "tests/fixtures/change-host/dump/enums.json"];
+const SCRIPTS = "plugins/calmer/skills/calmer/scripts";
+const GUARD = `${SCRIPTS}/providers/github/guard`;
+const MAPPING = `${SCRIPTS}/providers/github/mapping.json`;
+const LOCK_REASONS = [`${SCRIPTS}/core/authority/lock-reasons.mjs`, `${SCRIPTS}/core/authority/reason-text.mjs`, `${SCRIPTS}/core/launcher-contract.mjs`];
+const FILES = [`${GUARD}/classes.json`, `${GUARD}/operations.json`, `${GUARD}/classify.mjs`, `${GUARD}/dump.mjs`, ...LOCK_REASONS, "tests/tools/classify-operations.mjs", MAPPING, "tests/fixtures/change-host/dump/operations-dump.json", "tests/fixtures/change-host/dump/enums.json"];
 
 function copyOf(t, change = {}) {
   const root = mkdtempSync(join(tmpdir(), "change-host-release-"));

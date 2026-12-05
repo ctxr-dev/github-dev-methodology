@@ -1,18 +1,26 @@
+import { findKey } from "../core/naming/parse.mjs";
 import { EXIT } from "../core/output.mjs";
-import { canonicalKey, keyFromBranch } from "../core/work-key.mjs";
+import { canonicalKey } from "../core/work-key.mjs";
 import { openKit, parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 import { listAll, tableLines } from "../core/worktrees/list.mjs";
 import { folderOf } from "../core/worktrees/names.mjs";
 import { repairAll, repairKey } from "../core/worktrees/repair.mjs";
-import { work } from "../core/worktrees/work.mjs";
+import { fail, work } from "../core/worktrees/work.mjs";
 
 const USAGE = "calmer worktrees add <branch> [--key <key>] [--base <ref>] | list | repair [<key>]";
 export const meta = { description: "add, list and repair worktrees", surfaces: "none", needs: [], usage: USAGE, canary: { args: [] } };
 
+function branchKey(kit, branch) {
+  const found = findKey(branch, kit.keyPattern);
+  if (found.state === "ambiguous") return { failure: fail(EXIT.needsUser, `calmer: ${branch}: ${found.message}; say which one with --key <key>`) };
+  return { key: found.state === "one" ? found.key : canonicalKey(folderOf(branch)) };
+}
+
 async function add(kit, parsed) {
   const branch = parsed.positional[1];
-  const key = parsed.options.key === undefined ? (keyFromBranch(branch, kit.keyPattern)?.key ?? canonicalKey(folderOf(branch))) : canonicalKey(parsed.options.key);
-  return work(kit, { key, branch, base: parsed.options.base ?? null, listed: kit.config?.("worktrees.copy_list") ?? [] });
+  const named = parsed.options.key === undefined ? branchKey(kit, branch) : { key: canonicalKey(parsed.options.key) };
+  if (named.failure) return named.failure;
+  return work(kit, { key: named.key, branch, base: parsed.options.base ?? null, listed: kit.config?.("worktrees.copy_list") ?? [] });
 }
 
 async function repair(kit, parsed) {

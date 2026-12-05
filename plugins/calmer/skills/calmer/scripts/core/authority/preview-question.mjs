@@ -1,3 +1,4 @@
+import { touchSentence } from "../preview.mjs";
 import { contributionQuestion } from "./contribution-question.mjs";
 
 export const LINE_COLUMNS = 80;
@@ -15,7 +16,7 @@ function roundQuestion(preview) {
   return { parts: preview.replies, text: [...replies, "Send this review round to GitHub? " + counts + " " + tail(preview)].join("\n") };
 }
 
-const settingParts = (preview) => preview.touches.filter((touch) => touch.type === "config").map((touch) => touch.ref + ": " + touch.from + " → " + touch.to);
+const settingParts = (preview) => preview.touches.filter((touch) => touch.type === "config").map(touchSentence);
 const removalParts = (preview) => [...preview.touches.filter((touch) => touch.type === "path").map((touch) => touch.ref), ...(preview.branches ?? [])];
 const touchedText = (preview) => [...preview.touches.flatMap((touch) => [touch.ref, touch.from, touch.to].filter((part) => typeof part === "string")), ...(preview.branches ?? [])];
 
@@ -37,15 +38,31 @@ function moveQuestion(preview) {
   return { parts: [from, to, ...keys], text: "Move the settings of " + from + " to " + to + "? " + from + " keeps none of them: " + keys.join(", ") + ". " + tail(preview) };
 }
 
-const BUILDERS = { "pr-round": roundQuestion, "contribute-send": (preview) => contributionQuestion(preview, tail), "config-move": moveQuestion };
+const POSITIVE = (value) => Number.isInteger(value) && value >= 1;
+const PROJECT_URL = /^https:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?\/(orgs|users)\/[A-Za-z0-9][A-Za-z0-9-]{0,38}\/projects\/\d{1,9}$/;
+const FIELD_NAME = /^[\p{L}\p{N} _.-]{1,50}$/u;
+const isIteration = (item) => isName(item?.title) && isName(item?.startDate) && POSITIVE(item?.duration);
+const iterationLine = (item) => item.title + " starts " + item.startDate + " for " + item.duration + " days";
+
+function iterationsQuestion(preview) {
+  const { project, field, count, kept, added } = preview;
+  const named = isName(project) && PROJECT_URL.test(project) && isName(field) && FIELD_NAME.test(field);
+  if (!named || !POSITIVE(count) || !Number.isInteger(kept) || kept < 0 || !Array.isArray(added) || added.length !== count || !added.every(isIteration)) return null;
+  return { parts: [project, field, ...added.flatMap((item) => [item.title, item.startDate])], text: "Add these iterations to the " + field + " field of " + project + "? " + added.map(iterationLine).join("; ") + ". The field keeps its " + kept + " active iterations. " + tail(preview) };
+}
+
+const BUILDERS = { "pr-round": roundQuestion, "contribute-send": (preview) => contributionQuestion(preview, tail), "config-move": moveQuestion, "iterations-extend": iterationsQuestion };
 
 export const buildQuestion = (preview) => (BUILDERS[preview.kind] ?? changeQuestion)(preview);
+
+const fieldFlag = (field) => (field === "Iteration" ? "" : " --field '" + field + "'");
 
 const COMMANDS = {
   "pr-round": (preview) => "calmer pr round " + preview.pull + " --apply " + preview.id,
   "contribute-send": (preview) => "calmer contribute send --apply " + preview.id,
   cleanup: (preview) => "calmer cleanup --apply " + preview.id,
   "config-move": (preview) => "calmer config move " + preview.from + " " + preview.to + " --apply " + preview.id,
+  "iterations-extend": (preview) => "calmer iterations extend --count " + preview.count + " --project " + preview.project + fieldFlag(preview.field) + " --apply " + preview.id,
 };
 
 function changeCommand(preview) {

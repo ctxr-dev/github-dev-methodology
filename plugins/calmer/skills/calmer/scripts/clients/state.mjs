@@ -11,6 +11,7 @@ import { ExecRefused, createExec } from "../core/exec.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
 export const LOCKS = Object.freeze(["commit", "push", "pr", "merge", "auto_merge"]);
+const GLOBAL_LOCKS = Object.freeze(LOCKS.filter((lock) => lock !== "commit"));
 export const FENCE_KEY = "permissions.write_fence";
 const ANSWERS = Object.freeze(["ask", "scoped", "never"]);
 let sharedRegistry;
@@ -20,7 +21,7 @@ const NOT_SET_UP = Object.freeze({ setUp: false, permissions: Object.freeze({}),
 function globalOnly(layers, registry) {
   const global = layers.find((layer) => layer.scope === "global");
   const permissions = {};
-  for (const lock of LOCKS) {
+  for (const lock of GLOBAL_LOCKS) {
     const found = resolveGlobalOnly(global, registry, `permissions.${lock}`);
     if (found.source === "global" && ANSWERS.includes(found.value)) permissions[lock] = found.value === "scoped" ? "ask" : found.value;
   }
