@@ -3,7 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { ADAPTERS } from "../../plugins/calmer/skills/calmer/scripts/clients/detect.mjs";
+import { judgeWithin, oversizeAnswer } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-process.mjs";
 import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
+import { lateResult } from "../../plugins/calmer/skills/calmer/scripts/clients/secret-hooks.mjs";
 import { hookSwitches } from "../../plugins/calmer/skills/calmer/scripts/clients/switches.mjs";
 import { nodePathFile } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
 import { SEED } from "../seams/lib/masker.mjs";
@@ -130,4 +133,26 @@ test("the hook writes no node record on any event, client or missing record (C19
       assert.equal(existsSync(nodePathFile(home)), false, `${client} ${event}`);
     }
   }
+});
+
+test("an oversized Claude payload under a mode that cannot show a question is denied with the terminal instruction (R1-01)", () => {
+  const head = (mode) => `{"session_id":"s","tool_name":"mcp__x__y","permission_mode":"${mode}","tool_input":{`;
+  assert.equal(oversizeAnswer("claude", head("default")).d, "ask");
+  const found = oversizeAnswer("claude", head("bypassPermissions"));
+  assert.equal(found.d, "deny");
+  assert.match(found.r, /needs your yes/);
+});
+
+test("a result pass that never finishes fails closed through runHook, instead of answering with an empty unmasked output (R1-02)", async () => {
+  const { home, ports: base } = hookEnv();
+  const stuckMasker = { ...base.masker, mask: () => new Promise(() => {}) };
+  const response = { stdout: `token ${SEED} done`, stderr: "", interrupted: false, isImage: false };
+  const payload = { tool_name: "Bash", tool_response: response, tool_use_id: "u" };
+  const ports = { account: home, home, now: Date.now, masker: stuckMasker, switches: hookSwitches({ home }) };
+  const work = runHook({ client: "claude", event: "PostToolUse", payload, env: {}, ports });
+  const late = { out: ADAPTERS.claude.resultOutput(lateResult({ client: "claude", event: "PostToolUse", payload }), "PostToolUse") };
+  const answer = await judgeWithin(work, Date.now() + 10, late);
+  const text = answer.out.hookSpecificOutput.updatedToolOutput.stdout;
+  assert.ok(!text.includes(SEED));
+  assert.notDeepEqual(answer.out, {});
 });
