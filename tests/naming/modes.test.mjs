@@ -7,6 +7,7 @@ import { gitRefCheck, PREVIEWS } from "../../plugins/calmer/skills/calmer/script
 import { BUILT_IN, CARD_OPTIONS, OPTION_IDS, PREFIXED_BRANCH, answerFor, optionOf, renderText, templateOf } from "../../plugins/calmer/skills/calmer/scripts/core/naming/modes.mjs";
 import { render } from "../../plugins/calmer/skills/calmer/scripts/core/naming/render.mjs";
 import { KINDS } from "../../plugins/calmer/skills/calmer/scripts/core/naming/tokens.mjs";
+import { layered } from "../../plugins/calmer/skills/calmer/scripts/core/registry/resolve.mjs";
 import { REPO_ROOT, SKILL_DIR } from "../seams/lib/tmp.mjs";
 import { ALL, failure, realGit, without } from "./lib/names.mjs";
 
@@ -126,4 +127,18 @@ test("each row names a card of the approved copy and the dropped questions stay 
   for (const row of rows.filter((entry) => entry.copy !== null)) assert.match(approved, new RegExp(`^## ${row.copy.replace(".", "\\.")} - `, "m"), row.id);
   assert.doesNotMatch(approved, /My project's form|Team words/);
   assert.deepEqual(rows.map((row) => row.copy), ["Q3.4", "Q3.5", "Q3.6", null]);
+});
+
+const layerOf = (scope, set) => ({ v: 2, scope, set });
+const ORG_TEMPLATE = Object.freeze({ branch: "[<type>/]<title>", title: "<title>", body: "<title>" });
+
+test("a repository that picks Calmer's pattern keeps it over an organization pattern", () => {
+  for (const kind of KINDS) {
+    const row = rows.find((entry) => entry.id === `naming.${kind}`);
+    const org = layerOf("org:github.com/acme", { [row.id]: answerFor(kind, "custom", ORG_TEMPLATE[kind]) });
+    const repo = layerOf("repo:github.com/acme/widgets", { [row.id]: answerFor(kind, "calmer") });
+    const { value } = layered([org, repo], row);
+    assert.equal(optionOf(kind, value), "calmer", kind);
+    assert.equal(templateOf(kind, value), BUILT_IN[kind], kind);
+  }
 });
