@@ -70,6 +70,10 @@ const SHORT_FORM_IS_UNRESOLVED = killer("tests/authority/lock-rows.test.mjs", "a
 const SHORT_FORM_USE = "if (SHORT_BRANCH_FORM.test(target)) return null;";
 const SCOPE = `${AUTHORITY}/lock-scope.mjs`;
 const OWN_PULL_SCOPED = killer("tests/authority/lock-rows.test.mjs", "scoped pull request steps stay on the leased branch, in the base repository, by the authenticated login");
+const REF_WRITES = `${AUTHORITY}/ref-writes.mjs`;
+const FORCE_OPTION_FORCES = killer("tests/authority/ref-writes.test.mjs", "the force option forces every refspec of a fetch and of a pull");
+const FORCED_FETCH_DENIED = killer("tests/authority/rows-ref-fixtures.test.mjs", "a live lease on an unpushed branch denies every write of the table");
+const PATTERN_DESTINATION = killer("tests/authority/ref-writes.test.mjs", "a forced refspec whose destination is a pattern can overwrite every branch");
 const FIND_EXEC_UNWRAPPED = killer("tests/authority/unwrap.test.mjs", "find runs the command of each -exec, -execdir, -ok and -okdir clause");
 const FIND_PUSH_JUDGED = killer("tests/authority/lock-rows.test.mjs", "find -exec runs a push");
 const FIND_BRANCH = 'else if (name === "find") visitFind(state, unit, segment, stdin);';
@@ -200,4 +204,8 @@ export const rows = [
   { id: "m920-push-reads-a-short-ref-name-as-a-branch-name", mutant: "M920", defect: "a destination written as heads/<name> is read as the name of a branch that is not the default branch, so a scoped push of HEAD:heads/<default branch> passes though git completes the name to the default branch", killedBy: [SHORT_FORM_IS_UNRESOLVED], edits: [swap(FACTS, SHORT_FORM_USE, "")] },
   { id: "m921-pull-scope-takes-two-unknown-repositories-as-one", mutant: "M921", defect: "two repositories that are both unknown count as the same repository, so a scoped pull request step passes on a pull request whose head and base repository could not be read", killedBy: [OWN_PULL_SCOPED], edits: [swap(SCOPE, "sameName(pull.headRepo, pull.baseRepo)", "pull.headRepo === pull.baseRepo")] },
   { id: "m921-pull-scope-takes-two-unknown-logins-as-one", mutant: "M921", defect: "an author and a viewer that are both unknown count as the same login, so a scoped pull request step passes on a pull request whose author could not be read", killedBy: [OWN_PULL_SCOPED], edits: [swap(SCOPE, "sameName(pull.author, pull.viewer)", "pull.author === pull.viewer")] },
+  { id: "m922-fetch-ignores-the-force-option", mutant: "M922", defect: "a fetch forces only a refspec that starts with a plus sign, so git fetch -f origin x:b overwrites a leased branch and passes", killedBy: [FORCE_OPTION_FORCES, FORCED_FETCH_DENIED], edits: [swap(REF_WRITES, "spec.forced || forcing", "spec.forced")] },
+  { id: "m922-pull-has-no-ref-write-handler", mutant: "M922", defect: "git pull reads no refspec, so git pull origin +x:b overwrites a leased branch and passes", killedBy: [FORCE_OPTION_FORCES, FORCED_FETCH_DENIED], edits: [swap(REF_WRITES, ", pull: fetchWrites }", " }")] },
+  { id: "m923-a-pattern-destination-overwrites-no-branch", mutant: "M923", defect: "a forced refspec whose destination is a pattern of branch names is read as a write of no branch, so git fetch origin +refs/heads/*:refs/heads/* overwrites a leased branch and passes", killedBy: [PATTERN_DESTINATION, FORCED_FETCH_DENIED], edits: [swap(REF_WRITES, "allBranches ||= reachesBranches(spec.destination)", "allBranches ||= false")] },
+  { id: "m923-a-pattern-destination-outside-the-branches-overwrites-all", mutant: "M923", defect: "every pattern destination counts as one that reaches the branches, so a fetch into the remote-tracking namespace is denied like a write of every branch", killedBy: [PATTERN_DESTINATION], edits: [swap(REF_WRITES, "fixed.startsWith(BRANCH_PREFIX) || BRANCH_PREFIX.startsWith(fixed)", "true")] },
 ];
