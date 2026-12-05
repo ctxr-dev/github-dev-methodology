@@ -6,6 +6,7 @@ import { FolderError } from "../../plugins/calmer/skills/calmer/scripts/core/dat
 import {
   IncompatibleFormat, SinkError, checkSinkFile, createFsAtomic, loadSinks,
 } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
+import { createOutput } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { MASKED, SEED, seededMasker } from "./lib/masker.mjs";
 import { tmpDir, writeFiles } from "./lib/tmp.mjs";
 
@@ -18,7 +19,7 @@ const SINK = {
       kind: "record",
       pattern: "records/*.json",
       mode: "machine",
-      fields: { id: "id", count: "number", "owner.path": "path", "items[].label": "enum", state: "enum" },
+      fields: { id: "id", count: "number", digest: "digest", "owner.path": "path", "items[].label": "enum", state: "enum" },
       integrity: ["mac", "salt"],
     },
   ],
@@ -48,15 +49,20 @@ test("a kind mapped twice and a file named for another slice are refused", (t) =
   assert.throws(() => loadSinks(join(root, "a")), (error) => error instanceof FolderError && /already mapped by one\.json/.test(error.message) && /must equal its slice/.test(error.message));
 });
 
-test("a document is masked at write and masked again at display", async (t) => {
+test("a document is masked at write and masked again when it is printed through the output seam", async (t) => {
   const { root, atomic } = setup(t);
   await atomic.writeKind("note", join(root, "notes/a.md"), `handoff ${SEED}`);
   assert.equal(readFileSync(join(root, "notes/a.md"), "utf8"), `handoff ${MASKED}`);
-  const older = writeFileSync(join(root, "notes/old.md"), "written before a fix: LATER-PATTERN");
-  assert.equal(older, undefined);
-  const later = createFsAtomic({ sinks: loadSinks(join(root, "sinks")), masker: { mask: (text) => text.replaceAll("LATER-PATTERN", "****") } });
-  assert.equal(await later.displayKind("note", atomic.readKind("note", join(root, "notes/old.md")).text), "written before a fix: ****");
-  await assert.rejects(() => later.displayKind("record", "x"), SinkError);
+  writeFileSync(join(root, "notes/old.md"), "written before a fix: LATER-PATTERN");
+  const printed = [];
+  const later = { mask: (text) => text.replaceAll("LATER-PATTERN", "****") };
+  await createOutput({ out: (text) => printed.push(text), masker: later }).line(atomic.readKind("note", join(root, "notes/old.md")).text);
+  assert.deepEqual(printed, ["written before a fix: ****\n"]);
+});
+
+test("the file seam offers exactly the methods that the product calls", (t) => {
+  const { atomic } = setup(t);
+  assert.deepEqual(Object.keys(atomic).sort(), ["copyFileKind", "createExclusive", "readKind", "removeEmptyDirKind", "removeKind", "writeKind"]);
 });
 
 test("a machine file refuses a token in a typed field, names the field and keeps the old file", async (t) => {
@@ -65,6 +71,8 @@ test("a machine file refuses a token in a typed field, names the field and keeps
   await atomic.writeKind("record", path, { v: 2, id: "abc", count: 1 });
   const before = readFileSync(path, "utf8");
   await assert.rejects(() => atomic.writeKind("record", path, { v: 2, id: SEED }), /the field "id" holds a token-shaped value/);
+  await assert.rejects(() => atomic.writeKind("record", path, { v: 2, count: SEED }), /the field "count" holds a token-shaped value/);
+  await assert.rejects(() => atomic.writeKind("record", path, { v: 2, digest: SEED }), /the field "digest" holds a token-shaped value/);
   await assert.rejects(() => atomic.writeKind("record", path, { v: 2, owner: { path: SEED } }), /"owner\.path"/);
   await assert.rejects(() => atomic.writeKind("record", path, { v: 2, items: [{ label: SEED }] }), /"items\[\]\.label"/);
   assert.equal(readFileSync(path, "utf8"), before);
@@ -125,8 +133,8 @@ test("property: a typed field is refused exactly when it holds the token, and ac
   const maybeToken = () => (next() < 0.3 ? `${word()}${SEED}` : word());
   await atomic.writeKind("record", path, { v: 2, id: "start" });
   for (let round = 0; round < 200; round += 1) {
-    const value = { v: 2, id: maybeToken(), state: maybeToken(), owner: { path: maybeToken() }, items: [{ label: maybeToken() }], count: round, comment: maybeToken(), mac: maybeToken() };
-    const typed = [value.id, value.state, value.owner.path, value.items[0].label];
+    const value = { v: 2, id: maybeToken(), state: maybeToken(), digest: maybeToken(), count: maybeToken(), owner: { path: maybeToken() }, items: [{ label: maybeToken() }], comment: maybeToken(), mac: maybeToken() };
+    const typed = [value.id, value.state, value.digest, value.count, value.owner.path, value.items[0].label];
     const before = readFileSync(path, "utf8");
     if (typed.some((text) => text.includes(SEED))) {
       await assert.rejects(() => atomic.writeKind("record", path, value), SinkError);
