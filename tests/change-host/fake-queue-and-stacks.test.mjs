@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createChangeHost } from "../../plugins/calmer/skills/calmer/scripts/providers/github/change-host.mjs";
+import { createChangeHost, mapEnum } from "../../plugins/calmer/skills/calmer/scripts/providers/github/change-host.mjs";
+import { createStackRead } from "../../plugins/calmer/skills/calmer/scripts/providers/github/stack-status.mjs";
 import { createTransport } from "../../plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs";
 import { createFakeGh } from "../helpers/fake-gh/install.mjs";
 import { seedWorld } from "../helpers/fake-gh/seed.mjs";
@@ -27,7 +28,7 @@ function setUp(t) {
   const exec = { run: (tool, args, options = {}) => ({ signal: null, error: null, ...fake.run(args, { input: options.input ?? "" }) }) };
   const scheduler = { run: async (spec, execute) => ({ ...(await execute()), attempts: 1 }) };
   const transport = createTransport({ exec, scheduler, assertSendable: async () => {} });
-  return { fake, host: createChangeHost({ transport, identity: IDENTITY }) };
+  return { fake, transport, host: createChangeHost({ transport, identity: IDENTITY }) };
 }
 
 const api = (fake, path) => {
@@ -79,4 +80,25 @@ test("an unknown stack and an unknown repository answer 404, a repository withou
   assert.match(api(fake, "repos/acme/other/stacks").stderr, /HTTP 404/);
   assert.deepEqual(api(fake, "repos/acme/gadgets/stacks").body, []);
   fake.assertNoForbidden();
+});
+
+const readStack = (transport, number, target = {}) => createStackRead({ graphql: async (query, variables) => (await transport.graphql(query, variables)).body.data, mapEnum })({ id: `github.com/acme/widgets#${number}`, owner: "acme", repo: "widgets", number, ...target });
+
+test("the stack read answers the entries in stack order with the position of the asked pull request", async (t) => {
+  const { transport, fake } = setUp(t);
+  const read = await readStack(transport, 102);
+  assert.deepEqual([read.stack.number, read.stack.size, read.stack.base, read.stack.complete], [42, 2, "main", true]);
+  assert.deepEqual(read.stack.entries.map((entry) => [entry.position, entry.number, entry.title, entry.state, entry.draft, entry.branch]), [
+    [1, 101, "stack 101", "open", false, "user-model"],
+    [2, 102, "stack 102", "open", true, "user-api"],
+  ]);
+  assert.deepEqual(read.entry, { position: 2 });
+  assert.deepEqual((await readStack(transport, 201)).stack.entries.map((entry) => entry.state), ["closed"]);
+  fake.assertNoForbidden();
+});
+
+test("a pull request that is in no stack reads without a stack and an unknown repository is not found", async (t) => {
+  const { transport } = setUp(t);
+  assert.deepEqual(await readStack(transport, 999), { stack: null, entry: null });
+  await assert.rejects(readStack(transport, 1, { owner: "acme", repo: "nope" }), /Could not resolve to a Repository/);
 });
