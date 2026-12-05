@@ -11,7 +11,7 @@ Slice I of the plan (wave 2). Init is the only place where the user changes Calm
 
 ## Menu, pages and questions
 
-- `init --menu --json` returns only the categories with a live question for the active profile, marked "overridden here" or "inherited from <place>", paged for `ClientAdapter.questionLimits` by a pure function in the init module.
+- `init --menu --json` returns only the categories with a live question for the active profile, marked "overridden here" or "inherited from <place>", paged by a pure function in the init module. The page size is the option limit of the question tool: `--limit <n>` (default 4, at least 3), which the agent passes for its client. `ClientAdapter.questionLimits` holds only `textMax` and `linesMax`, the size caps of one question that the hook checks, so it does not give an option count and init does not read it.
 - Page 1 is fixed: Keep everything as is, Permissions and safety, Pull requests, More choices. A test pins page 1 for every built-in profile and option limit.
 - `init --categories a,b --questions --json` emits the questions of those categories. The first option always inherits. `init --answers <json>` takes English option ids and rejects display text.
 - Seven categories, ids Q1 to Q7 stable; no category 8 until metrics arrive in v2.1. A category is listed when the registry holds a row of the name in its `rows` field and the profile has that row's capabilities; Q5 lists the rows named `permissions`, which is the name the registry files give them.
