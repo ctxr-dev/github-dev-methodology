@@ -24,7 +24,7 @@ Core SHALL reach a host only through `Provider{id, capabilities, changeHost, wor
 
 ### Requirement: A store may carry optional tools
 
-A change host MAY carry the optional tools `readText` and `pullFor` (`CHANGE_HOST_TOOLS`) and a work-item store the optional tools of `WORK_ITEM_TOOLS`. The provider shape check SHALL accept a member of either list for its own store, SHALL refuse any other member, and SHALL NOT require a tool.
+A change host MAY carry the optional tools `readText`, `pullFor` and `openPullsOfMine` (`CHANGE_HOST_TOOLS`) and a work-item store the optional tools of `WORK_ITEM_TOOLS`. The provider shape check SHALL accept a member of either list for its own store, SHALL refuse any other member, and SHALL NOT require a tool.
 
 **Decisions**: D036, D222
 
