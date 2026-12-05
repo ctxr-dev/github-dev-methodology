@@ -1,6 +1,8 @@
 const CLASSIFY = "plugins/calmer/skills/calmer/scripts/providers/github/guard/classify.mjs";
 const OPERATIONS = "plugins/calmer/skills/calmer/scripts/providers/github/guard/operations.json";
 const INTEGRITY = "tests/tools/release/integrity.mjs";
+const STACKS_HANDLER = "tests/helpers/fake-gh/handlers/stacks.mjs";
+const STACK_READ = { file: "tests/change-host/fake-queue-and-stacks.test.mjs", test: "the stack read answers the entries in stack order with the position of the asked pull request" };
 
 const OPERATIONS_TEST = "tests/change-host/operations.test.mjs";
 const INTEGRITY_TEST = "tests/seams/integrity.test.mjs";
@@ -79,4 +81,6 @@ export const rows = [
   { id: "m436-own-pulls-lists-fork-pulls", mutant: "M436", defect: "openPullsOfMine lists the pull requests whose branch lives in a fork, so it offers a branch name that this repository does not have", killedBy: [OWN_PULLS_FORKS], edits: [swap(OWN_PULLS, "node.author?.login === login && node.isCrossRepository !== true", "node.author?.login === login")] },
   { id: "m437-own-pulls-reads-one-page", mutant: "M437", defect: "openPullsOfMine stops after the first page of 100, so every open pull request past the hundredth is missing from the list", killedBy: [OWN_PULLS_PAGES, OWN_PULLS_CAP], edits: [swap(OWN_PULLS, "if (pulls.pageInfo.hasNextPage !== true) return Object.freeze(mine);", "return Object.freeze(mine);")] },
   { id: "m438-own-pulls-truncates-quietly", mutant: "M438", defect: "openPullsOfMine returns what it has read when the pages pass its limit, so a long list is cut with no error", killedBy: [OWN_PULLS_CAP], edits: [swap(OWN_PULLS, "throw new Error(`calmer: ${where} has more open pull requests than one read can hold`);", "return Object.freeze(mine);")] },
+  { id: "m741-the-stack-read-counts-the-position-from-zero", mutant: "M741", defect: "the fake gh answers the stack entry of the asked pull request one place early, so a stack read shows entry 1 of 2 for the second pull request", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "stack.pulls.findIndex((pull) => pull.number === number) + 1", "stack.pulls.findIndex((pull) => pull.number === number)")] },
+  { id: "m742-the-stack-read-always-has-more-entries", mutant: "M742", defect: "the fake gh answers hasNextPage true for every stack, so the read of a complete stack is reported as partial", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "pageInfo: { hasNextPage: false }", "pageInfo: { hasNextPage: true }")] },
 ];

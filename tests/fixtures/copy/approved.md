@@ -3325,3 +3325,21 @@ In this repository the rulesets and the approval before publishing to npm are no
 ```
 Calmer cannot read its settings, so commands that need them stop: <the file and the key that break the schema>. Fix this, then run calmer doctor again.
 ```
+
+## RV-270 - `calmer doctor`: the repository is not set up here
+
+```
+not set up here: run calmer init
+```
+
+## RV-440 - `calmer init`: the line before the previews of a naming pattern it saved
+
+```
+Checked the {kind} pattern:
+```
+
+## RV-441 - `calmer init`: git could not be run, so the branch names were not checked
+
+```
+git could not be run here, so the branch names were not checked against git's rules: run calmer doctor.
+```
