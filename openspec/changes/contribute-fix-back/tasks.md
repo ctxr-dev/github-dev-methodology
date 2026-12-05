@@ -17,6 +17,7 @@
 - [x] 2.7 Implement the per-commit identity, signing, date and trailer checks with the amend commands that name the worktree
 - [x] 2.8 Implement the preview and `--apply` through the shared preview with the `contribute-send` kind, the digest inputs and `bound.home`
 - [x] 2.9 Implement `commands/contribute.mjs`: `contribute`, `start`, `send`, `--from-drift`, `--distinct` and the single apply form
+- [x] 2.10 Show an opened contribution in `status`. Done: after the apply the flow prints the pull request link and the command `pr watch --bounded` to run in the worktree, and the `status` row comes from the lease (D861). The lookup that finds the pull request of a branch that comes from a fork of the viewer, and refuses one that a stranger made, is the change-host change (its task 3.10, pull request #517), so this pull request lands after #517. `e2e/contribute/02-happy-path.scenario.mjs` asserts that `calmer status` shows `FIX-1, pull request 1` after the pull request is open.
 
 ## 3. Texts and templates
 
