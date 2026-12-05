@@ -106,5 +106,6 @@ export function attention({ snapshot, reviewers = {}, policy = {}, authority = "
     who: whoOf(found, snapshot),
     outcomes: outcomes.map(projectOutcome),
     exit: found.exit ?? exitOf(found),
+    ...(found.position === undefined ? {} : { position: found.position }),
   };
 }
