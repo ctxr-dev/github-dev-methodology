@@ -59,7 +59,7 @@ function secretValue(rule, text) {
   const match = new RegExp(rule.regex, `${rule.flags}d`).exec(text);
   if (match === null) return null;
   const groups = match.indices.groups ?? {};
-  const [from, to] = groups.secret ?? groups.lone ?? groups.value ?? match.indices[0];
+  const [from, to] = groups.secret ?? groups.lone ?? groups.value ?? groups.refine ?? match.indices[0];
   return text.slice(from, to);
 }
 

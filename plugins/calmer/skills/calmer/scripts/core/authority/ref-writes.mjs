@@ -53,31 +53,39 @@ function refspecOf(word) {
   return colon < 0 || destination === "" ? null : { unknown: false, forced, source: body.slice(0, colon), destination: branchRef(destination) };
 }
 
+function reachesBranches(destination) {
+  const fixed = destination.slice(0, destination.indexOf("*"));
+  return fixed.startsWith(BRANCH_PREFIX) || BRANCH_PREFIX.startsWith(fixed);
+}
+
+function refspecWrites(words, wanted, writeOf) {
+  const writes = [];
+  let allBranches = false;
+  for (const word of words) {
+    const spec = refspecOf(word);
+    if (spec === null || !wanted(spec)) continue;
+    if (spec.unknown) writes.push(write(null, null));
+    else if (spec.destination.includes("*")) allBranches ||= reachesBranches(spec.destination);
+    else writes.push(writeOf(spec));
+  }
+  return { ...NONE, allBranches, writes };
+}
+
+const pushedWrite = (spec) => (spec.source === "" ? write(spec.destination, null, true) : write(spec.destination, spec.source));
+
 function pushWrites({ options, operands }) {
   if (operands.length < 2 || operands[0].value !== ".") return NONE;
   const specs = operands.slice(1);
   if (any(options, ["delete"])) return only(specs.map((word) => write(branchTarget(word), null, true)));
-  const writes = [];
-  for (const word of specs) {
-    const spec = refspecOf(word);
-    if (spec === null) continue;
-    if (spec.unknown) writes.push(write(null, null));
-    else writes.push(spec.source === "" ? write(spec.destination, null, true) : write(spec.destination, spec.source));
-  }
-  return only(writes);
+  return refspecWrites(specs, () => true, pushedWrite);
 }
 
-function fetchWrites({ operands }) {
-  const writes = [];
-  for (const word of operands.slice(1)) {
-    const spec = refspecOf(word);
-    if (spec === null || !spec.forced) continue;
-    writes.push(write(spec.unknown ? null : spec.destination, null));
-  }
-  return only(writes);
+function fetchWrites({ options, operands }) {
+  const forcing = any(options, ["force"], ["f"]);
+  return refspecWrites(operands.slice(1), (spec) => spec.forced || forcing, (spec) => write(spec.destination, null));
 }
 
-const HANDLERS = { branch: branchWrites, "update-ref": updateRefWrites, "symbolic-ref": symbolicRefWrites, push: pushWrites, fetch: fetchWrites };
+const HANDLERS = { branch: branchWrites, "update-ref": updateRefWrites, "symbolic-ref": symbolicRefWrites, push: pushWrites, fetch: fetchWrites, pull: fetchWrites };
 
 export function refWrites(command) {
   if (command.tool !== "git" || command.verb === null) return NONE;

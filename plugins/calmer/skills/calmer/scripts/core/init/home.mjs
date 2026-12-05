@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import { defaultHome, readSentinel, sentinelPath } from "../paths.mjs";
+import { existsSync, readdirSync } from "node:fs";
+import { isAbsolute } from "node:path";
+import { defaultHome, readSentinel, realpathOf, sentinelPath } from "../paths.mjs";
 
 export const NOT_FROM_CLIENT = "Calmer is not set up on this machine yet, and it does not write its home file from inside an agent: run calmer init in your own terminal once.";
 export const NOTHING_WRITTEN = "Nothing was written.";
@@ -8,16 +8,6 @@ export const homeQuestion = (folder) => `Calmer will keep its settings in ${fold
 export const settingsRefusal = (folder) => `Calmer will not use ${folder} as its home: it already holds a config.json that this command did not write. Use a folder that is empty or does not exist, or run calmer init without CALMER_HOME to use ~/.calmer. If these are your own settings and you lost the pointer to them, move the folder aside, run calmer init with CALMER_HOME set to the same path, and copy config.json back. ${NOTHING_WRITTEN}`;
 export const occupiedRefusal = (folder) => `Calmer will not use ${folder} as its home: it is not empty. Use a folder that is empty or does not exist, or run calmer init without CALMER_HOME to use ~/.calmer. ${NOTHING_WRITTEN}`;
 export const relativeRefusal = `CALMER_HOME must be an absolute folder. ${NOTHING_WRITTEN}`;
-
-export function realpathOf(path) {
-  let existing = resolve(path);
-  const tail = [];
-  while (!existsSync(existing) && dirname(existing) !== existing) {
-    tail.unshift(basename(existing));
-    existing = dirname(existing);
-  }
-  return join(realpathSync(existing), ...tail);
-}
 
 export function folderVerdict(folder) {
   if (!existsSync(folder)) return "ok";
