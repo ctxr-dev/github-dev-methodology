@@ -60,7 +60,7 @@ The registry SHALL hold keys that are never asked: the round caps (2 for CI fixe
 
 ### Requirement: The API budget, the pack size and the bot allowlist are rows pinned to the running constants
 
-The registry SHALL hold the rows `request.api_budget` (burst 40, one write every 8 seconds, spacing 1 second), `context.pack_max_chars` (4,000) and `merge.bot_logins` (`dependabot[bot]`, `renovate[bot]`), each in the global layer only. A test SHALL fail when a row default differs from the constant that the code runs on. The modules that own those constants SHALL keep reading them from their own files in v2.0.0; reading them from the registry is a limit that stays open until each owner changes its module.
+The registry SHALL hold the global-only rows `request.api_budget`, `context.pack_max_chars` and `merge.bot_logins`, and a test SHALL fail when a default differs from the constant that the code runs on. The owning modules keep reading their own constants in v2.0.0.
 
 **Decisions**: D886, D131
 

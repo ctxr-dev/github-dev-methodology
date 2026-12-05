@@ -242,7 +242,7 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 
 ### Requirement: config move applies only its own current preview
 
-`config move --apply <preview-id>` SHALL refuse a preview of another kind, a preview for other names, a layer whose settings changed since the preview, and an expired preview or one of another session or repository. A preview that a newer calmer wrote SHALL give exit 6 and stay on disk, and the preview file SHALL go only after the move is complete. A layer is unchanged only while a digest of the whole layer document equals the digest that the preview stored, so a changed value is a change. A move that stopped after the layer under the new name was written SHALL finish when the same preview is applied again, as long as that layer equals the old layer under the new scope stamp, and the layer under the old name SHALL be removed last.
+`config move --apply <preview-id>` SHALL refuse a preview of another kind, a preview for other names, a layer whose settings changed since the preview, and an expired preview or one of another session or repository. A preview that a newer calmer wrote SHALL give exit 6 and stay on disk, and the preview file SHALL go only after the move is complete. A layer is unchanged only while a digest of the whole layer document equals the digest that the preview stored.
 
 **Decisions**: D249, D451, D888
 
@@ -259,17 +259,19 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 #### Scenario: The layers changed after the plan
 - **GIVEN** a preview of the move, and then a layer under the new name, a different set of settings under the old name or no layer under the old name
 - **WHEN** `config move --apply` runs
-- **THEN** it exits 5 for the layer under the new name, 1 for the different settings and 2 for the missing layer, and nothing is moved
+- **THEN** it exits 5 for the layer under the new name, 1 for the different settings (a changed value counts) and 2 for the missing layer, and nothing is moved
+
+
+### Requirement: A move that stopped halfway finishes on the same preview
+
+A move that stopped after the layer under the new name was written SHALL finish when the same preview is applied again, as long as that layer equals the old layer under the new scope stamp, and the layer under the old name SHALL be removed last.
+
+**Decisions**: D888
 
 #### Scenario: A move that stopped halfway finishes
 - **GIVEN** a move that wrote the layer under the new name and stopped before it removed the old layer
 - **WHEN** `config move --apply` runs again with the same preview
 - **THEN** it exits 0, the old layer is gone and the layer under the new name is unchanged
-
-#### Scenario: A changed value is a change
-- **GIVEN** a preview of the move, and then a new value for a key that the old layer already held
-- **WHEN** `config move --apply` runs
-- **THEN** it exits 1, names the old layer and moves nothing
 
 ### Requirement: config move carries the stored fingerprint of the rules
 
