@@ -134,10 +134,6 @@ export function isAuthorityChange(preview) {
   return preview.touches.some((touch) => touch.type === "config" && (touch.ref === "active" || touch.ref.startsWith("permissions.")));
 }
 
-export function activeRaises(preview, lowers) {
-  return preview.touches.filter((touch) => touch.type === "config" && touch.ref === "active" && lowers?.(touch.from, touch.to) !== true).map((touch) => touch.ref);
-}
-
 export function askSentence(preview) {
   const parts = preview.touches.filter((touch) => touch.type === "config").map((touch) => `${touch.ref}: ${touch.from} → ${touch.to}`);
   if (preview.kind === "cleanup") {

@@ -115,10 +115,11 @@ test("pullFor is a change host tool and a work-item store may not carry it", () 
 });
 
 test("the fake provider reads a canned text through readText and stays a valid provider", async () => {
-  const provider = createFakeProvider({ texts: { c1: "a comment body" } });
+  const groups = [{ source: "pull request comments on c1", comments: [{ who: "dana", association: "member", writeAccess: true, text: "a comment body" }] }];
+  const provider = createFakeProvider({ texts: { c1: groups } });
   assert.deepEqual(checkProvider(provider), []);
-  assert.equal(await capabilityOf(provider, "changeHost.readText")({ id: "c1" }), "a comment body");
-  assert.equal(await provider.changeHost.readText("missing"), "");
+  assert.deepEqual(await capabilityOf(provider, "changeHost.readText")({ id: "c1" }), groups);
+  assert.deepEqual(await provider.changeHost.readText("missing"), []);
   assert.equal(capabilityOf(createFakeProvider({ offers: { changeHost: false, workItems: true } }), "changeHost.readText"), undefined);
 });
 
