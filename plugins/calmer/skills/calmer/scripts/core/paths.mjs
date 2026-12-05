@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { userInfo } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export const SENTINEL_NAME = ".calmer.configured";
 export const DEFAULT_HOME_NAME = ".calmer";
@@ -55,7 +55,32 @@ export const worktreesRoot = (home) => recordedWorktreesRoot(home) ?? legacyWork
 
 export const worktreeRoots = (home) => [...new Set([worktreesRoot(home), legacyWorktreesRoot(home)])];
 
+export function realpathOf(path) {
+  let existing = resolve(path);
+  const tail = [];
+  while (!existsSync(existing) && dirname(existing) !== existing) {
+    tail.unshift(basename(existing));
+    existing = dirname(existing);
+  }
+  return join(realpathSync(existing), ...tail);
+}
+
+function reaches(from, to) {
+  const way = relative(from, to);
+  return way !== ".." && !way.startsWith(`..${sep}`) && !isAbsolute(way);
+}
+
+export function worktreesRootOverlap(home, root) {
+  const base = realpathOf(home);
+  const folder = realpathOf(root);
+  if (folder === legacyWorktreesRoot(base)) return null;
+  if (folder === base) return "is-home";
+  if (reaches(base, folder)) return "inside-home";
+  return reaches(folder, base) ? "holds-home" : null;
+}
+
 export function homeTree(home) {
+  const worktreesInHome = worktreesRoot(home) === legacyWorktreesRoot(home);
   return Object.freeze({
     config: join(home, "config.json"),
     profiles: join(home, "profiles"),
@@ -64,7 +89,7 @@ export function homeTree(home) {
     clones: join(home, "clones"),
     contrib: join(home, "contrib"),
     leases: join(home, "leases"),
-    worktrees: legacyWorktreesRoot(home),
+    ...(worktreesInHome ? { worktrees: legacyWorktreesRoot(home) } : {}),
     state: join(home, "state"),
     drift: join(home, "drift"),
     previews: join(home, "previews"),
