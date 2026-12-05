@@ -93,12 +93,29 @@ test("push to the dot repository deletes or overwrites a branch and push elsewhe
   for (const text of ["git push origin :b", "git push origin abc:b", "git push --delete origin b", "git push . b", "git push .", "git push", "git push . abc:"]) assert.deepEqual(refs(text), [], text);
 });
 
-test("a fetch overwrites a branch only with a forced refspec, and the value is not known before it runs", () => {
+test("a fetch overwrites a branch only with a forced refspec or the force option, and the value is not known before it runs", () => {
   assert.deepEqual(refs("git fetch origin +x:b"), [[heads("b"), null, false]]);
   assert.deepEqual(refs("git fetch . +main:feat"), [[heads("feat"), null, false]]);
   assert.deepEqual(refs("git fetch origin +refs/heads/other:refs/heads/feat"), [[heads("feat"), null, false]]);
   assert.deepEqual(refs("git fetch origin +x:b +y:c"), [[heads("b"), null, false], [heads("c"), null, false]]);
   for (const text of ["git fetch origin x:b", "git fetch origin", "git fetch", "git fetch --all", "git fetch origin main", "git fetch origin +x:"]) assert.deepEqual(refs(text), [], text);
+});
+
+test("the force option forces every refspec of a fetch and of a pull, and a pull reads its refspecs like a fetch", () => {
+  for (const verb of ["fetch", "pull"]) {
+    for (const option of ["-f", "--force", "--forc", "-pf"]) assert.deepEqual(refs(`git ${verb} ${option} origin x:b`), [[heads("b"), null, false]], `${verb} ${option}`);
+    assert.deepEqual(refs(`git ${verb} -f origin x:b y:c`), [[heads("b"), null, false], [heads("c"), null, false]], verb);
+    assert.deepEqual(refs(`git ${verb} origin +x:b`), [[heads("b"), null, false]], verb);
+    assert.deepEqual(refs(`git ${verb} -f origin x:$B`), [[null, null, false]], verb);
+    for (const text of ["origin x:b", "--no-force origin x:b", "-f origin x", "-f origin x:", "-f origin", "-f", "-p origin x:b"]) assert.deepEqual(refs(`git ${verb} ${text}`), [], `${verb} ${text}`);
+  }
+});
+
+test("a forced refspec whose destination is a pattern can overwrite every branch, and one that stays outside the branches cannot", () => {
+  for (const text of ["git fetch origin '+refs/heads/*:refs/heads/*'", "git fetch -f origin 'refs/heads/*:refs/heads/*'", "git pull origin '+x*:b*'", "git pull --force origin 'x*:refs/heads/b*'", "git push . '+refs/heads/*:refs/heads/*'", "git push . 'a*:b*'"]) {
+    assert.deepEqual(plan(text), { stdin: false, allBranches: true, writes: [] }, text);
+  }
+  for (const text of ["git fetch origin '+refs/heads/*:refs/remotes/origin/*'", "git fetch origin 'refs/heads/*:refs/heads/*'", "git fetch -f origin 'refs/heads/*'", "git push . 'refs/tags/*:refs/tags/*'"]) assert.equal(plan(text).allBranches, false, text);
 });
 
 test("a word that the shell builds in the place of a target is an unknown target", () => {

@@ -67,13 +67,14 @@ const cases = {
 };
 
 const mutants = [
-  { id: "M68", name: "the ask of an authority change shows no values", cases: ["C215"], edits: [swap("preview-question.mjs", 'touch.ref + ": " + touch.from + " → " + touch.to', "touch.ref")] },
-  { id: "M68", name: "the ask of an authority change shows no keys", cases: ["C215"], edits: [swap("preview-question.mjs", 'touch.ref + ": " + touch.from + " → " + touch.to', 'touch.from + " → " + touch.to')] },
-  { id: "M68", name: "the ask shows only the new value", cases: ["C215"], edits: [swap("preview-question.mjs", 'touch.ref + ": " + touch.from + " → " + touch.to', 'touch.ref + ": " + touch.to')] },
+  { id: "M68", name: "the ask of an authority change shows no values", cases: ["C215"], edits: [swap("preview-question.mjs", ".map(touchSentence)", ".map((touch) => touch.ref)")] },
+  { id: "M68", name: "the ask of an authority change shows no keys", cases: ["C215"], edits: [swap("preview-question.mjs", ".map(touchSentence)", '.map((touch) => touch.from + " → " + touch.to)')] },
+  { id: "M68", name: "the ask shows only the new value", cases: ["C215"], edits: [swap("preview-question.mjs", ".map(touchSentence)", '.map((touch) => touch.ref + ": " + touch.to)')] },
   { id: "M68", name: "the digest does not cover from and to", cases: ["C215"], edits: [swap("../preview.mjs", "const { id, digest, ...content } = preview;", "const { id, digest, ...full } = preview;\n  const content = { ...full, touches: full.touches.map(({ type, ref }) => ({ type, ref })) };")] },
   { id: "M68", name: "the digest does not cover the touches", cases: ["C215"], edits: [swap("../preview.mjs", "const { id, digest, ...content } = preview;", "const { id, digest, touches, ...content } = preview;")] },
   { id: "M68", name: "the digest is not checked at apply", cases: ["C215"], edits: [swap("../preview.mjs", 'if (previewDigest(preview) !== preview.digest) return refuse("digest", "the preview was edited, so its digest no longer matches");', "")] },
   { id: "M68", name: "the cleanup ask lists no branch", cases: ["C215"], edits: [swap("preview-question.mjs", "...(preview.branches ?? [])];\nconst touchedText", "];\nconst touchedText")] },
+  { id: "M68", name: "the shared sentence of a touched setting shows only the new value", cases: ["C215"], edits: [swap("../preview.mjs", "`${touch.ref}: ${touch.from} → ${touch.to}`", "`${touch.ref}: ${touch.to}`")] },
 ];
 
 mutantSuite({ test, label: "preview gate", cases, mutants, decider: gateOf });

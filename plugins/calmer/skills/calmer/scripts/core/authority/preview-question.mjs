@@ -1,3 +1,4 @@
+import { touchSentence } from "../preview.mjs";
 import { contributionQuestion } from "./contribution-question.mjs";
 
 export const LINE_COLUMNS = 80;
@@ -15,7 +16,7 @@ function roundQuestion(preview) {
   return { parts: preview.replies, text: [...replies, "Send this review round to GitHub? " + counts + " " + tail(preview)].join("\n") };
 }
 
-const settingParts = (preview) => preview.touches.filter((touch) => touch.type === "config").map((touch) => touch.ref + ": " + touch.from + " → " + touch.to);
+const settingParts = (preview) => preview.touches.filter((touch) => touch.type === "config").map(touchSentence);
 const removalParts = (preview) => [...preview.touches.filter((touch) => touch.type === "path").map((touch) => touch.ref), ...(preview.branches ?? [])];
 const touchedText = (preview) => [...preview.touches.flatMap((touch) => [touch.ref, touch.from, touch.to].filter((part) => typeof part === "string")), ...(preview.branches ?? [])];
 
