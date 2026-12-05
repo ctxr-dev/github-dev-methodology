@@ -67,7 +67,10 @@ test("a contextual hit asks on Claude, confirms on OMP with a UI, is denied on O
   const codex = await decide(command, { masker, client: "codex", block: { home, atomic, repo: "github.com/o/r" } });
   assert.equal(codex.decision, "deny");
   const id = /secrets allow ([0-9a-f]+)/.exec(codex.reason)[1];
-  assert.notEqual(readBlockRecord({ home, atomic, id }), null);
+  const record = readBlockRecord({ home, atomic, id });
+  assert.notEqual(record, null);
+  assert.match(record.preview, /^\*{4}\.\.\.\(\d+\)$/);
+  assert.equal(record.preview.includes("pass"), false);
   assert.deepEqual(liveEntries({ home, atomic }), []);
 });
 
