@@ -68,7 +68,7 @@ If no hook fires on Codex with its plugin hooks trusted in `/hooks`, the release
 
 By the owner's decision of 2026-12-03 the owner may keep an admin login in the default `gh` folder or the keychain for other projects. `bootstrap:check` and `e2e:live` SHALL print one warning that states the limit and SHALL NOT refuse it.
 
-**Decisions**: D730, D746
+**Decisions**: D730, D746, D871
 
 #### Scenario: The default folder holds an admin login
 - **GIVEN** a classic or login token in the default `gh` folder or the keychain
