@@ -1277,7 +1277,7 @@ This is exactly what will be posted under your name: {title} {body}. Nothing is 
 ## CT-CLOSED - Contribute: Closed
 
 ```
-The maintainers closed this. I will not reopen it or reply. The folder stays until you run cleanup. Thanks for trying.
+The maintainers closed this. I will not reopen it or reply. The folder stays, and cleanup keeps it because the work was not merged. Thanks for trying.
 ```
 
 ## SM-DENY - Secret masking: Deny
@@ -3486,4 +3486,16 @@ The folder for working copies must not overlap the Calmer home ({home}): choose 
 
 ```
 worktrees root {root} overlaps the Calmer home {home}: set a folder that is not inside it and does not hold it with calmer config set --scope global worktrees.root <absolute folder>
+```
+
+## RV-400 - `calmer contribute start`: another contribution is still open
+
+```
+warning: {id} is still open at {url}. The maintainers have not answered it yet, and a second contribution adds to what they read
+```
+
+## RV-401 - `calmer contribute start`: another contribution is still open (no address stored)
+
+```
+warning: {id} is still open. The maintainers have not answered it yet, and a second contribution adds to what they read
 ```
