@@ -230,11 +230,23 @@ After the secrets scan, the outbound decision SHALL run the private-strings chec
 
 The target SHALL be read from `-R`, `--repo`, `GH_REPO`, a URL, the path of a REST call, the node id of a GraphQL mutation (resolved with the one scope-facts read) and the `owner` and `repo` fields of an MCP write tool. A target that stays unknown, or that the reader cannot map, SHALL count as the upstream while a record exists; the working directory's remotes decide only for a call that names no target.
 
-**Decisions**: D480, D472
+**Decisions**: D480, D472, D858
 
 #### Scenario: An unmappable target counts as the upstream
 
 - **GIVEN** a record exists and `gh api repositories/<id>/issues/7/comments` carries a private name
+- **WHEN** the hook judges the call
+- **THEN** it is denied as a text to the upstream
+
+#### Scenario: A placeholder or a variable in the target counts as the upstream
+
+- **GIVEN** a record exists and `gh api 'repos/{owner}/{repo}/issues/7/comments'` or `repos/$OWNER/$REPO/…` carries a private name from an own-repository working directory
+- **WHEN** the hook judges the call
+- **THEN** it is denied as a text to the upstream
+
+#### Scenario: An attached repository flag names the target
+
+- **GIVEN** a record exists and `gh issue comment 7 -Rctxr-dev/calmer -b` carries a private name from an own-repository working directory
 - **WHEN** the hook judges the call
 - **THEN** it is denied as a text to the upstream
 
