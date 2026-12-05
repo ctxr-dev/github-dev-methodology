@@ -32,6 +32,17 @@ const INDEX_TEST = "tests/secrets/core/index.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const FORK_IDS_TEST = "tests/secrets/controls/fork-url-ids.test.mjs";
+const ONE_IDENTITY_PER_REPOSITORY = killer(FORK_IDS_TEST, "one repository has one identity whatever the case of its owner and name");
+const FORK_ENTRIES_ONLY = killer(FORK_IDS_TEST, "the fork identities are the identities of every remote named fork, across the repositories that have a record");
+const FRESH_INSTALL_EMPTY = killer(FORK_IDS_TEST, "a fresh install has no fork identities and no error");
+const NO_KEY_NO_TRUST = killer(FORK_IDS_TEST, "without a key no record can be trusted, so no identity is held");
+const FORGED_ENTRY_SKIPPED = killer(FORK_IDS_TEST, "an entry whose MAC does not hold is not trusted, and a file that is not a record is skipped");
+const OTHER_ERRORS_RAISED = killer(FORK_IDS_TEST, "an error other than a missing folder is raised, so a caller that cannot read the record denies");
+const LOWERED_IDENTITY = "`${parsed.host}/${parsed.owner}/${parsed.repo}`.toLowerCase()";
+const FORK_NAME_FILTER = "entry?.name === FORK_REMOTE && ";
+const FORK_TRUST_CHECK = " && entryTrusted(key, repo, entry)";
+const MISSING_FOLDER_CHECK = 'error?.code === "ENOENT"';
 
 const DATASET_LOADS = killer(DATA_TEST, "loading the shipped dataset reads only files under assets/data/secrets");
 const STATUS_PASSES = killer(STATUS_TEST, "the contract passes on a manifest that equals the data");
@@ -183,4 +194,9 @@ export const rows = [
   { id: "m305-the-new-alias-of-a-create-verb-is-not-read", mutant: "M305", defect: "gh pr new, gh issue new, gh release new and gh gist new are read as unknown verbs, so their text flags and file operands are not scanned", killedBy: [TRANSFER_DENIED], edits: [swap(TRANSFER_CARRIERS, NEW_ALIAS, "const GH_VERB_ALIASES = new Map();")] },
   { id: "m312-a-hit-from-inside-the-key-leaves-the-value-unmasked", mutant: "M312", defect: "a result leaf whose key and value are hit by one rule falls back to the bare value, which matches no rule, and returns it unmasked", killedBy: [KEY_REACHES_VALUE, KEY_REACHES_LONG_VALUE], edits: [swap(TOOLRESULT, VALUE_REACHED, "")] },
   { id: "m312-every-hit-in-the-keyed-line-counts-as-a-value-hit", mutant: "M312", defect: "a hit that stays inside the key masks the clean value next to it as well", killedBy: [KEY_ONLY_HIT], edits: [swap(TOOLRESULT, VALUE_OVERLAP, "hits.length > 0")] },
+  { id: "m822-url-identity-keeps-the-case", mutant: "M822", defect: "the identity of a remote url keeps the case of its owner and name, so a fork recorded as Alex/Calmer is not found when git reports alex/calmer and a second clone of the fork passes", killedBy: [ONE_IDENTITY_PER_REPOSITORY], edits: [swap(SCANRECORD, LOWERED_IDENTITY, "`${parsed.host}/${parsed.owner}/${parsed.repo}`")] },
+  { id: "m822-fork-ids-read-every-remote-name", mutant: "M822", defect: "every recorded remote counts as the fork, so a push to origin or to any other recorded remote is denied as a push to the fork", killedBy: [FORK_ENTRIES_ONLY], edits: [swap(SCANRECORD, FORK_NAME_FILTER, "")] },
+  { id: "m822-fork-ids-trust-an-unsigned-entry", mutant: "M822", defect: "an entry whose MAC does not hold, or any entry when no key exists, counts as the fork, so a record that was written by hand names a fork", killedBy: [FORGED_ENTRY_SKIPPED, NO_KEY_NO_TRUST], edits: [swap(SCANRECORD, FORK_TRUST_CHECK, "")] },
+  { id: "m822-fork-ids-raise-on-a-missing-folder", mutant: "M822", defect: "a missing remotes folder is an error, so a fresh install with no record denies every push when the fork identities are read", killedBy: [FRESH_INSTALL_EMPTY], edits: [swap(SCANRECORD, MISSING_FOLDER_CHECK, "false")] },
+  { id: "m822-fork-ids-swallow-every-read-error", mutant: "M822", defect: "a folder that cannot be read is an empty set of forks, so a push to the fork passes when the record cannot be read", killedBy: [OTHER_ERRORS_RAISED], edits: [swap(SCANRECORD, MISSING_FOLDER_CHECK, "true")] },
 ];
