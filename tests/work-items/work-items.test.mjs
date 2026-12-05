@@ -103,3 +103,10 @@ test("the claim port reads the assignees through the real blockers document", as
   const claimed = await store.claim(1);
   assert.deepEqual([claimed.ok, claimed.assignees], [true, ["amy"]]);
 });
+
+test("a milestone on the second page of the listing is found without a create", async () => {
+  const milestones = Array.from({ length: 150 }, (_, index) => ({ title: `m${index + 1}`, node_id: `MI_${index + 1}` }));
+  const transport = createFakeTransport({ milestones });
+  assert.equal(await provider.ensureMilestone(transport, { owner: "o", repo: "r", title: "m150" }), "MI_150");
+  assert.equal(transport.calls.filter((call) => call.name.startsWith("POST")).length, 0);
+});
