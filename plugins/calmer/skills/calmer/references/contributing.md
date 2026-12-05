@@ -25,7 +25,7 @@ The text file is one JSON object that you write from what you did, in plain word
 
 - For a pull request: `area` and `summary` (one line each, at most 200 characters), `wrong` and `changed` (at most 1500 characters each).
 - For an issue: `summary` (one line), `happened`, `expected` and `steps` (at most 1500 characters each).
-- Optional for both: `assistant` (one line, the name of the AI that helped; the name of the client is used when it is left out), `command` (one line) and `output` (at most 4000 characters). `command` and `output` name the failing command and what it printed. Calmer uses them only when no failing command was recorded at the start, and it shows at most 20 lines of the output. `error` is accepted and not used.
+- Optional for both: `assistant` (one line, the name of the AI that helped; the name of the client is used when it is left out), `command` (one line) and `output` (at most 4000 characters). `command` and `output` name the failing command and what it printed. Calmer uses them only when no failing command was recorded at the start, and it shows at most 20 lines of the output.
 
 ## The steps
 

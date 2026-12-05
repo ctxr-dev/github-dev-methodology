@@ -137,6 +137,7 @@ test("a text file with the allowed keys is read", (t) => {
 
 test("a text file with an unknown key, a wrong type, a long line or broken json is refused", (t) => {
   assert.match(readText(writeText(t, { ...PULL_TEXT, repo: "acme/x" })).problems.join(" "), /repo/);
+  assert.match(readText(writeText(t, { ...PULL_TEXT, error: "boom" })).problems.join(" "), /error is not a key of the text file/);
   assert.match(readText(writeText(t, { ...PULL_TEXT, area: 5 })).problems.join(" "), /area/);
   assert.match(readText(writeText(t, { ...PULL_TEXT, summary: "a\nb" })).problems.join(" "), /summary/);
   assert.match(readText(writeText(t, { ...PULL_TEXT, wrong: "x".repeat(2000) })).problems.join(" "), /wrong/);
