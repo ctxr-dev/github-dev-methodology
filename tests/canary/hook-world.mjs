@@ -1,8 +1,9 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HANG_GUARD_MS } from "../launcher/lib/sandbox.mjs";
+import { HANG_GUARD_MS, copyProduct, makeAccount, pointAtAccount } from "../launcher/lib/sandbox.mjs";
+import { homeWithMerge } from "../launcher/lib/scoped-home.mjs";
 
 const CANARY_BODY = ["Zk9Qm2Xv7R", "t4Lw8Hn3Bc", "6Dy1Fa5Ge0", "Js2PuW8vTq"].join("");
 const BRANCH_BODY = ["Hq4Nd7Vb1K", "c8Ze3Mf6Xt", "2Ra9Wy5Lp0", "Gs1Jd4Tn7B"].join("");
@@ -42,6 +43,16 @@ export function readTree(dir) {
 export function recordGit(home) {
   mkdirSync(join(home, "state"), { recursive: true });
   writeFileSync(join(home, "state", "tool-paths"), JSON.stringify({ git: execFileSync("which", ["git"], { encoding: "utf8" }).trim() }));
+}
+
+export async function openWorld({ setUp, makeCwd }) {
+  const product = copyProduct();
+  const account = makeAccount(product.root);
+  pointAtAccount(product.plugin, account.account);
+  recordGit(account.home);
+  if (setUp) await homeWithMerge(account.home, "ask");
+  const cwd = makeCwd();
+  return { product, account, cwd, close: () => (product.drop(), rmSync(cwd.root, { recursive: true, force: true })) };
 }
 
 function git(cwd, args) {

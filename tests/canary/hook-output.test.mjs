@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
-import { existsSync, rmSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { createExtension } from "../../plugins/calmer/omp/extension.js";
 import { start } from "../../plugins/calmer/omp/stage2.js";
 import { bashCall, fakeCtx, fakePi, makeAccount as makeOmpAccount, textResult } from "../launcher/lib/omp-tree.mjs";
-import { copyProduct, makeAccount as makeLauncherAccount, pointAtAccount } from "../launcher/lib/sandbox.mjs";
 import { homeWithMerge } from "../launcher/lib/scoped-home.mjs";
-import { branchFragmentsOf, branchWithC1Byte, entriesOf, fragmentsOf, inputFor, leaksIn, makeCanary, makeRepo, makeSessionRepo, readTree, recordGit, runEntry, sendCalls } from "./hook-world.mjs";
+import { branchFragmentsOf, branchWithC1Byte, entriesOf, fragmentsOf, inputFor, leaksIn, makeCanary, makeRepo, makeSessionRepo, openWorld, readTree, recordGit, runEntry, sendCalls } from "./hook-world.mjs";
 
 const CLIENTS = [
   { client: "claude", file: "hooks.json", variable: "CLAUDE_PLUGIN_ROOT", events: ["PostToolUse", "PostToolUseFailure", "PreToolUse", "SessionStart"] },
@@ -21,16 +20,6 @@ const canaryFragments = fragmentsOf(canary);
 const branchFragments = branchFragmentsOf(branch);
 
 const worlds = {};
-
-async function openWorld({ setUp, makeCwd }) {
-  const product = copyProduct();
-  const account = makeLauncherAccount(product.root);
-  pointAtAccount(product.plugin, account.account);
-  recordGit(account.home);
-  if (setUp) await homeWithMerge(account.home, "ask");
-  const cwd = makeCwd();
-  return { product, account, cwd, close: () => (product.drop(), rmSync(cwd.root, { recursive: true, force: true })) };
-}
 
 before(async () => {
   worlds.tools = await openWorld({ setUp: false, makeCwd: () => makeRepo({ canary, branch }) });
