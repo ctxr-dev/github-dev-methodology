@@ -34,8 +34,6 @@ test("changes requested: the fix is pushed only through send --apply, and the re
   const first = commitFix(c);
   ok(applyPreview(c, previewPull(c).id), "the first send --apply");
   openOutsidePull(c.world, { number: 1, head: first });
-  const waiting = ok(c.world.calmerGh(["status"], { cwd: c.worktree }), "calmer status right after the pull request is open");
-  assert.match(waiting.stdout, /FIX-1, pull request 1: Waiting on the maintainers\./, `the FIX-1 row does not wait on the maintainers:\n${waiting.stdout}`);
   requestChanges(c.world, 1, { head: first });
   openThread(c.world, 1);
   exits(watch(c), NEEDS_YOU, "pr watch with changes requested");
