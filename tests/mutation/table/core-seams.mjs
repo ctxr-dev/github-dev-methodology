@@ -59,6 +59,14 @@ const STATUS_RULE = '{ type: "required_status_checks", wanted: false,';
 
 const DURATION_GUARD = 'if (milliseconds <= 0 || milliseconds > MAX_AHEAD_MS) throw new SwitchRefused("a switch lasts at most 24 hours");';
 
+const PATHS = "plugins/calmer/skills/calmer/scripts/core/paths.mjs";
+const ROOT_TEST = "tests/seams/worktrees-root.test.mjs";
+const ROOT_OVERLAPS = killer(ROOT_TEST, "D895: a folder that is the Calmer home, lies inside it or holds it overlaps the home");
+const ROOT_APART = killer(ROOT_TEST, "D895: the worktrees folder of the home and folders beside the home do not overlap it");
+const ROOT_TWO_DOTS = killer(ROOT_TEST, "D895: a folder whose name starts with two dots inside the home still overlaps it");
+const ROOT_LINK = killer(ROOT_TEST, "D895: a folder that reaches the home through a link overlaps it");
+const ROOT_TREE = killer(ROOT_TEST, "D852: the home tree lists its worktrees folder only while that folder is the root in use");
+
 export const rows = [
   { id: "m25-token-in-the-job-environment", mutant: "M25", defect: "publish.yml sets NODE_AUTH_TOKEN from a secret in the job environment", killedBy: [NO_TOKEN], edits: [swap(PUBLISH, "      TAG: ${{ inputs.tag }}", "      TAG: ${{ inputs.tag }}\n      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}")] },
   { id: "m25-secret-passed-to-setup-node", mutant: "M25", defect: "publish.yml passes a secret to setup-node as a token", killedBy: [NO_TOKEN], edits: [swap(PUBLISH, "          registry-url: https://registry.npmjs.org", "          registry-url: https://registry.npmjs.org\n          token: ${{ secrets.NPM_TOKEN }}")] },
@@ -113,4 +121,11 @@ export const rows = [
   { id: "fake-reply-answers-no-comment", mutant: "M787", defect: "the fake provider answers a reply with no comment id and no url, where the real host answers both", killedBy: [FAKE_REPLY], edits: [swap(FAKE_PROVIDER, "reply: (ref, thread) => ({ posted: true, id: `${id}-comment-on-${thread}`, url: `https://fake.example/${id}/comment/${thread}` }),", "reply: () => ({ posted: true }),")] },
   { id: "fake-rerun-answers-no-runs", mutant: "M788", defect: "the fake provider answers a rerun with no list of runs, where the real host answers the runs it started", killedBy: [FAKE_RERUN], edits: [swap(FAKE_PROVIDER, "rerunChecks: (ref, runIds) => ({ rerun: true, runs: [...runIds] }),", "rerunChecks: () => ({ rerun: true }),")] },
   { id: "fake-queue-answers-nothing", mutant: "M789", defect: "the fake provider answers a queue read with null, where the real host always answers a state, an enabled flag and an entry", killedBy: [FAKE_QUEUE], edits: [swap(FAKE_PROVIDER, 'queue: () => ({ state: "open", enabled: false, entry: null }),', "queue: () => null,")] },
+  { id: "root-overlap-lets-the-home-itself-pass", mutant: "M800", defect: "the overlap verdict answers null for the Calmer home itself, so a worktrees root that is the home is accepted", killedBy: [ROOT_OVERLAPS], edits: [swap(PATHS, 'if (folder === base) return "is-home";', "if (folder === base) return null;")] },
+  { id: "root-overlap-lets-a-folder-inside-the-home-pass", mutant: "M801", defect: "the overlap verdict answers null for a folder inside the Calmer home, so working copies can be put under the protected tree", killedBy: [ROOT_OVERLAPS], edits: [swap(PATHS, 'if (reaches(base, folder)) return "inside-home";', "if (reaches(base, folder)) return null;")] },
+  { id: "root-overlap-lets-a-folder-that-holds-the-home-pass", mutant: "M802", defect: "the overlap verdict answers null for a folder that holds the Calmer home, so the home can be put under the working copies", killedBy: [ROOT_OVERLAPS], edits: [swap(PATHS, 'return reaches(folder, base) ? "holds-home" : null;', "return null;")] },
+  { id: "root-overlap-counts-the-legacy-folder", mutant: "M803", defect: "the overlap verdict does not except the worktrees folder of the home, so the legacy root of a home that already holds working copies counts as an overlap", killedBy: [ROOT_APART], edits: [swap(PATHS, "if (folder === legacyWorktreesRoot(base)) return null;", "")] },
+  { id: "root-overlap-compares-the-folder-by-name", mutant: "M804", defect: "the overlap verdict resolves the folder by its name only, so a link that leads into the home hides the overlap", killedBy: [ROOT_LINK], edits: [swap(PATHS, "const folder = realpathOf(root);", "const folder = resolve(root);")] },
+  { id: "root-overlap-reads-two-dots-as-outside", mutant: "M805", defect: "a relative way that starts with two dots counts as leaving the folder, so a folder whose name starts with two dots inside the home passes", killedBy: [ROOT_TWO_DOTS], edits: [swap(PATHS, 'return way !== ".." && !way.startsWith(`..${sep}`) && !isAbsolute(way);', 'return !way.startsWith("..") && !isAbsolute(way);')] },
+  { id: "home-tree-lists-the-legacy-folder-whatever-the-root", mutant: "M806", defect: "the home tree lists the worktrees folder of the home as worktrees even when another root is recorded, so a reader takes the legacy folder for the root in use", killedBy: [ROOT_TREE], edits: [swap(PATHS, "...(worktreesInHome ? { worktrees: legacyWorktreesRoot(home) } : {}),", "worktrees: legacyWorktreesRoot(home),")] },
 ];
