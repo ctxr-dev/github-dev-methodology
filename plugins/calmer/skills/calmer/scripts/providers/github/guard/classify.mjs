@@ -1,5 +1,7 @@
+import { PR_STEPS } from "../../../core/authority/lock-reasons.mjs";
+
 export const CLASSES = Object.freeze(["merge", "auto-merge", "commit", "push", "pr", "always-deny", "admin", "other"]);
-export const PR_STEPS = Object.freeze(["create", "ready", "comment", "review", "edit", "close", "reopen", "lock", "rerun", "reviewers", "round", "update-branch"]);
+const PR_ROW_STEPS = Object.freeze(PR_STEPS.map((action) => action.replace(/^pr-/, "")));
 
 const NEAR_WORDS = ["pullrequest", "review", "comment", "thread", "branch", "issue", "merge", "commit", "push", "enqueue"];
 const ADMIN_WORDS = ["ruleset", "protection", "environment", "deployment", "repository"];
@@ -19,7 +21,7 @@ function checkRow(source, entry, viaFamily) {
   const problems = [];
   const at = `${entry.form} ${entry.key}`;
   if (!CLASSES.includes(source.class)) problems.push(`${at}: ${source.class} is not a class`);
-  if (source.class === "pr" && !PR_STEPS.includes(source.step)) problems.push(`${at}: a pr row needs a step of ${PR_STEPS.join(", ")}`);
+  if (source.class === "pr" && !PR_ROW_STEPS.includes(source.step)) problems.push(`${at}: a pr row needs a step of ${PR_ROW_STEPS.join(", ")}`);
   if (source.class === "other" && !(typeof source.reason === "string" && source.reason !== "")) problems.push(`${at}: an other row needs a one-line reason`);
   if (source.class === "other" && entry.admin) problems.push(`${at}: an administration name cannot be other`);
   if (viaFamily && entry.near && source.class !== "admin") problems.push(`${at}: a family cannot classify a name that touches pull requests, reviews, comments, threads, branches, issues, merges, commits or pushes: it needs an exact row`);
