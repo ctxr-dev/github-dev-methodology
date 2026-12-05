@@ -85,3 +85,7 @@
 ## The client version comes from the adapter and no commit is stored (2026-12-05)
 
 - **D864** `active` The evidence bundle holds the Calmer version and no commit hash, because an installed copy of Calmer carries no git data and a commit could never be filled. The client version in the bundle is the one that the client adapter reads from the environment of the command, and it is null when the adapter states none; the posted versions line then names the client as `unknown`. The requirement "The evidence bundle is a typed allowlist" of `contribute/evidence` says so, in the change `contribute-fix-back`. See D296.
+
+## A private name of five or fewer characters is not found on its own (2026-12-05)
+
+- **D910** `active` The private-strings check finds the user name, a git value, an owner, a repository name, a login, a team slug, the tracker hint, a config key and a lease key only as a whole token of at least six characters, and a private name of five or fewer characters is not found on its own. This is a stated limit: a shorter name would stop a contribution that holds only common words. A home path, a host, a pair of an owner and a repository and an address are kept whole and are found at any length. The requirement "A private name is found as a whole token of at least six characters" of `contribute/evidence` says so, in the change `contribute-fix-back`, and one test holds the boundary of five and six characters for every kind. See D318.
