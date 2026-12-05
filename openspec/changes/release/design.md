@@ -66,7 +66,7 @@ Rename breaks installs: the old name redirects, re-point the marketplace ref to 
 
 ### Deferred (section 17)
 
-Never: full MCP server, TUI, own database as truth, two-way tracker sync and the other items in the spec. v2.1: the metrics store, stack writes, Solo autopilot, `triage` and the rest of the section 17 list. v2.2: read-only MCP and the knowledge store. Not taken: generated `CODEOWNERS`, a scheduled dataset-refresh PR, `doctor --online`. Later: `notify.command` and the others.
+Never: full MCP server, TUI, own database as truth, two-way tracker sync and the other items in the spec. v2.1: the metrics store, stack writes, Solo merging its own green pull request (D238; the Solo autopilot card itself ships in v2.0.0), `triage` and the rest of the section 17 list. v2.2: read-only MCP and the knowledge store. Not taken: generated `CODEOWNERS`, a scheduled dataset-refresh PR, `doctor --online`. Later: `notify.command` and the others.
 
 ## Risks
 

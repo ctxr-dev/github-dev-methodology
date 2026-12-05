@@ -137,7 +137,7 @@ Every item gates the tag. No slice, eval or client moves to a 2.0.x release to m
 
 ### Later
 
-- Version 2.1: the metrics store, stack writes after a live proof in the test repository, the Solo autopilot and the `triage` command. In v2.0.0 stacks are read-only plus `stack status`.
+- Version 2.1: the metrics store, stack writes after a live proof in the test repository, Solo merging its own green pull request (D238; the Solo autopilot card itself ships in v2.0.0) and the `triage` command. In v2.0.0 stacks are read-only plus `stack status`.
 - Version 2.2: read-only MCP and the knowledge store.
 - Later: `notify.command`.
 
