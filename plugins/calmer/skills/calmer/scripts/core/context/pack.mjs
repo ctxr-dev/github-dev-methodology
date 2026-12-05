@@ -11,12 +11,15 @@ const CUT_NOTE = `cut: the rest does not fit in ${PACK_MAX_CHARS} characters`;
 const MAX_ANCESTORS = 5;
 const MAX_DECISIONS = 5;
 const MAX_ITEM_CHARS = 400;
+const MAX_PERMISSION_READS = 30;
+const READ_ASSOCIATIONS = new Set(["owner", "member", "collaborator"]);
 const UNCHANGED = /^unchanged\b/i;
 const VERIFY_START = /^\s*(?:[-*]\s+)?(?:\[[ xX]\]\s+)?VERIFY:/;
 const BRIEF_SOURCE = "brief file";
 
 const size = (lines) => lines.join("\n").length + 1;
 const clip = (text) => (text.length > MAX_ITEM_CHARS ? `${text.slice(0, MAX_ITEM_CHARS)}...` : text);
+const reasonOf = (error) => clip(escapeRefused(String(error?.message ?? error)));
 const lowered = (value) => String(value ?? "none").toLowerCase();
 const filled = (lines) => lines.map((line) => line.trim()).filter((line) => line !== "");
 const itemsOf = (lines, who, association) => lines.map((text) => ({ who, association, text: clip(text) }));
@@ -65,26 +68,28 @@ function decisionsOf(body) {
 async function ancestorsOf(workItems, item) {
   const seen = new Set([item.number]);
   const found = [];
+  const notes = [];
   let next = item.parent;
   while (Number.isInteger(next) && !seen.has(next) && found.length < MAX_ANCESTORS) {
     seen.add(next);
     let parent = null;
     try {
       parent = await workItems.get(next);
-    } catch {
-      parent = null;
+    } catch (error) {
+      notes.push(`ancestor ${next} could not be read: ${reasonOf(error)}`);
+      break;
     }
     if (parent === null || parent === undefined) break;
     found.push(parent);
     next = parent.parent;
   }
-  return found;
+  return { found, notes };
 }
 
 function trustReader(permissionOf) {
   const cache = new Map();
   return (login) => {
-    if (!cache.has(login)) cache.set(login, authorTrusted(permissionOf, login));
+    if (!cache.has(login)) cache.set(login, cache.size < MAX_PERMISSION_READS ? authorTrusted(permissionOf, login) : false);
     return cache.get(login);
   };
 }
@@ -97,12 +102,13 @@ async function commentsOf({ workItems, trustOf, reviewers }, number) {
   try {
     comments = await workItems.comments(number);
   } catch (error) {
-    return { kept: [], left: [], notes: [`the comments of issue ${number} could not be read: ${error.message}`] };
+    return { kept: [], left: [], notes: [`the comments of issue ${number} could not be read: ${reasonOf(error)}`] };
   }
   const kept = [];
   const left = [];
   for (const comment of comments) {
-    const allowed = (await trustOf(comment.who)) || reviewers.has(String(comment.who ?? "").toLowerCase());
+    const readable = READ_ASSOCIATIONS.has(lowered(comment.association));
+    const allowed = (readable && (await trustOf(comment.who))) || reviewers.has(String(comment.who ?? "").toLowerCase());
     (allowed ? kept : left).push(comment);
   }
   return { kept, left, notes: [] };
@@ -115,17 +121,17 @@ async function issueSource(deps, key) {
   try {
     item = await deps.workItems.get(number);
   } catch (error) {
-    return { name: `issue ${number}`, ...note(`issue ${number} could not be read: ${error.message}`) };
+    return { name: `issue ${number}`, ...note(`issue ${number} could not be read: ${reasonOf(error)}`) };
   }
   if (item === null || item === undefined) return { name: `issue ${number}`, ...note(`issue ${number} was not found`) };
   const who = item.author?.login ?? "unknown";
   const association = lowered(item.author?.association);
   const trusted = await deps.trustOf(item.author?.login);
-  const ancestors = await ancestorsOf(deps.workItems, item);
+  const { found: ancestors, notes: ancestorNotes } = await ancestorsOf(deps.workItems, item);
   const comments = await commentsOf(deps, number);
   const ancestorItems = ancestors.flatMap((parent) => itemsOf([`Ancestor: ${parent.title}`, ...decisionsOf(parent.body).map((line) => `Decision: ${line}`)], parent.author?.login ?? "unknown", lowered(parent.author?.association)));
   const openBlockers = (item.blockers ?? []).filter((blocker) => String(blocker.state).toUpperCase() === "OPEN" && Number.isInteger(blocker.number));
-  return { name: `issue ${number}`, who, association, body: item.body ?? "", trusted, tooLong: TOO_LONG, ancestorItems, openBlockers, comments, advise: false };
+  return { name: `issue ${number}`, who, association, body: item.body ?? "", trusted, tooLong: TOO_LONG, ancestorItems, openBlockers, comments, notes: ancestorNotes, advise: false };
 }
 
 function briefSource(deps, briefFile) {
@@ -133,9 +139,9 @@ function briefSource(deps, briefFile) {
   try {
     text = deps.readFile(briefFile);
   } catch (error) {
-    return { name: BRIEF_SOURCE, ...note(`the brief file could not be read: ${error.message}`) };
+    return { name: BRIEF_SOURCE, ...note(`the brief file could not be read: ${reasonOf(error)}`) };
   }
-  return { name: BRIEF_SOURCE, who: BRIEF_SOURCE, association: "none", body: text, trusted: false, tooLong: BRIEF_TOO_LONG, ancestorItems: [], openBlockers: [], comments: { kept: [], left: [], notes: [] }, advise: true };
+  return { name: BRIEF_SOURCE, who: BRIEF_SOURCE, association: "none", body: text, trusted: false, tooLong: BRIEF_TOO_LONG, ancestorItems: [], openBlockers: [], comments: { kept: [], left: [], notes: [] }, notes: [], advise: true };
 }
 
 function fitBlock(source, items, budget) {
@@ -212,7 +218,7 @@ async function build({ config, workItems, permissionOf, readFile }, { key, brief
   if (source === null) return null;
   if (source.body === undefined) return [`context for ${labelOf(key)}: ${source.notes.join(" ")}`];
   const parts = bodyParts(source.body);
-  const notes = [...(parts.tooLong ? [source.tooLong] : []), ...source.comments.notes];
+  const notes = [...(parts.tooLong ? [source.tooLong] : []), ...source.notes, ...source.comments.notes];
   return assemble(sectionsOf(source, parts, key), notes);
 }
 
@@ -221,7 +227,7 @@ export function createContextPack({ config, workItems = null, permissionOf = nul
     try {
       return await build({ config, workItems, permissionOf, readFile }, { key, briefFile });
     } catch (error) {
-      return [`context for ${labelOf(key)}: could not be built: ${escapeRefused(String(error?.message ?? error))}`];
+      return [`context for ${labelOf(key)}: could not be built: ${reasonOf(error)}`];
     }
   };
 }
