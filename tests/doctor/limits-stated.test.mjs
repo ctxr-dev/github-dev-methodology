@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { limitLines } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/limits.mjs";
+import { doctorWorld } from "./lib/world.mjs";
+
+const detailsOf = (t, options) => limitLines(doctorWorld(t, options).ports)[0].details;
+const holdsAll = (details, needles) => needles.filter((needle) => !details.some((detail) => detail.includes(needle)));
+
+test("AC-4: a command that the text does not show is a limit line, with the pieces and the CDPATH that the README names", (t) => {
+  const details = detailsOf(t);
+  assert.match(details.join("\n"), /command that the text does not show/);
+  assert.deepEqual(holdsAll(details, ["a script written in pieces over several calls", "(`CDPATH` too) made in an earlier call", "a path name that a one-line program or a script file builds from pieces"]), []);
+});
+
+test("AC-9: a branch history rewrite on a leased branch and the files of a publish verb are limit lines", (t) => {
+  const details = detailsOf(t);
+  assert.deepEqual(holdsAll(details, ["git checkout -B, git switch -C, git reset --hard, git rebase or git reflog expire with git gc --prune=now on a branch that a session leased is not matched", "The files that a publish verb uploads (npm publish, docker push, twine upload, cargo publish, gem push, aws s3 cp and aws s3 sync) are not read", "the network tools of a client itself (WebFetch and WebSearch) are not scanned"]), []);
+});
+
+test("AC-14: the workdir of a Codex shell call is a limit line on a machine with Codex and no line on one without", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t), ["Codex: some tools run no hook, and the hook does not see the `workdir` of a shell call"]), []);
+  assert.doesNotMatch(detailsOf(t, { names: ["claude", "omp"] }).join("\n"), /workdir/);
+});
+
+test("AC-15: a program that starts another program and is not on the wrapper list is a limit line", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t), ["A program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make) is read as that program, so the command that it starts is not checked"]), []);
+});

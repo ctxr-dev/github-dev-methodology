@@ -13,6 +13,15 @@ const OMP_LIMITS = Object.freeze([
   "OMP: an eval cell runs shell commands that no tool_call event shows, and an extension that loads after Calmer (-e, config.yml) can change a call after Calmer allowed it. What holds against that is on the server: a token with no merge, admin or default-branch write, and rulesets.",
   "OMP: the output of omp with a project extensions list or disabledExtensions is not visible to the guard.",
 ]);
+const CODEX_LIMITS = Object.freeze([
+  "Codex: some tools run no hook, and the hook does not see the `workdir` of a shell call, so a relative path in that call is read against the folder where the session started.",
+]);
+const STATED_LIMITS = Object.freeze([
+  "The locks read the text of a command; a program that your agent writes or starts can run a command that the text does not show: a file run as `./x` or `. x`, a pipe into a shell, `BASH_ENV` or `NODE_OPTIONS`, a git hook, a script written in pieces over several calls, a command that an editor or another program reads from a heredoc, an alias, function or exported variable (`CDPATH` too) made in an earlier call, or a shell option such as `cdable_vars` (`CDABLE_VARS` in zsh) that turns a `cd` operand into a variable, the text of a pull request of another repository that your agent copies into the tree with its own file-writing tool, a path name that a one-line program or a script file builds from pieces.",
+  "A git checkout -B, git switch -C, git reset --hard, git rebase or git reflog expire with git gc --prune=now on a branch that a session leased is not matched, because the old tip stays in the reflog.",
+  "The files that a publish verb uploads (npm publish, docker push, twine upload, cargo publish, gem push, aws s3 cp and aws s3 sync) are not read, and the network tools of a client itself (WebFetch and WebSearch) are not scanned.",
+  "A program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make) is read as that program, so the command that it starts is not checked.",
+]);
 const FOLDER_LIMIT = "A folder that a program changes for itself (make -C or npm --prefix) is not followed.";
 const folderClause = (name) => `${name}: its shell keeps its folder between calls while its hook is not told, so a cd below the session folder is not followed: a relative path is read against the folder where the session started, and the settings of the repository of that folder apply.`;
 const RUN_TIME_PARTS = "the git config files of state/git-config-files, the recorded paths of node, git, gh and ps, the catalog that catalogPath names on OMP and a client home that its variable moves";
@@ -49,10 +58,13 @@ export function limitLines(ports) {
   const adapters = [...ports.clients.values()];
   const rows = uncoveredRows(ports.assetsDir, ports.read);
   const hasOmp = adapters.some((adapter) => adapter.id === "omp");
+  const hasCodex = adapters.some((adapter) => adapter.id === "codex");
   const details = [
     ...(hasOmp ? OMP_LIMITS : []),
+    ...(hasCodex ? CODEX_LIMITS : []),
     ...maskingLines(adapters),
     ...ANY_CLIENT,
+    ...STATED_LIMITS,
     FOLDER_LIMIT,
     ...adapters.filter((adapter) => adapter.shellKeepsCwd === true && adapter.payloadCwdFollows !== true).map((adapter) => folderClause(clientName(adapter.id))),
     `Not covered while the hook is broken: the rows of the protected paths${rows.length > 0 ? ` (${rows.join(", ")})` : ""} and the part of the protected set that is read at run time: ${RUN_TIME_PARTS}.`,
