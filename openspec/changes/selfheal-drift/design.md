@@ -16,7 +16,7 @@ Only Calmer's own fixed dependencies are probed: `git`, `gh`, the three clients'
 
 ## Probes and tiers
 
-- Probes are read-only behind a 16-line allowlist; refused: `gh auth token`, `gh auth status`, every mutation, any hidden `gh` extension stub. GraphQL: one request with `query Ping` plus every shipped document, `operationName: Ping`; introspection for `isDeprecated` and for merge-class mutations (regex `merge|enqueue|CommitOnBranch|Refs?$`). Timeout 60 seconds, a ceiling and not a cost: a slow machine meets it later, and speed is measured by the performance gate; timeout or a missing tool is NOT CHECKED. Cost about 2 of 5,000 points per hour through the scheduler.
+- Probes are read-only behind a 16-line allowlist; refused: `gh auth token`, `gh auth status`, every mutation, any hidden `gh` extension stub. GraphQL: one request with `query Ping` plus every shipped document, `operationName: Ping`; introspection for `isDeprecated` and for merge-class mutations (regex `merge|enqueue|CommitOnBranch|Refs?$`). Timeout 30 seconds (D749), a ceiling and not a cost: a probe is a read inside a hook, so it takes the 30 second limit of inner reads, below the 40 second deadline of node, the 50 second launcher watchdog and the 60 second client timeout. A slow machine meets it later, and speed is measured by the performance gate; timeout or a missing tool is NOT CHECKED. Cost about 2 of 5,000 points per hour through the scheduler.
 - Session tier: at most once per 24 hours, `--version` rows plus two GitHub checks, about 2 seconds. Doctor tier: every row, about 6 seconds. Runtime tier: the hook-payload canary on every hook call; failures classified against 15 verified error texts; only "surface changed" triggers a probe.
 - Probes come from `provider.probes()`; the default profile runs no GitHub probe.
 
@@ -34,6 +34,6 @@ Probes catch about 1 in 5 changes before harm and 1 in 5 after the first failure
 
 ## Mutation ids
 
-The plan appendix has no drift rows. This change numbers its own mutants M201 to M209, one row family per id, in tests/mutation/table/selfheal-drift.mjs; the table runs through tests/mutation/run.mjs like every other table.
+The plan appendix has no drift rows. This change numbers its own mutants M201 to M209, one row family per id, in tests/mutation/table/selfheal-drift.mjs; the table runs through tests/mutation/run.mjs like every other table. Round 1 of the release review added M328, the probe ceiling raised to the client timeout.
 
-The table has 85 rows, more than the 45 that the task estimated, because each defect of a rule is its own row. A run of all 85 killed every row; three survivors of the first run were closed with tests, none was dropped as equivalent.
+The table has 86 rows, more than the 45 that the task estimated, because each defect of a rule is its own row. A run of all 86 killed every row; three survivors of the first run were closed with tests, none was dropped as equivalent.
