@@ -54,7 +54,7 @@ A `FakeProvider`, a `FakeUpstream` and a `FakeClient` SHALL drive every core tes
 
 ### Requirement: ChangeSnapshot is the one neutral change fact model
 
-A provider SHALL return `ChangeSnapshot{id, headSha, headPushedAt, draft, ci, checks, reviews, threads, requested, decision, mergeState, queue, history, author, updatedAt}`, and `status`, `pr watch`, reviewer outcomes, merge scope, cleanup evidence and `adopt` SHALL read this model only. Every `author`, `lastAuthor` and `who` SHALL be a `Person{id, login, kind, association, writeAccess}`.
+A provider SHALL return `ChangeSnapshot{id, headSha, headPushedAt, viewerPermission, draft, ci, checks, reviews, threads, requested, decision, mergeState, queue, history, author, updatedAt}`, and `status`, `pr watch`, reviewer outcomes, merge scope, cleanup evidence and `adopt` SHALL read this model only. `viewerPermission` is the permission of the signed-in login on the change, one of the neutral `viewerPermission` values. Every `author`, `lastAuthor` and `who` SHALL be a `Person{id, login, kind, association, writeAccess}`.
 
 **Decisions**: D036, D222
 

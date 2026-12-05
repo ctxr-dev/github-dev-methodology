@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
-  CLIENT_FACTS, NEUTRAL_ENUMS, CHANGE_HOST_METHODS, CHANGE_HOST_TOOLS, REVIEW_REASONS, WORK_ITEM_METHODS, WORK_ITEM_TOOLS, capabilityOf, checkClientAdapter, checkPerson, checkProvider, checkSnapshot, checkUpstream,
+  CLIENT_FACTS, NEUTRAL_ENUMS, CHANGE_HOST_METHODS, CHANGE_HOST_TOOLS, PERSON_KEYS, REVIEW_REASONS, SNAPSHOT_KEYS, WORK_ITEM_METHODS, WORK_ITEM_TOOLS, capabilityOf, checkClientAdapter, checkPerson, checkProvider, checkSnapshot, checkUpstream,
   createClientAdapter, providerCapabilities,
 } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { createFakeClient } from "../helpers/fake-client.mjs";
@@ -13,6 +13,8 @@ import { runProviderContract } from "./lib/provider-contract.mjs";
 import { REPO_ROOT } from "./lib/tmp.mjs";
 
 const golden = (name) => JSON.parse(readFileSync(join(REPO_ROOT, "tests/fixtures/contracts", name), "utf8"));
+const PORTS_SPEC = ["openspec/specs/core/ports/spec.md", "openspec/changes/core-seams/specs/core/ports/spec.md"].map((path) => join(REPO_ROOT, path)).find((path) => existsSync(path));
+const listedKeys = (text, shape) => new RegExp(`${shape}\\{([^}]+)\\}`).exec(text)[1].split(",").map((key) => key.trim());
 
 test("the neutral enums are frozen and equal their golden fixture", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(NEUTRAL_ENUMS)), golden("enums.json"));
@@ -30,6 +32,13 @@ test("a snapshot fixture validates and a missing headPushedAt or a Person with n
   const { kind, ...noKind } = snapshot.author;
   assert.match(checkSnapshot({ ...snapshot, author: noKind }).join("\n"), /snapshot\.author\.kind must be one of human, bot, app, unknown/);
   assert.match(checkPerson(noKind).join("\n"), /person\.kind/);
+});
+
+test("the spec sentence that freezes the snapshot and the person names exactly the keys that the code requires", () => {
+  const spec = readFileSync(PORTS_SPEC, "utf8");
+  assert.deepEqual(listedKeys(spec, "ChangeSnapshot"), [...SNAPSHOT_KEYS]);
+  assert.deepEqual(listedKeys(spec, "Person"), [...PERSON_KEYS]);
+  assert.deepEqual(Object.keys(golden("snapshot.json")), [...SNAPSHOT_KEYS]);
 });
 
 test("a snapshot value outside a neutral enum is named, and unknown extra keys are ignored", () => {

@@ -1,4 +1,5 @@
 import { githubCommand, shellCommandsOfCode } from "./commands.js";
+import { rootSessionOf } from "../skills/calmer/scripts/core/leases/holder.mjs";
 
 export const READ_TOOLS = Object.freeze(["read", "grep", "glob"]);
 
@@ -28,7 +29,12 @@ export function sessionIdOf(ctx) {
   }
 }
 
-function basePayload(event, ctx) {
+function agentFieldsOf(env) {
+  const root = rootSessionOf(env?.PI_SESSION_FILE);
+  return root === null ? {} : { agent_kind: "sub", parent_session_id: root };
+}
+
+function basePayload(event, ctx, env) {
   if (typeof event?.toolName !== "string" || event.toolName === "") throw new TypeError("calmer: a tool event without a tool name");
   return {
     session_id: sessionIdOf(ctx),
@@ -37,15 +43,16 @@ function basePayload(event, ctx) {
     tool_input: event.input ?? {},
     tool_use_id: event.toolCallId,
     has_ui: ctx?.hasUI === true,
+    ...agentFieldsOf(env),
   };
 }
 
-export function payloadOf(event, ctx) {
-  const payload = basePayload(event, ctx);
+export function payloadOf(event, ctx, env = {}) {
+  const payload = basePayload(event, ctx, env);
   const commandText = commandTextOf(event);
   return commandText === null ? payload : { ...payload, command_text: commandText };
 }
 
-export function resultPayloadOf(event, ctx) {
-  return { ...basePayload(event, ctx), tool_response: { content: event.content, details: event.details, isError: event.isError === true } };
+export function resultPayloadOf(event, ctx, env = {}) {
+  return { ...basePayload(event, ctx, env), tool_response: { content: event.content, details: event.details, isError: event.isError === true } };
 }

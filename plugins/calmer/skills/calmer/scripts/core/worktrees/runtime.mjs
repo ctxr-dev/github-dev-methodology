@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { createExec } from "../exec.mjs";
 import { createFsAtomic, loadSinks } from "../fs-atomic.mjs";
 import { rootSessionOf } from "../leases/holder.mjs";
+import { renderText } from "../naming/modes.mjs";
 import { EXIT } from "../output.mjs";
 import { accountFolder, calmerHome } from "../paths.mjs";
 import { configReader } from "./config-feed.mjs";
@@ -48,14 +49,20 @@ function configFeed(ctx, seams) {
 
 const actorOf = (ctx) => (ctx.client === null ? "human" : "agent");
 
+const trackerStore = (ctx) => (ctx.profile === "branches-only" ? null : (ctx.workItems ?? null));
+
 function trackerClaims(ctx) {
   return Object.freeze({
     claim: async (number, options = {}) => {
-      const store = ctx.profile === "branches-only" ? null : ctx.workItems;
-      return store === null || store === undefined ? null : store.claim(number, { ...options, actor: actorOf(ctx) });
+      const store = trackerStore(ctx);
+      return store === null ? null : store.claim(number, { ...options, actor: actorOf(ctx) });
     },
   });
 }
+
+const trackerIssues = (ctx) => Object.freeze({ get: async (number) => (await trackerStore(ctx)?.get(number)) ?? null });
+
+const branchRenderer = (config) => ({ key, type, title, existing }) => renderText("branch", config("naming.branch"), { key, type, title }, { key, existing });
 
 export function runtimeOf(ctx = {}) {
   if (ctx.runtime !== undefined) return { runtime: ctx.runtime };
@@ -67,19 +74,20 @@ export function runtimeOf(ctx = {}) {
   const exec = ctx.exec ?? createExec({ home });
   const atomic = ctx.atomic ?? createFsAtomic({ sinks: loadSinks(SINKS_DIR), masker: ctx.masker });
   const session = givenSession(ctx.session) ?? sessionFromEnvironment({ env, ancestor: () => exec.clientAncestor?.() ?? null });
+  const config = configFeed(ctx, { home, cwd, exec, atomic, registry: ctx.registry, profiles: ctx.profiles, identity: ctx.identity });
   return {
     runtime: {
-      home, cwd, env, accountHome, exec, atomic, session,
+      home, cwd, env, accountHome, exec, atomic, session, config,
       masker: ctx.masker,
       fsType: ctx.fsType,
       now: clockOf(ctx.now),
-      config: configFeed(ctx, { home, cwd, exec, atomic, registry: ctx.registry, profiles: ctx.profiles, identity: ctx.identity }),
       evidence: ctx.evidence,
       claims: ctx.claims ?? trackerClaims(ctx),
+      issues: ctx.issues ?? trackerIssues(ctx),
       contextPack: ctx.contextPack,
-      login: ctx.login,
-      keyPattern: ctx.keyPattern,
-      branchFor: ctx.branchFor,
+      get login() { return ctx.login; },
+      get keyPattern() { return ctx.keyPattern ?? config("naming.key_pattern") ?? undefined; },
+      branchFor: ctx.branchFor ?? branchRenderer(config),
     },
   };
 }
