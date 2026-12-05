@@ -269,6 +269,21 @@ These SHALL ask: `gh alias set` and `import`; `git config alias.*`; any non-GET 
 - **WHEN** `gh api graphql -F query=@f` is judged
 - **THEN** it asks, as evidence for the lock
 
+### Requirement: A gh command that changes the repository itself asks under every authority value
+A `gh` command that the data names `admin` (a repository delete, edit, archive, unarchive or rename; a deploy key add or delete; a secret or variable set or delete) SHALL ask by the row `ask-gh-admin` under every authority value, in a repo that is not set up as well. The row SHALL read no setting. On Codex the ask is a denial that names the same row.
+
+**Decisions**: D240, D462
+
+#### Scenario: A repository delete asks whatever the authority says
+- **GIVEN** the authority is `scoped`, `ask` or `never`, with the repo set up and not set up
+- **WHEN** `gh repo delete o/r --yes` and `gh secret set X` are judged
+- **THEN** each asks by `ask-gh-admin`, while `gh repo view o/r` and `gh secret list` pass
+
+#### Scenario: Codex cannot ask
+- **GIVEN** the client is Codex
+- **WHEN** `gh repo delete o/r --yes` is judged
+- **THEN** it is denied by `ask-gh-admin`, and the reason says to run the same command in a terminal
+
 ### Requirement: Patterns are data and a write that no row names asks
 Neutral git and shell patterns SHALL be data in `assets/guard`, read by patterns-git.mjs. GitHub rows live in the change host's operations.json, loaded before any repo is resolved. A write-class operation that no data row names SHALL ask, never allow, and the same fixture SHALL cover an MCP write tool and a made-up mutation name.
 

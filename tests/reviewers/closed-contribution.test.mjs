@@ -6,13 +6,16 @@ import { test } from "node:test";
 import * as watch from "../../plugins/calmer/skills/calmer/scripts/commands/pr-watch.mjs";
 import { UPSTREAM, recordFile } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
 import { closedWords } from "../../plugins/calmer/skills/calmer/scripts/core/reviewers/closed-contribution.mjs";
+import { attention as judge } from "../../plugins/calmer/skills/calmer/scripts/core/attention.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
 import { person, snapshotOf } from "./lib/snapshots.mjs";
 
 const upstream = { host: UPSTREAM.host, owner: UPSTREAM.owner, repo: UPSTREAM.repo };
 const dana = { dana: { kind: "human", who: "dana", id: "id-dana", when: "always", rules: {} } };
-const waiting = { verdict: "agent", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] };
 const FIX_SEVEN = [{ id: "fix-1", key: "FIX-1", pull: 7 }];
+const waiting = { verdict: "agent", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] };
+const closed = { verdict: "done", event: "closed", reason: "closed", needs_you: false, exit: 0, since: "2026-12-01T09:00:00.000Z", who: [], outcomes: [] };
+const attentionOf = (snapshot) => (snapshot.queue?.state === "closed" ? closed : waiting);
 
 function world(t, { states = ["closed"], records = FIX_SEVEN, identity = upstream, release = null } = {}) {
   const home = mkdtempSync(join(tmpdir(), "calmer-watch-"));
@@ -27,6 +30,7 @@ function world(t, { states = ["closed"], records = FIX_SEVEN, identity = upstrea
   const output = [];
   let polls = 0;
   let time = Date.parse("2026-12-01T10:00:00.000Z");
+  let sleeps = 0;
   provider.changeHost.snapshot = async () => snapshotOf();
   provider.changeHost.queue = async () => {
     const state = states[Math.min(polls, states.length - 1)];
@@ -36,8 +40,8 @@ function world(t, { states = ["closed"], records = FIX_SEVEN, identity = upstrea
     return { state };
   };
   const ctx = {
-    changeHost: provider.changeHost, identity, runtime: { home, config: (key) => ({ "review.reviewers": dana })[key] }, attention: () => waiting,
-    now: () => time, sleep: async (ms) => { time += ms; }, random: () => 0.5, output: { line: async (text) => output.push(text) },
+    changeHost: provider.changeHost, identity, runtime: { home, config: (key) => ({ "review.reviewers": dana })[key] }, attention: attentionOf,
+    now: () => time, sleep: async (ms) => { time += ms; if ((sleeps += 1) > 200) throw new Error("the watch did not end"); }, random: () => 0.5, output: { line: async (text) => output.push(text) },
     releaseKey: async (key) => (released.push(key), release ?? { exit: 0, lines: [`released ${key}`] }),
   };
   return { ctx, reads, released, output };
@@ -88,9 +92,20 @@ test("with --json the close is one event and no words, and a release that fails 
   assert.equal((await watch.run(["7", "--json"], quiet.ctx)).exit, 0);
   assert.equal(quiet.output.length, 1);
   assert.equal(JSON.parse(quiet.output[0]).event, "closed");
+  assert.equal(JSON.parse(quiet.output[0]).needs_you, false);
   assert.deepEqual(quiet.released, ["FIX-1"]);
   const failing = world(t, { release: { exit: 4, lines: ["FIX-1 is held by another session"] } });
   const result = await watch.run(["7"], failing.ctx);
   assert.equal(result.exit, 4);
   assert.deepEqual(failing.output.slice(-2), [closedWords(), "FIX-1 is held by another session"]);
+});
+
+test("the watch hands attention a snapshot whose queue is closed, and the real attention answers closed, no hand-over, exit 0", async (t) => {
+  const seen = [];
+  const w = world(t);
+  w.ctx.attention = (snapshot, pollState) => (seen.push(snapshot.queue), attentionOf(snapshot, pollState));
+  await watch.run(["7"], w.ctx);
+  assert.deepEqual(seen, [{ position: 0, state: "closed" }]);
+  const real = judge({ snapshot: snapshotOf({ queue: seen[0] }), reviewers: {}, policy: { timeout_min: 15, round_cap: 3 }, authority: "ask", lease: null, now: Date.parse("2026-12-01T10:00:00.000Z"), pollState: {} });
+  assert.deepEqual([real.event, real.needs_you, real.exit], ["closed", false, 0]);
 });

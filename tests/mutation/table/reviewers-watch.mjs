@@ -4,6 +4,11 @@ const FACTS = `${SCRIPTS}/core/reviewers/facts.mjs`;
 const PLAN = `${SCRIPTS}/core/reviewers/plan.mjs`;
 const RUN = `${SCRIPTS}/core/reviewers/run.mjs`;
 const REQUESTS = `${SCRIPTS}/providers/github/review-requests.mjs`;
+const REQUEST_COMMAND = `${SCRIPTS}/commands/pr-request-reviews.mjs`;
+const SETTINGS = `${SCRIPTS}/core/reviewers/settings.mjs`;
+const QUEUE = `${SCRIPTS}/core/reviewers/review-queue.mjs`;
+const LOOP = `${SCRIPTS}/core/watch/loop.mjs`;
+const CLOSED = `${SCRIPTS}/core/reviewers/closed-contribution.mjs`;
 
 const PEOPLE_TEST = "tests/reviewers/people.test.mjs";
 const FACTS_TEST = "tests/reviewers/facts.test.mjs";
@@ -12,6 +17,12 @@ const PLAN_TEST = "tests/reviewers/plan.test.mjs";
 const RUN_TEST = "tests/reviewers/run.test.mjs";
 const REQUESTS_TEST = "tests/reviewers/review-requests.test.mjs";
 const SCENARIOS_TEST = "tests/reviewers/fake-gh-scenarios.test.mjs";
+const SWITCH_TEST = "tests/reviewers/review-switch.test.mjs";
+const QUEUE_TEST = "tests/reviewers/review-queue.test.mjs";
+const WATCH_ERRORS_TEST = "tests/reviewers/watch-errors.test.mjs";
+const CLOSED_TEST = "tests/reviewers/closed-contribution.test.mjs";
+const SOURCES_TEST = "tests/reviewers/sources.test.mjs";
+const READERS_TEST = "tests/reviewers/readers.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -33,6 +44,14 @@ const UNION_PLAN = killer(PLAN_TEST, "a repo layer that names a lead with when a
 const UNION_RUN = killer(RUN_TEST, "every gap request carries union true, so dropping union fails here");
 const UNION_REQUESTS = killer(REQUESTS_TEST, "forces union true even when the caller omits it");
 const UNION_SCENARIO = killer(SCENARIOS_TEST, "a code owner that arrives 1 s after ready stays requested");
+const SWITCH_OFF = killer(SWITCH_TEST, "with review.enabled false the command exits 0, says that review is off and makes no provider call");
+const EVERY_ROW_READ = killer(READERS_TEST, "every registry row of review-people.json has a reader in the scripts");
+const QUEUE_SIXTH = killer(QUEUE_TEST, "the sixth waiting pull request gets one warning line that names the count, the limit and the key and asks once");
+const QUEUE_SILENT = killer(QUEUE_TEST, "below the limit, with the limit off and with a count that is no whole number there is no line");
+const BOUNDED_ERROR = killer(WATCH_ERRORS_TEST, "a bounded watch whose every read fails ends with exit 1 and the error, never with a silent exit 3");
+const NO_SECOND_PRODUCER = killer(SOURCES_TEST, "the sources of core/watch and of the closed contribution compute neither event nor needs_you");
+const CLOSED_VIA_ATTENTION = killer(CLOSED_TEST, "the watch hands attention a snapshot whose queue is closed, and the real attention answers closed, no hand-over, exit 0");
+const CLOSED_NOTICED = killer(CLOSED_TEST, "a contribution that is closed while the watch runs is noticed on the poll that follows");
 
 const ACCESS_FAILED = "  if (permission === undefined || permission === null) return { writeAccess: false, unreadable: true };";
 const EDIT_RULE = "  return editedByAnother ? TOP : severityOf(firstComment.body, severityMap);";
@@ -49,4 +68,11 @@ export const rows = [
   { id: "m264-author-reply-makes-the-thread-unavailable", mutant: "M264", defect: "a reply by the pull request author whose own permission read fails makes the reviewer's thread unavailable, so the watch says reviewer_unavailable and needs you", killedBy: [killer(SNAPSHOT_TEST, "a reply by the pull request author does not make a reviewer's thread unavailable")], edits: [swap(`${SCRIPTS}/providers/github/snapshot.mjs`, "reader.unreadable && (index === 0 || reader.person.id !== ctx.authorId)", "reader.unreadable")] },
   { id: "m60-the-doctor-passes-an-entry-with-no-id", mutant: "M60", defect: "the doctor check passes a reviewer entry that has no id", killedBy: [DOCTOR_NO_ID], edits: [swap(DOCTOR, "if (!filled(entry?.id)) return", "if (false) return")] },
   { id: "m60-the-doctor-passes-a-changed-id", mutant: "M60", defect: "the doctor check passes a reviewer whose id no longer matches the account behind its login", killedBy: [DOCTOR_CHANGED], edits: [swap(DOCTOR, "if (current.id !== entry.id) return", "if (false) return")] },
+  { id: "m450-the-review-switch-is-never-read", mutant: "M450", defect: "pr request-reviews asks the reviewers although review.enabled is false", killedBy: [SWITCH_OFF], edits: [swap(REQUEST_COMMAND, "if (reviewIsOff(config.read)) return", "if (false) return")] },
+  { id: "m450-no-script-reads-the-review-switch", mutant: "M450", defect: "no script reads the row review.enabled, so a row of review-people.json has no reader", killedBy: [EVERY_ROW_READ], edits: [swap(SETTINGS, 'export const reviewIsOff = (read) => read("review.enabled") === false;', "export const reviewIsOff = () => false;")] },
+  { id: "m451-the-waiting-warning-waits-for-one-more", mutant: "M451", defect: "the warning for a full review queue comes only when the count is above the limit, so the sixth waiting pull request is not warned about", killedBy: [QUEUE_SIXTH], edits: [swap(QUEUE, "waiting < limit", "waiting <= limit")] },
+  { id: "m452-an-off-limit-still-warns", mutant: "M452", defect: "a review queue limit of off still warns, because the shipped default takes its place", killedBy: [QUEUE_SILENT], edits: [swap(QUEUE, 'if (given === "off") return null;', "")] },
+  { id: "m453-a-bounded-watch-hides-a-failed-read", mutant: "M453", defect: "a bounded watch whose every read failed ends with exit 3 and no error, so the harness asks again for ever", killedBy: [BOUNDED_ERROR], edits: [swap(LOOP, "if (last === null) return", "if (false) return")] },
+  { id: "m454-the-closed-contribution-computes-the-event", mutant: "M454", defect: "the closed contribution builds the event itself, so attention is no longer the only producer of event and needs_you", killedBy: [NO_SECOND_PRODUCER], edits: [swap(CLOSED, 'state: "closed" });', 'state: "closed", event: "closed" });')] },
+  { id: "m455-the-closed-state-never-reaches-attention", mutant: "M455", defect: "the watch no longer hands attention a snapshot whose queue is closed, so a closed contribution is never noticed", killedBy: [CLOSED_VIA_ATTENTION, CLOSED_NOTICED], edits: [swap(CLOSED, "{ ...snapshot, queue: CLOSED_QUEUE } : snapshot", "snapshot : snapshot")] },
 ];
