@@ -26,6 +26,7 @@
     "tests/tools/gate",
     "tests/gate",
     "tests/tools/skills",
+    "tests/mutation/table/process-tooling-prefix.mjs",
     "tests/tools/dev/bootstrap.mjs",
     "tests/dev/bootstrap.test.mjs",
     "tests/repo-rules/publish.test.mjs",
