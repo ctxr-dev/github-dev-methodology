@@ -87,3 +87,21 @@ The scan SHALL name every exclusion; when it finds nothing, `doctor` SHALL print
 - **GIVEN** a scan that finds no overlap in 12 files
 - **WHEN** `doctor` runs
 - **THEN** it prints "found none in 12 files; this does not prove you have no rules"
+
+### Requirement: Doctor says when the repo is not set up here
+
+`doctor` SHALL print the line `not set up here: run calmer init` at level `warn` when the working directory is inside a repository whose repo layer is not `active`. A working directory with no repository, and an active repository, SHALL get no such line.
+
+**Decisions**: D755
+
+#### Scenario: A repository that init never ran in
+
+- **GIVEN** a repository whose repo layer is not `active`
+- **WHEN** `doctor` runs there
+- **THEN** it prints "not set up here: run calmer init" as a warning
+
+#### Scenario: An active repository or no repository
+
+- **GIVEN** an active repository, or a working directory with no repository
+- **WHEN** `doctor` runs
+- **THEN** it prints no line about setup
