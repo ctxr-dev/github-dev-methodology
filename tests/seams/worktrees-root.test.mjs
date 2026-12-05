@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, parse } from "node:path";
 import { test } from "node:test";
 import {
   WORKTREES_ROOT_KEY,
@@ -12,6 +12,7 @@ import {
   worktreeRoots,
   worktreesDir,
   worktreesRoot,
+  worktreesRootOverlap,
 } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
 
 const IDENTITY = { host: "github.com", owner: "o", repo: "r" };
@@ -43,13 +44,24 @@ test("D852: a root recorded in the home config moves every worktree folder and l
   assert.equal(worktreesRoot(home), "/Users/u/Calmer/worktrees");
   assert.equal(worktreesDir(home, IDENTITY), "/Users/u/Calmer/worktrees/github.com/o/r");
   assert.equal(worktreesDir(home, { host: "local", repo: "0123456789abcdef" }), "/Users/u/Calmer/worktrees/local/0123456789abcdef");
-  assert.equal(homeTree(home).worktrees, join(home, "worktrees"));
+  assert.equal("worktrees" in homeTree(home), false);
   assert.deepEqual(worktreeRoots(home), ["/Users/u/Calmer/worktrees", join(home, "worktrees")]);
 });
 
 test("D852: with no recorded root the only worktrees root is the legacy folder", (t) => {
   const home = homeOf(t);
   assert.deepEqual(worktreeRoots(home), [join(home, "worktrees")]);
+});
+
+test("D852: the home tree lists its worktrees folder only while that folder is the root in use", (t) => {
+  const bare = homeOf(t);
+  assert.equal(homeTree(bare).worktrees, worktreesRoot(bare));
+  const named = homeOf(t);
+  writeFileSync(join(named, "config.json"), JSON.stringify({ v: 2, scope: "global", set: { [WORKTREES_ROOT_KEY]: join(named, "worktrees") } }));
+  assert.equal(homeTree(named).worktrees, worktreesRoot(named));
+  const moved = homeOf(t, { [WORKTREES_ROOT_KEY]: "/Users/u/Calmer/worktrees" });
+  assert.equal(Object.values(homeTree(moved)).includes(legacyWorktreesRoot(moved)), false);
+  assert.deepEqual(Object.keys(homeTree(moved)), Object.keys(homeTree(bare)).filter((key) => key !== "worktrees"));
 });
 
 test("D852: a recorded root that is relative, empty or not text is not honoured, and neither is a config that cannot be read", (t) => {
@@ -75,4 +87,37 @@ test("D852: no environment variable moves the worktrees root", (t) => {
       else process.env[name] = value;
     }
   }
+});
+
+test("D895: a folder that is the Calmer home, lies inside it or holds it overlaps the home", (t) => {
+  const home = homeOf(t);
+  assert.equal(worktreesRootOverlap(home, home), "is-home");
+  assert.equal(worktreesRootOverlap(home, join(home, "work")), "inside-home");
+  assert.equal(worktreesRootOverlap(home, join(home, "leases")), "inside-home");
+  assert.equal(worktreesRootOverlap(home, join(home, "worktrees", "extra")), "inside-home");
+  assert.equal(worktreesRootOverlap(home, dirname(home)), "holds-home");
+  assert.equal(worktreesRootOverlap(home, parse(home).root), "holds-home");
+});
+
+test("D895: the worktrees folder of the home and folders beside the home do not overlap it", (t) => {
+  const home = homeOf(t);
+  assert.equal(worktreesRootOverlap(home, join(home, "worktrees")), null);
+  assert.equal(worktreesRootOverlap(home, `${home}-work`), null);
+  assert.equal(worktreesRootOverlap(home, join(dirname(home), "Calmer", "worktrees")), null);
+});
+
+test("D895: a folder whose name starts with two dots inside the home still overlaps it", (t) => {
+  const home = homeOf(t);
+  assert.equal(worktreesRootOverlap(home, join(home, "..work")), "inside-home");
+});
+
+test("D895: a folder that reaches the home through a link overlaps it", (t) => {
+  const home = homeOf(t);
+  const holder = mkdtempSync(join(tmpdir(), "calmer-wt-link-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const link = join(holder, "home-link");
+  symlinkSync(home, link);
+  assert.equal(worktreesRootOverlap(home, join(link, "work")), "inside-home");
+  assert.equal(worktreesRootOverlap(link, join(home, "work")), "inside-home");
+  assert.equal(worktreesRootOverlap(home, link), "is-home");
 });
