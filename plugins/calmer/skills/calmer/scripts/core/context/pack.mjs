@@ -1,8 +1,8 @@
-import { readFileSync, statSync } from "node:fs";
 import { BODY_CAP, TOO_LONG, parseBody, sectionOf } from "../acceptance/parse.mjs";
 import { adviseBrief, decideStart } from "../acceptance/readiness.mjs";
 import { VERIFY_FLAG, authorTrusted, flagVerify, stripMarkers, wrapForge } from "../acceptance/untrusted.mjs";
 import { matchPerson } from "../reviewers/people.mjs";
+import { readTextFile } from "../status/text-file.mjs";
 import { escapeRefused } from "../text-classes.mjs";
 
 export const PACK_MAX_CHARS = 4000;
@@ -27,12 +27,7 @@ const filled = (lines) => lines.map((line) => line.trim()).filter((line) => line
 const itemsOf = (lines, who, association) => lines.map((text) => ({ who, association, text: clip(text) }));
 const note = (...lines) => ({ notes: lines });
 
-function readBriefFile(path) {
-  const stat = statSync(path);
-  if (!stat.isFile()) throw new Error("it is not a regular file");
-  if (stat.size > BODY_CAP) throw new Error(BRIEF_TOO_LONG);
-  return readFileSync(path, "utf8");
-}
+const readBriefFile = (path) => readTextFile(path, { tooLong: BRIEF_TOO_LONG });
 
 const MARKER_ANYWHERE = /<!--\s*(?:plan|lease|claim)\s*[=:][\s\S]{0,512}?(?:-->|$)/gi;
 const MARKER_PASSES = 4;
