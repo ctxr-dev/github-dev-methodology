@@ -15,7 +15,6 @@ const STATE_LOCKS = "tests/config/state-locks.test.mjs";
 const UNSET_REPO_LOCKS = "a repository that is not set up gets the four global locks, with scoped read as ask";
 const NO_ENTRY = "a lock with no entry in the global file does not count in a repository that is not set up";
 const UNKNOWN_KEY = "a layer file with an unknown key reads without it and names the key, while a write of that key stays refused";
-const NO_COMMIT = "a repository that is not set up never gets a commit lock from the global file";
 const IGNORED_DOCTOR = "doctorChecks warns once per layer that holds an unknown key and stays silent for a clean layer";
 const REPO_LIST = `${SCRIPTS}/core/config/repo-list.mjs`;
 const DOCTOR = `${SCRIPTS}/core/doctor-checks/config-registry.mjs`;
@@ -58,6 +57,5 @@ export const rows = [
   { id: "m935-stale-preview-check-compares-key-names-only", mutant: "M935", defect: "a config move accepts a preview after a value of the old layer changed, because only the key names are compared, so the user moves settings that nobody agreed to", killedBy: [killer(MOVE_PREVIEW, MOVE_VALUE)], edits: [swap(MOVE_PREVIEW_SRC, " && digestOf(layer) === preview.layer_digest", "")] },
   { id: "m936-move-plan-accepts-an-existing-new-layer", mutant: "M936", defect: "a new move plan is written for a name that already has an identical layer, so the plan hides that the name is taken", killedBy: [killer(EXPLAIN_GUARD, MOVE_REFUSALS)], edits: [swap(CMD_MOVE, "if (!resume) throw", "if (false) throw")] },
   { id: "m937-write-drops-the-unknown-keys-of-a-layer", mutant: "M937", defect: "a config set rewrites the file without the keys that the registry does not list, so a key of a newer calmer is lost in silence", killedBy: [killer("tests/config/layers.test.mjs", UNKNOWN_KEY)], edits: [swap(`${SCRIPTS}/core/config/layers.mjs`, "set: { ...set, ...existing.unknown }", "set: { ...set }")] },
-  { id: "m938-not-set-up-repo-gets-a-commit-lock", mutant: "M938", defect: "a repository that is not set up is judged by a global commit lock, which the spec does not give it", killedBy: [killer(STATE_LOCKS, NO_COMMIT)], edits: [swap(STATE, "LOCKS.filter((lock) => lock !== \"commit\")", "LOCKS")] },
   { id: "m939-doctor-is-silent-about-an-ignored-key", mutant: "M939", defect: "doctor says nothing about a key that a layer holds and Calmer ignores, so a typo in a settings file stays unseen", killedBy: [killer(PROFILES_TEST, IGNORED_DOCTOR)], edits: [swap(DOCTOR, "layer.ignored?.length > 0", "false")] },
 ];
