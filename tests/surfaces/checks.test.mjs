@@ -14,7 +14,7 @@ function world({ disk = {}, dirs = {}, generated = {}, metas = {} } = {}) {
   const files = new Map(Object.entries(disk).map(([path, text]) => [join(ROOT, path), text]));
   const folders = new Map(Object.entries(dirs).map(([path, names]) => [join(ROOT, path), names]));
   const fsx = { exists: (path) => files.has(path) || folders.has(path), read: (path) => files.get(path), list: (path) => folders.get(path) ?? [] };
-  return { root: ROOT, generated: new Map(Object.entries(generated)), metas: new Map(Object.entries(metas)), userCommands: [...USER_COMMANDS], exempt: noSurfaceWords, noSurfaceWords, declaresAll: declaresAllClients, fsx };
+  return { root: ROOT, generated: new Map(Object.entries(generated)), metas: new Map(Object.entries(metas)), userCommands: [...USER_COMMANDS], noSurfaceWords, declaresAll: declaresAllClients, fsx };
 }
 
 const ALL = ["claude", "omp", "codex"];
@@ -28,10 +28,23 @@ test("a command that lists only some of the three surfaces fails and names the m
   assert.deepEqual(surfaceProblems(world({ metas: { half: { surfaces: ["claude", "omp"] } } })), ["the command half lacks the codex surface and its meta does not say surfaces: none"]);
 });
 
-test("surfaces none, all three, a hidden command, a user command, a command family and a no-surface word pass", () => {
-  const metas = { quiet: { surfaces: "none" }, whole: { surfaces: ALL }, init: {}, "pr-check": {}, drift: {}, secrets: {} };
+test("surfaces none and all three pass, for a command of the table, a command family and a command that has no surface file", () => {
+  const metas = { quiet: { surfaces: "none" }, whole: { surfaces: ALL }, init: { surfaces: ALL }, "pr-check": { surfaces: "none" }, drift: { surfaces: "none" }, secrets: { surfaces: "none" } };
   const found = surfaceProblems(world({ metas, dirs: { "plugins/calmer/skills": ["calmer", "calmer-init", "calmer-whole"] } }));
   assert.deepEqual(found, []);
+});
+
+test("a hidden flag, a user command, a command family or the name drift or secrets never replaces surfaces none or all three", () => {
+  const metas = { shy: { hidden: true, surfaces: ["claude"] }, drift: { surfaces: ["claude"] }, secrets: {}, status: { surfaces: ["claude"] }, init: {}, "pr-check": {} };
+  const missing = (surfaces) => `lacks the ${surfaces} surface and its meta does not say surfaces: none`;
+  assert.deepEqual(surfaceProblems(world({ metas })), [
+    `the command shy ${missing("omp, codex")}`,
+    `the command drift ${missing("omp, codex")}`,
+    `the command secrets ${missing("claude, omp, codex")}`,
+    `the command status ${missing("omp, codex")}`,
+    `the command init ${missing("claude, omp, codex")}`,
+    `the command pr-check ${missing("claude, omp, codex")}`,
+  ]);
 });
 
 test("a command with a bare meta fails even when its name used to be exempt as CLI-only", () => {

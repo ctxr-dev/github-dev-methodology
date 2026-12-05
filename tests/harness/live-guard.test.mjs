@@ -14,8 +14,11 @@ const verdict = (argv, { env = {}, ids = [], stdin = "", shapes } = {}) => {
 };
 const query = (text, ...fields) => ["api", "graphql", "-f", `query=${text}`, ...fields.flatMap((field) => ["-f", field])];
 const REPOSITORY = "query SandboxRepository($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { id } }";
-const CLOSE_SHAPES = [...DEFAULT_SHAPES, { operation: "CloseIssue", type: "mutation", variables: {}, free: ["issueId"] }];
+const CLOSE_SHAPES = [...DEFAULT_SHAPES, { operation: "CloseIssue", type: "mutation", roots: ["closeIssue"], variables: {}, free: ["issueId"] }];
 const CLOSE = "mutation CloseIssue($issueId: ID!) { closeIssue(input: {issueId: $issueId}) { clientMutationId } }";
+const ANONYMOUS = "query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { id } }";
+const ANONYMOUS_SHAPES = [{ type: "query", roots: ["repository"], variables: { owner: "ctxr-dev", name: "calmer-e2e-sandbox" } }];
+const SANDBOX_VARIABLES = ["owner=ctxr-dev", "name=calmer-e2e-sandbox"];
 
 test("a call shape on the allowlist and pinned to the sandbox is allowed", () => {
   for (const argv of [["api", "rate_limit"], ["api", "/user"], ["api", REPO], ["api", `${REPO}/issues`, "-f", "state=all"], ["api", "-X", "POST", `${REPO}/issues`, "-f", "title=A bug", "-f", "body=text #3"], ["api", "-X", "PATCH", `${REPO}/issues/12`, "-f", "state=closed"], ["api", `repos/CTXR-DEV/Calmer-E2E-Sandbox/issues/3`]]) {
@@ -35,7 +38,7 @@ test("a call shape that is not on the allowlist aborts, whatever the repository"
     [["repo", "delete", SANDBOX_REPO], /the command "repo delete" is not on the allowlist/],
     [[], /the command "" is not on the allowlist/],
     [query("query Other { viewer { login } }"), /the GraphQL operation Other is not on the allowlist/],
-    [query("{ viewer { login } }"), /without an operation name/],
+    [query("{ viewer { login } }"), /an anonymous query on viewer is not on the allowlist/],
     [query(REPOSITORY.replace("query", "mutation"), "owner=ctxr-dev", "name=calmer-e2e-sandbox"), /is a mutation and its shape allows a query/],
   ];
   for (const [argv, reason] of cases) assert.match(verdict(argv), reason, argv.join(" "));
@@ -102,6 +105,36 @@ test("GraphQL variables are pinned to the sandbox and unlisted or missing variab
   assert.match(verdict(query(REPOSITORY, "owner=ctxr-dev", "name=other")), /the variable name .* not pinned/);
   assert.match(verdict(query(REPOSITORY, "owner=ctxr-dev", "name=calmer-e2e-sandbox", "extra=1")), /the variable extra of SandboxRepository is not on its shape/);
   assert.match(verdict(query(REPOSITORY, "owner=ctxr-dev")), /the variable name of SandboxRepository is missing/);
+});
+
+test("an anonymous GraphQL call matches a shape by its root fields and by nothing else", () => {
+  assert.equal(verdict(query(ANONYMOUS, ...SANDBOX_VARIABLES), { shapes: ANONYMOUS_SHAPES }), "allow");
+  assert.match(verdict(query(ANONYMOUS, ...SANDBOX_VARIABLES)), /an anonymous query on repository is not on the allowlist/);
+  assert.match(verdict(query("{ viewer { login } }"), { shapes: ANONYMOUS_SHAPES }), /an anonymous query on viewer is not on the allowlist/);
+  const widened = ANONYMOUS.replace("{ id } }", "{ id } viewer { login } }");
+  assert.match(verdict(query(widened, ...SANDBOX_VARIABLES), { shapes: ANONYMOUS_SHAPES }), /an anonymous query on repository, viewer is not on the allowlist/);
+  assert.match(verdict(query(ANONYMOUS.replace("query(", "mutation("), ...SANDBOX_VARIABLES), { shapes: ANONYMOUS_SHAPES }), /an anonymous mutation on repository is not on the allowlist/);
+  assert.match(verdict(query(ANONYMOUS, "owner=other", "name=calmer-e2e-sandbox"), { shapes: ANONYMOUS_SHAPES }), /the variable owner of an anonymous query on repository is not pinned to the sandbox/);
+  assert.match(verdict(query(ANONYMOUS, ...SANDBOX_VARIABLES, "extra=1"), { shapes: ANONYMOUS_SHAPES }), /the variable extra of an anonymous query on repository is not on its shape/);
+});
+
+test("a named GraphQL call matches by its name and its root fields must be allowed as well", () => {
+  const lying = REPOSITORY.replace("repository(owner: $owner, name: $name) { id }", "viewer { login }");
+  assert.equal(verdict(query(REPOSITORY, ...SANDBOX_VARIABLES)), "allow");
+  assert.match(verdict(query(lying, ...SANDBOX_VARIABLES)), /the root fields of SandboxRepository are viewer, and its shape allows repository/);
+  assert.match(verdict(query(ANONYMOUS.replace("query(", "query Named("), ...SANDBOX_VARIABLES), { shapes: ANONYMOUS_SHAPES }), /the GraphQL operation Named is not on the allowlist/);
+  const unlisted = [{ operation: "SandboxRepository", type: "query", variables: {} }];
+  assert.match(verdict(query(REPOSITORY, ...SANDBOX_VARIABLES), { shapes: unlisted }), /its shape allows no root field/);
+});
+
+test("a percent-encoded name is accepted only in the name segment of a listed shape", () => {
+  const shapes = [...DEFAULT_SHAPES, { method: "PATCH", path: "repos/{repo}/labels/{name}" }];
+  const patch = (name) => ["api", "-X", "PATCH", `${REPO}/labels/${name}`, "-f", "color=CFD3D7"];
+  assert.equal(verdict(patch("priority%3Ae2e-abc"), { shapes }), "allow");
+  assert.equal(verdict(patch("archived%3Apriority%3AE2E-ABC"), { shapes }), "allow");
+  for (const name of ["a%2Fb", "a%2fb", "%2e%2e", "a%5Cb", "a%00b", "a%zz", "a%3", "a b"]) assert.match(verdict(patch(name), { shapes }), /cannot be read as a plain path/, name);
+  assert.match(verdict(patch("priority%3Ae2e-abc")), /not on the allowlist/);
+  assert.match(verdict(["api", "-X", "PATCH", `${REPO}/issues/1%3A2`], { shapes }), /not on the allowlist/);
 });
 
 test("a call that cannot be parsed aborts", () => {

@@ -116,3 +116,19 @@ Parse-back SHALL be only the `naming.key_pattern` finder run over the branch nam
 - **GIVEN** squash merging and a PR title pattern with no `type:` part
 - **WHEN** `init` checks the pattern
 - **THEN** it warns that the title has no `type:`
+
+### Requirement: A tracker makes the key required and Conventional Branch is read from the pattern
+
+`doctor` SHALL treat a task key as required when `tracker.kind` is not `none`, and SHALL read Conventional Branch from the prefix of the pattern itself (`feature/`, `bugfix/`, `hotfix/`, `release/` or `chore/`). The flags `--key-required` and `--conventional-branch` of the hidden `calmer naming check` stay explicit overrides.
+
+**Decisions**: D175, D754
+
+#### Scenario: A tracker and a branch pattern with no key
+- **GIVEN** `tracker.kind` is `github` and a branch pattern with no `<key>`
+- **WHEN** `doctor` checks the pattern
+- **THEN** it warns that the pattern has no `<key>` although the project needs a task key in the name
+
+#### Scenario: No tracker and no key warning
+- **GIVEN** `tracker.kind` is `none` and the same branch pattern
+- **WHEN** `doctor` checks the pattern
+- **THEN** it gives no key warning

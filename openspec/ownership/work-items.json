@@ -10,6 +10,8 @@
     "plugins/calmer/skills/calmer/scripts/providers/github/labels.mjs",
     "plugins/calmer/skills/calmer/scripts/providers/github/claims.mjs",
     "plugins/calmer/skills/calmer/scripts/providers/github/iterations.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/plan-project.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/project-items.mjs",
     "plugins/calmer/skills/calmer/scripts/core/acceptance",
     "plugins/calmer/skills/calmer/scripts/commands/plan.mjs",
     "plugins/calmer/skills/calmer/scripts/commands/validate.mjs",

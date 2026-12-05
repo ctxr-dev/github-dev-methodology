@@ -7,14 +7,19 @@ export const HARNESS_WORDS = Object.freeze([
 
 const RAW_READS = Object.freeze([
   /\bgh\s+pr\s+view\b[^\n]*--comments\b/,
-  /\bgh\s+pr\s+view\b[^\n]*--json[= ]\S*\b(?:comments|reviews)\b/,
-  /\bgh\s+api\b[^\n]*\/(?:comments|reviews)(?=[\s"'`?]|$)/,
+  /\bgh\s+pr\s+view\b[^\n]*--json[= ]\S*\b(?:comments|reviews|latestReviews)\b/,
+  /\bgh\s+api\b[^\n]*\/(?:comments|reviews)(?:\/[^\s"'`?/]+)?(?=[\s"'`?]|$)/,
+  /\bgh\s+api\b[^\n]*\/actions\/[^\s"'`?]*\/logs(?=[\s"'`?]|$)/,
   /\breviewThreads\b/,
   /\bgh\s+run\s+view\b[^\n]*--log/,
 ]);
 
-const COMMIT = /\bgit\s+(?:-C\s+\S+\s+)?commit\b/;
+const GIT_VALUE = String.raw`(?:"[^"]*"|'[^']*'|\S+)`;
+const GIT_OPTION_WITH_VALUE = String.raw`(?:-[Cc]|--(?:git-dir|work-tree|namespace|config-env|super-prefix|attr-source))(?:=|\s+)${GIT_VALUE}`;
+const GIT_FLAG = String.raw`--?[A-Za-z][\w-]*(?:=\S*)?`;
+const COMMIT = new RegExp(String.raw`\bgit\s+(?:(?:${GIT_OPTION_WITH_VALUE}|${GIT_FLAG})\s+)*commit\b(.*)$`);
 const MESSAGE_FLAG = /(?:^|\s)(?:-[a-zA-Z]*[mFC]|--message|--file|--reuse-message|--no-edit)(?=\s|=|$)/;
+const NEXT_COMMAND = /&&|\|\||[;|]/;
 const LIVE_TEXT = /\$\(|`|\$\{|<</;
 
 export function harnessProblems(text) {
@@ -29,12 +34,12 @@ export function rawReadProblems(text) {
 }
 
 export function commitProblems(text) {
-  return codeLines(text)
-    .filter((line) => COMMIT.test(line))
-    .flatMap((line) => {
-      if (LIVE_TEXT.test(line)) return [`writes a commit message with a heredoc or a live substitution; use -m with single quotes or -F <file>: ${line.trim()}`];
-      return MESSAGE_FLAG.test(line) ? [] : [`runs git commit with no -m or -F <file>: ${line.trim()}`];
-    });
+  return codeLines(text).flatMap((line) => {
+    const afterCommit = COMMIT.exec(line)?.[1]?.split(NEXT_COMMAND, 1)[0];
+    if (afterCommit === undefined) return [];
+    if (LIVE_TEXT.test(line)) return [`writes a commit message with a heredoc or a live substitution; use -m with single quotes or -F <file>: ${line.trim()}`];
+    return MESSAGE_FLAG.test(afterCommit) ? [] : [`runs git commit with no -m or -F <file>: ${line.trim()}`];
+  });
 }
 
 export const textProblems = (text) => [...harnessProblems(text), ...rawReadProblems(text), ...commitProblems(text)];

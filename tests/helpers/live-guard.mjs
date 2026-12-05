@@ -21,7 +21,7 @@ export const DEFAULT_SHAPES = Object.freeze([
   { method: "GET", path: "repos/{repo}/issues/{n}" },
   { method: "PATCH", path: "repos/{repo}/issues/{n}" },
   { method: "POST", path: "repos/{repo}/issues/{n}/comments" },
-  { operation: "SandboxRepository", type: "query", variables: { owner: SANDBOX_OWNER, name: SANDBOX_NAME } },
+  { operation: "SandboxRepository", type: "query", roots: ["repository"], variables: { owner: SANDBOX_OWNER, name: SANDBOX_NAME } },
 ]);
 
 export class GuardAbort extends Error {}
@@ -31,7 +31,8 @@ const abort = (reason) => {
 };
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const pathPattern = (template) => new RegExp(`^${template.split(/(\{repo\}|\{n\})/).map((part) => (part === "{repo}" ? escaped(SANDBOX_LOWER) : part === "{n}" ? "\\d+" : escaped(part))).join("")}$`);
+const NAME_SEGMENT = "(?:[a-z0-9._~-]|%[0-9a-f]{2})+";
+const pathPattern = (template) => new RegExp(`^${template.split(/(\{repo\}|\{n\}|\{name\})/).map((part) => (part === "{repo}" ? escaped(SANDBOX_LOWER) : part === "{n}" ? "\\d+" : part === "{name}" ? NAME_SEGMENT : escaped(part))).join("")}$`);
 
 function leaves(value, out = []) {
   if (typeof value === "string") out.push(value);
@@ -40,10 +41,13 @@ function leaves(value, out = []) {
   return out;
 }
 
+const UNSAFE_ESCAPE = /%(?![0-9a-f]{2})|%(?:2e|2f|5c|00)/;
+
 function normalizedPath(path) {
   const text = path.replace(/^\/+/, "");
-  if (text === "" || /[%\\\s]|\.\.|\/\/|\/$/.test(text)) abort(`the endpoint "${path}" cannot be read as a plain path`);
-  return text.toLowerCase();
+  const lower = text.toLowerCase();
+  if (text === "" || /[\\\s]|\.\.|\/\/|\/$/.test(text) || UNSAFE_ESCAPE.test(lower)) abort(`the endpoint "${path}" cannot be read as a plain path`);
+  return lower;
 }
 
 function checkEnvironment(env) {
@@ -71,20 +75,26 @@ function checkEndpoint(path) {
   if (repo !== null && `${repo[1]}/${repo[2]}` !== SANDBOX_LOWER) abort(`the endpoint names another repository: ${repo[1]}/${repo[2]}`);
 }
 
+const rootsText = (roots) => (roots.length === 0 ? "no root field" : [...roots].sort().join(", "));
+const sameRoots = (left, right) => left.length === right.length && rootsText(left) === rootsText(right);
+
 function matchGraphql(request, path, shapes) {
   if (path !== "graphql" || request.method !== "POST") abort(`${request.method} ${path} is not a GraphQL call`);
-  const { operation, type, variables = {} } = request.graphql;
-  if (!operation) abort("a GraphQL call without an operation name cannot be matched");
-  const shape = shapes.find((candidate) => candidate.operation === operation);
-  if (shape === undefined) abort(`the GraphQL operation ${operation} is not on the allowlist`);
-  if ((shape.type ?? "query") !== type) abort(`${operation} is a ${type} and its shape allows a ${shape.type ?? "query"}`);
+  const { operation, type, roots = [], variables = {} } = request.graphql;
+  if (roots.length === 0) abort("a GraphQL call without a root field cannot be matched");
+  const label = operation || `an anonymous ${type} on ${rootsText(roots)}`;
+  const sameName = shapes.filter((candidate) => candidate.path === undefined && (candidate.operation ?? null) === (operation || null));
+  const shape = operation ? sameName[0] : sameName.find((candidate) => (candidate.type ?? "query") === type && sameRoots(candidate.roots ?? [], roots));
+  if (shape === undefined) abort(operation ? `the GraphQL operation ${operation} is not on the allowlist` : `${label} is not on the allowlist`);
+  if ((shape.type ?? "query") !== type) abort(`${label} is a ${type} and its shape allows a ${shape.type ?? "query"}`);
+  if (!sameRoots(shape.roots ?? [], roots)) abort(`the root fields of ${label} are ${rootsText(roots)}, and its shape allows ${rootsText(shape.roots ?? [])}`);
   const pinned = shape.variables ?? {};
   for (const [name, value] of Object.entries(variables)) {
     if (name in pinned) {
-      if (String(value).toLowerCase() !== String(pinned[name]).toLowerCase()) abort(`the variable ${name} of ${operation} is not pinned to the sandbox`);
-    } else if (!(shape.free ?? []).includes(name)) abort(`the variable ${name} of ${operation} is not on its shape`);
+      if (String(value).toLowerCase() !== String(pinned[name]).toLowerCase()) abort(`the variable ${name} of ${label} is not pinned to the sandbox`);
+    } else if (!(shape.free ?? []).includes(name)) abort(`the variable ${name} of ${label} is not on its shape`);
   }
-  for (const name of Object.keys(pinned)) if (!(name in variables)) abort(`the variable ${name} of ${operation} is missing`);
+  for (const name of Object.keys(pinned)) if (!(name in variables)) abort(`the variable ${name} of ${label} is missing`);
   return shape;
 }
 
@@ -224,7 +234,8 @@ function runShim(argv) {
   }
   const result = spawnSync(realGh, argv, { env: process.env, input: stdin, encoding: "utf8" });
   if (result.error) stopShim(logPath, argv, `the real gh did not run: ${result.error.message}`);
-  const body = /^\s*[{[]/.test(result.stdout) ? parseJson(result.stdout) : null;
+  const payload = result.stdout.replace(/^HTTP\/\S+ [^\n]*\n[\s\S]*?\r?\n\r?\n/, "");
+  const body = /^\s*[{[]/.test(payload) ? parseJson(payload) : null;
   if (body !== null) guard.record(body);
   writeFileSync(statePath, JSON.stringify({ ...state, ids: [...guard.known] }));
   appendFileSync(logPath, `${JSON.stringify({ argv: redact(argv), decision: "allow", exit: result.status })}\n`);
