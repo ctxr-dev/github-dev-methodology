@@ -24,7 +24,7 @@ const ONE_PER_ROW = {
 
 const SCOPED = { config: { permissions: { commit: "scoped", push: "scoped", pr: "scoped", merge: "scoped", auto_merge: "scoped" } }, client: "claude" };
 
-test("the always-deny rows are the twelve rows of the always-deny spec, the plain-push row of the tokenizer spec and the fallback row for the guard data, with unique ids", () => {
+test("the always-deny rows are the thirteen rows of the always-deny spec and the plain-push row of the tokenizer spec, with unique ids", () => {
   assert.deepEqual(rows.map((row) => row.id), EXPECTED_IDS);
   for (const row of rows) assert.equal(typeof row.match, "function");
 });
