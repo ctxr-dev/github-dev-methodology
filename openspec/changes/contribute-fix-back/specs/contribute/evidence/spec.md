@@ -30,15 +30,27 @@ The redactor that DR exports SHALL remove `~`, the user name, e-mail addresses a
 
 ### Requirement: The proof runs the changed tests on a clean base and a clean head
 
-`send` SHALL run the changed tests on a clean export of the base tip, where they must fail, and of the head, where they must pass, and record both lines. Every number in the posted text SHALL come from that record and never from the agent's own typing.
+`send` SHALL run the changed tests on a clean export of the base tip, where they must fail, and of the head, where they must pass, and record both lines. Every count of tests or checks in the posted text SHALL come from that record and never from the agent's own typing, so `send` SHALL refuse a pull request whose free text states a count that the red and green lines and the check record do not hold. An issue has no record and is not read.
 
-**Decisions**: D296
+**Decisions**: D296, D862
 
 #### Scenario: A test that passes on the base is refused
 
 - **GIVEN** a changed test that passes on the clean export of the base tip
 - **WHEN** `send` runs the proof
 - **THEN** it refuses the fix and offers an issue only
+
+#### Scenario: A count of tests that the record does not hold is refused
+
+- **GIVEN** a text file whose `changed` says "all 120 tests pass" and a proof whose lines name one test
+- **WHEN** `send` previews the pull request
+- **THEN** it refuses, names the number 120 and stores no preview
+
+#### Scenario: A count that the record holds and other numbers go through
+
+- **GIVEN** a text file that says "1 test fails before the change" and "held 41 before", and a proof whose red line says "1 of 1 tests"
+- **WHEN** `send` previews the pull request
+- **THEN** the preview is stored with that text, because a number is a count only when it stands directly beside one of the words tests, specs, checks, assertions, cases, scenarios, passed, passing, failed or failing, or after one of them with a colon or an equals sign, and only the `area`, `summary`, `wrong` and `changed` of a pull request are read
 
 ### Requirement: The posted text labels three kinds of evidence
 

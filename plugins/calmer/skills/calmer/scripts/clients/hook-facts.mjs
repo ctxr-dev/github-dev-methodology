@@ -55,7 +55,7 @@ function refFactsOf(parts) {
 }
 
 export function hookFactPorts({ client, call, ports, state }) {
-  const parts = { reader: gitReader({ exec: ports.exec, ports }), leases: leaseBook({ ports, client, sessionId: call.sessionId }), cwd: call.cwd };
+  const parts = { reader: gitReader({ exec: ports.exec, ports }), leases: leaseBook({ ports, client, sessionId: call.sessionId, agentKind: call.agentKind, parentId: call.parentSessionId }), cwd: call.cwd };
   return {
     lease: ports.lease ?? leaseOf(parts),
     gitFacts: ports.gitFacts ?? gitFactsOf(parts),

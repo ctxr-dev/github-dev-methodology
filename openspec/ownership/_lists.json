@@ -533,6 +533,132 @@
       "from": "process-tooling",
       "to": "evals",
       "after": "process-tooling"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+      "from": "core-seams",
+      "to": "worktrees-leases",
+      "after": "core-seams"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/work-key.mjs",
+      "from": "core-seams",
+      "to": "worktrees-leases",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/seams/compose-dispatcher.test.mjs",
+      "from": "core-seams",
+      "to": "worktrees-leases",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/seams/compose-evidence.test.mjs",
+      "from": "core-seams",
+      "to": "worktrees-leases",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/seams/work-key.test.mjs",
+      "from": "core-seams",
+      "to": "worktrees-leases",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/surfaces/lib/surface-table.mjs",
+      "from": "worktrees-leases",
+      "to": "skill-surfaces",
+      "after": "worktrees-leases"
+    },
+    {
+      "path": "docs/decisions/requests.md",
+      "from": "process-tooling",
+      "to": "request-layer",
+      "after": "process-tooling"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+      "from": "core-seams",
+      "to": "request-layer",
+      "after": "core-seams"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+      "from": "worktrees-leases",
+      "to": "request-layer",
+      "after": "worktrees-leases"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/calmer.mjs",
+      "from": "core-seams",
+      "to": "request-layer",
+      "after": "core-seams"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/clients/drift-session.mjs",
+      "from": "request-layer",
+      "to": "launcher-clients-fence",
+      "after": "request-layer"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/clients/hook-providers.mjs",
+      "from": "request-layer",
+      "to": "launcher-clients-fence",
+      "after": "request-layer"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/clients/session-record.mjs",
+      "from": "request-layer",
+      "to": "launcher-clients-fence",
+      "after": "request-layer"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/exec.mjs",
+      "from": "core-seams",
+      "to": "request-layer",
+      "after": "core-seams"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/watch/loop.mjs",
+      "from": "request-layer",
+      "to": "reviewers-watch",
+      "after": "request-layer"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/providers/github/guard/scope-facts.mjs",
+      "from": "request-layer",
+      "to": "change-host",
+      "after": "request-layer"
+    },
+    {
+      "path": "tests/launcher/drift-session.test.mjs",
+      "from": "request-layer",
+      "to": "launcher-clients-fence",
+      "after": "request-layer"
+    },
+    {
+      "path": "tests/reviewers/watch.test.mjs",
+      "from": "request-layer",
+      "to": "reviewers-watch",
+      "after": "request-layer"
+    },
+    {
+      "path": "tests/seams/bootstrap.test.mjs",
+      "from": "core-seams",
+      "to": "request-layer",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/seams/dispatcher.test.mjs",
+      "from": "core-seams",
+      "to": "request-layer",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/seams/lib/compose-world.mjs",
+      "from": "core-seams",
+      "to": "request-layer",
+      "after": "core-seams"
     }
   ],
   "ownerMerge": [
