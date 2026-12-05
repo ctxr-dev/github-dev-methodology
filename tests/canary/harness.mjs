@@ -5,7 +5,6 @@ import { createOutput } from "../../plugins/calmer/skills/calmer/scripts/core/ou
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const COMMANDS_DIR = join(ROOT, "plugins", "calmer", "skills", "calmer", "scripts", "commands");
-export const CANARY_EXEMPT = Object.freeze(["validate-release"]);
 
 export async function discoverCommands(dir = COMMANDS_DIR) {
   const commands = [];
@@ -17,14 +16,8 @@ export async function discoverCommands(dir = COMMANDS_DIR) {
   return commands;
 }
 
-export const withoutFixture = (commands, exempt = CANARY_EXEMPT) =>
-  commands.filter((command) => !exempt.includes(command.name) && command.meta?.canary === undefined).map((command) => command.name);
-
-export const staleExemptions = (commands, exempt = CANARY_EXEMPT) =>
-  exempt.filter((name) => {
-    const command = commands.find((item) => item.name === name);
-    return command === undefined || command.meta?.canary !== undefined;
-  });
+export const withoutFixture = (commands) =>
+  commands.filter((command) => command.meta?.canary === undefined).map((command) => command.name);
 
 export function capture(masker) {
   const written = { out: [], err: [] };

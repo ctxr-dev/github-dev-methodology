@@ -119,6 +119,8 @@ function ghLogin(exec, host) {
   return login;
 }
 
+const productionLogin = (identity, exec) => (identity === undefined || identity === null ? undefined : ghLogin(exec(), identity.host));
+
 export function productionTransport({ home, host, env = process.env, atomic, exec = null, makeScheduler = null, assertSendable }) {
   return lazyTransport(async () => {
     const { createExec } = await import("./core/exec.mjs");
@@ -236,7 +238,11 @@ function evidenceOf(repository) {
     const changeHost = repository().built.changeHost;
     return typeof changeHost?.pullFor === "function" ? changeHost.pullFor(query) : null;
   };
-  return Object.freeze({ pullFor });
+  const openPullsOfMine = async () => {
+    const changeHost = repository().built.changeHost;
+    return typeof changeHost?.openPullsOfMine === "function" ? changeHost.openPullsOfMine() : [];
+  };
+  return Object.freeze({ pullFor, openPullsOfMine });
 }
 
 export function productionContext(seams = {}) {
@@ -270,6 +276,7 @@ export function productionContext(seams = {}) {
       changeHost: fromRepository("changeHost"),
       governance: fromRepository("governance"),
       evidence: fixed(evidenceOf(repository)),
+      login: lazy(() => productionLogin(identity(), exec)),
       workItems: fromRepository("workItems"),
       providerOff: fromRepository("providerOff"),
       probes: fromRepository("probes"),

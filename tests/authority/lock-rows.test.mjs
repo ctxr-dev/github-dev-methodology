@@ -86,6 +86,14 @@ test("a pattern refspec can reach the default branch, so a scoped push of one as
   assert.equal(await decide("git push origin 'refs/heads/*:refs/heads/*'", contextOf({ permissions: only("push", "never") })), "deny");
 });
 
+test("a short ref name that git completes to a branch can be the default branch, so a scoped push of one asks", async () => {
+  const scoped = (extra = {}) => contextOf({ permissions: only("push", "scoped"), gitFacts: gitFacts(extra) });
+  for (const text of ["git push origin HEAD:heads/main", "git push origin feat/x:heads/main", "git push origin +HEAD:heads/main", "git push origin heads/main", "git push origin HEAD:heads/feat/y", "git push origin heads/feat/y"]) assert.equal(await decide(text, scoped()), "ask", text);
+  for (const text of ["git push origin HEAD:refs/heads/main", "git push origin refs/heads/main"]) assert.equal(await decide(text, scoped()), "ask", text);
+  for (const text of ["git push origin HEAD:refs/heads/feat/y", "git push origin refs/heads/feat/y"]) assert.equal(await decide(text, scoped()), "allow", text);
+  assert.equal(await decide("git push origin HEAD:heads/main", contextOf({ permissions: only("push", "never") })), "deny");
+});
+
 test("find -exec runs a push, so a scoped push inside it is judged by its target", async () => {
   const scoped = () => contextOf({ permissions: only("push", "scoped"), gitFacts: gitFacts() });
   for (const text of ["find . -maxdepth 0 -exec git push origin HEAD:feat/y \\;", "find . -execdir git push origin feat/y ';'", "find . -ok git push origin feat/y \\;", "find . -name '*.js' -print"]) assert.equal(await decide(text, scoped()), "allow", text);
@@ -219,6 +227,8 @@ test("scoped pull request steps stay on the leased branch, in the base repositor
   assert.equal(await step(OWN), "allow");
   assert.equal(await step({ ...OWN, headRepo: "fork/r" }), "ask");
   assert.equal(await step({ ...OWN, author: "other" }), "ask");
+  assert.equal(await step({ ...OWN, headRepo: null, baseRepo: null }), "ask");
+  assert.equal(await step({ ...OWN, author: null, viewer: null }), "ask");
   assert.equal(await step({ ...OWN, headBranch: "feat/other" }), "ask");
   assert.equal(await step(null), "ask");
   assert.equal(await decide("gh pr edit 5 --title x", contextOf({ permissions: only("pr", "scoped"), scopeFacts: () => OWN, lease: null })), "ask");

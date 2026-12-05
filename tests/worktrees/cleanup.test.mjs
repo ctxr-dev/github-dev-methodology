@@ -6,6 +6,7 @@ import { applyCleanup, previewCleanup } from "../../plugins/calmer/skills/calmer
 import { encodeRecord, epochFileName, newRecord } from "../../plugins/calmer/skills/calmer/scripts/core/leases/record.mjs";
 import { createPin, listPins } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/pin.mjs";
 import { adopt } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/adopt.mjs";
+import { buildPreview, writePreview } from "../../plugins/calmer/skills/calmer/scripts/core/preview.mjs";
 import { work } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/work.mjs";
 import { git as sh, makeEnv, publish, SESSION_B } from "./lib/env.mjs";
 
@@ -109,6 +110,21 @@ test("a changed candidate set is refused", async (t) => {
   assert.match(refused.lines[0], /the candidates changed since the preview \(n10 is new\)/);
   assert.equal(existsSync(first) && existsSync(second), true);
   assert.equal((await applyCleanup(env.kit(), { id: "0123456789abcdef" })).exit, 1);
+});
+
+test("the id of a preview of another kind is refused and nothing is removed", async (t) => {
+  const env = makeEnv(t);
+  const path = await merged(env, "ABC-12", "k12");
+  const kit = env.kit();
+  const round = await buildPreview({
+    kind: "pr-round", touches: [{ type: "remote", ref: "reply to thread T1" }], repo: kit.repository.id, session: kit.holder.holder, home: kit.home, now: kit.now(), mask: (text) => text,
+    extra: { repo: kit.repository.id, pull: 7, headSha: "a".repeat(40), threads: [], replies: [], reviewers: [], failedRuns: [], steps: [] },
+  });
+  await writePreview({ atomic: kit.atomic, home: kit.home, preview: round });
+  const refused = await applyCleanup(kit, { id: round.id });
+  assert.equal(refused.exit, 1);
+  assert.match(refused.lines[0], /the preview is refused \(kind\): it is a pr-round preview, not a cleanup preview/);
+  assert.equal(existsSync(path), true);
 });
 
 test("a prune that loses the compare-and-swap to adopt skips the candidate and the lease stays held", async (t) => {

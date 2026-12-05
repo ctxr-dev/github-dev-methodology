@@ -29,6 +29,10 @@ const OWN_PULLS_LISTS = killer(OWN_PULLS_TEST, "it lists the open pull requests 
 const OWN_PULLS_FORKS = killer(OWN_PULLS_TEST, "a pull request from a fork and a pull request with no author are not listed");
 const OWN_PULLS_PAGES = killer(OWN_PULLS_TEST, "it follows the cursor until the last page and keeps the order across pages");
 const OWN_PULLS_CAP = killer(OWN_PULLS_TEST, "it refuses to answer from a partial read when there are more pages than it will follow");
+const REVIEW_HISTORY = "plugins/calmer/skills/calmer/scripts/providers/github/governance.mjs";
+const REVIEW_HISTORY_TEST = "tests/change-host/governance-reviewers.test.mjs";
+const REVIEWED_ONCE_PER_PULL = killer(REVIEW_HISTORY_TEST, "recentReviewers counts the pull requests each person reviewed, once per pull request");
+const REVIEWED_BY_PEOPLE_ONLY = killer(REVIEW_HISTORY_TEST, "recentReviewers leaves out bots, the author of the pull request and reviews without an author");
 const NESTED_GRAPHQL = killer(SEND_TEXT_TEST, "a text field nested in an input object or a list is found in a GraphQL mutation, after the top-level names, and a loop ends");
 const NESTED_REST = killer(SEND_TEXT_TEST, "a text field nested in a REST body, behind a $ref, in a free-form object or in a raw body is found, and typed fields are not");
 const EVERY_TEXT_SENDS = killer(SEND_TEXT_TEST, "every operation with a free-text field is a send, unless its row gives a justified reason that it sends no user text");
@@ -54,6 +58,14 @@ const GRAPHQL = (name) => `"name":"${name}"`;
 const REST = (route) => `"route":"${route}"`;
 const RULESET_ROUTE = "/repos/{owner}/{repo}/rulesets/{ruleset_id}";
 const SWITCH_OFF_DENY = ',"deny":[{"field":"enforcement","in":["disabled","evaluate"]}]';
+
+const GUARD_INDEX = "plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
+const GUARD_EXPORTS = killer("tests/change-host/guard-exports.test.mjs", "CHA-10: every export of the guard table module is imported by a script");
+const GUARD_PATTERNS_EXPORT = "export const guardPatterns = () => (combined ??= Object.freeze([...load().forms, ...load().operations]));";
+const GUARD_STEPS_SOURCE = killer("tests/change-host/guard-steps.test.mjs", "CHA-11: the guard generator takes the pull request steps from the lock reasons and keeps no list of its own");
+const GUARD_STEPS_ACCEPTED = killer("tests/change-host/guard-steps.test.mjs", "CHA-11: the generator accepts every pull request step of the lock reasons and names them all when it refuses another");
+const STEP_DERIVATION = 'const PR_ROW_STEPS = Object.freeze(PR_STEPS.map((action) => action.replace(/^pr-/, "")));';
+const STEP_LITERAL = 'const PR_ROW_STEPS = Object.freeze(["create", "ready", "comment", "review", "edit", "close", "reopen", "lock", "rerun", "reviewers", "round", "update-branch"]);';
 
 export const rows = [
   { id: "m40-the-generator-accepts-other-for-an-administration-name", mutant: "M40", defect: "the generator accepts the class other for a repository-administration name", killedBy: [ADMIN_OTHER], edits: [swap(CLASSIFY, OTHER_ADMIN_RULE, "")] },
@@ -81,6 +93,12 @@ export const rows = [
   { id: "m436-own-pulls-lists-fork-pulls", mutant: "M436", defect: "openPullsOfMine lists the pull requests whose branch lives in a fork, so it offers a branch name that this repository does not have", killedBy: [OWN_PULLS_FORKS], edits: [swap(OWN_PULLS, "node.author?.login === login && node.isCrossRepository !== true", "node.author?.login === login")] },
   { id: "m437-own-pulls-reads-one-page", mutant: "M437", defect: "openPullsOfMine stops after the first page of 100, so every open pull request past the hundredth is missing from the list", killedBy: [OWN_PULLS_PAGES, OWN_PULLS_CAP], edits: [swap(OWN_PULLS, "if (pulls.pageInfo.hasNextPage !== true) return Object.freeze(mine);", "return Object.freeze(mine);")] },
   { id: "m438-own-pulls-truncates-quietly", mutant: "M438", defect: "openPullsOfMine returns what it has read when the pages pass its limit, so a long list is cut with no error", killedBy: [OWN_PULLS_CAP], edits: [swap(OWN_PULLS, "throw new Error(`calmer: ${where} has more open pull requests than one read can hold`);", "return Object.freeze(mine);")] },
+  { id: "m1000-recent-reviewers-count-every-review", mutant: "M1000", defect: "recentReviewers counts each review and not each pull request, so a person who reviewed one pull request three times is suggested as a regular reviewer", killedBy: [REVIEWED_ONCE_PER_PULL], edits: [swap(REVIEW_HISTORY, "new Set(people.map((who) => who.login))", "people.map((who) => who.login)")] },
+  { id: "m1001-recent-reviewers-include-bots", mutant: "M1001", defect: "recentReviewers counts review bots, so Copilot is suggested as a person to ask", killedBy: [REVIEWED_BY_PEOPLE_ONLY], edits: [swap(REVIEW_HISTORY, 'who?.__typename === "User" && ', "who !== null && who !== undefined && ")] },
+  { id: "m1002-recent-reviewers-include-the-author", mutant: "M1002", defect: "recentReviewers counts a person who replied to reviews on their own pull request, so the author is suggested as a reviewer of themselves", killedBy: [REVIEWED_BY_PEOPLE_ONLY], edits: [swap(REVIEW_HISTORY, " && who.login !== pull.author?.login", "")] },
   { id: "m741-the-stack-read-counts-the-position-from-zero", mutant: "M741", defect: "the fake gh answers the stack entry of the asked pull request one place early, so a stack read shows entry 1 of 2 for the second pull request", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "stack.pulls.findIndex((pull) => pull.number === number) + 1", "stack.pulls.findIndex((pull) => pull.number === number)")] },
   { id: "m742-the-stack-read-always-has-more-entries", mutant: "M742", defect: "the fake gh answers hasNextPage true for every stack, so the read of a complete stack is reported as partial", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "pageInfo: { hasNextPage: false }", "pageInfo: { hasNextPage: true }")] },
+  { id: "m990-the-guard-module-exports-a-reader-that-no-script-imports", mutant: "M990", defect: "the guard table module exports a reader of the dump sources that no script imports, so its dead export grows back", killedBy: [GUARD_EXPORTS], edits: [swap(GUARD_INDEX, GUARD_PATTERNS_EXPORT, `${GUARD_PATTERNS_EXPORT}\nexport const sources = () => load().sources;`)] },
+  { id: "m991-the-generator-keeps-the-action-prefix-of-a-pull-request-step", mutant: "M991", defect: "the generator derives its pull request steps from the lock reasons but keeps the pr- prefix of each action name, so no pr row in the table has a valid step", killedBy: [GUARD_STEPS_ACCEPTED], edits: [swap(CLASSIFY, STEP_DERIVATION, 'const PR_ROW_STEPS = Object.freeze(PR_STEPS.map((action) => action));')] },
+  { id: "m992-the-generator-holds-its-own-list-of-pull-request-steps", mutant: "M992", defect: "the generator holds a hand-kept list of pull request steps again instead of deriving it from the lock reasons, so the two lists can drift", killedBy: [GUARD_STEPS_SOURCE], edits: [swap(CLASSIFY, STEP_DERIVATION, STEP_LITERAL)] },
 ];
