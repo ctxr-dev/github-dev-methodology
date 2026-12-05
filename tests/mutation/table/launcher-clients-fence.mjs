@@ -16,9 +16,13 @@ const SEAMS_TEST = "tests/launcher/hook-seams.test.mjs";
 const ACCOUNT_TEST = "tests/launcher/hook-account.test.mjs";
 const WIRING_TEST = "tests/launcher/wiring.test.mjs";
 const WRAPPED_TEST = "tests/launcher/secret-push-wrapped.test.mjs";
+const CONTEXT = `${SCRIPTS}/clients/context.mjs`;
+const FORK_IDENTITIES_TEST = "tests/launcher/hook-fork-identities.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const HOOK_DENIES_FORK_PUSH = killer(FORK_IDENTITIES_TEST, "the real hook denies a plain push once a fork is recorded, from a repository that has the fork as a remote, whatever the case of its url");
+const PAUSED_HOOK_DENIES_FORK_PUSH = killer(FORK_IDENTITIES_TEST, "the real hook denies the same pushes while the guard is paused");
 
 const STUB_NODE = killer(LAUNCHER_TEST, "the recorded node runs and a stub node first on PATH does not (M20)");
 const MISSING_RECORD = killer(LAUNCHER_TEST, "a missing or non-executable node record is a node-stage failure");
@@ -204,4 +208,7 @@ export const rows = [
   { id: "m687-unlisted-tool-path-is-judged-as-a-read", mutant: "M687", defect: "the path of an unlisted tool is judged under a read tool name, so a protected file is allowed", killedBy: [killer("tests/launcher/call-other-tools.test.mjs", "an OMP tool that the adapter does not list is judged as an edit on every path field it carries")], edits: [swap(`${SCRIPTS}/clients/call.mjs`, 'const FILE_STAND_IN = "edit";', 'const FILE_STAND_IN = "read";')] },
   { id: "m938-not-set-up-repo-gets-a-commit-lock", mutant: "M938", defect: "a repository that is not set up is judged by a global commit lock, which the spec does not give it", killedBy: [killer("tests/launcher/global-locks.test.mjs", NO_COMMIT)], edits: [swap(`${SCRIPTS}/clients/state.mjs`, "LOCKS.filter((lock) => lock !== \"commit\")", "LOCKS")] },
   { id: "m980-upstream-guard-reads-a-damaged-record-as-no-record", mutant: "M980", defect: "a record file of a contribution that holds text that is not JSON is read as no record, so the private-strings check of a text to the upstream does not stop on it and a lock that asks or allows lets the text go", killedBy: [BROKEN_RECORD_STOPS], edits: [swap(CONTRIB_RECORD, RECORD_PARSE_THROWS, RECORD_PARSE_THROWS.replace("throw new Error(UNREADABLE);", "return null;"))] },
+  { id: "m824-hook-context-supplies-no-fork-identities", mutant: "M824", defect: "the decide context of the hook supplies no fork identities, so a plain push to a recorded fork passes from any repository that is not a managed clone, with the guard on and with it paused", killedBy: [HOOK_DENIES_FORK_PUSH, PAUSED_HOOK_DENIES_FORK_PUSH], edits: [swap(CONTEXT, "forkIdentities: forkIdentitiesOf(ports),", "forkIdentities: () => new Set(),")] },
+  { id: "m824-hook-context-drops-the-identify-function", mutant: "M824", defect: "the decide context of the hook compares remote urls with the plain identity instead of the identity that the record holds, so no push url ever equals a recorded fork", killedBy: [HOOK_DENIES_FORK_PUSH, PAUSED_HOOK_DENIES_FORK_PUSH], edits: [swap(CONTEXT, "identifyRemote: urlIdentity,", "")] },
+  { id: "m824-hook-reads-the-fork-record-without-the-key", mutant: "M824", defect: "the fork record is read without the key, so no entry is trusted and a recorded fork is never found", killedBy: [HOOK_DENIES_FORK_PUSH, PAUSED_HOOK_DENIES_FORK_PUSH], edits: [swap(CONTEXT, "key: loadKey(ports.home) }", "key: null }")] },
 ];
