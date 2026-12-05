@@ -15,8 +15,10 @@ test("the core folders of this change import no GitHub module and no provider", 
   }
 });
 
-test("the sources of core/watch compute neither event nor needs_you", () => {
+test("the sources of core/watch and of the closed contribution compute neither event nor needs_you", () => {
   const watch = sourcesOf("core/watch");
+  const closed = sourcesOf("core/reviewers").filter(({ name }) => name === "core/reviewers/closed-contribution.mjs");
   assert.ok(watch.length >= 3);
-  for (const { name, text } of watch) assert.doesNotMatch(text, /\b(?:event|needs_you)\s*[:=](?!=)/, name);
+  assert.equal(closed.length, 1);
+  for (const { name, text } of [...watch, ...closed]) assert.doesNotMatch(text, /\b(?:event|needs_you)\s*[:=](?!=)/, name);
 });

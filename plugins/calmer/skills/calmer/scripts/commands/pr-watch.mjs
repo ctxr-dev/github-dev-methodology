@@ -34,7 +34,7 @@ export async function run(args, ctx) {
   const now = typeof ctx.now === "function" ? ctx.now : Date.now;
   const judged = ctx.attention ?? ((snapshot, pollState) => judge({ snapshot, reviewers: inputs.reviewers, policy: inputs.policy, authority: inputs.authority, lease: ctx.lease ?? null, now: now(), pollState }));
   const contribution = contributionWatchOf({ ctx, ref, releaseKey: ctx.releaseKey });
-  const attention = contribution === null ? judged : async (snapshot, pollState) => ((await contribution.isClosed()) ? contribution.verdict(snapshot) : judged(snapshot, pollState));
+  const attention = contribution === null ? judged : async (snapshot, pollState) => judged(await contribution.view(snapshot), pollState);
   const printed = [];
   const print = async (text) => (ctx.output?.line ? ctx.output.line(text) : printed.push(text));
   const pending = [];
