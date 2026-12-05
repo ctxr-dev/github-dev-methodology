@@ -284,13 +284,19 @@ The composed fields SHALL be non-enumerable. `identity`, `profile`, `resolution`
 
 A registry key SHALL carry `requires` in capability names: `change-host`, `work-items`, `merge-methods>1` and client facts such as `codex`. A key whose requirement fails SHALL resolve to inert with a reason and its question SHALL be skipped. With no capability in use there SHALL be no probe, so on `branches-only` no GitHub probe runs.
 
-**Decisions**: D193, D575, D169
+**Decisions**: D193, D575, D169, D849
 
 #### Scenario: No capability means no GitHub call
 
 - **GIVEN** the `branches-only` profile and the fake `gh`
-- **WHEN** `status`, `doctor` and `drift` run
+- **WHEN** `status` and `drift` run
 - **THEN** the fake `gh` records 0 invocations
+
+#### Scenario: The tool reads on a profile with no GitHub reach no GitHub
+
+- **GIVEN** the `branches-only` profile and the fake `gh`
+- **WHEN** `doctor` and `drift check` run
+- **THEN** the fake `gh` records only reads of the tool itself (its version, its help text and the token class) and no call that reaches GitHub
 
 #### Scenario: A failed requirement is inert with a reason
 
