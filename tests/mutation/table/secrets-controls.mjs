@@ -7,6 +7,8 @@ const SCANRECORD = `${SECRETS}/scanrecord.mjs`;
 const OUTBOUND = `${SECRETS}/outbound.mjs`;
 const TOOLRESULT = `${SECRETS}/toolresult.mjs`;
 const ALLOW = `${SECRETS}/allow.mjs`;
+const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
+const ENGINES_TEST = "tests/secrets/controls/push-engines.test.mjs";
 
 const DATA_TEST = "tests/repo-rules/secrets-data.test.mjs";
 const REDOS_TEST = "tests/secrets/controls/dataset-redos.test.mjs";
@@ -183,4 +185,5 @@ export const rows = [
   { id: "m305-the-new-alias-of-a-create-verb-is-not-read", mutant: "M305", defect: "gh pr new, gh issue new, gh release new and gh gist new are read as unknown verbs, so their text flags and file operands are not scanned", killedBy: [TRANSFER_DENIED], edits: [swap(TRANSFER_CARRIERS, NEW_ALIAS, "const GH_VERB_ALIASES = new Map();")] },
   { id: "m312-a-hit-from-inside-the-key-leaves-the-value-unmasked", mutant: "M312", defect: "a result leaf whose key and value are hit by one rule falls back to the bare value, which matches no rule, and returns it unmasked", killedBy: [KEY_REACHES_VALUE, KEY_REACHES_LONG_VALUE], edits: [swap(TOOLRESULT, VALUE_REACHED, "")] },
   { id: "m312-every-hit-in-the-keyed-line-counts-as-a-value-hit", mutant: "M312", defect: "a hit that stays inside the key masks the clean value next to it as well", killedBy: [KEY_ONLY_HIT], edits: [swap(TOOLRESULT, VALUE_OVERLAP, "hits.length > 0")] },
+  { id: "m1040-an-installed-scanner-is-started-by-the-push-scan", mutant: "M1040", defect: "core/exec allows a scanner binary and the push scan starts the installed Kingfisher, so an external engine runs in 2.0.0", killedBy: [killer(ENGINES_TEST, "no external scanner starts when gitleaks, Betterleaks, TruffleHog, Kingfisher and Titus are installed")], edits: [swap(EXEC, 'Object.freeze(["git", "gh", "ps"])', 'Object.freeze(["git", "gh", "ps", "kingfisher"])'), swap(PUSHSCAN, "  const resolved = resolvePush({ exec, cwd, words });\n", '  const resolved = resolvePush({ exec, cwd, words });\n  await exec.execStream("kingfisher", ["scan"], { cwd });\n')] },
 ];
