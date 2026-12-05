@@ -1,7 +1,7 @@
 import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LOGIN, UPSTREAM_SLUG, createContribWorld } from "./world.mjs";
+import { BRANCH, LOGIN, UPSTREAM_SLUG, createContribWorld } from "./world.mjs";
 
 const HANDLER = fileURLToPath(new URL("../../scenarios/lib/handlers/e2e-pulls.mjs", import.meta.url));
 
@@ -39,6 +39,12 @@ export function openOutsidePull(world, { number = 1, head, draft = false, files 
     state.e2ePulls.pulls[keyOf(number)] = {
       nodeId: nodeOf(number), number, author: LOGIN, authorAssociation: "FIRST_TIME_CONTRIBUTOR", files, codeowners: null,
       reviewDecision: null, mergeState: "CLEAN", requiredContexts: [], updatedAt: minutesAgo(5), commits: [commitOf(head)], reviews: [], threadIds: [], assignees: [],
+    };
+    state.mergeQueue ??= {};
+    state.mergeQueue[UPSTREAM_SLUG] ??= {};
+    state.mergeQueue[UPSTREAM_SLUG][number] = {
+      number, url: `https://github.com/${UPSTREAM_SLUG}/pull/${number}`, title: "fix(answer): return 42", state: "OPEN", headRefName: BRANCH, headRefOid: head,
+      isInMergeQueue: false, isCrossRepository: true, mergeQueueEntry: null, author: { login: LOGIN },
     };
   });
 }
