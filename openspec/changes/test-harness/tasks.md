@@ -5,6 +5,7 @@
 - [x] 1.3 Write the first handlers (`viewer`, `repository`, `rate-limit`) with fixtures that are hand-written and carry a `provenance` field that names why, until recordings replace them
 - [x] 1.4 Self-test the fake `gh` semantics against the measured behaviour of `gh` 2.104.0
 - [ ] 1.5 Validate the fixtures against the live schema dump: open because the wave 0 recordings (`tests/fixtures/live/api/**`) and the schema dump (`tests/tools/fetch-schema.mjs`) do not exist in the repository, so the fixtures cannot yet come from recordings
+- [x] 1.6 Let a repository query that selects `pullRequest` or `pullRequests` reach the handler of that read (change-host task 3.8). Done: `tests/helpers/fake-gh/handlers/repository.mjs` `match` declines a GraphQL query whose text selects `pullRequest(` or `pullRequests(`, so the later handlers (`merge-queue-entry`, `stacks`) are reached and a pull request read that no handler serves fails with `NOT_IMPLEMENTED` instead of answering a bare repository; pinned by the last test of `tests/harness/fake-gh/handlers.test.mjs`
 
 ## 2. Sandbox environment and copy
 
