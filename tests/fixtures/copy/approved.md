@@ -3313,3 +3313,21 @@ too large or binary to check here: run `calmer secrets scan {id}`
 ```
 could not read the push; run `calmer secrets scan {id}`
 ```
+
+## RV-270 - `calmer doctor`: the repository is not set up here
+
+```
+not set up here: run calmer init
+```
+
+## RV-440 - `calmer init`: the line before the previews of a naming pattern it saved
+
+```
+Checked the {kind} pattern:
+```
+
+## RV-441 - `calmer init`: git could not be run, so the branch names were not checked
+
+```
+git could not be run here, so the branch names were not checked against git's rules: run calmer doctor.
+```
