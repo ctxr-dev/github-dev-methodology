@@ -1,3 +1,4 @@
+import { graphqlHandler } from "../gql-handler.mjs";
 import { jsonResponse, matchPath, notFound } from "../routes.mjs";
 import { nodeId } from "../seed.mjs";
 
@@ -32,9 +33,39 @@ const bodyOf = (slug, stack) => ({
   pull_requests: stack.pulls.map((pull, at) => pullBody(slug, pull, at === 0 ? stack.base : stack.pulls[at - 1].branch)),
 });
 
-export const match = (request) => request.kind !== "graphql" && request.method === "GET" && (matchPath(ONE, request.path) !== null || matchPath(LIST, request.path) !== null);
+const STACK_FIELD = /\bstack(?:Entry)?\b/;
 
-export function handle(request, world) {
+const graphqlState = (pull) => (pull.mergedAt ? "MERGED" : String(pull.state).toUpperCase());
+
+const graphqlStack = (stack, number) => ({
+  stackEntry: { position: stack.pulls.findIndex((pull) => pull.number === number) + 1 },
+  stack: {
+    number: stack.number,
+    size: stack.pulls.length,
+    baseRefName: stack.base,
+    entries: {
+      pageInfo: { hasNextPage: false },
+      nodes: stack.pulls.map((pull, at) => ({ position: at + 1, pullRequest: { number: pull.number, title: pull.title, state: graphqlState(pull), isDraft: pull.draft, headRefName: pull.branch } })),
+    },
+  },
+});
+
+const graphql = graphqlHandler({
+  operation,
+  roots: ["repository"],
+  resolve(root, { world, request, args }) {
+    const slug = `${args.owner}/${args.name}`;
+    if (world.repos?.[slug] === undefined) return { error: { type: "NOT_FOUND", message: `Could not resolve to a Repository with the name '${slug}'.` } };
+    const number = Number(request.graphql.variables.number);
+    const found = (world.stacks?.[slug] ?? []).find((stack) => stack.pulls.some((pull) => pull.number === number));
+    return { value: { pullRequest: found === undefined ? { stackEntry: null, stack: null } : graphqlStack(found, number) } };
+  },
+});
+
+export const match = (request) => (request.kind === "graphql" ? STACK_FIELD.test(request.graphql.query) && graphql.match(request) : request.method === "GET" && (matchPath(ONE, request.path) !== null || matchPath(LIST, request.path) !== null));
+
+export function handle(request, world, context) {
+  if (request.kind === "graphql") return graphql.handle(request, world, context);
   const one = matchPath(ONE, request.path);
   const { owner, repo } = one ?? matchPath(LIST, request.path);
   const slug = `${owner}/${repo}`;

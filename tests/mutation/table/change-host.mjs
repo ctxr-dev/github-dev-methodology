@@ -1,6 +1,8 @@
 const CLASSIFY = "plugins/calmer/skills/calmer/scripts/providers/github/guard/classify.mjs";
 const OPERATIONS = "plugins/calmer/skills/calmer/scripts/providers/github/guard/operations.json";
 const INTEGRITY = "tests/tools/release/integrity.mjs";
+const STACKS_HANDLER = "tests/helpers/fake-gh/handlers/stacks.mjs";
+const STACK_READ = { file: "tests/change-host/fake-queue-and-stacks.test.mjs", test: "the stack read answers the entries in stack order with the position of the asked pull request" };
 
 const OPERATIONS_TEST = "tests/change-host/operations.test.mjs";
 const INTEGRITY_TEST = "tests/seams/integrity.test.mjs";
@@ -59,4 +61,6 @@ export const rows = [
   { id: "m287-a-check-run-mutation-is-not-a-send", mutant: "M287", defect: "the row for createCheckRun carries no send, so a token in its output summary reaches the generic ask and is not denied", killedBy: [EVERY_TEXT_SENDS, GRAPHQL_TEXT_DENIED], edits: [swap(OPERATIONS, CHECK_RUN_ROW, CHECK_RUN_ROW.replace(',"send":true', ""))] },
   { id: "m301-a-gist-write-is-not-a-send", mutant: "M301", defect: "the rows of gh gist create and gh gist edit carry no send, so a gist call is never scanned and a token in its file operands or description is uploaded", killedBy: [GIST_RELEASE_DENIED], edits: [swap(OPERATIONS, gistRow("create"), noSend(gistRow("create"))), swap(OPERATIONS, gistRow("edit"), noSend(gistRow("edit")))] },
   { id: "m302-a-release-write-is-not-a-send", mutant: "M302", defect: "the rows of gh release create, edit and upload carry no send, so the release ask is the only answer and the notes, title and asset files of a release are never scanned", killedBy: [GIST_RELEASE_DENIED], edits: ["create", "edit", "upload"].map((verb) => swap(OPERATIONS, releaseRow(verb), noSend(releaseRow(verb)))) },
+  { id: "m741-the-stack-read-counts-the-position-from-zero", mutant: "M741", defect: "the fake gh answers the stack entry of the asked pull request one place early, so a stack read shows entry 1 of 2 for the second pull request", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "stack.pulls.findIndex((pull) => pull.number === number) + 1", "stack.pulls.findIndex((pull) => pull.number === number)")] },
+  { id: "m742-the-stack-read-always-has-more-entries", mutant: "M742", defect: "the fake gh answers hasNextPage true for every stack, so the read of a complete stack is reported as partial", killedBy: [STACK_READ], edits: [swap(STACKS_HANDLER, "pageInfo: { hasNextPage: false }", "pageInfo: { hasNextPage: true }")] },
 ];
