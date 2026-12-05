@@ -1,12 +1,35 @@
+import { posix } from "node:path";
 import { SCRIPTS } from "./files.mjs";
 
 const strip = (path) => path.slice(SCRIPTS.length + 1);
 
+const FS_MODULE = String.raw`["'](?:node:)?fs["']`;
+const FS_PROMISES = /["'](?:node:)?fs\/promises["']/;
+const FS_DYNAMIC = new RegExp(String.raw`\bimport\s*\(\s*${FS_MODULE}`);
+const FS_WHOLE = new RegExp(String.raw`\bimport\s+(?:\*\s+as\s+)?[A-Za-z_$][\w$]*\s*(?:,\s*\{[^}]*\})?\s*from\s*${FS_MODULE}`);
+const FS_NAMED = new RegExp(String.raw`\bimport\s*\{([^}]*)\}\s*from\s*${FS_MODULE}`, "g");
+const FS_READ_ONLY = new Set([
+  "accessSync", "constants", "createReadStream", "existsSync", "fstatSync", "lstatSync", "opendirSync", "readFileSync", "readSync", "readdirSync",
+  "readlinkSync", "readvSync", "realpathSync", "statSync", "statfsSync",
+]);
+const FS_CALLED_WRITER = new RegExp(String.raw`\b(?:${[
+  "writeFileSync", "writeFile", "appendFileSync", "appendFile", "createWriteStream", "copyFileSync", "copyFile", "cpSync", "renameSync", "rename", "rmSync", "rmdirSync",
+  "unlinkSync", "symlinkSync", "linkSync", "truncateSync", "ftruncateSync", "mkdirSync", "mkdtempSync", "openSync", "writeSync", "writevSync", "chmodSync", "fchmodSync",
+  "lchmodSync", "chownSync", "fchownSync", "lchownSync", "utimesSync", "futimesSync", "lutimesSync",
+].join("|")})\s*\(`);
+
+const specifiersOf = (source) => [...source.matchAll(FS_NAMED)].flatMap((match) => match[1].split(",").map((part) => part.trim().split(/\s+as\s+/)).filter(([name]) => name));
+
+const filesRule = {
+  test: (source) => FS_CALLED_WRITER.test(source) || FS_PROMISES.test(source) || FS_WHOLE.test(source) || FS_DYNAMIC.test(source)
+    || specifiersOf(source).some(([name]) => !FS_READ_ONLY.has(name)),
+};
+
 export const RULES = Object.freeze([
   { id: "stdio", say: "touches stdout or stderr", test: /\bprocess\s*\.\s*std(?:out|err)\b|\bconsole\s*\./ },
-  { id: "files", say: "writes a file", test: /\b(?:writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream|copyFileSync|copyFile|cpSync|renameSync|rename|rmSync|rmdirSync|unlinkSync|symlinkSync|truncateSync|mkdirSync|openSync|writeSync)\s*\(|node:fs\/promises/ },
+  { id: "files", say: "reaches a file-writing function", test: filesRule },
   { id: "child", say: "spawns a process", test: /child_process/ },
-  { id: "network", say: "reaches the network", test: /node:(?:https?|http2|net|tls|dgram|dns)\b|\bfetch\s*\(|\bWebSocket\b|\bXMLHttpRequest\b/ },
+  { id: "network", say: "reaches the network", test: /node:(?:https?|http2|net|tls|dgram|dns)\b|\b(?:from|import)\s*\(?\s*["'](?:https?|http2|net|tls|dgram|dns)(?:\/promises)?["']|\bfetch\s*\(|\bWebSocket\b|\bXMLHttpRequest\b/ },
   { id: "worker", say: "starts a worker thread", test: /worker_threads/ },
   { id: "inherit", say: "asks for an inherited stream", test: /["']inherit["']/ },
   { id: "evasion", say: "uses a hidden spelling", test: /\beval\s*\(|\bnew\s+Function\b|\bFunction\s*\(|\brequire\s*\(|\bcreateRequire\b|\bprocess\s*\[|\bglobalThis\b|\bprocess\s*\.\s*binding\b/ },
@@ -40,13 +63,41 @@ export function sinkViolations(files, { hasComputedImport }) {
   return problems.sort();
 }
 
-const KIND_CALL = /\b(?:writeKind|readKind|removeKind|displayKind)\(\s*["']([^"']+)["']/g;
+export const KIND_METHODS = Object.freeze(["writeKind", "readKind", "removeKind", "createExclusive", "copyFileKind", "removeEmptyDirKind"]);
+export const KIND_FORWARDERS = Object.freeze({ [`${SCRIPTS}/core/secrets/allow.mjs`]: Object.freeze(["kind"]) });
+
+const KIND_CALL = new RegExp(String.raw`(?<!\bfunction\s+)\b(?:${KIND_METHODS.join("|")})\s*(?:\?\.\s*)?\(\s*([^,)]*)`, "g");
+const LITERAL = /^(["'])([^"'\\]*)\1$/;
+const NAME = /^[A-Za-z_$][\w$]*$/;
+
+const constantOf = (source, name) => new RegExp(String.raw`\bconst\s+${name.replaceAll("$", "\\$")}\s*=\s*(["'])([^"'\\]*)\1\s*;`).exec(source)?.[2] ?? null;
+
+function importedConstant(files, path, source, name) {
+  for (const [, specifiers, from] of source.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*["'](\.[^"']*)["']/g)) {
+    for (const specifier of specifiers.split(",")) {
+      const [imported, local = imported] = specifier.trim().split(/\s+as\s+/);
+      if (local === name) return constantOf(files.get(posix.join(posix.dirname(path), from)) ?? "", imported);
+    }
+  }
+  return null;
+}
+
+function kindOf(files, path, source, argument) {
+  const literal = LITERAL.exec(argument);
+  if (literal) return literal[2];
+  return NAME.test(argument) ? (constantOf(source, argument) ?? importedConstant(files, path, source, argument)) : null;
+}
 
 export function unresolvedKinds(files, kinds) {
   const problems = [];
   for (const [path, source] of files) {
+    const forwarded = KIND_FORWARDERS[path] ?? [];
     for (const match of source.matchAll(KIND_CALL)) {
-      if (!kinds.has(match[1])) problems.push(`${path} uses the file kind "${match[1]}", which no sink file maps`);
+      const argument = match[1].trim().replace(/\s+/g, " ");
+      const kind = kindOf(files, path, source, argument);
+      if (kind === null && forwarded.includes(argument)) continue;
+      if (kind === null) problems.push(`${path} passes a file kind that the sink test cannot resolve to a name (${argument})`);
+      else if (!kinds.has(kind)) problems.push(`${path} uses the file kind "${kind}", which no sink file maps`);
     }
   }
   return problems.sort();

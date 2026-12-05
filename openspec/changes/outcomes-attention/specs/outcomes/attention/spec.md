@@ -238,11 +238,11 @@ One limit, how many agent PRs may wait for you at once (5), SHALL warn only; `wo
 - **WHEN** `work` starts a sixth
 - **THEN** it mentions the limit once and still starts it
 
-### Requirement: A profile decides what is read and which Status is set
+### Requirement: A profile decides what is read
 
-`branches-only` SHALL read no PR (0 `gh` calls; `review.*` resolves inert). `pr-only` runs the full loop with reviews off by default. `flow` and `solo` set the issue Status from the verdict (agent: In progress; waiting, you and ready: In review; Done by a person); `solo` has no reviewers.
+`branches-only` SHALL read no PR (0 `gh` calls; `review.*` resolves inert). `pr-only` runs the full loop with reviews off by default. `solo` has no reviewers. v2.0.0 SHALL write no Status on an issue or a project item from a verdict: `status` and `pr watch` show the verdict and a person moves the item. This is a stated limit.
 
-**Decisions**: D225
+**Decisions**: D225, D765
 
 #### Scenario: Branches-only makes no gh call
 
@@ -250,14 +250,20 @@ One limit, how many agent PRs may wait for you at once (5), SHALL warn only; `wo
 - **WHEN** `attention` and `pr watch` run
 - **THEN** the fake `gh` records 0 calls
 
+#### Scenario: A verdict writes no Status
+
+- **GIVEN** a `flow` repository and a pull request that waits for the user
+- **WHEN** `pr watch` prints its verdict
+- **THEN** the fake provider records no work-item call
+
 ### Requirement: Scrum, roadmap and open-source profiles roll up and wait
 
-`scrum` SHALL keep a merged row In review until the sprint's human review. `initiative-roadmap` SHALL roll rows up under the feature or epic. `oss-tracking` SHALL request nothing without write access ("native only") and only highlight maintainer waits.
+`scrum` keeps the rule that a merged row stays In review until the sprint's human review as profile data (`keepMergedInReview`); v2.0.0 acts on no such rule and moves no row (stated limit). `initiative-roadmap` SHALL roll rows up under the feature or epic. `oss-tracking` SHALL request nothing without write access ("native only") and only highlight maintainer waits.
 
-**Decisions**: D225
+**Decisions**: D225, D765
 
-#### Scenario: A merged scrum row stays In review
+#### Scenario: A merged scrum row is not moved
 
 - **GIVEN** a merged pull request on the `scrum` profile before the sprint review
-- **WHEN** the row is read
-- **THEN** it stays In review
+- **WHEN** `pr watch` reads it
+- **THEN** it writes no Status, and the row stays as the person left it
