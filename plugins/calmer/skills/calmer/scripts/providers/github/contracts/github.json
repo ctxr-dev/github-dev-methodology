@@ -26,8 +26,8 @@
     },
     {
       "id": "github.graphql-merge-class", "surface": "github", "kind": "schema", "tier": "doctor", "lock": true,
-      "schema": { "mutations": { "watch": "merge|enqueue|CommitOnBranch|Refs?$", "accepted": [] } },
-      "files": ["plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs", "plugins/calmer/skills/calmer/scripts/providers/github/guard/operations.json"],
+      "schema": { "mutations": { "accepted": [] } },
+      "files": ["plugins/calmer/skills/calmer/scripts/providers/github/guard/classify.mjs", "plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs", "plugins/calmer/skills/calmer/scripts/providers/github/guard/operations.json"],
       "changelog": "https://docs.github.com/en/graphql/overview/changelog",
       "plain": { "what": "Calmer asked GitHub for the list of actions that can merge or move code.", "affects": "A new action Calmer does not know could change code without Calmer's lock noticing." }
     },

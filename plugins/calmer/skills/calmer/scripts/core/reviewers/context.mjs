@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { ASSETS_DIR } from "../config/context.mjs";
-import { reviewDefaults } from "../outcomes.mjs";
+import { reviewSettings } from "../outcomes/settings.mjs";
 import { loadRegistry } from "../registry/load.mjs";
 import { rowsOf } from "../registry/rows.mjs";
 import { runtimeOf } from "../worktrees/runtime.mjs";
@@ -21,16 +21,19 @@ export function configOf(ctx) {
   return built.failure === undefined ? { read: quiet(built.runtime.config) } : { failure: built.failure };
 }
 
+const settingOf = (read, ctx) => (key) => {
+  const value = key === "review.reviewers" && ctx.reviewers !== undefined ? ctx.reviewers : read(key);
+  return value === null ? undefined : value;
+};
+
 export function reviewInputsOf(read, ctx) {
-  const defaults = reviewDefaults();
-  const configured = ctx.reviewers ?? read("review.reviewers");
-  const timeouts = read("review.timeout_min") ?? defaults.timeout_min;
-  const { entries, problems } = readReviewers(configured, { allowedRules: allowedRulesOf(ctx) });
+  const settings = reviewSettings(settingOf(read, ctx));
+  const { entries, problems } = readReviewers(ctx.reviewers ?? read("review.reviewers"), { allowedRules: allowedRulesOf(ctx) });
   return {
-    reviewers: Object.fromEntries(Object.entries(configured ?? {}).filter(([, entry]) => entry !== null)),
+    reviewers: settings.reviewers,
     entries,
     problems,
-    policy: ctx.policy ?? { timeout_min: timeouts.bot ?? defaults.timeout_min.bot, round_cap: read("review.round_cap") ?? defaults.round_cap },
+    policy: ctx.policy ?? settings.policy,
     authority: read("permissions.merge") ?? "ask",
   };
 }

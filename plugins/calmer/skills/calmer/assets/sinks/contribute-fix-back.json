@@ -9,7 +9,6 @@
       "fields": { "id": "id", "key": "id", "login": "id", "branch": "path", "worktree": "path", "clone": "path", "fork": "path", "state": "enum", "mode": "enum", "kind": "enum", "driftId": "id" }
     },
     { "kind": "contribute-bundle", "pattern": "contrib/*/bundle.json", "mode": "machine" },
-    { "kind": "contribute-proof", "pattern": "contrib/*/proof.json", "mode": "machine" },
-    { "kind": "contribute-text", "pattern": "contrib/*/text.json", "mode": "machine" }
+    { "kind": "contribute-proof", "pattern": "contrib/*/proof.json", "mode": "machine" }
   ]
 }

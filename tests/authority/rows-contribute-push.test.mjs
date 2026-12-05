@@ -80,6 +80,13 @@ test("the deny is keyed on the git common dir, so a worktree of the clone outsid
   await denied("git push fork HEAD", contextAt(elsewhere, w.home));
 });
 
+test("a worktree of the managed clone is denied by its git common dir alone, with no fork identity held", async (t) => {
+  const w = world(t);
+  const withoutForkIdentity = (cwd) => contextOf({ cwd, contributeFacts: contributeFacts({ git, cwd, calmerHome: w.home, realpath: realpathSync, forkIdentities: () => new Set() }) });
+  await denied("git push origin HEAD", withoutForkIdentity(w.worktree));
+  await denied("git push", withoutForkIdentity(w.worktree));
+});
+
 test("a GIT_ word in front of the push changes nothing", async (t) => {
   const w = world(t);
   const result = await verdict("GIT_AUTHOR_NAME=x git push fork HEAD", contextAt(w.worktree, w.home));

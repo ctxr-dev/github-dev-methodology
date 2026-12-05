@@ -47,6 +47,11 @@ test("a missing field, an unknown field and a malformed field are each named", (
   assert.match(checkRow({ ...base, sessionContext: "yes" }, "row").join("\n"), /sessionContext/);
 });
 
+test("since is the plain stamp 1 in v2.0.0 and no other number is accepted", () => {
+  assert.deepEqual(checkRow({ ...base, since: 1 }, "row"), []);
+  assert.match(checkRow({ ...base, since: 2 }, "row").join("\n"), /since/);
+});
+
 test("a duplicate id fails and names both files", (t) => {
   const dir = folder(t, { "one.json": [base], "two.json": [{ ...base, type: "string", default: "x" }] });
   assert.throws(() => loadRegistry(dir), (error) => error instanceof RegistryError && error.message.includes("one.json") && error.message.includes("two.json") && error.message.includes("a.b"));

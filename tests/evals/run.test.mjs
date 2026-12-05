@@ -13,7 +13,7 @@ function session(t, deps = {}) {
   const dir = mkdtempSync(join(tmpdir(), "evals-run-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const written = { out: "", err: "" };
-  const wired = { ps: "/bin/ps", ancestor: () => null, now: NOW, recordsDir: join(dir, "records"), rawDir: join(dir, "raw"), out: (text) => (written.out += text), err: (text) => (written.err += text), env: {}, ...deps };
+  const wired = { ps: "/bin/ps", ancestor: () => null, now: NOW, home: dir, recordsDir: join(dir, "records"), rawDir: join(dir, "raw"), out: (text) => (written.out += text), err: (text) => (written.err += text), env: {}, ...deps };
   return { dir, written, deps: wired, run: (argv) => main(argv, wired) };
 }
 
@@ -57,10 +57,13 @@ test("a usage error exits 64 and names the usage", async (t) => {
   assert.match(written.err, /^usage: node evals\/run\.mjs --model/);
 });
 
-test("without a client starter nothing runs and the exit is 3", async (t) => {
+test("without a runner the real starter refuses a client that has no login of the owner or no G5 driver and exits 3", async (t) => {
   const { written, run } = session(t);
   assert.equal(await run(MODELS), 3);
-  assert.match(written.err, /no client starter is installed/);
+  assert.match(written.err, /skipped claude: .*owner step: .*claude setup-token/);
+  assert.match(written.err, /skipped codex: .*no scripted-answer driver for codex/);
+  assert.match(written.err, /skipped omp: .*no scripted-answer driver for omp/);
+  assert.equal(written.out.includes("met"), false);
 });
 
 test("a perfect agent on one client meets every bar, writes one record and exits 0", async (t) => {

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CLASS_BOUNDS, STARS, genericToken, isMaskToken, lengthClass } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
-import { ALPHABET, body, githubToken, v0Masker } from "./core/maskers.mjs";
+import { CLASS_BOUNDS, STARS, createMasker, genericToken, isMaskToken, lengthClass } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
+import { MIN_RULES } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/rules-core.mjs";
+import { ALPHABET, DATA_DIR, EMPTY_ENV, body, githubToken, v0Masker } from "./core/maskers.mjs";
+import { mergedRegions, replacementsOf, shippedExamples } from "./core/replacements.mjs";
 
 const VENDOR_SHAPE = /^[A-Za-z0-9_-]{1,8}\*{4}\.\.\.\(\d+\)$/;
 
@@ -128,4 +130,20 @@ test("a very large text is masked and every secret in it is gone", async (t) => 
   assert.equal(masked.split("ghp_****...(40)").length, 4);
   assert.equal(masked.length, text.length - 3 * 40 + 3 * "ghp_****...(40)".length);
   assert.ok(ALPHABET.length > 0);
+});
+
+test("every replacement the shipped rules make for a shipped example is a mask token, for at least 90% of the examples", async (t) => {
+  const masker = createMasker({ dataDir: DATA_DIR, env: EMPTY_ENV, minRules: MIN_RULES, requireManifest: true });
+  t.after(() => masker.close());
+  const examples = shippedExamples();
+  let checked = 0;
+  for (const { id, text } of examples) {
+    const { hits } = await masker.scan(text, { profile: "mask" });
+    const replacements = hits.length === 0 ? null : replacementsOf(text, mergedRegions(hits), await masker.mask(text));
+    for (const replacement of replacements ?? []) {
+      assert.equal(isMaskToken(replacement), true, `${id}: ${JSON.stringify(replacement)}`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= examples.length * 0.9, `${checked} replacements checked for ${examples.length} examples`);
 });
