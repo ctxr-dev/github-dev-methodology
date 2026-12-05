@@ -74,6 +74,7 @@ test("your defaults and a profile without the capability read nothing", async (t
   const reading = settings({ mergeMethods: ["squash", "rebase"], issueTypes: [] });
   const w = await flowWorld(t, reading);
   await askedIn(w, "pull-requests", "global");
+  await askedIn(w, "pull-requests", "org");
   assert.deepEqual(reading.reads, []);
   const plain = settings({ mergeMethods: ["squash", "rebase"], issueTypes: [] });
   const bare = world(t, { identity: REPO, extra: { governance: plain } });
