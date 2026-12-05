@@ -3385,3 +3385,15 @@ worktrees live in {folder} (the legacy folder inside the Calmer home: no root is
 ```
 {key} must be an absolute folder, for example /Users/you/Calmer/worktrees
 ```
+
+## RV-400 - `calmer contribute start`: another contribution is still open
+
+```
+warning: {id} is still open at {url}. The maintainers have not answered it yet, and a second contribution adds to what they read
+```
+
+## RV-401 - `calmer contribute start`: another contribution is still open (no address stored)
+
+```
+warning: {id} is still open. The maintainers have not answered it yet, and a second contribution adds to what they read
+```
