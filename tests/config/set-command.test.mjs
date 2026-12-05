@@ -169,3 +169,13 @@ test("unset removes an entry or a key by inheriting again and the config command
   assert.equal((await run([], ctx)).exit, EXIT.usage);
   assert.equal((await run(["frobnicate"], ctx)).exit, EXIT.usage);
 });
+
+test("unset refuses a lock key and leaves the layer file as it was", async (t) => {
+  const ctx = world(t);
+  write(globalFile(ctx.home), layerDoc(GLOBAL_STAMP, { "permissions.merge": "never" }));
+  const before = readFileSync(globalFile(ctx.home), "utf8");
+  const result = await run(["unset", "--scope", "global", "permissions.merge"], ctx);
+  assert.equal(result.exit, EXIT.usage);
+  assert.match(text(result), /permissions\.merge is a lock/);
+  assert.equal(readFileSync(globalFile(ctx.home), "utf8"), before);
+});
