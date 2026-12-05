@@ -20,6 +20,9 @@ const PROFILES_TEST = "tests/config/profiles.test.mjs";
 const INHERITED = "doctor counts a custom profile chosen in the global or the organization layer for each activated repository that inherits it";
 const UNREADABLE_DOCTOR = "doctor names a layer it cannot read, so a profile that the layer chose is not missed in silence";
 const UNREADABLE_PREVIEW = "a global write names a repository layer it cannot read instead of counting it as changed";
+const WHOLE = "tests/config/whole-registry.test.mjs";
+const PROVIDER = "plugins/calmer/skills/calmer/assets/registry/provider.json";
+const BUDGET_TEST = "the API budget, the context pack size and the bot login allowlist are default-only rows that equal the constants the code uses";
 
 export const rows = [
   { id: "m770-scrum-drops-the-in-review-rule", mutant: "M770", defect: "the scrum profile no longer keeps a merged row In review, so the sprint review the profile promises never happens", killedBy: [killer(RULES, "only scrum keeps a merged row In review until the sprint review")], edits: [swap(SCRUM, "\"keepMergedInReview\": true", "\"keepMergedInReview\": false")] },
@@ -35,4 +38,7 @@ export const rows = [
   { id: "m778-doctor-hides-an-unreadable-layer", mutant: "M778", defect: "doctor never says that a layer could not be read, so a corrupt file hides the profile it chose", killedBy: [killer(PROFILES_TEST, UNREADABLE_DOCTOR)], edits: [swap(DOCTOR, "return [...lines, ...unreadable.map(unreadableLine)];", "return lines;")] },
   { id: "m779-preview-counts-an-unreadable-layer-as-changed", mutant: "M779", defect: "the preview of a global write counts a repository whose layer cannot be read as changed, though nobody can tell whether it overrides the key", killedBy: [killer(SET_COMMAND, UNREADABLE_PREVIEW)], edits: [swap(REPO_LIST, "if (own.unreadable) continue;", "")] },
   { id: "m779-preview-omits-the-unreadable-line", mutant: "M779", defect: "the preview does not tell the user that a repository layer could not be read", killedBy: [killer(SET_COMMAND, UNREADABLE_PREVIEW)], edits: [swap(CMD_SET, "if (preview.unreadable?.length > 0) lines.push(", "if (false) lines.push(")] },
+  { id: "m930-api-budget-row-drifts-from-the-pacer", mutant: "M930", defect: "the registry row of the API budget names another burst than the pacer allows, so a reader of the registry is told a wrong budget", killedBy: [killer(WHOLE, BUDGET_TEST)], edits: [swap(PROVIDER, "\"burst\": 40,", "\"burst\": 41,")] },
+  { id: "m931-pack-size-row-drifts-from-the-pack-limit", mutant: "M931", defect: "the registry row of the context pack size names another limit than the pack cuts at", killedBy: [killer(WHOLE, BUDGET_TEST)], edits: [swap(PROVIDER, "\"default\": 4000,", "\"default\": 4001,")] },
+  { id: "m932-bot-allowlist-row-drifts-from-the-scoped-merge", mutant: "M932", defect: "the registry row of the bot login allowlist names another bot than the scoped merge trusts", killedBy: [killer(WHOLE, BUDGET_TEST)], edits: [swap(PROVIDER, "\"renovate[bot]\"", "\"renovate-fork[bot]\"")] },
 ];
