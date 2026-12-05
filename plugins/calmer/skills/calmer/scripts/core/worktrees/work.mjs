@@ -63,6 +63,11 @@ const copyLines = (copied) => [
   ...copied.unsupported.map((line) => `not copied: ${line} (.worktreeinclude patterns are not supported)`),
 ];
 
+async function packLinesOf(kit, { key, path, briefFile }) {
+  if (typeof kit.contextPack !== "function") return [];
+  return (await kit.contextPack(briefFile === null ? { key, path } : { key, path, briefFile })) ?? [];
+}
+
 function place(kit, { key, head, wanted, plan, ownRules, worktrees }) {
   const { chains, repository: repo } = kit;
   const leasedHeads = chains.summary(repo.identity).map((summary) => summary.head).filter((item) => item !== null && item.key !== key && item.state !== "released");
@@ -130,7 +135,8 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   if (!ownRules && head?.branch && branch !== null && branch !== head.branch) return fail(EXIT.error, `${key} already has the branch ${head.branch}: one key has one branch`);
   if (live && at(worktrees, head.path) !== null) {
     const contextLine = ownRules ? contextLineOf(kit, key) : null;
-    return { exit: EXIT.ok, lines: [leaseLine(head), `worktree: ${head.path}`, ...(contextLine === null ? [] : [contextLine])], data: { lease: head, reused: true, contextLine } };
+    const pack = await packLinesOf(kit, { key, path: head.path, briefFile });
+    return { exit: EXIT.ok, lines: [leaseLine(head), `worktree: ${head.path}`, ...(contextLine === null ? [] : [contextLine]), ...pack], data: { lease: head, reused: true, contextLine } };
   }
   const ready = await startReadiness(kit, key, { confirm, briefFile });
   if (ready.refused !== undefined) return fail(EXIT.notReady, ...ready.refused);
@@ -168,8 +174,8 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   const copied = copyIntoWorktree({ atomic: kit.atomic, sourceRoot: repo.mainRoot, destRoot: path, listed });
   const contextLine = ownRules ? contextLineOf(kit, key) : null;
   const lines = [...(ready.lines ?? []), ...claimed.lines, leaseLine(held.record), ...(wanted === null ? [] : [`branch: ${wanted}`]), `worktree: ${path}`, ...copyLines(copied), ...(contextLine === null ? [] : [contextLine])];
-  const pack = typeof kit.contextPack === "function" ? await kit.contextPack(briefFile === null ? { key, path } : { key, path, briefFile }) : null;
-  return { exit: EXIT.ok, lines: [...lines, ...(pack ?? [])], data: { lease: held.record, copied: copied.copied, detached, contextLine } };
+  const pack = await packLinesOf(kit, { key, path, briefFile });
+  return { exit: EXIT.ok, lines: [...lines, ...pack], data: { lease: held.record, copied: copied.copied, detached, contextLine } };
 }
 
 export async function release(kit, { key }) {

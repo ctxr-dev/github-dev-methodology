@@ -6,9 +6,9 @@ Each parallel agent works in its own worktree, claimed before git touches the di
 
 ### Requirement: Work claims before git and adds one locked worktree
 
-`work` SHALL claim the lease first and only then run one `git worktree add --lock --reason "calmer key=<key>"`. It SHALL work with git alone, without a tracker.
+`work` SHALL claim the lease first and only then run one `git worktree add --lock --reason "calmer key=<key>"`. It SHALL work with git alone, without a tracker. When the session already holds the key and its worktree exists, `work` SHALL write no record and SHALL print the same context pack, built from the `--brief-file` when one is given, after the lease and worktree lines.
 
-**Decisions**: D068, D062, D169
+**Decisions**: D068, D062, D169, D828
 
 #### Scenario: The claim comes before the worktree
 - **GIVEN** a key and a repository
@@ -19,6 +19,11 @@ Each parallel agent works in its own worktree, claimed before git touches the di
 - **GIVEN** a key whose claim another process wins
 - **WHEN** `work` runs
 - **THEN** it creates no worktree and writes no record
+
+#### Scenario: A held key prints the context pack again
+- **GIVEN** a key that the session already holds and a context pack provider
+- **WHEN** `work` runs again, with or without `--brief-file`
+- **THEN** no record is written, and the pack lines follow the lease and worktree lines, built from the brief path that was given
 
 ### Requirement: There is one branch per key
 
