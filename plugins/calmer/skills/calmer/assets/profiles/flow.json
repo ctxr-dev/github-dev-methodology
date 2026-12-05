@@ -54,5 +54,6 @@
     "work-items"
   ],
   "flags": {},
-  "inertReasons": {}
+  "inertReasons": {},
+  "statusFromVerdict": true
 }

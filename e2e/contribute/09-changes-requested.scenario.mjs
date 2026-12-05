@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { exits, ok, previewId } from "../scenarios/lib/cli.mjs";
 import { writeNames, writesTo } from "./lib/calls.mjs";
-import { watchUpstream } from "./lib/footprint.mjs";
+import { watchRepo, watchUpstream } from "./lib/footprint.mjs";
 import { PULL_TEXT, applyPreview, commitFix, contribute, enter, previewPull, startFix, writeText } from "./lib/flow.mjs";
 import { MAINTAINER, THREAD, createOutsideWorld, minutesAgo, mutationsNamed, mutationsOf, openOutsidePull, openThread, oidOf, pushHead, requestChanges } from "./lib/outside-pull.mjs";
 import { DEFAULT_REF, commitUpstreamFile } from "./lib/upstream-commit.mjs";
@@ -27,6 +27,7 @@ function repliesFile(c) {
 
 test("changes requested: the fix is pushed only through send --apply, and the reply goes out through pr round only on apply", async (t) => {
   const c = await createOutsideWorld(t);
+  const userRepo = watchRepo(c.user.dir);
   const upstream = watchUpstream(c.world, c.upstream.bare);
   ok(enter(c, "no"), "the entry with the answer no");
   startFix(c);
@@ -64,11 +65,13 @@ test("changes requested: the fix is pushed only through send --apply, and the re
   assert.equal(mutationsNamed(c.world, "addPullRequestReviewThreadReply").length, 1);
   assert.equal(reply.graphql.variables.input.pullRequestReviewThreadId, THREAD);
   assert.match(reply.graphql.variables.input.body, new RegExp(`^Fixed in \\[${second.slice(0, 7)}\\]`));
+  userRepo.assertUntouched();
 });
 
 for (const [reds, asksAgain] of [[3, true], [4, false]]) {
   test(`${reds} earlier heads drew changes requested: ${asksAgain ? "the round is within the cap and asks the maintainer again" : "the cap is spent, the pull request is handed to the user and no re-request is planned"}`, async (t) => {
     const c = await createOutsideWorld(t);
+    const userRepo = watchRepo(c.user.dir);
     ok(enter(c, "no"), "the entry with the answer no");
     startFix(c);
     openOutsidePull(c.world, { number: 1, head: HEADS[0] });
@@ -94,11 +97,13 @@ for (const [reds, asksAgain] of [[3, true], [4, false]]) {
     ok(round(c, "--apply", previewId(planned)), "the round apply");
     const roots = mutationsOf(c.world).map((entry) => entry.graphql.roots[0]);
     assert.deepEqual(roots, asksAgain ? ["addPullRequestReviewThreadReply", "requestReviewsByLogin"] : ["addPullRequestReviewThreadReply"]);
+    userRepo.assertUntouched();
   });
 }
 
 test("the base moved: the merge of the default branch is pushed on top of the earlier push and nothing is forced", async (t) => {
   const c = await createOutsideWorld(t);
+  const userRepo = watchRepo(c.user.dir);
   ok(enter(c, "no"), "the entry with the answer no");
   startFix(c);
   const first = commitFix(c);
@@ -124,10 +129,12 @@ test("the base moved: the merge of the default branch is pushed on top of the ea
   }
   assert.deepEqual(writeNames(c.world), ["POST /repos/ctxr-dev/calmer/forks", "POST /repos/ctxr-dev/calmer/pulls"]);
   upstream.assertUntouched();
+  userRepo.assertUntouched();
 });
 
 test("the branch was rebased after the push: nothing is forced and the fork keeps the pushed commit", async (t) => {
   const c = await createOutsideWorld(t);
+  const userRepo = watchRepo(c.user.dir);
   ok(enter(c, "no"), "the entry with the answer no");
   startFix(c);
   const first = commitFix(c);
@@ -143,4 +150,5 @@ test("the branch was rebased after the push: nothing is forced and the fork keep
   assert.match(applied.stderr, /nothing is pushed and nothing is forced/);
   assert.deepEqual(c.world.gitOk(["ls-remote", c.fork.path]).split("\n"), [`${first}\trefs/heads/${BRANCH}`]);
   assert.deepEqual(writeNames(c.world), ["POST /repos/ctxr-dev/calmer/forks", "POST /repos/ctxr-dev/calmer/pulls"]);
+  userRepo.assertUntouched();
 });

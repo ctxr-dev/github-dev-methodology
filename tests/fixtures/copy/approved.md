@@ -1881,12 +1881,6 @@ the live-guard stopped no call during the scenarios
 gh is not on PATH, so the live run cannot start
 ```
 
-## RV-13 - `npm run evals` in a checkout without a client starter
-
-```
-evals: no client starter is installed in this checkout, so no client was started.
-```
-
 ## RV-14 - `npm run evals` when no `--model` is given for a client
 
 ```
@@ -2655,6 +2649,12 @@ The branch is behind its base and must be updated.
 In the merge queue, position {position}.
 ```
 
+## RV-740 - `calmer pr watch`, `status` and `calmer merge`: the reason line for a queued pull request, replacing the longer line of RV-141
+
+```
+Queued, position {position}.
+```
+
 ## RV-142 - `calmer pr watch`, `status` and `calmer merge`: the reason line for this state
 
 ```
@@ -3342,4 +3342,130 @@ Checked the {kind} pattern:
 
 ```
 git could not be run here, so the branch names were not checked against git's rules: run calmer doctor.
+```
+
+## RV-490 - `npm run evals`, owner steps: the login of each client that the evals use
+
+```
+owner step: run `claude setup-token` in your own terminal and export the token it prints as CLAUDE_CODE_OAUTH_TOKEN
+owner step: run `codex login` in your own terminal, with Codex 0.156.1 or later
+owner step: log in to OMP in your own terminal so that its agent folder holds your login
+```
+
+## RV-491 - `npm run evals -- --dry`, one run of each kind and the closing line
+
+```
+world built: <the id of the run>
+would start: <the client> <the command and its arguments>
+cannot build: <the id of the run> for <the client>: <the reason>
+no client was started and no model was called
+```
+
+## RV-492 - `npm run evals`, a client that has no scripted-answer driver for the init questions
+
+```
+G5 has no scripted-answer driver for <the client>, so <the client> is skipped and never counted green
+```
+
+## RV-493 - `npm run evals`, a client that does not answer
+
+```
+<the client> did not finish in time: <the end of its output>
+<the client> failed before it answered (exit <its exit code>): <the end of its output>
+```
+
+## RV-580 - `calmer init`: the question about the folder for working copies
+
+```
+Where should Calmer keep the working copies it makes? Press Enter for {folder}, a folder you can see in your file manager, or type another folder:
+```
+
+## RV-581 - `calmer init`: the line that names the folder for working copies
+
+```
+Calmer keeps its working copies in {folder}.
+```
+
+## RV-582 - `calmer init`: working copies already live in the old folder
+
+```
+Calmer keeps using {folder} for working copies, because some already live there. They stay where they are. Nothing was moved.
+```
+
+## RV-583 - `calmer init`: the answer is not an absolute folder
+
+```
+The folder for working copies must be an absolute path, or start with ~. Nothing was written.
+```
+
+## RV-584 - `calmer doctor`: the folder for working copies is the one recorded in the home config
+
+```
+worktrees live in {folder} (the root recorded in the Calmer home config)
+```
+
+## RV-585 - `calmer doctor`: the folder for working copies is the legacy folder of the Calmer home
+
+```
+worktrees live in {folder} (the legacy folder inside the Calmer home: no root is recorded)
+```
+
+## RV-586 - `calmer config set`: the folder for working copies is not an absolute folder
+
+```
+{key} must be an absolute folder, for example /Users/you/Calmer/worktrees
+```
+
+## RV-430 - `calmer work`: a branch pattern needs a value
+
+```
+calmer: needs a value for: {slots}: give it with --title or --type, or name the branch with --branch
+```
+
+## RV-431 - `calmer worktrees add`: a branch name that holds two keys
+
+```
+calmer: {branch}: the name holds {count} keys: {keys}; say which one with --key <key>
+```
+
+## RV-432 - `calmer adopt`: a worktree branch that holds two keys
+
+```
+calmer: {branch}: the name holds {count} keys: {keys}; rename the branch so it holds one key
+```
+
+## RV-433 - `calmer worktrees list`: a held lease whose pull request is finished
+
+```
+{key}: its pull request #{number} is {state} but the lease is still held
+```
+
+## RV-434 - `calmer worktrees list`: a held lease whose issue is closed
+
+```
+{key}: its issue is closed but the lease is still held
+```
+
+## RV-435 - `calmer worktrees list`: the pull request or issue could not be checked
+
+```
+{key}: could not check its pull request or issue: {reason}
+```
+
+## RV-436 - `calmer worktrees list`: remote-only pull requests could not be listed
+
+```
+remote-only pull requests of mine could not be listed: {reason}
+```
+
+## RV-437 - `calmer work`: the ask mode hint
+
+```
+if the user says only warn, run calmer work {key} --confirm
+```
+
+## RV-438 - `calmer work`: usage
+
+```
+calmer work [<key>] [--branch <name>] [--base <ref>] [--type <t>] [--title <text>] [--brief-file <path>] [--confirm]
 ```

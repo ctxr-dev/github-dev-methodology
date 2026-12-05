@@ -66,7 +66,7 @@ A card SHALL never turn reviews on, set a reviewer mode or let an AI approval co
 
 ### Requirement: postureOf names a card for display only
 
-`postureOf(effective)` in the init module SHALL name a card only for the three exact answer sets and otherwise name none; it SHALL feed only the init menu row, one SessionStart line, `status` and `doctor`; no "posture" key SHALL exist, and an import-rule test SHALL fail if anything under the authority module imports it.
+`postureOf(effective)` in the init module SHALL name a card only for the three exact answer sets and otherwise name none; it SHALL feed only the init menu row, one SessionStart line and `doctor`, and `status` SHALL show no card name; no "posture" key SHALL exist, and an import-rule test SHALL fail if anything under the authority module imports it.
 
 **Decisions**: D231, D232
 

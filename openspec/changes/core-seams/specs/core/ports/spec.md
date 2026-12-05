@@ -54,7 +54,7 @@ A `FakeProvider`, a `FakeUpstream` and a `FakeClient` SHALL drive every core tes
 
 ### Requirement: ChangeSnapshot is the one neutral change fact model
 
-A provider SHALL return `ChangeSnapshot{id, headSha, headPushedAt, draft, ci, checks, reviews, threads, requested, decision, mergeState, queue, history, author, updatedAt}`, and `status`, `pr watch`, reviewer outcomes, merge scope, cleanup evidence and `adopt` SHALL read this model only. Every `author`, `lastAuthor` and `who` SHALL be a `Person{id, login, kind, association, writeAccess}`.
+A provider SHALL return `ChangeSnapshot{id, headSha, headPushedAt, viewerPermission, draft, ci, checks, reviews, threads, requested, decision, mergeState, queue, history, author, updatedAt}`, and `status`, `pr watch`, reviewer outcomes, merge scope, cleanup evidence and `adopt` SHALL read this model only. Every `author`, `lastAuthor` and `who` SHALL be a `Person{id, login, kind, association, writeAccess}`.
 
 **Decisions**: D036, D222
 
@@ -69,6 +69,12 @@ A provider SHALL return `ChangeSnapshot{id, headSha, headPushedAt, draft, ci, ch
 - **GIVEN** `status` and the reviewer outcomes
 - **WHEN** their inputs are traced
 - **THEN** each reads facts from the snapshot and none calls a host
+
+#### Scenario: viewerPermission is the permission of the signed-in login
+
+- **GIVEN** a snapshot of a change
+- **WHEN** its `viewerPermission` is read
+- **THEN** it is the permission of the signed-in login on that change, one of the neutral `viewerPermission` values
 
 ### Requirement: Snapshot values come from neutral enums
 
@@ -284,13 +290,19 @@ The composed fields SHALL be non-enumerable. `identity`, `profile`, `resolution`
 
 A registry key SHALL carry `requires` in capability names: `change-host`, `work-items`, `merge-methods>1` and client facts such as `codex`. A key whose requirement fails SHALL resolve to inert with a reason and its question SHALL be skipped. With no capability in use there SHALL be no probe, so on `branches-only` no GitHub probe runs.
 
-**Decisions**: D193, D575, D169
+**Decisions**: D193, D575, D169, D849
 
 #### Scenario: No capability means no GitHub call
 
 - **GIVEN** the `branches-only` profile and the fake `gh`
-- **WHEN** `status`, `doctor` and `drift` run
+- **WHEN** `status` and `drift` run
 - **THEN** the fake `gh` records 0 invocations
+
+#### Scenario: The tool reads on a profile with no GitHub reach no GitHub
+
+- **GIVEN** the `branches-only` profile and the fake `gh`
+- **WHEN** `doctor` and `drift check` run
+- **THEN** the fake `gh` records only reads of the tool itself (its version, its help text and the token class) and no call that reaches GitHub
 
 #### Scenario: A failed requirement is inert with a reason
 

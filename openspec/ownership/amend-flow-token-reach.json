@@ -1,0 +1,11 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/repo-rules/token-reach.test.mjs"
+  ],
+  "wave": 5,
+  "needs": [
+    "docs-readme",
+    "process-tooling"
+  ]
+}

@@ -2,6 +2,9 @@ const PATCH_PATH = /^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm;
 const MOVE_PATH = /^\*\*\* Move to: (.+)$/gm;
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const isText = (value) => typeof value === "string" && value !== "";
+const FILE_STAND_IN = "edit";
+const PATH_FIELDS = ["file_path", "notebook_path", "path"];
+const directPaths = (input) => PATH_FIELDS.map((field) => input[field]).filter(isText);
 
 function kindOf(adapter, tool) {
   if (adapter.tools.shell.includes(tool)) return "shell";
@@ -16,8 +19,9 @@ function shellText(payload, input) {
 }
 
 function pathsOf(kind, input) {
+  if (kind === "other") return directPaths(input);
   if (kind !== "file") return [];
-  const direct = [input.file_path, input.notebook_path, input.path].filter(isText);
+  const direct = directPaths(input);
   if (direct.length > 0) return direct;
   const patch = typeof input.command === "string" ? input.command : typeof input.input === "string" ? input.input : "";
   return [...patch.matchAll(PATCH_PATH), ...patch.matchAll(MOVE_PATH)].map((found) => found[1].trim());
@@ -27,6 +31,7 @@ export function normalizeCall(adapter, payload, env = {}) {
   const input = isObject(payload.tool_input) ? payload.tool_input : {};
   const tool = typeof payload.tool_name === "string" ? payload.tool_name : "";
   const kind = kindOf(adapter, tool);
+  const parentSessionId = payload.agent_kind === "sub" && isText(payload.parent_session_id) ? payload.parent_session_id : null;
   return Object.freeze({
     tool,
     kind,
@@ -36,6 +41,8 @@ export function normalizeCall(adapter, payload, env = {}) {
     fields: kind === "mcp" || kind === "other" ? input : null,
     cwd: isText(payload.cwd) ? payload.cwd : null,
     sessionId: adapter.sessionOf(payload, env),
+    agentKind: parentSessionId === null ? "main" : "sub",
+    parentSessionId,
     mode: isText(payload.permission_mode) ? payload.permission_mode : null,
     hasUI: typeof payload.has_ui === "boolean" ? payload.has_ui : null,
   });
@@ -45,5 +52,6 @@ export function engineCalls(call) {
   if (call.kind === "read") return [];
   if (call.kind === "shell") return [{ tool: "shell", text: call.text ?? "" }];
   if (call.kind === "file") return call.paths.map((path) => ({ tool: call.tool, path }));
-  return [{ tool: "mcp", name: call.name, fields: call.fields }];
+  const fileEngines = call.paths.map((path) => ({ tool: FILE_STAND_IN, path }));
+  return [...fileEngines, { tool: "mcp", name: call.name, fields: call.fields }];
 }

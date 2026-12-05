@@ -36,13 +36,15 @@ async function maskDeep(value, mask) {
   return masked;
 }
 
+const sessionIdOf = (session) => (session !== null && typeof session === "object" ? (session.parentId ?? session.id ?? null) : (session ?? null));
+
 export async function buildPreview({ kind, touches, extra = {}, repo, session = null, home, now = Date.now(), mask, resolveHome = realpathSync }) {
   const clash = Object.keys(extra).filter((key) => BASE_KEYS.includes(key));
   if (clash.length > 0) throw new Error(`calmer: a preview cannot redefine ${clash.join(", ")}`);
   const content = await maskDeep({
     v: PREVIEW_VERSION, kind, touches, ...extra,
     created_at: new Date(now).toISOString(), expires_at: new Date(now + PREVIEW_TTL_MS).toISOString(),
-    bound: { repo, session, home: resolveHome(home) },
+    bound: { repo, session: sessionIdOf(session), home: resolveHome(home) },
   }, mask);
   const digest = previewDigest(content);
   const { v, kind: kindName, touches: touched, created_at: created, expires_at: expires, bound, ...rest } = content;
@@ -88,15 +90,17 @@ export function checkPreview(preview) {
 
 const refuse = (reason, message) => ({ ok: false, reason, message: `calmer: the preview is refused (${reason}): ${message}` });
 
-export function verifyApply({ preview, id, now = Date.now(), repo, session = null, home, resolveHome = realpathSync }) {
+export function verifyApply({ preview, id, kind, now = Date.now(), repo, session = null, home, resolveHome = realpathSync }) {
   const problems = checkPreview(preview);
   if (problems.length > 0) return refuse("malformed", problems.join("; "));
   if (preview.id !== id) return refuse("id", "this is not the preview that was asked for");
+  if (kind !== undefined && preview.kind !== kind) return refuse("kind", `it is a ${preview.kind} preview, not a ${kind} preview`);
   if (previewDigest(preview) !== preview.digest) return refuse("digest", "the preview was edited, so its digest no longer matches");
   if (now > Date.parse(preview.expires_at)) return refuse("expired", "it is older than 30 minutes: make a new preview");
   if (preview.bound.repo !== repo) return refuse("repo", "it was made for another repository");
   if (preview.bound.home !== resolveHome(home)) return refuse("home", "it was made in another Calmer home");
-  if (preview.bound.session !== null && preview.bound.session !== session) return refuse("session", "it was made in another session");
+  const sessionId = sessionIdOf(session);
+  if (preview.bound.session !== null && preview.bound.session !== sessionId) return refuse("session", "it was made in another session");
   return { ok: true, bindingOff: preview.bound.session === null };
 }
 
@@ -131,12 +135,10 @@ export function isAuthorityChange(preview) {
   return preview.touches.some((touch) => touch.type === "config" && (touch.ref === "active" || touch.ref.startsWith("permissions.")));
 }
 
-export function activeRaises(preview, lowers) {
-  return preview.touches.filter((touch) => touch.type === "config" && touch.ref === "active" && lowers?.(touch.from, touch.to) !== true).map((touch) => touch.ref);
-}
+export const touchSentence = (touch) => `${touch.ref}: ${touch.from} → ${touch.to}`;
 
 export function askSentence(preview) {
-  const parts = preview.touches.filter((touch) => touch.type === "config").map((touch) => `${touch.ref}: ${touch.from} → ${touch.to}`);
+  const parts = preview.touches.filter((touch) => touch.type === "config").map(touchSentence);
   if (preview.kind === "cleanup") {
     parts.push(...preview.touches.filter((touch) => touch.type === "path").map((touch) => `remove ${touch.ref}`));
     parts.push(...(preview.branches ?? []).map((branch) => `delete branch ${branch}`));

@@ -44,7 +44,7 @@ export function createHandlers({ portsOf, runHook, stamps, maskHost, escapeReaso
     }
     if (ports.home === null) return undefined;
     try {
-      const payload = payloadOf(event, ctx);
+      const payload = payloadOf(event, ctx, env);
       const answer = checkedDecision(await withDeadline(runHook({ client: CLIENT, event: "PreToolUse", payload, env, ports: { ...ports, startedAt: now() } }), watchdogMs));
       return await applied(answer, ctx, ports.home);
     } catch {
@@ -58,11 +58,11 @@ export function createHandlers({ portsOf, runHook, stamps, maskHost, escapeReaso
     try {
       ports = portsOf();
     } catch {
-      return undefined;
+      return uncheckedResult(event);
     }
     if (ports.home === null) return undefined;
     try {
-      const out = await withDeadline(maskHost.run({ payload: resultPayloadOf(event, ctx), ports: { ...ports, startedAt: now() } }), resultDeadlineMs);
+      const out = await withDeadline(maskHost.run({ payload: resultPayloadOf(event, ctx, env), ports: { ...ports, startedAt: now() } }), resultDeadlineMs);
       return resultPatch(out);
     } catch {
       maskHost.abandon();

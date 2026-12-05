@@ -6,7 +6,6 @@
   "prefixes": [
     "plugins/calmer/skills/calmer/scripts/core/request",
     "plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs",
-    "plugins/calmer/skills/calmer/scripts/providers/github/login.mjs",
     "plugins/calmer/skills/calmer/assets/sinks/request-layer.json",
     "plugins/calmer/skills/calmer/scripts/core/doctor-checks/request-layer.mjs",
     "tests/request",

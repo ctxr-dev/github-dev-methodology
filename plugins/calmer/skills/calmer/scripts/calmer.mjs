@@ -124,6 +124,7 @@ export function installCrashHandlers({ proc = process, output }) {
 const startedHere = process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 
 if (startedHere) {
+  process.umask(0o077);
   const output = createOutput();
   installCrashHandlers({ output });
   main(process.argv.slice(2), { output, makeContext: productionContext() }).then((exit) => {

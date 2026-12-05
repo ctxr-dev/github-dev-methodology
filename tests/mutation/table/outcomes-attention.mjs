@@ -1,10 +1,15 @@
 const CORE = "plugins/calmer/skills/calmer/scripts/core";
 const DESIGN_TEST = "tests/outcomes/mutants.test.mjs";
 const FIXES_TEST = "tests/outcomes/review-fixes.test.mjs";
+const ATTENTION_TEST = "tests/outcomes/attention.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 const proof = (name) => killer(DESIGN_TEST, "mutation proof: " + name);
+const attentionCase = (name) => killer(ATTENTION_TEST, "attention: " + name);
+const REVIEWER = `${CORE}/outcomes/reviewer.mjs`;
+const GATE_THREAD_OPEN = "  return !overrides.includes(thread.id) && (thread.outdated !== true || !onHead);";
+const THREAD_SETTLED_BY_AUTHOR = "thread.lastAuthor?.id === snapshot.author?.id;";
 
 export const rows = [
   { id: "m440-dropping-the-human-red-veto", mutant: "M440", defect: "a human red no longer blocks when a bot approves", killedBy: [proof("dropping the human-red veto")], edits: [swap(`${CORE}/attention.mjs`, 'outcome.state === "red_blocking" && outcome.reason !== "check_action_required");', 'outcome.state === "red_blocking" && outcome.kind !== "human" && outcome.reason !== "check_action_required");')] },
@@ -17,4 +22,9 @@ export const rows = [
   { id: "m447-the-head-under-watch-is-not-counted-as-a-round", mutant: "M447", defect: "the red head under watch is left out of the round count, so the budget is spent one round late", killedBy: [killer(FIXES_TEST, "the third red CI head hands off: the head under watch counts with the older red heads")], edits: [swap(`${CORE}/outcomes/rounds.mjs`, "...(red ? [headSha] : [])", "")] },
   { id: "m448-the-per-kind-wait-is-ignored", mutant: "M448", defect: "the bot answer and the first report of a check wait the same number of minutes whatever the settings say", killedBy: [killer(FIXES_TEST, "the first report of a check and the answer of a bot each wait their own number of minutes")], edits: [swap(`${CORE}/outcomes/minutes.mjs`, "  return positive(timeout?.[key]) ? timeout[key] : null;", "  return null;")] },
   { id: "m449-the-review-mode-setting-is-ignored", mutant: "M449", defect: "the review mode set for a kind of reviewer in the settings is never applied", killedBy: [killer(FIXES_TEST, "a review mode set for bots in the settings applies to a bot that sets none, and a reviewer's own mode wins")], edits: [swap(`${CORE}/outcomes/reviewer.mjs`, "  if (MODES.includes(configured)) return configured;", "  if (false) return configured;")] },
+  { id: "m64-a-resolved-gate-thread-counts-as-green", mutant: "M64", defect: "a gate thread that the bot resolved on the same head counts as green", killedBy: [attentionCase("a gate thread the bot resolved on the same head is still red")], edits: [swap(REVIEWER, GATE_THREAD_OPEN, "  return thread.resolved !== true && !overrides.includes(thread.id) && (thread.outdated !== true || !onHead);")] },
+  { id: "m37-an-outdated-gate-thread-is-green-without-a-review-of-the-head", mutant: "M37", defect: "a gate thread that is outdated counts as green before the bot has a review of the current head", killedBy: [attentionCase("an outdated gate thread without a review of the head is still red")], edits: [swap(REVIEWER, GATE_THREAD_OPEN, "  return !overrides.includes(thread.id) && thread.outdated !== true;")] },
+  { id: "m56-an-open-top-gate-thread-counts-as-green", mutant: "M56", defect: "a gate thread counts as green with a top-severity thread of the bot still open", killedBy: [attentionCase("a gate thread of top severity is red")], edits: [swap(REVIEWER, GATE_THREAD_OPEN, "  return false;")] },
+  { id: "m56-a-comment-that-tells-the-bot-to-resolve-settles-a-gate-thread", mutant: "M56", defect: "a gate thread counts as green because the last comment on it is not the bot's, such as a comment that tells the bot to resolve it", killedBy: [attentionCase("a gate thread whose last comment tells the bot to resolve it stays red and waits for the bot")], edits: [swap(REVIEWER, GATE_THREAD_OPEN, "  return thread.lastAuthor?.id === thread.author?.id && !overrides.includes(thread.id) && (thread.outdated !== true || !onHead);")] },
+  { id: "m65-an-outsider-reply-settles-a-red-thread", mutant: "M65", defect: "a reply of a person other than the thread author, such as an outsider, settles a red thread, so the verdict leaves agent", killedBy: [attentionCase("an outsider joined a red thread and it stays red")], edits: [swap(REVIEWER, THREAD_SETTLED_BY_AUTHOR, "thread.lastAuthor?.id !== thread.author?.id;")] },
 ];

@@ -36,7 +36,16 @@ export const manifest = (version) => json({ name: "calmer", version, description
 
 export function goodFiles(version = VERSION) {
   return {
-    "package.json": json({ name: "@ctxr/calmer", version, files: ["plugins/calmer"], scripts: SCRIPTS }),
+    "package.json": json({
+      name: "@ctxr/calmer",
+      version,
+      license: "MIT",
+      homepage: "https://github.com/ctxr-dev/calmer",
+      repository: { type: "git", url: "git+https://github.com/ctxr-dev/calmer.git" },
+      bugs: { url: "https://github.com/ctxr-dev/calmer/issues" },
+      files: ["plugins/calmer"],
+      scripts: SCRIPTS,
+    }),
     "plugins/calmer/package.json": json({ name: "calmer", version, omp: { extensions: ["./omp/extension.js"] } }),
     "plugins/calmer/.claude-plugin/plugin.json": manifest(version),
     "plugins/calmer/.codex-plugin/plugin.json": json({ name: "calmer", version, description: DESCRIPTION, skills: "./skills/", hooks: "./hooks/codex-hooks.json" }),

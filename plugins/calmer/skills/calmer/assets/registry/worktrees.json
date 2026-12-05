@@ -37,5 +37,22 @@
     "per_reviewer": false,
     "yield": null,
     "copy": null
+  },
+  {
+    "id": "worktrees.root",
+    "type": {
+      "type": "string"
+    },
+    "layers": [
+      "global"
+    ],
+    "default": "",
+    "requires": [],
+    "since": 1,
+    "category": "worktrees",
+    "profile_derived": false,
+    "per_reviewer": false,
+    "yield": null,
+    "copy": null
   }
 ]

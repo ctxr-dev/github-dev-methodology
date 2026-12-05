@@ -5,6 +5,7 @@ import { newRecord } from "../leases/record.mjs";
 import { NamingError } from "../naming/errors.mjs";
 import { EXIT } from "../output.mjs";
 import { worktreesDir } from "../paths.mjs";
+import { renderedBranch } from "./branch-names.mjs";
 import { claimTrackerIssue } from "./claim.mjs";
 import { copyIntoWorktree } from "./copy-list.mjs";
 import { mergedEvidence } from "./evidence.mjs";
@@ -12,20 +13,33 @@ import { defaultRefOf, listWorktrees } from "./git.mjs";
 import { stateRecord } from "./kit.mjs";
 import { branchLabel, checkRefName, folderOf, isCalmerLock, lockReasonOf } from "./names.mjs";
 import { contextLineOf, detachedPlan, ownKeyPath, ownRulesMode } from "./own-rules.mjs";
+import { listPins } from "./pin.mjs";
 import { needsRepair, repairKey } from "./repair.mjs";
 import { real } from "./repository.mjs";
+import { startReadiness } from "./start-readiness.mjs";
 
 export const fail = (exit, ...lines) => ({ exit, lines, errors: lines.map((message) => ({ message })) });
 export const leaseLine = (record) => `lease: ${record.key} ${record.state} by ${record.client} session ${record.session_id} at ${record.path} (epoch ${record.epoch})`;
 const at = (worktrees, path) => worktrees.find((item) => real(item.path) === real(path)) ?? null;
 const firstLine = (text) => String(text).trim().split("\n")[0];
 
-async function refuseResurrection(kit, head, wanted) {
+const resurrectionMessage = (key, branch) => `${key} was already merged on ${branch} and is never resurrected: ask for ${key}-2`;
+
+function prunedBranchOf(kit, chain) {
   const cwd = kit.repository.root;
-  const tip = head === null || wanted === null ? null : kit.git.text(cwd, ["rev-parse", "--verify", "--quiet", `refs/heads/${wanted}`]);
+  const gone = (name) => kit.git.text(cwd, ["rev-parse", "--verify", "--quiet", `refs/heads/${name}`]) === null && listPins(kit.git, cwd, name).length > 0;
+  return chain.records.filter((record) => record.state === "pruning" && record.branch !== null).map((record) => record.branch).find(gone) ?? null;
+}
+
+async function refuseResurrection(kit, chain, wanted) {
+  if (chain.head === null) return null;
+  const pruned = prunedBranchOf(kit, chain);
+  if (pruned !== null) return resurrectionMessage(chain.head.key, pruned);
+  const cwd = kit.repository.root;
+  const tip = wanted === null ? null : kit.git.text(cwd, ["rev-parse", "--verify", "--quiet", `refs/heads/${wanted}`]);
   if (tip === null) return null;
   const merged = await mergedEvidence({ git: kit.git, cwd, branch: wanted, tip, defaultRef: defaultRefOf(kit.git, cwd), provider: kit.evidence });
-  return merged.merged ? `${head.key} was already merged on ${wanted} and is never resurrected: ask for ${head.key}-2` : null;
+  return merged.merged ? resurrectionMessage(chain.head.key, wanted) : null;
 }
 
 function addArguments({ key, branch, path, base, branchExists }) {
@@ -48,6 +62,11 @@ const copyLines = (copied) => [
   ...copied.refused.map((item) => `not copied: ${item.entry} (${item.reason})`),
   ...copied.unsupported.map((line) => `not copied: ${line} (.worktreeinclude patterns are not supported)`),
 ];
+
+async function packLinesOf(kit, { key, path, briefFile }) {
+  if (typeof kit.contextPack !== "function") return [];
+  return (await kit.contextPack(briefFile === null ? { key, path } : { key, path, briefFile })) ?? [];
+}
 
 function place(kit, { key, head, wanted, plan, ownRules, worktrees }) {
   const { chains, repository: repo } = kit;
@@ -97,7 +116,7 @@ async function workKeyless(kit, { base, listed }) {
   return { exit: EXIT.ok, lines, data: { lease: null, path: plan.path, detached: true, contextLine: plan.contextLine, copied: copied.copied } };
 }
 
-export async function work(kit, { key = null, branch = null, base = null, briefFile = null, listed = [], confirm = false }) {
+export async function work(kit, { key = null, branch = null, base = null, briefFile = null, listed = [], confirm = false, type = null, title = null }) {
   const { git, chains, repository: repo } = kit;
   const mode = ownRulesOf(kit);
   if (mode.failure) return mode.failure;
@@ -111,20 +130,25 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   }
   const head = chain.head;
   const worktrees = listWorktrees(git, repo.root);
-  if (head !== null && head.state !== "released") {
-    if (head.session_id !== kit.holder.holder) return fail(EXIT.needsUser, `${key} is held by ${head.client} session ${head.session_id} at ${head.path}: run calmer adopt ${key} to take it over`);
-    if (at(worktrees, head.path) !== null) {
-      const contextLine = ownRules ? contextLineOf(kit, key) : null;
-      return { exit: EXIT.ok, lines: [leaseLine(head), `worktree: ${head.path}`, ...(contextLine === null ? [] : [contextLine])], data: { lease: head, reused: true, contextLine } };
-    }
-  }
+  const live = head !== null && head.state !== "released";
+  if (live && head.session_id !== kit.holder.holder) return fail(EXIT.needsUser, `${key} is held by ${head.client} session ${head.session_id} at ${head.path}: run calmer adopt ${key} to take it over`);
   if (!ownRules && head?.branch && branch !== null && branch !== head.branch) return fail(EXIT.error, `${key} already has the branch ${head.branch}: one key has one branch`);
+  if (live && at(worktrees, head.path) !== null) {
+    const contextLine = ownRules ? contextLineOf(kit, key) : null;
+    const pack = await packLinesOf(kit, { key, path: head.path, briefFile });
+    return { exit: EXIT.ok, lines: [leaseLine(head), `worktree: ${head.path}`, ...(contextLine === null ? [] : [contextLine]), ...pack], data: { lease: head, reused: true, contextLine } };
+  }
+  const ready = await startReadiness(kit, key, { confirm, briefFile });
+  if (ready.refused !== undefined) return fail(EXIT.notReady, ...ready.refused);
+  if (ready.asks !== undefined) return fail(EXIT.needsUser, ...ready.asks);
   const named = ownRules ? branch : (branch ?? head?.branch ?? null);
   const detached = ownRules && named === null;
-  const wanted = detached ? null : (named ?? kit.branchFor?.(key) ?? key.toLowerCase());
+  const rendered = detached || named !== null ? { branch: named } : await renderedBranch(kit, { key, type, title });
+  if (rendered.problem !== undefined) return fail(EXIT.usage, rendered.problem);
+  const wanted = rendered.branch;
   const problem = wanted === null ? null : checkRefName(wanted);
   if (problem !== null) return fail(EXIT.usage, problem);
-  const resurrected = await refuseResurrection(kit, head, wanted ?? head?.branch ?? null);
+  const resurrected = await refuseResurrection(kit, chain, wanted ?? head?.branch ?? null);
   if (resurrected !== null) return fail(EXIT.error, resurrected);
   const planned = detached ? planDetached(kit, { key, base }) : { plan: null };
   if (planned.failure) return planned.failure;
@@ -149,9 +173,9 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   if (!held.ok) return fail(STALE_EXIT, staleMessage(key));
   const copied = copyIntoWorktree({ atomic: kit.atomic, sourceRoot: repo.mainRoot, destRoot: path, listed });
   const contextLine = ownRules ? contextLineOf(kit, key) : null;
-  const lines = [...claimed.lines, leaseLine(held.record), ...(wanted === null ? [] : [`branch: ${wanted}`]), `worktree: ${path}`, ...copyLines(copied), ...(contextLine === null ? [] : [contextLine])];
-  const pack = typeof kit.contextPack === "function" ? await kit.contextPack(briefFile === null ? { key, path } : { key, path, briefFile }) : null;
-  return { exit: EXIT.ok, lines: [...lines, ...(pack ?? [])], data: { lease: held.record, copied: copied.copied, detached, contextLine } };
+  const lines = [...(ready.lines ?? []), ...claimed.lines, leaseLine(held.record), ...(wanted === null ? [] : [`branch: ${wanted}`]), `worktree: ${path}`, ...copyLines(copied), ...(contextLine === null ? [] : [contextLine])];
+  const pack = await packLinesOf(kit, { key, path, briefFile });
+  return { exit: EXIT.ok, lines: [...lines, ...pack], data: { lease: held.record, copied: copied.copied, detached, contextLine } };
 }
 
 export async function release(kit, { key }) {

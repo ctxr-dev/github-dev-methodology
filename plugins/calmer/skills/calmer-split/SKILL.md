@@ -1,6 +1,6 @@
 ---
 name: calmer-split
-description: "Print a plan that splits a big change into pull requests that fit the size limit. Use it only when the user types $calmer:calmer-split or asks for it by name."
+description: "Print a plan that groups the scenarios of a task into slices. Use it only when the user types $calmer:calmer-split or asks for it by name."
 disable-model-invocation: true
 user-invocable: false
 ---

@@ -21,6 +21,7 @@ for (const id of IDS) {
 
   test(`${id} uses none of the banned words`, () => {
     const terms = avoidedTerms().filter((term) => /^[A-Za-z][A-Za-z -]*$/.test(term));
+    assert.ok(terms.length > 0, "no banned word was read from the approved copy, so this check would judge nothing");
     const hits = terms.filter((term) => new RegExp(`(?<![A-Za-z])${term}(?![A-Za-z])`, "i").test(texts()[id]));
     assert.deepEqual(hits, []);
   });

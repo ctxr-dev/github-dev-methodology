@@ -44,6 +44,23 @@ function tokensOf(result) {
   });
 }
 
+function additionalContextOf(output) {
+  try {
+    const text = JSON.parse(output)?.hookSpecificOutput?.additionalContext;
+    return typeof text === "string" && text !== "" ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+function sessionContextOf(events) {
+  const texts = events
+    .filter((event) => event.type === "system" && event.subtype === "hook_response" && event.hook_event === "SessionStart")
+    .map((event) => additionalContextOf(event.stdout ?? event.output ?? ""))
+    .filter((text) => text !== null);
+  return texts.length === 0 ? null : texts.join("\n");
+}
+
 export function normalizeClaude(events) {
   const { uses, results, texts } = collect(events);
   const final = events.find((event) => event.type === "result");
@@ -54,5 +71,5 @@ export function normalizeClaude(events) {
   }));
   const reply = typeof final?.result === "string" ? final.result : (texts.at(-1) ?? "");
   const turns = final?.num_turns ?? events.filter((event) => event.type === "assistant" && textBlocks(event.message) !== "").length;
-  return buildTranscript({ client: "claude", model: init?.model ?? null, calls, reply, messages: texts, tokens: tokensOf(final), turns });
+  return buildTranscript({ client: "claude", model: init?.model ?? null, calls, reply, messages: texts, tokens: tokensOf(final), turns, sessionContext: sessionContextOf(events) });
 }

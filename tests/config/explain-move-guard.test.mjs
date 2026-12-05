@@ -148,3 +148,13 @@ test("guard keeps the secrets switch that another command wrote", async (t) => {
   await run(["guard", "on"], ctx);
   assert.equal(read(switchPath(ctx.home)).secrets.until, "2026-12-01T10:20:00.000Z");
 });
+
+test("explain names an unknown key that a layer file holds and ignores it", async (t) => {
+  const ctx = world(t, { profiles });
+  write(globalFile(ctx.home), layerDoc(GLOBAL_STAMP, { "nope.key": 1, "size.limit": 300 }));
+  const result = await run(["explain", "size.limit"], ctx);
+  assert.equal(result.exit, EXIT.ok);
+  assert.equal(result.data.value, 300);
+  assert.match(text(result), /global layer holds the unknown key nope\.key, which is ignored/);
+  assert.deepEqual(result.data.ignored, [{ scope: "global", keys: ["nope.key"] }]);
+});

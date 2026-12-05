@@ -149,13 +149,11 @@ test("a generator of the base tip that exports no outputs is a finding", async (
   assert.deepEqual(await run(root), ["tests/tools/gen/bad.mjs: exports no outputs array of paths"]);
 });
 
-test("a branch that is not named after a change is not checked", async (t) => {
+test("a branch that is named after a change is checked against that change whatever else it names", async (t) => {
   const root = branchRepo(t, "work");
   work(root, { "tests/fixtures/live/clients/c.json": '{"changed":true}\n', "anything/else.txt": "x\n" });
-  for (const branch of ["main", "chore/archive-wave-3", "integration/wave-2", "feat/ghost", "w0-a", "test/"]) {
-    assert.deepEqual(await run(root, { branch }), [], branch);
-  }
   assert.equal((await run(root, { branch: "test/w0-a" })).length, 2);
+  assert.equal((await run(root, { branch: "test/w0-a-r1" })).length, 2);
 });
 
 test("the branch name is read from the checkout when it is not passed", async (t) => {

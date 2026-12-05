@@ -47,6 +47,7 @@ const FIXTURE_FOR_EVERY_COMMAND = killer(CANARY_TEST, "every command that exists
 const EXACT_LENGTH = killer(FORMAT_TEST, "a 40-character GitHub token is masked to its vendor prefix and its exact length");
 const NO_LENGTH = killer(FORMAT_TEST, "a fixed-length token shows its exact length and a variable one shows none");
 const LENGTH_CLASS = killer(FORMAT_TEST, "a generic match shows no prefix and a length class");
+const CLASS_PREFIX = killer("tests/mutation/gaps/mask-class-prefix.test.mjs", "a named prefix with the class length mode shows the prefix, the stars and a length class, and no character of the value");
 const DEFAULT_MASKS = killer(INDEX_TEST, "the default masker masks with the shipped dataset and clears a send of clean text");
 const NO_NEWLINE = killer(UNTRUSTED_TEST, "a newline in a comment cannot start a line of its own");
 const LABEL_CLEAN = killer(UNTRUSTED_TEST, "a label cannot carry a newline, a bidirectional override or a control character");
@@ -62,6 +63,24 @@ const STREAM_CUT = "    const cut = safeCut(input, spans, Math.max(state.hold, s
 const HOLD_TEST = "tests/secrets/core/chunk-hold.test.mjs";
 const HOLD_ACROSS = killer(HOLD_TEST, "a token that crosses a chunk boundary inside the hold zone is masked whole and no part of it is emitted in clear");
 const HOLD_EMPTY = killer(HOLD_TEST, "the first chunk of a stream emits nothing while a wide-window token could still start in it");
+const PUSHSCAN = "plugins/calmer/skills/calmer/scripts/core/secrets/pushscan.mjs";
+const OUTBOUND = "plugins/calmer/skills/calmer/scripts/core/secrets/outbound.mjs";
+const RESULT = "plugins/calmer/skills/calmer/scripts/clients/secrets/result.mjs";
+const HOOK_TEST = "tests/canary/hook-output.test.mjs";
+const RECORD_TEST = "tests/canary/hook-records.test.mjs";
+const HOOK_NO_LEAK = killer(HOOK_TEST, "leaves no output that holds the canary");
+const CLAUDE_REPLACES = killer(HOOK_TEST, "claude PostToolUse: the hook replaces the canary in the tool output");
+const OMP_HANDLERS_HOLD = killer(HOOK_TEST, "omp: no handler of the extension returns, sends or records a value that holds the canary");
+const PUSH_RECORD = killer(RECORD_TEST, "a stopped push writes one block record that holds the masked line and no part of the canary");
+const REPLACEMENTS_ARE_MASKS = killer(FORMAT_TEST, "every replacement the shipped rules make for a shipped example is a mask token");
+const PUSH_MASKED = "masked: genericToken(first.length) });";
+const SEND_MASKED = PUSH_MASKED;
+const SEND_RECORD_MASKED = killer("tests/secrets/outbound.test.mjs", "a contextual hit asks on Claude, confirms on OMP with a UI, is denied on OMP without one and on Codex with the terminal instruction");
+const SEND_PREVIEW = "preview: genericToken(first.length) }";
+const CLAUDE_CHANGED = "  return same(masked.value, response) ? { changed: false } : { changed: true, value: masked.value };";
+const OMP_CHANGED = "  return same(value, { content, details, isError }) ? { changed: false } : { changed: true, value };";
+const GENERIC_TOKEN = "export const genericToken = (length) => `${STARS}(${lengthClass(length)})`;";
+const CLASS_TOP = "  return TOP_CLASS;";
 
 const ORPHAN_COMMAND = 'export const meta = { description: "a command that has no canary fixture" };\n\nexport async function run() {\n  return 0;\n}\n';
 
@@ -71,7 +90,8 @@ export const rows = [
 
   { id: "m4-command-without-a-canary-fixture", mutant: "M4", defect: "a new command that declares no canary fixture is added", killedBy: [FIXTURE_FOR_EVERY_COMMAND], edits: [{ file: `${COMMANDS}/orphan.mjs`, create: ORPHAN_COMMAND }] },
 
-  { id: "m9-exact-length-mask-keeps-a-suffix", mutant: "M9", defect: "a mask with an exact length keeps the last four characters of the value", killedBy: [EXACT_LENGTH], edits: [swap(MASK, LENGTH_PART, `${LENGTH_PART.slice(0, -2)})\${mode === "exact" ? secret.slice(-4) : ""}\`;`)] },
+  { id: "m9-exact-length-mask-keeps-a-suffix", mutant: "M9", defect: "a mask with an exact length keeps the last four characters of the value", killedBy: [EXACT_LENGTH], edits: [swap(MASK, LENGTH_PART, `${LENGTH_PART.slice(0, -2)}\${mode === "exact" ? secret.slice(-4) : ""}\`;`)] },
+  { id: "m9-class-length-mask-keeps-a-suffix", mutant: "M9", defect: "a mask of a named prefix with a length class keeps the last four characters of the value", killedBy: [CLASS_PREFIX], edits: [swap(MASK, LENGTH_PART, `${LENGTH_PART.slice(0, -2)}\${mode === "class" ? secret.slice(-4) : ""}\`;`)] },
   { id: "m9-no-length-mask-keeps-a-suffix", mutant: "M9", defect: "a mask with no length keeps the last four characters of the value", killedBy: [NO_LENGTH], edits: [swap(MASK, NONE_RETURN, "  if (mode === \"none\") return `${prefix}${STARS}${secret.slice(-4)}`;")] },
   { id: "m9-generic-mask-keeps-a-suffix", mutant: "M9", defect: "a generic mask keeps the last four characters of the value", killedBy: [LENGTH_CLASS], edits: [swap(MASK, GENERIC_RETURN, "token: pem ? pemToken(secret) : `${genericToken(secret.length)}${secret.slice(-4)}` };")] },
 
@@ -96,4 +116,13 @@ export const rows = [
   { id: "m313-window-before-stays-default", mutant: "M313", defect: "the window before the literal stays at 300 characters, so a match that starts far before its literal is masked from the middle", killedBy: [WINDOW_RANGE, FAR_BEHIND], edits: [swap(RULES_CORE, WINDOW_RESULT, "  return Object.freeze({ before: DEFAULT_WINDOW.before, after: covered + DEFAULT_WINDOW.after });")] },
   { id: "m313-window-after-has-no-slack", mutant: "M313", defect: "the window after the literal ends where the quantifiers end, with no room for the fixed text around them", killedBy: [WINDOW_CAPPED], edits: [swap(RULES_CORE, WINDOW_RESULT, "  return Object.freeze({ before: covered, after: covered });")] },
   { id: "m314-stream-hold-ignores-the-rule-windows", mutant: "M314", defect: "a stream keeps back only the longest exact value and the default hold between chunks, so the head of a token whose rule window is wider is emitted in clear when it crosses a chunk boundary", killedBy: [HOLD_ACROSS, HOLD_EMPTY], edits: [swap(MASK, STREAM_CUT, "    const cut = safeCut(input, spans, state.exact.longest());")] },
+
+  { id: "m880-stopped-push-reason-prints-the-value", mutant: "M880", defect: "the reason of a stopped push shows the raw value in the place of its mask", killedBy: [PUSH_RECORD, HOOK_NO_LEAK], edits: [swap(PUSHSCAN, PUSH_MASKED, "masked: first.value });")] },
+  { id: "m881-stopped-send-reason-prints-the-value", mutant: "M881", defect: "the reason of a stopped send shows the raw value in the place of its mask", killedBy: [HOOK_NO_LEAK], edits: [swap(OUTBOUND, SEND_MASKED, "masked: text.slice(first.start, first.end) });")] },
+  { id: "m882-send-record-keeps-the-raw-value", mutant: "M882", defect: "the block record of a stopped send keeps the raw value as its preview", killedBy: [SEND_RECORD_MASKED], edits: [swap(OUTBOUND, SEND_PREVIEW, "preview: text.slice(first.start, first.end) }")] },
+  { id: "m883-claude-tool-result-is-left-as-it-is", mutant: "M883", defect: "the post hook of Claude Code reports no change, so the tool output reaches the model with the value in it", killedBy: [CLAUDE_REPLACES], edits: [swap(RESULT, CLAUDE_CHANGED, "  return same(masked.value, response) ? { changed: false } : { changed: false };")] },
+  { id: "m884-omp-tool-result-is-left-as-it-is", mutant: "M884", defect: "the OMP result hook reports no change, so the tool output reaches the model with the value in it", killedBy: [OMP_HANDLERS_HOLD], edits: [swap(RESULT, OMP_CHANGED, "  return same(value, { content, details, isError }) ? { changed: false } : { changed: false };")] },
+  { id: "m885-generic-mask-shows-the-exact-length", mutant: "M885", defect: "a generic mask shows the exact length of the value and not a length class", killedBy: [LENGTH_CLASS, REPLACEMENTS_ARE_MASKS], edits: [swap(MASK, GENERIC_TOKEN, "export const genericToken = (length) => `${STARS}(${length})`;")] },
+  { id: "m886-generic-mask-is-not-a-mask-token", mutant: "M886", defect: "a generic mask drops its stars, so it is not a mask token", killedBy: [LENGTH_CLASS, REPLACEMENTS_ARE_MASKS], edits: [swap(MASK, GENERIC_TOKEN, "export const genericToken = (length) => `(${lengthClass(length)})`;")] },
+  { id: "m887-top-length-class-is-the-exact-length", mutant: "M887", defect: "the top length class returns the length it was given, so a long generic match shows an exact length", killedBy: [LENGTH_CLASS], edits: [swap(MASK, CLASS_TOP, "  return length;")] },
 ];

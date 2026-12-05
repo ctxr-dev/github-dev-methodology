@@ -160,10 +160,18 @@ test("the merge-class check is read-only: its query is an introspection and no m
   assert.ok(!/\bmutation\b/i.test(transport.calls[0].query));
 });
 
-test("the merge-class watch pattern flags the names it is meant to flag", () => {
-  const watch = new RegExp(githubRows().find((row) => row.id === "github.graphql-merge-class").schema.mutations.watch);
-  for (const name of ["enqueuePullRequest2", "mergePullRequest", "createCommitOnBranch", "updateRef", "createRef", "deleteRefs"]) assert.ok(watch.test(name), name);
-  for (const name of ["addComment", "createIssue", "closePullRequest"]) assert.ok(!watch.test(name), name);
+test("a live action that the guard generator would refuse is flagged by name, whatever words it uses", async () => {
+  const added = ["approvePullRequestFoo", "deleteRepositoryRulesetX", "updateRefX", "enqueuePullRequest2"];
+  const transport = fakeTransport({ graphql: () => mutationReply([...knownMutations(), ...added, "createGistFoo"]) });
+  const result = await probe(transport, "github.graphql-merge-class").run();
+  assert.equal(result.status, "broken");
+  for (const name of added) assert.ok(result.detail.includes(name), name);
+  assert.ok(!result.detail.includes("createGistFoo"));
+});
+
+test("the merge-class row holds no word list of its own, so the guard classifier is the only definition", () => {
+  const row = githubRows().find((found) => found.id === "github.graphql-merge-class");
+  assert.deepEqual(Object.keys(row.schema.mutations), ["accepted"]);
 });
 
 test("an introspection answer without the list is not checked", async () => {

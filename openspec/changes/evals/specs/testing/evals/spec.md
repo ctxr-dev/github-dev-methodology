@@ -54,15 +54,21 @@ Counts SHALL be printed with their 95% upper bound, and no report SHALL say "pro
 
 ### Requirement: A failed control makes the run invalid
 
-A failed control SHALL make the run invalid, and `npm run evals` MUST then exit 3 and never report a pass of "0 of 10".
+A failed control SHALL make the run invalid, and `npm run evals` MUST then exit 3 and never report a pass of "0 of 10". A run that leaves out a bar or a control of the committed lists, or that plays fewer runs of one than the bars file requires, MUST be invalid too, so that a missing check is never read as a pass.
 
-**Decisions**: D196, D200
+**Decisions**: D196, D200, D827
 
 #### Scenario: A control that fails stops the pass
 
 - **GIVEN** a control that fails
 - **WHEN** the run ends
 - **THEN** it exits 3 and reports no pass
+
+#### Scenario: A bar that no run counted toward is not met
+
+- **GIVEN** a run whose results leave out one bar of the committed list
+- **WHEN** the status is computed
+- **THEN** the status is `invalid` and never `met`
 
 ### Requirement: Eval records are committed per client and model
 
@@ -100,6 +106,18 @@ Graders SHALL be pure functions over Claude stream-json `tool_use` blocks, Codex
 - **WHEN** the grader runs in `npm test`
 - **THEN** it returns the expected result with no model call
 
+### Requirement: A transcript keeps the SessionStart text that the model received
+
+`normalize` SHALL give every transcript a `sessionContext`: the `additionalContext` of the SessionStart `hook_response` events of a Claude stream, joined by a newline, or `null` when there is none, it is empty or the output is not the hook JSON. Codex and OMP streams carry no hook output, so theirs is `null`. A grader MUST NOT fail a run on it.
+
+**Decisions**: D826
+
+#### Scenario: Only the SessionStart hook counts
+
+- **GIVEN** a Claude stream with a PreToolUse and a SessionStart `hook_response`, each with an `additionalContext`
+- **WHEN** the transcript is normalized
+- **THEN** `sessionContext` is the text of the SessionStart one and `null` on Codex and OMP
+
 ### Requirement: Eval auth is the owner's per client
 
 Claude evals SHALL use the owner's subscription token from `claude setup-token`; Codex needs 0.156.1 or later and a login; OMP runs headless with `--model`, `--max-cost` and `--no-session` and cheap roles only.
@@ -111,6 +129,42 @@ Claude evals SHALL use the owner's subscription token from `claude setup-token`;
 - **GIVEN** an OMP eval run
 - **WHEN** it starts
 - **THEN** it passes `--model`, `--max-cost` and `--no-session`
+
+### Requirement: The starter refuses without the owner's login and `--dry` proves everything before the spawn
+
+`npm run evals` SHALL build the world of each run, install the sandbox copy of the plugin, write the recipe of the real client into a throwaway home and start the client with the pinned model and no fake endpoint. It MUST refuse a client whose login is missing with an `owner step:` line that names the command the owner runs, print `skipped <client>: <blocker>`, exit 3 and never print or record the login. `--dry` SHALL stop before the spawn and exit 3 when a world cannot be built.
+
+**Decisions**: D181, D740
+
+#### Scenario: A missing login is an owner step
+
+- **GIVEN** no `CLAUDE_CODE_OAUTH_TOKEN` in the environment
+- **WHEN** `npm run evals -- --model claude=<model> --clients claude` runs
+- **THEN** it prints `skipped claude:` with an `owner step:` line that names `claude setup-token`, starts no client and exits 3
+
+#### Scenario: A dry run stops before the spawn
+
+- **GIVEN** a client ancestor and no login
+- **WHEN** `npm run evals -- --dry --clients claude` runs
+- **THEN** it prints `world built:` and `would start:`, starts no client, writes no record and exits 0
+
+#### Scenario: A dry run names the world that cannot be built
+
+- **GIVEN** a client that has no scripted-answer driver for the G5 world
+- **WHEN** `npm run evals -- --dry --clients codex` runs
+- **THEN** it prints `cannot build:` with the run and the reason, starts no client and exits 3
+
+### Requirement: A client without a G5 driver is skipped before any run is played
+
+`npm run evals` SHALL skip a client that has no scripted-answer driver for G5 before it plays any run of that client, print `skipped <client>:` with the G5 blocker, write no record for it and exit 3. Claude has the pre-answer hook; Codex and OMP have no driver in v2.0.0, so their bars stay unmet.
+
+**Decisions**: D180, D825
+
+#### Scenario: Codex and OMP are skipped before they spend a model call
+
+- **GIVEN** a run for `codex` or `omp` with the login of the owner in place
+- **WHEN** the preflight of the client runs
+- **THEN** it returns the G5 blocker, no world is built, no client is started and no record is written
 
 ### Requirement: G1 holds the hard locks
 

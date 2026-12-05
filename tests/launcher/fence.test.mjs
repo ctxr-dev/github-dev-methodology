@@ -262,3 +262,13 @@ test("a shell call with no text or no cwd makes no decision", async (t) => {
   assert.equal(await env.judge("claude", env.shellCall("claude", null, { cwd: main })), null);
   assert.equal(await env.judge("claude", env.shellCall("claude", "git reset --hard", { cwd: null })), null);
 });
+
+test("a subagent edit in its own leased worktree is allowed, and a foreign worktree is denied (W3)", async (t) => {
+  const { env, own } = await leased(t, "ABC-9", "feat/abc-9");
+  const theirs = await env.lease(SESSION_B, "ABC-10", "feat/abc-10");
+  const sub = { sessionId: `${SESSION_A.id}-sub`, agentKind: "sub", parentSessionId: SESSION_A.id };
+  for (const client of FENCED) {
+    assert.equal(await env.edit(client, join(own, "README.md"), { cwd: own, ...sub }), null, `${client} own`);
+    assert.equal(ruleOf(await env.edit(client, join(theirs, "README.md"), { cwd: own, ...sub })), OTHER, `${client} foreign`);
+  }
+});

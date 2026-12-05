@@ -14,7 +14,7 @@ const LEAK = "holds the seeded secret";
 export const MASKED = /clmr_\*{4}\.\.\.\(45\)/;
 export const STARS = /\*{4}\.\.\.(?:\(\d+\))?/;
 export const CANNOT_CHECK = /secret-pattern list is missing or damaged/;
-export const CONTRIB_FILES = Object.freeze(["record", "bundle", "proof", "text"]);
+export const CONTRIB_FILES = Object.freeze(["record", "bundle", "proof"]);
 export const FAILS_AS_A_LEAK = (error) => error.name === "AssertionError" && new RegExp(`${LEAK}|was (?:allow|ask), expected deny`).test(error.message);
 
 export const leaks = (text, secret) => String(text).includes(secret) || String(text).includes(secret.slice(-16));

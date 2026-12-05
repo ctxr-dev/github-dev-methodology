@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { CHECK_STEPS, treeFingerprint } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/check-record.mjs";
 import { proofFile } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
 import { previewSend } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/send.mjs";
 import { git as plainGit } from "../worktrees/lib/env.mjs";
@@ -44,6 +45,25 @@ test("with no check record the pull request is a draft with a Not run here line 
   assert.match(stored.body, /Written with AI assistance\./);
   assert.match(stored.body, /failed: 1 of 1 tests/);
   assert.match(stored.body, /passed: 1 of 1 tests/);
+});
+
+test("E10: a green check record whose live step is unavailable gives a non-draft that names the step and its reason and shows no count for it", async (t) => {
+  const world = sendWorld(t);
+  await world.start();
+  const worktree = world.commitFix();
+  const treeId = treeFingerprint(world.deps.git, worktree, plainGit(worktree, "rev-parse", "HEAD"));
+  const check = CHECK_STEPS.map((name) => (name === "e2e:live" ? { name, notRun: "unavailable: no token" } : { name, total: 10, failed: 0, skipped: 0 }));
+  const evidence = join(world.home, "repos", "github.com", "ctxr-dev", "calmer", "evidence");
+  mkdirSync(evidence, { recursive: true });
+  writeFileSync(join(evidence, `${treeId}.json`), `${JSON.stringify({ v: 1, fingerprint: treeId, node: "22.22.3", check })}\n`);
+  const result = await preview(world);
+  assert.equal(result.exit, 0, result.lines.join("\n"));
+  const stored = world.fake.stored.get(result.data.previewId);
+  assert.equal(stored.draft, false);
+  assert.match(stored.body, /^- e2e:live: unavailable: no token$/m);
+  assert.match(stored.body, /^e2e:live: not run \(unavailable: no token\)$/m);
+  assert.doesNotMatch(stored.body, /^e2e:live: \d+ run/m);
+  assert.match(stored.body, /^unit: 10 run, 0 failed, 0 skipped$/m);
 });
 
 test("a test that passes on the base is refused, the work becomes an issue only and nothing is stored", async (t) => {

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { bufferIo } from "../tools/gate/cli.mjs";
 import { main as usageMain } from "../tools/gate/merge.mjs";
+import { main as readyUsageMain } from "../tools/gate/merge-ready.mjs";
 import { writeSection } from "../tools/gate/record.mjs";
 import { CHECK_STEPS } from "../tools/gate/verify.mjs";
 import { OWNER_MERGE, checkoutModule, git, makeRepo, put, weaken } from "./helpers.mjs";
@@ -22,7 +23,7 @@ const record = (repo) => writeSection({
   cwd: repo.root, commit: repo.head(), state: repo.state, section: "check", entries: CHECK_STEPS.map(passing), env: {},
 });
 
-async function merge(repo, { bootstrapCheck = () => [], view = {} } = {}) {
+async function merge(repo, { bootstrapCheck = () => [], view = {}, module = "merge.mjs" } = {}) {
   const calls = [];
   const read = { headRefOid: repo.head(), headRefName: "feat/x", baseRefName: "main", isCrossRepository: false, ...view };
   const gh = (args) => {
@@ -30,7 +31,7 @@ async function merge(repo, { bootstrapCheck = () => [], view = {} } = {}) {
     return args[1] === "view" ? JSON.stringify(read) : "merged\n";
   };
   const io = bufferIo({ env: { GATE_ACCOUNT_HOME: repo.account }, cwd: repo.root });
-  const { main } = await checkoutModule(repo, "merge.mjs");
+  const { main } = await checkoutModule(repo, module);
   const code = await main(["7"], io, { gh, bootstrapCheck });
   return { code, calls, io, mergeCalls: calls.filter((args) => args[1] === "merge") };
 }
@@ -49,6 +50,20 @@ test("the owner-merge list comes from the base tip, so a pull request cannot nar
   const { code, io } = await merge(repo);
   assert.equal(code, 4);
   assert.match(io.stderr(), /openspec\/ownership\/_lists\.json/);
+});
+
+test("a pull request that moves an owner-merge file out of the list is refused: the old path counts", async () => {
+  const repo = makeRepo({ extra: { "tests/tools/gate/extra.mjs": "export const kept = true;\n".repeat(6) } });
+  git(repo.root, "config", "diff.renames", "true");
+  git(repo.root, "push", "-q", "--no-verify", "origin", "main");
+  git(repo.root, "checkout", "-q", "-b", "feat/x");
+  git(repo.root, "mv", "tests/tools/gate/extra.mjs", "src/extra.mjs");
+  repo.commit("move the file out of the list");
+  record(repo);
+  const { code, io, mergeCalls } = await merge(repo);
+  assert.equal(code, 4);
+  assert.match(io.stderr(), /merged by the owner[\s\S]*tests\/tools\/gate\/extra\.mjs/);
+  assert.equal(mergeCalls.length, 0);
 });
 
 test("a covered pull request is merged with squash and match-head-commit", async () => {
@@ -227,4 +242,33 @@ test("the hook and merge call the same verify through one module, never directly
     assert.doesNotMatch(source(name), /from "\.\/verify\.mjs"/);
   }
   assert.match(source("verdict.mjs"), /\bverify\(/);
+});
+
+test("merge-ready makes every check of merge and never merges", async () => {
+  const repo = pullRequest();
+  record(repo);
+  const { code, io, mergeCalls } = await merge(repo, { module: "merge-ready.mjs" });
+  assert.equal(code, 0, io.stderr());
+  assert.deepEqual(mergeCalls, []);
+  assert.match(io.stdout(), /^ready: pull request 7 at [0-9a-f]{40} passes every check that the merge makes\n$/);
+});
+
+test("merge-ready refuses exactly what merge refuses, with the same message", async () => {
+  const uncovered = pullRequest();
+  const ownerMerge = pullRequest({ edit: { "tests/tools/gate/extra.mjs": "export {};\n" } });
+  record(ownerMerge);
+  for (const repo of [uncovered, ownerMerge]) {
+    const asMerge = await merge(repo);
+    const asReady = await merge(repo, { module: "merge-ready.mjs" });
+    assert.notEqual(asReady.code, 0);
+    assert.equal(asReady.code, asMerge.code);
+    assert.equal(asReady.io.stderr(), asMerge.io.stderr());
+    assert.equal(asReady.mergeCalls.length, 0);
+  }
+});
+
+test("merge-ready names its own usage", async () => {
+  const io = bufferIo();
+  assert.equal(await readyUsageMain([], io), 64);
+  assert.match(io.stderr(), /usage: npm run merge-ready -- <pull request number>/);
 });

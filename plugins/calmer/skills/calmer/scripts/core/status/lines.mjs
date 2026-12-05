@@ -22,10 +22,13 @@ function waitSuffix(row, detail, now) {
   return ` (${waited.highlight ? "long wait: " : ""}${waited.text})`;
 }
 
+const askedOf = (row, detail) => (row.state === "waiting" ? detail : { ...detail, who: [] });
+
 function rowLine(row, detail, now) {
+  const asked = askedOf(row, detail);
   const subject = row.group === "foreign" ? row.path : (row.key ?? row.branch ?? row.path);
   const pull = row.pr === null ? "" : `, ${fill(STATUS_COPY.pullRequest, { number: row.pr })}`;
-  return escapeRefused(`  ${subject}${pull}: ${sentenceOf(row, detail)}${waitSuffix(row, detail, now)}`);
+  return escapeRefused(`  ${subject}${pull}: ${sentenceOf(row, asked)}${waitSuffix(row, asked, now)}`);
 }
 
 export function statusLines({ repo, data, details, now }) {

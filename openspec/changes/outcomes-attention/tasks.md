@@ -37,7 +37,7 @@
 - [ ] 6.2 Write the `scrum` and `kanban` profile rules of `attention/spec.md` in the profile files and the profile registry, which config-registry owns.
 - [ ] 6.3 Supply `ctx.lease` and the viewer login from `productionContext` in `bootstrap.mjs`, so that `pr watch` and `pr round` resume on the real entry point. core-seams owns the file.
 - [ ] 6.4 Make `pr watch` and `pr request-reviews` read the review settings with `reviewSettings` from `core/outcomes/settings.mjs` and pass the logged overrides to `computeOutcomes`. reviewers-watch owns `core/reviewers/context.mjs`.
-- [ ] 6.5 Keep a force-pushed red CI head in `history.ciRedHeads` and set `lastDigest` on each thread in `providers/github/snapshot.mjs`, which reviewers-watch owns.
-- [ ] 6.6 Add the branches-only scenario "pr watch makes 0 gh calls" to `e2e/scenarios/02-branches-only.scenario.mjs`, which e2e owns.
+- [x] 6.5 Keep a force-pushed red CI head in `history.ciRedHeads` and set `lastDigest` on each thread in `providers/github/snapshot.mjs`, which reviewers-watch owns.
+- [x] 6.6 Add the branches-only scenario "pr watch makes 0 gh calls" to `e2e/scenarios/02-branches-only.scenario.mjs`, which e2e owns.
 - [ ] 6.7 Show the merge queue position on the `pr watch` line in `core/watch/line.mjs`, which reviewers-watch owns; `attention` already carries `position`.
 - [ ] 6.8 Pin `planRerequests` to its frozen three-argument signature by carrying the reviewer map in `policy`; the callers in `commands/pr-request-reviews.mjs` and `core/reviewers/run.mjs`, the contract file and `tests/seams/frozen-payloads.test.mjs` change together. core-seams and reviewers-watch own them.

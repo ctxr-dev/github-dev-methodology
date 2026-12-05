@@ -11,7 +11,7 @@ Run these checks on the candidate. Every check must be green. None may be skippe
 - `npm run e2e:clients` starts the real clients. The owner runs it in a plain terminal and never under a client, because it refuses to run there. `npm run e2e:live` needs the sandbox repository and the token of your agent. `npm run evals` makes real model calls on the owner's account, and the owner runs it in a terminal too. An agent session never runs these three.
 - `npm run check` also runs `npm run e2e:clients` and `npm run e2e:live` as steps. A runner that exits 3 because a prerequisite is missing is recorded as unavailable. A local run prints the unavailable step and still passes, but a release record refuses it, so no step may be unavailable at the tag: run both runners green on the release tree first.
 - `npm run openspec -- guard skills-exclusion` needs the network, so it runs in this step and not in `npm run check`.
-- `calmer validate release` names every release file that is wrong: the README and the docs, the version files, the two catalogs, the hook and extension paths, the files list of the package, the changelog, the integrity list and the files that v2.0.0 must not ship.
+- `calmer validate release` names every release file that is wrong: the README and the docs, the version files, the two catalogs, the hook and extension paths, the files list of the package, the repository, license, homepage and bugs fields of the package, which npm provenance needs, the changelog, the integrity list and the files that v2.0.0 must not ship.
 
 Each check writes its own section of one record. The record is the file evidence/release.json, and it holds the sections `check`, `matrix`, `e2e-live`, `e2e-clients` and `evals` for the fingerprint of the release tree.
 
@@ -57,7 +57,7 @@ Read both rulesets with `gh api`. Each must show `enforcement: active`, no bypas
 
 Before the first dispatch, the owner sets up npm trusted publishing for `@ctxr/calmer` (repository `ctxr-dev/calmer`, workflow `publish.yml`, environment `npm`), disallows tokens for the package and creates the `npm` environment with a deployment rule for `v*` tags and the owner as required reviewer.
 
-The owner dispatches `publish.yml` in the browser with the tag and approves the deployment there, because the token of your agent has no Actions permission. The workflow runs the same read-only check at the tag commit, packs with `npm pack --ignore-scripts`, compares the file list and the hash of each file with the record of the matrix, and publishes exactly that tarball with `--ignore-scripts` by trusted publishing. It treats its input as untrusted, and it uses no token.
+The owner dispatches `publish.yml` in the browser with the tag and approves the deployment there, because the token of your agent has no Actions permission. The workflow reads the release record against the tree of the tag, as `release.yml` does, packs with `npm pack --ignore-scripts`, compares the file list and the hash of each file with the record of the matrix, and publishes exactly that tarball with `--ignore-scripts` by trusted publishing. It treats its input as untrusted, and it uses no token.
 
 If the trusted publisher is not set up yet, the job fails with a plain message and nothing is published. The owner sets it up and dispatches the workflow again.
 
@@ -93,7 +93,7 @@ End with the residue audit. Re-read every row of the inventory at run time and e
 
 ## Definition of done
 
-Every item gates the tag. No slice, eval or client moves to a 2.0.x release to make the tag.
+Every item gates the tag. No slice, eval or client moves to a 2.0.x release to make the tag. The release is done only when the steps that these items do not name are done as well: Gate 2 is step 3, the rename and the tag are step 6, the publish is step 7, the owner install is step 8, and the uninstall of the old plugin, the first `calmer init` in both consumer repositories and the residue audit are step 9.
 
 1. The release record holds all five sections for the fingerprint of the release tree, each complete with no skipped test, and `release.yml` and `publish.yml` verified it at the tag.
 2. The footprint test is green for every command, `branches-only` makes no GitHub call, a default run pushes and posts nothing that contains "calmer", and `refs/calmer/**` is never pushed.
@@ -137,7 +137,7 @@ Every item gates the tag. No slice, eval or client moves to a 2.0.x release to m
 
 ### Later
 
-- Version 2.1: the metrics store, stack writes after a live proof in the test repository, the Solo autopilot and the `triage` command. In v2.0.0 stacks are read-only plus `stack status`.
+- Version 2.1: the metrics store, stack writes after a live proof in the test repository, the merge of the user's own green pull request by the Solo autopilot and the `triage` command. The Solo autopilot card ships in v2.0.0, and in v2.0.0 stacks are read-only plus `stack status`.
 - Version 2.2: read-only MCP and the knowledge store.
 - Later: `notify.command`.
 
