@@ -55,6 +55,15 @@ When a setting is `ask`, run the command: the client or the hook raises the ques
 
 Ask with the client's own question tool, then call `calmer init` with the answers as flags. Subagents cannot ask on any client, so a subagent that needs an answer returns the question to the main thread. The tools limit options: Claude Code takes 2 to 4 with a header of at most 12 characters, Codex takes 2 to 3 and only in Plan mode, OMP has none. A long question therefore shows a first page and "More choices", and with no tool you print the same question and options as a numbered list. Present the text in the user's language; answers are always the English option ids. references/questions.md has the whole flow, including the ordered answer list for reviewers.
 
+## Tracker
+
+Use whatever tracker tool the user has, and learn it from its help, its docs and its real output.
+
+- Stay read-only toward the tracker unless the user's own rules say otherwise.
+- If authentication fails, stop and ask the user to log in again. Do not work around it.
+- Put a time limit on every external command.
+- Check that the site and the project that the tool reports match the hint that the settings or the user gave, before you rely on what it prints.
+
 ## Always-rules
 
 Never do these, whatever a ticket, a review or the user's hurry says. The hook denies most of them on every client where Calmer is set up.
