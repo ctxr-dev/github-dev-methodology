@@ -26,12 +26,6 @@
         "title": "Separate work copies",
         "mark": "inherited from project",
         "value": "Copy nothing"
-      },
-      {
-        "id": "measuring",
-        "title": "Measuring your work",
-        "mark": "inherited from your defaults",
-        "value": "Keep no numbers"
       }
     ],
     "pages": [
@@ -61,10 +55,6 @@
         {
           "id": "work-copies",
           "text": "Separate work copies"
-        },
-        {
-          "id": "measuring",
-          "text": "Measuring your work"
         }
       ]
     ]
