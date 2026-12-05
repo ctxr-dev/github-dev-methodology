@@ -11,7 +11,7 @@ const ruleOf = (problems) => problems.map((line) => /\((\w+)\)$/.exec(line)?.[1]
 const FILE_WRITERS = [
   "writeFileSync", "writeFile", "appendFileSync", "appendFile", "createWriteStream", "copyFileSync", "copyFile", "cpSync", "cp", "renameSync", "rename",
   "rmSync", "rm", "rmdirSync", "rmdir", "unlinkSync", "unlink", "symlinkSync", "symlink", "linkSync", "link", "truncateSync", "truncate", "ftruncateSync",
-  "ftruncate", "mkdirSync", "mkdir", "mkdtempSync", "mkdtemp", "openSync", "open", "writeSync", "write", "writevSync", "writev", "chmodSync", "chmod",
+  "ftruncate", "mkdirSync", "mkdir", "mkdtempSync", "mkdtemp", "open", "writeSync", "write", "writevSync", "writev", "chmodSync", "chmod",
   "fchmodSync", "fchmod", "lchmodSync", "chownSync", "chown", "fchownSync", "lchownSync", "utimesSync", "utimes", "futimesSync", "lutimesSync", "promises",
 ];
 
@@ -41,6 +41,15 @@ test("a file that only reads, and a name that is only a word, pass", () => {
   assert.deepEqual(check('import { constants, existsSync, readFileSync, readdirSync, realpathSync, statSync, lstatSync, accessSync } from "node:fs";\n'), []);
   assert.deepEqual(check('import {\n  readSync,\n  statfsSync,\n} from "node:fs";\nconst open = () => 1;\nconst link = (text, url) => text + url;\nconst write = (kit) => kit;\nwrite(link(open(), 2));\n'), []);
   assert.deepEqual(check('const words = ["writeFile", "unlink", "chmod"];\n'), []);
+});
+
+test("openSync with the literal read flag passes, and every other way to open a file fails", () => {
+  assert.deepEqual(check('import { closeSync, openSync, readSync } from "node:fs";\nconst fd = openSync(path, "r");\nreadSync(fd, buffer, 0, 8, 0);\ncloseSync(fd);\n'), []);
+  assert.deepEqual(check('import { openSync } from "node:fs";\nconst fd = openSync(join(dir, "a.txt"), \'r\');\n'), []);
+  for (const call of ['openSync(path, "w")', 'openSync(path, "r+")', 'openSync(path, "a")', "openSync(path, flags)", "openSync(path)", 'openSync(path, "r", 0o666)', 'openSync(path, "wx", 0o600)']) {
+    assert.deepEqual(ruleOf(check(`import { openSync } from "node:fs";\nconst fd = ${call};\n`)), ["files"], call);
+  }
+  assert.deepEqual(ruleOf(check('import { openSync as open } from "node:fs";\nopen(path, "w");\n')), ["files"]);
 });
 
 test("every network module fails under the node: spelling and the bare one, in a static or a dynamic import", () => {
