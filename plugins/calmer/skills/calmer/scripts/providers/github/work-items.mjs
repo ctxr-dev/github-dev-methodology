@@ -3,6 +3,7 @@ import { RequestFailed } from "../../core/request/errors.mjs";
 import { claimIssue } from "./claims.mjs";
 import { readIterationField, writeIterations } from "./iterations.mjs";
 import { applyFixes, checkLabels } from "./labels.mjs";
+import { addProjectItem, readProject, readProjectItem, setProjectField } from "./project-items.mjs";
 import { syncPlan } from "./plan-sync.mjs";
 import { treeFindings, upChain, validateIssues } from "./validate.mjs";
 
@@ -11,6 +12,7 @@ const cache = new Map();
 const ALREADY = /already/i;
 const VALUE_KEYS = ["tv", "nv", "dv", "ssv"];
 const LABEL_PAGES = 50;
+const MILESTONE_PAGES = 50;
 export const MAX_COMMENTS = 500;
 
 export function document(name) {
@@ -100,7 +102,7 @@ export async function readComments(transport, { owner, repo, number }) {
   for (;;) {
     const issue = (await gql(transport, "comments", { owner, name: repo, number, after })).repository?.issue;
     if (issue === null || issue === undefined) return [];
-    found.push(...issue.comments.nodes.map((node) => ({ who: node.author?.login ?? "ghost", association: node.authorAssociation ?? "NONE", text: node.body ?? "" })));
+    found.push(...issue.comments.nodes.map((node) => ({ who: node.author?.login ?? "ghost", kind: node.author?.__typename === "Bot" ? "bot" : "human", id: node.author?.id ?? null, association: node.authorAssociation ?? "NONE", text: node.body ?? "" })));
     if (!issue.comments.pageInfo.hasNextPage) return found;
     if (found.length >= MAX_COMMENTS) throw new Error(`calmer: issue ${number} has more than ${MAX_COMMENTS} comments, which is more than one read holds`);
     after = issue.comments.pageInfo.endCursor;
@@ -130,15 +132,19 @@ export async function listLabels(transport, { owner, repo }) {
 
 export async function ensureMilestone(transport, { owner, repo, title }) {
   const path = `repos/${owner}/${repo}/milestones`;
-  const found = (await transport.rest("GET", `${path}?state=all&per_page=100`)).body.find((milestone) => milestone.title === title);
-  if (found !== undefined) return found.node_id;
+  for (let page = 1; page <= MILESTONE_PAGES; page += 1) {
+    const rows = (await transport.rest("GET", `${path}?state=all&per_page=100&page=${page}`)).body;
+    const found = rows.find((milestone) => milestone.title === title);
+    if (found !== undefined) return found.node_id;
+    if (rows.length < 100) break;
+  }
   return (await transport.rest("POST", path, { body: { title } })).body.node_id;
 }
 
-export function withTools(store) {
+export function withTools(store, planStore = store) {
   return Object.freeze({
     ...store,
-    syncPlan: (options) => syncPlan({ store, ...options }),
+    syncPlan: (options) => syncPlan({ store: planStore, ...options }),
     validateIssues,
     validateTree: treeFindings,
     validateUp: upChain,
@@ -151,11 +157,8 @@ export function createWorkItems({ transport, identity, login = null }) {
   const scope = { owner: identity.owner, repo: identity.repo };
   const query = (name, variables) => gql(transport, name, variables);
   const claimKit = { query, rest: (method, path, options) => transport.rest(method, path, options), scope };
-  return withTools({
-    get: async (number) => {
-      const found = await readback(transport, { ...scope, number: Number(number) });
-      return found === null ? null : found;
-    },
+  const store = {
+    get: (number) => readback(transport, { ...scope, number: Number(number) }),
     list: (options = {}) => listIssues(transport, { ...scope, ...options }),
     create: (input) => createIssue(transport, input),
     claim: async (number, options = {}) => claimIssue({ ...claimKit, login: login ?? (await preflight(transport, scope)).viewer }, { number: Number(number), ...options }),
@@ -170,7 +173,14 @@ export function createWorkItems({ transport, identity, login = null }) {
     archiveLabel: (name, archived) => transport.rest("PATCH", `repos/${scope.owner}/${scope.repo}/labels/${encodeURIComponent(name)}`, { body: archived }),
     iterationField: (input) => readIterationField(query, input),
     updateIterations: (input) => writeIterations(query, input),
-  });
+  };
+  const projectTools = {
+    project: (input) => readProject(query, input),
+    projectItem: (input) => readProjectItem(query, { ...scope, ...input }),
+    addToProject: (input) => addProjectItem(query, input),
+    setProjectField: (input) => setProjectField(query, input),
+  };
+  return withTools(store, { ...store, ...projectTools });
 }
 
 export function createGithubIssues({ identity, transport, login = null }) {

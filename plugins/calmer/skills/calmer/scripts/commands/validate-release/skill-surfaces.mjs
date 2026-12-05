@@ -11,8 +11,6 @@ const CLIENTS = Object.freeze(["claude", "omp", "codex"]);
 const HELPER_AGENTS = Object.freeze(["explorer", "plan-reviewer", "implementation-auditor"]);
 const REAL_FS = Object.freeze({ exists: existsSync, read: (path) => readFileSync(path, "utf8"), list: (path) => (existsSync(path) ? readdirSync(path) : []) });
 
-const firstWord = (name) => name.split("-")[0];
-
 function generatedProblems({ root, generated, fsx }) {
   return [...generated].flatMap(([path, text]) => {
     if (!fsx.exists(join(root, path))) return [`${path} is missing: run npm run gen`];
@@ -20,10 +18,10 @@ function generatedProblems({ root, generated, fsx }) {
   });
 }
 
-function uncoveredProblems({ metas, userCommands, exempt, declaresAll }) {
+function uncoveredProblems({ metas, declaresAll }) {
   const problems = [];
   for (const [name, meta] of metas) {
-    if (userCommands.includes(firstWord(name)) || exempt.includes(name) || meta.surfaces === "none" || meta.hidden === true || declaresAll(meta.surfaces)) continue;
+    if (meta.surfaces === "none" || declaresAll(meta.surfaces)) continue;
     const have = Array.isArray(meta.surfaces) ? meta.surfaces : [];
     problems.push(`the command ${name} lacks the ${CLIENTS.filter((client) => !have.includes(client)).join(", ")} surface and its meta does not say surfaces: none`);
   }
@@ -45,11 +43,11 @@ function folderProblems({ root, surfaced, fsx }) {
   return [...stray, ...codexSkills, ...unknown, ...agents];
 }
 
-export function surfaceProblems({ root, generated, metas, userCommands, exempt, noSurfaceWords, declaresAll, fsx = REAL_FS }) {
+export function surfaceProblems({ root, generated, metas, userCommands, noSurfaceWords, declaresAll, fsx = REAL_FS }) {
   const surfaced = userCommands.concat([...metas].filter(([name, meta]) => !userCommands.includes(name) && declaresAll(meta.surfaces)).map(([name]) => name));
   return [
     ...generatedProblems({ root, generated, fsx }),
-    ...uncoveredProblems({ metas, userCommands, exempt, declaresAll }),
+    ...uncoveredProblems({ metas, declaresAll }),
     ...noSurfaceProblems({ root, words: noSurfaceWords, fsx }),
     ...folderProblems({ root, surfaced, fsx }),
   ];
@@ -68,7 +66,6 @@ async function surfacesCheck(root) {
     generated: await generator.generate(root),
     metas: await generator.commandMetas(root),
     userCommands: [...table.USER_COMMANDS],
-    exempt: noSurfaceWords,
     noSurfaceWords,
     declaresAll: generator.declaresAllClients,
   });

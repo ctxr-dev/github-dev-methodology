@@ -9,6 +9,8 @@ const PLAN_ID = /^[a-z][a-z0-9-]{0,31}$/;
 const KEY = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
 const REPO = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
 const PLACEHOLDER = /\{\{([A-Za-z][A-Za-z0-9_-]{0,31})\}\}/g;
+const PROJECT_ADDRESS = /^https:\/\/[^/\s]+\/(orgs|users)\/([A-Za-z0-9_.-]{1,100})\/projects\/(\d{1,9})\/?$/;
+const FIELD_NOUN = { fields: "field", project_fields: "project_fields entry" };
 
 export class ManifestError extends Error {
   constructor(message) {
@@ -27,12 +29,19 @@ function listOf(value, what) {
   return [...new Set(value)];
 }
 
-function fieldsOf(value, where) {
+function fieldsOf(value, where, key = "fields") {
   if (value === undefined || value === null) return new Map();
-  if (!isObject(value)) throw new ManifestError(`${where}: fields must be an object`);
+  if (!isObject(value)) throw new ManifestError(`${where}: ${key} must be an object`);
   const entries = Object.entries(value);
-  if (entries.some(([name, entry]) => name.length > 60 || (typeof entry !== "string" && typeof entry !== "number"))) throw new ManifestError(`${where}: each field needs a short name and a text or number value`);
+  if (entries.some(([name, entry]) => name.length > 60 || (typeof entry !== "string" && typeof entry !== "number"))) throw new ManifestError(`${where}: each ${FIELD_NOUN[key]} needs a short name and a text or number value`);
   return new Map(entries);
+}
+
+function projectOf(value) {
+  if (value === undefined || value === null) return null;
+  const match = typeof value === "string" ? PROJECT_ADDRESS.exec(value) : null;
+  if (match === null) throw new ManifestError("project_url must be the address of a GitHub project, such as https://github.com/orgs/acme/projects/7");
+  return Object.freeze({ org: match[1] === "orgs", owner: match[2], number: Number(match[3]), url: value });
 }
 
 function readInside(baseDir, file, where) {
@@ -73,7 +82,7 @@ function itemOf(entry, index, baseDir) {
   return Object.freeze({
     key: entry.key, title: entry.title.trim(), type: entry.type ?? null, parent: entry.parent ?? null,
     blockedBy: listOf(entry.blocked_by, `${label}: blocked_by`), labels: listOf(entry.labels, `${label}: labels`),
-    fields: fieldsOf(entry.fields, label), body: stripMarkers(bodyOf(entry, baseDir, label)),
+    fields: fieldsOf(entry.fields, label), projectFields: fieldsOf(entry.project_fields, label, "project_fields"), body: stripMarkers(bodyOf(entry, baseDir, label)),
   });
 }
 
@@ -103,7 +112,9 @@ export function parseManifest(text, baseDir) {
     const unknown = named.find((key) => !keys.has(key));
     if (unknown !== undefined) throw new ManifestError(`${item.key} names ${clip(unknown, 40)}, which is not a key of this plan`);
   }
-  return Object.freeze({ planId: raw.plan_id, repo: raw.repo, release: typeof raw.release === "string" ? raw.release : null, items: Object.freeze(items) });
+  const project = projectOf(raw.project_url);
+  for (const item of items) if (project === null && item.projectFields.size > 0) throw new ManifestError(`${item.key}: project_fields needs project_url`);
+  return Object.freeze({ planId: raw.plan_id, repo: raw.repo, release: typeof raw.release === "string" ? raw.release : null, project, items: Object.freeze(items) });
 }
 
 export function readManifest(file) {
