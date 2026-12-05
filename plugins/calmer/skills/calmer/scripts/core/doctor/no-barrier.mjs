@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tokenClassOf } from "../init/token-line.mjs";
-import { fail, warn } from "./lines.mjs";
+import { warn } from "./lines.mjs";
 
 export const CALMER_PACKAGE = "@ctxr/calmer";
 export const WAVE0_TOKEN_RECORD = "tests/fixtures/live/token/ruleset-undo.json";
@@ -15,6 +15,10 @@ export const NO_BARRIER_REASONS = Object.freeze({
 });
 
 export const noBarrierText = (reason) => `In this repository the rulesets and the approval before publishing to npm are no barrier against your agent: ${reason}.`;
+
+const DEFAULT_LOGIN_LIMIT = "Stated limit, not a refusal: an agent that unsets GH_CONFIG_DIR or reads the keychain reaches whatever login is there.";
+
+const messageOf = (reason) => (reason === NO_BARRIER_REASONS.login ? `${noBarrierText(reason)} ${DEFAULT_LOGIN_LIMIT}` : noBarrierText(reason));
 
 export function isCalmerRepository(root, read = readFileSync) {
   if (root === null || root === undefined) return false;
@@ -66,6 +70,6 @@ export function noBarrierLines(ports) {
   if (recorded.state === "unreadable") lines.push(warn("no-barrier.record", `The record of what the agent's token can do cannot be read: ${WAVE0_TOKEN_RECORD}.`));
   if (login === "unread") lines.push(warn("no-barrier.login", "In this repository doctor could not check whether a login of yours is within your agent's reach, because gh could not be run."));
   const reason = noBarrierReason({ wave0: recorded.record, login });
-  if (reason !== null) lines.push((login === "found" ? fail : warn)("no-barrier", noBarrierText(reason)));
+  if (reason !== null) lines.push(warn("no-barrier", messageOf(reason)));
   return lines;
 }

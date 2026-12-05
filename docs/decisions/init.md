@@ -89,3 +89,8 @@
 ## history §R, point 15: Plan rev 11 full review: what this plan reads
 
 - **D641** `plan-reading` 15(j) **Metrics are deferred.** Slice GM, `calmer metrics*`, the nine flow metrics and init category 8 ("Measuring your work", Q8.1) leave v2.0.0 and go to the v2.1 list (§17); the init menu then has seven categories, with the ids Q1 to Q7 stable ("Plan rev 12 full review"), where "Layered init model" says eight, because a setting with no code behind it would be a dead switch. The history file (§A) keeps the metrics rows for v2.1, and the report `local://metrics-store-research.md` keeps the design.
+
+## Review round 1b (init-harness, 2026-12-05)
+
+- **D811** `active` Note G1 is shown once at "your defaults", and note G2 once at the project place when the effective card is not Careful team; both come right before the card question Q5.0, and the organization place shows neither. The one-line organization hint that the session-context spec named has no approved text, so it is not shown and the spec no longer promises it. See D208 and D265.
+- **D812** `active` The harness scan reads the SKILL.md of an installed plugin only when the caller names it in `skillFiles`. No module of Calmer reads a client's plugin registry or plugin cache to find those files, because each client keeps them in a different place and format. Stated limit: a normal init or doctor run scans no plugin file, so "found none" does not prove that no installed plugin carries a rule. See D171.

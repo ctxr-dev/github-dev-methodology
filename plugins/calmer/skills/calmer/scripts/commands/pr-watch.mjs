@@ -5,6 +5,7 @@ import { configOf, reviewInputsOf } from "../core/reviewers/context.mjs";
 import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
 import { NO_REVIEWS } from "../core/reviewers/run.mjs";
 import { watchPull } from "../core/watch/loop.mjs";
+import { lostText, placeText } from "../core/watch/stack.mjs";
 import { waitOf } from "../core/watch/wait.mjs";
 import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
@@ -13,10 +14,13 @@ export const meta = { description: "wait for a pull request and print one line f
 
 const failure = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
 
+const stampOf = (time) => new Date(time).toISOString();
+
 function textOf(line, result, now) {
   const waited = result.since && result.who?.length > 0 ? waitOf({ since: result.since, now, who: result.who }) : null;
   const waitText = waited === null ? "" : ` (${waited.highlight ? "long wait: " : ""}${waited.text})`;
-  return `${line.ts} #${line.pr} ${line.event}: ${line.reason}${line.needs_you ? " [needs you]" : ""}${waitText}`;
+  const placeInQueue = line.position === undefined ? "" : `, position ${line.position}`;
+  return `${line.ts} #${line.pr} ${line.event}: ${line.reason}${placeInQueue}${line.needs_you ? " [needs you]" : ""}${waitText}`;
 }
 
 export async function run(args, ctx) {
@@ -34,7 +38,7 @@ export async function run(args, ctx) {
   const now = typeof ctx.now === "function" ? ctx.now : Date.now;
   const judged = ctx.attention ?? ((snapshot, pollState) => judge({ snapshot, reviewers: inputs.reviewers, policy: inputs.policy, authority: inputs.authority, lease: ctx.lease ?? null, now: now(), pollState }));
   const contribution = contributionWatchOf({ ctx, ref, releaseKey: ctx.releaseKey });
-  const attention = contribution === null ? judged : async (snapshot, pollState) => ((await contribution.isClosed()) ? contribution.verdict(snapshot) : judged(snapshot, pollState));
+  const attention = contribution === null ? judged : async (snapshot, pollState) => judged(await contribution.view(snapshot), pollState);
   const printed = [];
   const print = async (text) => (ctx.output?.line ? ctx.output.line(text) : printed.push(text));
   const pending = [];
@@ -42,6 +46,8 @@ export async function run(args, ctx) {
     changeHost: ctx.changeHost, ref, attention, now, boundedSeconds: bounded, random: ctx.random ?? Math.random,
     sleep: ctx.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))),
     emit: (line, { result: found }) => pending.push(print(json ? JSON.stringify(line) : textOf(line, found, now()))),
+    emitStack: (read) => { if (!json) pending.push(print(`${stampOf(now())} ${placeText(read, ref.number)}`)); },
+    emitStackLost: () => { if (!json) pending.push(print(`${stampOf(now())} #${ref.number} ${lostText(ref.number)}`)); },
   });
   await Promise.all(pending);
   if (result.error !== undefined) return failure(`calmer: the watch stopped: ${result.error}`);

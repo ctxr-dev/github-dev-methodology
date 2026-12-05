@@ -61,3 +61,7 @@
 ## New init copy review (owner answers 2026-11-24; local://init-copy-v2-additions.md)
 
 - **D209** `active` "GitHub Issues" as the tracker on the default profile is only an agent hint. A `#42` key can go into `work`, the branch name and the PR, but Calmer reads no issues. Choose another layout to let Calmer manage tasks.
+
+## Work-items review round 1
+
+- **D768** `active` The review of round 1 fixes how `calmer validate tree` takes its limits. The command reads the child sizes and the depth cap from the active profile, from the fields `sizes.children`, `sizes.depthCap` and `sizes.depthCapWithoutInitiative`, and no number is built into the command. A profile that has an Initiative level uses `depthCap`, and any other profile uses `depthCapWithoutInitiative`; this moves `scrum`, `solo` and `oss-tracking` from a depth cap of 4 to the cap of 3 that D010 sets for a tree without Initiative. At 90 children the successor epic stays advice and is not a write: the check fails and tells the author to link a successor epic with Relates-to, and it creates no link. A profile that has no tree sizes has no tree to check, so `validate tree` refuses it. See D010.

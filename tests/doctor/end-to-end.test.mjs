@@ -17,7 +17,7 @@ function machine(t, extra = {}) {
   const account = tmpDir(t, "doctor-e2e-");
   const home = join(account, ".calmer");
   mkdirSync(join(home, "state"), { recursive: true });
-  writeFileSync(join(home, "config.json"), '{"v":2}\n');
+  writeFileSync(join(home, "config.json"), '{"v":2,"scope":"global","set":{}}\n');
   writeFileSync(join(account, ".calmer.configured"), `${home}\n`);
   return { account, home, ctx: { account, cwd: account, env: { PATH: "/usr/bin:/bin" }, clients: new Map([["claude", claude], ["codex", codex], ["omp", omp]]), isTerminal: false, ancestor: null, now: NOW, ...extra } };
 }

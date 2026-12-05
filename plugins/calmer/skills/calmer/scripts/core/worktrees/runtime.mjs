@@ -2,6 +2,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createExec } from "../exec.mjs";
 import { createFsAtomic, loadSinks } from "../fs-atomic.mjs";
+import { rootSessionOf } from "../leases/holder.mjs";
 import { EXIT } from "../output.mjs";
 import { accountFolder, calmerHome } from "../paths.mjs";
 import { configReader } from "./config-feed.mjs";
@@ -19,11 +20,16 @@ export const NO_HOME_MESSAGE = "calmer: this account has no Calmer home yet: run
 const filled = (value) => typeof value === "string" && value !== "";
 const mainSession = (client, id) => ({ client, id, agentKind: "main", parentId: null });
 
+function ompSession(env) {
+  const parentId = rootSessionOf(env.PI_SESSION_FILE);
+  return parentId === null ? mainSession("omp", env.PI_SESSION_ID) : { client: "omp", id: env.PI_SESSION_ID, agentKind: "sub", parentId };
+}
+
 export function sessionFromEnvironment({ env, ancestor = () => null, ppid = process.ppid }) {
   const present = SESSION_VARIABLES.filter(({ name }) => filled(env[name]));
   if (present.length === 0) return mainSession("unknown", `terminal-${ppid}`);
   const nearest = present.length === 1 ? present[0] : (present.find(({ client }) => client === ancestor()) ?? present[0]);
-  return mainSession(nearest.client, env[nearest.name]);
+  return nearest.client === "omp" ? ompSession(env) : mainSession(nearest.client, env[nearest.name]);
 }
 
 function givenSession(value) {

@@ -18,6 +18,14 @@ Use this page when `calmer pr watch` shows a red CI or a red review. One round i
 5. `permissions.pr` decides what happens next. Under `ask` the user answers a question and you run `calmer pr round <n> --apply <preview-id>`. Under `scoped` in scope the round is sent and each step is reported with how to undo it. Under `never` nothing is sent: give the user the printed replies to post by hand.
 6. Wait again with `calmer pr watch <pr> --bounded 540`.
 
+## Waiting between polls
+
+`calmer pr watch <pr> --bounded 540` returns after the bound and exits 3 while the pull request is not ready. Calmer builds no wake-up command. The client's own tool does the waiting, and you call the watch again when it returns.
+
+- Claude Code: run the watch as a background command, or end the turn and call `ScheduleWakeup` for the next call.
+- OMP: run the watch through the `bash` tool with `async` and `notify`, and act on the notification.
+- Codex: call the bounded watch again each time it exits 3; the bound is the wait.
+
 ## Who stands
 
 - A person's red review beats a bot and any approval. Two people who ask for opposite things stop the loop and go to the user.

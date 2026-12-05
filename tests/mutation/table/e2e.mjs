@@ -10,9 +10,23 @@ const CLASSIC_AGENT_TEST = "a classic token in the agent's settings folder stops
 const BOOTSTRAP_TOKEN_TEST = "tests/dev/bootstrap-token.test.mjs";
 const BOOTSTRAP = "tests/tools/dev/bootstrap.mjs";
 const TOKEN_CALL = "(deps.tokenProblems ?? tokenProblems)({ cwd: deps.cwd ?? ROOT, env, gh: deps.tokenGh })";
+const PROVE = "e2e/clients/prove.mjs";
+const COPY_TEST = "tests/e2e/clients-sandbox-copy.test.mjs";
+const SANDBOX_WIRING = "plugin: world.product.plugin, shimDir";
+const REPOSITORY_WIRING = 'plugin: new URL("../../plugins/calmer", import.meta.url).pathname, shimDir';
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+
+const REVIEWERS_RUN = "plugins/calmer/skills/calmer/scripts/core/reviewers/run.mjs";
+const SCHEME_A = "e2e/scenarios/12-reviewer-scheme-a.scenario.mjs";
+const NO_NATIVE_SOURCE = killer(SCHEME_A, "with no native source there is no wait, and the fallback reviewer is asked when nobody else is present");
+const NO_NATIVE_SOURCE_GUARD = "  if (!nativeSourceOn(snapshot)) return 0;\n";
+
+const BOOTSTRAP_SCRIPT = "plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+const BRANCHES_ONLY_SCENARIO = "e2e/scenarios/02-branches-only.scenario.mjs";
+const NO_PULL_READ = killer(BRANCHES_ONLY_SCENARIO, "pr watch and pr request-reviews on branches-only read no pull request, make 0 GitHub calls and say that the profile has no reviews");
+const BRANCHES_ONLY_GUARD = "  if (resolution.profile === BRANCHES_ONLY) return { host: null, store: null };\n";
 
 const NUMBERS = killer(RUN_TEST, "a missing, repeated or out-of-range scenario number is a problem");
 const FAILING = killer(RUN_TEST, "a failing scenario fails the runner and the passing one beside it does not hide it");
@@ -63,4 +77,8 @@ export const rows = [
   { id: "m316-bootstrap-check-fails-on-the-default-login-warning", mutant: "M316", defect: "npm run bootstrap:check exits 1 when the default gh login holds a classic or admin token", killedBy: [killer(BOOTSTRAP_TOKEN_TEST, "--check exits 0 with one warning line when only the default login is classic or an admin login")], edits: [swap(BOOTSTRAP, "return problems.length === 0 ? EXIT.ok : EXIT.failed;", "return problems.length === 0 && bootstrapNotices({ cwd: io.cwd, env: io.env, gh: deps.gh }).length === 0 ? EXIT.ok : EXIT.failed;")] },
   { id: "m316-bootstrap-warning-drops-the-limit", mutant: "M316", defect: "the warning about the default gh login does not state the limit", killedBy: [killer(BOOTSTRAP_TOKEN_TEST, "--check exits 0 with one warning line when only the default login is classic or an admin login")], edits: [swap(BOOTSTRAP, "return `warning: ${finding.text}. ${DEFAULT_LOGIN_LIMIT}`;", "return `warning: ${finding.text}.`;")] },
   { id: "m316-bootstrap-token-problems-read-the-default-login", mutant: "M316", defect: "tokenProblems returns the problem of the default gh login again, so it is a refusal", killedBy: [killer(BOOTSTRAP_TOKEN_TEST, "tokenProblems makes the agent's read alone and none of the default read, without the hook, Node and tool checks")], edits: [swap(BOOTSTRAP, "  return [problemOf(finding)];\n}\n\nexport function defaultLoginNotice", "  return [problemOf(finding), ...[defaultLoginNotice({ cwd, env, gh })].filter((line) => line !== null)];\n}\n\nexport function defaultLoginNotice")] },
+
+  { id: "m520-clients-run-the-plugin-of-the-repository", mutant: "M520", defect: "npm run e2e:clients starts Claude, OMP and Codex with the plugin of the repository and not with the sandbox copy", killedBy: [killer(COPY_TEST, "Claude is started with the sandbox copy of the product and not with the plugin of the repository"), killer(COPY_TEST, "OMP is started with the extension of the sandbox copy and not with the one of the repository"), killer(COPY_TEST, "the Codex hooks run the launcher of the sandbox copy and never the one of the repository")], edits: [swap(PROVE, SANDBOX_WIRING, REPOSITORY_WIRING)] },
+  { id: "m500-no-native-source-still-waits", mutant: "M500", defect: "the settle wait is applied when no native review source is on, so the fallback reviewer is asked one full settle wait late", killedBy: [NO_NATIVE_SOURCE], edits: [swap(REVIEWERS_RUN, NO_NATIVE_SOURCE_GUARD, "")] },
+  { id: "m620-branches-only-gets-a-change-host", mutant: "M620", defect: "a project on branches-only gets the change host of its repository, so pr watch and pr request-reviews read the pull request", killedBy: [NO_PULL_READ], edits: [swap(BOOTSTRAP_SCRIPT, BRANCHES_ONLY_GUARD, "")] },
 ];

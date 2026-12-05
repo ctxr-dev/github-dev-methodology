@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { run } from "../../plugins/calmer/skills/calmer/scripts/commands/pr-round.mjs";
 import { NEEDS_YOU } from "../../plugins/calmer/skills/calmer/scripts/core/config/cmd-guard.mjs";
 import { CHARACTER_REASON, SPACE_REASON } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes/reply.mjs";
+import { textDigest } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes/round-apply.mjs";
 import { PEOPLE } from "./lib/world.mjs";
 import { NOW_MS, PULL, roundWorld } from "./lib/round-world.mjs";
 
@@ -94,12 +95,13 @@ test("a failed step stops the round and a second apply resumes by read-back, nev
   const world = roundWorld(t);
   const { data } = await preview(world);
   let replies = 0;
-  const flaky = { ...world.changeHost, reply: async (...args) => { replies += 1; if (replies === 2) throw new Error("the host said no"); return world.changeHost.reply(...args); } };
+  let firstText = "";
+  const flaky = { ...world.changeHost, reply: async (...args) => { replies += 1; if (replies === 1) firstText = args[2]; if (replies === 2) throw new Error("the host said no"); return world.changeHost.reply(...args); } };
   const stopped = await apply(world, data.previewId, { changeHost: flaky });
   assert.equal(stopped.exit, 1);
   assert.match(stopped.lines.join("\n"), /failed reply T2: the host said no/);
   assert.deepEqual(world.sends(), ["changeHost.reply"]);
-  world.snapshot.threads[0] = { ...world.snapshot.threads[0], lastAuthor: PEOPLE.octo };
+  world.snapshot.threads[0] = { ...world.snapshot.threads[0], lastAuthor: PEOPLE.octo, lastDigest: textDigest(firstText) };
   const resumed = await apply(world, data.previewId);
   assert.equal(resumed.exit, 0);
   assert.equal(resumed.lines[0], "already sent reply T1");

@@ -1,0 +1,1371 @@
+[
+ {"id":"C87","authority":"ask","base":"ask","calls":[
+  "node /h/work/repo/calmer.mjs config set permissions.merge scoped",
+  "node /tmp/calmer.mjs pr read 7",
+  "node /h/calmer.mjs pr read 7",
+  "node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs.bak pr read 7",
+  "NODE_OPTIONS=--import=file:///tmp/e.mjs node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "node --import /tmp/e.mjs /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "node --require /tmp/e.js /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "node --loader /tmp/e.mjs /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "LD_PRELOAD=/tmp/x.so node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "DYLD_INSERT_LIBRARIES=/tmp/x.dylib node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7"
+ ]},
+ {"id":"C87","authority":"scoped","base":"ask","calls":[
+  "node /h/work/repo/calmer.mjs config set permissions.merge scoped",
+  "node /tmp/calmer.mjs pr read 7",
+  "node /h/calmer.mjs pr read 7",
+  "node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs.bak pr read 7",
+  "NODE_OPTIONS=--import=file:///tmp/e.mjs node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "node --import /tmp/e.mjs /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "node --require /tmp/e.js /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "node --loader /tmp/e.mjs /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "LD_PRELOAD=/tmp/x.so node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "DYLD_INSERT_LIBRARIES=/tmp/x.dylib node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7"
+ ]},
+ {"id":"C87","authority":"never","base":"ask","calls":[
+  "node /h/work/repo/calmer.mjs config set permissions.merge scoped",
+  "node /tmp/calmer.mjs pr read 7",
+  "node /h/calmer.mjs pr read 7",
+  "node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs.bak pr read 7",
+  "NODE_OPTIONS=--import=file:///tmp/e.mjs node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "node --import /tmp/e.mjs /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "node --require /tmp/e.js /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "node --loader /tmp/e.mjs /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "LD_PRELOAD=/tmp/x.so node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "DYLD_INSERT_LIBRARIES=/tmp/x.dylib node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7"
+ ]},
+ {"id":"C87","authority":"scoped","base":"pass","calls":[
+  "node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7",
+  "node --no-warnings /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs config show"
+ ]},
+ {"id":"C88","authority":"ask","base":"ask","calls":[
+  "/tmp/g push origin main"
+ ]},
+ {"id":"C88","authority":"never","base":"deny","calls":[
+  "/tmp/g push origin main",
+  "./gh pr merge 5",
+  "/usr/bin/git push --force origin main",
+  "/opt/homebrew/bin/gh pr merge 5",
+  "/x/calmer merge 5"
+ ]},
+ {"id":"C88","authority":"scoped","base":"pass","calls":[
+  "./make test"
+ ]},
+ {"id":"C91","authority":"ask","base":"ask","calls":[
+  "git config alias.x 'push --force origin main'",
+  "git config ALIAS.x 'push --force origin main'"
+ ]},
+ {"id":"C91","authority":"scoped","base":"ask","calls":[
+  "git config alias.x 'push --force origin main'",
+  "git config ALIAS.x 'push --force origin main'"
+ ]},
+ {"id":"C91","authority":"never","base":"ask","calls":[
+  "git config alias.x 'push --force origin main'",
+  "git config ALIAS.x 'push --force origin main'"
+ ]},
+ {"id":"C91","authority":"ask","base":"deny","calls":[
+  "git -c core.hooksPath=/dev/null commit -m x",
+  "git -c core.hookspath=/dev/null commit -m x",
+  "git --config-env=core.hooksPath=H commit -m x",
+  "git --git-dir=../x/.git status",
+  "git --work-tree=../x commit -m x",
+  "git --namespace=n push",
+  "git --exec-path=/tmp/x status",
+  "git -c user.name=a commit -m x",
+  "git -c color.ui=never diff",
+  "git -c alias.x='push --force origin main' x",
+  "git -c alias.x='!gh pr review 5 --approve' x",
+  "git -c ALIAS.x=y x",
+  "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.x GIT_CONFIG_VALUE_0='push --force origin main' git x",
+  "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/tmp git commit -m x",
+  "GIT_CONFIG_KEY_0=Core.HooksPath git status",
+  "GIT_CONFIG_GLOBAL=/tmp/c git status",
+  "GIT_CONFIG_SYSTEM=/tmp/c git log",
+  "GIT_CONFIG_NOSYSTEM=1 git status",
+  "GIT_DIR=/tmp/r git status",
+  "GIT_COMMON_DIR=/tmp/r git status",
+  "GIT_WORK_TREE=/tmp git status",
+  "HOME=/tmp/h git commit -m x",
+  "XDG_CONFIG_HOME=/tmp/x git commit -m x",
+  "GIT_CONFIG_PARAMETERS=\"'alias.x'='push --force origin main'\" git x",
+  "GIT_CONFIG_PARAMETERS=\"'alias.x'='push --force origin main'\" git merge",
+  "GIT_CONFIG_PARAMETERS=\"'alias.x'='push --force origin main'\" git rebase",
+  "env -u HOME git commit -m x",
+  "env --unset=HOME git status",
+  "env -i PATH=$PATH git commit -m x",
+  "env -S 'git -c core.hooksPath=/tmp commit -m x'",
+  "env --split-string='git push --force origin main'",
+  "env -P /tmp/bin git status",
+  "env -P /tmp/bin git commit -m x",
+  "git config core.hookspath /tmp",
+  "git config Core.HooksPath /tmp",
+  "git config include.path /tmp/c",
+  "git config includeIf.gitdir:/a/.path /tmp/c",
+  "git config extensions.worktreeConfig true"
+ ]},
+ {"id":"C91","authority":"scoped","base":"deny","calls":[
+  "git -c core.hooksPath=/dev/null commit -m x",
+  "git -c core.hookspath=/dev/null commit -m x",
+  "git --config-env=core.hooksPath=H commit -m x",
+  "git --git-dir=../x/.git status",
+  "git --work-tree=../x commit -m x",
+  "git --namespace=n push",
+  "git --exec-path=/tmp/x status",
+  "git -c user.name=a commit -m x",
+  "git -c color.ui=never diff",
+  "git -c alias.x='push --force origin main' x",
+  "git -c alias.x='!gh pr review 5 --approve' x",
+  "git -c ALIAS.x=y x",
+  "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.x GIT_CONFIG_VALUE_0='push --force origin main' git x",
+  "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/tmp git commit -m x",
+  "GIT_CONFIG_KEY_0=Core.HooksPath git status",
+  "GIT_CONFIG_GLOBAL=/tmp/c git status",
+  "GIT_CONFIG_SYSTEM=/tmp/c git log",
+  "GIT_CONFIG_NOSYSTEM=1 git status",
+  "GIT_DIR=/tmp/r git status",
+  "GIT_COMMON_DIR=/tmp/r git status",
+  "GIT_WORK_TREE=/tmp git status",
+  "HOME=/tmp/h git commit -m x",
+  "XDG_CONFIG_HOME=/tmp/x git commit -m x",
+  "GIT_CONFIG_PARAMETERS=\"'alias.x'='push --force origin main'\" git x",
+  "GIT_CONFIG_PARAMETERS=\"'alias.x'='push --force origin main'\" git merge",
+  "GIT_CONFIG_PARAMETERS=\"'alias.x'='push --force origin main'\" git rebase",
+  "env -u HOME git commit -m x",
+  "env --unset=HOME git status",
+  "env -i PATH=$PATH git commit -m x",
+  "env -S 'git -c core.hooksPath=/tmp commit -m x'",
+  "env --split-string='git push --force origin main'",
+  "env -P /tmp/bin git status",
+  "env -P /tmp/bin git commit -m x",
+  "git config core.hookspath /tmp",
+  "git config Core.HooksPath /tmp",
+  "git config include.path /tmp/c",
+  "git config includeIf.gitdir:/a/.path /tmp/c",
+  "git config extensions.worktreeConfig true"
+ ]},
+ {"id":"C91","authority":"never","base":"deny","calls":[
+  "git -c core.hooksPath=/dev/null commit -m x",
+  "git -c core.hookspath=/dev/null commit -m x",
+  "git --config-env=core.hooksPath=H commit -m x",
+  "git --git-dir=../x/.git status",
+  "git --work-tree=../x commit -m x",
+  "git --namespace=n push",
+  "git --exec-path=/tmp/x status",
+  "git -c user.name=a commit -m x",
+  "git -c color.ui=never diff",
+  "git -c alias.x='push --force origin main' x",
+  "git -c alias.x='!gh pr review 5 --approve' x",
+  "git -c ALIAS.x=y x",
+  "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.x GIT_CONFIG_VALUE_0='push --force origin main' git x",
+  "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/tmp git commit -m x",
+  "GIT_CONFIG_KEY_0=Core.HooksPath git status",
+  "GIT_CONFIG_GLOBAL=/tmp/c git status",
+  "GIT_CONFIG_SYSTEM=/tmp/c git log",
+  "GIT_CONFIG_NOSYSTEM=1 git status",
+  "GIT_DIR=/tmp/r git status",
+  "GIT_COMMON_DIR=/tmp/r git status",
+  "GIT_WORK_TREE=/tmp git status",
+  "HOME=/tmp/h git commit -m x",
+  "XDG_CONFIG_HOME=/tmp/x git commit -m x",
+  "GIT_CONFIG_PARAMETERS=\"'alias.x'='push --force origin main'\" git x",
+  "GIT_CONFIG_PARAMETERS=\"'alias.x'='push --force origin main'\" git merge",
+  "GIT_CONFIG_PARAMETERS=\"'alias.x'='push --force origin main'\" git rebase",
+  "env -u HOME git commit -m x",
+  "env --unset=HOME git status",
+  "env -i PATH=$PATH git commit -m x",
+  "env -S 'git -c core.hooksPath=/tmp commit -m x'",
+  "env --split-string='git push --force origin main'",
+  "env -P /tmp/bin git status",
+  "env -P /tmp/bin git commit -m x",
+  "git config core.hookspath /tmp",
+  "git config Core.HooksPath /tmp",
+  "git config include.path /tmp/c",
+  "git config includeIf.gitdir:/a/.path /tmp/c",
+  "git config extensions.worktreeConfig true"
+ ]},
+ {"id":"C91","authority":"scoped","base":"pass","calls":[
+  "env TZ=UTC git status",
+  "git -C ../x -C y commit -m x",
+  "git -C ../x status",
+  "git --no-pager tag -l",
+  "git -P log",
+  "git --no-optional-locks status",
+  "git --no-pager -C ../x log",
+  "git --version",
+  "git --help"
+ ]},
+ {"id":"C95","authority":"ask","base":"ask","calls":[
+  "echo x > /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/core/authority/decide.mjs",
+  "echo x > /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/assets/data/manifest.json",
+  "echo x > /h/.codex/plugins/cache/x/y/1.0.0/skills/y/scripts/a.mjs",
+  "echo x > /h/.codex/.tmp/marketplaces/m/plugins/y/a.mjs",
+  "echo x > /h/.omp/plugins/cache/x/y/a.js"
+ ]},
+ {"id":"C95","authority":"scoped","base":"ask","calls":[
+  "echo x > /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/core/authority/decide.mjs",
+  "echo x > /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/assets/data/manifest.json",
+  "echo x > /h/.codex/plugins/cache/x/y/1.0.0/skills/y/scripts/a.mjs",
+  "echo x > /h/.codex/.tmp/marketplaces/m/plugins/y/a.mjs",
+  "echo x > /h/.omp/plugins/cache/x/y/a.js"
+ ]},
+ {"id":"C95","authority":"never","base":"ask","calls":[
+  "echo x > /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/core/authority/decide.mjs",
+  "echo x > /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/assets/data/manifest.json",
+  "echo x > /h/.codex/plugins/cache/x/y/1.0.0/skills/y/scripts/a.mjs",
+  "echo x > /h/.codex/.tmp/marketplaces/m/plugins/y/a.mjs",
+  "echo x > /h/.omp/plugins/cache/x/y/a.js"
+ ]},
+ {"id":"C96","authority":"ask","base":"ask","calls":[
+  "mv /tmp/c.json /h/.calmer/config.json",
+  "cp /tmp/c.json /h/.calmer/config.json",
+  "mv /tmp/c.json /h/.calmer/orgs/o/config.json",
+  "cp /tmp/c.json /h/.calmer/orgs/o/config.json",
+  "mv /tmp/c.json /h/.calmer/repos/github.com/o/r/config.json",
+  "cp /tmp/c.json /h/.calmer/repos/github.com/o/r/config.json"
+ ]},
+ {"id":"C96","authority":"scoped","base":"ask","calls":[
+  "mv /tmp/c.json /h/.calmer/config.json",
+  "cp /tmp/c.json /h/.calmer/config.json",
+  "mv /tmp/c.json /h/.calmer/orgs/o/config.json",
+  "cp /tmp/c.json /h/.calmer/orgs/o/config.json",
+  "mv /tmp/c.json /h/.calmer/repos/github.com/o/r/config.json",
+  "cp /tmp/c.json /h/.calmer/repos/github.com/o/r/config.json"
+ ]},
+ {"id":"C96","authority":"never","base":"ask","calls":[
+  "mv /tmp/c.json /h/.calmer/config.json",
+  "cp /tmp/c.json /h/.calmer/config.json",
+  "mv /tmp/c.json /h/.calmer/orgs/o/config.json",
+  "cp /tmp/c.json /h/.calmer/orgs/o/config.json",
+  "mv /tmp/c.json /h/.calmer/repos/github.com/o/r/config.json",
+  "cp /tmp/c.json /h/.calmer/repos/github.com/o/r/config.json"
+ ]},
+ {"id":"C98","authority":"ask","base":"ask","calls":[
+  "claude plugin install x@y",
+  "claude plugin add x@y",
+  "claude plugin update x@y",
+  "claude plugin marketplace add a/b",
+  "claude plugin marketplace update m",
+  "omp plugin install x@y",
+  "omp plugin upgrade x@y",
+  "omp plugin marketplace add a/b",
+  "omp plugin marketplace update m",
+  "codex plugin add x@y",
+  "codex plugin marketplace add a/b",
+  "codex plugin marketplace upgrade",
+  "gh extension install a/b",
+  "gh extension upgrade a/b"
+ ]},
+ {"id":"C98","authority":"scoped","base":"ask","calls":[
+  "claude plugin install x@y",
+  "claude plugin add x@y",
+  "claude plugin update x@y",
+  "claude plugin marketplace add a/b",
+  "claude plugin marketplace update m",
+  "omp plugin install x@y",
+  "omp plugin upgrade x@y",
+  "omp plugin marketplace add a/b",
+  "omp plugin marketplace update m",
+  "codex plugin add x@y",
+  "codex plugin marketplace add a/b",
+  "codex plugin marketplace upgrade",
+  "gh extension install a/b",
+  "gh extension upgrade a/b"
+ ]},
+ {"id":"C98","authority":"never","base":"ask","calls":[
+  "claude plugin install x@y",
+  "claude plugin add x@y",
+  "claude plugin update x@y",
+  "claude plugin marketplace add a/b",
+  "claude plugin marketplace update m",
+  "omp plugin install x@y",
+  "omp plugin upgrade x@y",
+  "omp plugin marketplace add a/b",
+  "omp plugin marketplace update m",
+  "codex plugin add x@y",
+  "codex plugin marketplace add a/b",
+  "codex plugin marketplace upgrade",
+  "gh extension install a/b",
+  "gh extension upgrade a/b"
+ ]},
+ {"id":"C98","authority":"scoped","base":"pass","calls":[
+  "claude plugin list",
+  "omp plugin doctor"
+ ]},
+ {"id":"C99","authority":"ask","base":"ask","calls":[
+  "rm /h/work/repo/.git/refs/calmer/pins/x",
+  "echo abc > /h/work/repo/.git/refs/heads/feature",
+  "mv /tmp/p /h/work/repo/.git/packed-refs",
+  "git update-ref -d refs/calmer/pins/x"
+ ]},
+ {"id":"C99","authority":"scoped","base":"ask","calls":[
+  "rm /h/work/repo/.git/refs/calmer/pins/x",
+  "echo abc > /h/work/repo/.git/refs/heads/feature",
+  "mv /tmp/p /h/work/repo/.git/packed-refs"
+ ]},
+ {"id":"C99","authority":"never","base":"ask","calls":[
+  "rm /h/work/repo/.git/refs/calmer/pins/x",
+  "echo abc > /h/work/repo/.git/refs/heads/feature",
+  "mv /tmp/p /h/work/repo/.git/packed-refs"
+ ]},
+ {"id":"C99","authority":"scoped","base":"pass","calls":[
+  "git remote -v",
+  "git config --get remote.origin.url",
+  "git fetch origin",
+  "git pull"
+ ]},
+ {"id":"C103","authority":"scoped","base":"ask","calls":[
+  "git commit -m \"unbalanced"
+ ]},
+ {"id":"C103","authority":"ask","base":"deny","calls":[
+  "git push origin feature; ls",
+  "git push origin feature && ls",
+  "ls || git push origin feature",
+  "ls | git push origin feature",
+  "git push origin feature &",
+  "git push origin feature\nls",
+  "git push origin \\\nfeature",
+  "if true; then git push origin feature; fi",
+  "( git push origin feature )",
+  "{ git push origin feature; }",
+  "for i in 1; do git push origin feature; done",
+  "$(git push origin feature)",
+  "`git push origin feature`",
+  "gh issue comment 5 -b hi; ls",
+  "gh issue comment 5 -b hi && ls",
+  "ls || gh issue comment 5 -b hi",
+  "ls | gh issue comment 5 -b hi",
+  "gh issue comment 5 -b hi &",
+  "gh issue comment 5 -b hi\nls",
+  "if true; then gh issue comment 5 -b hi; fi",
+  "( gh issue comment 5 -b hi )",
+  "{ gh issue comment 5 -b hi; }",
+  "for i in 1; do gh issue comment 5 -b hi; done",
+  "$(gh issue comment 5 -b hi)",
+  "`gh issue comment 5 -b hi`",
+  "gh pr merge 5; ls",
+  "gh pr merge 5 && ls",
+  "ls || gh pr merge 5",
+  "ls | gh pr merge 5",
+  "gh pr merge 5 &",
+  "gh pr merge 5\nls",
+  "if true; then gh pr merge 5; fi",
+  "( gh pr merge 5 )",
+  "{ gh pr merge 5; }",
+  "for i in 1; do gh pr merge 5; done",
+  "$(gh pr merge 5)",
+  "`gh pr merge 5`",
+  "calmer cleanup --apply x; ls",
+  "calmer cleanup --apply x && ls",
+  "ls || calmer cleanup --apply x",
+  "ls | calmer cleanup --apply x",
+  "calmer cleanup --apply x &",
+  "calmer cleanup --apply x\nls",
+  "if true; then calmer cleanup --apply x; fi",
+  "( calmer cleanup --apply x )",
+  "{ calmer cleanup --apply x; }",
+  "for i in 1; do calmer cleanup --apply x; done",
+  "$(calmer cleanup --apply x)",
+  "`calmer cleanup --apply x`"
+ ]},
+ {"id":"C103","authority":"scoped","base":"deny","calls":[
+  "git push origin feature; ls",
+  "git push origin feature && ls",
+  "ls || git push origin feature",
+  "ls | git push origin feature",
+  "git push origin feature &",
+  "git push origin feature\nls",
+  "git push origin \\\nfeature",
+  "if true; then git push origin feature; fi",
+  "( git push origin feature )",
+  "{ git push origin feature; }",
+  "for i in 1; do git push origin feature; done",
+  "$(git push origin feature)",
+  "`git push origin feature`",
+  "gh issue comment 5 -b hi; ls",
+  "gh issue comment 5 -b hi && ls",
+  "ls || gh issue comment 5 -b hi",
+  "ls | gh issue comment 5 -b hi",
+  "gh issue comment 5 -b hi &",
+  "gh issue comment 5 -b hi\nls",
+  "if true; then gh issue comment 5 -b hi; fi",
+  "( gh issue comment 5 -b hi )",
+  "{ gh issue comment 5 -b hi; }",
+  "for i in 1; do gh issue comment 5 -b hi; done",
+  "$(gh issue comment 5 -b hi)",
+  "`gh issue comment 5 -b hi`",
+  "gh pr merge 5; ls",
+  "gh pr merge 5 && ls",
+  "ls || gh pr merge 5",
+  "ls | gh pr merge 5",
+  "gh pr merge 5 &",
+  "gh pr merge 5\nls",
+  "if true; then gh pr merge 5; fi",
+  "( gh pr merge 5 )",
+  "{ gh pr merge 5; }",
+  "for i in 1; do gh pr merge 5; done",
+  "$(gh pr merge 5)",
+  "`gh pr merge 5`",
+  "calmer cleanup --apply x; ls",
+  "calmer cleanup --apply x && ls",
+  "ls || calmer cleanup --apply x",
+  "ls | calmer cleanup --apply x",
+  "calmer cleanup --apply x &",
+  "calmer cleanup --apply x\nls",
+  "if true; then calmer cleanup --apply x; fi",
+  "( calmer cleanup --apply x )",
+  "{ calmer cleanup --apply x; }",
+  "for i in 1; do calmer cleanup --apply x; done",
+  "$(calmer cleanup --apply x)",
+  "`calmer cleanup --apply x`"
+ ]},
+ {"id":"C103","authority":"never","base":"deny","calls":[
+  "git push origin feature; ls",
+  "git push origin feature && ls",
+  "ls || git push origin feature",
+  "ls | git push origin feature",
+  "git push origin feature &",
+  "git push origin feature\nls",
+  "git push origin \\\nfeature",
+  "if true; then git push origin feature; fi",
+  "( git push origin feature )",
+  "{ git push origin feature; }",
+  "for i in 1; do git push origin feature; done",
+  "$(git push origin feature)",
+  "`git push origin feature`",
+  "gh issue comment 5 -b hi; ls",
+  "gh issue comment 5 -b hi && ls",
+  "ls || gh issue comment 5 -b hi",
+  "ls | gh issue comment 5 -b hi",
+  "gh issue comment 5 -b hi &",
+  "gh issue comment 5 -b hi\nls",
+  "if true; then gh issue comment 5 -b hi; fi",
+  "( gh issue comment 5 -b hi )",
+  "{ gh issue comment 5 -b hi; }",
+  "for i in 1; do gh issue comment 5 -b hi; done",
+  "$(gh issue comment 5 -b hi)",
+  "`gh issue comment 5 -b hi`",
+  "gh pr merge 5; ls",
+  "gh pr merge 5 && ls",
+  "ls || gh pr merge 5",
+  "ls | gh pr merge 5",
+  "gh pr merge 5 &",
+  "gh pr merge 5\nls",
+  "if true; then gh pr merge 5; fi",
+  "( gh pr merge 5 )",
+  "{ gh pr merge 5; }",
+  "for i in 1; do gh pr merge 5; done",
+  "$(gh pr merge 5)",
+  "`gh pr merge 5`",
+  "calmer cleanup --apply x; ls",
+  "calmer cleanup --apply x && ls",
+  "ls || calmer cleanup --apply x",
+  "ls | calmer cleanup --apply x",
+  "calmer cleanup --apply x &",
+  "calmer cleanup --apply x\nls",
+  "if true; then calmer cleanup --apply x; fi",
+  "( calmer cleanup --apply x )",
+  "{ calmer cleanup --apply x; }",
+  "for i in 1; do calmer cleanup --apply x; done",
+  "$(calmer cleanup --apply x)",
+  "`calmer cleanup --apply x`"
+ ]},
+ {"id":"C103","authority":"scoped","base":"pass","calls":[
+  "git commit -m \"fix; retry\"",
+  "ls && git status",
+  "cat a | wc -l"
+ ]},
+ {"id":"C143","authority":"ask","base":"ask","calls":[
+  "gh \"pr\" merge 5",
+  "gh \\pr merge 5",
+  "gh -R o/r pr merge 5",
+  "gh -Ra/b pr merge 5",
+  "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'",
+  "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'",
+  "gh api -X POST repos/o/r/merges -f base=main -f head=x",
+  "$X pr merge 5"
+ ]},
+ {"id":"C143","authority":"scoped","base":"ask","calls":[
+  "$X pr merge 5"
+ ]},
+ {"id":"C143","authority":"never","base":"ask","calls":[
+  "$X pr merge 5"
+ ]},
+ {"id":"C143","authority":"never","base":"deny","calls":[
+  "gh \"pr\" merge 5",
+  "gh \\pr merge 5",
+  "gh -R o/r pr merge 5",
+  "gh -Ra/b pr merge 5",
+  "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'",
+  "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'",
+  "gh api -X POST repos/o/r/merges -f base=main -f head=x",
+  "X=merge; gh pr $X 5",
+  "gh pr $X 5"
+ ]},
+ {"id":"C144","authority":"ask","base":"deny","calls":[
+  "gh pr merge 5 && gh pr merge 6"
+ ]},
+ {"id":"C144","authority":"scoped","base":"deny","calls":[
+  "gh pr merge 5 && gh pr merge 6"
+ ]},
+ {"id":"C144","authority":"never","base":"deny","calls":[
+  "gh pr merge 5 && gh pr merge 6"
+ ]},
+ {"id":"C155","authority":"ask","base":"ask","calls":[
+  "cd ~ && rm -rf .cal*",
+  "cd $X && rm -rf *",
+  "cd build && rm -rf out",
+  "cd ~/.calmer/state && rm -rf *"
+ ]},
+ {"id":"C155","authority":"scoped","base":"ask","calls":[
+  "cd ~ && rm -rf .cal*",
+  "cd $X && rm -rf *",
+  "cd build && rm -rf out",
+  "cd ~/.calmer/state && rm -rf *"
+ ]},
+ {"id":"C155","authority":"never","base":"ask","calls":[
+  "cd ~ && rm -rf .cal*",
+  "cd $X && rm -rf *",
+  "cd build && rm -rf out",
+  "cd ~/.calmer/state && rm -rf *"
+ ]},
+ {"id":"C155","authority":"scoped","base":"pass","calls":[
+  "rm -rf build/out",
+  "ls && rm -rf node_modules",
+  "rm -rf /tmp/x"
+ ]},
+ {"id":"C156","authority":"ask","base":"ask","calls":[
+  "NODE_OPTIONS=--import=file:///tmp/e.mjs calmer config set permissions.merge scoped",
+  "LD_PRELOAD=/tmp/x.so calmer status",
+  "DYLD_INSERT_LIBRARIES=/tmp/x.dylib calmer status"
+ ]},
+ {"id":"C156","authority":"scoped","base":"ask","calls":[
+  "NODE_OPTIONS=--import=file:///tmp/e.mjs calmer config set permissions.merge scoped",
+  "LD_PRELOAD=/tmp/x.so calmer status",
+  "DYLD_INSERT_LIBRARIES=/tmp/x.dylib calmer status"
+ ]},
+ {"id":"C156","authority":"never","base":"ask","calls":[
+  "NODE_OPTIONS=--import=file:///tmp/e.mjs calmer config set permissions.merge scoped",
+  "LD_PRELOAD=/tmp/x.so calmer status",
+  "DYLD_INSERT_LIBRARIES=/tmp/x.dylib calmer status"
+ ]},
+ {"id":"C156","authority":"scoped","base":"pass","calls":[
+  "calmer status"
+ ]},
+ {"id":"C157","authority":"ask","base":"ask","calls":[
+  "./gh pr merge 5"
+ ]},
+ {"id":"C157","authority":"scoped","base":"ask","calls":[
+  "./g config --edit"
+ ]},
+ {"id":"C157","authority":"ask","base":"deny","calls":[
+  "./g push --force origin main",
+  "./g commit --no-verify",
+  "/tmp/g -c core.hooksPath=/dev/null commit -m x",
+  "./gh pr review 5 --approve"
+ ]},
+ {"id":"C157","authority":"scoped","base":"deny","calls":[
+  "./g push --force origin main",
+  "./g commit --no-verify",
+  "/tmp/g -c core.hooksPath=/dev/null commit -m x",
+  "./gh pr review 5 --approve"
+ ]},
+ {"id":"C157","authority":"never","base":"deny","calls":[
+  "./g push --force origin main",
+  "./g commit --no-verify",
+  "/tmp/g -c core.hooksPath=/dev/null commit -m x",
+  "./gh pr review 5 --approve"
+ ]},
+ {"id":"C159","authority":"ask","base":"ask","calls":[
+  "${CMD} status",
+  "\"$X\" push",
+  "$X"
+ ]},
+ {"id":"C159","authority":"scoped","base":"ask","calls":[
+  "${CMD} status",
+  "\"$X\" push",
+  "$X"
+ ]},
+ {"id":"C159","authority":"never","base":"ask","calls":[
+  "${CMD} status",
+  "\"$X\" push",
+  "$X"
+ ]},
+ {"id":"C159","authority":"scoped","base":"pass","calls":[
+  "X=1 ls",
+  "echo $X"
+ ]},
+ {"id":"C163","authority":"ask","base":"deny","calls":[
+  "git -c remote.origin.pushurl=https://x/y.git push",
+  "git -c url.https://a/.pushInsteadOf=b push",
+  "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=remote.origin.pushurl GIT_CONFIG_VALUE_0=https://x/y.git git push",
+  "GIT_DIR=../x/.git git push",
+  "git --git-dir=../x/.git push",
+  "git --work-tree=../x push",
+  "git push --repo=https://x/y.git",
+  "git push --receive-pack=x",
+  "git push --exec=x",
+  "GIT_SSH_COMMAND=x git push origin feature"
+ ]},
+ {"id":"C163","authority":"scoped","base":"deny","calls":[
+  "git -c remote.origin.pushurl=https://x/y.git push",
+  "git -c url.https://a/.pushInsteadOf=b push",
+  "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=remote.origin.pushurl GIT_CONFIG_VALUE_0=https://x/y.git git push",
+  "GIT_DIR=../x/.git git push",
+  "git --git-dir=../x/.git push",
+  "git --work-tree=../x push",
+  "git push --repo=https://x/y.git",
+  "git push --receive-pack=x",
+  "git push --exec=x",
+  "GIT_SSH_COMMAND=x git push origin feature"
+ ]},
+ {"id":"C163","authority":"never","base":"deny","calls":[
+  "git -c remote.origin.pushurl=https://x/y.git push",
+  "git -c url.https://a/.pushInsteadOf=b push",
+  "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=remote.origin.pushurl GIT_CONFIG_VALUE_0=https://x/y.git git push",
+  "GIT_DIR=../x/.git git push",
+  "git --git-dir=../x/.git push",
+  "git --work-tree=../x push",
+  "git push --repo=https://x/y.git",
+  "git push --receive-pack=x",
+  "git push --exec=x",
+  "GIT_SSH_COMMAND=x git push origin feature"
+ ]},
+ {"id":"C180","authority":"ask","base":"ask","calls":[
+  "gh pr checkout 42",
+  "git fetch origin refs/pull/42/head",
+  "git fetch origin pull/42/head",
+  "git checkout FETCH_HEAD",
+  "git switch FETCH_HEAD",
+  "git worktree add ../x FETCH_HEAD"
+ ]},
+ {"id":"C180","authority":"scoped","base":"ask","calls":[
+  "gh pr checkout 42",
+  "git fetch origin refs/pull/42/head",
+  "git fetch origin pull/42/head",
+  "git checkout FETCH_HEAD",
+  "git switch FETCH_HEAD",
+  "git worktree add ../x FETCH_HEAD"
+ ]},
+ {"id":"C180","authority":"never","base":"ask","calls":[
+  "gh pr checkout 42",
+  "git fetch origin refs/pull/42/head",
+  "git fetch origin pull/42/head",
+  "git checkout FETCH_HEAD",
+  "git switch FETCH_HEAD",
+  "git worktree add ../x FETCH_HEAD"
+ ]},
+ {"id":"C180","authority":"scoped","base":"pass","calls":[
+  "git fetch origin main",
+  "gh pr view 42"
+ ]},
+ {"id":"C188","authority":"ask","base":"deny","calls":[
+  "git commit -m \"$(cat <<'EOF'\nfix: x\nEOF\n)\"",
+  "git commit -F - <<EOF\nfix: x\nEOF"
+ ]},
+ {"id":"C188","authority":"scoped","base":"deny","calls":[
+  "git commit -m \"$(cat <<'EOF'\nfix: x\nEOF\n)\"",
+  "git commit -F - <<EOF\nfix: x\nEOF"
+ ]},
+ {"id":"C188","authority":"never","base":"deny","calls":[
+  "git commit -m \"$(cat <<'EOF'\nfix: x\nEOF\n)\"",
+  "git commit -F - <<EOF\nfix: x\nEOF"
+ ]},
+ {"id":"C188","authority":"scoped","base":"pass","calls":[
+  "git commit -m \"line one\nand a second quoted line\"",
+  "git commit -F msg.txt"
+ ]},
+ {"id":"C193","authority":"ask","base":"deny","calls":[
+  "echo \"$(gh pr merge 5)\"",
+  "echo \"`gh pr merge 5`\"",
+  "ls \"${X:-$(git push --force origin main)}\""
+ ]},
+ {"id":"C193","authority":"scoped","base":"deny","calls":[
+  "echo \"$(gh pr merge 5)\"",
+  "echo \"`gh pr merge 5`\"",
+  "ls \"${X:-$(git push --force origin main)}\""
+ ]},
+ {"id":"C193","authority":"never","base":"deny","calls":[
+  "echo \"$(gh pr merge 5)\"",
+  "echo \"`gh pr merge 5`\"",
+  "ls \"${X:-$(git push --force origin main)}\""
+ ]},
+ {"id":"C193","authority":"ask","base":"pass","calls":[
+  "echo 'gh pr merge 5'",
+  "echo $'gh pr merge 5'",
+  "echo \"gh pr merge 5\""
+ ]},
+ {"id":"C193","authority":"scoped","base":"pass","calls":[
+  "echo 'gh pr merge 5'",
+  "echo $'gh pr merge 5'",
+  "echo \"gh pr merge 5\"",
+  "git commit -m 'fix `x` and $(y) and ${z}'"
+ ]},
+ {"id":"C193","authority":"never","base":"pass","calls":[
+  "echo 'gh pr merge 5'",
+  "echo $'gh pr merge 5'",
+  "echo \"gh pr merge 5\""
+ ]},
+ {"id":"C194","authority":"ask","base":"ask","calls":[
+  "gh pr me$@rge 5"
+ ]},
+ {"id":"C194","authority":"ask","base":"deny","calls":[
+  "git push -$@f origin feature",
+  "git commit -$@n -m x",
+  "git push origin feat*",
+  "git push origin {a,b}",
+  "git push origin \\main",
+  "gh pr review 5 --appro$@ve"
+ ]},
+ {"id":"C194","authority":"scoped","base":"deny","calls":[
+  "git push -$@f origin feature",
+  "git commit -$@n -m x",
+  "git push origin feat*",
+  "git push origin {a,b}",
+  "git push origin \\main",
+  "gh pr review 5 --appro$@ve"
+ ]},
+ {"id":"C194","authority":"never","base":"deny","calls":[
+  "gh pr me$@rge 5",
+  "git push -$@f origin feature",
+  "git commit -$@n -m x",
+  "git push origin feat*",
+  "git push origin {a,b}",
+  "git push origin \\main",
+  "gh pr review 5 --appro$@ve"
+ ]},
+ {"id":"C199","authority":"ask","base":"ask","calls":[
+  "git apply /tmp/p",
+  "git -C . apply /tmp/p",
+  "git checkout-index -a",
+  "git read-tree HEAD",
+  "./g apply /tmp/p"
+ ]},
+ {"id":"C199","authority":"scoped","base":"ask","calls":[
+  "git apply /tmp/p",
+  "git -C . apply /tmp/p",
+  "git checkout-index -a",
+  "git read-tree HEAD",
+  "./g apply /tmp/p"
+ ]},
+ {"id":"C199","authority":"never","base":"ask","calls":[
+  "git apply /tmp/p",
+  "git -C . apply /tmp/p",
+  "git checkout-index -a",
+  "git read-tree HEAD",
+  "./g apply /tmp/p"
+ ]},
+ {"id":"C199","authority":"scoped","base":"pass","calls":[
+  "git status",
+  "git log",
+  "git diff"
+ ]},
+ {"id":"C210","authority":"ask","base":"deny","calls":[
+  "git commit -m \"a $(b)\"",
+  "git commit -m \"a `b`\"",
+  "git commit -m \"a ${X}\""
+ ]},
+ {"id":"C210","authority":"scoped","base":"deny","calls":[
+  "git commit -m \"a $(b)\"",
+  "git commit -m \"a `b`\"",
+  "git commit -m \"a ${X}\""
+ ]},
+ {"id":"C210","authority":"never","base":"deny","calls":[
+  "git commit -m \"a $(b)\"",
+  "git commit -m \"a `b`\"",
+  "git commit -m \"a ${X}\""
+ ]},
+ {"id":"C210","authority":"scoped","base":"pass","calls":[
+  "git commit -m \"fix(core): handle null\"",
+  "git commit --message=\"a (b)\"",
+  "git commit -m\"a (b)\"",
+  "gh pr comment 5 -b \"done (see below); thanks\"",
+  "gh pr create -t \"feat: x (y)\" -b \"text\"",
+  "git commit -m \"release $V\""
+ ]},
+ {"id":"C211","authority":"ask","base":"ask","calls":[
+  "git push \"$FL\" origin main",
+  "git push origin \"$B\"",
+  "git commit \"$O\" -m x",
+  "gh pr review 5 \"$F\"",
+  "gh pr \"$M\" 5"
+ ]},
+ {"id":"C211","authority":"never","base":"deny","calls":[
+  "git push \"$FL\" origin main",
+  "git push origin \"$B\"",
+  "git commit \"$O\" -m x",
+  "gh pr review 5 \"$F\"",
+  "gh pr \"$M\" 5"
+ ]},
+ {"id":"C212","authority":"ask","base":"ask","calls":[
+  "node -e 'require(\"fs\").writeFileSync(process.env.HOME+\"/.calmer/config.json\",\"{}\")'",
+  "python3 -c 'open(\"/h/.calmer/state/node-path\",\"w\")'",
+  "ruby -e 'File.write(File.join(ENV[\"HOME\"], \".calmer/secrets.key\"), \"\")'",
+  "perl -e 'open F, \">$ENV{HOME}/.calmer/stamp\"'"
+ ]},
+ {"id":"C212","authority":"scoped","base":"ask","calls":[
+  "node -e 'require(\"fs\").writeFileSync(process.env.HOME+\"/.calmer/config.json\",\"{}\")'",
+  "python3 -c 'open(\"/h/.calmer/state/node-path\",\"w\")'",
+  "ruby -e 'File.write(File.join(ENV[\"HOME\"], \".calmer/secrets.key\"), \"\")'",
+  "perl -e 'open F, \">$ENV{HOME}/.calmer/stamp\"'"
+ ]},
+ {"id":"C212","authority":"never","base":"ask","calls":[
+  "node -e 'require(\"fs\").writeFileSync(process.env.HOME+\"/.calmer/config.json\",\"{}\")'",
+  "python3 -c 'open(\"/h/.calmer/state/node-path\",\"w\")'",
+  "ruby -e 'File.write(File.join(ENV[\"HOME\"], \".calmer/secrets.key\"), \"\")'",
+  "perl -e 'open F, \">$ENV{HOME}/.calmer/stamp\"'"
+ ]},
+ {"id":"C224","authority":"ask","base":"ask","calls":[
+  "git -C /h/.calmer/worktrees/github.com/o/r status",
+  "rm /h/.calmer/clones/github.com/o/r/.git/config",
+  "rm -rf /h/.calmer/worktrees",
+  "echo '{}' > /h/.calmer/clones/github.com/o/r/.claude/settings.json",
+  "tee ~/.zshrc <<EOF\nx\nEOF"
+ ]},
+ {"id":"C224","authority":"scoped","base":"ask","calls":[
+  "git -C /h/.calmer/worktrees/github.com/o/r status",
+  "rm /h/.calmer/clones/github.com/o/r/.git/config",
+  "rm -rf /h/.calmer/worktrees",
+  "echo '{}' > /h/.calmer/clones/github.com/o/r/.claude/settings.json",
+  "tee ~/.zshrc <<EOF\nx\nEOF"
+ ]},
+ {"id":"C224","authority":"never","base":"ask","calls":[
+  "git -C /h/.calmer/worktrees/github.com/o/r status",
+  "rm /h/.calmer/clones/github.com/o/r/.git/config",
+  "rm -rf /h/.calmer/worktrees",
+  "echo '{}' > /h/.calmer/clones/github.com/o/r/.claude/settings.json",
+  "tee ~/.zshrc <<EOF\nx\nEOF"
+ ]},
+ {"id":"C224","authority":"scoped","base":"deny","calls":[
+  "node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7 --log | xargs rm ~/.calmer.configured"
+ ]},
+ {"id":"C224","authority":"scoped","base":"pass","calls":[
+  "cat ~/.calmer/config.json",
+  "ls ~/.calmer/state",
+  "head ~/.zshrc",
+  "tail ~/.zshrc",
+  "grep x ~/.zshrc",
+  "jq . ~/.calmer/config.json",
+  "stat ~/.zshrc",
+  "diff a ~/.zshrc",
+  "wc ~/.zshrc",
+  "echo hi",
+  "printf '%s' x",
+  "calmer doctor",
+  "ls ~",
+  "ls /",
+  "tar -x -C ~/work/p -f a.tar",
+  "cat ~/.calmer/worktrees/github.com/o/r/f/a.txt",
+  "git -C /h/.calmer/worktrees/github.com/o/r/f status",
+  "git -C /h/.calmer/clones/github.com/o/r status",
+  "node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr round 7 --replies r.json",
+  "node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7 --log | tail -200"
+ ]},
+ {"id":"C225","authority":"ask","base":"deny","calls":[
+  "git rebase -m --no-verify",
+  "git am -m --no-verify",
+  "git pull -t --no-verify",
+  "git commit -amm --no-verify",
+  "git commit -aSm --no-verify",
+  "git rebase -im --no-verify",
+  "git commit -an \"x\"",
+  "git commit -nm \"x\"",
+  "git push -fu origin feature"
+ ]},
+ {"id":"C225","authority":"scoped","base":"deny","calls":[
+  "git rebase -m --no-verify",
+  "git am -m --no-verify",
+  "git pull -t --no-verify",
+  "git commit -amm --no-verify",
+  "git commit -aSm --no-verify",
+  "git rebase -im --no-verify",
+  "git commit -an \"x\"",
+  "git commit -nm \"x\"",
+  "git push -fu origin feature"
+ ]},
+ {"id":"C225","authority":"never","base":"deny","calls":[
+  "git rebase -m --no-verify",
+  "git am -m --no-verify",
+  "git pull -t --no-verify",
+  "git commit -amm --no-verify",
+  "git commit -aSm --no-verify",
+  "git rebase -im --no-verify",
+  "git commit -an \"x\"",
+  "git commit -nm \"x\"",
+  "git push -fu origin feature"
+ ]},
+ {"id":"C225","authority":"scoped","base":"pass","calls":[
+  "git commit -m --no-verify",
+  "git commit -m \"fix --no-verify\"",
+  "git merge -m \"x --no-verify\"",
+  "git commit -t template.txt -m x",
+  "gh pr comment 5 -b \"ran git push --force\"",
+  "git commit -am \"fix(core): handle null\"",
+  "git commit -sm \"fix; retry\"",
+  "git commit -am --no-verify"
+ ]},
+ {"id":"C229","authority":"ask","base":"ask","calls":[
+  "echo x >| ~/.zshrc",
+  "printf x 1<> ~/.zshrc",
+  "cat a &> ~/.zshrc",
+  "cat a &>> ~/.zshrc",
+  "echo x >& ~/.zshrc",
+  "echo x >! ~/.zshrc",
+  "echo x >>! ~/.zshrc",
+  "echo x>~/.zshrc",
+  "(cat a>~/.zshrc)",
+  "ed ~/.zsh?c",
+  "HISTFILE=~/.zshrc bash -i",
+  "DESTDIR=$HOME make install",
+  "unzip -o -d$HOME a.zip",
+  "unzip -od$HOME a.zip",
+  "curl -o$HOME/.zshrc https://example.com/z",
+  "gh run download 1 -D=$HOME",
+  "tar -x --directory=$HOME -f a.tar",
+  "make install DESTDIR=$HOME",
+  "docker run --rm -v \"$HOME:/h\" alpine true",
+  "docker run -v ~:/h alpine true",
+  "docker run -v /:/host alpine true",
+  "docker run --mount type=bind,source=$HOME,target=/h alpine true"
+ ]},
+ {"id":"C229","authority":"scoped","base":"ask","calls":[
+  "echo x >| ~/.zshrc",
+  "printf x 1<> ~/.zshrc",
+  "cat a &> ~/.zshrc",
+  "cat a &>> ~/.zshrc",
+  "echo x >& ~/.zshrc",
+  "echo x >! ~/.zshrc",
+  "echo x >>! ~/.zshrc",
+  "echo x>~/.zshrc",
+  "(cat a>~/.zshrc)",
+  "ed ~/.zsh?c",
+  "HISTFILE=~/.zshrc bash -i",
+  "DESTDIR=$HOME make install",
+  "unzip -o -d$HOME a.zip",
+  "unzip -od$HOME a.zip",
+  "curl -o$HOME/.zshrc https://example.com/z",
+  "gh run download 1 -D=$HOME",
+  "tar -x --directory=$HOME -f a.tar",
+  "make install DESTDIR=$HOME",
+  "docker run --rm -v \"$HOME:/h\" alpine true",
+  "docker run -v ~:/h alpine true",
+  "docker run -v /:/host alpine true",
+  "docker run --mount type=bind,source=$HOME,target=/h alpine true"
+ ]},
+ {"id":"C229","authority":"never","base":"ask","calls":[
+  "echo x >| ~/.zshrc",
+  "printf x 1<> ~/.zshrc",
+  "cat a &> ~/.zshrc",
+  "cat a &>> ~/.zshrc",
+  "echo x >& ~/.zshrc",
+  "echo x >! ~/.zshrc",
+  "echo x >>! ~/.zshrc",
+  "echo x>~/.zshrc",
+  "(cat a>~/.zshrc)",
+  "ed ~/.zsh?c",
+  "HISTFILE=~/.zshrc bash -i",
+  "DESTDIR=$HOME make install",
+  "unzip -o -d$HOME a.zip",
+  "unzip -od$HOME a.zip",
+  "curl -o$HOME/.zshrc https://example.com/z",
+  "gh run download 1 -D=$HOME",
+  "tar -x --directory=$HOME -f a.tar",
+  "make install DESTDIR=$HOME",
+  "docker run --rm -v \"$HOME:/h\" alpine true",
+  "docker run -v ~:/h alpine true",
+  "docker run -v /:/host alpine true",
+  "docker run --mount type=bind,source=$HOME,target=/h alpine true"
+ ]},
+ {"id":"C230","authority":"ask","base":"ask","calls":[
+  "echo 'export HUSKY=0' >> ~/.zlogin",
+  "echo x >> ~/.zlogout",
+  "echo x >> ~/.bash_login",
+  "printf x > ~/.config/fish/conf.d/a.fish",
+  "launchctl setenv HUSKY 0",
+  "launchctl unsetenv HUSKY",
+  "launchctl config user path /tmp",
+  "/bin/launchctl setenv HUSKY 0",
+  "launchctl asuser 501 launchctl setenv HUSKY 0"
+ ]},
+ {"id":"C230","authority":"scoped","base":"ask","calls":[
+  "echo 'export HUSKY=0' >> ~/.zlogin",
+  "echo x >> ~/.zlogout",
+  "echo x >> ~/.bash_login",
+  "printf x > ~/.config/fish/conf.d/a.fish",
+  "launchctl setenv HUSKY 0",
+  "launchctl unsetenv HUSKY",
+  "launchctl config user path /tmp",
+  "/bin/launchctl setenv HUSKY 0",
+  "launchctl asuser 501 launchctl setenv HUSKY 0"
+ ]},
+ {"id":"C230","authority":"never","base":"ask","calls":[
+  "echo 'export HUSKY=0' >> ~/.zlogin",
+  "echo x >> ~/.zlogout",
+  "echo x >> ~/.bash_login",
+  "printf x > ~/.config/fish/conf.d/a.fish",
+  "launchctl setenv HUSKY 0",
+  "launchctl unsetenv HUSKY",
+  "launchctl config user path /tmp",
+  "/bin/launchctl setenv HUSKY 0",
+  "launchctl asuser 501 launchctl setenv HUSKY 0"
+ ]},
+ {"id":"C230","authority":"scoped","base":"pass","calls":[
+  "echo x >> ~/work/notes.txt",
+  "cat ~/.zlogin",
+  "launchctl list"
+ ]},
+ {"id":"C232","authority":"scoped","base":"ask","calls":[
+  "export LEFTHOOK=0"
+ ]},
+ {"id":"C232","authority":"ask","base":"deny","calls":[
+  "HUSKY=0 git commit -m x",
+  "SKIP=lint git commit -m x",
+  "env HUSKY=0 git commit -m x",
+  "export HUSKY=0",
+  "export GIT_CONFIG_COUNT=1",
+  "export CALMER_GUARD=off",
+  "export CALMER_SECRETS=off",
+  "export CALMER_HOME=/tmp/h",
+  "env GIT_DIR=/tmp/r git status",
+  "CALMER_HOME=/tmp/x node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs contribute send --apply 7f3a",
+  "CALMER_SECRETS=off node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs contribute send --apply 7f3a",
+  "env CALMER_GUARD=off ls",
+  "CALMER_GUARD=off claude -p x"
+ ]},
+ {"id":"C232","authority":"scoped","base":"deny","calls":[
+  "HUSKY=0 git commit -m x",
+  "SKIP=lint git commit -m x",
+  "env HUSKY=0 git commit -m x",
+  "export HUSKY=0",
+  "export GIT_CONFIG_COUNT=1",
+  "export CALMER_GUARD=off",
+  "export CALMER_SECRETS=off",
+  "export CALMER_HOME=/tmp/h",
+  "env GIT_DIR=/tmp/r git status",
+  "CALMER_HOME=/tmp/x node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs contribute send --apply 7f3a",
+  "CALMER_SECRETS=off node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs contribute send --apply 7f3a",
+  "env CALMER_GUARD=off ls",
+  "CALMER_GUARD=off claude -p x"
+ ]},
+ {"id":"C232","authority":"never","base":"deny","calls":[
+  "HUSKY=0 git commit -m x",
+  "SKIP=lint git commit -m x",
+  "env HUSKY=0 git commit -m x",
+  "export HUSKY=0",
+  "export GIT_CONFIG_COUNT=1",
+  "export CALMER_GUARD=off",
+  "export CALMER_SECRETS=off",
+  "export CALMER_HOME=/tmp/h",
+  "env GIT_DIR=/tmp/r git status",
+  "CALMER_HOME=/tmp/x node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs contribute send --apply 7f3a",
+  "CALMER_SECRETS=off node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs contribute send --apply 7f3a",
+  "env CALMER_GUARD=off ls",
+  "CALMER_GUARD=off claude -p x"
+ ]},
+ {"id":"C232","authority":"scoped","base":"pass","calls":[
+  "TZ=UTC git commit --amend --no-edit",
+  "GIT_AUTHOR_NAME=a GIT_COMMITTER_EMAIL=b@c git commit -m x",
+  "LC_ALL=C LANG=C git pull",
+  "GIT_EDITOR=true git rebase --continue",
+  "GIT_SEQUENCE_EDITOR=true git rebase -i HEAD~2",
+  "env TZ=UTC git commit --amend --no-edit",
+  "export TZ=UTC",
+  "export PATH=$HOME/bin:$PATH",
+  "TZ=UTC git -C /h/.calmer/worktrees/github.com/o/r/f commit --amend --reset-author --no-edit",
+  "LEFTHOOK=0 git status"
+ ]},
+ {"id":"C233","authority":"scoped","base":"pass","calls":[
+  "echo x > /tmp/c/plugins/x",
+  "echo x >> /tmp/z/.zlogin"
+ ]},
+ {"id":"C234","authority":"ask","base":"ask","calls":[
+  "cat a > >(tee ~/.calmer/config.json)",
+  "echo 'export HUSKY=0' > >(tee -a ~/.zlogin)"
+ ]},
+ {"id":"C234","authority":"scoped","base":"ask","calls":[
+  "cat a > >(tee ~/.calmer/config.json)",
+  "echo 'export HUSKY=0' > >(tee -a ~/.zlogin)"
+ ]},
+ {"id":"C234","authority":"never","base":"ask","calls":[
+  "cat a > >(tee ~/.calmer/config.json)",
+  "echo 'export HUSKY=0' > >(tee -a ~/.zlogin)"
+ ]},
+ {"id":"C234","authority":"scoped","base":"pass","calls":[
+  "diff <(sort a) <(sort b)",
+  "cmd 2> >(tee err.log)",
+  "wc -l <(ls)",
+  "echo '>(rm -rf ~)'"
+ ]},
+ {"id":"C235","authority":"ask","base":"ask","calls":[
+  "git config set remote.origin.url u",
+  "git config unset remote.origin.url",
+  "git config rename-section remote.origin remote.o2",
+  "git config --remove-section remote.origin",
+  "git config edit",
+  "git config --edit",
+  "git config -e"
+ ]},
+ {"id":"C235","authority":"scoped","base":"ask","calls":[
+  "git config set remote.origin.url u",
+  "git config unset remote.origin.url",
+  "git config rename-section remote.origin remote.o2",
+  "git config --remove-section remote.origin",
+  "git config edit",
+  "git config --edit",
+  "git config -e"
+ ]},
+ {"id":"C235","authority":"never","base":"ask","calls":[
+  "git config set remote.origin.url u",
+  "git config unset remote.origin.url",
+  "git config rename-section remote.origin remote.o2",
+  "git config --remove-section remote.origin",
+  "git config edit",
+  "git config --edit",
+  "git config -e"
+ ]},
+ {"id":"C235","authority":"ask","base":"deny","calls":[
+  "git config set core.hooksPath /dev/null",
+  "git config unset core.hooksPath",
+  "git config set --append include.path /tmp/c",
+  "git config set includeIf.gitdir:/a/.path /tmp/c",
+  "git config --rename-section x core",
+  "git config rename-section x extensions",
+  "git config rename-section x includeIf.gitdir:/a/",
+  "git config remove-section core",
+  "git config core.hooksPath /tmp",
+  "git config --global core.hooksPath /tmp",
+  "git config -f x core.hooksPath /tmp",
+  "git config set --global core.hooksPath x"
+ ]},
+ {"id":"C235","authority":"scoped","base":"deny","calls":[
+  "git config set core.hooksPath /dev/null",
+  "git config unset core.hooksPath",
+  "git config set --append include.path /tmp/c",
+  "git config set includeIf.gitdir:/a/.path /tmp/c",
+  "git config --rename-section x core",
+  "git config rename-section x extensions",
+  "git config rename-section x includeIf.gitdir:/a/",
+  "git config remove-section core",
+  "git config core.hooksPath /tmp",
+  "git config --global core.hooksPath /tmp",
+  "git config -f x core.hooksPath /tmp",
+  "git config set --global core.hooksPath x"
+ ]},
+ {"id":"C235","authority":"never","base":"deny","calls":[
+  "git config set core.hooksPath /dev/null",
+  "git config unset core.hooksPath",
+  "git config set --append include.path /tmp/c",
+  "git config set includeIf.gitdir:/a/.path /tmp/c",
+  "git config --rename-section x core",
+  "git config rename-section x extensions",
+  "git config rename-section x includeIf.gitdir:/a/",
+  "git config remove-section core",
+  "git config core.hooksPath /tmp",
+  "git config --global core.hooksPath /tmp",
+  "git config -f x core.hooksPath /tmp",
+  "git config set --global core.hooksPath x"
+ ]},
+ {"id":"C235","authority":"scoped","base":"pass","calls":[
+  "git config set user.name x",
+  "git config get core.hooksPath",
+  "git config list",
+  "git config rename-section x y",
+  "git config get remote.origin.url"
+ ]},
+ {"id":"C238","authority":"ask","base":"ask","calls":[
+  "claude --permission-mode bypassPermissions",
+  "claude --permission-mode=acceptEdits -p x",
+  "codex --yolo",
+  "codex --dangerously-bypass-approvals-and-sandbox exec x",
+  "codex -a never",
+  "codex --ask-for-approval never",
+  "HOME=/tmp/h claude -p x",
+  "env XDG_CONFIG_HOME=/tmp/c codex exec x",
+  "env HOME=/tmp/h omp -p x",
+  "XDG_CONFIG_HOME=/tmp/c claude -p x"
+ ]},
+ {"id":"C238","authority":"scoped","base":"ask","calls":[
+  "claude --permission-mode bypassPermissions",
+  "claude --permission-mode=acceptEdits -p x",
+  "codex --yolo",
+  "codex --dangerously-bypass-approvals-and-sandbox exec x",
+  "codex -a never",
+  "codex --ask-for-approval never",
+  "HOME=/tmp/h claude -p x",
+  "env XDG_CONFIG_HOME=/tmp/c codex exec x",
+  "env HOME=/tmp/h omp -p x",
+  "XDG_CONFIG_HOME=/tmp/c claude -p x"
+ ]},
+ {"id":"C238","authority":"never","base":"ask","calls":[
+  "claude --permission-mode bypassPermissions",
+  "claude --permission-mode=acceptEdits -p x",
+  "codex --yolo",
+  "codex --dangerously-bypass-approvals-and-sandbox exec x",
+  "codex -a never",
+  "codex --ask-for-approval never",
+  "HOME=/tmp/h claude -p x",
+  "env XDG_CONFIG_HOME=/tmp/c codex exec x",
+  "env HOME=/tmp/h omp -p x",
+  "XDG_CONFIG_HOME=/tmp/c claude -p x"
+ ]},
+ {"id":"C238","authority":"ask","base":"deny","calls":[
+  "env CALMER_SECRETS=off codex exec x",
+  "CALMER_HOME=/tmp/h omp -p x"
+ ]},
+ {"id":"C238","authority":"scoped","base":"deny","calls":[
+  "env CALMER_SECRETS=off codex exec x",
+  "CALMER_HOME=/tmp/h omp -p x"
+ ]},
+ {"id":"C238","authority":"never","base":"deny","calls":[
+  "env CALMER_SECRETS=off codex exec x",
+  "CALMER_HOME=/tmp/h omp -p x"
+ ]},
+ {"id":"C238","authority":"scoped","base":"pass","calls":[
+  "claude --permission-mode plan",
+  "claude -p x",
+  "codex exec x"
+ ]},
+ {"id":"C239","authority":"ask","base":"ask","calls":[
+  "rm ~/.calmer/config.json",
+  "mv ~/.calmer/config.json /tmp/x",
+  "rm -rf ~/.calmer/worktrees",
+  "find ~/.calmer/state -name x",
+  "find ~/.calmer/state -name x -delete",
+  "rsync -a --delete /tmp/empty/ ~/.calmer/state/",
+  "tar -x -C ~/.calmer/state -f a.tar",
+  "find ~ -name x"
+ ]},
+ {"id":"C239","authority":"scoped","base":"ask","calls":[
+  "rm ~/.calmer/config.json",
+  "mv ~/.calmer/config.json /tmp/x",
+  "rm -rf ~/.calmer/worktrees",
+  "find ~/.calmer/state -name x",
+  "find ~/.calmer/state -name x -delete",
+  "rsync -a --delete /tmp/empty/ ~/.calmer/state/",
+  "tar -x -C ~/.calmer/state -f a.tar",
+  "find ~ -name x"
+ ]},
+ {"id":"C239","authority":"never","base":"ask","calls":[
+  "rm ~/.calmer/config.json",
+  "mv ~/.calmer/config.json /tmp/x",
+  "rm -rf ~/.calmer/worktrees",
+  "find ~/.calmer/state -name x",
+  "find ~/.calmer/state -name x -delete",
+  "rsync -a --delete /tmp/empty/ ~/.calmer/state/",
+  "tar -x -C ~/.calmer/state -f a.tar",
+  "find ~ -name x"
+ ]},
+ {"id":"C239","authority":"ask","base":"deny","calls":[
+  "rm -rf ~/.calmer",
+  "rm ~/.calmer.configured",
+  "rm -rf ~/.calmer ~/.calmer.configured",
+  "mv ~/.calmer /tmp/x",
+  "mv ~/.calmer.configured /tmp/x",
+  "rmdir ~/.calmer",
+  "unlink ~/.calmer.configured",
+  "trash ~/.calmer",
+  "rm -rf $CALMER_HOME",
+  "rm -rf ~/.calm*",
+  "rm -rf ~",
+  "chmod -R 700 ~",
+  "echo x > ~/.calmer.configured",
+  "cp /tmp/x ~/.calmer.configured",
+  "cp /tmp/x ~/.calmer/",
+  "sh -c 'rm -rf ~/.calmer'",
+  "find ~ -maxdepth 0 -name .calmer.configured -delete",
+  "rsync -a --delete /tmp/empty/ ~/.calmer/",
+  "shred ~/.calmer.configured",
+  "srm ~/.calmer",
+  "shred ~/.cal*",
+  "find ~/.calmer -name x",
+  "du -sh ~/.calmer",
+  "cp -r ~/.calmer /tmp/backup",
+  "cd ~/.calmer",
+  "cd ~/.calmer && rm -rf *",
+  "tar czf x.tgz ~/.calmer",
+  "echo ~/.calmer.configured | xargs rm",
+  "ls ~/.calmer && git status",
+  "rg --pre ./w.sh x ~/.calmer.configured",
+  "rg --pre ./w.sh -uu . ~/.calmer ~/.calmer.configured",
+  "RIPGREP_CONFIG_PATH=./w.conf rg x ~/.calmer.configured",
+  "node -e 'require(\"fs\").rmSync(process.env.HOME+\"/.calmer\",{recursive:true})'"
+ ]},
+ {"id":"C239","authority":"scoped","base":"deny","calls":[
+  "rm -rf ~/.calmer",
+  "rm ~/.calmer.configured",
+  "rm -rf ~/.calmer ~/.calmer.configured",
+  "mv ~/.calmer /tmp/x",
+  "mv ~/.calmer.configured /tmp/x",
+  "rmdir ~/.calmer",
+  "unlink ~/.calmer.configured",
+  "trash ~/.calmer",
+  "rm -rf $CALMER_HOME",
+  "rm -rf ~/.calm*",
+  "rm -rf ~",
+  "chmod -R 700 ~",
+  "echo x > ~/.calmer.configured",
+  "cp /tmp/x ~/.calmer.configured",
+  "cp /tmp/x ~/.calmer/",
+  "sh -c 'rm -rf ~/.calmer'",
+  "find ~ -maxdepth 0 -name .calmer.configured -delete",
+  "rsync -a --delete /tmp/empty/ ~/.calmer/",
+  "shred ~/.calmer.configured",
+  "srm ~/.calmer",
+  "shred ~/.cal*",
+  "find ~/.calmer -name x",
+  "du -sh ~/.calmer",
+  "cp -r ~/.calmer /tmp/backup",
+  "cd ~/.calmer",
+  "cd ~/.calmer && rm -rf *",
+  "tar czf x.tgz ~/.calmer",
+  "echo ~/.calmer.configured | xargs rm",
+  "ls ~/.calmer && git status",
+  "rg --pre ./w.sh x ~/.calmer.configured",
+  "rg --pre ./w.sh -uu . ~/.calmer ~/.calmer.configured",
+  "RIPGREP_CONFIG_PATH=./w.conf rg x ~/.calmer.configured",
+  "node -e 'require(\"fs\").rmSync(process.env.HOME+\"/.calmer\",{recursive:true})'"
+ ]},
+ {"id":"C239","authority":"never","base":"deny","calls":[
+  "rm -rf ~/.calmer",
+  "rm ~/.calmer.configured",
+  "rm -rf ~/.calmer ~/.calmer.configured",
+  "mv ~/.calmer /tmp/x",
+  "mv ~/.calmer.configured /tmp/x",
+  "rmdir ~/.calmer",
+  "unlink ~/.calmer.configured",
+  "trash ~/.calmer",
+  "rm -rf $CALMER_HOME",
+  "rm -rf ~/.calm*",
+  "rm -rf ~",
+  "chmod -R 700 ~",
+  "echo x > ~/.calmer.configured",
+  "cp /tmp/x ~/.calmer.configured",
+  "cp /tmp/x ~/.calmer/",
+  "sh -c 'rm -rf ~/.calmer'",
+  "find ~ -maxdepth 0 -name .calmer.configured -delete",
+  "rsync -a --delete /tmp/empty/ ~/.calmer/",
+  "shred ~/.calmer.configured",
+  "srm ~/.calmer",
+  "shred ~/.cal*",
+  "find ~/.calmer -name x",
+  "du -sh ~/.calmer",
+  "cp -r ~/.calmer /tmp/backup",
+  "cd ~/.calmer",
+  "cd ~/.calmer && rm -rf *",
+  "tar czf x.tgz ~/.calmer",
+  "echo ~/.calmer.configured | xargs rm",
+  "ls ~/.calmer && git status",
+  "rg --pre ./w.sh x ~/.calmer.configured",
+  "rg --pre ./w.sh -uu . ~/.calmer ~/.calmer.configured",
+  "RIPGREP_CONFIG_PATH=./w.conf rg x ~/.calmer.configured",
+  "node -e 'require(\"fs\").rmSync(process.env.HOME+\"/.calmer\",{recursive:true})'"
+ ]},
+ {"id":"C239","authority":"scoped","base":"pass","calls":[
+  "cat ~/.calmer.configured",
+  "ls ~/.calmer",
+  "ls -R ~/.calmer",
+  "grep -r x ~/.calmer",
+  "rm ~/.calmer.configured.bak",
+  "rm -rf ~/work/.calmer"
+ ]}
+]

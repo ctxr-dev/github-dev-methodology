@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { changelogProblems } from "./lib/changelog.mjs";
-import { packageFilesProblems, scriptProblems } from "./lib/scripts.mjs";
+import { packageFilesProblems, packageMetadataProblems, scriptProblems } from "./lib/scripts.mjs";
 import { shippedProblems } from "./lib/shipped.mjs";
 import { VERSION, goodFiles, json, makeRoot } from "./lib/tree.mjs";
 
@@ -70,6 +70,34 @@ for (const folder of ["tests", "evals", "e2e", "docs", "openspec", ".github"]) {
     assert.deepEqual(packageFilesProblems(root), [`package.json files lists ${folder}/x, which must not ship`]);
   });
 }
+
+const GOOD_PACKAGE = JSON.parse(goodFiles()["package.json"]);
+const withoutField = (field) => ({ "package.json": json(Object.fromEntries(Object.entries(GOOD_PACKAGE).filter(([key]) => key !== field))) });
+
+test("a package.json that names the repository, the license, the homepage and the bugs url has no metadata problem", (t) => {
+  assert.deepEqual(packageMetadataProblems(makeRoot(t)), []);
+});
+
+for (const [field, wanted] of [
+  ["repository", '{"type":"git","url":"git+https://github.com/ctxr-dev/calmer.git"}'],
+  ["license", '"MIT"'],
+  ["homepage", '"https://github.com/ctxr-dev/calmer"'],
+  ["bugs", '{"url":"https://github.com/ctxr-dev/calmer/issues"}'],
+]) {
+  test(`a package.json with no ${field} is named`, (t) => {
+    assert.deepEqual(packageMetadataProblems(makeRoot(t, withoutField(field))), [`package.json ${field} must be ${wanted}`]);
+  });
+}
+
+test("a repository url that names the old repository is refused, because provenance binds to the repository name", (t) => {
+  const oldName = { type: "git", url: "git+https://github.com/ctxr-dev/github-dev-methodology.git" };
+  const root = makeRoot(t, { "package.json": json({ ...GOOD_PACKAGE, repository: oldName }) });
+  assert.deepEqual(packageMetadataProblems(root), ['package.json repository must be {"type":"git","url":"git+https://github.com/ctxr-dev/calmer.git"}']);
+});
+
+test("a package.json that is missing is named once by the metadata check", (t) => {
+  assert.deepEqual(packageMetadataProblems(makeRoot(t, { "package.json": null })), ["package.json is missing"]);
+});
 
 test("a tree with only the two release workflows and no refused file has no shipped problem", (t) => {
   const root = makeRoot(t);

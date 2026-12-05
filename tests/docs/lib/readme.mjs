@@ -14,6 +14,11 @@ export function clientCommandProblems(text, spec, npm, label) {
 
 export const ompProblems = (text, rules, label) => [...orderProblems(text, [rules.omp.first, rules.omp.then], label), ...say(text, [rules.omp.fallback], label)];
 
+export function codexUpdateProblems(text, update, label) {
+  if (text === null) return [`${label} has no Codex section`];
+  return orderProblems(text, update.slice(0, 2), label);
+}
+
 export function uninstallProblems(text, rules, label) {
   const { cleanupFirst, residue } = rules.readme;
   return [...say(text, [cleanupFirst, ...residue], label), ...orderProblems(text, [cleanupFirst, residue[0]], label)];
@@ -54,6 +59,7 @@ export function readmeProblems(readme, root) {
     ...INSTALL_PAGES.filter((page) => !readme.includes(page)).map((page) => `the README does not link ${page}`),
     ...Object.entries(clients.clients).flatMap(([key, spec]) => clientCommandProblems(readme, spec, clients.npm, `the README (${key})`)),
     ...ompProblems(sectionOf(readme, "OMP") ?? "", rules, "the OMP section of the README"),
+    ...codexUpdateProblems(sectionOf(readme, "Codex"), clients.clients.codex.update, "the Codex section of the README"),
     ...say(readme, [...rules.readme.verify, ...rules.switches], "the README"),
     ...uninstallProblems(readme, rules, "the README"),
     ...tokenProblems(readme, rules, root),

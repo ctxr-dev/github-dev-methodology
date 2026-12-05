@@ -40,13 +40,15 @@ Calmer keeps its own files in one folder, your Calmer home: `~/.calmer` unless y
 ├── clones/             the managed clone of the Calmer project, only after your yes to contribute start
 ├── contrib/            the bundle, record and proof of each contribution, only after your yes to contribute start
 ├── leases/             which agent holds which task
-├── worktrees/          the separate working copy of each task
+├── worktrees/          the separate working copy of each task, only while no other folder is recorded
 ├── state/              switch.json, tool-paths, node-path
 ├── drift/              reports about tools that Calmer relies on
 ├── previews/           saved previews that wait for your yes
 ├── secrets.key         the key behind Calmer's secret records
 └── secrets-allow.json  the secrets that you chose to allow
 ```
+
+Your working copies are kept in another folder, one that a file manager shows. `calmer init` asks where, suggests `~/Calmer/worktrees`, and saves the folder as `worktrees.root` in `config.json`. No agent can change that value. A Calmer home from before this choice keeps its working copies in `~/.calmer/worktrees`, and Calmer never moves them.
 
 Keep your Calmer home folder (`~/.calmer`, or the folder that you gave to `calmer init` in `CALMER_HOME`) on a local disk. Calmer's locks and its request budget need file locks, and NFS and cloud-synced folders do not promise that they work.
 
@@ -85,4 +87,5 @@ Uninstalling the plugin or the npm package leaves these behind, for both install
 
 - `~/.codex/rules/calmer.rules`, the rules file that `calmer init` wrote for Codex. Delete it by hand.
 - `~/.calmer`, your Calmer home, and its sentinel `~/.calmer.configured`. Delete both if you want to reset Calmer on purpose.
+- `~/Calmer/worktrees`, or the folder that you chose for your working copies. Run `calmer cleanup` first, then delete the folder if you want to reset Calmer on purpose. A Calmer home that records no such folder keeps its working copies in `~/.calmer/worktrees`, and they go with the home.
 - Locked worktrees, leases and pins under `refs/calmer/pruned` in your repositories, if you did not run `calmer cleanup` first.

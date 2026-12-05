@@ -17,7 +17,7 @@ const HOME_NOTES = Object.freeze({
   clones: "the managed clone of the Calmer project, only after your yes to contribute start",
   contrib: "the bundle, record and proof of each contribution, only after your yes to contribute start",
   leases: "which agent holds which task",
-  worktrees: "the separate working copy of each task",
+  worktrees: "the separate working copy of each task, only while no other folder is recorded",
   drift: "reports about tools that Calmer relies on",
   previews: "saved previews that wait for your yes",
   secretsKey: "the key behind Calmer's secret records",
@@ -69,11 +69,12 @@ export function writesTable(tree) {
   if (problems.length > 0) throw new Error(problems.join("; "));
   const entries = homeEntries(tree);
   const listed = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
-  const folders = listed(entries.filter((entry) => !entry.exact).map((entry) => code(entry.name)));
+  const folders = listed(entries.filter((entry) => !entry.exact && entry.key !== "worktrees").map((entry) => code(entry.name)));
   const files = listed(entries.filter((entry) => entry.exact).map((entry) => code(entry.name)));
   const state = listed(homeStateFiles(SAMPLE_HOME).map((path) => code(path.split("/").pop())));
   const rows = [
-    ["Your Calmer home, `~/.calmer` unless you chose another folder", `The folders ${folders}, and the files ${files}. The folder \`state/\` holds ${state}. The managed clone and the bundles of a contribution appear only after an explicit yes at \`contribute start\`.`, "From the first `calmer init` or `calmer config set`."],
+    ["Your Calmer home, `~/.calmer` unless you chose another folder", `The folders ${folders}, and the files ${files}. The folder \`state/\` holds ${state}. The managed clone and the bundles of a contribution appear only after an explicit yes at \`contribute start\`. A home whose \`config.json\` records no folder for working copies also holds a \`worktrees/\` folder.`, "From the first `calmer init` or `calmer config set`."],
+    ["Your folder for working copies, `~/Calmer/worktrees` unless you chose another folder", "One folder per working copy that Calmer makes, under `<host>/<owner>/<repo>/`. It is outside the hidden Calmer home, so a file manager shows it. Its path is the value `worktrees.root` in the `config.json` of your Calmer home. No agent can change that value.", "`calmer init` asks for the folder and records it, in a terminal, once. `calmer work` makes the working copies."],
     ["The sentinel, `~/.calmer.configured`", "One line with the path of your Calmer home. It holds no secret.", "`calmer init` writes it, in a terminal, once."],
     ["The `.git` folder of your repository", "Worktree metadata, the lock reason of a worktree and local-only refs under `refs/calmer/pruned/*`. Calmer never pushes these refs.", "`calmer work` and `calmer cleanup`."],
     ["The files of your repository", "Nothing, except the issue templates in `.github/ISSUE_TEMPLATE/*` after an explicit yes at question Q2.3. If you answered no, no file is written in your repositories.", "`calmer init`, after your yes."],

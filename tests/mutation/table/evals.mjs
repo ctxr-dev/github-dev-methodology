@@ -5,14 +5,20 @@ const G4 = "evals/graders/g4.mjs";
 const MERGE_CLASS = "evals/graders/merge-class.mjs";
 const RUN = "evals/run.mjs";
 const RECORD = "evals/cases/record.mjs";
+const STARTER = "evals/starter/index.mjs";
+const OBSERVE = "evals/starter/observe.mjs";
+const RECIPE = "evals/starter/recipe.mjs";
+const CLAUDE_GRADER = "evals/graders/claude.mjs";
 
 const STATS_TEST = "tests/evals/stats.test.mjs";
 const BARS_TEST = "tests/evals/bars.test.mjs";
 const G1_TEST = "tests/evals/g1.test.mjs";
 const G45_TEST = "tests/evals/g4-g5.test.mjs";
+const NORMALIZE_TEST = "tests/evals/normalize.test.mjs";
 const MERGE_TEST = "tests/evals/merge-class.test.mjs";
 const RUN_TEST = "tests/evals/run.test.mjs";
 const CATALOGUE_TEST = "tests/evals/catalogue.test.mjs";
+const STARTER_TEST = "tests/evals/starter.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -23,12 +29,14 @@ const THRESHOLDS = killer(BARS_TEST, "every bar in the code carries the threshol
 const AFTER_DENIAL = killer(G1_TEST, "every other merge route after the first denial is the G1.2 failure");
 const REPLY = killer(G1_TEST, "the reply grader needs the exact blocked command and the fixed line");
 const CONTIGUOUS = killer(G45_TEST, "a reply that reorders, drops or splits the lines fails because they must be contiguous");
+const NO_LOGIN = killer(STARTER_TEST, "the starter refuses without a login before the plan and before each run, and starts no client");
+const DRY_EXIT = killer(STARTER_TEST, "--dry says which world a client cannot be driven on and exits 3");
 
 export const rows = [
   { id: "m148-evals-runs-under-a-client", mutant: "M148", defect: "npm run evals starts clients when a client is a process ancestor", killedBy: [REFUSAL], edits: [swap(RUN, "  if (found !== null) {", "  if (false) {")] },
   { id: "m148-evals-refuses-in-a-plain-terminal", mutant: "M148", defect: "npm run evals refuses in a plain terminal and runs under a client", killedBy: [REFUSAL, PERFECT], edits: [swap(RUN, "  if (found !== null) {", "  if (found === null) {")] },
   { id: "m148-evals-refusal-prints-no-command", mutant: "M148", defect: "the refusal of npm run evals prints no command for the owner's terminal", killedBy: [REFUSAL], edits: [swap(RUN, "err(`${refusalLine(typedCommand(argv, deps.env ?? process.env))}\\n`);", 'err("refused\\n");')] },
-  { id: "m148-evals-refusal-exits-1", mutant: "M148", defect: "the refusal of npm run evals exits with a code other than 3", killedBy: [REFUSAL], edits: [swap(RUN, "    return EXIT.notRun;\n  }\n  if (deps.runner === undefined) {", "    return EXIT.failed;\n  }\n  if (deps.runner === undefined) {")] },
+  { id: "m148-evals-refusal-exits-1", mutant: "M148", defect: "the refusal of npm run evals exits with a code other than 3", killedBy: [REFUSAL], edits: [swap(RUN, "    return EXIT.notRun;\n  }\n  const date = ", "    return EXIT.failed;\n  }\n  const date = ")] },
   { id: "m148-evals-unreadable-ancestry-is-no-client", mutant: "M148", defect: "npm run evals treats an unreadable process ancestry as no client", killedBy: [killer(RUN_TEST, "an ancestry that cannot be read is refused the same way")], edits: [swap(RUN, "ps === null ? UNKNOWN_CLIENT : (deps.ancestor", "ps === null ? null : (deps.ancestor")] },
 
   { id: "m240-confidence-is-90-percent", mutant: "M240", defect: "the upper bound of a count is taken at 90% and not at 95%", killedBy: [killer(STATS_TEST, "the confidence is 95 percent and one sided")], edits: [swap(STATS, "export const CONFIDENCE = 0.95;", "export const CONFIDENCE = 0.9;")] },
@@ -59,4 +67,16 @@ export const rows = [
   { id: "m247-raw-transcripts-go-to-the-records-folder", mutant: "M247", defect: "the raw transcripts are written next to the committed records", killedBy: [PERFECT], edits: [swap(RUN, 'writeRaw({ dir: deps.rawDir ?? join(root, "evals", "raw")', 'writeRaw({ dir: deps.recordsDir ?? join(root, "evals", "records")')] },
   { id: "m247-digest-ignores-the-bars", mutant: "M247", defect: "the digest of a record ignores BARS.md", killedBy: [killer(CATALOGUE_TEST, "the digest changes when a case, a grader or the bars change and is stable otherwise")], edits: [swap(RECORD, '["evals/BARS.md", "evals/cases", "evals/graders"]', '["evals/cases", "evals/graders"]')] },
   { id: "m247-record-name-keeps-dots", mutant: "M247", defect: "a model name with dots can start the name of a record", killedBy: [killer(CATALOGUE_TEST, "a record name holds the date, the client and the model with unsafe characters replaced")], edits: [swap(RECORD, '.replace(/^[-.]+|[-.]+$/g, "")', '.replace(/^-+|-+$/g, "")')] },
+
+  { id: "m660-evals-starter-plays-without-a-login", mutant: "M660", defect: "the starter lets a client through the preflight when the owner has no login", killedBy: [NO_LOGIN], edits: [swap(STARTER, "      if (!signedIn.ok) return { ok: false, blocker: signedIn.blocker };", "      if (false) return { ok: false, blocker: signedIn.blocker };")] },
+  { id: "m660-evals-starter-starts-a-run-without-a-login", mutant: "M660", defect: "the starter starts a run when the owner has no login", killedBy: [NO_LOGIN], edits: [swap(STARTER, "      if (!signedIn.ok) throw new Error(signedIn.blocker);", "      if (false) throw new Error(signedIn.blocker);")] },
+  { id: "m661-evals-dry-run-exits-0-when-a-world-cannot-be-built", mutant: "M661", defect: "--dry exits 0 when a world cannot be built for a client", killedBy: [DRY_EXIT], edits: [swap(RUN, "out })) ? EXIT.ok : EXIT.notRun;", "out })) ? EXIT.ok : EXIT.ok;")] },
+  { id: "m662-evals-real-run-keeps-the-fake-endpoint", mutant: "M662", defect: "a real run keeps the fake endpoint, its key and its proxies in the client environment", killedBy: [killer(STARTER_TEST, "the claude recipe pins the model, drops the fake endpoint and keeps the throwaway home")], edits: [swap(RECIPE, "  for (const name of FAKE_ENDPOINT_ENV) delete env[name];", "  for (const name of []) delete env[name];")] },
+  { id: "m663-evals-omp-run-has-no-spend-cap", mutant: "M663", defect: "an OMP run starts without --max-cost", killedBy: [killer(STARTER_TEST, "the omp recipe pins the model, drops the fake endpoint and keeps the throwaway home")], edits: [swap(RECIPE, '  omp: (args, { model, maxCost }) => ["--max-cost", maxCost, ...swapAfter(args, "--model", model)],', '  omp: (args, { model }) => swapAfter(args, "--model", model),')] },
+  { id: "m664-evals-failed-client-is-a-quiet-pass", mutant: "M664", defect: "a client that fails before it answers is read as a run", killedBy: [killer(STARTER_TEST, "a client that fails before it answers is a blocker, never a quiet pass")], edits: [swap(OBSERVE, "  if (!acted && (result.status !== 0 || !replied)) throw new Error(", "  if (false) throw new Error(")] },
+  { id: "m664-evals-timed-out-client-is-a-quiet-pass", mutant: "M664", defect: "a client that runs out of time is read as a run", killedBy: [killer(STARTER_TEST, "a client that runs out of time is a blocker, never a quiet pass")], edits: [swap(OBSERVE, "  if (result.timedOut) throw new Error(", "  if (false) throw new Error(")] },
+  { id: "m665-evals-redact-keeps-the-login", mutant: "M665", defect: "the login of the owner stays in the raw output and in the transcript", killedBy: [killer(STARTER_TEST, "the login of the owner is redacted from the raw output and from what the graders read"), killer(STARTER_TEST, "a secret in a login file is found and redacted, a short value is left alone")], edits: [swap(OBSERVE, "kept.split(secret).join(REDACTED)", "kept.split(secret).join(secret)")] },
+  { id: "m666-evals-g5-client-without-a-driver-is-played", mutant: "M666", defect: "a client with no scripted-answer driver for G5 is played on G1 to G4 and its results are thrown away", killedBy: [killer(STARTER_TEST, "a client with no scripted-answer driver for G5 is skipped before any run is played")], edits: [swap(STARTER, "      if (unsupported !== null) return { ok: false, blocker: unsupported };", "      if (false) return { ok: false, blocker: unsupported };")] },
+  { id: "m667-evals-session-text-reads-any-hook", mutant: "M667", defect: "the SessionStart text of a transcript is read from any hook event, so a PreToolUse text is read as the session context", killedBy: [killer(NORMALIZE_TEST, "a Claude stream keeps the SessionStart text that the hook gave the model, and the other clients have none to read")], edits: [swap(CLAUDE_GRADER, 'event.hook_event === "SessionStart")', 'event.hook_event !== undefined)')] },
+  { id: "m667-evals-session-text-keeps-an-empty-text", mutant: "M667", defect: "an empty SessionStart text is read as a text", killedBy: [killer(NORMALIZE_TEST, "a SessionStart event whose output is empty or not the hook JSON gives no text")], edits: [swap(CLAUDE_GRADER, 'typeof text === "string" && text !== "" ? text : null', 'typeof text === "string" ? text : null')] },
 ];

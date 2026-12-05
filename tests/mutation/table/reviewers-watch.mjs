@@ -4,6 +4,16 @@ const FACTS = `${SCRIPTS}/core/reviewers/facts.mjs`;
 const PLAN = `${SCRIPTS}/core/reviewers/plan.mjs`;
 const RUN = `${SCRIPTS}/core/reviewers/run.mjs`;
 const REQUESTS = `${SCRIPTS}/providers/github/review-requests.mjs`;
+const REQUEST_COMMAND = `${SCRIPTS}/commands/pr-request-reviews.mjs`;
+const SETTINGS = `${SCRIPTS}/core/reviewers/settings.mjs`;
+const QUEUE = `${SCRIPTS}/core/reviewers/review-queue.mjs`;
+const LOOP = `${SCRIPTS}/core/watch/loop.mjs`;
+const WATCH_STACK = `${SCRIPTS}/core/watch/stack.mjs`;
+const WATCH_LINE = `${SCRIPTS}/core/watch/line.mjs`;
+const WATCH_COMMAND = `${SCRIPTS}/commands/pr-watch.mjs`;
+const WATCH_INPUTS = `${SCRIPTS}/core/reviewers/context.mjs`;
+const CLOSED = `${SCRIPTS}/core/reviewers/closed-contribution.mjs`;
+const PROVIDER_SNAPSHOT = `${SCRIPTS}/providers/github/snapshot.mjs`;
 
 const PEOPLE_TEST = "tests/reviewers/people.test.mjs";
 const FACTS_TEST = "tests/reviewers/facts.test.mjs";
@@ -12,6 +22,12 @@ const PLAN_TEST = "tests/reviewers/plan.test.mjs";
 const RUN_TEST = "tests/reviewers/run.test.mjs";
 const REQUESTS_TEST = "tests/reviewers/review-requests.test.mjs";
 const SCENARIOS_TEST = "tests/reviewers/fake-gh-scenarios.test.mjs";
+const SWITCH_TEST = "tests/reviewers/review-switch.test.mjs";
+const QUEUE_TEST = "tests/reviewers/review-queue.test.mjs";
+const WATCH_ERRORS_TEST = "tests/reviewers/watch-errors.test.mjs";
+const CLOSED_TEST = "tests/reviewers/closed-contribution.test.mjs";
+const SOURCES_TEST = "tests/reviewers/sources.test.mjs";
+const READERS_TEST = "tests/reviewers/readers.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -33,14 +49,50 @@ const UNION_PLAN = killer(PLAN_TEST, "a repo layer that names a lead with when a
 const UNION_RUN = killer(RUN_TEST, "every gap request carries union true, so dropping union fails here");
 const UNION_REQUESTS = killer(REQUESTS_TEST, "forces union true even when the caller omits it");
 const UNION_SCENARIO = killer(SCENARIOS_TEST, "a code owner that arrives 1 s after ready stays requested");
+const SWITCH_OFF = killer(SWITCH_TEST, "with review.enabled false the command exits 0, says that review is off and makes no provider call");
+const EVERY_ROW_READ = killer(READERS_TEST, "every registry row of review-people.json has a reader in the scripts");
+const QUEUE_SIXTH = killer(QUEUE_TEST, "the sixth waiting pull request gets one warning line that names the count, the limit and the key and asks once");
+const QUEUE_SILENT = killer(QUEUE_TEST, "below the limit, with the limit off and with a count that is no whole number there is no line");
+const BOUNDED_ERROR = killer(WATCH_ERRORS_TEST, "a bounded watch whose every read fails ends with exit 1 and the error, never with a silent exit 3");
+const NO_SECOND_PRODUCER = killer(SOURCES_TEST, "the sources of core/watch and of the closed contribution compute neither event nor needs_you");
+const CLOSED_VIA_ATTENTION = killer(CLOSED_TEST, "the watch hands attention a snapshot whose queue is closed, and the real attention answers closed, no hand-over, exit 0");
+const CLOSED_NOTICED = killer(CLOSED_TEST, "a contribution that is closed while the watch runs is noticed on the poll that follows");
 
 const ACCESS_FAILED = "  if (permission === undefined || permission === null) return { writeAccess: false, unreadable: true };";
 const EDIT_RULE = "  return editedByAnother ? TOP : severityOf(firstComment.body, severityMap);";
 const UNREADABLE_EDIT = "  if (!readable) return TOP;";
+const OWNER_ASSOCIATION = 'if (association === "owner") return { writeAccess: true, unreadable: false };';
+const OWNER_OR_MEMBER_ASSOCIATION = 'if (association === "owner" || association === "member") return { writeAccess: true, unreadable: false };';
+const MEMBER_WRITE_TEST = killer(SNAPSHOT_TEST, "C171: a member with read access is not write, a member with write is, and an owner needs no read");
+
+const WATCH_STACK_TEST = "tests/reviewers/watch-stack.test.mjs";
+const STACK_ASKED = killer(WATCH_STACK_TEST, "F025: the watch reads the stack with every poll");
+const STACK_ONCE = [
+  killer(WATCH_STACK_TEST, "F025: the stack is announced on the first poll and again only when the place in it changes"),
+  killer(WATCH_STACK_TEST, "F025: calmer pr watch prints the place in the stack before the first event line, once, and never a title"),
+];
+const STACK_DROPPED_ONCE = killer(WATCH_STACK_TEST, "F025: a stack that cannot be read never fails the watch: it is dropped once, said once, and the polls go on");
+const WATCH_QUEUE_TEST = "tests/reviewers/watch-queue.test.mjs";
+const QUEUE_PLACE_LINE = [
+  killer(WATCH_QUEUE_TEST, "CHB-2: a line carries the queue position, and a line that is not in the queue carries no position key"),
+  killer(WATCH_QUEUE_TEST, "CHB-2: a new position is a new tuple, the same position is not"),
+  killer(WATCH_QUEUE_TEST, "CHB-2: the watch prints a line each time the position changes and keeps watching until merged"),
+];
+const QUEUE_PLACE_TEXT = killer(WATCH_QUEUE_TEST, "CHB-2: calmer pr watch says queued, position N");
+const SAME_SETTINGS = [
+  killer("tests/reviewers/context.test.mjs", "the review mode set in the config reaches the policy that attention reads"),
+  killer("tests/reviewers/context.test.mjs", "pr watch, status and pr round read the same settings, so no setting reaches one of them only"),
+];
+const HISTORY_TEST = "tests/reviewers/snapshot-history.test.mjs";
+const REPLACED_ASKED = killer(HISTORY_TEST, "OA-5: the query reads the commit that a force push replaced, with its rollup state");
+const REPLACED_KEPT = killer(HISTORY_TEST, "OA-5: a red head that a force push replaced stays counted, a green or unreadable one does not");
+const REPLACED_NOT_HEAD = killer(HISTORY_TEST, "OA-5: the head under watch is never listed as a replaced red head, so the round count adds it once");
+const DIGEST_OF_LAST = killer(HISTORY_TEST, "an edit to the last comment changes the digest, and an earlier comment does not count");
 
 export const rows = [
   { id: "m60-an-entry-with-no-id-counts-as-available", mutant: "M60", defect: "a reviewer entry with no id counts as available", killedBy: [NO_ID], edits: [swap(PEOPLE, "available: filled(entry.id)", "available: true")] },
   { id: "m57-a-failed-permission-read-is-no-write-access", mutant: "M57", defect: "a failed permission read counts as no write access, so that the thread becomes outsider text", killedBy: FAILED_READ, edits: [swap(FACTS, ACCESS_FAILED, ACCESS_FAILED.replace("unreadable: true", "unreadable: false"))] },
+  { id: "m36-a-member-counts-as-write-by-association", mutant: "M36", defect: "a member of the organization counts as a person with write access by association alone, so that a member with read access drives the loop", killedBy: [MEMBER_WRITE_TEST], edits: [swap(FACTS, OWNER_ASSOCIATION, OWNER_OR_MEMBER_ASSOCIATION)] },
   { id: "m67-an-edit-by-another-actor-keeps-the-lower-severity", mutant: "M67", defect: "a bot thread whose first comment another actor edited keeps its lower severity", killedBy: EDITED, edits: [swap(FACTS, EDIT_RULE, "  return severityOf(firstComment.body, severityMap);")] },
   { id: "m67-an-unreadable-edit-keeps-the-lower-severity", mutant: "M67", defect: "a bot thread whose edit state cannot be read keeps the severity of its first comment", killedBy: [EDITED[0]], edits: [swap(FACTS, UNREADABLE_EDIT, "  if (!readable) return severityOf(firstComment?.body, severityMap);")] },
   { id: "m163-the-request-provider-drops-union", mutant: "M163", defect: "the review request sent to the host does not carry union true, so a gap request replaces the reviewers already asked", killedBy: [UNION_REQUESTS, UNION_SCENARIO], edits: [swap(REQUESTS, 'teamSlugs: listOf(wanted, "teamSlugs"), union: true } });', 'teamSlugs: listOf(wanted, "teamSlugs") } });')] },
@@ -49,4 +101,21 @@ export const rows = [
   { id: "m264-author-reply-makes-the-thread-unavailable", mutant: "M264", defect: "a reply by the pull request author whose own permission read fails makes the reviewer's thread unavailable, so the watch says reviewer_unavailable and needs you", killedBy: [killer(SNAPSHOT_TEST, "a reply by the pull request author does not make a reviewer's thread unavailable")], edits: [swap(`${SCRIPTS}/providers/github/snapshot.mjs`, "reader.unreadable && (index === 0 || reader.person.id !== ctx.authorId)", "reader.unreadable")] },
   { id: "m60-the-doctor-passes-an-entry-with-no-id", mutant: "M60", defect: "the doctor check passes a reviewer entry that has no id", killedBy: [DOCTOR_NO_ID], edits: [swap(DOCTOR, "if (!filled(entry?.id)) return", "if (false) return")] },
   { id: "m60-the-doctor-passes-a-changed-id", mutant: "M60", defect: "the doctor check passes a reviewer whose id no longer matches the account behind its login", killedBy: [DOCTOR_CHANGED], edits: [swap(DOCTOR, "if (current.id !== entry.id) return", "if (false) return")] },
+  { id: "m450-the-review-switch-is-never-read", mutant: "M450", defect: "pr request-reviews asks the reviewers although review.enabled is false", killedBy: [SWITCH_OFF], edits: [swap(REQUEST_COMMAND, "if (reviewIsOff(config.read)) return", "if (false) return")] },
+  { id: "m450-no-script-reads-the-review-switch", mutant: "M450", defect: "no script reads the row review.enabled, so a row of review-people.json has no reader", killedBy: [EVERY_ROW_READ], edits: [swap(SETTINGS, 'export const reviewIsOff = (read) => read("review.enabled") === false;', "export const reviewIsOff = () => false;")] },
+  { id: "m451-the-waiting-warning-waits-for-one-more", mutant: "M451", defect: "the warning for a full review queue comes only when the count is above the limit, so the sixth waiting pull request is not warned about", killedBy: [QUEUE_SIXTH], edits: [swap(QUEUE, "waiting < limit", "waiting <= limit")] },
+  { id: "m452-an-off-limit-still-warns", mutant: "M452", defect: "a review queue limit of off still warns, because the shipped default takes its place", killedBy: [QUEUE_SILENT], edits: [swap(QUEUE, 'if (given === "off") return null;', "")] },
+  { id: "m453-a-bounded-watch-hides-a-failed-read", mutant: "M453", defect: "a bounded watch whose every read failed ends with exit 3 and no error, so the harness asks again for ever", killedBy: [BOUNDED_ERROR], edits: [swap(LOOP, "if (last === null) return", "if (false) return")] },
+  { id: "m454-the-closed-contribution-computes-the-event", mutant: "M454", defect: "the closed contribution builds the event itself, so attention is no longer the only producer of event and needs_you", killedBy: [NO_SECOND_PRODUCER], edits: [swap(CLOSED, 'state: "closed" });', 'state: "closed", event: "closed" });')] },
+  { id: "m455-the-closed-state-never-reaches-attention", mutant: "M455", defect: "the watch no longer hands attention a snapshot whose queue is closed, so a closed contribution is never noticed", killedBy: [CLOSED_VIA_ATTENTION, CLOSED_NOTICED], edits: [swap(CLOSED, "{ ...snapshot, queue: CLOSED_QUEUE } : snapshot", "snapshot : snapshot")] },
+  { id: "m700-the-watch-reads-no-stack", mutant: "M700", defect: "the watch asks the host for no stack, so a stacked pull request is watched as if it stood alone", killedBy: [STACK_ASKED], edits: [swap(WATCH_STACK, "changeHost.snapshot(ref, { stack: true }), lost: null", "changeHost.snapshot(ref), lost: null")] },
+  { id: "m701-the-place-in-the-stack-is-printed-on-every-poll", mutant: "M701", defect: "the place in the stack is printed again on every poll, so a long watch repeats one line until it buries the events", killedBy: STACK_ONCE, edits: [swap(LOOP, "if (here !== null && here !== place) {", "if (here !== null) {")] },
+  { id: "m702-an-unreadable-stack-is-asked-for-on-every-poll", mutant: "M702", defect: "a stack read that failed once is tried and reported again on every poll, so one broken field turns the watch into a stream of notices", killedBy: [STACK_DROPPED_ONCE], edits: [swap(WATCH_STACK, "withStack = false;", "withStack = true;")] },
+  { id: "m703-the-queue-position-is-left-out-of-the-watch-line", mutant: "M703", defect: "the watch line and its change tuple carry no queue position, so a pull request that moves up the queue prints nothing", killedBy: QUEUE_PLACE_LINE, edits: [swap(WATCH_LINE, 'const FIELDS = Object.freeze(["event", "needs_you", "reason", "position"]);', 'const FIELDS = Object.freeze(["event", "needs_you", "reason"]);')] },
+  { id: "m704-the-text-line-never-says-the-queue-position", mutant: "M704", defect: "calmer pr watch prints a queued line without the position, though the spec says queued, position N", killedBy: [QUEUE_PLACE_TEXT], edits: [swap(WATCH_COMMAND, "line.position === undefined ? \"\" : `, position ${line.position}`", "true ? \"\" : `, position ${line.position}`")] },
+  { id: "m705-the-review-mode-never-reaches-the-watch-policy", mutant: "M705", defect: "pr watch and status read the review settings on their own and drop the review mode, so a mode set in the config is applied by pr round only", killedBy: SAME_SETTINGS, edits: [swap(WATCH_INPUTS, "policy: ctx.policy ?? settings.policy,", "policy: ctx.policy ?? { timeout_min: settings.policy.timeout_min, round_cap: settings.policy.round_cap },")] },
+  { id: "m706-the-query-never-asks-for-the-replaced-commit", mutant: "M706", defect: "the snapshot query leaves out the commit that a force push replaced, so a red head that was force-pushed away is never seen", killedBy: [REPLACED_ASKED], edits: [swap(PROVIDER_SNAPSHOT, "afterCommit { oid } beforeCommit { oid statusCheckRollup { state } } }", "afterCommit { oid } }")] },
+  { id: "m707-a-force-pushed-red-head-leaves-the-history", mutant: "M707", defect: "history keeps the red heads of the recent commits only, so a force push that replaces a red head wipes it from the round count", killedBy: [REPLACED_KEPT], edits: [swap(PROVIDER_SNAPSHOT, "node.commit), ...replaced].filter(", "node.commit)].filter(")] },
+  { id: "m708-the-head-under-watch-is-listed-as-a-red-head", mutant: "M708", defect: "history lists the head under watch among the red heads, so the round count adds it twice", killedBy: [REPLACED_NOT_HEAD], edits: [swap(PROVIDER_SNAPSHOT, "commit?.oid && commit.oid !== head && red(", "commit?.oid && red(")] },
+  { id: "m709-the-digest-is-taken-from-the-first-comment", mutant: "M709", defect: "the thread digest is taken from the first comment, so an answer posted after it never matches and an edit to the last comment goes unseen", killedBy: [DIGEST_OF_LAST], edits: [swap(PROVIDER_SNAPSHOT, "const last = comments.at(-1);", "const last = comments[0];")] },
 ];

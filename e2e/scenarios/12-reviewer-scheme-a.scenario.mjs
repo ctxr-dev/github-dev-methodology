@@ -55,7 +55,7 @@ test("a draft gets nobody, a dry run writes nothing, and --ready marks ready, wa
 test("with no native source there is no wait, and the fallback reviewer is asked when nobody else is present", (t) => {
   const { world, request } = project(t, [{ kind: "human", who: "kim", when: "if-nobody" }], { draft: true });
   ok(request("--ready"), "request with --ready");
-  assert.ok(waitBetweenReadyAndObserve(world) < 2 * SETTLE_SECONDS * 1000, "no native source, the settle wait is not applied twice over");
+  assert.ok(waitBetweenReadyAndObserve(world) < SETTLE_SECONDS * 1000, "no native source, no settle wait is applied");
   assert.deepEqual(sentInput(world), [{ pullRequestId: "PR_e2e_7", userLogins: ["kim"], botLogins: [], teamSlugs: [], union: true }]);
 });
 
