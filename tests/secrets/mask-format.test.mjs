@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CLASS_BOUNDS, STARS, createMasker, genericToken, isMaskToken, lengthClass } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
 import { MIN_RULES } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/rules-core.mjs";
-import { ALPHABET, DATA_DIR, EMPTY_ENV, body, githubToken, v0Masker } from "./core/maskers.mjs";
+import { ALPHABET, DATA_DIR, EMPTY_ENV, body, githubToken, syntheticMasker, v0Masker } from "./core/maskers.mjs";
+import { baseRule } from "./core/helpers.mjs";
 import { mergedRegions, replacementsOf, shippedExamples } from "./core/replacements.mjs";
 
 const VENDOR_SHAPE = /^[A-Za-z0-9_-]{1,8}\*{4}\.\.\.\(\d+\)$/;
@@ -61,6 +62,14 @@ test("a PEM block that is cut by the 16 KB window leaves no body line unmasked i
   const masked = await masker.mask(text);
   assert.ok(masked.startsWith("-----BEGIN PRIVATE KEY-----\n****...(128)"));
   assert.ok(masked.length < 20000 - 4000, "everything inside the window is gone");
+});
+
+test("a value that its rule marks with a refine group is masked without the characters that the rule uses as its boundary", async (t) => {
+  const refined = baseRule({ id: "t/refined", regex: "(^|[^a-z0-9])(?<refine>tkn_[a-z0-9]{12})([^a-z0-9]|$)" });
+  const { masker } = syntheticMasker(t, [refined], { manifest: false });
+  assert.equal(await masker.mask("use tkn_abcdefghijkl now and more"), "use tkn_****...(16) now and more");
+  assert.equal(await masker.mask("x=tkn_abcdefghijkl;"), "x=tkn_****...(16);");
+  assert.equal(await masker.mask("tkn_abcdefghijkl\nnext line"), "tkn_****...(16)\nnext line");
 });
 
 test("masking is idempotent for every kind of mask", async (t) => {

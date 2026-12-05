@@ -73,6 +73,20 @@ test("a hit carries the rule, the span and the secret group", async (t) => {
   assert.equal(hit.lone, false);
 });
 
+test("a hit takes the refine group as its secret, and a secret group wins when a rule has both", async (t) => {
+  const engine = engineOf(t, [
+    rule({ id: "t/refine", regex: "(^|[^a-z0-9])(?<refine>tkn_[a-z0-9]{12})([^a-z0-9]|$)" }),
+    rule({ id: "t/both", literals: ["both_"], regex: "(?<refine>both_)(?<secret>[a-z0-9]{12})" }),
+  ]);
+  const text = "key tkn_abcdefghijkl end";
+  const [hit] = (await engine.scan(text)).hits;
+  assert.equal(text.slice(hit.start, hit.end), " tkn_abcdefghijkl ");
+  assert.equal(text.slice(hit.secretStart, hit.secretEnd), "tkn_abcdefghijkl");
+  const both = "key both_abcdefghijkl end";
+  const [second] = (await engine.scan(both)).hits;
+  assert.equal(both.slice(second.secretStart, second.secretEnd), "abcdefghijkl");
+});
+
 test("a case-sensitive rule needs its literal in the same case and a flagged rule does not", async (t) => {
   const engine = engineOf(t, [rule({ literals: ["AKIA"], regex: "AKIA[A-Z0-9]{16}" }), rule({ id: "t/ci", literals: ["akia"], regex: "akia[a-z0-9]{16}", flags: "i" })]);
   const lower = await engine.scan(`akia${"a1".repeat(8)}`);
