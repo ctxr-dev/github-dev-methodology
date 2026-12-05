@@ -33,8 +33,8 @@
 
 ## 6. Review round 1 follow-ups
 
-- [ ] 6.1 Write the verdict-to-Status write of `attention/spec.md`: `flow` and `solo` set the issue Status from the verdict. It needs the work-item port and the status command, which work-items and status-context-split own.
-- [ ] 6.2 Write the `scrum` and `kanban` profile rules of `attention/spec.md` in the profile files and the profile registry, which config-registry owns.
+- [x] 6.1 State the limit that v2.0.0 writes no issue Status from a verdict (D765). Done: the requirement "A profile decides what is read" of `attention/spec.md` states the limit and no longer says that `flow` and `solo` set the Status, the `scrum` requirement says that no row is moved, and `tests/outcomes/no-status-write.test.mjs` pins that `pr watch` makes no work-item call for any of the five verdicts. A later release can write the Status; it needs a Status call on the work-item port and a rule in `status`, which work-items and status-context-split own.
+- [x] 6.2 Write the `scrum` and `kanban` profile rules of `attention/spec.md` in the profile files and the profile registry, which config-registry owns. Done: config-registry (PR #407, D843) carries them as the profile data `statusFromVerdict` (`flow`, `solo`, `scrum`) and `keepMergedInReview` (`scrum`), refuses a custom profile that breaks them, and creates no `kanban` profile (`tests/config/profile-rules.test.mjs`). Nothing reads the fields to write, by D765.
 - [ ] 6.3 Supply `ctx.lease` and the viewer login from `productionContext` in `bootstrap.mjs`, so that `pr watch` and `pr round` resume on the real entry point. core-seams owns the file.
 - [ ] 6.4 Make `pr watch` and `pr request-reviews` read the review settings with `reviewSettings` from `core/outcomes/settings.mjs` and pass the logged overrides to `computeOutcomes`. reviewers-watch owns `core/reviewers/context.mjs`.
 - [x] 6.5 Keep a force-pushed red CI head in `history.ciRedHeads` and set `lastDigest` on each thread in `providers/github/snapshot.mjs`, which reviewers-watch owns.
