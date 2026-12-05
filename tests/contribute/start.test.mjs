@@ -43,6 +43,7 @@ test("start makes the clone, the repo layer, the bundle, the worktree, the lease
   assert.equal(JSON.parse(readFileSync(join(world.home, "repos", "github.com", "ctxr-dev", "calmer", "config.json"), "utf8")).set.profile, "oss-tracking");
   assert.match(result.lines.join("\n"), /AGENTS\.md and CONTRIBUTING\.md/);
   assert.match(result.lines.join("\n"), /calmer contribute send/);
+  assert.match(result.lines.join("\n"), /do not archive the change, the maintainer does/);
   assert.deepEqual(snapshot(world.repo), before);
   assert.deepEqual(upstream.writes(), []);
   assert.deepEqual(readdirSync(join(world.home, "leases", "github.com", "ctxr-dev", "calmer")), ["FIX-1"]);
@@ -93,4 +94,13 @@ test("an account with no noreply address stops the start before any clone", asyn
   const { world, deps } = setUp(t, { viewer: { noreply: "alice@example.com" } });
   await assert.rejects(() => startContribution({ deps, key: "FIX-1", clonePath: null, source: SOURCE }), /noreply/);
   assert.equal(existsSync(join(world.home, "clones")), false);
+});
+
+test("a token that survives in the bundle stops the start before any bundle, worktree or record is written", async (t) => {
+  const { world, deps } = setUp(t);
+  const refusing = { ...deps, assertSendable: async () => { throw new Error("calmer: a token survives in the bundle"); } };
+  await assert.rejects(() => startContribution({ deps: refusing, key: "FIX-1", clonePath: null, source: SOURCE }), /a token survives in the bundle/);
+  assert.equal(existsSync(bundleFile(world.home, "FIX-1")), false);
+  assert.equal(existsSync(recordFile(world.home, "FIX-1")), false);
+  assert.equal(existsSync(join(world.home, "worktrees")), false);
 });

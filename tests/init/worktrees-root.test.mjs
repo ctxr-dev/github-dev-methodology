@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { establishWorktreesRoot } from "../../plugins/calmer/skills/calmer/scripts/core/init/worktrees-root.mjs";
+import { WORKTREES_ROOT_KEY } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
+import { world } from "./lib/flow.mjs";
+
+const homeConfig = (w) => join(w.home, "config.json");
+
+function asking(answer) {
+  const asked = [];
+  return { asked, askRoot: async (question) => (asked.push(question), answer) };
+}
+
+const step = (w, extra) => establishWorktreesRoot({ account: w.account, home: w.home, isTerminal: true, ancestor: null, atomic: w.atomic, registry: w.base.registry, ...extra });
+
+test("D852: a terminal init that is given no answer records the real path of the visible default and asks once", async (t) => {
+  const w = world(t);
+  const { asked, askRoot } = asking("");
+  const result = await step(w, { askRoot });
+  const expected = join(w.account, "Calmer", "worktrees");
+  assert.deepEqual([result.status, result.root], ["written", expected]);
+  assert.equal(JSON.parse(readFileSync(homeConfig(w), "utf8")).set[WORKTREES_ROOT_KEY], expected);
+  assert.equal(asked.length, 1);
+  assert.ok(asked[0].includes(expected));
+  assert.deepEqual(result.lines, [`Calmer keeps its working copies in ${expected}.`]);
+});
+
+test("D852: an answer is the root, an absolute path as typed and ~ meaning the account folder", async (t) => {
+  const w = world(t);
+  const typed = join(w.account, "Elsewhere", "wt");
+  assert.equal((await step(w, asking(typed))).root, typed);
+  assert.equal((await step(world(t), asking("~/Work/wt"))).root.endsWith("/Work/wt"), true);
+});
+
+test("D852: a root that is already recorded is kept and the question is not asked again", async (t) => {
+  const w = world(t);
+  writeFileSync(homeConfig(w), JSON.stringify({ v: 2, scope: "global", set: { [WORKTREES_ROOT_KEY]: "/Users/u/Calmer/worktrees" } }));
+  const { asked, askRoot } = asking("/other");
+  const result = await step(w, { askRoot });
+  assert.deepEqual([result.status, result.root, result.lines, asked], ["kept", "/Users/u/Calmer/worktrees", [], []]);
+});
+
+test("D852: a relative answer is refused and nothing is written", async (t) => {
+  const w = world(t);
+  const result = await step(w, asking("relative/wt"));
+  assert.equal(result.status, "refused");
+  assert.equal(existsSync(homeConfig(w)), false);
+});
+
+test("D852: a home whose legacy worktrees folder already holds working copies keeps it, asks nothing and moves nothing", async (t) => {
+  const w = world(t);
+  const existing = join(w.home, "worktrees", "github.com", "acme", "widgets", "fix-1");
+  mkdirSync(existing, { recursive: true });
+  const { asked, askRoot } = asking("");
+  const result = await step(w, { askRoot });
+  assert.deepEqual([result.status, result.root, asked], ["legacy", join(w.home, "worktrees"), []]);
+  assert.match(result.lines[0], /stay where they are/);
+  assert.equal(existsSync(homeConfig(w)), false);
+  assert.equal(existsSync(existing), true);
+});
+
+test("D852: an empty legacy worktrees folder does not keep the old root", async (t) => {
+  const w = world(t);
+  mkdirSync(join(w.home, "worktrees"), { recursive: true });
+  assert.equal((await step(w, asking(""))).status, "written");
+});
+
+test("D852: under a client or with no terminal nothing is asked and nothing is written", async (t) => {
+  for (const extra of [{ ancestor: "claude" }, { ancestor: "unknown" }, { isTerminal: false }]) {
+    const w = world(t);
+    const { asked, askRoot } = asking("");
+    const result = await step(w, { askRoot, ...extra });
+    assert.deepEqual([result.status, asked], ["skipped", []], JSON.stringify(extra));
+    assert.equal(existsSync(homeConfig(w)), false);
+  }
+});
+
+const TERMINAL = (w) => ({ isTerminal: true, ancestor: null, env: { PATH: join(w.account, "empty") }, recordOptions: { candidates: [], roots: [], probe: () => null } });
+
+test("D852: calmer init in a terminal records the visible default in the home config once", async (t) => {
+  const w = world(t);
+  const { asked, askRoot } = asking("");
+  const first = await w.run(["--menu"], { ...TERMINAL(w), askRoot });
+  assert.equal(w.layer("global").set[WORKTREES_ROOT_KEY], join(w.account, "Calmer", "worktrees"));
+  assert.ok(first.lines.includes(`Calmer keeps its working copies in ${join(w.account, "Calmer", "worktrees")}.`));
+  await w.run(["--menu"], { ...TERMINAL(w), askRoot });
+  assert.equal(asked.length, 1);
+});
+
+test("D852: calmer init under a client never records a root", async (t) => {
+  const w = world(t);
+  const { asked, askRoot } = asking("");
+  await w.run(["--menu"], { isTerminal: true, ancestor: "claude", askRoot });
+  assert.equal(w.layer("global"), undefined);
+  assert.deepEqual(asked, []);
+});

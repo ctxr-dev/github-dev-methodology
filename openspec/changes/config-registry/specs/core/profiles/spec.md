@@ -40,6 +40,30 @@ The profiles `flow`, `scrum`, `initiative-roadmap`, `oss-tracking`, `solo` and `
 - **WHEN** the tree is validated
 - **THEN** it passes
 
+### Requirement: The Status rules of a profile are profile data
+
+A profile SHALL carry the Status rules of `attention/spec.md` as two optional fields that default to false: `statusFromVerdict`, which makes the issue Status follow the verdict, and `keepMergedInReview`, which keeps a merged row In review until a person finishes the review. `flow`, `solo` and `scrum` SHALL set `statusFromVerdict`, and `scrum` SHALL also set `keepMergedInReview`.
+
+**Decisions**: D843, D225
+
+#### Scenario: Only the named profiles write a Status
+
+- **GIVEN** the seven built-in profiles
+- **WHEN** their data is read
+- **THEN** `flow`, `solo` and `scrum` carry `statusFromVerdict`, only `scrum` carries `keepMergedInReview`, and a custom profile with `keepMergedInReview` and no `statusFromVerdict` is refused
+
+#### Scenario: A custom profile breaks the Status rules
+
+- **GIVEN** a custom profile that sets `keepMergedInReview` without `statusFromVerdict`, or `statusFromVerdict` without the change host and the work items in `uses`
+- **WHEN** the profiles are loaded
+- **THEN** it is refused under the same schema check as the built-in profiles
+
+#### Scenario: No kanban profile exists
+
+- **GIVEN** the built-in profiles of v2.0.0
+- **WHEN** a Kanban-style Status rule is needed
+- **THEN** it is the `statusFromVerdict` of `flow` and `solo`, and no profile named `kanban` exists
+
 ### Requirement: pr-only keeps tasks in an external tracker
 
 On `pr-only` the tracker SHALL be `other`: tasks live in an external tracker and GitHub carries the pull requests. Tracker keys SHALL be accepted in `work`.
@@ -114,12 +138,24 @@ Iterations SHALL grow only through `iterations extend --count N`, with a preview
 
 ### Requirement: Custom profiles live in the user's layers
 
-Custom profiles SHALL live in `profiles/*.json` at the global or organization layer under the same schema validation. Built-in profile ids SHALL be reserved: a custom profile that reuses one SHALL be rejected with a message naming the id, so live inheritance cannot change a built-in silently. `doctor` SHALL list the repositories that use each custom profile.
+Custom profiles SHALL live in `profiles/*.json` at the global or organization layer under the same schema validation. Built-in profile ids SHALL be reserved: a custom profile that reuses one SHALL be rejected with a message naming the id, so live inheritance cannot change a built-in silently. `doctor` SHALL list the repositories that use each custom profile, and SHALL name a layer it cannot read.
 
-**Decisions**: D049, D128
+**Decisions**: D049, D128, D844
 
 #### Scenario: A custom profile reuses a built-in id
 
 - **GIVEN** a custom profile file with the id `flow`
 - **WHEN** the profiles are loaded
 - **THEN** it is rejected with a message naming `flow`
+
+#### Scenario: A custom profile is chosen in the global layer
+
+- **GIVEN** a global `profile` of a custom profile and two activated repositories with no `profile` of their own
+- **WHEN** `doctor` lists the repositories that use each custom profile
+- **THEN** both repositories are listed for that profile, because a repository uses the profile that its own layer, its organization layer or the global layer chooses, in that order, and only an activated repository counts
+
+#### Scenario: A repository layer cannot be read
+
+- **GIVEN** a custom profile and a repository layer that is not valid JSON
+- **WHEN** `doctor` lists the repositories that use each custom profile
+- **THEN** a warning names that layer and says it could not be read

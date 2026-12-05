@@ -30,15 +30,21 @@ The init scenario SHALL cover init at three layers, live inheritance, the affect
 
 ### Requirement: Offline e2e proves branches-only with zero GitHub calls
 
-The `branches-only` scenario SHALL run end to end with 0 GitHub calls, proven by the fake `gh` log, and with the default config so that the footprint checks apply.
+The `branches-only` scenario SHALL run end to end with 0 GitHub calls, proven by the fake `gh` log, and with the default config so that the footprint checks apply. On that profile `pr watch` and `pr request-reviews` SHALL read no pull request, even where the host holds an open one.
 
-**Decisions**: D169, D221
+**Decisions**: D169, D221, D225
 
 #### Scenario: No call reaches GitHub
 
 - **GIVEN** a repo on `branches-only` with the default config
 - **WHEN** the scenario runs from init to cleanup
 - **THEN** the fake `gh` log holds 0 invocations
+
+#### Scenario: The review commands read no pull request
+
+- **GIVEN** a repo on `branches-only` with the default config and an open pull request on the fake host
+- **WHEN** `pr watch` and `pr request-reviews` run for that pull request
+- **THEN** each prints that the profile does not use reviews, and the fake `gh` log holds 0 invocations
 
 ### Requirement: Offline e2e proves plan sync, validate and a refused claim
 
@@ -66,7 +72,7 @@ The lease scenario SHALL cover the add race, the handoff, and the crash repair o
 
 ### Requirement: Offline e2e proves the lock matrix through the hook and launcher of each client
 
-The lock scenario SHALL run every row of the lock matrix, generated and printed by the tests, through the product hook entry point of each client, and one row of each part, decision and rule through the shipped launcher of each client, with the real pattern data and recorded per-client payloads, after the session start of each client.
+The lock scenario SHALL run every row of the lock matrix, generated and printed by the tests, and every hand-written call of the parts D and E of the matrix (plan lines 266 and 267, written in `e2e/scenarios/lib/matrix-cases.json`), through the product hook entry point of each client, and one row of each part, decision and rule through the shipped launcher of each client, with the real pattern data and recorded per-client payloads, after the session start of each client.
 
 **Decisions**: D137, D150
 
@@ -82,6 +88,13 @@ The lock scenario SHALL run every row of the lock matrix, generated and printed 
 - **GIVEN** the generated lock matrix
 - **WHEN** the scenario runs each row through the product hook entry point of each client
 - **THEN** each row's decision equals the expected hand-written decision
+
+#### Scenario: A hand-written case of part D or E is a row of every client
+
+- **GIVEN** the calls of a case of the parts D and E, the authority each call is run under and the decision it expects, written in `e2e/scenarios/lib/matrix-cases.json`
+- **WHEN** the scenario builds the matrix
+- **THEN** each call is a row on every client in the world of its authority, and a call that expects `ask` expects `deny` on Codex and on OMP without a screen
+- **AND** no call is run twice under one authority, and every case id lies in the series C86 to C241
 
 #### Scenario: A sample of each part, decision and rule is run through the launcher
 

@@ -20,7 +20,7 @@ export function versionsLine(bundle) {
   return parts.join(", ");
 }
 
-const assistantOf = (text, bundle) => text.assistant ?? (bundle.client.name === "unknown" ? "an AI assistant" : bundle.client.name);
+const assistantOf = (text, bundle) => text.assistant?.trim() || (bundle.client.name === "unknown" ? "an AI assistant" : bundle.client.name);
 
 function driftLine(bundle) {
   if (bundle.drift === null || bundle.drift.what === null) return "";

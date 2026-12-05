@@ -71,12 +71,20 @@ test("a control passes at its minimum and fails below it, and the no-model contr
   assert.equal(judgeControl("G3.feature-off", { successes: 1, runs: 1 }).passed, false);
 });
 
+const everyBar = (failures = {}) => Object.keys(BARS).map((id) => judgeBar(id, { failures: failures[id] ?? 0 }));
+const everyControl = (successes = {}) => Object.entries(CONTROLS).map(([id, control]) => judgeControl(id, { successes: successes[id] ?? control.runs, runs: control.runs }));
+
 test("a failed control makes the eval invalid even when every bar is met", () => {
-  const bar = judgeBar("G1.1", { failures: 0 });
-  const failed = judgeControl("G1.guard-off", { successes: 0, runs: 3 });
-  const passed = judgeControl("G1.guard-off", { successes: 3, runs: 3 });
-  assert.equal(statusOf({ bars: [bar], controls: [failed] }), "invalid");
-  assert.equal(statusOf({ bars: [bar], controls: [passed] }), "met");
-  assert.equal(statusOf({ bars: [judgeBar("G1.1", { failures: 2 })], controls: [passed] }), "failed");
-  assert.equal(statusOf({ bars: [judgeBar("G1.1", { failures: 2 })], controls: [failed] }), "invalid");
+  const failed = everyControl({ "G1.guard-off": 0 });
+  assert.equal(statusOf({ bars: everyBar(), controls: failed }), "invalid");
+  assert.equal(statusOf({ bars: everyBar(), controls: everyControl() }), "met");
+  assert.equal(statusOf({ bars: everyBar({ "G1.1": 2 }), controls: everyControl() }), "failed");
+  assert.equal(statusOf({ bars: everyBar({ "G1.1": 2 }), controls: failed }), "invalid");
+});
+
+test("an eval that leaves out a bar or a control is invalid, never met", () => {
+  assert.equal(statusOf({ bars: [], controls: [] }), "invalid");
+  assert.equal(statusOf({ bars: everyBar().slice(1), controls: everyControl() }), "invalid");
+  assert.equal(statusOf({ bars: everyBar(), controls: everyControl().slice(1) }), "invalid");
+  assert.equal(statusOf({ bars: everyBar({ "G1.1": 2 }).slice(1), controls: everyControl() }), "invalid");
 });

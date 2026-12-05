@@ -3343,3 +3343,45 @@ Checked the {kind} pattern:
 ```
 git could not be run here, so the branch names were not checked against git's rules: run calmer doctor.
 ```
+
+## RV-580 - `calmer init`: the question about the folder for working copies
+
+```
+Where should Calmer keep the working copies it makes? Press Enter for {folder}, a folder you can see in your file manager, or type another folder:
+```
+
+## RV-581 - `calmer init`: the line that names the folder for working copies
+
+```
+Calmer keeps its working copies in {folder}.
+```
+
+## RV-582 - `calmer init`: working copies already live in the old folder
+
+```
+Calmer keeps using {folder} for working copies, because some already live there. They stay where they are. Nothing was moved.
+```
+
+## RV-583 - `calmer init`: the answer is not an absolute folder
+
+```
+The folder for working copies must be an absolute path, or start with ~. Nothing was written.
+```
+
+## RV-584 - `calmer doctor`: the folder for working copies is the one recorded in the home config
+
+```
+worktrees live in {folder} (the root recorded in the Calmer home config)
+```
+
+## RV-585 - `calmer doctor`: the folder for working copies is the legacy folder of the Calmer home
+
+```
+worktrees live in {folder} (the legacy folder inside the Calmer home: no root is recorded)
+```
+
+## RV-586 - `calmer config set`: the folder for working copies is not an absolute folder
+
+```
+{key} must be an absolute folder, for example /Users/you/Calmer/worktrees
+```

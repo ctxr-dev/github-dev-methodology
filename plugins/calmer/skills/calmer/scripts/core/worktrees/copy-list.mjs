@@ -75,12 +75,28 @@ export function readInclude(sourceRoot) {
   }
 }
 
+function refuseSymlinkedFolder(destRoot, file) {
+  let probe = destRoot;
+  for (const part of file.split(/[\\/]/u).slice(0, -1)) {
+    probe = join(probe, part);
+    let stat;
+    try {
+      stat = lstatSync(probe);
+    } catch (error) {
+      if (error.code === "ENOENT") return;
+      throw error;
+    }
+    if (stat.isSymbolicLink()) throw new Error(`${probe} is a symlink, and a copy never writes through a symlink`);
+  }
+}
+
 export function applyCopies({ atomic, sourceRoot, destRoot, plan }) {
   const copied = [];
   const kept = [];
   const refused = [...plan.refused];
   for (const file of plan.files) {
     try {
+      refuseSymlinkedFolder(destRoot, file);
       const done = atomic.copyFileKind(COPY_KIND, join(sourceRoot, file), join(destRoot, file));
       (done.status === "copied" ? copied : kept).push(file);
     } catch (error) {

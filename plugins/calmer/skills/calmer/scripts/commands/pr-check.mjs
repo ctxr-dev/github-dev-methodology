@@ -1,9 +1,8 @@
 import { EXIT } from "../core/output.mjs";
 import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
-import { measure } from "../core/size/measure.mjs";
 import { releaseHints, ruleFindings } from "../core/size/pr-rules.mjs";
 import { prSettings } from "../core/size/settings.mjs";
-import { sizeVerdict } from "../core/size/verdict.mjs";
+import { sizeFor } from "../core/size/verdict.mjs";
 import { workingDiff } from "../core/size/working-diff.mjs";
 import { createGit } from "../core/worktrees/git.mjs";
 import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
@@ -41,8 +40,7 @@ export async function run(args, ctx) {
     if (diff === null) return failure("calmer: there is no working diff to measure here");
     source = { files: diff.files, complete: diff.complete, pull: null };
   }
-  const measured = measure(source.files, settings.exclude);
-  const verdict = sizeVerdict({ mode: settings.sizeMode, measured, guide: settings.guide !== "off", complete: source.complete });
+  const { measured, verdict } = sizeFor(settings, { files: source.files, complete: source.complete });
   const findings = source.pull === null ? [] : ruleFindings({ settings, pull: source.pull });
   const hints = source.pull === null ? [] : releaseHints({ style: settings.mergeStyle, release: settings.release });
   const exit = Math.max(verdict.exit, findings.length > 0 ? EXIT.notReady : EXIT.ok);

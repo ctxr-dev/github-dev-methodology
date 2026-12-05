@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { baseSnapshot, NOW as VERDICT_NOW, PEOPLE, POLICY, REVIEWERS } from "../outcomes/lib/world.mjs";
 import { load, readJson } from "./lib/paths.mjs";
 
 const { statusLines } = await load("core/status/lines.mjs");
+const { buildStatus } = await load("core/status/build.mjs");
+const { attention } = await load("core/attention.mjs");
 const { GROUP_TITLES, GROUPS } = await load("core/status/groups.mjs");
 const { checkPostedText, postedRules } = await load("core/posted-text.mjs");
 
@@ -110,4 +113,22 @@ test("a path or a branch with terminal control characters is escaped and never p
   for (const line of lines) assert.equal(/[\u0000-\u001f\u007f\u202e]/.test(line), false, JSON.stringify(line));
   assert.ok(lines.some((line) => line.includes("\\u001b")));
   assert.equal(lines.some((line) => line.startsWith("forged:")), false);
+});
+
+const CI_ASKS_YOU = { checks: [{ name: "test", required: true, state: "completed", result: "needs_action", attempt: 1, failureClass: null }], ci: { state: "completed", result: "needs_action" } };
+const DANA_ASKED_CHANGES = { reviews: [{ author: PEOPLE.dana, state: "changes_requested", commit: baseSnapshot().headSha, submittedAt: "2026-12-01T09:20:00.000Z" }], decision: "changes_requested" };
+
+test("a row that waits on nobody prints no wait and never names the author as the one asked", async () => {
+  const owned = [{ key: "ENG-12", branch: "feat/eng-12", path: "/work/o-r/ENG-12", tip: "t12", lease: { key: "ENG-12", state: "held", created_at: "2026-12-01T08:00:00.000Z" } }];
+  for (const patch of [CI_ASKS_YOU, DANA_ASKED_CHANGES]) {
+    const services = {
+      pullFor: async () => ({ number: 12, state: "open" }),
+      snapshotOf: async () => ({ ...baseSnapshot(), ...patch }),
+      judge: (snapshot, held) => attention({ snapshot, reviewers: { dana: REVIEWERS.dana }, policy: POLICY, authority: "ask", lease: held, now: VERDICT_NOW }),
+    };
+    const { data, details } = await buildStatus({ repo: "o/r", owned, foreign: [], services });
+    const line = statusLines({ repo: "o/r", data, details, now: Date.parse(VERDICT_NOW) + 6 * 3_600_000 }).find((text) => text.includes("ENG-12"));
+    assert.equal(/waiting [0-9.]+ (minutes|hours|days) on/.test(line), false, line);
+    assert.equal(line.includes("octo"), false, line);
+  }
 });
