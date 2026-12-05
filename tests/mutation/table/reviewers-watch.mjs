@@ -56,10 +56,14 @@ const CLOSED_NOTICED = killer(CLOSED_TEST, "a contribution that is closed while 
 const ACCESS_FAILED = "  if (permission === undefined || permission === null) return { writeAccess: false, unreadable: true };";
 const EDIT_RULE = "  return editedByAnother ? TOP : severityOf(firstComment.body, severityMap);";
 const UNREADABLE_EDIT = "  if (!readable) return TOP;";
+const OWNER_ASSOCIATION = 'if (association === "owner") return { writeAccess: true, unreadable: false };';
+const OWNER_OR_MEMBER_ASSOCIATION = 'if (association === "owner" || association === "member") return { writeAccess: true, unreadable: false };';
+const MEMBER_WRITE_TEST = killer(SNAPSHOT_TEST, "C171: a member with read access is not write, a member with write is, and an owner needs no read");
 
 export const rows = [
   { id: "m60-an-entry-with-no-id-counts-as-available", mutant: "M60", defect: "a reviewer entry with no id counts as available", killedBy: [NO_ID], edits: [swap(PEOPLE, "available: filled(entry.id)", "available: true")] },
   { id: "m57-a-failed-permission-read-is-no-write-access", mutant: "M57", defect: "a failed permission read counts as no write access, so that the thread becomes outsider text", killedBy: FAILED_READ, edits: [swap(FACTS, ACCESS_FAILED, ACCESS_FAILED.replace("unreadable: true", "unreadable: false"))] },
+  { id: "m36-a-member-counts-as-write-by-association", mutant: "M36", defect: "a member of the organization counts as a person with write access by association alone, so that a member with read access drives the loop", killedBy: [MEMBER_WRITE_TEST], edits: [swap(FACTS, OWNER_ASSOCIATION, OWNER_OR_MEMBER_ASSOCIATION)] },
   { id: "m67-an-edit-by-another-actor-keeps-the-lower-severity", mutant: "M67", defect: "a bot thread whose first comment another actor edited keeps its lower severity", killedBy: EDITED, edits: [swap(FACTS, EDIT_RULE, "  return severityOf(firstComment.body, severityMap);")] },
   { id: "m67-an-unreadable-edit-keeps-the-lower-severity", mutant: "M67", defect: "a bot thread whose edit state cannot be read keeps the severity of its first comment", killedBy: [EDITED[0]], edits: [swap(FACTS, UNREADABLE_EDIT, "  if (!readable) return severityOf(firstComment?.body, severityMap);")] },
   { id: "m163-the-request-provider-drops-union", mutant: "M163", defect: "the review request sent to the host does not carry union true, so a gap request replaces the reviewers already asked", killedBy: [UNION_REQUESTS, UNION_SCENARIO], edits: [swap(REQUESTS, 'teamSlugs: listOf(wanted, "teamSlugs"), union: true } });', 'teamSlugs: listOf(wanted, "teamSlugs") } });')] },
