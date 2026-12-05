@@ -5,7 +5,6 @@ import { parseRemote } from "../identity.mjs";
 import { UPSTREAM_TARGET } from "../ports.mjs";
 
 export const MIN_TOKEN = 6;
-export const PLACES = Object.freeze(["diff", "commit message", "branch name", "text"]);
 export const PRIVATE_KINDS = Object.freeze(["home-path", "user-name", "git-setting", "owner", "repository", "login", "team", "host", "tracker", "config-key", "work-key"]);
 
 const WHAT = Object.freeze({
@@ -30,6 +29,7 @@ const GIT_KEYS = Object.freeze(["user.name", "user.email"]);
 const WORD = "[\\p{L}\\p{N}]";
 const STARTS_WORD = new RegExp(`^${WORD}`, "u");
 const ENDS_WORD = new RegExp(`${WORD}$`, "u");
+const JOINER = "[-_.]";
 const URL_IN_TEXT = /https?:\/\/[^\s"'<>)\]]+/g;
 const UNREADABLE = "calmer: a settings file in your Calmer home cannot be read, so the private-strings check cannot run: run calmer doctor";
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -152,27 +152,35 @@ function candidates(ports, upstream) {
 function sourcesOf(ports) {
   const upstream = ports.upstream ?? parseRemote(`https://${UPSTREAM_TARGET}`);
   const left = new Set([upstream.host, upstream.owner, upstream.repo, `${upstream.owner}/${upstream.repo}`].map(normalize));
-  const sources = new Map(PRIVATE_KINDS.map((kind) => [kind, new Set()]));
+  const sources = new Map(PRIVATE_KINDS.map((kind) => [kind, { exact: new Set(), loose: new Set() }]));
   for (const { kind, value, exact } of candidates(ports, upstream)) {
     const text = normalize(value);
     if (text === "" || text === "/" || left.has(text) || (exact !== true && text.length < MIN_TOKEN)) continue;
-    sources.get(kind).add(text);
+    sources.get(kind)[exact === true ? "exact" : "loose"].add(text);
   }
   return sources;
 }
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const alternative = (value) => `${STARTS_WORD.test(value) ? `(?<!${WORD})` : ""}${escaped(value)}${ENDS_WORD.test(value) ? `(?!${WORD})` : ""}`;
+const wholeName = (value) => `${STARTS_WORD.test(value) ? `(?<!${WORD})(?<!${WORD}${JOINER})` : ""}${escaped(value)}${ENDS_WORD.test(value) ? `(?!${WORD})(?!${JOINER}${WORD})` : ""}`;
 const matcherOf = (values) => (values.size === 0 ? null : new RegExp([...values].map(alternative).join("|"), "u"));
+
+function publicRemover(values) {
+  if (values.length === 0) return (text) => text;
+  const pattern = new RegExp([...values].sort((a, b) => b.length - a.length).map(wholeName).join("|"), "gu");
+  return (text) => text.replace(pattern, " ");
+}
 
 export function checkPrivateStrings(ports, parts) {
   const full = { ...ports, who: ports.who ?? accountOf() };
-  const matchers = [...sourcesOf(full)].map(([kind, values]) => [kind, matcherOf(values)]).filter(([, matcher]) => matcher !== null);
-  const publics = (ports.public ?? []).map(normalize).filter((value) => value !== "");
+  const matchers = [...sourcesOf(full)].map(([kind, { exact, loose }]) => ({ kind, exact: matcherOf(exact), loose: matcherOf(loose) }));
+  const withoutPublic = publicRemover((ports.public ?? []).map(normalize).filter((value) => value !== ""));
   const hits = [];
   for (const { place, text } of parts) {
-    const seen = publics.reduce((rest, value) => rest.replaceAll(value, " "), normalize(text));
-    for (const [kind, matcher] of matchers) if (matcher.test(seen)) hits.push({ kind, place });
+    const whole = normalize(text);
+    const rest = withoutPublic(whole);
+    for (const { kind, exact, loose } of matchers) if (exact?.test(whole) === true || loose?.test(rest) === true) hits.push({ kind, place });
   }
   return { ok: hits.length === 0, hits, lines: hits.map(({ kind, place }) => `${WHERE[place]} holds ${WHAT[kind]}.`) };
 }

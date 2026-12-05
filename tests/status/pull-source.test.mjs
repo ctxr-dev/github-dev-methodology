@@ -68,3 +68,38 @@ test("the profile branches-only never calls the lookup of the change host", asyn
   const result = await runStatus([], ctxOf(env, { changeHost, profile: "branches-only", ...reviewed }));
   assert.deepEqual([result.exit, touched, result.warnings], [0, [], []]);
 });
+
+const OFF_HERE = "GitHub features are off here: this project is on git.example.com";
+
+test("a profile that opens pull requests but has no change host warns that pull requests are not read", async (t) => {
+  const env = makeEnv(t);
+  await claimed(env);
+  const result = await runStatus([], ctxOf(env, { profile: "solo", changeHost: null }));
+  assert.deepEqual(result.warnings, [NO_PULL_SOURCE]);
+  assert.ok(result.lines.includes(`warning: ${NO_PULL_SOURCE}`));
+});
+
+test("a project on a host without GitHub features says so once and does not also say that pull requests are unread", async (t) => {
+  const env = makeEnv(t);
+  await claimed(env);
+  const result = await runStatus([], ctxOf(env, { profile: "solo", changeHost: null, providerOff: OFF_HERE }));
+  assert.deepEqual(result.warnings, [OFF_HERE]);
+  assert.ok(result.lines.includes(`warning: ${OFF_HERE}`));
+});
+
+test("the off-here sentence prints with no lease at all, and a project with GitHub features prints none", async (t) => {
+  const env = makeEnv(t);
+  const off = await runStatus([], ctxOf(env, { profile: "solo", providerOff: OFF_HERE }));
+  assert.deepEqual(off.warnings, [OFF_HERE]);
+  const on = await runStatus([], ctxOf(env, { profile: "solo", providerOff: null }));
+  assert.deepEqual(on.warnings, []);
+});
+
+test("a warning that carries control characters from the host is printed escaped and never raw", async (t) => {
+  const env = makeEnv(t);
+  await claimed(env);
+  const evidence = { pullFor: async () => { throw new Error("gone\u001b[2J\nforged: line"); } };
+  const result = await runStatus([], ctxOf(env, { profile: "solo", changeHost: { snapshot: async () => baseSnapshot() }, ...reviewed }, { evidence }));
+  for (const line of result.lines) assert.equal(/[\u0000-\u001f\u007f]/.test(line), false, JSON.stringify(line));
+  assert.ok(result.lines.some((line) => line.startsWith("warning: ") && line.includes("\\u001b")));
+});

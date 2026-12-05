@@ -46,7 +46,7 @@ function checkShape(row, where) {
   else if (RESERVED_GROUPS.includes(row.id.split(".")[0])) problems.push(`${where}: the key group ${row.id.split(".")[0]} does not exist in v2.0.0`);
   problems.push(...checkLayers(row.layers, where));
   if (!Array.isArray(row.requires) || row.requires.some((name) => typeof name !== "string" || name === "")) problems.push(`${where}: the field requires must be an array of capability names`);
-  if (!Number.isInteger(row.since) || row.since < 1) problems.push(`${where}: the field since must be a plain integer stamp of 1 or more`);
+  if (row.since !== 1) problems.push(`${where}: the field since must be the plain stamp 1 in v2.0.0`);
   if (typeof row.category !== "string" || !CATEGORY.test(row.category)) problems.push(`${where}: the field category must be a lower-case name`);
   for (const field of ["profile_derived", "per_reviewer"]) if (!isFlag(row[field])) problems.push(`${where}: the field ${field} must be true or false`);
   if ("sessionContext" in row && !isFlag(row.sessionContext)) problems.push(`${where}: the field sessionContext must be true or false`);

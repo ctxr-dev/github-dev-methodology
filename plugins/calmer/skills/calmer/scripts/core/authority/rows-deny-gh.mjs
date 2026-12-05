@@ -1,4 +1,5 @@
 import { decidingField, readApi } from "./gh-api.mjs";
+import { matchApi, matchGh, readApi as readOperation } from "./gh-operations.mjs";
 import { deny } from "./reasons.mjs";
 import { ghReadings, hasNamed } from "./rows-kit.mjs";
 
@@ -71,7 +72,14 @@ const apiRules = (unit, context) =>
 
 const byCommand = (unit, canonicals, ...names) => ghReadings(unit).some(({ command }) => canonicals.includes(command.canonical) && hasNamed(command, ...names));
 
-export const rows = [
+const namedAlwaysDeny = (row) => row.class === "always-deny" && row.deny === undefined;
+
+function namedInTheData(unit, context) {
+  const named = (context.patterns ?? []).filter(namedAlwaysDeny);
+  return ghReadings(unit).some(({ command }) => (command.canonical === "api" ? matchApi(readOperation(command), named) : matchGh(command, named, { certain: true })).length > 0);
+}
+
+const specificRows = [
   {
     id: "review-approve",
     match: (unit, context) => (byCommand(unit, ["pr review"], "approve") || apiRules(unit, context).includes("review-approve") ? deny("review-approve") : null),
@@ -89,3 +97,12 @@ export const rows = [
     match: (unit, context) => (apiRules(unit, context).includes("api-unreadable") ? deny("api-unreadable") : null),
   },
 ];
+
+const coveredBySpecificRow = (unit, context) => specificRows.some((row) => row.match(unit, context) !== null);
+
+const alwaysDenyRow = {
+  id: "always-deny",
+  match: (unit, context) => (namedInTheData(unit, context) && !coveredBySpecificRow(unit, context) ? deny("always-deny") : null),
+};
+
+export const rows = [...specificRows, alwaysDenyRow];

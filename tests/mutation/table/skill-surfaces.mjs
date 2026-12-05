@@ -4,6 +4,9 @@ const SURFACES = "plugins/calmer/skills/calmer/scripts/commands/validate-release
 const SURFACES_TEST = "tests/surfaces/checks.test.mjs";
 const HELP = "plugins/calmer/skills/calmer/scripts/commands/help.mjs";
 const HELP_TEST = "tests/surfaces/help.test.mjs";
+const SKILL_TEST = "tests/surfaces/skill.test.mjs";
+const SKILL_MD = "plugins/calmer/skills/calmer/SKILL.md";
+const ROUND_MD = "plugins/calmer/skills/calmer/references/review-round.md";
 const META_TEST = "tests/surfaces/meta-readers.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
@@ -49,4 +52,8 @@ export const rows = [
   { id: "m319-the-repo-rule-misses-an-actions-logs-path", mutant: "M319", defect: "the repo rule does not see a gh api path of the Actions logs of a job or a run as a raw read of a failing log", killedBy: [RAW_READ], edits: [swap(LINT, ACTIONS_LOG, ACTIONS_LOG.replace("\\/actions\\/", "\\/actionz\\/"))] },
   { id: "m319-the-repo-rule-misses-a-comment-or-review-by-id", mutant: "M319", defect: "the repo rule does not see a gh api path of one comment or one review by its id as a raw read of review text", killedBy: [RAW_READ], edits: [swap(LINT, API_PATH, API_PATH.replace("(?:\\/[^\\s\"'`?/]+)?", ""))] },
   { id: "m320-the-help-description-promises-every-command", mutant: "M320", defect: "the description of help says that help --all lists every command, but it lists only the everyday and the maintenance commands of the spec", killedBy: [HELP_PROMISE, HELP_DESCRIPTION], edits: [swap(HELP, "or the maintenance commands as well with --all", "or every command with --all")] },
+  { id: "m572-the-tracker-section-allows-writes", mutant: "M572", defect: "the skill no longer tells the agent to stay read-only toward the tracker, so an agent may write to a tracker that the user's rules keep read-only", killedBy: [killer(SKILL_TEST, "the skill gives the agent the tracker rules")], edits: [swap(SKILL_MD, "Stay read-only toward the tracker unless the user's own rules say otherwise.", "Write to the tracker when it helps.")] },
+  { id: "m572-the-tracker-section-retries-a-failed-login", mutant: "M572", defect: "the skill no longer tells the agent to ask the user to log in again when authentication fails, so an agent retries or works around a failed login", killedBy: [killer(SKILL_TEST, "the skill gives the agent the tracker rules")], edits: [swap(SKILL_MD, "stop and ask the user to log in again", "retry until it works")] },
+  { id: "m572-the-round-reference-drops-the-claude-wrapper", mutant: "M572", defect: "the review round reference no longer documents the ScheduleWakeup wake wrapper of Claude Code", killedBy: [killer(SKILL_TEST, "the review round reference documents the three wake wrappers")], edits: [swap(ROUND_MD, "`ScheduleWakeup`", "a timer")] },
+  { id: "m572-the-round-reference-promises-a-wake-command", mutant: "M572", defect: "the review round reference says that Calmer has a wake-up command, which the spec says is documented and not built", killedBy: [killer(SKILL_TEST, "the review round reference documents the three wake wrappers")], edits: [swap(ROUND_MD, "Calmer builds no wake-up command", "Calmer has a wake-up command")] },
 ];

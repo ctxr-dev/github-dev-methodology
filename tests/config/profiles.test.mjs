@@ -114,6 +114,28 @@ test("doctor lists the repositories that use each custom profile", (t) => {
   assert.deepEqual(read(join(ctx.home, "profiles/mine.json")).id, "mine");
 });
 
+test("doctor counts a custom profile chosen in the global or the organization layer for each activated repository that inherits it", (t) => {
+  const ctx = world(t);
+  write(join(ctx.home, "profiles/mine.json"), custom("mine"));
+  write(join(ctx.home, "config.json"), layerDoc("global", { profile: "mine" }));
+  write(join(ctx.home, "orgs/github.com/other/config.json"), layerDoc("org:github.com/other", { profile: "flow" }));
+  write(join(ctx.home, "repos/github.com/acme/widgets/config.json"), layerDoc("repo:github.com/acme/widgets", {}, { active: true }));
+  write(join(ctx.home, "repos/github.com/acme/tools/config.json"), layerDoc("repo:github.com/acme/tools", {}, { active: true }));
+  write(join(ctx.home, "repos/github.com/other/gadgets/config.json"), layerDoc("repo:github.com/other/gadgets", {}, { active: true }));
+  write(join(ctx.home, "repos/github.com/acme/idle/config.json"), layerDoc("repo:github.com/acme/idle", {}, { active: false }));
+  assert.deepEqual(customProfileUsage({ home: ctx.home, builtIn: builtIn() }), [{ id: "custom-profile-mine", level: "ok", message: "custom profile mine is used by github.com/acme/tools, github.com/acme/widgets" }]);
+});
+
+test("doctor names a layer it cannot read, so a profile that the layer chose is not missed in silence", (t) => {
+  const ctx = world(t);
+  write(join(ctx.home, "profiles/mine.json"), custom("mine"));
+  write(join(ctx.home, "repos/github.com/acme/widgets/config.json"), "{ not json");
+  const lines = customProfileUsage({ home: ctx.home, builtIn: builtIn() });
+  assert.deepEqual(lines.map((line) => line.id), ["custom-profile-mine", "unreadable-layer-github.com/acme/widgets"]);
+  assert.equal(lines[1].level, "warn");
+  assert.match(lines[1].message, /github\.com\/acme\/widgets.*could not be read/);
+});
+
 test("doctorChecks lists the custom profiles like the bridge did, is silent without a home and turns a broken profile into a fail line", (t) => {
   const assetsDir = join(SKILL_DIR, "assets");
   assert.deepEqual(doctorChecks({ home: null, assetsDir }), []);

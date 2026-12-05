@@ -95,7 +95,9 @@ test("a change host may carry readText, a work-item store may not, and the requi
   assert.deepEqual(checkProvider({ id: "host", changeHost: { readText: "text" } }), ["provider.changeHost.readText must be a function"]);
   assert.deepEqual(checkProvider({ id: "store", workItems: { readText: () => "" } }), ["provider.workItems.readText is not a known member"]);
   assert.deepEqual(checkProvider({ id: "host", changeHost: { snapshot: () => ({}), teleport: () => 1 } }), ["provider.changeHost.teleport is not a known member"]);
-  assert.deepEqual([...CHANGE_HOST_TOOLS], ["readText", "pullFor"]);
+  assert.deepEqual([...CHANGE_HOST_TOOLS], ["readText", "pullFor", "openPullsOfMine"]);
+  assert.deepEqual(checkProvider({ id: "host", changeHost: { snapshot: () => ({}), openPullsOfMine: () => [] } }), []);
+  assert.deepEqual(checkProvider({ id: "host", changeHost: { snapshot: () => ({}), openPullsOfMine: [] } }), ["provider.changeHost.openPullsOfMine must be a function"]);
   assert.ok(Object.isFrozen(CHANGE_HOST_TOOLS));
   assert.deepEqual(CHANGE_HOST_METHODS.filter((name) => CHANGE_HOST_TOOLS.includes(name)), []);
 });
@@ -113,10 +115,11 @@ test("pullFor is a change host tool and a work-item store may not carry it", () 
 });
 
 test("the fake provider reads a canned text through readText and stays a valid provider", async () => {
-  const provider = createFakeProvider({ texts: { c1: "a comment body" } });
+  const groups = [{ source: "pull request comments on c1", comments: [{ who: "dana", association: "member", writeAccess: true, text: "a comment body" }] }];
+  const provider = createFakeProvider({ texts: { c1: groups } });
   assert.deepEqual(checkProvider(provider), []);
-  assert.equal(await capabilityOf(provider, "changeHost.readText")({ id: "c1" }), "a comment body");
-  assert.equal(await provider.changeHost.readText("missing"), "");
+  assert.deepEqual(await capabilityOf(provider, "changeHost.readText")({ id: "c1" }), groups);
+  assert.deepEqual(await provider.changeHost.readText("missing"), []);
   assert.equal(capabilityOf(createFakeProvider({ offers: { changeHost: false, workItems: true } }), "changeHost.readText"), undefined);
 });
 
@@ -139,14 +142,14 @@ test("the upstream port has the seven methods and the fake stands in for it", as
   assert.match(checkUpstream({ viewer() {} }).join("\n"), /upstream\.repoPolicy must be a function/);
 });
 
-test("the adapters hold the measured facts: Codex keeps no working folder and a FakeClient reads the same fields through the port", () => {
+test("the adapters hold the measured facts: Codex keeps no working folder, and a FakeClient serves the facts of the client it is like", () => {
   const codex = createClientAdapter("codex");
   assert.deepEqual([codex.shellKeepsCwd, codex.payloadCwdFollows], [false, false]);
   assert.deepEqual([createClientAdapter("claude").shellKeepsCwd, createClientAdapter("claude").payloadCwdFollows], [true, true]);
   assert.deepEqual([createClientAdapter("omp").shellKeepsCwd, createClientAdapter("omp").payloadCwdFollows], [false, false]);
   const fake = createFakeClient({ like: "codex", denyForm: "json" });
   assert.deepEqual([fake.shellKeepsCwd, fake.payloadCwdFollows, fake.denyForm], [false, false, "json"]);
-  assert.deepEqual(fake.reads, ["shellKeepsCwd", "payloadCwdFollows", "denyForm"]);
+  assert.equal(createFakeClient({ like: "claude", shellKeepsCwd: false }).shellKeepsCwd, false);
   assert.ok(Object.isFrozen(CLIENT_FACTS.codex));
   assert.throws(() => createClientAdapter("vim"), /no measured facts/);
 });

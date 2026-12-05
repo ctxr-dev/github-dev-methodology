@@ -18,7 +18,7 @@ This repository uses OpenSpec 1.14.1. The specs in `openspec/specs/` describe wh
 |---|---|
 |`npm run openspec:check`|Runs the eight tree guards that `tests/tools/openspec/cli.mjs` lists: `delta-lint`, `disjoint`, `refs`, `ledger`, `receipts`, `fingerprint`, `validate` and `pin`. It fails on a listed guard that has no file and on a guard file that the list does not name.|
 |`npm run openspec -- guard prefix --base <ref>`|Checks that the branch edits only its change's paths. It reads the generators from the base tip, so a generator that the branch adds widens nothing. An archive branch may also write its dated archive folder, its receipt and the main spec of each capability that the delta specs of its change name at the base tip, and no other main spec.|
-|`npm run openspec -- guard skills-exclusion`|Checks that `npx skills add` offers no `openspec-*` skill. It needs the network and no script runs it yet, so run it by hand until `npm run check:matrix` exists.|
+|`npm run openspec -- guard skills-exclusion`|Checks that `npx skills add` offers no `openspec-*` skill. It needs the network, so `npm run check:matrix` runs it and `npm run check` does not.|
 |`npm run openspec -- archive <id>`|The only way to archive. It runs the guards, archives, re-reads the specs, runs the strict validation of each merged spec and writes the receipt.|
 |`npm run openspec -- base <id>`|Writes `base.json` for a change that modifies, removes or renames a requirement.|
 |`npm run openspec:regen`|Regenerates the OpenSpec skills and commands from `openspec/profile.json` and applies the patches.|
@@ -34,3 +34,10 @@ OpenSpec and `skills` run only from the copy that `npm run dev:bootstrap` instal
 - Write no text outside the requirement blocks of a delta: OpenSpec drops it at archive time.
 - A path in backticks must exist when the change is archived. Write paths outside the repository as plain text.
 - A file name with no folder, such as `package.json`, is read as a file at the repository root. Give its folder, or write it as plain text when it names no file of the root.
+
+## Where the repository differs from the plan
+
+- The ownership loader is `tests/tools/openspec/lib/ownership.mjs`. The plan named tests/tools/openspec/ownership.mjs. The guards keep their shared modules in the `lib` folder.
+- Besides the steps that the plan lists, `npm run check` runs `e2e:clients` and `e2e:live`, which the change `amend-gate-unavailable` added. A step that exits 3 is recorded as unavailable. A local run still passes, and a release record refuses it.
+- The conversion check tests/tools/openspec/coverage.mjs ran once, during the conversion to OpenSpec. The tag `openspec-conversion` keeps it with its output. No guard replaces it.
+- `npm run merge-ready -- <pr>` makes every check of `npm run merge -- <pr>` and stops before `gh pr merge`.

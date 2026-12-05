@@ -45,3 +45,13 @@ test("ordinary reads and writes pass", () => {
   assert.equal(gql("query { viewer { login } }"), null);
   assert.equal(gql("mutation { addComment(input: {subjectId: \"I1\", body: \"APPROVE\"}) { clientMutationId } }"), null);
 });
+
+test("a graphql commit with no file change is forbidden, the empty commit that --allow-empty makes", () => {
+  const commit = "mutation Commit($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }";
+  const head = ["-F", "input[branch][branchName]=b", "-F", "input[expectedHeadOid]=abc", "-F", "input[message][headline]=x"];
+  assert.match(gql(commit, ...head), /empty commit/);
+  assert.match(gql("mutation { createCommitOnBranch(input: {branch: {branchName: \"b\"}, expectedHeadOid: \"abc\", message: {headline: \"x\"}}) { commit { oid } } }"), /empty commit/);
+  const filled = "mutation { createCommitOnBranch(input: {branch: {branchName: \"b\"}, expectedHeadOid: \"abc\", message: {headline: \"x\"}, fileChanges: {additions: [{path: \"a\", contents: \"eA==\"}]}}) { commit { oid } } }";
+  assert.equal(gql(filled), null);
+  assert.equal(gql(commit, ...head, "-F", "input[fileChanges][deletions][][path]=a"), null);
+});

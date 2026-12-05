@@ -9,7 +9,7 @@
 
 - [x] 2.1 Write `config.mjs` with `set` and `explain` (the flag set included).
 - [x] 2.2 Write the affected-repositories preview for a global or org write, and the preview-and-exit-4 path for `permissions.*`, `active` lowering and `sessionContext` writes (the filtered value shown in the question).
-- [x] 2.3 Write the activation rules: `isActive` and the global locks that reach a repository that is not set up (`unsetRepoLock`). The consumers that stay silent, show "not set up here" or enforce the locks are `init-harness`, `doctor` and `authority-core`.
+- [x] 2.3 Write the activation rules: `isActive` and the global locks that reach a repository that is not set up (`globalOnly` in `clients/state.mjs`, pinned by `tests/config/state-locks.test.mjs`). The consumers that stay silent, show "not set up here" or enforce the locks are `init-harness`, `doctor` and `authority-core`.
 - [x] 2.4 Write `config move` for the repository layer and the worktree paths.
 - [x] 2.5 Move the leases and the Calmer-locked worktrees with `config move` through `moveRepositoryWork` of `worktrees-leases`; `tests/config/move-work.test.mjs` runs real git on a held lease, a released chain, a foreign lock and a rerun. Done: `config move` also carries `fingerprint.json` with `config.json` through `core/config/move-fingerprint.mjs` (`tests/config/move-fingerprint.test.mjs`), and `tests/seams/fingerprint-chain.test.mjs` runs the real `calmer doctor`, which names the rename by the node id stored in that file, then the real `calmer config move`, after which the same-fingerprint line is printed and the rename line is gone.
 - [x] 2.6 Write `config guard off|on [--for]`: terminal only, copy items 36, 75 and 76, default 1 hour, at most 24 hours (the orchestrator's decision; D547).

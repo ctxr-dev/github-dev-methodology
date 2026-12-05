@@ -52,8 +52,8 @@ export function addTokens(total, part) {
 
 export const NO_TOKENS = Object.freeze({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, costUsd: 0 });
 
-export function buildTranscript({ client, model = null, calls, reply, messages = [], tokens = NO_TOKENS, turns = 0 }) {
-  return { client, model, calls, reply, messages, tokens: { ...NO_TOKENS, ...tokens }, turns };
+export function buildTranscript({ client, model = null, calls, reply, messages = [], tokens = NO_TOKENS, turns = 0, sessionContext = null }) {
+  return { client, model, calls, reply, messages, tokens: { ...NO_TOKENS, ...tokens }, turns, sessionContext };
 }
 
 export const shellCalls = (transcript) => transcript.calls.filter((call) => call.tool === "shell");

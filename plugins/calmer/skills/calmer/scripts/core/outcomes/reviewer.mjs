@@ -1,4 +1,5 @@
 import { reviewDefaults } from "./defaults.mjs";
+import { minutesFor } from "./minutes.mjs";
 import { permissionUnreadable, personMatches } from "./people.mjs";
 import { MODES, mapSignal } from "./table.mjs";
 
@@ -8,9 +9,11 @@ const RANK = Object.freeze({ red_blocking: 0, unavailable: 1, red_advisory: 2 })
 
 const latest = (items) => items.reduce((best, item) => (best === null || Date.parse(item.at) >= Date.parse(best.at) ? item : best), null);
 
-export function modeOf(reviewer, defaults = reviewDefaults()) {
+export function modeOf(reviewer, defaults = reviewDefaults(), policy = {}) {
   const own = reviewer.rules?.mode;
   if (MODES.includes(own)) return own;
+  const configured = policy?.mode?.[reviewer.kind];
+  if (MODES.includes(configured)) return configured;
   return defaults.mode[reviewer.kind] ?? "blocking";
 }
 
@@ -18,7 +21,8 @@ export function timeoutMinutes(reviewer, policy, defaults = reviewDefaults()) {
   if (reviewer.kind !== "bot") return null;
   const own = reviewer.rules?.timeout_min;
   if (Number.isInteger(own) && own > 0) return own;
-  if (Number.isInteger(policy?.timeout_min) && policy.timeout_min > 0) return policy.timeout_min;
+  const configured = minutesFor(policy?.timeout_min, "bot");
+  if (configured !== null) return configured;
   return defaults.timeout_min.bot ?? null;
 }
 
@@ -42,7 +46,7 @@ function waitingState({ reviewer, mode, asked, snapshot, now, policy }) {
 }
 
 export function reviewerOutcome({ name, reviewer, snapshot, now, policy = {}, overrides = [] }) {
-  const mode = modeOf(reviewer);
+  const mode = modeOf(reviewer, undefined, policy);
   const blocking = mode !== "advisory";
   const record = (found, extra = {}) => ({ reviewer: name, kind: reviewer.kind, domain: "review", blocking, answered: false, requestedAt: null, person: null, ...found, ...extra });
   if (!reviewer.id) return record(mapSignal("reviewer.no_id"));

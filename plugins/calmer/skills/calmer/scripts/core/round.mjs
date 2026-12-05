@@ -1,5 +1,4 @@
-import { redHeadCount } from "./outcomes/rounds.mjs";
-import { effectiveCaps } from "./outcomes/rounds.mjs";
+import { effectiveCaps, redHeadCount } from "./outcomes/rounds.mjs";
 import { threadSettled } from "./outcomes/reviewer.mjs";
 
 const BUCKETS = Object.freeze({ human: "userLogins", bot: "botLogins", team: "teamSlugs" });

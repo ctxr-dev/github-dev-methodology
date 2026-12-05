@@ -50,8 +50,8 @@ export function compareFacts(actual, markdown) {
       continue;
     }
     for (const [key, value] of Object.entries(row)) {
-      if (!(key in have)) continue;
-      if (have[key] !== value) problems.push(`${client}: ${key} is ${JSON.stringify(have[key])} but the signed exit table says ${JSON.stringify(value)}`);
+      if (!(key in have)) problems.push(`${client}: ${key} is missing from the adapter but the signed exit table says ${JSON.stringify(value)}`);
+      else if (have[key] !== value) problems.push(`${client}: ${key} is ${JSON.stringify(have[key])} but the signed exit table says ${JSON.stringify(value)}`);
     }
   }
   for (const client of Object.keys(actual)) if (!(client in expected)) problems.push(`${client}: frozen here but absent from the signed exit table`);
