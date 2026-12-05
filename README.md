@@ -198,6 +198,7 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - Codex skips a hook that has no trust record without a message, and Codex fails open on a hook error.
 - Some Codex tools run no hook, and the hook does not see the `workdir` of a shell call.
 - Codex hooks mask no result, so shell, patch and MCP output reaches the model as it is.
+- Codex locks, and the Balanced and Solo cards, are best-effort until a hook fires on this machine and the canary is green.
 
 ### Failed calls and copies on disk
 
@@ -220,6 +221,7 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - The push scan trusts the local remote-tracking refs and the cleared records, which anything that runs as you can change once it is past the protected-path ask, and it does not check a value that exists only in the environment.
 - GitHub push protection and `calmer secrets scan` are the cover for these gaps.
 - A push that you type yourself is not scanned. The secret and pattern data age between releases.
+- Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer.
 
 ### The checks of the tools that Calmer depends on
 
