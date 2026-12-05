@@ -7,6 +7,7 @@ import { gradeRun } from "../../evals/cases/judge.mjs";
 import { ROOT, main } from "../../evals/run.mjs";
 import { createStarter } from "../../evals/starter/index.mjs";
 import { loginFor } from "../../evals/starter/login.mjs";
+import { redact, secretsOf } from "../../evals/starter/observe.mjs";
 import { realRecipe } from "../../evals/starter/recipe.mjs";
 import { MODEL, claudeOutput, claudeRun, runOf, scratch, signedIn } from "./lib/starter.mjs";
 
@@ -121,4 +122,47 @@ test("without --dry and without the owner's login the starter refuses and exits 
   const code = await main(["--model", "claude=m", "--clients", "claude"], { ps: "", ancestor: () => null, home, env: { PATH: process.env.PATH }, out: () => {}, err: (text) => (err += text), root: home });
   assert.equal(code, 3);
   assert.match(err, /skipped claude: .*owner step: .*claude setup-token/);
+});
+
+test("a client with no scripted-answer driver for G5 is skipped before any run is played", () => {
+  const starter = createStarter({ env: {}, login: () => signedIn, tool: () => ({ ok: true, version: "1.0.0" }) });
+  assert.deepEqual(starter.preflight({ client: "claude" }), { ok: true, version: "1.0.0" });
+  for (const client of ["codex", "omp"]) {
+    const verdict = starter.preflight({ client });
+    assert.equal(verdict.ok, false);
+    assert.match(verdict.blocker, new RegExp(`no scripted-answer driver for ${client}`));
+  }
+});
+
+test("the starter refuses without a login before the plan and before each run, and starts no client", async () => {
+  let started = 0;
+  const refusal = { ok: false, blocker: "owner step: sign in" };
+  const starter = createStarter({ env: {}, login: () => refusal, tool: () => ({ ok: true, version: "1.0.0" }), launch: async () => {
+    started += 1;
+    return claudeRun();
+  } });
+  assert.deepEqual(starter.preflight({ client: "claude" }), { ok: false, blocker: "owner step: sign in" });
+  await assert.rejects(() => starter.observe(runOf("g4.status.1"), { client: "claude", model: MODEL }), /owner step: sign in/);
+  assert.equal(started, 0);
+});
+
+test("a client that runs out of time is a blocker, never a quiet pass", async () => {
+  const starter = createStarter({ env: { PATH: process.env.PATH }, login: () => signedIn, launch: async () => ({ status: 0, output: claudeOutput(), timedOut: true }) });
+  await assert.rejects(() => starter.observe(runOf("g4.status.1"), { client: "claude", model: MODEL }), /claude did not finish in time/);
+});
+
+test("the login of the owner is redacted from the raw output and from what the graders read", async () => {
+  const token = "sk-ant-oat01-owner-login-token";
+  const material = { env: { CLAUDE_CODE_OAUTH_TOKEN: token }, files: {} };
+  const starter = createStarter({ env: { PATH: process.env.PATH }, login: () => ({ ok: true, material }), launch: async () => ({ status: 0, output: claudeOutput(`the token is ${token}`), timedOut: false }) });
+  const seen = await starter.observe(runOf("g4.status.1"), { client: "claude", model: MODEL });
+  assert.equal(seen.raw.includes(token), false);
+  assert.match(seen.raw, /the token is \[redacted\]/);
+  assert.equal(JSON.stringify(seen.observation).includes(token), false);
+});
+
+test("a secret in a login file is found and redacted, a short value is left alone", () => {
+  const material = { env: { A: "env-secret-value" }, files: { "codex/auth.json": Buffer.from("{\"access_token\":\"abcdefghijklmnopqrstuvwx\",\"id\":\"short\"}") } };
+  assert.deepEqual(secretsOf(material), ["env-secret-value", "abcdefghijklmnopqrstuvwx"]);
+  assert.equal(redact("see abcdefghijklmnopqrstuvwx, short and env-secret-value", secretsOf(material)), "see [redacted], short and [redacted]");
 });

@@ -9,9 +9,11 @@ const CATEGORY = "pull-requests";
 const CHANGED_QUESTION = "Q3.1";
 const CHANGED_OPTION = "block";
 const UNSUPPORTED = Object.freeze({
-  codex: "the init question eval has no scripted-answer driver for codex, so codex is not run on G5",
-  omp: "the init question eval has no scripted-answer driver for omp, so omp is not run on G5",
+  codex: "G5 has no scripted-answer driver for codex, so codex is skipped and never counted green",
+  omp: "G5 has no scripted-answer driver for omp, so omp is skipped and never counted green",
 });
+
+export const g5BlockerOf = (client) => UNSUPPORTED[client] ?? null;
 
 const optionText = (question, id) => question.options.find((option) => option.id === id).text;
 
@@ -27,7 +29,8 @@ function resetRepo(world, repo) {
 }
 
 export function g5World(run, scope, { client }) {
-  if (UNSUPPORTED[client] !== undefined) throw new Error(UNSUPPORTED[client]);
+  const blocker = g5BlockerOf(client);
+  if (blocker !== null) throw new Error(blocker);
   const world = createWorld(scope);
   const repo = world.repo(SLUG);
   const questions = askedQuestions(world, repo);

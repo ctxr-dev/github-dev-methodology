@@ -57,12 +57,12 @@ test("a usage error exits 64 and names the usage", async (t) => {
   assert.match(written.err, /^usage: node evals\/run\.mjs --model/);
 });
 
-test("without a runner the real starter refuses a client that has no login of the owner and exits 3", async (t) => {
+test("without a runner the real starter refuses a client that has no login of the owner or no G5 driver and exits 3", async (t) => {
   const { written, run } = session(t);
   assert.equal(await run(MODELS), 3);
   assert.match(written.err, /skipped claude: .*owner step: .*claude setup-token/);
-  assert.match(written.err, /skipped codex: .*owner step: .*codex login/);
-  assert.match(written.err, /skipped omp: .*owner step: .*log in to OMP/);
+  assert.match(written.err, /skipped codex: .*no scripted-answer driver for codex/);
+  assert.match(written.err, /skipped omp: .*no scripted-answer driver for omp/);
   assert.equal(written.out.includes("met"), false);
 });
 
