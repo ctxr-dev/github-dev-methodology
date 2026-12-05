@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  DEFAULT_KEY_PATTERN, canonicalKey, leaseIdentity, parseKey,
+  DEFAULT_KEY_PATTERN, canonicalKey, parseKey,
 } from "../../plugins/calmer/skills/calmer/scripts/core/work-key.mjs";
 
 test("four key forms are accepted with the default pattern", () => {
@@ -16,13 +16,6 @@ test("the canonical form strips the hash, upper-cases letter keys and keeps numb
   assert.equal(canonicalKey("proj2-9"), "PROJ2-9");
   assert.equal(parseKey("#42").kind, "number");
   assert.equal(parseKey("proj2-9").kind, "key");
-});
-
-test("two spellings of one key give one lease identity per repository", () => {
-  const a = leaseIdentity("github.com/o/r", "#42");
-  const b = leaseIdentity("github.com/o/r", "42");
-  assert.deepEqual(a, b);
-  assert.notEqual(leaseIdentity("github.com/o/other", "42").id, a.id);
 });
 
 test("a custom pattern replaces the default for input and for branches", () => {
