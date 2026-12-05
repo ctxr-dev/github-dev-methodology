@@ -97,16 +97,47 @@ test("validate issues takes the form from the config and reads closed issues onl
   assert.equal((await validate.run(["issues"], { workItems: listStore([commands]), config: (key) => (key === "acceptance.form" ? "commands" : undefined) })).exit, 0);
 });
 
+const { loadProfiles } = await load("core/registry/profiles.mjs");
+const profiles = loadProfiles(join(SKILL, "assets", "profiles"));
+const profiled = (id) => ({ profile: id, profiles });
+const chain = (length) => Array.from({ length }, (_, index) => issue(index + 1, { parent: index === 0 ? null : index }));
+
 test("validate tree reports sizes, levels and the up chain", async () => {
   const store = listStore([issue(1), ...children(1, 90)]);
-  const failed = await validate.run(["tree", "1"], { workItems: store });
+  const failed = await validate.run(["tree", "1"], { workItems: store, ...profiled("flow") });
   assert.equal(failed.exit, 1);
-  assert.match(failed.lines.join("\n"), /TR002 fail[\s\S]*successor epic with Relates-to/);
-  const ok = await validate.run(["tree", "https://github.com/o/r/issues/1"], { workItems: listStore([issue(1), issue(2, { parent: 1 })]) });
+  assert.match(failed.lines.join("\n"), /TR002 fail[\s\S]*link a successor epic with Relates-to/);
+  const ok = await validate.run(["tree", "https://github.com/o/r/issues/1"], { workItems: listStore([issue(1), issue(2, { parent: 1 })]), ...profiled("flow") });
   assert.equal(ok.exit, 0);
   const up = await validate.run(["tree", "2", "--up"], { workItems: listStore([issue(1), issue(2, { parent: 1, blockers: [{ number: 9, state: "OPEN" }] })]) });
   assert.deepEqual(up.lines, ["#2 <- #1", "#2 is blocked by open #9"]);
-  assert.equal((await validate.run(["tree", "77"], { workItems: listStore([issue(1)]) })).exit, 1);
+  assert.equal((await validate.run(["tree", "77"], { workItems: listStore([issue(1)]), ...profiled("flow") })).exit, 1);
+});
+
+test("validate tree reads the depth cap of the active profile: three levels without Initiative, four with it", async () => {
+  const store = listStore(chain(4));
+  for (const id of ["scrum", "solo", "oss-tracking", "flow"]) {
+    const result = await validate.run(["tree", "1"], { workItems: store, ...profiled(id) });
+    assert.equal(result.exit, 1, id);
+    assert.match(result.lines.join("\n"), new RegExp(`TR003 fail[^\\n]*the ${id} profile allows at most 3`), id);
+  }
+  const roadmap = await validate.run(["tree", "1"], { workItems: store, ...profiled("initiative-roadmap") });
+  assert.equal(roadmap.exit, 0);
+});
+
+test("validate tree at the fail size only reads: it calls the store to list and nothing else", async () => {
+  const calls = [];
+  const base = listStore([issue(1), ...children(1, 90)]);
+  const store = new Proxy({}, { get: (_, name) => (typeof base[name] === "function" ? (...args) => (calls.push(name), base[name](...args)) : base[name]) });
+  const result = await validate.run(["tree", "1"], { workItems: store, ...profiled("flow") });
+  assert.equal(result.exit, 1);
+  assert.deepEqual([...new Set(calls)].filter((name) => name !== "validateTree"), ["list"]);
+});
+
+test("validate tree reads a profile that has no tree sizes as not using the tracker", async () => {
+  const result = await validate.run(["tree", "1"], { workItems: listStore([issue(1)]), ...profiled("branches-only") });
+  assert.equal(result.exit, 2);
+  assert.match(result.lines[0], /does not use it/);
 });
 
 test("validate labels reports drift and --fix creates the locked labels and re-checks", async () => {
@@ -136,7 +167,7 @@ test("the three commands leave the working tree clean and each reports only its 
   try {
     const store = listStore([issue(1)], { labels: async () => [] });
     const issues = await validate.run(["issues"], { workItems: store });
-    const tree = await validate.run(["tree", "1"], { workItems: store });
+    const tree = await validate.run(["tree", "1"], { workItems: store, ...profiled("flow") });
     const labels = await validate.run(["labels"], { workItems: store });
     assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: dir, encoding: "utf8" }), "");
     assert.ok(issues.lines.every((text) => !/\b(?:LB|TR)\d/.test(text)));
