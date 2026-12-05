@@ -66,6 +66,10 @@ const AT_SIGN_IS_HEAD = killer("tests/authority/lock-rows.test.mjs", "the alias 
 const HEAD_ALIAS_USE = '.replace(HEAD_ALIAS, "HEAD")';
 const PATTERN_IS_UNRESOLVED = killer("tests/authority/lock-rows.test.mjs", "a pattern refspec can reach the default branch");
 const PATTERN_USE = "if (PATTERN.test(target)) return null;";
+const SHORT_FORM_IS_UNRESOLVED = killer("tests/authority/lock-rows.test.mjs", "a short ref name that git completes to a branch can be the default branch");
+const SHORT_FORM_USE = "if (SHORT_BRANCH_FORM.test(target)) return null;";
+const SCOPE = `${AUTHORITY}/lock-scope.mjs`;
+const OWN_PULL_SCOPED = killer("tests/authority/lock-rows.test.mjs", "scoped pull request steps stay on the leased branch, in the base repository, by the authenticated login");
 const FIND_EXEC_UNWRAPPED = killer("tests/authority/unwrap.test.mjs", "find runs the command of each -exec, -execdir, -ok and -okdir clause");
 const FIND_PUSH_JUDGED = killer("tests/authority/lock-rows.test.mjs", "find -exec runs a push");
 const FIND_BRANCH = 'else if (name === "find") visitFind(state, unit, segment, stdin);';
@@ -193,4 +197,7 @@ export const rows = [
   { id: "m306-secrets-only-allows-a-call-that-cannot-be-judged", mutant: "M306", defect: "a call that throws is allowed, so a call that Calmer could not judge passes while the guard is paused", killedBy: [BROKEN_CALL_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_FAILURE, "finalize([], context)")] },
   { id: "m430-admin-gh-ask-row-matches-no-command", mutant: "M430", defect: "the gh admin ask row finds no gh command, so a repository delete, a visibility change, an archive, a rename, a secret write or a deploy key write passes with no question under every authority", killedBy: [ADMIN_EVERY_ROW, ADMIN_NAMED, ADMIN_WRAPPED], edits: [swap(GENERIC_ASKS, 'command.tool === "gh" && matchGh(command, adminRowsOf(context)).length > 0', "false")] },
   { id: "m431-always-deny-data-row-matches-no-command", mutant: "M431", defect: "the always-deny row finds no command, so a write the guard data names always-deny but the hand-written deny rows do not know, such as a graphql mutation or a rest route added to the data, is asked or allowed instead of denied", killedBy: [ALWAYS_DENY_EVERY_ROW, ALWAYS_DENY_NAMED, ALWAYS_DENY_REST], edits: [swap(ALWAYS_DENY_ROWS_GH, "namedInTheData(unit, context) && !coveredBySpecificRow(unit, context) ? deny(\"always-deny\") : null", "null")] },
+  { id: "m920-push-reads-a-short-ref-name-as-a-branch-name", mutant: "M920", defect: "a destination written as heads/<name> is read as the name of a branch that is not the default branch, so a scoped push of HEAD:heads/<default branch> passes though git completes the name to the default branch", killedBy: [SHORT_FORM_IS_UNRESOLVED], edits: [swap(FACTS, SHORT_FORM_USE, "")] },
+  { id: "m921-pull-scope-takes-two-unknown-repositories-as-one", mutant: "M921", defect: "two repositories that are both unknown count as the same repository, so a scoped pull request step passes on a pull request whose head and base repository could not be read", killedBy: [OWN_PULL_SCOPED], edits: [swap(SCOPE, "sameName(pull.headRepo, pull.baseRepo)", "pull.headRepo === pull.baseRepo")] },
+  { id: "m921-pull-scope-takes-two-unknown-logins-as-one", mutant: "M921", defect: "an author and a viewer that are both unknown count as the same login, so a scoped pull request step passes on a pull request whose author could not be read", killedBy: [OWN_PULL_SCOPED], edits: [swap(SCOPE, "sameName(pull.author, pull.viewer)", "pull.author === pull.viewer")] },
 ];
