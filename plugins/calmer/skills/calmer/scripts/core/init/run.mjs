@@ -63,6 +63,7 @@ const askYesNo = (output) => async (question) => {
 };
 
 const askFolder = (output) => async (question) => {
+  if (!isatty(0)) return "";
   await output?.errorLine(question);
   return readTerminalLine().trim();
 };
