@@ -1,6 +1,15 @@
 {
   "name": "@ctxr/calmer",
   "version": "2.0.0",
+  "license": "MIT",
+  "homepage": "https://github.com/ctxr-dev/calmer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ctxr-dev/calmer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ctxr-dev/calmer/issues"
+  },
   "type": "module",
   "bin": {
     "calmer": "plugins/calmer/skills/calmer/scripts/calmer.mjs"
