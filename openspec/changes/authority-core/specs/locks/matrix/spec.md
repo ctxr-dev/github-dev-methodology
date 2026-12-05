@@ -270,7 +270,7 @@ These SHALL ask: `gh alias set` and `import`; `git config alias.*`; any non-GET 
 - **THEN** it asks, as evidence for the lock
 
 ### Requirement: A gh command that changes the repository itself asks under every authority value
-A `gh` command that the data of the change host names `admin` (the repository delete, edit, archive, unarchive and rename, the deploy key add and delete, the secret and variable set and delete) SHALL ask by the row `ask-gh-admin` under every authority value, in a repo that is not set up and when the repo cannot be resolved. The row SHALL read no setting. A read of the same groups (`gh repo view`, `gh secret list`, `gh variable list`) SHALL pass. On Codex the ask is a denial that names the same row and tells the owner to run the command in a terminal.
+A `gh` command that the data names `admin` (a repository delete, edit, archive, unarchive or rename; a deploy key add or delete; a secret or variable set or delete) SHALL ask by the row `ask-gh-admin` under every authority value, in a repo that is not set up as well. The row SHALL read no setting. On Codex the ask is a denial that names the same row.
 
 **Decisions**: D240, D462
 
