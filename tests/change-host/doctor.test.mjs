@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { discoverNames } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/discover.mjs";
 import { doctorChecks, governanceChecks } from "../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/change-host.mjs";
+import { fail as failLine, ok as okLine } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/lines.mjs";
 import { bytesOf, portsOf, storedRecord, tmpHome } from "./record-world.mjs";
 
 const FACTS = { branch: "main", mergeMethods: ["squash", "merge"], autoMerge: true, deleteBranchOnMerge: false, requiredApprovals: 2, requiredChecks: ["build", "lint"], bypass: ["never"], queue: "available", fingerprint: "0123456789abcdef".repeat(4) };
@@ -78,4 +79,35 @@ test("the line that says the stored fingerprint was not changed is true: the sto
 test("doctorChecks reads the reader from the ports", async () => {
   const lines = await doctorChecks({ governance: readerOf({}) });
   assert.equal(lines.length, 5);
+});
+
+const AUTHORITY_KEYS = ["permissions.merge", "permissions.auto_merge"];
+const authorityRegistry = new Map(AUTHORITY_KEYS.map((id) => [id, { id, layers: ["global", "org", "repo"], default: "ask" }]));
+const requiredAt = async (facts, set) => lineOf(await governanceChecks({ governance: readerOf(facts), registry: authorityRegistry, layersRead: { layers: [{ scope: "global", active: true, set }] } }), "change-host.required");
+
+test("a scoped merge or auto-merge with no required check is an error that names the key and the branch", async () => {
+  for (const key of AUTHORITY_KEYS) {
+    const line = await requiredAt({ requiredChecks: [] }, { [key]: "scoped" });
+    assert.equal(line.level, failLine("x", "y").level, key);
+    assert.ok(line.message.includes(key), line.message);
+    assert.ok(line.message.includes("main"), line.message);
+  }
+});
+
+test("both keys scoped with no required check are both named in the one error", async () => {
+  const line = await requiredAt({ requiredChecks: [] }, { "permissions.merge": "scoped", "permissions.auto_merge": "scoped" });
+  assert.equal(line.level, failLine("x", "y").level);
+  for (const key of AUTHORITY_KEYS) assert.ok(line.message.includes(key), line.message);
+});
+
+test("a scoped key with one required check, or no check with ask or never, stays ok", async () => {
+  const okLevel = okLine("x", "y").level;
+  assert.equal((await requiredAt({ requiredChecks: ["build"] }, { "permissions.merge": "scoped" })).level, okLevel);
+  assert.equal((await requiredAt({ requiredChecks: [] }, { "permissions.merge": "ask", "permissions.auto_merge": "never" })).level, okLevel);
+  assert.equal((await requiredAt({ requiredChecks: [] }, {})).level, okLevel);
+});
+
+test("a doctor run that cannot read the settings keeps the line ok instead of guessing", async () => {
+  const line = lineOf(await governanceChecks({ governance: readerOf({ requiredChecks: [] }) }), "change-host.required");
+  assert.equal(line.level, okLine("x", "y").level);
 });
