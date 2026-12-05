@@ -19,6 +19,7 @@ export function namesOf(runId) {
     planId: runId,
     baseBranch: `${runId}/base`,
     headBranch: `${runId}/head`,
+    queueBranch: `${runId}/queue`,
     file: `e2e/${runId}.md`,
     label,
     archivedLabel: archivedName(label),
