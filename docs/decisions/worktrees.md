@@ -19,3 +19,11 @@
 ## Naming, Jira, evals (owner answers 2026-11-24; reports: naming-conventions.md, jira-access.md, evals-adoption.md)
 
 - **D177** `active` Worktree folder in own-rules mode: named by the work key (`ABC-123`); with no key, a short slug plus a 4-character suffix.
+
+## Visible worktrees root (owner answer 2026-12-05)
+
+- **D852** `active` Worktrees live in a visible folder, not in the hidden Calmer home. On macOS the Finder hides folders whose names start with a dot, so the owner could not open the working copies under `~/.calmer/worktrees`. Only worktrees move. Leases, secrets, state, clones and repository layers stay in `~/.calmer`.
+  - `calmer init` in a terminal asks for the worktrees root once and records its real path as `worktrees.root` in the `config.json` of the Calmer home. The default is `Calmer/worktrees` in the account folder.
+  - Every reader takes the root from that config and never from the environment, a flag or a repository setting. The key lives on the global layer only and is protected like the other home settings: under a client, or without a terminal, `calmer config set`, `calmer config unset` and the apply of a stored preview refuse it, so an agent cannot change it.
+  - A home config with no recorded root keeps `worktrees/` inside the Calmer home. Existing machines, including the maintainer's, therefore keep working with no migration, and only a new `calmer init` writes the new default. Nothing moves an existing worktree.
+  - The write fence, the self-protection row that asks before a working copy is removed, the leases, `calmer cleanup`, `calmer worktrees list`, `adopt` and `repair`, and the `calmer doctor` snippets for Claude `additionalDirectories`, Codex `writable_roots` and `OMP_WORKTREE_DIR` all use the root in use, and `calmer doctor` names it.
