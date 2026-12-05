@@ -253,7 +253,7 @@ When changes are requested the agent SHALL fix in the same worktree, rerun `chec
 
 ### Requirement: A closed contribution is met with silence
 
-When the maintainers close a contribution unmerged the flow SHALL stop: no reopen, no reply, no post elsewhere, and the lease SHALL be released. The folder stays, and cleanup keeps it because the work was not merged. The flow SHALL warn, and only warn, when another contribution is already open: a contribution is open while its record says `opened` and its lease is held, and `contribute start` SHALL print one warning for each open contribution after the start has succeeded, with no change to the exit code.
+When the maintainers close a contribution unmerged the flow SHALL stop: no reopen, no reply, no post elsewhere, and the lease SHALL be released. The folder stays: cleanup keeps work that is not merged. The flow SHALL warn, and only warn, when another contribution is already open: a contribution is open while its record says `opened` and its lease is held, and `contribute start` SHALL print one warning for each open contribution after the start has succeeded, with no change to the exit code.
 
 **Decisions**: D296, D794, D859
 
