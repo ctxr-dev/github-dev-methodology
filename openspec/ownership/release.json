@@ -17,6 +17,8 @@
     "plugins/calmer/.claude-plugin/plugin.json",
     "plugins/calmer/.codex-plugin/plugin.json",
     "docs/dev/release.md",
+    "tests/tools/dev/calmer.mjs",
+    "tests/dev/calmer.test.mjs",
     "tests/repo-rules/v1-names-allowlist.json",
     "tests/release",
     "tests/fixtures/release",
