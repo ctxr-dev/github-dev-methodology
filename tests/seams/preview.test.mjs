@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { createFsAtomic, loadSinks } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
 import {
-  BASE_KEYS, PREVIEW_TTL_MS, askSentence, buildPreview, checkPreview, isAuthorityChange, previewDigest, readStoredPreview, verifyApply, writePreview,
+  BASE_KEYS, PREVIEW_TTL_MS, askSentence, buildPreview, checkPreview, isAuthorityChange, previewDigest, readStoredPreview, touchSentence, verifyApply, writePreview,
 } from "../../plugins/calmer/skills/calmer/scripts/core/preview.mjs";
+import { buildQuestion } from "../../plugins/calmer/skills/calmer/scripts/core/authority/preview-question.mjs";
 import { MASKED, SEED, seededMasker } from "./lib/masker.mjs";
 import { REPO_ROOT, SKILL_DIR, tmpDir } from "./lib/tmp.mjs";
 
@@ -73,6 +74,16 @@ test("another id, repository or session is refused and a null session lowers onl
   assert.equal(apply(loose, looseHome, { repo: "github.com/o/other" }).reason, "repo");
 });
 
+test("a caller that names the kind it applies is refused a preview of another kind", async (t) => {
+  const { preview, home } = await made(t);
+  assert.deepEqual(apply(preview, home, { kind: "config-change" }), { ok: true, bindingOff: false });
+  const refused = apply(preview, home, { kind: "cleanup" });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.reason, "kind");
+  assert.equal(refused.message, "calmer: the preview is refused (kind): it is a config-change preview, not a cleanup preview");
+  assert.equal(apply(preview, home).ok, true);
+});
+
 test("the hook reads previews from its own home only", async (t) => {
   const sinks = loadSinks(join(SKILL_DIR, "assets/sinks"));
   const { preview, home, masker } = await made(t);
@@ -99,6 +110,14 @@ test("the ask sentence names each touched key and every path and branch a cleanu
   assert.equal(askSentence(fixture("preview-config.json")), "permissions.merge: ask → scoped");
   assert.equal(askSentence(fixture("preview-cleanup.json")), "remove /home/golden/.calmer/worktrees/github.com/o/r/fix/1; delete branch fix/1");
   assert.equal(askSentence(fixture("preview-pr-round.json")), "");
+});
+
+test("one function words a config touch, and the ask sentence and the hook question both use it", () => {
+  const golden = fixture("preview-config.json");
+  const sentences = golden.touches.filter((touch) => touch.type === "config").map(touchSentence);
+  assert.deepEqual(sentences, ["permissions.merge: ask → scoped"]);
+  assert.equal(askSentence(golden), sentences.join("; "));
+  assert.ok(buildQuestion(golden).text.includes(sentences.join("; ")));
 });
 
 test("a new pr-round preview for the same pull request deletes the older one, and a moved head changes the digest", async (t) => {

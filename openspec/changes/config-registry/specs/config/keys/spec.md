@@ -58,6 +58,18 @@ The registry SHALL hold keys that are never asked: the round caps (2 for CI fixe
 - **WHEN** the questions are listed
 - **THEN** none belongs to a default-only key, and `config explain` still shows its value
 
+### Requirement: The API budget, the pack size and the bot allowlist are rows pinned to the running constants
+
+The registry SHALL hold the global-only rows `request.api_budget`, `context.pack_max_chars` and `merge.bot_logins`, and a test SHALL fail when a default differs from the constant that the code runs on. The owning modules keep reading their own constants in v2.0.0.
+
+**Decisions**: D886, D131
+
+#### Scenario: A row that drifts from its constant fails
+
+- **GIVEN** the row `context.pack_max_chars` and the constant `PACK_MAX_CHARS`
+- **WHEN** one of them changes alone
+- **THEN** the registry test fails and names the key
+
 ### Requirement: The five lock keys default to ask
 
 The five lock keys `permissions.commit`, `permissions.push`, `permissions.pr`, `permissions.merge` and `permissions.auto_merge` SHALL default to `ask`. Each answer SHALL be `ask`, `scoped` or `never`, with no "always allow". A key added in a later version SHALL start at `ask` under every card.

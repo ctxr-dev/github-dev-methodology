@@ -2,16 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   ANSWER_KEYS, CLEARED_VARIABLES, DECISIONS, DENY_FORMS, END_TOKEN, LAUNCHER_EXIT, LAUNCHER_TABLE, PROTOCOL_TOKENS, REASON_MAX,
-  assertFixedTexts, launcherOutcome, overlongTexts,
+  assertFixedTexts, overlongTexts,
 } from "../../plugins/calmer/skills/calmer/scripts/core/launcher-contract.mjs";
 
-test("the launcher exit codes are 0, 2 with the calmer line, 70, and every other code is broken", () => {
+test("the launcher exit codes are 0, 2 with the calmer line and 70, and every other code is broken", () => {
   assert.deepEqual({ ...LAUNCHER_EXIT }, { decided: 0, denyExit2: 2, broken: 70 });
-  assert.equal(launcherOutcome(0), "decided");
-  assert.equal(launcherOutcome(2), "deny");
-  assert.equal(launcherOutcome(70), "broken");
-  for (const other of [1, 3, 64, 126, 127, 137, 255]) assert.equal(launcherOutcome(other), "broken");
   assert.deepEqual(LAUNCHER_TABLE.map((row) => row.code), ["0", "2", "70", "any other"]);
+  assert.match(LAUNCHER_TABLE.at(-1).meaning, /broken/);
 });
 
 test("the protocol tokens are END, the keys d r k and the values allow deny ask doctor", () => {

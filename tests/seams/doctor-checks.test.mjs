@@ -25,10 +25,23 @@ test("a lease write on a cloud folder is refused and doctor warns", () => {
 
 test("doctorChecks gives the same filesystem line as the bridge did, and nothing without a home", () => {
   assert.deepEqual(doctorChecks({ home: null }), []);
-  assert.deepEqual(doctorChecks({ home: "/Users/a/.calmer" }), { id: "filesystem", level: "ok", message: "/Users/a/.calmer is on a local disk" });
-  const line = doctorChecks({ home: "/Users/a/Dropbox/.calmer" });
+  assert.deepEqual(doctorChecks({ home: "/Users/a/.calmer" }), [{ id: "filesystem", level: "ok", message: "/Users/a/.calmer is on a local disk" }]);
+  const [line] = doctorChecks({ home: "/Users/a/Dropbox/.calmer" });
   assert.deepEqual([line.id, line.level], ["filesystem", "warn"]);
   assert.match(line.message, /is inside dropbox/);
+});
+
+const BINDING_OFF = { id: "preview-binding", level: "warn", message: "this shell gives no client session id, so a preview is bound to the repository, the home and the expiry only" };
+const bindingLines = (session) => doctorChecks({ home: "/Users/a/.calmer", session }).filter((entry) => entry.id === "preview-binding");
+
+test("doctor reports the preview binding as off where the client gives no session id", () => {
+  assert.deepEqual(bindingLines(null), [BINDING_OFF]);
+  assert.deepEqual(doctorChecks({ home: null, session: null }), [BINDING_OFF]);
+});
+
+test("doctor says nothing about the preview binding when a session id is there, or when the session is not known", () => {
+  assert.deepEqual(bindingLines({ client: "claude", id: "s1", agentKind: "main", parentId: null }), []);
+  assert.deepEqual(bindingLines(undefined), []);
 });
 
 const answers = (type) => () => ({ type });
@@ -71,6 +84,6 @@ test("with no probe given, a home on an nfs mount is refused, doctor warns and a
 });
 
 test("doctor passes the probe of its ports on to the filesystem line", () => {
-  const line = doctorChecks({ home: "/mnt/x/.calmer", fsType: () => "smbfs" });
+  const [line] = doctorChecks({ home: "/mnt/x/.calmer", fsType: () => "smbfs" });
   assert.deepEqual([line.id, line.level, line.message], ["filesystem", "warn", "/mnt/x/.calmer is on smbfs, so a lease file there is not safe"]);
 });

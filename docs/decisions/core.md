@@ -75,3 +75,7 @@
 ## history §R, point 13: Secret masking: what this plan reads into "Secret masking design"
 
 - **D626** `plan-reading` 13(o) **Local processes.** The report's static sink test forbids `child_process` outside the three seams, but Calmer's worktree, lease and cleanup code spawns `git` and the plan had no module for it; this plan adds `core/exec.mjs` (Main, wave 1) as the one runner of local processes, so every `git` call that carries no text goes through it and a call that carries text goes through the request layer. Say if you prefer the seam list to stay at three files.
+
+## Review round 1 of the core seams (report: local://review-r1-CoreAuthConfigRequest.md)
+
+- **D883** `active` The review of round 1 settles what "masked again at display time" means for a file of the `document` mode. Display is printing: every line that a command prints passes the masker of the output seam, and every tool result passes the result hook, so a document that was written before a pattern was added is masked when it is printed. `core/fs-atomic.mjs` therefore holds no display method. The `displayKind` method had no caller in the product, so it pinned the rule through dead code; it is removed, and the seam keeps exactly `writeKind`, `readKind`, `removeKind`, `removeEmptyDirKind`, `createExclusive` and `copyFileKind`, which a test pins. See D311 and D316.

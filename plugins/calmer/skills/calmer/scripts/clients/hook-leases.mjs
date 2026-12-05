@@ -4,8 +4,8 @@ import { leaseForPath, real } from "../core/worktrees/repository.mjs";
 
 const HELD = "held";
 
-export function leaseBook({ ports, client, sessionId }) {
-  const holder = holderOf({ client, id: sessionId ?? "" });
+export function leaseBook({ ports, client, sessionId, agentKind, parentId }) {
+  const holder = holderOf({ client, id: sessionId ?? "", agentKind, parentId });
   let heads = null;
   const live = () => (heads ??= typeof ports.home === "string" ? liveHeads(ports.home) : []);
   const heldByThisSession = () => live().filter((head) => head.state === HELD && sameHolder(head, holder));
