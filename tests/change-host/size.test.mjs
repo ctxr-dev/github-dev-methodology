@@ -119,6 +119,13 @@ test("the splitting reference opens with the four levels in order, calls itself 
   assert.doesNotMatch(text, /\b(must|never|always|shall)\b/i);
 });
 
+test("the splitting reference is about 120 lines of text and names the numbers and settings it explains", () => {
+  const text = readFileSync(join(REPO, "plugins/calmer/skills/calmer", SPLITTING_GUIDE), "utf8");
+  const lines = text.trimEnd().split("\n").length;
+  assert.ok(lines >= 100 && lines <= 140, `${lines} lines`);
+  for (const word of [String(LIMITS.warn.lines), String(LIMITS.warn.files), String(LIMITS.loud.lines), String(LIMITS.loud.files), "size.mode", "size.exclude", "calmer pr check", "calmer split", "calmer stack status"]) assert.ok(text.includes(word), word);
+});
+
 test("a rule about pull request size in the user's own files is listed with its place and nothing else is", () => {
   const found = sizeRuleLines([
     { path: "AGENTS.md", text: "# Rules\nKeep pull requests under 300 lines.\nUse tabs." },
