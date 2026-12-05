@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { establishWorktreesRoot } from "../../plugins/calmer/skills/calmer/scripts/core/init/worktrees-root.mjs";
 import { WORKTREES_ROOT_KEY } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
@@ -47,6 +47,34 @@ test("D852: a relative answer is refused and nothing is written", async (t) => {
   const result = await step(w, asking("relative/wt"));
   assert.equal(result.status, "refused");
   assert.equal(existsSync(homeConfig(w)), false);
+});
+
+test("D895: an answer that is the Calmer home, lies inside it or holds it is refused and nothing is written", async (t) => {
+  const w = world(t);
+  const refusal = `The folder for working copies must not overlap the Calmer home (${w.home}): choose a folder that is not inside it and does not hold it. Nothing was written.`;
+  for (const answer of [w.home, join(w.home, "work"), dirname(w.home), "~", "~/.calmer/work"]) {
+    const { asked, askRoot } = asking(answer);
+    const result = await step(w, { askRoot });
+    assert.deepEqual([result.status, result.root, result.lines, asked.length], ["refused", join(w.home, "worktrees"), [refusal], 1], answer);
+    assert.equal(existsSync(homeConfig(w)), false, answer);
+  }
+});
+
+test("D895: the legacy worktrees folder of the home and a folder beside the home are accepted answers", async (t) => {
+  for (const folderOf of [(home) => join(home, "worktrees"), (home) => `${home}-work`]) {
+    const w = world(t);
+    const answer = folderOf(w.home);
+    const result = await step(w, asking(answer));
+    assert.deepEqual([result.status, result.root], ["written", answer], answer);
+  }
+});
+
+test("D895: a default folder that holds a custom home is refused instead of recorded", async (t) => {
+  const w = world(t);
+  const custom = join(w.account, "Calmer", "worktrees", "home");
+  const result = await step(w, { home: custom, ...asking("") });
+  assert.equal(result.status, "refused");
+  assert.equal(existsSync(join(custom, "config.json")), false);
 });
 
 test("D852: a home whose legacy worktrees folder already holds working copies keeps it, asks nothing and moves nothing", async (t) => {
