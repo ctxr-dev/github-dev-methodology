@@ -17,6 +17,7 @@ const NUMBERS = `${SCRIPTS}/core/contribute/numbers.mjs`;
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
+const FULL_SHA_ONCE = killer("tests/contribute/full-sha-once.test.mjs", "the pattern of a full commit sha is written once, in the merge judge, and every other module imports it");
 const COMMAND = `${SCRIPTS}/commands/contribute.mjs`;
 const COMMAND_APPLY_TEST = "tests/contribute/command-apply.test.mjs";
 const REFUSES_IN_TERMINAL = killer(COMMAND_APPLY_TEST, "L6: the command refuses send --apply in a terminal when the context names a client or a client binary is an ancestor, and writes nothing");
@@ -154,4 +155,5 @@ export const rows = [
   { id: "m23-the-scan-covers-only-the-last-commit", mutant: "M23", defect: "the secret scan covers only the last commit of the range that is pushed, so a secret in an earlier commit is pushed", killedBy: [SCAN_EVERY_COMMIT], edits: [swap(PREVIEW, SECRET_SCAN, SECRET_SCAN.replace("facts.commits ?? []", "(facts.commits ?? []).slice(-1)"))] },
   { id: "m71-the-private-report-is-filed-through-the-api", mutant: "M71", defect: "a yes or unsure answer to the safety question files the private report through the API as an issue, so the user never sees it before it is sent", killedBy: [PRIVATE_REPORT_NO_WRITE], edits: [swap(ENTRY, REPORT_BUILT, `${REPORT_BUILT}\n    if (report.ok) await deps.upstream.createIssue({ title: "Private report", body: report.text, since: null, onPosted: () => {} });`)] },
   { id: "m71-the-private-report-drops-the-line-against-the-api", mutant: "M71", defect: "the private report no longer tells the agent not to file it through the API, so an agent that holds the token may send it", killedBy: [PRIVATE_REPORT_SAYS_NO_API], edits: [swap(PRIVATE_REPORT, NO_API_LINE, "Open the page for the user and paste the text below.")] },
+  { id: "m994-the-upstream-push-keeps-its-own-sha-pattern", mutant: "M994", defect: "the upstream push check holds its own copy of the full sha pattern, so a change to the pattern in the merge judge leaves the push check on the old one", killedBy: [FULL_SHA_ONCE], edits: [swap(UPSTREAM, 'import { FULL_SHA } from "../../core/merge/judge.mjs";\n', "const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;\n")] },
 ];

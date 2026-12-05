@@ -2649,6 +2649,12 @@ The branch is behind its base and must be updated.
 In the merge queue, position {position}.
 ```
 
+## RV-740 - `calmer pr watch`, `status` and `calmer merge`: the reason line for a queued pull request, replacing the longer line of RV-141
+
+```
+Queued, position {position}.
+```
+
 ## RV-142 - `calmer pr watch`, `status` and `calmer merge`: the reason line for this state
 
 ```
