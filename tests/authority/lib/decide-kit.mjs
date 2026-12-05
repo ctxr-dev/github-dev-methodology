@@ -34,6 +34,7 @@ export const STUB_PATTERNS = Object.freeze([
   graphql("updateRef", "push"),
   graphql("updatePullRequestBranch", "push", "update-branch"),
   graphql("closePullRequest", "pr", "close"),
+  graphql("deleteDiscussionComment", "always-deny"),
   rest("rest-merge", "PUT", "/repos/{owner}/{repo}/pulls/{n}/merge", "merge"),
   rest("rest-update-branch", "PUT", "/repos/{owner}/{repo}/pulls/{n}/update-branch", "push", "update-branch"),
   rest("rest-pr-close", "PATCH", "/repos/{owner}/{repo}/pulls/{n}", "pr", "close"),

@@ -42,7 +42,7 @@ const pathRow = (entry) => ({
 
 const rowOf = (id, label, effect, holds) => ({ id, match: (unit, context) => (holds(unit, context) ? ask(id, label, effect) : null) });
 
-const adminRowsOf = (context) => context.patterns.filter((row) => row.class === "admin");
+const adminRowsOf = (context) => (context.patterns ?? []).filter((row) => row.class === "admin");
 const adminGh = (unit, context) => commandsOf(unit).some(({ command }) => command.tool === "gh" && matchGh(command, adminRowsOf(context)).length > 0);
 
 export const genericAskRows = [

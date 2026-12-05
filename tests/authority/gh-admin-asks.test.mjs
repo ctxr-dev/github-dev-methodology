@@ -1,32 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decide } from "../../plugins/calmer/skills/calmer/scripts/core/authority/decide.mjs";
-import { guardPatterns } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
-import { contextOf, withPermissions } from "./lib/decide-kit.mjs";
-
-const ANSWERS = ["scoped", "ask", "never"];
-const rowsOf = (form) => guardPatterns().filter((row) => row.form === form && row.class === "admin");
-const optionsOf = (row) => (row.when ?? []).map((entry) => `--${entry.optionAny[0]}`).join(" ");
-const ghCommand = (row) => `gh ${row.path} o/r ${optionsOf(row)}`.trim();
-const graphqlCommand = (row) => `gh api graphql -f query='mutation { ${row.name}(input: {}) { clientMutationId } }'`;
-const restCommand = (row) => `gh api -X ${row.method} ${row.route.replace(/\{[^}]+\}/g, "1")}`;
-const judge = (text, answer, extra = {}) => decide(text, contextOf({ patterns: guardPatterns(), permissions: withPermissions(answer), ...extra }));
-
-async function decisionsOf(rows, commandOf) {
-  const seen = [];
-  for (const answer of ANSWERS) for (const row of rows) seen.push({ id: row.id, answer, result: await judge(commandOf(row), answer) });
-  return seen;
-}
+import { ANSWERS, decisionsOf, judge, rowsOf } from "./lib/guard-rows.mjs";
 
 test("the gh forms of class admin are a real set, so the checks below cannot pass over nothing", () => {
-  const paths = rowsOf("gh").map((row) => row.path);
+  const paths = rowsOf("gh", "admin").map((row) => row.path);
   assert.ok(paths.length >= 10, `only ${paths.length} gh admin rows`);
   for (const path of ["repo delete", "repo edit", "repo archive", "repo rename", "repo deploy-key add", "secret set", "variable set"]) assert.ok(paths.includes(path), path);
 });
 
 test("every gh admin row asks under every authority value, and it reads no setting to do so", async () => {
-  const seen = await decisionsOf(rowsOf("gh"), ghCommand);
-  assert.equal(seen.length, rowsOf("gh").length * ANSWERS.length);
+  const seen = await decisionsOf(rowsOf("gh", "admin"));
+  assert.equal(seen.length, rowsOf("gh", "admin").length * ANSWERS.length);
   for (const { id, answer, result } of seen) {
     assert.equal(result.decision, "ask", `${id} under ${answer}: ${JSON.stringify(result)}`);
     assert.equal(result.rule, "ask-gh-admin", `${id} under ${answer}`);
@@ -39,10 +23,10 @@ test("the named probe commands of the review are no longer allowed", async () =>
 });
 
 test("every graphql and rest admin row is asked or denied under every authority value, never allowed", async () => {
-  for (const [form, commandOf] of [["graphql", graphqlCommand], ["rest", restCommand]]) {
-    const rows = rowsOf(form);
+  for (const form of ["graphql", "rest"]) {
+    const rows = rowsOf(form, "admin");
     assert.ok(rows.length > 0, form);
-    for (const { id, answer, result } of await decisionsOf(rows, commandOf)) assert.ok(["ask", "deny"].includes(result.decision), `${id} under ${answer}: ${JSON.stringify(result)}`);
+    for (const { id, answer, result } of await decisionsOf(rows)) assert.ok(["ask", "deny"].includes(result.decision), `${id} under ${answer}: ${JSON.stringify(result)}`);
   }
 });
 
