@@ -55,14 +55,25 @@ If no hook fires on Codex with its plugin hooks trusted in `/hooks`, the release
 
 ### Requirement: The agent's token is narrow and its settings folder is its own
 
-`e2e:live` SHALL run on the agent's fine-grained token, which lists the sandbox and this repository with Contents and Pull requests read and write and no Administration, Environments, Deployments, Workflows, Actions, Secrets or Variables permission. The agent's `gh` SHALL use its own settings folder through `GH_CONFIG_DIR`; `GH_TOKEN` and `GITHUB_TOKEN` stay unset and no admin login stays in the default `gh` folder or the keychain.
+`e2e:live` SHALL run on the agent's fine-grained token, which lists the sandbox and this repository with Contents and Pull requests read and write and no Administration, Environments, Deployments, Workflows, Actions, Secrets or Variables permission. The agent's `gh` SHALL use its own settings folder through `GH_CONFIG_DIR`; `GH_TOKEN` and `GITHUB_TOKEN` stay unset.
 
 **Decisions**: D155, D463, D730
 
-#### Scenario: The token class is read
-- **GIVEN** a classic or login token
-- **WHEN** the second token read runs
+#### Scenario: The token class of the agent is read
+- **GIVEN** a classic or login token in the settings folder of the agent
+- **WHEN** the first token read runs
 - **THEN** the check fails
+
+### Requirement: An admin login in the default folder is a warning, not a refusal
+
+By the owner's decision of 2026-12-03 the owner may keep an admin login in the default `gh` folder or the keychain for other projects. `bootstrap:check` and `e2e:live` SHALL print one warning that states the limit and SHALL NOT refuse it.
+
+**Decisions**: D730, D746
+
+#### Scenario: The default folder holds an admin login
+- **GIVEN** a classic or login token in the default `gh` folder or the keychain
+- **WHEN** the second token read runs
+- **THEN** the check prints one warning that states the limit and does not fail
 
 ### Requirement: Gate 2 security review precedes the tag
 
