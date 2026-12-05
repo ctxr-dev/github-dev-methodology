@@ -47,8 +47,14 @@ test("commands that read no key of the layer run on a corrupt layer and leave it
   const listed = await w.inProcess(["worktrees", "list"]);
   assert.equal(listed.exit, 0, listed.out + listed.err);
   assert.match(listed.out, /leased worktrees/);
-  assert.equal((await w.inProcess(["adopt", "42"])).exit, 1);
   assert.deepEqual(readdirSync(dirname(w.layerPath)), ["config.json"]);
+});
+
+test("a command that checks a work key reads naming.key_pattern and names a corrupt layer", async (t) => {
+  const w = composeWorld(t, { layerText: "{ not json" });
+  const run = await w.inProcess(["adopt", "42"]);
+  assert.equal(run.exit, 1);
+  assert.match(run.out + run.err, /is not valid JSON and was moved to/);
 });
 
 test("a command that needs the provider names a corrupt layer instead of acting as if it were not there", async (t) => {

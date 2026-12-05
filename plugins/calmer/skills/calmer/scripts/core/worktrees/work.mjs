@@ -5,6 +5,7 @@ import { newRecord } from "../leases/record.mjs";
 import { NamingError } from "../naming/errors.mjs";
 import { EXIT } from "../output.mjs";
 import { worktreesDir } from "../paths.mjs";
+import { renderedBranch } from "./branch-names.mjs";
 import { claimTrackerIssue } from "./claim.mjs";
 import { copyIntoWorktree } from "./copy-list.mjs";
 import { mergedEvidence } from "./evidence.mjs";
@@ -15,6 +16,7 @@ import { contextLineOf, detachedPlan, ownKeyPath, ownRulesMode } from "./own-rul
 import { listPins } from "./pin.mjs";
 import { needsRepair, repairKey } from "./repair.mjs";
 import { real } from "./repository.mjs";
+import { startReadiness } from "./start-readiness.mjs";
 
 export const fail = (exit, ...lines) => ({ exit, lines, errors: lines.map((message) => ({ message })) });
 export const leaseLine = (record) => `lease: ${record.key} ${record.state} by ${record.client} session ${record.session_id} at ${record.path} (epoch ${record.epoch})`;
@@ -109,7 +111,7 @@ async function workKeyless(kit, { base, listed }) {
   return { exit: EXIT.ok, lines, data: { lease: null, path: plan.path, detached: true, contextLine: plan.contextLine, copied: copied.copied } };
 }
 
-export async function work(kit, { key = null, branch = null, base = null, briefFile = null, listed = [], confirm = false }) {
+export async function work(kit, { key = null, branch = null, base = null, briefFile = null, listed = [], confirm = false, type = null, title = null }) {
   const { git, chains, repository: repo } = kit;
   const mode = ownRulesOf(kit);
   if (mode.failure) return mode.failure;
@@ -130,9 +132,14 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
     const contextLine = ownRules ? contextLineOf(kit, key) : null;
     return { exit: EXIT.ok, lines: [leaseLine(head), `worktree: ${head.path}`, ...(contextLine === null ? [] : [contextLine])], data: { lease: head, reused: true, contextLine } };
   }
+  const ready = await startReadiness(kit, key, { confirm });
+  if (ready.refused !== undefined) return fail(EXIT.notReady, ...ready.refused);
+  if (ready.asks !== undefined) return fail(EXIT.needsUser, ...ready.asks);
   const named = ownRules ? branch : (branch ?? head?.branch ?? null);
   const detached = ownRules && named === null;
-  const wanted = detached ? null : (named ?? kit.branchFor?.(key) ?? key.toLowerCase());
+  const rendered = detached || named !== null ? { branch: named } : await renderedBranch(kit, { key, type, title });
+  if (rendered.problem !== undefined) return fail(EXIT.usage, rendered.problem);
+  const wanted = rendered.branch;
   const problem = wanted === null ? null : checkRefName(wanted);
   if (problem !== null) return fail(EXIT.usage, problem);
   const resurrected = await refuseResurrection(kit, chain, wanted ?? head?.branch ?? null);
