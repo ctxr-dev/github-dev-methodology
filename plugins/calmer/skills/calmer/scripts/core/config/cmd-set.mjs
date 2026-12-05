@@ -63,6 +63,7 @@ async function makePreview({ env, key, scope, value, from, row }) {
   lines.push(askSentence(preview));
   if (preview.affected?.length > 0) lines.push(`changes the value in: ${preview.affected.join(", ")}`);
   if (preview.unaffected?.length > 0) lines.push(`unaffected, because they override it: ${preview.unaffected.join(", ")}`);
+  if (preview.unreadable?.length > 0) lines.push(`not listed, because their layer could not be read: ${preview.unreadable.join(", ")}`);
   lines.push(`Nothing is changed yet. After the user agrees, run: calmer config set --apply ${preview.id}`);
   return { exit: EXIT.needsUser, lines: await Promise.all(lines.map(async (line) => String(await env.mask(line)))), data: { preview } };
 }

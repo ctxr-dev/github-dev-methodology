@@ -108,15 +108,21 @@ The merge, auto-merge, push-to-default-branch and pull-request locks that the us
 
 ### Requirement: A config write changes one key atomically
 
-`calmer config set --scope global|org|repo <key> <value>` SHALL change one key atomically. A global or organization write SHALL print a preview of the affected repositories, listing those that override the key as unaffected, and SHALL apply only with `--apply <preview-id>` after the agent asks the user.
+`calmer config set --scope global|org|repo <key> <value>` SHALL change one key atomically. A global or organization write SHALL print a preview of the affected repositories, listing those that override the key as unaffected, and SHALL apply only with `--apply <preview-id>` after the agent asks the user. A repository whose layer cannot be read SHALL be named in the preview as not listed, because nobody can tell whether it overrides the key.
 
-**Decisions**: D004, D085, D128
+**Decisions**: D004, D085, D128, D844
 
 #### Scenario: A global write lists the repositories
 
 - **GIVEN** a global key that one repository overrides
 - **WHEN** `config set --scope global` runs
 - **THEN** the preview lists the changed repositories and the overriding one as unaffected, and nothing is written until `--apply`
+
+#### Scenario: A repository layer cannot be read
+
+- **GIVEN** a global key and a repository layer that is not valid JSON
+- **WHEN** `config set --scope global` runs
+- **THEN** the preview names that repository as not listed and counts it neither as changed nor as unaffected
 
 ### Requirement: Inheriting again is config unset
 

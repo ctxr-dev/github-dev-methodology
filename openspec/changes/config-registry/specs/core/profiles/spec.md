@@ -126,12 +126,24 @@ Iterations SHALL grow only through `iterations extend --count N`, with a preview
 
 ### Requirement: Custom profiles live in the user's layers
 
-Custom profiles SHALL live in `profiles/*.json` at the global or organization layer under the same schema validation. Built-in profile ids SHALL be reserved: a custom profile that reuses one SHALL be rejected with a message naming the id, so live inheritance cannot change a built-in silently. `doctor` SHALL list the repositories that use each custom profile.
+Custom profiles SHALL live in `profiles/*.json` at the global or organization layer under the same schema validation. Built-in profile ids SHALL be reserved: a custom profile that reuses one SHALL be rejected with a message naming the id, so live inheritance cannot change a built-in silently. `doctor` SHALL list the repositories that use each custom profile. A repository uses the profile that its own layer, its organization layer or the global layer chooses, in that order, and only an activated repository counts. A layer that `doctor` cannot read SHALL be named in a warning, never skipped in silence.
 
-**Decisions**: D049, D128
+**Decisions**: D049, D128, D844
 
 #### Scenario: A custom profile reuses a built-in id
 
 - **GIVEN** a custom profile file with the id `flow`
 - **WHEN** the profiles are loaded
 - **THEN** it is rejected with a message naming `flow`
+
+#### Scenario: A custom profile is chosen in the global layer
+
+- **GIVEN** a global `profile` of a custom profile and two activated repositories with no `profile` of their own
+- **WHEN** `doctor` lists the repositories that use each custom profile
+- **THEN** both repositories are listed for that profile
+
+#### Scenario: A repository layer cannot be read
+
+- **GIVEN** a custom profile and a repository layer that is not valid JSON
+- **WHEN** `doctor` lists the repositories that use each custom profile
+- **THEN** a warning names that layer and says it could not be read

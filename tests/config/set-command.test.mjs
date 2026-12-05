@@ -179,3 +179,14 @@ test("unset refuses a lock key and leaves the layer file as it was", async (t) =
   assert.match(text(result), /permissions\.merge is a lock/);
   assert.equal(readFileSync(globalFile(ctx.home), "utf8"), before);
 });
+
+test("a global write names a repository layer it cannot read instead of counting it as changed", async (t) => {
+  const ctx = world(t);
+  write(join(ctx.home, "repos/github.com/acme/widgets/config.json"), layerDoc(REPO_STAMP, {}, { active: true }));
+  write(join(ctx.home, "repos/github.com/acme/gadgets/config.json"), "{ not json");
+  const result = await run(["set", "--scope", "global", "size.limit", "300"], ctx);
+  assert.equal(result.exit, EXIT.needsUser);
+  assert.deepEqual(result.data.preview.affected, ["github.com/acme/widgets"]);
+  assert.deepEqual(result.data.preview.unreadable, ["github.com/acme/gadgets"]);
+  assert.match(text(result), /could not be read.*github\.com\/acme\/gadgets/);
+});
