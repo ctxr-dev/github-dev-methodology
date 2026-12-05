@@ -10,6 +10,9 @@ const FORBIDDEN_IMPORT = /\b(?:from\s*|import\s*\(\s*|import\s+)["'][^"']*\/(?:p
 const GITHUB_WORD = /github|graphql|\bgh\b/i;
 const VERSION_CONSTANT = /export const API_VERSION = "([^"]+)"/;
 const HEADER_CONSTANT = /export const VERSION_HEADER = "([^"]+)"/;
+const DIRECT_API = /\b(?:run|spawn|spawnSync|execFile|execFileSync)\(\s*["']gh["']\s*,\s*\[\s*["']api["'][^;]*/g;
+const LOGIN_READ = /"user"\s*,\s*"--jq"\s*,\s*"\.login"/;
+const LOGIN_READERS = Object.freeze(["bootstrap.mjs", "providers/github/login.mjs"]);
 
 export function sourcesOf(root, folder = "") {
   const dir = join(root, SKILL, "scripts", folder);
@@ -34,6 +37,13 @@ export function versionProblems(files) {
   return holders.length === 1 && holders[0] === TRANSPORT ? [] : [`the API version must be set only in ${TRANSPORT}, found in: ${holders.join(", ")}`];
 }
 
+export function directApiProblems(files) {
+  return files.flatMap(([path, source]) => {
+    const direct = [...source.matchAll(DIRECT_API)].filter(([call]) => !(LOGIN_READERS.includes(path) && LOGIN_READ.test(call)));
+    return direct.length === 0 ? [] : [`${path} calls gh api directly: send the request through the transport`];
+  });
+}
+
 async function sinkProblems(root) {
   try {
     const { kinds } = loadSinks(join(root, SKILL, "assets/sinks"));
@@ -47,5 +57,6 @@ async function sinkProblems(root) {
 export const checks = Object.freeze([
   { name: "request-layer core files are generic", run: async (root) => genericProblems(sourcesOf(root, "core/request")) },
   { name: "request-layer API version has one home", run: async (root) => versionProblems(sourcesOf(root)) },
+  { name: "request-layer sends GitHub calls only through the transport", run: async (root) => directApiProblems(sourcesOf(root)) },
   { name: "request-layer sink file maps its kind", run: sinkProblems },
 ]);
