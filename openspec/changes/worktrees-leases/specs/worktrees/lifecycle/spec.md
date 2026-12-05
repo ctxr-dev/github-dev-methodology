@@ -306,3 +306,15 @@ A branch or worktree name that starts with `-` SHALL be refused by refname.mjs, 
 - **GIVEN** a held lease whose pull request is merged
 - **WHEN** `list` runs
 - **THEN** the table carries an alert that names the key and the pull request
+
+### Requirement: A failed read of my pull requests never fails the list
+
+`list` SHALL read the provider only for the remote-only rows. When that read fails, for example because the settings layer is damaged, `list` SHALL still print every other row, leave the remote-only rows empty, and add one alert that names the cause.
+
+**Decisions**: D889
+
+#### Scenario: A damaged settings layer is an alert and not a failure
+
+- **GIVEN** a repository whose settings layer is not valid JSON
+- **WHEN** `list` runs
+- **THEN** the table prints, the remote-only rows are empty, and one alert says that the remote-only pull requests of mine could not be listed and why
