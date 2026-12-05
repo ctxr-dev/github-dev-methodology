@@ -69,3 +69,37 @@ test("the permission reads of one pack stop at 30 people, and the rest are left 
   assert.equal(world.calls.permission.length, 30);
   assert.match(text(lines), /left out of this context: 11 comments/);
 });
+
+const STRANGER = { permission: "none", role_name: "none" };
+const asReviewer = (entry) => ({ when: "always", rules: {}, ...entry });
+
+async function keptComments({ reviewers, comment }) {
+  const permissions = { octo: PERMISSIONS.octo, [comment.who]: STRANGER };
+  const world = makeWorld({ issues: [issue(12, { body: ACCEPTANCE })], comments: { 12: [{ association: "NONE", text: "keep the header row", ...comment }] }, reviewers, permissions });
+  return text(await world.pack({ key: "12" }));
+}
+
+test("a bot reviewer is matched by its node id and kind even when the host prints its login without [bot]", async () => {
+  const reviewers = { copilot: asReviewer({ kind: "bot", who: "copilot-pull-request-reviewer[bot]", id: "BOT_1" }) };
+  const joined = await keptComments({ reviewers, comment: { who: "copilot-pull-request-reviewer", kind: "bot", id: "BOT_1" } });
+  assert.match(joined, /keep the header row/);
+});
+
+test("a reused login with another node id is not the configured reviewer", async () => {
+  const reviewers = { dana: asReviewer({ kind: "human", who: "dana", id: "USER_2" }) };
+  const joined = await keptComments({ reviewers, comment: { who: "dana", kind: "human", id: "USER_9" } });
+  assert.equal(joined.includes("keep the header row"), false);
+  assert.match(joined, /left out of this context: 1 comment/);
+});
+
+test("a reviewer entry with no id matches nobody, not even the person whose login it names", async () => {
+  const reviewers = { dana: asReviewer({ kind: "human", who: "dana" }) };
+  const joined = await keptComments({ reviewers, comment: { who: "dana", kind: "human", id: "USER_2" } });
+  assert.equal(joined.includes("keep the header row"), false);
+});
+
+test("a human with the id of a bot reviewer is not that reviewer", async () => {
+  const reviewers = { copilot: asReviewer({ kind: "bot", who: "copilot[bot]", id: "NODE_7" }) };
+  const joined = await keptComments({ reviewers, comment: { who: "copilot", kind: "human", id: "NODE_7" } });
+  assert.equal(joined.includes("keep the header row"), false);
+});

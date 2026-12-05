@@ -2,6 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { BODY_CAP, TOO_LONG, parseBody, sectionOf } from "../acceptance/parse.mjs";
 import { adviseBrief, decideStart } from "../acceptance/readiness.mjs";
 import { VERIFY_FLAG, authorTrusted, flagVerify, stripMarkers, wrapForge } from "../acceptance/untrusted.mjs";
+import { matchPerson } from "../reviewers/people.mjs";
 import { escapeRefused } from "../text-classes.mjs";
 
 export const PACK_MAX_CHARS = 4000;
@@ -20,6 +21,7 @@ const BRIEF_SOURCE = "brief file";
 const size = (lines) => lines.join("\n").length + 1;
 const clip = (text) => (text.length > MAX_ITEM_CHARS ? `${text.slice(0, MAX_ITEM_CHARS)}...` : text);
 const reasonOf = (error) => clip(escapeRefused(String(error?.message ?? error)));
+const labelOf = (key) => escapeRefused(String(key)).slice(0, 80);
 const lowered = (value) => String(value ?? "none").toLowerCase();
 const filled = (lines) => lines.map((line) => line.trim()).filter((line) => line !== "");
 const itemsOf = (lines, who, association) => lines.map((text) => ({ who, association, text: clip(text) }));
@@ -94,7 +96,8 @@ function trustReader(permissionOf) {
   };
 }
 
-const reviewerLogins = (reviewers) => new Set(Object.values(reviewers ?? {}).map((entry) => String(entry?.who ?? "").toLowerCase()).filter((login) => login !== ""));
+const reviewerEntries = (reviewers) => Object.values(reviewers ?? {}).filter((entry) => entry !== null && typeof entry === "object").map((entry) => ({ kind: entry.kind, id: entry.id ?? null, available: typeof entry.id === "string" && entry.id !== "" }));
+const isReviewer = (entries, comment) => entries.some((entry) => matchPerson(entry, { id: comment.id, kind: comment.kind }));
 
 async function commentsOf({ workItems, trustOf, reviewers }, number) {
   if (typeof workItems?.comments !== "function") return { kept: [], left: [], notes: [] };
@@ -107,8 +110,7 @@ async function commentsOf({ workItems, trustOf, reviewers }, number) {
   const kept = [];
   const left = [];
   for (const comment of comments) {
-    const readable = READ_ASSOCIATIONS.has(lowered(comment.association));
-    const allowed = (readable && (await trustOf(comment.who))) || reviewers.has(String(comment.who ?? "").toLowerCase());
+    const allowed = isReviewer(reviewers, comment) || (READ_ASSOCIATIONS.has(lowered(comment.association)) && (await trustOf(comment.who)));
     (allowed ? kept : left).push(comment);
   }
   return { kept, left, notes: [] };
@@ -178,7 +180,7 @@ function sectionsOf(source, parts, key) {
   const blockers = source.openBlockers.length === 0 ? [] : [`blocked by open issues: ${source.openBlockers.map((blocker) => `#${blocker.number}`).join(", ")}`];
   const leftOut = left.length === 0 ? [] : [`left out of this context: ${left.length} comment${left.length === 1 ? "" : "s"} by people without write access (${left.map((comment) => escapeRefused(String(comment.who))).join(", ")}). They are listed here for you and are not part of the context.`];
   return {
-    header: { lines: [`context for ${escapeRefused(String(key)).slice(0, 80)}, read from ${source.name} just now and stored nowhere:`] },
+    header: { lines: [`context for ${labelOf(key)}, read from ${source.name} just now and stored nowhere:`] },
     blockers: { lines: blockers },
     unchanged: { source: source.name, items: itemsOf(parts.unchanged, who, association) },
     verify: { source: verifySource, items: itemsOf(verify.map((entry) => `VERIFY: ${entry.line}`), who, association) },
@@ -210,10 +212,8 @@ function assemble(sections, notes) {
   return cut ? [...lines, CUT_NOTE] : lines;
 }
 
-const labelOf = (key) => escapeRefused(String(key)).slice(0, 80);
-
 async function build({ config, workItems, permissionOf, readFile }, { key, briefFile }) {
-  const deps = { workItems, readFile, trustOf: trustReader(permissionOf), reviewers: reviewerLogins(config("review.reviewers")) };
+  const deps = { workItems, readFile, trustOf: trustReader(permissionOf), reviewers: reviewerEntries(config("review.reviewers")) };
   const source = briefFile === null ? (config("tracker.kind") === "github" ? await issueSource(deps, key) : null) : briefSource(deps, briefFile);
   if (source === null) return null;
   if (source.body === undefined) return [`context for ${labelOf(key)}: ${source.notes.join(" ")}`];
