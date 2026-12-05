@@ -30,6 +30,15 @@ const ALWAYS_DENY_ROWS_GH = `${AUTHORITY}/rows-deny-gh.mjs`;
 const ALWAYS_DENY_EVERY_ROW = killer(ALWAYS_DENY_TEST, "every always-deny row of every form is denied under every authority value");
 const ALWAYS_DENY_NAMED = killer(ALWAYS_DENY_TEST, "a graphql row that the data names always-deny is denied, and a similar name the data does not list is only asked");
 const ALWAYS_DENY_REST = killer(ALWAYS_DENY_TEST, "a rest row that the data names always-deny is denied for its method and route only");
+const CONTRIBUTE_FACTS = `${AUTHORITY}/contribute-facts.mjs`;
+const CONTRIBUTE_PUSH = `${AUTHORITY}/contribute-push.mjs`;
+const CONTRIBUTE_PUSH_TEST = "tests/authority/rows-contribute-push.test.mjs";
+const COMMON_DIR_ALONE_DENIES = killer(CONTRIBUTE_PUSH_TEST, "a worktree of the managed clone is denied by its git common dir alone, with no fork identity held");
+const FACTS_READ_THE_COMMON_DIR = killer(CONTRIBUTE_PUSH_TEST, "the facts read the common dir with git and compare the real path");
+const SECOND_CLONE_DENIED = killer(CONTRIBUTE_PUSH_TEST, "a second clone of the fork made elsewhere is denied by the identity of its push url");
+const FORK_URL_DENIED = killer(CONTRIBUTE_PUSH_TEST, "a push to the url of the fork from any repository is denied");
+const MANAGED_CLONE_BY_COMMON_DIR = "managedClone: common !== undefined && inClones(resolve(where, common)),";
+const MANAGED_OR_FORK_PUSH = "return facts.managedClone || facts.targetsFork(command.operands.map(valueOf));";
 
 const SECRETS_ONLY = `${AUTHORITY}/decide-secrets-only.mjs`;
 const SECRETS_ONLY_TEST = "tests/authority/decide-secrets-only.test.mjs";
@@ -173,6 +182,8 @@ export const rows = [
   { id: "m293-find-reads-the-first-clause-only", mutant: "M293", defect: "only the first exec clause of a find call is read, so a push behind a harmless clause is never judged", killedBy: [FIND_EXEC_UNWRAPPED, FIND_PUSH_JUDGED], edits: [swap(UNWRAP, FIND_FIRST_CLAUSE, "if (FIND_EXEC.has(word.value) && clauses.length === 0) clause = [];")] },
   { id: "m293-find-clause-ignores-the-plus-terminator", mutant: "M293", defect: "a plus does not end an exec clause, so the plus becomes a word of the pushed command", killedBy: [FIND_EXEC_UNWRAPPED], edits: [swap(UNWRAP, FIND_PLUS, "")] },
   { id: "m300-curl-config-file-is-not-a-send", mutant: "M300", defect: "-K and --config are no payload option of the curl send form, so a curl call that only reads a config file is no send segment and the token in the config file is never scanned", killedBy: [CURL_CONFIG_DENIED], edits: [swap(SEND_FORMS, CURL_CONFIG_OPTIONS, '            "json"\n          ]')] },
+  { id: "m35-contribute-deny-is-keyed-on-the-clone-path", mutant: "M35", defect: "the contribute deny is keyed on the folder of the checkout and not on the git common dir, so a worktree of the managed clone that sits outside the clones folder is not denied", killedBy: [COMMON_DIR_ALONE_DENIES, FACTS_READ_THE_COMMON_DIR], edits: [swap(CONTRIBUTE_FACTS, MANAGED_CLONE_BY_COMMON_DIR, "managedClone: inClones(where),")] },
+  { id: "m59-contribute-deny-is-keyed-on-the-common-dir-only", mutant: "M59", defect: "the contribute deny is keyed on the git common dir only, so a clone of the fork made anywhere else, and a push to the url of the fork from another repository, are not denied", killedBy: [SECOND_CLONE_DENIED, FORK_URL_DENIED], edits: [swap(CONTRIBUTE_PUSH, MANAGED_OR_FORK_PUSH, "return facts.managedClone;")] },
   { id: "m306-secrets-only-reads-no-send", mutant: "M306", defect: "the send-only decision finds no send, so a send that the scan would deny passes while the guard is paused", killedBy: [SENDS_DENIED, WRAPPED_SENDS], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_SEND_SCAN, "")] },
   { id: "m306-secrets-only-trusts-an-unreadable-command", mutant: "M306", defect: "a command that cannot be read is no finding, so a send that hides behind a variable, a script or a carrier passes while the guard is paused", killedBy: [UNREADABLE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_UNREADABLE_USE, "")] },
   { id: "m306-secrets-only-reads-a-variable-command-as-readable", mutant: "M306", defect: "a command that comes from a variable is read as a command that can be checked, so a push by variable passes while the guard is paused", killedBy: [UNREADABLE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_KINDS, 'new Set(["unresolved-carrier"])')] },
