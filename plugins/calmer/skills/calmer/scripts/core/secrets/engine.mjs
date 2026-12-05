@@ -123,7 +123,7 @@ function runWorker() {
           continue;
         }
         const groups = match.indices.groups ?? {};
-        const secret = groups.secret ?? groups.lone ?? groups.value ?? match.indices[0];
+        const secret = groups.secret ?? groups.lone ?? groups.value ?? groups.refine ?? match.indices[0];
         found.push([index, offset + match.index, offset + match.index + match[0].length, offset + secret[0], offset + secret[1], groups.lone === undefined ? 0 : 1]);
       }
     }
