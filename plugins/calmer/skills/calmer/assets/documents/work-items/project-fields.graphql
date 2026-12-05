@@ -1,0 +1,28 @@
+query ProjectFields($owner: String!, $number: Int!, $org: Boolean!) {
+  organization(login: $owner) @include(if: $org) {
+    projectV2(number: $number) { ...PlanProject }
+  }
+  user(login: $owner) @skip(if: $org) {
+    projectV2(number: $number) { ...PlanProject }
+  }
+}
+
+fragment PlanProject on ProjectV2 {
+  id
+  fields(first: 100) {
+    nodes {
+      __typename
+      ... on ProjectV2Field { id name dataType }
+      ... on ProjectV2SingleSelectField { id name dataType options { id name } }
+      ... on ProjectV2IterationField {
+        id
+        name
+        dataType
+        configuration {
+          iterations { id title }
+          completedIterations { id title }
+        }
+      }
+    }
+  }
+}

@@ -27,12 +27,16 @@ const RESULT_KEY_SPAN_TEST = "tests/secrets/controls/result-key-span.test.mjs";
 const ROUTES_TEST = "tests/secrets/controls/outbound-routes.test.mjs";
 const SHALLOW_TEST = "tests/secrets/controls/push-unreadable-cases.test.mjs";
 const PUSH_FORMS_TEST = "tests/secrets/controls/push-forms.test.mjs";
+const STATUS_TEST = "tests/secrets/status.test.mjs";
+const INDEX_TEST = "tests/secrets/core/index.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
-const DIGEST_PIN = killer(DATA_TEST, "the shipped dataset digest and rule count are pinned by a fixture");
-const OWN_EXAMPLES = killer(FLOORS_TEST, "every rule of the dataset hits its own examples in the profile it belongs to");
+const DATASET_LOADS = killer(DATA_TEST, "loading the shipped dataset reads only files under assets/data/secrets");
+const STATUS_PASSES = killer(STATUS_TEST, "the contract passes on a manifest that equals the data");
+const DEFAULT_MASKS = killer(INDEX_TEST, "the default masker masks with the shipped dataset and clears a send of clean text");
+const OWN_EXAMPLES = killer(FLOORS_TEST, "every rule of the dataset hits its own examples in its profile unless its own value filters reject the example");
 const NO_REDOS = killer(REDOS_TEST, "no regex of the shipped dataset hangs on the sweep inputs");
 const NEEDS_TERMINAL = killer(COMMAND_TEST, "allow refuses without a terminal, under a client, and for an unknown or push-record id");
 const NO_PLAIN_VALUE = killer(ALLOWLIST_TEST, "a block record holds the salted HMAC and never the value");
@@ -71,7 +75,7 @@ const KEY_REACHES_VALUE = killer(RESULT_KEY_SPAN_TEST, "a rule that matches from
 const KEY_REACHES_LONG_VALUE = killer(RESULT_KEY_SPAN_TEST, "a value longer than one chunk is masked as a whole when a rule reaches it from inside the key");
 const KEY_ONLY_HIT = killer(RESULT_KEY_SPAN_TEST, "a hit that stays inside the key leaves the clean value next to it as it is");
 const FILE_OPERAND = killer(OUTBOUND_TEST, "a file operand is read under 1 MB and a larger one is denied as too large");
-const CARRIER_ASKS = killer(OUTBOUND_TEST, "an unresolved carrier asks with its own reason");
+const FILE_OPERAND_ROUTES = killer(ROUTES_TEST, "C107 and C164: file operands of release and gist commands are class-1 sends and a seeded token is denied");
 const DECIDING_FIELD = killer(OUTBOUND_TEST, "an unreadable gh api query or deciding field is denied and names no part of the query");
 
 const GLOB_AND_ARCHIVE = killer(ROUTES_TEST, "C164: a glob operand and a file that starts with an archive signature are an unresolved carrier, also when the archive holds only .env");
@@ -97,7 +101,7 @@ const KEY_PREFIX = "  const prefix = key === null ? \"\" : `${key}: `;";
 const UNKNOWN_KEY = "    if (!KNOWN_KEYS.has(name)) ctx.unknownKeys.add(shown);";
 const VALUE_REACHED = "  if (await reachesValue(keyed, prefix.length, ctx)) return genericToken(text.length);";
 const VALUE_OVERLAP = "hits.some((hit) => hit.end > prefixLength)";
-const FILE_OPERANDS = "  const fileOperands = sub === \"gist\" && verb === \"create\" ? operands : sub === \"release\" && [\"create\", \"upload\"].includes(verb) ? operands.slice(1) : [];";
+const FILE_OPERANDS = "for (const path of ghFileOperands(sub, verb, operands))";
 const ARCHIVE_CHECK = "  if (SIGNATURES.some((signature) => signature.every((byte, at) => bytes[at] === byte))) return { unresolved: \"a compressed file\" };\n";
 const DECIDING_SET = "const DECIDING = new Set([\"query\", \"event\", \"enforcement\"]);";
 const DECIDING_DENY = "    if (send.deciding) return answer(\"deny\", texts.decidingField, ctx);";
@@ -115,8 +119,8 @@ const TAG_RECORD = killer(TAGS_TEST, "a cleared record of a push of the commit d
 const FOLLOW_FLAG = killer(TAGS_TEST, "a push by --follow-tags reads the message of an annotated tag and is denied with the reason of a commit message");
 
 export const rows = [
-  { id: "m2-shard-byte-flipped", mutant: "M2", defect: "one byte of the shipped dataset is flipped", killedBy: [DIGEST_PIN], edits: [swap(SHARD, FIRST_ID, '"id":"github/pat-classiC"')] },
-  { id: "m2-shard-deleted", mutant: "M2", defect: "the shipped shard file is deleted", killedBy: [DIGEST_PIN], edits: [{ file: SHARD, remove: true }] },
+  { id: "m2-shard-byte-flipped", mutant: "M2", defect: "one byte of the shipped dataset is flipped", killedBy: [DATASET_LOADS, STATUS_PASSES], edits: [swap(SHARD, FIRST_ID, '"id":"github/pat-classiC"')] },
+  { id: "m2-shard-deleted", mutant: "M2", defect: "the shipped shard file is deleted", killedBy: [DATASET_LOADS, DEFAULT_MASKS], edits: [{ file: SHARD, remove: true }] },
 
   { id: "m6-catastrophic-regex-added", mutant: "M6", defect: "a catastrophic regex is added to the shipped dataset", killedBy: [NO_REDOS], edits: [swap(SHARD, FIRST_RULE, `${EVIL_RULE}${FIRST_RULE}`)] },
 
@@ -148,8 +152,8 @@ export const rows = [
   { id: "m32-url-change-is-not-noticed", mutant: "M32", defect: "the URL-change check compares no stored identity of the remote", killedBy: [CHANGED_URL], edits: [swap(SCANRECORD, URL_COMPARE, '  return "known";')] },
   { id: "m32-known-remote-skips-the-status", mutant: "M32", defect: "a named remote is always known, so the bare-URL widening never runs", killedBy: [REMOTE_STATUS], edits: [swap(PUSHSCAN, KNOWN_REMOTE, "  const known = true;")] },
 
-  { id: "m34-release-file-operand-is-not-read", mutant: "M34", defect: "a file operand of gh release create or gh gist create is not read", killedBy: [FILE_OPERAND], edits: [swap(OUTBOUND, FILE_OPERANDS, "  const fileOperands = [];")] },
-  { id: "m34-archive-passes-as-clean", mutant: "M34", defect: "an archive that a send names is read as text and passes as clean", killedBy: [CARRIER_ASKS], edits: [swap(OUTBOUND, ARCHIVE_CHECK, "")] },
+  { id: "m34-release-file-operand-is-not-read", mutant: "M34", defect: "a file operand of gh release create or gh gist create is not read", killedBy: [FILE_OPERAND, FILE_OPERAND_ROUTES], edits: [swap(OUTBOUND, FILE_OPERANDS, "for (const path of [])")] },
+  { id: "m34-archive-passes-as-clean", mutant: "M34", defect: "an archive that a send names is read as text and passes as clean", killedBy: [GLOB_AND_ARCHIVE], edits: [swap(OUTBOUND, ARCHIVE_CHECK, "")] },
 
   { id: "m43-result-leaf-is-scanned-without-its-key", mutant: "M43", defect: "a result leaf is scanned without its key", killedBy: [KEYED_LEAF], edits: [swap(TOOLRESULT, KEY_PREFIX, '  const prefix = "";')] },
   { id: "m43-key-names-are-recorded-as-they-are", mutant: "M43", defect: "an unknown key name is recorded as it is and not as its masked form", killedBy: [UNKNOWN_SHAPE], edits: [swap(TOOLRESULT, UNKNOWN_KEY, "    if (!KNOWN_KEYS.has(name)) ctx.unknownKeys.add(name);")] },

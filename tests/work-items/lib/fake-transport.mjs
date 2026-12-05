@@ -2,10 +2,11 @@ import { load } from "./load.mjs";
 
 const { RequestFailed } = await load("core/request/errors.mjs");
 
-export function createFakeTransport({ ownerKind = "Organization", types = ["Epic", "Task"], labels = ["type:epic", "area:core"], fields = [], pageSize = 2, extraIssues = [] } = {}) {
+export function createFakeTransport({ ownerKind = "Organization", types = ["Epic", "Task"], labels = ["type:epic", "area:core"], fields = [], pageSize = 2, extraIssues = [], project = null, milestones = [] } = {}) {
   const log = [];
   const calls = [];
   const issues = [];
+  const members = new Map();
   const labelRows = labels.map((name, index) => ({ id: `L_${name}`, name, description: `d${index}`, color: "ffffff" }));
   const page = (rows, after) => {
     const start = after === null || after === undefined ? 0 : Number(after);
@@ -18,6 +19,13 @@ export function createFakeTransport({ ownerKind = "Organization", types = ["Epic
     assignees: { nodes: (issue.assignees ?? []).map((login) => ({ login })) },
     issueFieldValues: { nodes: issue.fieldValues.map((value) => ({ __typename: "IssueFieldTextValue", tv: value.textValue, field: { name: fields.find((field) => field.id === value.fieldId).name } })) },
   });
+  const valueNode = (field, value) => {
+    if (value.iterationId !== undefined) return { __typename: "ProjectV2ItemFieldIterationValue", title: field.configuration.iterations.find((entry) => entry.id === value.iterationId).title };
+    if (value.singleSelectOptionId !== undefined) return { __typename: "ProjectV2ItemFieldSingleSelectValue", name: field.options.find((option) => option.id === value.singleSelectOptionId).name };
+    if (value.number !== undefined) return { __typename: "ProjectV2ItemFieldNumberValue", number: value.number };
+    if (value.date !== undefined) return { __typename: "ProjectV2ItemFieldDateValue", date: value.date };
+    return { __typename: "ProjectV2ItemFieldTextValue", text: value.text };
+  };
   const handlers = {
     WorkItemsPreflightRepo: ({ after }) => ({ viewer: { login: "me" }, repository: { id: "R1", owner: { __typename: ownerKind, login: "o" }, labels: page(labelRows, after) } }),
     WorkItemsPreflightOrg: () => ({ owner: { issueTypes: { nodes: types.map((name) => ({ id: `T_${name}`, name, isEnabled: true })) }, issueFields: { nodes: fields } } }),
@@ -30,6 +38,7 @@ export function createFakeTransport({ ownerKind = "Organization", types = ["Epic
         labelNames: (input.labelIds ?? []).map((id) => id.slice(2)), blockedBy: [], fieldValues: input.issueFields ?? [],
       };
       issues.push(issue);
+      if (project !== null && (input.projectV2Ids ?? []).includes(project.id)) members.set(issue.id, { id: `PVTI_${members.size + 1}`, values: [] });
       return { createIssue: { issue: { id: issue.id, number, url: issue.url } } };
     },
     AddBlockedBy: ({ input }) => {
@@ -42,6 +51,22 @@ export function createFakeTransport({ ownerKind = "Organization", types = ["Epic
     WorkItemsMarked: ({ after }) => ({ search: page([...issues.map((issue) => ({ ...node(issue) })), ...extraIssues], after) }),
     WorkItemsIssues: ({ after }) => ({ repository: { issues: page([...issues.map(node), ...extraIssues], after) } }),
     WorkItemsBlockers: ({ number }) => ({ repository: { issue: issues.some((entry) => entry.number === number) ? node(issues.find((entry) => entry.number === number)) : null } }),
+    ProjectFields: ({ org }) => ({ [org ? "organization" : "user"]: { projectV2: project === null ? null : { id: project.id, fields: { nodes: project.fields } } } }),
+    ProjectItem: ({ number }) => {
+      const issue = issues.find((entry) => entry.number === number);
+      const member = members.get(issue?.id);
+      return { repository: { issue: issue === undefined ? null : { projectItems: { nodes: member === undefined ? [] : [{ id: member.id, project: { id: project.id }, fieldValues: { nodes: member.values } }] } } } };
+    },
+    AddProjectItem: ({ input }) => {
+      if (!members.has(input.contentId)) members.set(input.contentId, { id: `PVTI_${members.size + 1}`, values: [] });
+      return { addProjectV2ItemById: { item: { id: members.get(input.contentId).id } } };
+    },
+    SetProjectField: ({ input }) => {
+      const member = [...members.values()].find((entry) => entry.id === input.itemId);
+      const field = project.fields.find((entry) => entry.id === input.fieldId);
+      member.values = [...member.values.filter((entry) => entry.field.name !== field.name), { ...valueNode(field, input.value), field: { name: field.name } }];
+      return { updateProjectV2ItemFieldValue: { projectV2Item: { id: member.id } } };
+    },
   };
   return {
     log, calls, issues,
@@ -54,7 +79,10 @@ export function createFakeTransport({ ownerKind = "Organization", types = ["Epic
     rest: async (method, path, options = {}) => {
       calls.push({ name: `${method} ${path}`, options });
       if (method === "GET" && path.startsWith("repos/o/r/labels")) return { status: 200, body: labelRows.map(({ name, color, description }) => ({ name, color, description })) };
-      if (method === "GET" && path.startsWith("repos/o/r/milestones")) return { status: 200, body: [] };
+      if (method === "GET" && path.startsWith("repos/o/r/milestones")) {
+        const at = Number(new URL(path, "https://example.test/").searchParams.get("page") ?? 1);
+        return { status: 200, body: milestones.slice((at - 1) * 100, at * 100) };
+      }
       return { status: 201, body: { node_id: "M1" } };
     },
   };

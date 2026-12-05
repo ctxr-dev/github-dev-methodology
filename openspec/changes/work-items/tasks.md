@@ -17,7 +17,7 @@
 
 - [x] 3.1 Manifest parse, `body_file` inside the manifest folder, ledger and marker
 - [x] 3.2 Preflight of types and fields by owner type with the `type:epic` fallback
-- [ ] 3.3 GraphQL `createIssue`, `addBlockedBy`, iterations, read-back with exit 1 on mismatch. Open: the iteration write (`updateProjectV2ItemFieldValue`) and the project item write need the sandbox project, owned by work-items; createIssue, addBlockedBy and the read-back are done and tested
+- [x] 3.3 GraphQL `createIssue`, `addBlockedBy`, iterations, read-back with exit 1 on mismatch. Done: the manifest names the project (`project_url`) and each item sets project fields (`project_fields`, an iteration by its title); a created issue joins the project in the `createIssue` call (`projectV2Ids`), an issue kept or adopted from an earlier run joins with `addProjectV2ItemById`, the fields are written with `updateProjectV2ItemFieldValue` only where the read-back differs, and the read-back exits 1 on a mismatch; tested on the fake store and the fake transport in `tests/work-items/plan-project.test.mjs`. Stated limit: the four project documents (`project-fields`, `project-item`, `add-project-item`, `set-project-field`) were checked against the live GitHub schema and `project-fields` was run read-only against two organization projects, but no write was sent to a live project because no sandbox project exists, as for task 2.4
 - [x] 3.4 Unknown-outcome resolution by the creator's login and the bounded heading parse (hardening cases C152 and C153)
 - [x] 3.5 `--dry-run`, creation rate and the milestone answer
 - [x] 3.6 The row `plan.epic_marker` in assets/registry/task-quality.json and its reader in plan sync, so that init question Q1.2 has a row to bind

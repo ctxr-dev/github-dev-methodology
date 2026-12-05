@@ -181,3 +181,11 @@ test("the pacer keeps no hour above 400 creations and every create at least a se
   for (let index = 1; index < stamps.length; index += 1) assert.ok(stamps[index] - stamps[index - 1] >= 1000);
   for (const start of stamps) assert.ok(stamps.filter((stamp) => stamp >= start && stamp < start + 3_600_000).length <= 400);
 });
+
+test("a type label the repository lacks is refused before any create", async () => {
+  const store = createFakeStore();
+  const result = await sync(store, manifestOf([item("A", { labels: ["type:bug"] })]));
+  assert.equal(result.exit, 1);
+  assert.match(result.lines[0], /refused: A: label "type:bug" does not exist: run calmer validate labels --fix/);
+  assert.equal(store.calls.includes("create"), false);
+});

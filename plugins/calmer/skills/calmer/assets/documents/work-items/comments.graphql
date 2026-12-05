@@ -3,7 +3,7 @@ query WorkItemsComments($owner: String!, $name: String!, $number: Int!, $after: 
     issue(number: $number) {
       comments(first: 100, after: $after) {
         pageInfo { hasNextPage endCursor }
-        nodes { body authorAssociation author { login } }
+        nodes { body authorAssociation author { __typename login ... on Node { id } } }
       }
     }
   }
