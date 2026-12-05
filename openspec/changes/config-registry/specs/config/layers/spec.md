@@ -18,9 +18,9 @@ Config SHALL live only in the user's Calmer home and SHALL resolve through built
 
 ### Requirement: A layer file has a fixed shape and a stamped scope
 
-Each layer file SHALL be `{v, scope, set:{key:value}}`, and the repository file SHALL add `active`. The scope stamp SHALL match the file's path, and a mismatch SHALL be a hard error. Each registry key lists the layers it may live on, and a key on a wrong layer SHALL be an error.
+Each layer file SHALL be `{v, scope, set:{key:value}}`, and the repository file SHALL add `active`. The scope stamp SHALL match the file's path, and a mismatch SHALL be a hard error. Each registry key lists the layers it may live on, and a key on a wrong layer SHALL be an error. A key that the registry does not list SHALL be warned about and ignored on read, SHALL stay in the file when another key is written or unset, and SHALL be refused on write.
 
-**Decisions**: D128, D432
+**Decisions**: D128, D432, D887
 
 #### Scenario: A stamp that does not match its path
 
@@ -33,6 +33,11 @@ Each layer file SHALL be `{v, scope, set:{key:value}}`, and the repository file 
 - **GIVEN** a registry key that may live only on the global layer
 - **WHEN** `config set --scope repo` writes it
 - **THEN** the write is refused
+
+#### Scenario: A key the registry does not list
+- **GIVEN** a layer file that holds `nope.key` and `size.limit`
+- **WHEN** it is read, then `size.limit` is written
+- **THEN** the read returns `size.limit` and names `nope.key` as ignored, `config explain` and `doctor` warn about it, `config set nope.key` is refused, and the file still holds `nope.key` after the write
 
 ### Requirement: Each layer stores only its own overrides
 
@@ -237,9 +242,9 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 
 ### Requirement: config move applies only its own current preview
 
-`config move --apply <preview-id>` SHALL refuse a preview of another kind, a preview for other names, a layer whose settings changed since the preview, and an expired preview or one of another session or repository. A preview that a newer calmer wrote SHALL give exit 6 and stay on disk, and the preview file SHALL go only after the move is complete.
+`config move --apply <preview-id>` SHALL refuse a preview of another kind, a preview for other names, a layer whose settings changed since the preview, and an expired preview or one of another session or repository. A preview that a newer calmer wrote SHALL give exit 6 and stay on disk, and the preview file SHALL go only after the move is complete. A layer is unchanged only while a digest of the whole layer document equals the digest that the preview stored.
 
-**Decisions**: D249, D451
+**Decisions**: D249, D451, D888
 
 #### Scenario: Only the preview of this move applies
 - **GIVEN** an unknown id, a preview of another kind, a preview for other names, an expired preview, or a preview of another session or repository
@@ -254,7 +259,19 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 #### Scenario: The layers changed after the plan
 - **GIVEN** a preview of the move, and then a layer under the new name, a different set of settings under the old name or no layer under the old name
 - **WHEN** `config move --apply` runs
-- **THEN** it exits 5 for the layer under the new name, 1 for the different settings and 2 for the missing layer, and nothing is moved
+- **THEN** it exits 5 for the layer under the new name, 1 for the different settings (a changed value counts) and 2 for the missing layer, and nothing is moved
+
+
+### Requirement: A move that stopped halfway finishes on the same preview
+
+A move that stopped after the layer under the new name was written SHALL finish when the same preview is applied again, as long as that layer equals the old layer under the new scope stamp, and the layer under the old name SHALL be removed last.
+
+**Decisions**: D888
+
+#### Scenario: A move that stopped halfway finishes
+- **GIVEN** a move that wrote the layer under the new name and stopped before it removed the old layer
+- **WHEN** `config move --apply` runs again with the same preview
+- **THEN** it exits 0, the old layer is gone and the layer under the new name is unchanged
 
 ### Requirement: config move carries the stored fingerprint of the rules
 

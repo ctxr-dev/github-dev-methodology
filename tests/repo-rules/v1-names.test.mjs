@@ -24,7 +24,7 @@ const V1_NAMES = [
 
 const MANIFESTS = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "package.json"].map((file) => `${PLUGIN_FOLDER}/${file}`);
 const SCRIPT_FOLDERS = ["core", "providers/github", "clients/claude", "clients/codex", "clients/omp", "commands"].map((folder) => `${SKILL_FOLDER}/scripts/${folder}`);
-const ASSET_FOLDERS = ["registry", "data", "sinks", "profiles", "contracts", "guard", "outcome-copy", "posted", "documents", "contribute", "secrets", "codex"].map((folder) => `${SKILL_FOLDER}/assets/${folder}`);
+const ASSET_FOLDERS = ["registry", "data", "sinks", "profiles", "contracts", "guard", "outcome-copy", "posted", "documents", "contribute", "codex"].map((folder) => `${SKILL_FOLDER}/assets/${folder}`);
 
 function gitEnv() {
   const env = { ...process.env };
@@ -220,6 +220,12 @@ test("the skill folder holds the scripts skeleton", () => {
 
 test("the skill folder holds every assets subfolder of the layout", () => {
   assert.deepEqual(foldersWithoutFiles(filesOf(REPO_ROOT), ASSET_FOLDERS), []);
+});
+
+test("the secret dataset has one folder, assets/data/secrets, and assets has no secrets folder of its own", () => {
+  const files = filesOf(REPO_ROOT);
+  assert.deepEqual(files.filter((file) => file.startsWith(`${SKILL_FOLDER}/assets/secrets/`)), []);
+  assert.equal(files.some((file) => file.startsWith(`${SKILL_FOLDER}/assets/data/secrets/`)), true);
 });
 
 test("the root package is the public scoped package with the calmer bin", () => {
