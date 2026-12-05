@@ -6,9 +6,9 @@ Each parallel agent works in its own worktree, claimed before git touches the di
 
 ### Requirement: Work claims before git and adds one locked worktree
 
-`work` SHALL claim the lease first and only then run one `git worktree add --lock --reason "calmer key=<key>"`. It SHALL work with git alone, without a tracker.
+`work` SHALL claim the lease first and only then run one `git worktree add --lock --reason "calmer key=<key>"`. It SHALL work with git alone, without a tracker. When the session already holds the key and its worktree exists, `work` SHALL write no record and SHALL print the same context pack, built from the `--brief-file` when one is given, after the lease and worktree lines.
 
-**Decisions**: D068, D062, D169
+**Decisions**: D068, D062, D169, D828
 
 #### Scenario: The claim comes before the worktree
 - **GIVEN** a key and a repository
@@ -19,6 +19,11 @@ Each parallel agent works in its own worktree, claimed before git touches the di
 - **GIVEN** a key whose claim another process wins
 - **WHEN** `work` runs
 - **THEN** it creates no worktree and writes no record
+
+#### Scenario: A held key prints the context pack again
+- **GIVEN** a key that the session already holds and a context pack provider
+- **WHEN** `work` runs again, with or without `--brief-file`
+- **THEN** no record is written, and the pack lines follow the lease and worktree lines, built from the brief path that was given
 
 ### Requirement: There is one branch per key
 
@@ -247,3 +252,69 @@ A branch or worktree name that starts with `-` SHALL be refused by refname.mjs, 
 - **GIVEN** the names `-b`, `--detach` and `-fexec`
 - **WHEN** `work` is asked to create a worktree for each
 - **THEN** each is refused and no worktree is created
+
+### Requirement: Work renders its branch name from the naming rules
+
+`work` SHALL build a new branch name with the naming engine from `naming.branch`, the key, the `--type` value, and a title taken from `--title` or else from the tracker issue. A name that another key already holds SHALL get the next numeric suffix. A pattern that needs a value the command cannot supply SHALL stop with the usage exit, name `--title`, `--type` and `--branch`, and write no lease. The key shape SHALL come from `naming.key_pattern`.
+
+**Decisions**: D807
+
+#### Scenario: The branch comes from the title
+
+- **GIVEN** the key `ABC-123` and the title `Fix login`
+- **WHEN** `work` runs without `--branch`
+- **THEN** the branch is `ABC-123-fix-login`, and `ABC-123-fix-login-2` when another key holds that name
+
+#### Scenario: A missing value stops before any lease
+
+- **GIVEN** a branch pattern that needs a title and no title anywhere
+- **WHEN** `work` runs
+- **THEN** it exits with the usage code, says to give `--title` or `--type` or to name the branch, and writes no lease record
+
+### Requirement: Work applies the readiness mode before it claims
+
+`work` SHALL apply `readiness.mode` to the tracker issue, or to the first 64 KB of the `--brief-file` text, before any claim or lease record. `block` SHALL refuse with the not-ready exit and the failing points. `ask` SHALL stop with the needs-user exit until `--confirm`. `warn` SHALL start and print the failing points before the lease lines. An epic SHALL NOT be scored.
+
+**Decisions**: D808
+
+#### Scenario: Block refuses a weak issue
+
+- **GIVEN** `readiness.mode` is `block` and an issue that scores 7
+- **WHEN** `work` runs
+- **THEN** it exits with the not-ready code, prints the score and the failing points, and writes no lease record
+
+#### Scenario: Warn starts and lists the points
+
+- **GIVEN** `readiness.mode` is `warn` and an issue that scores 7
+- **WHEN** `work` runs
+- **THEN** it starts, prints the failing points before the lease lines, and writes the lease
+
+### Requirement: A branch name that holds two keys needs the user
+
+`worktrees add` and `adopt` SHALL find the key in a branch name with the naming parser and SHALL stop with the needs-user exit when the name holds two keys. `worktrees add` SHALL take `--key` to say which one. `list` SHALL alert on a held lease whose pull request is merged or closed or whose issue is closed, and SHALL list my open pull requests that have no local worktree.
+
+**Decisions**: D809
+
+#### Scenario: Two keys in one name
+
+- **GIVEN** the branch name `ABC-1-and-ABC-2-fix`
+- **WHEN** `worktrees add` or `adopt` runs without `--key`
+- **THEN** it exits with the needs-user code, names both keys, and writes no lease record
+
+#### Scenario: A merged pull request still holds a lease
+
+- **GIVEN** a held lease whose pull request is merged
+- **WHEN** `list` runs
+- **THEN** the table carries an alert that names the key and the pull request
+
+### Requirement: A failed read of my pull requests never fails the list
+
+`list` SHALL read the provider only for the remote-only rows. When that read fails, for example because the settings layer is damaged, `list` SHALL still print every other row, leave the remote-only rows empty, and add one alert that names the cause.
+
+**Decisions**: D889
+
+#### Scenario: A damaged settings layer is an alert and not a failure
+
+- **GIVEN** a repository whose settings layer is not valid JSON
+- **WHEN** `list` runs
+- **THEN** the table prints, the remote-only rows are empty, and one alert says that the remote-only pull requests of mine could not be listed and why
