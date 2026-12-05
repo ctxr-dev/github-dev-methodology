@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { CHECK_STEPS, readCheckRecord, recordBlock, treeFingerprint } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/check-record.mjs";
+import { CHECK_STEPS, readCheckRecord, recordBlock, recordLines, treeFingerprint } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/check-record.mjs";
 import { CHECK_STEPS as GATE_STEPS } from "../tools/gate/verify.mjs";
 import { createGit } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/git.mjs";
 import { treeEntries, treeFingerprint as gateFingerprint } from "../tools/gate/fingerprint.mjs";
@@ -101,6 +101,16 @@ test("the record block holds the tree id first and one line per step and stays u
   assert.equal(lines.length, 1 + CHECK_STEPS.length);
   assert.match(lines[1], /^unit: 4810 run, 0 failed, 0 skipped$/);
   assert.match(lines[7], /^plugin: not run \(claude was not found\)$/);
+});
+
+test("E16: the record lines are the step lines without the tree id, and a missing record has the one line of its block", (t) => {
+  const s = setUp(t);
+  s.save({ v: 1, fingerprint: s.fingerprint, node: "22.22.3", check: replacing({ name: "plugin", notRun: "claude was not found" }) });
+  const found = s.read();
+  assert.deepEqual(recordLines(found), recordBlock(found).split("\n").slice(1));
+  assert.equal(recordLines(found).length, CHECK_STEPS.length);
+  assert.ok(recordLines(found).every((line) => !line.includes(s.fingerprint)));
+  assert.deepEqual(recordLines({ found: false, treeId: s.fingerprint }), ["check: not run (no record covers this tree)"]);
 });
 
 test("the steps of a contribution check are the steps of the gate, in the same order", () => {

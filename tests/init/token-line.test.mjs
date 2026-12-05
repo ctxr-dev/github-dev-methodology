@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TOKEN_CLASS_LINES, TOKEN_CLOSING, TOKEN_OPENING, TOKEN_RECOMMEND, TOKEN_RECOMMEND_MERGE, mergeIsScoped, tokenClassLine, tokenClassOf, tokenLine } from "../../plugins/calmer/skills/calmer/scripts/core/init/token-line.mjs";
 
-test("the closing line is one recommendation sentence group and never a question", () => {
+test("C209: the closing line is one recommendation sentence group and never a question", () => {
   const line = tokenLine();
   assert.equal(line, `${TOKEN_OPENING} ${TOKEN_RECOMMEND} ${TOKEN_CLOSING}`);
   assert.ok(!line.includes("\n"));

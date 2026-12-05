@@ -7,6 +7,7 @@ const FIXED = Object.freeze({
   cleanup: { rule: "apply-cleanup", label: "remove work copies and branches" },
   "contribute-send": { rule: "apply-contribute-send", label: "send a contribution" },
   "config-change": { rule: "apply-config-change", label: "change Calmer's settings" },
+  "iterations-extend": { rule: "apply-iterations-extend", label: "add iterations to a project" },
 });
 
 const refuse = (reason, rule = "preview-gate") => ({ decision: "deny", rule, reason, mapped: true });

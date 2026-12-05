@@ -31,6 +31,7 @@ export function normalizeCall(adapter, payload, env = {}) {
   const input = isObject(payload.tool_input) ? payload.tool_input : {};
   const tool = typeof payload.tool_name === "string" ? payload.tool_name : "";
   const kind = kindOf(adapter, tool);
+  const parentSessionId = payload.agent_kind === "sub" && isText(payload.parent_session_id) ? payload.parent_session_id : null;
   return Object.freeze({
     tool,
     kind,
@@ -40,6 +41,8 @@ export function normalizeCall(adapter, payload, env = {}) {
     fields: kind === "mcp" || kind === "other" ? input : null,
     cwd: isText(payload.cwd) ? payload.cwd : null,
     sessionId: adapter.sessionOf(payload, env),
+    agentKind: parentSessionId === null ? "main" : "sub",
+    parentSessionId,
     mode: isText(payload.permission_mode) ? payload.permission_mode : null,
     hasUI: typeof payload.has_ui === "boolean" ? payload.has_ui : null,
   });

@@ -9,7 +9,7 @@ import { claimWorld } from "./lib/claim-world.mjs";
 import { makeEnv } from "./lib/env.mjs";
 
 const leaseDir = (w, key) => leaseChainDir(w.home, IDENTITY, key);
-const worktreeOf = (w, key) => join(w.home, "worktrees/github.com/acme/widgets", key);
+const worktreeOf = (w, key) => join(w.home, "worktrees/github.com/acme/widgets", `${key}-issue-${key}`);
 const said = (result) => result.out + result.err;
 
 test("a key whose issue has an open blocker stops work with exit 3, names the blocker and leaves no lease, worktree or assignee", async (t) => {
@@ -56,7 +56,7 @@ test("the blocker's own key is free to claim once the blocker is closed", async 
 test("a branches-only profile and a profile with an external tracker never touch the tracker", async (t) => {
   for (const profile of ["branches-only", "pr-only"]) {
     const w = claimWorld(t, { layer: layerOf({ profile }) });
-    const result = await w.inProcess(["work", "3"]);
+    const result = await w.inProcess(["work", "3", "--title", "Issue 3"]);
     assert.equal(result.exit, 0, `${profile}: ${said(result)}`);
     assert.equal(w.fake.calls().length, 0, profile);
     assert.equal(existsSync(worktreeOf(w, "3")), true, profile);

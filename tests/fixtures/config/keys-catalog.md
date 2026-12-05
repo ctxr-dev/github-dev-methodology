@@ -9,9 +9,11 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `acceptance.form` | `{"enum":["scenarios-commands","commands","scenarios"]}` | global, org, repo | `"scenarios-commands"` | work-items | task-quality | work-items |
 | `active` | `boolean` | repo | `false` | - | work-structure | config-registry |
 | `claim.mode` | `{"enum":["warn","stop","none"]}` | global, org, repo | `"warn"` | work-items | transparency | change-host |
+| `context.pack_max_chars` | `{"type":"integer","minimum":1}` | global | `4000` | - | work-structure | config-registry |
 | `disclosure.label` | `{"enum":["hidden","label"]}` | global, org, repo | `"hidden"` | change-host | transparency | change-host |
 | `disclosure.trailer` | `{"enum":["tool","assisted-by"]}` | global, org, repo | `"tool"` | - | transparency | change-host |
 | `issue_forms.generate` | `{"enum":["no","yes"]}` | global, org, repo | `"no"` | work-items | task-quality | work-items |
+| `merge.bot_logins` | `{"type":"array","items":{"type":"string"},"minItems":1}` | global | `["dependabot[bot]","renovate[bot]"]` | - | work-structure | config-registry |
 | `merge.style` | `{"enum":["squash","rebase","merge"]}` | global, org, repo | `"squash"` | change-host | pull-requests | change-host |
 | `naming.body` | `{"type":"object","properties":{"mode":{"enum":["template","own"]},"template":{"type":"string","maxLength":4000}},"required":["mode"],"additionalProperties":false}` | global, org, repo | `{"mode":"template"}` | - | pull-requests | naming-engine |
 | `naming.branch` | `{"type":"object","properties":{"mode":{"enum":["template","own"]},"template":{"type":"string","maxLength":4000}},"required":["mode"],"additionalProperties":false}` | global, org, repo | `{"mode":"template"}` | - | pull-requests | naming-engine |
@@ -30,6 +32,7 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `provider.github.hosts` | `{"type":"array","items":{"type":"string"},"minItems":1}` | global | `["github.com"]` | - | work-structure | config-registry |
 | `readiness.mode` | `{"enum":["warn","block","ask"]}` | global, org, repo | `"warn"` | work-items | task-quality | work-items |
 | `release.automatic` | `{"enum":["off","on"]}` | global, org, repo | `"off"` | change-host | pull-requests | change-host |
+| `request.api_budget` | `{"type":"object","properties":{"burst":{"type":"integer","minimum":1},"sustained_s":{"type":"integer","minimum":1},"spacing_s":{"type":"integer","minimum":1}},"required":["burst","sustained_s","spacing_s"],"additionalProperties":false}` | global | `{"burst":40,"sustained_s":8,"spacing_s":1}` | - | work-structure | config-registry |
 | `review.draft_first` | `{"enum":["wait","warn","none"]}` | global, org, repo | `"wait"` | change-host | review | reviewers-watch |
 | `review.enabled` | `boolean` | global, org, repo | `false` | change-host | review | reviewers-watch |
 | `review.mode` | `{"type":"object","additionalProperties":{"enum":["blocking","advisory","gate","approvals_count"]}}` | global, org, repo | `{"human":"blocking","team":"blocking","bot":"advisory"}` | change-host | review | outcomes-attention |
