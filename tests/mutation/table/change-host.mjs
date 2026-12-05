@@ -21,7 +21,7 @@ const SCOPED_NO_CHECK = killer(DOCTOR_TEST, "a scoped merge or auto-merge with n
 const SCOPED_BOTH = killer(DOCTOR_TEST, "both keys scoped with no required check are both named in the one error");
 const SCOPED_NEGATIVES = killer(DOCTOR_TEST, "a scoped key with one required check, or no check with ask or never, stays ok");
 
-const OWN_PULLS = "plugins/calmer/skills/calmer/scripts/providers/github/own-pulls.mjs";
+const OWN_PULLS = "plugins/calmer/skills/calmer/scripts/providers/github/merge-queue.mjs";
 const OWN_PULLS_TEST = "tests/change-host/own-pulls.test.mjs";
 const OWN_PULLS_LISTS = killer(OWN_PULLS_TEST, "it lists the open pull requests the viewer opened as branch, number and title, in the order read");
 const OWN_PULLS_FORKS = killer(OWN_PULLS_TEST, "a pull request from a fork and a pull request with no author are not listed");

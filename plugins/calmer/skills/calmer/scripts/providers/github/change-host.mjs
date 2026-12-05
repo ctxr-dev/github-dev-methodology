@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createMerge } from "./merge.mjs";
-import { createPullLookup, createQueueRead } from "./merge-queue.mjs";
-import { createOwnPulls } from "./own-pulls.mjs";
+import { createOwnPulls, createPullLookup, createQueueRead } from "./merge-queue.mjs";
 import { createReadText } from "./read-text.mjs";
 import { requestReviews } from "./review-requests.mjs";
 import { readSnapshot } from "./snapshot.mjs";
