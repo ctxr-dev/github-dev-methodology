@@ -14,6 +14,7 @@ export async function watchPull({ changeHost, ref, attention, now = Date.now, sl
   let previous = null;
   let errors = 0;
   let last = null;
+  let lastError = null;
   for (;;) {
     let snapshot = null;
     try {
@@ -21,6 +22,7 @@ export async function watchPull({ changeHost, ref, attention, now = Date.now, sl
       errors = 0;
     } catch (error) {
       errors += 1;
+      lastError = error;
       if (errors >= maxErrors) return { exit: EXIT.error, error: error.message, last };
     }
     if (snapshot !== null) {
@@ -37,6 +39,7 @@ export async function watchPull({ changeHost, ref, attention, now = Date.now, sl
     const delay = intervalMs(random);
     if (left <= delay) {
       if (left > 0) await sleep(left);
+      if (last === null) return { exit: EXIT.error, error: lastError.message, last };
       return { exit: EXIT.notReady, last };
     }
     await sleep(delay);
