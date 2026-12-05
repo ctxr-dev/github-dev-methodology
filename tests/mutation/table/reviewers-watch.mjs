@@ -13,6 +13,7 @@ const WATCH_LINE = `${SCRIPTS}/core/watch/line.mjs`;
 const WATCH_COMMAND = `${SCRIPTS}/commands/pr-watch.mjs`;
 const WATCH_INPUTS = `${SCRIPTS}/core/reviewers/context.mjs`;
 const CLOSED = `${SCRIPTS}/core/reviewers/closed-contribution.mjs`;
+const PROVIDER_SNAPSHOT = `${SCRIPTS}/providers/github/snapshot.mjs`;
 
 const PEOPLE_TEST = "tests/reviewers/people.test.mjs";
 const FACTS_TEST = "tests/reviewers/facts.test.mjs";
@@ -79,6 +80,11 @@ const SAME_SETTINGS = [
   killer("tests/reviewers/context.test.mjs", "the review mode set in the config reaches the policy that attention reads"),
   killer("tests/reviewers/context.test.mjs", "pr watch, status and pr round read the same settings, so no setting reaches one of them only"),
 ];
+const HISTORY_TEST = "tests/reviewers/snapshot-history.test.mjs";
+const REPLACED_ASKED = killer(HISTORY_TEST, "OA-5: the query reads the commit that a force push replaced, with its rollup state");
+const REPLACED_KEPT = killer(HISTORY_TEST, "OA-5: a red head that a force push replaced stays counted, a green or unreadable one does not");
+const REPLACED_NOT_HEAD = killer(HISTORY_TEST, "OA-5: the head under watch is never listed as a replaced red head, so the round count adds it once");
+const DIGEST_OF_LAST = killer(HISTORY_TEST, "an edit to the last comment changes the digest, and an earlier comment does not count");
 
 export const rows = [
   { id: "m60-an-entry-with-no-id-counts-as-available", mutant: "M60", defect: "a reviewer entry with no id counts as available", killedBy: [NO_ID], edits: [swap(PEOPLE, "available: filled(entry.id)", "available: true")] },
@@ -104,4 +110,8 @@ export const rows = [
   { id: "m703-the-queue-position-is-left-out-of-the-watch-line", mutant: "M703", defect: "the watch line and its change tuple carry no queue position, so a pull request that moves up the queue prints nothing", killedBy: QUEUE_PLACE_LINE, edits: [swap(WATCH_LINE, 'const FIELDS = Object.freeze(["event", "needs_you", "reason", "position"]);', 'const FIELDS = Object.freeze(["event", "needs_you", "reason"]);')] },
   { id: "m704-the-text-line-never-says-the-queue-position", mutant: "M704", defect: "calmer pr watch prints a queued line without the position, though the spec says queued, position N", killedBy: [QUEUE_PLACE_TEXT], edits: [swap(WATCH_COMMAND, "line.position === undefined ? \"\" : `, position ${line.position}`", "true ? \"\" : `, position ${line.position}`")] },
   { id: "m705-the-review-mode-never-reaches-the-watch-policy", mutant: "M705", defect: "pr watch and status read the review settings on their own and drop the review mode, so a mode set in the config is applied by pr round only", killedBy: SAME_SETTINGS, edits: [swap(WATCH_INPUTS, "policy: ctx.policy ?? settings.policy,", "policy: ctx.policy ?? { timeout_min: settings.policy.timeout_min, round_cap: settings.policy.round_cap },")] },
+  { id: "m706-the-query-never-asks-for-the-replaced-commit", mutant: "M706", defect: "the snapshot query leaves out the commit that a force push replaced, so a red head that was force-pushed away is never seen", killedBy: [REPLACED_ASKED], edits: [swap(PROVIDER_SNAPSHOT, "afterCommit { oid } beforeCommit { oid statusCheckRollup { state } } }", "afterCommit { oid } }")] },
+  { id: "m707-a-force-pushed-red-head-leaves-the-history", mutant: "M707", defect: "history keeps the red heads of the recent commits only, so a force push that replaces a red head wipes it from the round count", killedBy: [REPLACED_KEPT], edits: [swap(PROVIDER_SNAPSHOT, "node.commit), ...replaced].filter(", "node.commit)].filter(")] },
+  { id: "m708-the-head-under-watch-is-listed-as-a-red-head", mutant: "M708", defect: "history lists the head under watch among the red heads, so the round count adds it twice", killedBy: [REPLACED_NOT_HEAD], edits: [swap(PROVIDER_SNAPSHOT, "commit?.oid && commit.oid !== head && red(", "commit?.oid && red(")] },
+  { id: "m709-the-digest-is-taken-from-the-first-comment", mutant: "M709", defect: "the thread digest is taken from the first comment, so an answer posted after it never matches and an edit to the last comment goes unseen", killedBy: [DIGEST_OF_LAST], edits: [swap(PROVIDER_SNAPSHOT, "const last = comments.at(-1);", "const last = comments[0];")] },
 ];

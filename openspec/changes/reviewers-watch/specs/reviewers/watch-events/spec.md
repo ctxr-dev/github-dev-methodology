@@ -20,7 +20,7 @@ The file snapshot.mjs SHALL hold the one GraphQL snapshot query and nothing else
 
 ### Requirement: Watch: the snapshot carries the review facts
 
-The snapshot SHALL carry `headPushedAt`, `viewerPermission` (write or read), `checks[]` with a `missing` row for each required name that never reported, `reviews[]`, `threads[]` with `commenters[]` and `severity`, `requested[]`, `decision` and `history`, every value in a neutral enum.
+The snapshot SHALL carry `headPushedAt`, `viewerPermission` (write or read), `checks[]` with a `missing` row for each required name that never reported, `reviews[]`, `threads[]` with `commenters[]`, `severity` and `lastDigest`, `requested[]`, `decision` and `history`, every value in a neutral enum.
 
 **Decisions**: D240, D458
 
@@ -29,6 +29,18 @@ The snapshot SHALL carry `headPushedAt`, `viewerPermission` (write or read), `ch
 - **GIVEN** a required check name with no run on the head
 - **WHEN** the snapshot is built
 - **THEN** `checks[]` holds a row for it with the state `missing`
+
+#### Scenario: A force push replaces a red head
+
+- **GIVEN** a head that ended red and was then replaced by a force push
+- **WHEN** the snapshot is built
+- **THEN** `history.ciRedHeads` still holds that head, once, and never the head under watch
+
+#### Scenario: A thread carries the digest of its last comment
+
+- **GIVEN** a thread whose last comment reads `cafe` followed by a combining accent
+- **WHEN** the snapshot is built
+- **THEN** `lastDigest` is the sha256 hex of the NFC text of that comment, and a thread with no comment has none
 
 ### Requirement: Watch: no checks and the bot clock
 
