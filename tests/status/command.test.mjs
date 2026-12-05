@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { baseSnapshot, POLICY, REVIEWERS } from "../outcomes/lib/world.mjs";
@@ -177,8 +177,6 @@ test("the command file declares its description, usage and a canary that the dis
   assert.equal(typeof meta.description, "string");
   assert.match(meta.usage, /^calmer status/);
   assert.ok(Array.isArray(meta.canary.args));
-  assert.ok(existsSync(join(SCRIPTS, "commands/status.mjs")));
-  assert.ok(mkdirSync);
 });
 
 test("through the dispatcher, status --json prints the stable envelope with the five groups and exits 0", async (t) => {
