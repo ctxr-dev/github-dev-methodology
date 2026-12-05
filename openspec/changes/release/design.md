@@ -66,9 +66,11 @@ Rename breaks installs: the old name redirects, re-point the marketplace ref to 
 
 ### Deferred (section 17)
 
-Never: full MCP server, TUI, own database as truth, two-way tracker sync and the other items in the spec. v2.1: the metrics store, stack writes, Solo autopilot, `triage` and the rest of the section 17 list. v2.2: read-only MCP and the knowledge store. Not taken: generated `CODEOWNERS`, a scheduled dataset-refresh PR, `doctor --online`. Later: `notify.command` and the others.
+Never: full MCP server, TUI, own database as truth, two-way tracker sync and the other items in the spec. v2.1: the metrics store, stack writes, the merge of the user's own green PR by the Solo autopilot (D238), `triage` and the rest of the section 17 list. v2.2: read-only MCP and the knowledge store. Not taken: generated `CODEOWNERS`, a scheduled dataset-refresh PR, `doctor --online`. Later: `notify.command` and the others.
 
 ## Risks
 
 - The release depends on facts that only the live run shows (Codex hooks, token limits, trusted publisher). The spec makes each a gate: an unproven client or a skipped proof is never green.
 - The cleanup edits files outside this repository. It stays safe through snapshots, restore copies, one PR per repo, native questions under the v2 locks and the rule that the agent never works around the user's git guard.
+- The release record and the integrity list exist only in the release PR, because a slice PR never writes them. `validate release` therefore reports no problem on a tree that has neither file, and a release PR that forgets them passes the local checks. `release.yml` is the gate at the tag: `integrity.mjs --integrity` exits 1 when the list is missing or differs, and `integrity.mjs --record` exits 3 when the record is missing from the tree. Task 1.9 names both files.
+- The Claude catalog pins `ref` to the tag and holds no `sha`, because a commit cannot contain its own sha and a `sha` added after the tag would name a new commit that the tag does not. The tag cannot move once the owner's ruleset stops updates and deletions of `v*` tags, and task 3.3 reads that ruleset before the agent tags, so the pin is as strong as a sha. `validate release` checks the `ref` against the package version.
