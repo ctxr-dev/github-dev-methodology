@@ -1,6 +1,6 @@
 import { isAbsolute } from "node:path";
 import { EXIT } from "../output.mjs";
-import { WORKTREES_ROOT_KEY, previewFile } from "../paths.mjs";
+import { WORKTREES_ROOT_KEY, previewFile, realpathOf, worktreesRootOverlap } from "../paths.mjs";
 import { askSentence, buildPreview, writePreview } from "../preview.mjs";
 import { LAYERS, rowsOf, schemaOf } from "../registry/rows.mjs";
 import { layered } from "../registry/resolve.mjs";
@@ -10,7 +10,6 @@ import { usageResult } from "./failure.mjs";
 import { describeProblems, readLayer, readLayers, setKey, unsetKey, usageError } from "./layers.mjs";
 import { codexRulesInputs, globalEntries } from "../init/codex-inputs.mjs";
 import { refreshCodexRules } from "../init/codex-rules.mjs";
-import { realpathOf } from "../init/home.mjs";
 import { rulesLine } from "../init/rules-step.mjs";
 import { affectedBy } from "./repo-list.mjs";
 import { filterSessionText } from "./session-text.mjs";
@@ -20,10 +19,12 @@ const UNSET_USAGE = "usage: calmer config unset --scope global|org|repo <key> [<
 const display = (value) => (typeof value === "string" ? value : JSON.stringify(value));
 const refusesRoot = (key, env) => key === WORKTREES_ROOT_KEY && (env.exec.clientAncestor() !== null || env.isTerminal !== true);
 
-function folderOf(key, value) {
+function folderOf(key, value, env) {
   if (key !== WORKTREES_ROOT_KEY) return value;
   if (typeof value !== "string" || !isAbsolute(value)) throw usageError(`${key} must be an absolute folder, for example /Users/you/Calmer/worktrees`);
-  return realpathOf(value);
+  const folder = realpathOf(value);
+  if (worktreesRootOverlap(env.home, folder) !== null) throw usageError(`${key} must not overlap the Calmer home ${env.home}: choose a folder that is not inside it and does not hold it. Nothing was written.`);
+  return folder;
 }
 
 function parseArgs(args) {
@@ -87,7 +88,7 @@ async function planSet(parsed, env) {
   if (!row.layers.includes(scope)) throw usageError(`the key ${key} may live only on ${row.layers.join(", ")}, not on ${scope}`);
   if (refusesRoot(key, env)) return { exit: EXIT.error, lines: [NEEDS_YOU] };
   needIdentity(env, scope);
-  const value = folderOf(key, row.sessionContext ? checkedText(row, key, filterSessionText(text)) : parseValue(row, key, text));
+  const value = folderOf(key, row.sessionContext ? checkedText(row, key, filterSessionText(text)) : parseValue(row, key, text), env);
   const repoLayer = scope === "repo" ? readLayer({ ...env, scope: "repo" }) : undefined;
   const lowering = key === "active" && value === false && repoLayer?.active === true;
   if (!previewNeeded({ key, row, scope, lowering })) {
