@@ -42,7 +42,7 @@ export async function judgeFence({ client, call, ports }) {
   const heads = liveHeads(ports.home);
   const folders = heads.length === 0 ? [] : folderTargets(call);
   if (folders.length === 0) return null;
-  const scope = { heads, git: createGit({ exec: ports.exec }), holder: holderOf({ client, id: call.sessionId ?? "" }) };
+  const scope = { heads, git: createGit({ exec: ports.exec }), holder: holderOf({ client, id: call.sessionId ?? "", agentKind: call.agentKind, parentId: call.parentSessionId }) };
   for (const folder of folders) {
     const reason = judgeFolder(folder, scope);
     if (reason !== null) return { d: DECISIONS.deny, r: reason };
