@@ -47,6 +47,6 @@ test("the sink file maps the kind that the request layer writes, and its file na
 });
 
 test("every release check of this slice passes on the real tree", async () => {
-  assert.equal(checks.length, 3);
+  assert.equal(checks.length, 4);
   for (const check of checks) assert.deepEqual(await check.run(REPO_ROOT), [], check.name);
 });
