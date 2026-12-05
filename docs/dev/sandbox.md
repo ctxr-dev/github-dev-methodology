@@ -13,7 +13,7 @@ The live end-to-end tests run only in this repository. In it they may create and
 | The run creates | The run ends with |
 | --- | --- |
 | The first commit, only when the sandbox is empty | The commit stays. A seeded sandbox is left alone. |
-| The branches `<run id>/base`, `<run id>/head` and `<run id>/queue`, each with one file | All three branches are deleted. |
+| The branches `<run id>/base`, `<run id>/head` and `<run id>/queue` | All three branches are deleted. |
 | The issues of the plan sync | Every issue is closed as not planned. |
 | The pull requests of the review loop, of `merge-async` and of the merge queue | Every pull request is closed. The run merges none of them into the default branch. |
 | The label `priority:<run id>` and its archived name | Both labels are deleted. |
