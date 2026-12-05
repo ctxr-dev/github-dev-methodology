@@ -245,12 +245,6 @@ export function createFsAtomic({ sinks, masker, clock = Date.now }) {
     return { status: "ok", value };
   }
 
-  async function displayKind(kind, text) {
-    const sink = resolveKind(kind);
-    if (sink.mode !== "document") throw new SinkError(`the file kind "${kind}" is not a document`);
-    return String(await active().mask(text));
-  }
-
   function removeKind(kind, path) {
     resolveKind(kind);
     refuseSymlink(path);
@@ -282,5 +276,5 @@ export function createFsAtomic({ sinks, masker, clock = Date.now }) {
     return { removed: true };
   }
 
-  return Object.freeze({ writeKind, readKind, displayKind, removeKind, removeEmptyDirKind, createExclusive, copyFileKind });
+  return Object.freeze({ writeKind, readKind, removeKind, removeEmptyDirKind, createExclusive, copyFileKind });
 }

@@ -119,7 +119,7 @@ function removeChain(kit, chain) {
 export async function applyCleanup(kit, { id }) {
   const preview = readStoredPreview({ atomic: kit.atomic, home: kit.home, id });
   if (preview === null) return fail(EXIT.error, `there is no preview ${id}: run calmer cleanup first`);
-  const verdict = verifyApply({ preview, id, now: kit.now(), repo: kit.repository.id, session: kit.holder.holder, home: kit.home });
+  const verdict = verifyApply({ preview, id, kind: "cleanup", now: kit.now(), repo: kit.repository.id, session: kit.holder.holder, home: kit.home });
   if (!verdict.ok) return fail(EXIT.error, verdict.message);
   const fresh = (await worktreeCandidates(kit)).candidates;
   const wanted = new Set(preview.candidates.map((row) => row.path));

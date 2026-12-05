@@ -48,15 +48,15 @@ fs-atomic.mjs SHALL take its mode, `document` or `machine`, from the sink files 
 
 ### Requirement: A document is masked at write and again at display
 
-A file of the `document` mode (a handoff note, a bundle, a drift report, a status, anything written for a person) SHALL be masked at write time and again at display time.
+A file of the `document` mode (a handoff note, a bundle, a drift report, a status, anything written for a person) SHALL be masked at write time and again at display time. Display is printing: every line that a command prints passes the masker of the output seam, and every tool result passes the result hook. `fs-atomic.mjs` has no display method of its own.
 
-**Decisions**: D311, D316
+**Decisions**: D311, D316, D883
 
 #### Scenario: A document written before a masker fix
 
 - **GIVEN** a document written before a pattern was added
-- **WHEN** it is displayed
-- **THEN** the display pass masks what the write pass did not know
+- **WHEN** its text is printed through the output seam
+- **THEN** the output seam masks what the write pass did not know
 
 ### Requirement: A machine file refuses an anchored token in a typed field
 

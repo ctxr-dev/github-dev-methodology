@@ -533,6 +533,42 @@
       "from": "process-tooling",
       "to": "evals",
       "after": "process-tooling"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+      "from": "core-seams",
+      "to": "worktrees-leases",
+      "after": "core-seams"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/work-key.mjs",
+      "from": "core-seams",
+      "to": "worktrees-leases",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/seams/compose-dispatcher.test.mjs",
+      "from": "core-seams",
+      "to": "worktrees-leases",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/seams/compose-evidence.test.mjs",
+      "from": "core-seams",
+      "to": "worktrees-leases",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/seams/work-key.test.mjs",
+      "from": "core-seams",
+      "to": "worktrees-leases",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/surfaces/lib/surface-table.mjs",
+      "from": "worktrees-leases",
+      "to": "skill-surfaces",
+      "after": "worktrees-leases"
     }
   ],
   "ownerMerge": [
