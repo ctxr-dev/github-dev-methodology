@@ -1,5 +1,4 @@
-import { dirname, join } from "node:path";
-import { worktreesDir } from "../paths.mjs";
+import { legacyWorktreesRoot, worktreesDir, worktreesRoot } from "../paths.mjs";
 
 const real = (text) => String(text ?? "").replace(/\/+$/, "");
 const inside = (path, root) => real(path) === real(root) || real(path).startsWith(`${real(root)}/`);
@@ -10,7 +9,7 @@ export function worktreeOverrideCheck(repository) {
 }
 
 export function clientRootChecks({ home, env = {}, ompBase = null, codexRoot = null }) {
-  const calmer = join(home, "worktrees");
+  const calmer = worktreesRoot(home);
   const sources = [["OMP_WORKTREE_DIR", env.OMP_WORKTREE_DIR], ["worktree.base", ompBase], ["the Codex worktree root", codexRoot]];
   const found = sources.filter(([, value]) => typeof value === "string" && value !== "" && (inside(value, calmer) || inside(calmer, value)));
   if (found.length === 0) return [{ id: "client-roots", level: "ok", message: "no client worktree root points at the Calmer root" }];
@@ -26,16 +25,20 @@ export function snippetsFor({ home, identity }) {
   };
 }
 
+export function worktreesRootCheck({ home }) {
+  const root = worktreesRoot(home);
+  const where = root === legacyWorktreesRoot(home) ? "the legacy folder inside the Calmer home: no root is recorded" : "the root recorded in the Calmer home config";
+  return { id: "worktrees-root", level: "ok", message: `worktrees live in ${root} (${where})` };
+}
+
 export function worktreesLeasesChecks(context) {
-  const checks = [worktreeOverrideCheck(context.repository), ...clientRootChecks(context)];
+  const checks = [worktreeOverrideCheck(context.repository), worktreesRootCheck(context), ...clientRootChecks(context)];
   if (context.identity !== undefined) {
     const snippets = snippetsFor(context);
     checks.push({ id: "client-snippets", level: "info", message: `Claude additionalDirectories entry: ${snippets.claude}; Codex line: ${snippets.codex}` });
   }
   return checks;
 }
-
-export const worktreesRootOf = (home) => dirname(join(home, "worktrees", "x"));
 
 const LINE_LEVELS = Object.freeze({ ok: "ok", info: "ok", warn: "warn" });
 const GIT_WORKTREE_CONFIG = /^file:\S*config\.worktree\s/;
