@@ -104,12 +104,20 @@ const STATE_IN_CONTEXT = "settingsState: settingsStateOf(context, account),";
 const STATE_UNREADABLE = "return SETTINGS_STATE.vanished;";
 const STATE_GIVEN = "if (context.settingsState !== undefined) return context.settingsState;";
 const STATE_READ = "return loadSettingsState({ account }).state;";
+const ROWS_KIT = `${AUTHORITY}/rows-kit.mjs`;
+const AMBIGUOUS_DENIED = killer("tests/authority/decide-ambiguous-options.test.mjs", "an ambiguous abbreviation of a denied git option is denied for every authority and client");
+const AMBIGUOUS_FOUND = killer("tests/authority/rows-kit.test.mjs", "an ambiguous prefix is found too");
+const AMBIGUOUS_SKIP = killer("tests/authority/rows-deny-git.test.mjs", "skip-checks: each way to skip a hook is denied");
+const AMBIGUOUS_RECORDED = killer("tests/authority/rows-deny-git.test.mjs", "denies the ones that git rejects as ambiguous");
+const NAMED_FILTER = "filter((option) => option.names.some";
+const NAMED_FILTER_SKIPS_AMBIGUOUS = "filter((option) => !option.ambiguous && option.names.some";
 
 export const rows = [
   { id: "m750-the-hook-context-carries-no-settings-state", mutant: "M750", defect: "the context that the hook builds is given no settings state, so the vanished rows never see a vanished sentinel and a merge passes on a machine whose settings are gone", killedBy: [VANISHED_HOOK_CALLS, VANISHED_HOOK_RESTORE], edits: [swap(DEFAULTS, STATE_IN_CONTEXT, "")] },
   { id: "m750-an-unreadable-sentinel-is-not-vanished", mutant: "M750", defect: "a sentinel that cannot be read is read as no state at all, so the vanished rows stay silent when Calmer cannot tell whether its settings exist", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_UNREADABLE, "return undefined;")] },
   { id: "m750-a-state-that-the-caller-gives-is-replaced", mutant: "M750", defect: "the state that the caller names is thrown away for the state that the disk shows, so a caller that already knows the state cannot be trusted", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_GIVEN, "")] },
   { id: "m750-every-sentinel-reads-as-vanished", mutant: "M750", defect: "the state of the account is always vanished, so a machine that has settings, and a machine that was never set up, are denied every merge and asked for every locked call", killedBy: [VANISHED_HOOK_CONTROL], edits: [swap(DEFAULTS, STATE_READ, "return SETTINGS_STATE.vanished;")] },
+  { id: "m751-an-ambiguous-git-abbreviation-is-not-a-named-option", mutant: "M751", defect: "an option that git would reject as ambiguous is left out when a row looks for its name, so an abbreviation of a denied option such as no-verify or an empty commit passes and the table depends on the git version of the user", killedBy: [AMBIGUOUS_DENIED, AMBIGUOUS_FOUND, AMBIGUOUS_SKIP, AMBIGUOUS_RECORDED], edits: [swap(ROWS_KIT, NAMED_FILTER, NAMED_FILTER_SKIPS_AMBIGUOUS)] },
   { id: "m270-matrix-deny-of-an-ask-is-not-marked", mutant: "M270", defect: "the deny that the matrix returns for an ask the client cannot show carries no mark, so no verdict can tell that the hook would have asked the owner", killedBy: [MATRIX_MARK, FINDING_MARK, VERDICT_MARK], edits: [swap(MATRIX, MATRIX_DENY, 'return { decision: "deny", reason: terminalReason(rule, label, outcome, command) };')] },
   { id: "m270-never-deny-is-marked-as-an-ask", mutant: "M270", defect: "the deny of a never lock carries the mark of an ask that the client cannot show, so a push that is locked for good looks like a push that only needs a yes", killedBy: [MATRIX_MARK, FINDING_MARK], edits: [swap(MATRIX, NEVER_DENY, 'if (authority === "never") return { decision: "deny", reason: neverReason(rule, meta), mapped: true };')] },
   { id: "m270-lock-finding-drops-the-ask-mark", mutant: "M270", defect: "a lock finding forgets that its deny came from an ask, so the verdict of a push on Codex never says that it was asked", killedBy: [FINDING_MARK, VERDICT_MARK], edits: [swap(JUDGE, LOCK_FINDING, "mapped: true, ...extra };")] },
