@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { checks, genericProblems, sourcesOf, versionProblems } from "../../plugins/calmer/skills/calmer/scripts/commands/validate-release/request-layer.mjs";
 import { loadSinks } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
-import { REPO_ROOT, SINKS_DIR } from "./lib/paths.mjs";
+import { REPO_ROOT, SINKS_DIR, tmpDir } from "./lib/paths.mjs";
 
 const core = (source) => [["core/request/x.mjs", source]];
 
@@ -44,6 +46,16 @@ test("the sink file maps the kind that the request layer writes, and its file na
   const { kinds } = loadSinks(SINKS_DIR);
   assert.equal(kinds.get("ratelimit-dir").slice, "request-layer");
   assert.equal(kinds.get("ratelimit-dir").mode, "machine");
+});
+
+test("the release check names a sink file that stops mapping the store kind", async (t) => {
+  const root = tmpDir(t);
+  const sinks = join(root, "plugins/calmer/skills/calmer/assets/sinks");
+  mkdirSync(sinks, { recursive: true });
+  const only = { v: 2, slice: "request-layer", kinds: [{ kind: "ratelimit-dir", pattern: "state/*/*/.created", mode: "machine", fields: {} }] };
+  writeFileSync(join(sinks, "request-layer.json"), JSON.stringify(only));
+  const sinkCheck = checks.find((check) => check.name === "request-layer sink file maps its kind");
+  assert.deepEqual(await sinkCheck.run(root), ['assets/sinks/request-layer.json must map the file kind "ratelimit-store"']);
 });
 
 test("every release check of this slice passes on the real tree", async () => {

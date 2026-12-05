@@ -1,10 +1,11 @@
-import { existsSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { stateFile } from "../paths.mjs";
 import { StoreUnavailable } from "./errors.mjs";
 import { LIMITS } from "./timing.mjs";
 
 export const STORE_FILE = "ratelimit.sqlite";
+export const STORE_KIND = "ratelimit-store";
 export const SCHEMA_VERSION = 1;
 export const FLOOR = Object.freeze({ node: [22, 22, 3] });
 
@@ -161,4 +162,40 @@ export async function inspectStore(path, { versions = process.versions, busyMs =
   } finally {
     db?.close();
   }
+}
+
+const JOURNAL_SUFFIX = "-journal";
+const REPAIRABLE = new Set(["damaged", "unreadable", "format"]);
+const foldersIn = (folder) => readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+
+export function listStoreFiles(home) {
+  const base = join(home, "state");
+  if (!existsSync(base)) return [];
+  return foldersIn(base)
+    .flatMap((host) => foldersIn(join(base, host)).map((login) => ({ host, login, path: storePath(home, { host, login }) })))
+    .filter(({ path }) => existsSync(path));
+}
+
+export async function damagedStores(home, options) {
+  const found = [];
+  for (const store of listStoreFiles(home)) {
+    const { state, detail } = await inspectStore(store.path, options);
+    if (REPAIRABLE.has(state)) found.push({ ...store, state, detail });
+  }
+  return found;
+}
+
+export function moveStoreAside(atomic, path, now) {
+  const files = [`${path}${JOURNAL_SUFFIX}`, path].filter((file) => existsSync(file));
+  for (const file of files) {
+    if (existsSync(asideTarget(file, now))) throw new Error(`calmer: ${asideTarget(file, now)} already exists, so ${path} stays where it is`);
+  }
+  const moved = [];
+  for (const file of files) {
+    const target = asideTarget(file, now);
+    atomic.copyFileKind(STORE_KIND, file, target);
+    atomic.removeKind(STORE_KIND, file);
+    moved.push(target);
+  }
+  return { moved };
 }

@@ -3,9 +3,11 @@ import { join } from "node:path";
 import { FolderError } from "../../core/data.mjs";
 import { loadSinks } from "../../core/fs-atomic.mjs";
 import { DIRECTORY_KIND } from "../../core/request/directory.mjs";
+import { STORE_KIND } from "../../core/request/store.mjs";
 
 const SKILL = "plugins/calmer/skills/calmer";
 const TRANSPORT = "providers/github/transport.mjs";
+const SINK_KINDS = Object.freeze([DIRECTORY_KIND, STORE_KIND]);
 const FORBIDDEN_IMPORT = /\b(?:from\s*|import\s*\(\s*|import\s+)["'][^"']*\/(?:providers|clients)\//;
 const GITHUB_WORD = /github|graphql|\bgh\b/i;
 const VERSION_CONSTANT = /export const API_VERSION = "([^"]+)"/;
@@ -37,7 +39,7 @@ export function versionProblems(files) {
 async function sinkProblems(root) {
   try {
     const { kinds } = loadSinks(join(root, SKILL, "assets/sinks"));
-    return kinds.get(DIRECTORY_KIND)?.slice === "request-layer" ? [] : [`assets/sinks/request-layer.json must map the file kind "${DIRECTORY_KIND}"`];
+    return SINK_KINDS.filter((kind) => kinds.get(kind)?.slice !== "request-layer").map((kind) => `assets/sinks/request-layer.json must map the file kind "${kind}"`);
   } catch (error) {
     if (error instanceof FolderError) return error.problems;
     throw error;
