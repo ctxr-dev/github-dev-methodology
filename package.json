@@ -44,6 +44,7 @@
     "gen": "node tests/tools/gen/cli.mjs",
     "secrets:refresh": "node tests/tools/secrets/refresh.mjs",
     "dev:bootstrap": "node tests/tools/dev/bootstrap.mjs",
+    "dev:calmer": "node tests/tools/dev/calmer.mjs",
     "dev:omp": "node tests/tools/dev/omp-install.mjs",
     "bootstrap:check": "node tests/tools/dev/bootstrap.mjs --check",
     "validate:release": "node plugins/calmer/skills/calmer/scripts/calmer.mjs validate release",

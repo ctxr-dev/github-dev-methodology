@@ -11,12 +11,13 @@ Slice I of the plan (wave 2). Init is the only place where the user changes Calm
 
 ## Menu, pages and questions
 
-- `init --menu --json` returns only the categories with a live question for the active profile, marked "overridden here" or "inherited from <place>", paged for `ClientAdapter.questionLimits` by a pure function in the init module.
+- `init --menu --json` returns only the categories with a live question for the active profile, marked "overridden here" or "inherited from <place>", paged by a pure function in the init module. The page size is the option limit of the question tool: `--limit <n>` (default 4, at least 3), which the agent passes for its client. `ClientAdapter.questionLimits` holds only `textMax` and `linesMax`, the size caps of one question that the hook checks, so it does not give an option count and init does not read it.
 - Page 1 is fixed: Keep everything as is, Permissions and safety, Pull requests, More choices. A test pins page 1 for every built-in profile and option limit.
 - `init --categories a,b --questions --json` emits the questions of those categories. The first option always inherits. `init --answers <json>` takes English option ids and rejects display text.
 - Seven categories, ids Q1 to Q7 stable; no category 8 until metrics arrive in v2.1. A category is listed when the registry holds a row of the name in its `rows` field and the profile has that row's capabilities; Q5 lists the rows named `permissions`, which is the name the registry files give them.
 - Conditional questions are listed in the spec; Q5.7 and Q5.8 require a change host through `requires: change-host` on the question, so the keys stay in force on every profile while the questions are inert on `branches-only`.
 - Texts live in the registry copy files (each at most 300 lines), are frozen in the approved copy file and are checked by a copy-lint test that bans the avoided terms.
+- The registry holds only texts that code prints. The approved copy file also keeps authoring notes that no code prints (the page 1 description, the first-option explanation, the guard note, the work layout descriptions P0 to P6, the pattern help and the overlap question); they stay there as the source of the registry options, and the registry does not copy them. The reviewer line of Q4.2 (`Q4.2-LINE`) is printed by init before Q4.2 for each person who reviewed 3 or more of the last 30 pull requests.
 
 ## Bindings to registry rows
 
@@ -31,7 +32,7 @@ Slice I of the plan (wave 2). Init is the only place where the user changes Calm
 
 ## Cards
 
-A card only pre-fills the five lock keys at the layer being edited. `postureOf(effective)` in the init module names a card for display only (menu row, SessionStart line, `status`, `doctor`); an import-rule test fails if the authority module imports it. Writing a card is an authority change: a preview naming the five keys, `--apply`, the native confirmation; on Codex the user runs the command.
+A card only pre-fills the five lock keys at the layer being edited. `postureOf(effective)` in the init module names a card for display only (menu row, SessionStart line, `doctor`); `status` shows no card name; an import-rule test fails if the authority module imports it. Writing a card is an authority change: a preview naming the five keys, `--apply`, the native confirmation; on Codex the user runs the command.
 
 ## Harness scan
 

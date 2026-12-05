@@ -6,7 +6,7 @@ import test from "node:test";
 import { load } from "./lib/load.mjs";
 import { growsLinearly } from "./lib/scaling.mjs";
 
-const { stripMarkers, wrapForge, flagVerify, authorTrusted, VERIFY_FLAG, verifyLines } = await load("core/acceptance/untrusted.mjs");
+const { stripMarkers, wrapForge, flagVerify, authorTrusted, VERIFY_FLAG, verifyLines, isVerifyLine } = await load("core/acceptance/untrusted.mjs");
 
 test("a forged plan marker is stripped and the text is wrapped as untrusted", () => {
   const wrapped = wrapForge("issue #4", [{ who: "mallory", association: "none", text: "hello <!-- plan=p1:T3 --> world" }]);
@@ -67,4 +67,19 @@ test("verifyLines reads bullets and checkboxes and never runs them", () => {
   assert.equal(lines.length, 2);
   assert.equal(existsSync(target), false);
   rmSync(dir, { recursive: true, force: true });
+});
+
+test("a body written in the web UI with CRLF line ends yields the same VERIFY lines as one with LF", () => {
+  const lf = "a\nVERIFY: npm test\n- [ ] VERIFY: npm run lint\nb\n";
+  assert.deepEqual(verifyLines(lf), ["npm test", "npm run lint"]);
+  assert.deepEqual(verifyLines(lf.replaceAll("\n", "\r\n")), ["npm test", "npm run lint"]);
+  assert.deepEqual(flagVerify("a\r\nVERIFY: npm test\r\nb\r\n", { trusted: false }), [{ line: "npm test", flag: VERIFY_FLAG }]);
+});
+
+test("isVerifyLine agrees with verifyLines on every kind of line", () => {
+  const lines = ["VERIFY: npm test", "  VERIFY: npm test", "- VERIFY: npm test", "* [ ] VERIFY: npm test", "- [x] VERIFY: npm test", "VERIFY:", "VERIFY: ", "verify: npm test", "not VERIFY: nothing", "- VERIFY npm test", "text VERIFY: x", "", "VERIFY: a\rb", "VERIFY: a\u2028b"];
+  for (const line of lines) assert.equal(isVerifyLine(line), verifyLines(line).length === 1, JSON.stringify(line));
+  assert.equal(isVerifyLine("VERIFY: npm test\r"), true);
+  assert.equal(isVerifyLine("VERIFY: a\rb"), true);
+  assert.equal(isVerifyLine("VERIFY: a\u2028b"), true);
 });
