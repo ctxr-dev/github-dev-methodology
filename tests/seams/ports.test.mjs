@@ -139,9 +139,12 @@ test("the tool list is frozen, repeats no method and names no change-host member
   assert.deepEqual(providerCapabilities({ workItems: { syncPlan: () => {} } }), new Set(["work-items"]));
 });
 
-runProviderContract("the fake provider with both stores", () => createFakeProvider({ patterns: ["gh pr merge"] }));
-runProviderContract("the fake provider with a change host only", () => createFakeProvider({ offers: { changeHost: true, workItems: false } }));
-runProviderContract("the fake provider with nothing", () => createFakeProvider({ offers: { changeHost: false, workItems: false } }));
+const READ = golden("snapshot.json");
+const answeredRead = { ref: { id: READ.id } };
+const snapshots = { [READ.id]: READ };
+runProviderContract("the fake provider with both stores", () => createFakeProvider({ patterns: ["gh pr merge"], snapshots }), answeredRead);
+runProviderContract("the fake provider with a change host only", () => createFakeProvider({ offers: { changeHost: true, workItems: false }, snapshots }), answeredRead);
+runProviderContract("the fake provider with nothing", () => createFakeProvider({ offers: { changeHost: false, workItems: false } }), answeredRead);
 
 test("the upstream port has the seven methods and the fake stands in for it", async () => {
   const upstream = createFakeUpstream();
