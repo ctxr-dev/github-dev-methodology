@@ -19,7 +19,8 @@ const stampOf = (time) => new Date(time).toISOString();
 function textOf(line, result, now) {
   const waited = result.since && result.who?.length > 0 ? waitOf({ since: result.since, now, who: result.who }) : null;
   const waitText = waited === null ? "" : ` (${waited.highlight ? "long wait: " : ""}${waited.text})`;
-  return `${line.ts} #${line.pr} ${line.event}: ${line.reason}${line.needs_you ? " [needs you]" : ""}${waitText}`;
+  const placeInQueue = line.position === undefined ? "" : `, position ${line.position}`;
+  return `${line.ts} #${line.pr} ${line.event}: ${line.reason}${placeInQueue}${line.needs_you ? " [needs you]" : ""}${waitText}`;
 }
 
 export async function run(args, ctx) {

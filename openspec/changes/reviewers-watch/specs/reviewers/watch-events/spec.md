@@ -98,7 +98,7 @@ The watch loop SHALL poll `changeHost.snapshot` and hand each snapshot to `atten
 
 ### Requirement: Watch: a line prints only when the verdict tuple changes
 
-The watch SHALL print a line and fire an event only when `{verdict, event, reason, needs_you, exit}` differs from the previous poll. A line SHALL be `{proto, ts, repo, pr, sha, event, needs_you, reason}` and the events SHALL be `ci`, `review`, `ready`, `queue`, `merged`, `closed` and `handoff`.
+The watch SHALL print a line and fire an event only when `{verdict, event, reason, needs_you, position, exit}` differs from the previous poll. A line SHALL be `{proto, ts, repo, pr, sha, event, needs_you, reason}`, plus `position` while the pull request is in the merge queue, and the events SHALL be `ci`, `review`, `ready`, `queue`, `merged`, `closed` and `handoff`.
 
 **Decisions**: D075, D114
 
@@ -113,6 +113,12 @@ The watch SHALL print a line and fire an event only when `{verdict, event, reaso
 - **GIVEN** a second poll with another reason
 - **WHEN** the loop runs it
 - **THEN** it prints a second line
+
+#### Scenario: A move up the merge queue prints
+
+- **GIVEN** a queued pull request whose position goes from 3 to 2 between two polls
+- **WHEN** the loop runs both
+- **THEN** it prints a second line, which reads `queued, position 2` in text mode and carries `position` 2 with `--events`, and the watch goes on until `merged`
 
 ### Requirement: Watch: the loop derives no event of its own
 

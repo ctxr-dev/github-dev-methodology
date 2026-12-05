@@ -9,6 +9,8 @@ const SETTINGS = `${SCRIPTS}/core/reviewers/settings.mjs`;
 const QUEUE = `${SCRIPTS}/core/reviewers/review-queue.mjs`;
 const LOOP = `${SCRIPTS}/core/watch/loop.mjs`;
 const WATCH_STACK = `${SCRIPTS}/core/watch/stack.mjs`;
+const WATCH_LINE = `${SCRIPTS}/core/watch/line.mjs`;
+const WATCH_COMMAND = `${SCRIPTS}/commands/pr-watch.mjs`;
 const CLOSED = `${SCRIPTS}/core/reviewers/closed-contribution.mjs`;
 
 const PEOPLE_TEST = "tests/reviewers/people.test.mjs";
@@ -65,6 +67,13 @@ const STACK_ONCE = [
   killer(WATCH_STACK_TEST, "F025: calmer pr watch prints the place in the stack before the first event line, once, and never a title"),
 ];
 const STACK_DROPPED_ONCE = killer(WATCH_STACK_TEST, "F025: a stack that cannot be read never fails the watch: it is dropped once, said once, and the polls go on");
+const WATCH_QUEUE_TEST = "tests/reviewers/watch-queue.test.mjs";
+const QUEUE_PLACE_LINE = [
+  killer(WATCH_QUEUE_TEST, "CHB-2: a line carries the queue position, and a line that is not in the queue carries no position key"),
+  killer(WATCH_QUEUE_TEST, "CHB-2: a new position is a new tuple, the same position is not"),
+  killer(WATCH_QUEUE_TEST, "CHB-2: the watch prints a line each time the position changes and keeps watching until merged"),
+];
+const QUEUE_PLACE_TEXT = killer(WATCH_QUEUE_TEST, "CHB-2: calmer pr watch says queued, position N");
 
 export const rows = [
   { id: "m60-an-entry-with-no-id-counts-as-available", mutant: "M60", defect: "a reviewer entry with no id counts as available", killedBy: [NO_ID], edits: [swap(PEOPLE, "available: filled(entry.id)", "available: true")] },
@@ -87,4 +96,6 @@ export const rows = [
   { id: "m700-the-watch-reads-no-stack", mutant: "M700", defect: "the watch asks the host for no stack, so a stacked pull request is watched as if it stood alone", killedBy: [STACK_ASKED], edits: [swap(WATCH_STACK, "changeHost.snapshot(ref, { stack: true }), lost: null", "changeHost.snapshot(ref), lost: null")] },
   { id: "m701-the-place-in-the-stack-is-printed-on-every-poll", mutant: "M701", defect: "the place in the stack is printed again on every poll, so a long watch repeats one line until it buries the events", killedBy: STACK_ONCE, edits: [swap(LOOP, "if (here !== null && here !== place) {", "if (here !== null) {")] },
   { id: "m702-an-unreadable-stack-is-asked-for-on-every-poll", mutant: "M702", defect: "a stack read that failed once is tried and reported again on every poll, so one broken field turns the watch into a stream of notices", killedBy: [STACK_DROPPED_ONCE], edits: [swap(WATCH_STACK, "withStack = false;", "withStack = true;")] },
+  { id: "m703-the-queue-position-is-left-out-of-the-watch-line", mutant: "M703", defect: "the watch line and its change tuple carry no queue position, so a pull request that moves up the queue prints nothing", killedBy: QUEUE_PLACE_LINE, edits: [swap(WATCH_LINE, 'const FIELDS = Object.freeze(["event", "needs_you", "reason", "position"]);', 'const FIELDS = Object.freeze(["event", "needs_you", "reason"]);')] },
+  { id: "m704-the-text-line-never-says-the-queue-position", mutant: "M704", defect: "calmer pr watch prints a queued line without the position, though the spec says queued, position N", killedBy: [QUEUE_PLACE_TEXT], edits: [swap(WATCH_COMMAND, "line.position === undefined ? \"\" : `, position ${line.position}`", "true ? \"\" : `, position ${line.position}`")] },
 ];
