@@ -12,6 +12,7 @@ import { loadCopy } from "./copy.mjs";
 import { establishHome } from "./home.mjs";
 import { readHostFacts } from "./host-facts.mjs";
 import { menuResult, questionsResult } from "./menu.mjs";
+import { askedCategories, readSuggestions } from "./reviewer-suggest.mjs";
 import { firstRecordPs, probeAncestor, recordTools } from "./records.mjs";
 import { chooseScope, initState } from "./state.mjs";
 import { establishWorktreesRoot } from "./worktrees-root.mjs";
@@ -95,9 +96,11 @@ async function act(parsed, env) {
   const base = initState(env, { scope: chooseScope(parsed.layer, env.identity), copy: loadCopy(ASSETS_DIR) });
   if (parsed.switches.has("decline")) return declineResult(env, base);
   const hosted = await readHostFacts(base, env.governanceOf);
-  const state = { ...base, facts: { ...hosted.facts, ...base.facts } };
+  const suggested = await readSuggestions(base, env.governanceOf, askedCategories(parsed));
+  const state = { ...base, facts: { ...hosted.facts, ...base.facts }, suggestions: suggested.suggestions };
+  const warnings = [...hosted.warnings, ...suggested.warnings];
   const result = await choose(parsed, env, state);
-  return { ...result, lines: [...hosted.warnings, ...(result.lines ?? [])], warnings: [...hosted.warnings, ...(result.warnings ?? [])] };
+  return { ...result, lines: [...warnings, ...(result.lines ?? [])], warnings: [...warnings, ...(result.warnings ?? [])] };
 }
 
 function choose(parsed, env, state) {

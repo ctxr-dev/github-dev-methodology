@@ -6,6 +6,7 @@ import { askedOverlaps, gateRegular } from "./overlap.mjs";
 import { lockNotes } from "./lock-notes.mjs";
 import { pages } from "./pages.mjs";
 import { RANK, bindingOf, displayValue, emitQuestion, holdsBinding, isLive, overriddenHere } from "./questions.mjs";
+import { suggestionNotes } from "./reviewer-suggest.mjs";
 import { placeLine } from "./state.mjs";
 
 const PLACE_NAMES = Object.freeze({ global: "your defaults", org: "organization", repo: "project" });
@@ -58,7 +59,7 @@ export function questionsResult(state, categoriesArg) {
   const regular = liveQuestions(state).filter((question) => ids.includes(question.category)).map((question) => gateRegular(emitQuestion(question, state), question, overlaps, state));
   const questions = [...overlaps, ...regular];
   const warnings = requested.includes("keep") && ids.length > 0 ? [KEEP_IGNORED] : [];
-  const notes = lockNotes(state, questions);
+  const notes = [...lockNotes(state, questions), ...suggestionNotes(state, questions)];
   return { exit: EXIT.ok, lines: [...warnings, ...questions.flatMap((question) => questionLines(question, notes))], warnings, data: { questions, notes } };
 }
 
