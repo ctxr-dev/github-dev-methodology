@@ -3463,3 +3463,21 @@ if the user says only warn, run calmer work {key} --confirm
 ```
 calmer work [<key>] [--branch <name>] [--base <ref>] [--type <t>] [--title <text>] [--brief-file <path>] [--confirm]
 ```
+
+## RV-730 - `calmer config set`: a worktrees root that overlaps the Calmer home
+
+```
+{key} must not overlap the Calmer home {home}: choose a folder that is not inside it and does not hold it. Nothing was written.
+```
+
+## RV-731 - `calmer init`: the folder for working copies overlaps the Calmer home
+
+```
+The folder for working copies must not overlap the Calmer home ({home}): choose a folder that is not inside it and does not hold it. Nothing was written.
+```
+
+## RV-732 - `calmer doctor`: the worktrees root overlaps the Calmer home
+
+```
+worktrees root {root} overlaps the Calmer home {home}: set a folder that is not inside it and does not hold it with calmer config set --scope global worktrees.root <absolute folder>
+```
