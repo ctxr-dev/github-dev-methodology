@@ -22,6 +22,15 @@ const SHOWS_G1 = killer(NOTES_TEST, "the defaults place shows note G1 once, righ
 const NO_G2_WHEN_CAREFUL = killer(NOTES_TEST, "the project place shows no note while the effective card is Careful team");
 const NO_NOTE_ELSEWHERE = killer(NOTES_TEST, "a category that does not hold the card question carries neither note");
 
+const SUGGEST = `${INIT}/reviewer-suggest.mjs`;
+const HOST_FACTS = `${INIT}/host-facts.mjs`;
+const SUGGEST_TEST = "tests/init/reviewer-suggest.test.mjs";
+const HOST_FACTS_TEST = "tests/init/host-facts.test.mjs";
+const SUGGESTS_REGULARS = killer(SUGGEST_TEST, "Q4.2 is preceded by one line per person who reviewed 3 or more of the last 30 pull requests");
+const READS_ONLY_FOR_REVIEW = killer(SUGGEST_TEST, "the history is read once, and only when the review questions are asked");
+const SAYS_HISTORY_UNREAD = killer(SUGGEST_TEST, "a history read that fails leaves the suggestion out, keeps Q4.2 and says why once");
+const READS_NOTHING_FOR_DEFAULTS = killer(HOST_FACTS_TEST, "your defaults and a profile without the capability read nothing");
+const SAYS_SETTINGS_UNREAD = killer(HOST_FACTS_TEST, "a settings read that fails leaves both questions out and the result says why");
 export const rows = [
   { id: "m422-doctor-never-says-not-set-up", mutant: "M422", defect: "doctor never shows the line that the repo is not set up here, so a user in a repo that init never ran in gets a clean report", killedBy: [SAYS_NOT_SET_UP], edits: [swap(DOCTOR_INIT, "const repoSetUp = ports.identity == null ? undefined : isActive(repoLayer);", "const repoSetUp = undefined;")] },
   { id: "m600-init-never-checks-naming", mutant: "M600", defect: "init saves a naming pattern without rendering its previews or its warnings, so a title with no type part under squash passes unwarned", killedBy: [WARNS_AT_INIT], edits: [swap(APPLY, "const notes = [...identified, ...namingLines(env, state, writes)];", "const notes = [...identified];")] },
@@ -32,4 +41,9 @@ export const rows = [
   { id: "m605-defaults-place-never-shows-g1", mutant: "M605", defect: "the note about locks in repos where Calmer is not set up is never shown at your defaults", killedBy: [SHOWS_G1], edits: [swap(LOCK_NOTES, "if (state.scope === \"global\") return \"G1\";", "if (state.scope === \"global\") return null;")] },
   { id: "m606-project-always-shows-g2", mutant: "M606", defect: "the project place warns that agents may act on their own even when the effective card is Careful team", killedBy: [NO_G2_WHEN_CAREFUL], edits: [swap(LOCK_NOTES, "return currentOption(state.copy.questions.get(CARD_QUESTION), state) === CAREFUL ? null : \"G2\";", "return \"G2\";")] },
   { id: "m607-lock-note-leaks-into-other-topics", mutant: "M607", defect: "the lock notes are added to a list of questions that does not hold the card question", killedBy: [NO_NOTE_ELSEWHERE], edits: [swap(LOCK_NOTES, "if (!questions.some((question) => question.id === CARD_QUESTION)) return [];", "if (questions.length < 0) return [];")] },
+  { id: "m1003-suggests-every-reviewer", mutant: "M1003", defect: "init suggests every person who reviewed one of the last 30 pull requests and not only those who reviewed 3 or more", killedBy: [SUGGESTS_REGULARS], edits: [swap(SUGGEST, "person.reviewed >= MINIMUM_REVIEWED", "person.reviewed >= 1")] },
+  { id: "m1004-reads-the-history-for-every-category", mutant: "M1004", defect: "init reads the pull request history whenever the review question could be live, also when the user asks about another category or only lists the menu", killedBy: [READS_ONLY_FOR_REVIEW], edits: [swap(SUGGEST, "categories.includes(question.category) && ", "")] },
+  { id: "m1005-a-failed-history-read-is-silent", mutant: "M1005", defect: "a failed read of the pull request history leaves the suggestion out and says nothing, so the user believes nobody reviewed their pull requests", killedBy: [SAYS_HISTORY_UNREAD], edits: [swap(SUGGEST, "warnings: [unreadLine(state.identity, error)]", "warnings: []")] },
+  { id: "m1006-the-settings-are-read-for-your-defaults", mutant: "M1006", defect: "init reads the GitHub settings of a repository when the user sets their own defaults, where no repository is chosen", killedBy: [READS_NOTHING_FOR_DEFAULTS], edits: [swap(HOST_FACTS, 'if (state.scope !== "repo") return [];', "")] },
+  { id: "m1007-a-failed-settings-read-is-silent", mutant: "M1007", defect: "a failed read of the GitHub settings leaves Q1.2 and Q3.2 out and says nothing, so the user never learns why they were not asked", killedBy: [SAYS_SETTINGS_UNREAD], edits: [swap(HOST_FACTS, "warnings: [unreadLine(state.identity, pending, error)]", "warnings: []")] },
 ];

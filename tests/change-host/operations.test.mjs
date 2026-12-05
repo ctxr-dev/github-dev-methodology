@@ -6,9 +6,10 @@ import { test } from "node:test";
 import { decide } from "../../plugins/calmer/skills/calmer/scripts/core/authority/decide.mjs";
 import { checkPatterns } from "../../plugins/calmer/skills/calmer/scripts/core/authority/gh-operations.mjs";
 import { CLASSES, adminName, classifyDump, classifyForms, nearName } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/classify.mjs";
-import { forms, guardPatterns, operations } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
+import { guardPatterns } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
 import { PATHS, REPO, main, regenerate } from "../tools/classify-operations.mjs";
 import { contextOf } from "../authority/lib/decide-kit.mjs";
+import { forms, operations } from "./guard-rows.mjs";
 
 const read = (path) => JSON.parse(readFileSync(join(REPO, path), "utf8"));
 const dump = read(PATHS.dump);

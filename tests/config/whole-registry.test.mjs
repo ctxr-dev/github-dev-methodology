@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { loadCopy } from "../../plugins/calmer/skills/calmer/scripts/core/init/copy.mjs";
 import { LOCK_KEYS } from "../../plugins/calmer/skills/calmer/scripts/core/init/cards.mjs";
+import { PACK_MAX_CHARS } from "../../plugins/calmer/skills/calmer/scripts/core/context/pack.mjs";
+import { SCOPE_DEFAULTS } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes/scoped.mjs";
+import { TIMING } from "../../plugins/calmer/skills/calmer/scripts/core/request/timing.mjs";
 import { loadRegistry } from "../../plugins/calmer/skills/calmer/scripts/core/registry/load.mjs";
 import { loadProfiles } from "../../plugins/calmer/skills/calmer/scripts/core/registry/profiles.mjs";
 import { resolve } from "../../plugins/calmer/skills/calmer/scripts/core/registry/resolve.mjs";
@@ -88,6 +91,17 @@ test("the default-only keys hold their built-in values and no question binds to 
   assert.equal(defaultOf("review.severity_map").nit, "lower");
   for (const key of ["review.round_cap", "review.timeout_min", "review.severity_map"]) {
     assert.equal(rows.get(key).copy, null, key);
+    assert.ok(!askedKeys.has(key) && !askedRows.has(key), key);
+  }
+});
+
+test("the API budget, the context pack size and the bot login allowlist are default-only rows that equal the constants the code uses", () => {
+  assert.deepEqual(defaultOf("request.api_budget"), { burst: TIMING.burst, sustained_s: TIMING.sustainedMs / 1000, spacing_s: TIMING.spacingMs / 1000 });
+  assert.equal(defaultOf("context.pack_max_chars"), PACK_MAX_CHARS);
+  assert.deepEqual(defaultOf("merge.bot_logins"), [...SCOPE_DEFAULTS.authors]);
+  for (const key of ["request.api_budget", "context.pack_max_chars", "merge.bot_logins"]) {
+    assert.equal(rows.get(key).copy, null, key);
+    assert.deepEqual(rows.get(key).layers, ["global"], key);
     assert.ok(!askedKeys.has(key) && !askedRows.has(key), key);
   }
 });

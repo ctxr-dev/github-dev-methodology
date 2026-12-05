@@ -12,10 +12,12 @@ const OUTCOME_CONTRIBUTION = `${SCRIPTS}/core/outcomes/contribution.mjs`;
 const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
 const ENTRY = `${SCRIPTS}/core/contribute/entry.mjs`;
 const PRIVATE_REPORT = `${SCRIPTS}/core/contribute/private-report.mjs`;
+const NUMBERS = `${SCRIPTS}/core/contribute/numbers.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
+const FULL_SHA_ONCE = killer("tests/contribute/full-sha-once.test.mjs", "the pattern of a full commit sha is written once, in the merge judge, and every other module imports it");
 const COMMAND = `${SCRIPTS}/commands/contribute.mjs`;
 const COMMAND_APPLY_TEST = "tests/contribute/command-apply.test.mjs";
 const REFUSES_IN_TERMINAL = killer(COMMAND_APPLY_TEST, "L6: the command refuses send --apply in a terminal when the context names a client or a client binary is an ancestor, and writes nothing");
@@ -111,6 +113,19 @@ const APPLY_WITHOUT_TERMINAL = killer("tests/contribute/send-apply.test.mjs", "L
 const KEY_PATTERN = "/^(?:FIX-[1-9][0-9]*|[1-9][0-9]*)$/";
 const FORK_FILTER = "node.isCrossRepository !== true || (typeof viewer === \"string\" && node.author?.login === viewer)";
 const TERMINAL_GATE = "if (deps.isTerminal && ((deps.exec.clientAncestor?.() ?? null) !== null || (deps.client ?? null) !== null)) return fail(NEEDS_YOU);";
+const SEND_NUMBERS_TEST = "tests/contribute/send-numbers.test.mjs";
+const NUMBERS_TEST = "tests/contribute/numbers.test.mjs";
+const STRAY_REFUSED = killer(SEND_NUMBERS_TEST, "E16: a count of tests that the record does not hold stops the preview, names it and stores nothing");
+const EVERY_KEY_READ = killer(SEND_NUMBERS_TEST, "E16: the count is read in every free-text key of the pull request");
+const PROOF_COUNTS_HELD = killer(SEND_NUMBERS_TEST, "E16: a count that the proof lines hold and numbers that count nothing go through");
+const RECORD_COUNTS_HELD = killer(SEND_NUMBERS_TEST, "E16: a count that the check record holds goes through and another one beside it is refused");
+const TREE_ID_NOT_A_COUNT = killer(SEND_NUMBERS_TEST, "E16: digits inside the tree id of the record do not make a count true");
+const PHRASES_READ = killer(NUMBERS_TEST, "E16: a count of tests or checks that the record does not hold is stray in every kind of phrase");
+const OTHER_NUMBERS_FREE = killer(NUMBERS_TEST, "E16: other numbers are the agent's own words and are not stray");
+const LEADING_ZEROS = killer(NUMBERS_TEST, "E16: a number is judged by its digits, so leading zeros and a repeated number do not hide it");
+const KEYS_ALL_READ = killer(NUMBERS_TEST, "E16: every free-text key of the pull request is read");
+const MISSING_KEY_EMPTY = killer(NUMBERS_TEST, "E16: a missing or non-text key and a record without lines are read as empty");
+const STRAY_CALL = "const stray = strayCounts({ text, keys: REQUIRED_KEYS.pull, allowed: [proof.red?.line, proof.green?.line, ...recordLines(checked)] });";
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
@@ -135,6 +150,18 @@ export const rows = [
   { id: "m694-the-not-run-line-drops-an-unavailable-step", mutant: "M694", defect: "the Not run here line leaves out a step that the record names as unavailable, so a pull request that did not run the live step says that every step ran", killedBy: [UNAVAILABLE_NAMED], edits: [swap(BODY, "const lines = [...record.notRun.map(({ name, reason }) => `- ${name}: ${reason}`), ...record.problems.map((problem) => `- ${problem}`)];", "const lines = record.problems.map((problem) => `- ${problem}`);")] },
   { id: "m695-the-apply-skips-the-check-of-the-commits", mutant: "M695", defect: "send --apply no longer runs the push range and push scan checks over the commits before it pushes", killedBy: [FAILING_CHECK_STOPS_APPLY], edits: [swap(APPLY, "const checked = await deps.checks.checkContribution({ checks: checksArgument({ deps, viewer: pre.viewer, worktree: record?.worktree ?? null }), facts });", "const checked = { ok: true, lines: [] };")] },
   { id: "m696-the-apply-ignores-a-failing-check-of-the-commits", mutant: "M696", defect: "send --apply runs the check of the commits and goes on to push when the check fails", killedBy: [FAILING_CHECK_STOPS_APPLY], edits: [swap(APPLY, "if (!checked.ok) return fail(...checked.lines);", "")] },
+  { id: "m840-a-stray-count-is-not-refused", mutant: "M840", defect: "send previews a pull request whose text states a count of tests that the record does not hold", killedBy: [STRAY_REFUSED], edits: [swap(SEND, "if (stray.length > 0) return fail(strayLine(stray));", "")] },
+  { id: "m840-the-count-is-read-in-one-key", mutant: "M840", defect: "send reads only the changed key of the pull request for a count, so the same claim in the area, the summary or the wrong text goes through", killedBy: [EVERY_KEY_READ], edits: [swap(SEND, STRAY_CALL, STRAY_CALL.replace("REQUIRED_KEYS.pull", "[\"changed\"]"))] },
+  { id: "m840-the-proof-lines-hold-no-count", mutant: "M840", defect: "send does not read the red and green lines of the proof as the record of a count, so a count that the proof holds is refused", killedBy: [PROOF_COUNTS_HELD], edits: [swap(SEND, STRAY_CALL, STRAY_CALL.replace("proof.red?.line, proof.green?.line, ", ""))] },
+  { id: "m840-the-check-record-holds-no-count", mutant: "M840", defect: "send does not read the check record as the record of a count, so a count that the record holds is refused", killedBy: [RECORD_COUNTS_HELD], edits: [swap(SEND, STRAY_CALL, STRAY_CALL.replace(", ...recordLines(checked)", ""))] },
+  { id: "m840-the-tree-id-holds-a-count", mutant: "M840", defect: "send reads the tree id of the record as a source of counts, so a number that sits in the hash makes a made-up count pass", killedBy: [TREE_ID_NOT_A_COUNT], edits: [swap(SEND, STRAY_CALL, STRAY_CALL.replace("...recordLines(checked)", "block"))] },
+  { id: "m841-a-count-after-an-equals-sign-is-not-read", mutant: "M841", defect: "a count that follows a word such as passed or tests and an equals sign is not read as a count", killedBy: [PHRASES_READ], edits: [swap(NUMBERS, "[:=]", "[:]")] },
+  { id: "m841-a-failing-count-is-not-read", mutant: "M841", defect: "a count beside the word failing or failed is not read as a count", killedBy: [PHRASES_READ], edits: [swap(NUMBERS, "(?:passed|passing|failed|failing)", "(?:passed|passing)")] },
+  { id: "m841-a-count-with-a-word-between-is-not-read", mutant: "M841", defect: "a count with one word between the number and the word tests, as in 7 new tests, is not read as a count", killedBy: [PHRASES_READ], edits: [swap(NUMBERS, "(?:\\\\s+[\\\\p{L}-]+)?", "")] },
+  { id: "m841-the-end-of-a-word-counts-as-a-number", mutant: "M841", defect: "the digits at the end of a word such as v2 or es2020 are read as a count of tests", killedBy: [OTHER_NUMBERS_FREE], edits: [swap(NUMBERS, "const FREE_STANDING = \"(?<![\\\\p{L}\\\\p{N}_.])\";", "const FREE_STANDING = \"\";")] },
+  { id: "m841-leading-zeros-hide-a-count", mutant: "M841", defect: "a number is judged by its text and not its digits, so 007 and 7 are two numbers", killedBy: [LEADING_ZEROS], edits: [swap(NUMBERS, "digits.replace(/^0+(?=\\d)/, \"\")", "digits")] },
+  { id: "m841-only-the-first-key-is-read", mutant: "M841", defect: "only the first key of the text is read for a count", killedBy: [KEYS_ALL_READ], edits: [swap(NUMBERS, "for (const key of keys) {", "for (const key of keys.slice(0, 1)) {")] },
+  { id: "m841-a-missing-key-is-not-read-as-empty", mutant: "M841", defect: "a key that is missing or is not text stops the read with an error instead of being read as empty", killedBy: [MISSING_KEY_EMPTY], edits: [swap(NUMBERS, "typeof text[key] === \"string\" ? text[key] : \"\"", "text[key]")] },
   { id: "m315-the-scan-lists-one-line-per-hit", mutant: "M315", defect: "the secret scan of the commits hands every raw hit on, so one token that several rules hit is listed once for each rule", killedBy: [ONE_LINE_MESSAGE, ONE_LINE_DIFF, CAP_COUNTS_SECRETS], edits: [swap(PUSH_SCAN_FILE, SCAN_DEDUP_USE, "masker,")] },
   { id: "m315-the-higher-tier-names-the-secret", mutant: "M315", defect: "a secret that rules of two tiers hit is named by the tier 2 rule and not the tier 1 rule", killedBy: [ONE_LINE_MESSAGE], edits: [swap(SCAN_DEDUP_FILE, DEDUP_ORDER, DEDUP_ORDER.replace("a.tier - b.tier", "b.tier - a.tier"))] },
   { id: "m315-the-higher-rule-id-names-the-secret", mutant: "M315", defect: "a secret that two rules of one tier hit is named by the higher rule id and not the lower one", killedBy: [ONE_LINE_ON_TIE], edits: [swap(SCAN_DEDUP_FILE, DEDUP_ORDER, DEDUP_ORDER.replace("-1 : 1", "1 : -1"))] },
@@ -165,4 +192,5 @@ export const rows = [
   { id: "m836-a-fork-pull-of-the-viewer-is-never-found", mutant: "M836", defect: "the lookup by branch drops every pull request from a fork, so the status of a contribution never finds its pull request", killedBy: [FORK_PULL_OF_VIEWER], edits: [swap(MERGE_QUEUE, FORK_FILTER, "node.isCrossRepository !== true")] },
   { id: "m837-a-fork-pull-of-anyone-is-found", mutant: "M837", defect: "the lookup by branch takes a pull request from a fork whoever wrote it, so a stranger's branch of the same name shows as the contribution", killedBy: [FORK_PULL_OF_VIEWER], edits: [swap(MERGE_QUEUE, FORK_FILTER, "true")] },
   { id: "m838-apply-without-a-terminal-is-refused-for-a-client", mutant: "M838", defect: "send --apply is refused when a client binary is an ancestor even with no terminal, so an agent can never apply", killedBy: [APPLY_WITHOUT_TERMINAL], edits: [swap(APPLY, TERMINAL_GATE, TERMINAL_GATE.replace("deps.isTerminal && ", ""))] },
+  { id: "m994-the-upstream-push-keeps-its-own-sha-pattern", mutant: "M994", defect: "the upstream push check holds its own copy of the full sha pattern, so a change to the pattern in the merge judge leaves the push check on the old one", killedBy: [FULL_SHA_ONCE], edits: [swap(UPSTREAM, 'import { FULL_SHA } from "../../core/merge/judge.mjs";\n', "const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;\n")] },
 ];

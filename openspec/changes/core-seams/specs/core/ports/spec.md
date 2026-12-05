@@ -54,7 +54,7 @@ A `FakeProvider`, a `FakeUpstream` and a `FakeClient` SHALL drive every core tes
 
 ### Requirement: ChangeSnapshot is the one neutral change fact model
 
-A provider SHALL return `ChangeSnapshot{id, headSha, headPushedAt, draft, ci, checks, reviews, threads, requested, decision, mergeState, queue, history, author, updatedAt}`, and `status`, `pr watch`, reviewer outcomes, merge scope, cleanup evidence and `adopt` SHALL read this model only. Every `author`, `lastAuthor` and `who` SHALL be a `Person{id, login, kind, association, writeAccess}`.
+A provider SHALL return `ChangeSnapshot{id, headSha, headPushedAt, viewerPermission, draft, ci, checks, reviews, threads, requested, decision, mergeState, queue, history, author, updatedAt}`, and `status`, `pr watch`, reviewer outcomes, merge scope, cleanup evidence and `adopt` SHALL read this model only. Every `author`, `lastAuthor` and `who` SHALL be a `Person{id, login, kind, association, writeAccess}`.
 
 **Decisions**: D036, D222
 
@@ -69,6 +69,12 @@ A provider SHALL return `ChangeSnapshot{id, headSha, headPushedAt, draft, ci, ch
 - **GIVEN** `status` and the reviewer outcomes
 - **WHEN** their inputs are traced
 - **THEN** each reads facts from the snapshot and none calls a host
+
+#### Scenario: viewerPermission is the permission of the signed-in login
+
+- **GIVEN** a snapshot of a change
+- **WHEN** its `viewerPermission` is read
+- **THEN** it is the permission of the signed-in login on that change, one of the neutral `viewerPermission` values
 
 ### Requirement: Snapshot values come from neutral enums
 

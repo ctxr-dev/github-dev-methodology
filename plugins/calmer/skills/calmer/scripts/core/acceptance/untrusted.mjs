@@ -5,7 +5,7 @@ export const TRUSTED_ROLES = Object.freeze(["admin", "maintain", "write"]);
 export const TRUSTED_LEGACY = Object.freeze(["admin", "write"]);
 
 const MARKER_START = /^\s*(?:plan|lease|claim)\s*[=:]/i;
-const VERIFY_LINE = /^\s*(?:[-*]\s+)?(?:\[[ xX]\]\s+)?VERIFY:\s*(.*)$/;
+const VERIFY_LINE = /^\s*(?:[-*]\s+)?(?:\[[ xX]\]\s+)?VERIFY:\s*([\s\S]*)$/;
 const MAX_PASSES = 16;
 
 function stripOnce(text) {
@@ -46,6 +46,8 @@ export function stripMarkers(text) {
 export function wrapForge(source, items) {
   return untrustedBlock(source, items.map(({ who, association = "none", text }) => ({ who, association, text: stripMarkers(text) })));
 }
+
+export const isVerifyLine = (line) => VERIFY_LINE.test(line);
 
 export function verifyLines(text) {
   const found = [];

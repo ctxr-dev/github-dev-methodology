@@ -26,7 +26,7 @@ export const SURFACES = Object.freeze([
   {
     name: "work",
     description: "claim a work key and open its locked worktree",
-    hint: "[<key>] [--branch <name>] [--base <ref>] [--brief-file <file>] [--confirm]",
+    hint: "[<key>] [--branch <name>] [--base <ref>] [--type <t>] [--title <text>] [--brief-file <file>] [--confirm]",
     github: false,
     explicit: false,
     steps: [`Run \`calmer work ${ARGS}\`: it claims the work key and opens its worktree.`, "Do the work inside that worktree and never in the main checkout."],
@@ -103,7 +103,7 @@ export const SURFACES = Object.freeze([
   },
   {
     name: "split",
-    description: "print a plan that splits a big change into pull requests that fit the size limit",
+    description: "print a plan that groups the scenarios of a task into slices",
     hint: "",
     github: false,
     explicit: true,

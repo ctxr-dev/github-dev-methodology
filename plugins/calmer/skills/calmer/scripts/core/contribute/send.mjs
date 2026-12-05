@@ -1,13 +1,14 @@
 import { fill } from "../drift/copy.mjs";
 import { EXIT } from "../output.mjs";
 import { lintContribution, renderIssue, renderPull } from "./body.mjs";
-import { readCheckRecord, recordBlock } from "./check-record.mjs";
+import { readCheckRecord, recordBlock, recordLines } from "./check-record.mjs";
 import { FIX_LIMITS, decideOutcome } from "./decision.mjs";
+import { strayCounts } from "./numbers.mjs";
 import { runPreflight } from "./preflight.mjs";
 import { diffSize, runProof } from "./proof.mjs";
 import { UPSTREAM_ID, UPSTREAM_SLUG, listRecords, readRecord, writeProof, writeRecord } from "./record.mjs";
 import { bundleOf, checksArgument, fetchBase, gitFacts, previewKit } from "./send-facts.mjs";
-import { missingKeys } from "./text.mjs";
+import { REQUIRED_KEYS, missingKeys } from "./text.mjs";
 
 const fail = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
 const stop = (lines, data) => ({ exit: EXIT.notReady, lines, data });
@@ -41,6 +42,7 @@ export function pickRecord({ home, key }) {
 
 const forkLine = ({ repo, reason }) => `calmer: your GitHub account already has ${repo}, and ${reason === "parent" ? "it is a fork of another project" : "it is not a fork"}. Calmer will not touch it: rename or delete it, then run this again.`;
 const testKindOf = (proof) => (proof.verdict === "docs-only" ? "docs" : proof.ok ? "fixture" : "none");
+const strayLine = (numbers) => `calmer: the text file states a count of tests or checks (${numbers.join(", ")}) that the record does not hold: leave the count out, because Calmer prints the results from the record`;
 
 async function lintTexts({ deps, rendered, changelog }) {
   const linted = await lintContribution({ text: rendered.body, changelog, assertSendable: deps.assertSendable });
@@ -105,7 +107,10 @@ async function previewPull({ deps, pre, key, text }) {
   if (!proof.ok || decision.mode !== "fix") return refusedFix({ pre, proof, decision });
   const bundle = bundleOf({ deps, key: record.id, text });
   const checked = readCheckRecord({ git: deps.git, cwd: record.worktree, head, home: deps.home });
-  const rendered = renderPull({ templates: deps.templates, text, bundle, proof, record: { ...checked, block: recordBlock(checked) } });
+  const block = recordBlock(checked);
+  const stray = strayCounts({ text, keys: REQUIRED_KEYS.pull, allowed: [proof.red?.line, proof.green?.line, ...recordLines(checked)] });
+  if (stray.length > 0) return fail(strayLine(stray));
+  const rendered = renderPull({ templates: deps.templates, text, bundle, proof, record: { ...checked, block } });
   const problems = await lintTexts({ deps, rendered, changelog: bundle.drift?.changelog ?? null });
   if (problems.length > 0) return fail(...problems);
   const facts = { mode: "pull", title: rendered.title, body: rendered.body, branch: record.branch, baseTip: base, headSha: head, forkLogin: viewer.login, forkExists: viewer.fork.state === "ready", draft: rendered.draft, ...gitFacts({ git: deps.git, cwd: record.worktree, base, head }), redaction: { masked: 0 } };

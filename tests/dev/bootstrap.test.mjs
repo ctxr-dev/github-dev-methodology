@@ -70,6 +70,15 @@ test("outside a client it writes node-path and tool-paths", async () => {
   assert.match(io.stdout(), /wrote .*node-path\nwrote .*tool-paths/);
 });
 
+test("bootstrap records the first of /bin/ps and /usr/bin/ps, never a ps that PATH finds", async () => {
+  const { env, state, bin } = toolbox();
+  fakeBin(bin, "ps");
+  const io = bufferIo({ env });
+  assert.equal(await main([], io, { ancestor: () => null, stdinIsTTY: true }), 0, io.stderr());
+  const { ps } = JSON.parse(readFileSync(join(state, "tool-paths"), "utf8"));
+  assert.ok(["/bin/ps", "/usr/bin/ps"].includes(ps), `recorded ${ps}`);
+});
+
 test("a second run keeps both records byte for byte", async () => {
   const { env, state } = toolbox();
   await main([], bufferIo({ env }), outsideClient);
