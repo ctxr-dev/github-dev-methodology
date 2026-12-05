@@ -45,7 +45,7 @@
   - reliability M1 (deny writes containing a mask token), M2 (`document` vs `machine` sink modes; byte-exact restores), M4 (expand `$VAR`, read `@file`, ssh/scp/nc/publish are send-class), M5 (exec always pipes; crash handlers through the masker; split-write and throw canaries; hex/wrapped base64), M6 (noreply author/committer; a private-strings scan of diff, messages, branch and text), M7 (list-endpoint read-back; record the number right after POST; fork readiness and `parent` check; digest binds base/head/login), M8 (refuse `secrets allow` with a client ancestor; a Codex `forbidden` prefix), m1 (always-ask for `npm run dev:omp` and `npm run merge`);
   - reliability simplifications 2 (delete tier 3) and 6.
 - **D314** `active` Stale pattern data (> 120 days) only warns loudly; deny only for missing, corrupt, hash-mismatched, < 1,000 rules or failing self-tests. Local classes fall back to the core rules.
-- **D315** `active` All ten sources stay in v2.0.0. The external scanner binaries stay as extra pre-push engines.
+- **D315** `active` (amended by D752: no external scanner runs in 2.0.0) All ten sources stay in v2.0.0. The external scanner binaries stay as extra pre-push engines.
 - **D316** `active` Kept:
   - the display-time second masking pass;
   - the network skills-exclusion check;
@@ -204,7 +204,7 @@
 
 ## Gate 1 (security review of the plan, rev 29) (owner answers 2026-11-29; reports: ~/.calmer-dev/planning/2026-11-23/local/gate1-{locks,secrets,outbound,supply,security-scan-report}.md)
 
-- **D450** `active` Codex masking limit:
+- **D450** `active` (amended by D752: Codex masks no MCP result either) Codex masking limit:
   - On Codex only MCP results are masked (`updatedMCPToolOutput`); shell and patch output reach the model as they are.
   - The README and `doctor` state this. Locks and the push scan still work on Codex, and the release does not wait.
 
@@ -286,3 +286,7 @@
 
 - **D907** `active` A rule with no named secret group takes as its secret the match up to the end of its last group when the rest of the match is only white space, quotes, backticks or `;` `,` `)` `]` `}` `>` `&` `\`. Any other rest (a letter, a digit, `-`, `_`, `=`, `/`) stays in the secret, and a match with no group ends its secret before closing white space. The word after a token stays in the text. The fix is in the engine (`secretSpan`), not in a rewrite of the shipped rules, because the 846 rules with an unnamed group come from upstream datasets and a rewrite would drift from them on every refresh. Before the change 290 of 2,089 shipped examples lost the next word; after it only the five rules of D908 do.
 - **D908** `active` Five shipped rules keep the over-masking: `credsweeper/base64-private-key`, `credsweeper/curl-options`, `veles/http/cookie/re-2`, `betterleaks/jwt-base64` and `gitleaks/jwt-base64`. Their own value pattern accepts spaces or line breaks, so the engine cannot tell the end of the token from the next word. Over-masking never keeps a character of a value in clear text. The test `dataset-boundary` names the five and fails when a sixth appears or one of them is fixed.
+
+## Review round 1 (2026-12-05)
+
+- **D752** `active` The review of round 1 settles two points of the secrets controls that the plan text left stale. First, the external scanner binaries (gitleaks, Betterleaks, TruffleHog, Kingfisher and Titus) do not ship in 2.0.0: `core/exec` runs only git, gh and ps, a wider allowlist is a security decision of its own, and the push scan uses Calmer's dataset only, so the epoch of a push carries an empty engine list; the engines are deferred to a later release. This amends D315, which still binds for the ten dataset sources. Second, on Codex no result is masked, an MCP result included: the live probe `tests/fixtures/live/clients/codex-masking.json` shows that Codex 0.134.0 ignores both `updatedToolOutput` and `updatedMCPToolOutput`. This amends D450, which said that MCP results are masked; the README and `doctor` already say that no result is masked. See D304, D309 and D347.
