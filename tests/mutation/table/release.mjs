@@ -8,6 +8,10 @@ const SHIPPED = "tests/release/lib/shipped.mjs";
 const SCRIPTS = "tests/release/lib/scripts.mjs";
 const PATHS = "tests/release/lib/paths.mjs";
 const DOCS_PIN = "tests/release/lib/docs-pin.mjs";
+const RUNBOOK_SCRIPTS = "tests/release/lib/runbook-scripts.mjs";
+const DEV_CALMER = "tests/tools/dev/calmer.mjs";
+const RUNBOOK_SCRIPTS_TEST = "tests/release/runbook-scripts.test.mjs";
+const DEV_CALMER_TEST = "tests/dev/calmer.test.mjs";
 
 const VERSIONS_TEST = "tests/release/versions.test.mjs";
 const FILES_TEST = "tests/release/package-files.test.mjs";
@@ -35,6 +39,11 @@ const HOOK_SCRIPT = killer(PATHS_TEST, "a hook command that runs a script the pl
 const OMP_EXTENSION = killer(PATHS_TEST, "an OMP extension file that does not exist is named");
 const EMPTY_HOOKS = killer(PATHS_TEST, "a hook file with no command that runs a plugin file is refused");
 const PIN_SOURCE = killer(DOCS_PIN_TEST, "pages that show the github form for a plugin that lives in a folder are named, key by key");
+const MISSING_SCRIPT = killer(RUNBOOK_SCRIPTS_TEST, "a script that the runbook runs and package.json lacks is named once");
+const COLON_NAME = killer(RUNBOOK_SCRIPTS_TEST, "a script name with a colon is read whole");
+const DEV_ARGUMENTS = killer(DEV_CALMER_TEST, "dev:calmer runs the calmer entry of this repository with every argument and returns its exit code");
+const DEV_TERMINAL = killer(DEV_CALMER_TEST, "dev:calmer hands the terminal, the working directory and the environment to the child");
+const DEV_SIGNAL = killer(DEV_CALMER_TEST, "a child that a signal ended fails with exit 1 and names the signal");
 const PIN_REF = killer(DOCS_PIN_TEST, "a page that shows another tag than the catalog is named");
 
 export const rows = [
@@ -54,4 +63,9 @@ export const rows = [
   { id: "m252-the-docs-may-show-another-tag", mutant: "M252", defect: "the docs pin check accepts a page that shows another tag than the ref of the catalog", killedBy: [PIN_REF], edits: [swap(DOCS_PIN, "Object.entries(source).map(", "Object.entries(source).filter(([key]) => key !== 'ref').map(")] },
   { id: "m258-a-package-without-a-files-list-passes", mutant: "M258", defect: "the files check accepts a package.json with no files list, so npm would pack the tests, the evals and the fixtures", killedBy: [NO_FILES_LIST], edits: [swap(SCRIPTS, 'return ["package.json has no files list, so npm would pack tests, evals and fixtures"];', "return [];")] },
   { id: "m258-the-tests-folder-may-be-packed", mutant: "M258", defect: "the files check lets the tests folder into the files list of the package", killedBy: [TESTS_FOLDER], edits: [swap(SCRIPTS, 'const NEVER_SHIPPED = ["tests", "evals", "e2e", "docs", "openspec", ".github"];', 'const NEVER_SHIPPED = ["evals", "e2e", "docs", "openspec", ".github"];')] },
+  { id: "m530-a-missing-runbook-script-passes", mutant: "M530", defect: "the runbook script check accepts an npm script that package.json does not hold, such as dev:calmer or check:matrix", killedBy: [MISSING_SCRIPT], edits: [swap(RUNBOOK_SCRIPTS, ".filter((name) => !Object.hasOwn(scripts, name))", ".filter((name) => false)")] },
+  { id: "m530-a-colon-ends-the-script-name", mutant: "M530", defect: "the runbook script check reads dev:calmer as dev, so it misses a script whose name has a colon", killedBy: [COLON_NAME], edits: [swap(RUNBOOK_SCRIPTS, "/\\bnpm run ([\\w:-]+)/g", "/\\bnpm run (\\w+)/g")] },
+  { id: "m531-dev-calmer-drops-the-arguments", mutant: "M531", defect: "dev:calmer starts calmer without the arguments of the owner, so config move and init run as a bare calmer", killedBy: [DEV_ARGUMENTS], edits: [swap(DEV_CALMER, "[ENTRY, ...argv]", "[ENTRY]")] },
+  { id: "m531-dev-calmer-runs-without-the-terminal", mutant: "M531", defect: "dev:calmer pipes the output of calmer, so the owner sees no preview and no prompt", killedBy: [DEV_TERMINAL], edits: [swap(DEV_CALMER, 'stdio: "inherit"', 'stdio: "pipe"')] },
+  { id: "m531-a-signal-passes-as-success", mutant: "M531", defect: "dev:calmer returns a null exit code when a signal ended calmer, which the shell reads as success", killedBy: [DEV_SIGNAL], edits: [swap(DEV_CALMER, "if (result.status === null)", "if (false)")] },
 ];
