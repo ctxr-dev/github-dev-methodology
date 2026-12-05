@@ -3,7 +3,7 @@ import { computeOutcomes } from "../core/outcomes.mjs";
 import { configOf, reviewInputsOf } from "../core/reviewers/context.mjs";
 import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
 import { NO_REVIEWS, runRequestReviews } from "../core/reviewers/run.mjs";
-import { settingsOf } from "../core/reviewers/settings.mjs";
+import { REVIEW_OFF, reviewIsOff, settingsOf } from "../core/reviewers/settings.mjs";
 import { planRerequests } from "../core/round.mjs";
 import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
@@ -20,6 +20,7 @@ export async function run(args, ctx) {
   if (ref === null) return usageFailure(`calmer: "${parsed.positional[0]}" is not a pull request`);
   const config = configOf(ctx);
   if (config.failure !== undefined) return config.failure;
+  if (reviewIsOff(config.read)) return { exit: EXIT.ok, lines: [REVIEW_OFF], data: { wrote: false } };
   const inputs = reviewInputsOf(config.read, ctx);
   if (inputs.problems.length > 0) return failure(...inputs.problems);
   const settings = settingsOf({ draftFirst: config.read("review.draft_first"), settleSeconds: config.read("review.settle_seconds"), perPersonCap: config.read("review.per_person_cap") });

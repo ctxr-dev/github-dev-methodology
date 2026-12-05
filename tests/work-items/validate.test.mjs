@@ -1,43 +1,70 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import test from "node:test";
 import { children, issue } from "./lib/issues.mjs";
-import { load } from "./lib/load.mjs";
+import { SKILL, load } from "./lib/load.mjs";
 
-const { validateIssues, treeFindings, upChain, SIZES } = await load("providers/github/validate.mjs");
+const { validateIssues, treeFindings, upChain } = await load("providers/github/validate.mjs");
+const { loadProfiles } = await load("core/registry/profiles.mjs");
+const profiles = loadProfiles(join(SKILL, "assets", "profiles"));
+const flow = profiles.get("flow");
 const ids = (findings) => findings.map((entry) => entry.id);
 const chain = (length) => Array.from({ length }, (_, index) => issue(index + 1, { parent: index === 0 ? null : index }));
+const SIZES = flow.sizes.children;
+const withSizes = (sized, depthCap, depthCapWithoutInitiative) => ({ ...flow, sizes: { ...flow.sizes, children: sized, depthCap, depthCapWithoutInitiative } });
 
 test("children over the warn size warn and do not fail", () => {
-  assert.deepEqual(ids(treeFindings({ issues: [issue(1), ...children(1, SIZES.warn)], root: 1 }).findings), []);
-  const over = treeFindings({ issues: [issue(1), ...children(1, SIZES.warn + 1)], root: 1 });
+  assert.deepEqual(ids(treeFindings({ issues: [issue(1), ...children(1, SIZES.warn)], root: 1, profile: flow }).findings), []);
+  const over = treeFindings({ issues: [issue(1), ...children(1, SIZES.warn + 1)], root: 1, profile: flow });
   assert.deepEqual(over.findings.map((entry) => [entry.id, entry.severity]), [["TR001", "warn"]]);
 });
 
-test("children at the fail size fail and name the successor epic with Relates-to", () => {
-  const near = treeFindings({ issues: [issue(1), ...children(1, SIZES.fail - 1)], root: 1 });
+test("children at the fail size fail and tell the author to link a successor epic with Relates-to", () => {
+  const near = treeFindings({ issues: [issue(1), ...children(1, SIZES.fail - 1)], root: 1, profile: flow });
   assert.deepEqual(near.findings.map((entry) => entry.severity), ["warn"]);
-  const at = treeFindings({ issues: [issue(1), ...children(1, SIZES.fail)], root: 1 });
+  const at = treeFindings({ issues: [issue(1), ...children(1, SIZES.fail)], root: 1, profile: flow });
   assert.deepEqual(at.findings.map((entry) => [entry.id, entry.severity]), [["TR002", "fail"]]);
-  assert.match(at.findings[0].fix, /successor epic with Relates-to/);
+  assert.match(at.findings[0].fix, /link a successor epic with Relates-to/);
 });
 
 test("closed children count toward the sizes", () => {
   const closed = children(1, SIZES.fail).map((entry) => ({ ...entry, state: "CLOSED" }));
-  assert.equal(treeFindings({ issues: [issue(1), ...closed], root: 1 }).findings[0].id, "TR002");
+  assert.equal(treeFindings({ issues: [issue(1), ...closed], root: 1, profile: flow }).findings[0].id, "TR002");
 });
 
-test("levels follow the profile: flow accepts two or three and the default accepts four", () => {
-  assert.deepEqual(ids(treeFindings({ issues: chain(2), root: 1, profile: "flow" }).findings), []);
-  assert.deepEqual(ids(treeFindings({ issues: chain(3), root: 1, profile: "flow" }).findings), []);
-  assert.deepEqual(ids(treeFindings({ issues: chain(4), root: 1, profile: "flow" }).findings), ["TR003"]);
-  assert.deepEqual(ids(treeFindings({ issues: chain(4), root: 1, profile: "scrum" }).findings), []);
-  assert.deepEqual(ids(treeFindings({ issues: chain(5), root: 1, profile: "scrum" }).findings), ["TR003"]);
+test("the child sizes come from the profile and not from a built-in number", () => {
+  const small = withSizes({ target: 1, warn: 2, fail: 4 }, 4, 3);
+  assert.deepEqual(treeFindings({ issues: [issue(1), ...children(1, 2)], root: 1, profile: small }).findings, []);
+  const warned = treeFindings({ issues: [issue(1), ...children(1, 3)], root: 1, profile: small });
+  assert.deepEqual(ids(warned.findings), ["TR001"]);
+  assert.match(warned.findings[0].fix, /about 1 children/);
+  assert.deepEqual(ids(treeFindings({ issues: [issue(1), ...children(1, 4)], root: 1, profile: small }).findings), ["TR002"]);
+});
+
+test("a profile without an Initiative level caps depth at depthCapWithoutInitiative and one with it at depthCap", () => {
+  for (const id of ["flow", "scrum", "solo", "oss-tracking"]) {
+    const profile = profiles.get(id);
+    assert.deepEqual(ids(treeFindings({ issues: chain(3), root: 1, profile }).findings), [], id);
+    assert.deepEqual(ids(treeFindings({ issues: chain(4), root: 1, profile }).findings), ["TR003"], id);
+  }
+  const roadmap = profiles.get("initiative-roadmap");
+  assert.deepEqual(ids(treeFindings({ issues: chain(4), root: 1, profile: roadmap }).findings), []);
+  assert.deepEqual(ids(treeFindings({ issues: chain(5), root: 1, profile: roadmap }).findings), ["TR003"]);
+  assert.match(treeFindings({ issues: chain(4), root: 1, profile: flow }).findings[0].message, /the flow profile allows at most 3/);
+});
+
+test("the depth caps come from the profile fields", () => {
+  const tight = withSizes(SIZES, 2, 2);
+  assert.deepEqual(ids(treeFindings({ issues: chain(3), root: 1, profile: tight }).findings), ["TR003"]);
+  const wide = { ...withSizes(SIZES, 6, 5), levels: ["Initiative", "Epic", "Task"] };
+  assert.deepEqual(ids(treeFindings({ issues: chain(6), root: 1, profile: wide }).findings), []);
+  assert.deepEqual(ids(treeFindings({ issues: chain(7), root: 1, profile: wide }).findings), ["TR003"]);
 });
 
 test("a loop of parents fails and a missing root is a problem", () => {
   const loop = [issue(1, { parent: 2 }), issue(2, { parent: 1 })];
-  assert.ok(ids(treeFindings({ issues: loop, root: 1 }).findings).includes("TR004"));
-  assert.match(treeFindings({ issues: [issue(1)], root: 9 }).problem, /#9 was not found/);
+  assert.ok(ids(treeFindings({ issues: loop, root: 1, profile: flow }).findings).includes("TR004"));
+  assert.match(treeFindings({ issues: [issue(1)], root: 9, profile: flow }).problem, /#9 was not found/);
 });
 
 test("the up walk prints the chain to the root and every open blocker on it", () => {

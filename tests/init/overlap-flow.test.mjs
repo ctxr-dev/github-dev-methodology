@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
+import { answerFor, optionOf } from "../../plugins/calmer/skills/calmer/scripts/core/naming/modes.mjs";
+import { layered } from "../../plugins/calmer/skills/calmer/scripts/core/registry/resolve.mjs";
+import { rowsOf } from "../../plugins/calmer/skills/calmer/scripts/core/registry/rows.mjs";
 import { REPO, fullRegistry, realRegistry, withRows, withoutRows, world } from "./lib/flow.mjs";
 import { put, tmpDir } from "./lib/world.mjs";
 
@@ -71,10 +74,19 @@ test("your rule writes the row's yield and Calmer writes the row's own value at 
   assert.equal((await w.run(["--answers", w.answer(["overlap.branch-names", "yours"])])).exit, 0);
   assert.deepEqual(w.layer("repo").set["naming.branch"], { mode: "own" });
   assert.equal((await w.run(["--answers", w.answer(["overlap.branch-names", "calmer"])])).exit, 0);
-  assert.deepEqual(w.layer("repo").set["naming.branch"], { mode: "template" });
+  assert.deepEqual(w.layer("repo").set["naming.branch"], answerFor("branch", "calmer"));
   assert.equal((await w.run(["--layer", "global", "--answers", w.answer(["overlap.branch-names", "yours"])])).exit, 0);
   assert.deepEqual(w.layer("global").set["naming.branch"], { mode: "own" });
-  assert.deepEqual(w.layer("repo").set["naming.branch"], { mode: "template" });
+  assert.deepEqual(w.layer("repo").set["naming.branch"], answerFor("branch", "calmer"));
+});
+
+test("the answer Calmer's pattern at the repository beats a custom pattern of the organization", async (t) => {
+  const w = world(t, { identity: REPO });
+  rule(w, BRANCH_RULE);
+  await w.run(["--layer", "org", "--answers", w.answer(["Q3.4", "custom"], ["Q3.4.1", undefined, "feat/<title>"])]);
+  assert.equal((await w.run(["--answers", w.answer(["overlap.branch-names", "calmer"])])).exit, 0);
+  const row = rowsOf(realRegistry()).get("naming.branch");
+  assert.equal(optionOf("branch", layered([w.layer("org"), w.layer("repo")], row).value), "calmer");
 });
 
 test("an answer for a question that was not asked, an unknown option or display text is refused and nothing is written", async (t) => {
@@ -110,7 +122,7 @@ test("when Calmer decides the regular answer for the same key wins, and when you
   const other = await w.run(["--answers", w.answer(["overlap.branch-names", "yours"], ["Q3.5", "calmer"])]);
   assert.equal(other.exit, 0);
   assert.deepEqual(w.layer("repo").set["naming.branch"], { mode: "own" });
-  assert.deepEqual(w.layer("repo").set["naming.title"], { mode: "template" });
+  assert.deepEqual(w.layer("repo").set["naming.title"], answerFor("title", "calmer"));
 });
 
 test("a topic whose registry row does not exist yet is not asked; with the row it is, and yours writes its yield", async (t) => {

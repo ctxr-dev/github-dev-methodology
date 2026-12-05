@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { doctorChecks, secretsCheck } from "../../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/secrets-controls.mjs";
+import { STATED_LIMITS } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/toolresult.mjs";
 import { addEntry, readBlockRecord, writeBlockRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/allow.mjs";
 import { DAY, NOW, SECRETS_SRC, dataDirWith, newEnv, tempDir } from "./helpers.mjs";
 
@@ -22,6 +23,16 @@ test("the Secrets line shows the list age, the switch, a missing key and each li
   assert.equal(line, `allowed ${id}: rule github-pat, repo github.com/acme/shop, file docker-compose.dev.yml, 12 days left`);
   assert.doesNotMatch(secretsCheck({ home, atomic, dataDir, now: NOW }).message, /secrets\.key does not exist/);
   assert.ok(Date.parse("2026-12-13") > NOW - DAY);
+});
+
+test("the Secrets line states the Codex and failed-call result limits so doctor can show them (R1-03)", () => {
+  const { home, atomic } = newEnv();
+  const dataDir = dataDirWith({ ageDays: 10 });
+  const { message, lines } = secretsCheck({ home, atomic, dataDir, now: NOW });
+  assert.ok(lines.includes(STATED_LIMITS.codex));
+  assert.ok(lines.includes(STATED_LIMITS.failedCalls));
+  assert.ok(message.includes(STATED_LIMITS.codex));
+  assert.ok(message.includes(STATED_LIMITS.failedCalls));
 });
 
 test("core/secrets reads no switch", () => {
