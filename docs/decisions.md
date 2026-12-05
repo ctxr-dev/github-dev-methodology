@@ -72,7 +72,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |selfheal|[selfheal.md](decisions/selfheal.md)|D179 to D194|6|6|0|0|0|
 |splitting|[splitting.md](decisions/splitting.md)|D021 to D151|2|2|0|0|0|
 |status|[status.md](decisions/status.md)|D035 to D116|7|1|1|5|0|
-|testing|[testing.md](decisions/testing.md)|D054 to D730|16|13|1|0|2|
+|testing|[testing.md](decisions/testing.md)|D054 to D827|19|16|1|0|2|
 |tracker|[tracker.md](decisions/tracker.md)|D009 to D768|31|28|2|1|0|
 |worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D177|5|5|0|0|0|
 
