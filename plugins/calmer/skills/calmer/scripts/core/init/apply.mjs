@@ -8,6 +8,7 @@ import { layerKind, layered } from "../registry/resolve.mjs";
 import { rowsOf } from "../registry/rows.mjs";
 import { ANSWERS_SHAPE, planAnswers } from "./answers.mjs";
 import { NOTHING_WRITTEN } from "./home.mjs";
+import { namingLines } from "./naming-check.mjs";
 import { identify } from "./reviewer-ids.mjs";
 import { RULES_CHANGED, planRules, rulesLine, rulesNote, rulesPending, rulesPreview, rulesTouch, sameRules, writeRules } from "./rules-step.mjs";
 import { closingLine } from "./token-line.mjs";
@@ -56,7 +57,8 @@ export async function answersResult(text, env, state) {
   }
   const plan = planAnswers(state, document);
   if (plan.problems.length > 0) return refusal(EXIT.usage, [...plan.problems, NOTHING_WRITTEN]);
-  const { writes, notes } = identify(env, plan);
+  const { writes, notes: identified } = identify(env, plan);
+  const notes = [...identified, ...namingLines(env, state, writes)];
   const rules = plan.rules === true ? planRules(env, state.scope, writes) : null;
   const fileWanted = rulesPending(rules);
   if (writes.some((write) => isAuthorityWrite(write, env.registry)) || fileWanted) {
