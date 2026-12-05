@@ -23,6 +23,11 @@ const SCHEME_A = "e2e/scenarios/12-reviewer-scheme-a.scenario.mjs";
 const NO_NATIVE_SOURCE = killer(SCHEME_A, "with no native source there is no wait, and the fallback reviewer is asked when nobody else is present");
 const NO_NATIVE_SOURCE_GUARD = "  if (!nativeSourceOn(snapshot)) return 0;\n";
 
+const BOOTSTRAP_SCRIPT = "plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+const BRANCHES_ONLY_SCENARIO = "e2e/scenarios/02-branches-only.scenario.mjs";
+const NO_PULL_READ = killer(BRANCHES_ONLY_SCENARIO, "pr watch and pr request-reviews on branches-only read no pull request, make 0 GitHub calls and say that the profile has no reviews");
+const BRANCHES_ONLY_GUARD = "  if (resolution.profile === BRANCHES_ONLY) return { host: null, store: null };\n";
+
 const NUMBERS = killer(RUN_TEST, "a missing, repeated or out-of-range scenario number is a problem");
 const FAILING = killer(RUN_TEST, "a failing scenario fails the runner and the passing one beside it does not hide it");
 const EMPTY_FOLDER = killer(RUN_TEST, "a folder with no scenario fails, because a pass that checked nothing is no pass");
@@ -75,4 +80,5 @@ export const rows = [
 
   { id: "m520-clients-run-the-plugin-of-the-repository", mutant: "M520", defect: "npm run e2e:clients starts Claude, OMP and Codex with the plugin of the repository and not with the sandbox copy", killedBy: [killer(COPY_TEST, "Claude is started with the sandbox copy of the product and not with the plugin of the repository"), killer(COPY_TEST, "OMP is started with the extension of the sandbox copy and not with the one of the repository"), killer(COPY_TEST, "the Codex hooks run the launcher of the sandbox copy and never the one of the repository")], edits: [swap(PROVE, SANDBOX_WIRING, REPOSITORY_WIRING)] },
   { id: "m500-no-native-source-still-waits", mutant: "M500", defect: "the settle wait is applied when no native review source is on, so the fallback reviewer is asked one full settle wait late", killedBy: [NO_NATIVE_SOURCE], edits: [swap(REVIEWERS_RUN, NO_NATIVE_SOURCE_GUARD, "")] },
+  { id: "m620-branches-only-gets-a-change-host", mutant: "M620", defect: "a project on branches-only gets the change host of its repository, so pr watch and pr request-reviews read the pull request", killedBy: [NO_PULL_READ], edits: [swap(BOOTSTRAP_SCRIPT, BRANCHES_ONLY_GUARD, "")] },
 ];
