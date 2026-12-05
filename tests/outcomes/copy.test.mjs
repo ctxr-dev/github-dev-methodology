@@ -22,7 +22,7 @@ test("a sentence is one sentence, ends with a full stop and carries no jargon", 
 test("the placeholders are filled and an unknown reason has no sentence", () => {
   assert.equal(renderReason("review_pending", { who: "Dana", time: "09:14" }), "Waiting for Dana since 09:14.");
   assert.equal(renderReason("review_skipped", { who: "Copilot" }), "Copilot did not answer in 15 minutes, so work carries on without it.");
-  assert.equal(renderReason("queued", { position: 2 }), "In the merge queue, position 2.");
+  assert.equal(renderReason("queued", { position: 2 }), "Queued, position 2.");
   assert.equal(renderReason("made_up"), null);
   assert.equal(renderReason("review_pending"), "Waiting for {who} since {time}.");
 });
