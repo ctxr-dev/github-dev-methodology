@@ -44,3 +44,8 @@
 ## New init copy review (owner answers 2026-11-24; local://init-copy-v2-additions.md)
 
 - **D211** `active` Branch prefix rule (owner): branch names that start with `calmer/` (or any Calmer-branded prefix) are used ONLY when the user explicitly picks them at init, never silently, because some companies forbid them. Calmer's default branch pattern carries no Calmer prefix, e.g. `[<type>/][<key>-]<title:max40>`. The same applies to any other Calmer-branded name a remote can see (PR titles, labels, commit trailers). Local-only names (`refs/calmer/**` pins, never pushed, and `~/.calmer`) are unaffected.
+
+## Review round 1 (naming-engine and init-harness, 2026-12-05)
+
+- **D750** `active` The card `calmer` stores `{mode: "template", template: <the built-in string of the text>}` and not `{mode: "template"}` alone, because layers merge key by key and a custom template on the organization or global layer would otherwise win over a repository that picked Calmer's pattern. An absent `template` still reads as the built-in string. Stated limit: a later release that changes a built-in string does not reach a repository that already stored it, and that repository reads back as `custom` until the card is picked again. See D172, D175 and D211.
+- **D751** `active` `doctor` treats a task key as required when `tracker.kind` is not `none`. Conventional Branch is read from the prefix of the pattern itself (`feature/`, `bugfix/`, `hotfix/`, `release/`, `chore/`), and the flags `--key-required` and `--conventional-branch` of the hidden `calmer naming check` stay explicit overrides. See D175.
