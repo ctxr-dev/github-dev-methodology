@@ -47,6 +47,7 @@ const FIXTURE_FOR_EVERY_COMMAND = killer(CANARY_TEST, "every command that exists
 const EXACT_LENGTH = killer(FORMAT_TEST, "a 40-character GitHub token is masked to its vendor prefix and its exact length");
 const NO_LENGTH = killer(FORMAT_TEST, "a fixed-length token shows its exact length and a variable one shows none");
 const LENGTH_CLASS = killer(FORMAT_TEST, "a generic match shows no prefix and a length class");
+const DEFAULT_MASKS = killer(INDEX_TEST, "the default masker masks with the shipped dataset and clears a send of clean text");
 const NO_NEWLINE = killer(UNTRUSTED_TEST, "a newline in a comment cannot start a line of its own");
 const LABEL_CLEAN = killer(UNTRUSTED_TEST, "a label cannot carry a newline, a bidirectional override or a control character");
 const FORGED_LINE = killer(UNTRUSTED_TEST, "a forged end line or a forged start line inside a comment is neutralised");
@@ -54,6 +55,7 @@ const FORGED_LINE = killer(UNTRUSTED_TEST, "a forged end line or a forged start 
 const MASK_RETURN = "    if (stream === null || final) return render(input, spans);";
 const NONE_RETURN = "  if (mode === \"none\") return `${prefix}${STARS}`;";
 const LENGTH_PART = "(${mode === \"exact\" ? secret.length : lengthClass(secret.length)})`;";
+const GENERIC_RETURN = "token: pem ? pemToken(secret) : genericToken(secret.length) };";
 const LABEL_LINE = "`${untrustedLabel(who)} (${untrustedLabel(association)}): ${untrustedLabel(text)}`";
 const LABEL_FUNCTION = "const untrustedLabel = (text) => escapeRefused(String(text)).replaceAll(FORGED, \"\\\\$1\");";
 const STREAM_CUT = "    const cut = safeCut(input, spans, Math.max(state.hold, state.exact.longest()));";
@@ -65,13 +67,13 @@ const ORPHAN_COMMAND = 'export const meta = { description: "a command that has n
 
 export const rows = [
   { id: "m1-masker-returns-its-input", mutant: "M1", defect: "the masker returns the text it was given and masks nothing", killedBy: [NO_LEAK, EXACT_LENGTH], edits: [swap(MASK, MASK_RETURN, "    if (stream === null || final) return input;")] },
-  { id: "m1-default-mask-returns-its-input", mutant: "M1", defect: "the shared mask function of the secrets module returns the text it was given", killedBy: [killer(INDEX_TEST, "the default masker masks with the shipped v0 rules")], edits: [swap(INDEX, "export const mask = (text, options) => masker().mask(text, options);", "export const mask = async (text) => String(text);")] },
+  { id: "m1-default-mask-returns-its-input", mutant: "M1", defect: "the shared mask function of the secrets module returns the text it was given", killedBy: [DEFAULT_MASKS], edits: [swap(INDEX, "export const mask = (text, options) => masker().mask(text, options);", "export const mask = async (text) => String(text);")] },
 
   { id: "m4-command-without-a-canary-fixture", mutant: "M4", defect: "a new command that declares no canary fixture is added", killedBy: [FIXTURE_FOR_EVERY_COMMAND], edits: [{ file: `${COMMANDS}/orphan.mjs`, create: ORPHAN_COMMAND }] },
 
   { id: "m9-exact-length-mask-keeps-a-suffix", mutant: "M9", defect: "a mask with an exact length keeps the last four characters of the value", killedBy: [EXACT_LENGTH], edits: [swap(MASK, LENGTH_PART, `${LENGTH_PART.slice(0, -2)})\${mode === "exact" ? secret.slice(-4) : ""}\`;`)] },
   { id: "m9-no-length-mask-keeps-a-suffix", mutant: "M9", defect: "a mask with no length keeps the last four characters of the value", killedBy: [NO_LENGTH], edits: [swap(MASK, NONE_RETURN, "  if (mode === \"none\") return `${prefix}${STARS}${secret.slice(-4)}`;")] },
-  { id: "m9-generic-mask-keeps-a-suffix", mutant: "M9", defect: "a generic mask keeps the last four characters of the value", killedBy: [LENGTH_CLASS], edits: [swap(MASK, LENGTH_PART, `${LENGTH_PART.slice(0, -2)})\${mode === "class" ? secret.slice(-4) : ""}\`;`)] },
+  { id: "m9-generic-mask-keeps-a-suffix", mutant: "M9", defect: "a generic mask keeps the last four characters of the value", killedBy: [LENGTH_CLASS], edits: [swap(MASK, GENERIC_RETURN, "token: pem ? pemToken(secret) : `${genericToken(secret.length)}${secret.slice(-4)}` };")] },
 
   { id: "m38-comment-text-printed-raw", mutant: "M38", defect: "the text of foreign comments is printed with no escape, so a raw newline survives", killedBy: [NO_NEWLINE], edits: [swap(MASK, LABEL_LINE, "`${untrustedLabel(who)} (${untrustedLabel(association)}): ${text}`")] },
   { id: "m38-author-label-printed-raw", mutant: "M38", defect: "the author label of a foreign comment is printed with no escape", killedBy: [LABEL_CLEAN], edits: [swap(MASK, LABEL_LINE, "`${who} (${untrustedLabel(association)}): ${untrustedLabel(text)}`")] },
