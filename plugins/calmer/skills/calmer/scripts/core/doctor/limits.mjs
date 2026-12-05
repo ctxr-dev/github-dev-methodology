@@ -14,7 +14,7 @@ const OMP_LIMITS = Object.freeze([
   "OMP: the output of omp with a project extensions list or disabledExtensions is not visible to the guard.",
 ]);
 const CODEX_LIMITS = Object.freeze([
-  "Codex: some tools run no hook, and the hook does not see the `workdir` of a shell call, so a relative path in that call is read against the folder where the session started.",
+  "Some Codex tools run no hook, and the hook does not see the `workdir` of a shell call.",
 ]);
 const STATED_LIMITS = Object.freeze([
   "The locks read the text of a command; a program that your agent writes or starts can run a command that the text does not show: a file run as `./x` or `. x`, a pipe into a shell, `BASH_ENV` or `NODE_OPTIONS`, a git hook, a script written in pieces over several calls, a command that an editor or another program reads from a heredoc, an alias, function or exported variable (`CDPATH` too) made in an earlier call, or a shell option such as `cdable_vars` (`CDABLE_VARS` in zsh) that turns a `cd` operand into a variable, the text of a pull request of another repository that your agent copies into the tree with its own file-writing tool, a path name that a one-line program or a script file builds from pieces.",
