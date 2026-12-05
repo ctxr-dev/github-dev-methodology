@@ -24,7 +24,7 @@ The repository origin SHALL be read from the common config with `git config --fi
 
 A repository without origin SHALL get the identity `local/<sha256(realpath(common-dir))[:16]>`, the same for every worktree of one clone; a second clone gets a different local identity. fingerprint.json SHALL also store the root-commit sha, and when the folder moves and the identity changes, `doctor` SHALL offer `config move` if the root commit matches an orphaned layer.
 
-**Decisions**: D002, D145
+**Decisions**: D002, D145, D891
 
 #### Scenario: A second clone differs
 - **GIVEN** two clones of one repository with no origin
