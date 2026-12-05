@@ -4,6 +4,7 @@ import { isAbsolute, join } from "node:path";
 
 export const SENTINEL_NAME = ".calmer.configured";
 export const DEFAULT_HOME_NAME = ".calmer";
+export const WORKTREES_ROOT_KEY = "worktrees.root";
 const LEGACY_SENTINEL = /^configured \d+$/;
 const PREVIEW_ID = /^[0-9a-f]{16}$/;
 
@@ -14,6 +15,10 @@ export function accountFolder() {
 export const sentinelPath = (account) => join(account, SENTINEL_NAME);
 
 export const defaultHome = (account) => join(account, DEFAULT_HOME_NAME);
+
+export const defaultWorktreesRoot = (account) => join(account, "Calmer", "worktrees");
+
+export const legacyWorktreesRoot = (home) => join(home, "worktrees");
 
 export function readSentinel(account) {
   const path = sentinelPath(account);
@@ -35,6 +40,21 @@ export function safeSegment(value) {
   return text;
 }
 
+export function recordedWorktreesRoot(home) {
+  let document;
+  try {
+    document = JSON.parse(readFileSync(join(home, "config.json"), "utf8"));
+  } catch {
+    return null;
+  }
+  const value = document?.set?.[WORKTREES_ROOT_KEY];
+  return typeof value === "string" && isAbsolute(value) ? value : null;
+}
+
+export const worktreesRoot = (home) => recordedWorktreesRoot(home) ?? legacyWorktreesRoot(home);
+
+export const worktreeRoots = (home) => [...new Set([worktreesRoot(home), legacyWorktreesRoot(home)])];
+
 export function homeTree(home) {
   return Object.freeze({
     config: join(home, "config.json"),
@@ -44,7 +64,7 @@ export function homeTree(home) {
     clones: join(home, "clones"),
     contrib: join(home, "contrib"),
     leases: join(home, "leases"),
-    worktrees: join(home, "worktrees"),
+    worktrees: legacyWorktreesRoot(home),
     state: join(home, "state"),
     drift: join(home, "drift"),
     previews: join(home, "previews"),
@@ -70,5 +90,5 @@ function identityDir(root, identity) {
 }
 
 export const repoLayerDir = (home, identity) => identityDir(join(home, "repos"), identity);
-export const worktreesDir = (home, identity) => identityDir(join(home, "worktrees"), identity);
+export const worktreesDir = (home, identity) => identityDir(worktreesRoot(home), identity);
 export const leaseChainDir = (home, identity, key) => join(identityDir(join(home, "leases"), identity), safeSegment(key));
