@@ -5,6 +5,7 @@ import { configOf, reviewInputsOf } from "../core/reviewers/context.mjs";
 import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
 import { NO_REVIEWS } from "../core/reviewers/run.mjs";
 import { watchPull } from "../core/watch/loop.mjs";
+import { lostText, placeText } from "../core/watch/stack.mjs";
 import { waitOf } from "../core/watch/wait.mjs";
 import { parseArgs, usageFailure } from "../core/worktrees/command.mjs";
 
@@ -12,6 +13,8 @@ const USAGE = "calmer pr watch <pr> [--events] [--json] [--bounded <sec>]";
 export const meta = { description: "wait for a pull request and print one line for each change", surfaces: "none", needs: ["github"], usage: USAGE, canary: { args: [] } };
 
 const failure = (...lines) => ({ exit: EXIT.error, lines, errors: lines.map((message) => ({ message })) });
+
+const stampOf = (time) => new Date(time).toISOString();
 
 function textOf(line, result, now) {
   const waited = result.since && result.who?.length > 0 ? waitOf({ since: result.since, now, who: result.who }) : null;
@@ -42,6 +45,8 @@ export async function run(args, ctx) {
     changeHost: ctx.changeHost, ref, attention, now, boundedSeconds: bounded, random: ctx.random ?? Math.random,
     sleep: ctx.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))),
     emit: (line, { result: found }) => pending.push(print(json ? JSON.stringify(line) : textOf(line, found, now()))),
+    emitStack: (read) => { if (!json) pending.push(print(`${stampOf(now())} ${placeText(read, ref.number)}`)); },
+    emitStackLost: () => { if (!json) pending.push(print(`${stampOf(now())} #${ref.number} ${lostText(ref.number)}`)); },
   });
   await Promise.all(pending);
   if (result.error !== undefined) return failure(`calmer: the watch stopped: ${result.error}`);

@@ -8,6 +8,7 @@ const REQUEST_COMMAND = `${SCRIPTS}/commands/pr-request-reviews.mjs`;
 const SETTINGS = `${SCRIPTS}/core/reviewers/settings.mjs`;
 const QUEUE = `${SCRIPTS}/core/reviewers/review-queue.mjs`;
 const LOOP = `${SCRIPTS}/core/watch/loop.mjs`;
+const WATCH_STACK = `${SCRIPTS}/core/watch/stack.mjs`;
 const CLOSED = `${SCRIPTS}/core/reviewers/closed-contribution.mjs`;
 
 const PEOPLE_TEST = "tests/reviewers/people.test.mjs";
@@ -57,6 +58,14 @@ const ACCESS_FAILED = "  if (permission === undefined || permission === null) re
 const EDIT_RULE = "  return editedByAnother ? TOP : severityOf(firstComment.body, severityMap);";
 const UNREADABLE_EDIT = "  if (!readable) return TOP;";
 
+const WATCH_STACK_TEST = "tests/reviewers/watch-stack.test.mjs";
+const STACK_ASKED = killer(WATCH_STACK_TEST, "F025: the watch reads the stack with every poll");
+const STACK_ONCE = [
+  killer(WATCH_STACK_TEST, "F025: the stack is announced on the first poll and again only when the place in it changes"),
+  killer(WATCH_STACK_TEST, "F025: calmer pr watch prints the place in the stack before the first event line, once, and never a title"),
+];
+const STACK_DROPPED_ONCE = killer(WATCH_STACK_TEST, "F025: a stack that cannot be read never fails the watch: it is dropped once, said once, and the polls go on");
+
 export const rows = [
   { id: "m60-an-entry-with-no-id-counts-as-available", mutant: "M60", defect: "a reviewer entry with no id counts as available", killedBy: [NO_ID], edits: [swap(PEOPLE, "available: filled(entry.id)", "available: true")] },
   { id: "m57-a-failed-permission-read-is-no-write-access", mutant: "M57", defect: "a failed permission read counts as no write access, so that the thread becomes outsider text", killedBy: FAILED_READ, edits: [swap(FACTS, ACCESS_FAILED, ACCESS_FAILED.replace("unreadable: true", "unreadable: false"))] },
@@ -75,4 +84,7 @@ export const rows = [
   { id: "m453-a-bounded-watch-hides-a-failed-read", mutant: "M453", defect: "a bounded watch whose every read failed ends with exit 3 and no error, so the harness asks again for ever", killedBy: [BOUNDED_ERROR], edits: [swap(LOOP, "if (last === null) return", "if (false) return")] },
   { id: "m454-the-closed-contribution-computes-the-event", mutant: "M454", defect: "the closed contribution builds the event itself, so attention is no longer the only producer of event and needs_you", killedBy: [NO_SECOND_PRODUCER], edits: [swap(CLOSED, 'state: "closed" });', 'state: "closed", event: "closed" });')] },
   { id: "m455-the-closed-state-never-reaches-attention", mutant: "M455", defect: "the watch no longer hands attention a snapshot whose queue is closed, so a closed contribution is never noticed", killedBy: [CLOSED_VIA_ATTENTION, CLOSED_NOTICED], edits: [swap(CLOSED, "{ ...snapshot, queue: CLOSED_QUEUE } : snapshot", "snapshot : snapshot")] },
+  { id: "m700-the-watch-reads-no-stack", mutant: "M700", defect: "the watch asks the host for no stack, so a stacked pull request is watched as if it stood alone", killedBy: [STACK_ASKED], edits: [swap(WATCH_STACK, "changeHost.snapshot(ref, { stack: true }), lost: null", "changeHost.snapshot(ref), lost: null")] },
+  { id: "m701-the-place-in-the-stack-is-printed-on-every-poll", mutant: "M701", defect: "the place in the stack is printed again on every poll, so a long watch repeats one line until it buries the events", killedBy: STACK_ONCE, edits: [swap(LOOP, "if (here !== null && here !== place) {", "if (here !== null) {")] },
+  { id: "m702-an-unreadable-stack-is-asked-for-on-every-poll", mutant: "M702", defect: "a stack read that failed once is tried and reported again on every poll, so one broken field turns the watch into a stream of notices", killedBy: [STACK_DROPPED_ONCE], edits: [swap(WATCH_STACK, "withStack = false;", "withStack = true;")] },
 ];
