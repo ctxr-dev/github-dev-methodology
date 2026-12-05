@@ -55,7 +55,6 @@
     "plugins/calmer/skills/calmer/assets/posted/.gitkeep",
     "plugins/calmer/skills/calmer/assets/documents/.gitkeep",
     "plugins/calmer/skills/calmer/assets/contribute/.gitkeep",
-    "plugins/calmer/skills/calmer/assets/secrets/.gitkeep",
     "plugins/calmer/skills/calmer/assets/codex/.gitkeep",
     "package.json"
   ],

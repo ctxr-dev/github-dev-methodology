@@ -90,10 +90,11 @@ export function checkPreview(preview) {
 
 const refuse = (reason, message) => ({ ok: false, reason, message: `calmer: the preview is refused (${reason}): ${message}` });
 
-export function verifyApply({ preview, id, now = Date.now(), repo, session = null, home, resolveHome = realpathSync }) {
+export function verifyApply({ preview, id, kind, now = Date.now(), repo, session = null, home, resolveHome = realpathSync }) {
   const problems = checkPreview(preview);
   if (problems.length > 0) return refuse("malformed", problems.join("; "));
   if (preview.id !== id) return refuse("id", "this is not the preview that was asked for");
+  if (kind !== undefined && preview.kind !== kind) return refuse("kind", `it is a ${preview.kind} preview, not a ${kind} preview`);
   if (previewDigest(preview) !== preview.digest) return refuse("digest", "the preview was edited, so its digest no longer matches");
   if (now > Date.parse(preview.expires_at)) return refuse("expired", "it is older than 30 minutes: make a new preview");
   if (preview.bound.repo !== repo) return refuse("repo", "it was made for another repository");
@@ -134,8 +135,10 @@ export function isAuthorityChange(preview) {
   return preview.touches.some((touch) => touch.type === "config" && (touch.ref === "active" || touch.ref.startsWith("permissions.")));
 }
 
+export const touchSentence = (touch) => `${touch.ref}: ${touch.from} → ${touch.to}`;
+
 export function askSentence(preview) {
-  const parts = preview.touches.filter((touch) => touch.type === "config").map((touch) => `${touch.ref}: ${touch.from} → ${touch.to}`);
+  const parts = preview.touches.filter((touch) => touch.type === "config").map(touchSentence);
   if (preview.kind === "cleanup") {
     parts.push(...preview.touches.filter((touch) => touch.type === "path").map((touch) => `remove ${touch.ref}`));
     parts.push(...(preview.branches ?? []).map((branch) => `delete branch ${branch}`));
