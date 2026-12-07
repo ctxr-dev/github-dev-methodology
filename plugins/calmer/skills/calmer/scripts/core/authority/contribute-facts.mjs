@@ -34,7 +34,7 @@ function realOrNull(path, realpath) {
   }
 }
 
-export function contributeFacts({ git, cwd, calmerHome, realpath = realpathSync, exists = existsSync, forkIdentities = () => new Set() }) {
+export function contributeFacts({ git, cwd, calmerHome, realpath = realpathSync, exists = existsSync, forkIdentities = () => new Set(), identify = identityOf }) {
   const clonesRoot = join(calmerHome, "clones");
   return (dirs = []) => {
     const where = dirs.reduce((base, dir) => resolve(base, dir), cwd);
@@ -54,7 +54,7 @@ export function contributeFacts({ git, cwd, calmerHome, realpath = realpathSync,
       managedClone: common !== undefined && inClones(resolve(where, common)),
       targetsFork: (operands) => {
         const held = forkIdentities();
-        return [...pushUrls(), ...operands].map(identityOf).some((identity) => identity !== null && held.has(identity));
+        return [...pushUrls(), ...operands].map(identify).some((identity) => identity !== null && held.has(identity));
       },
     };
   };

@@ -1,7 +1,8 @@
-import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { reachableFrom } from "./import-graph.mjs";
 
 const REPO = new URL("../../../", import.meta.url).pathname;
 const PLUGIN = join(REPO, "plugins/calmer");
@@ -15,9 +16,13 @@ export function makeTree(t, { shard = SHARD, stage1 = true } = {}) {
   cpSync(join(PLUGIN, "omp"), join(dir, "omp"), { recursive: true });
   mkdirSync(join(dir, "commands"));
   cpSync(join(PLUGIN, "commands/omp.json"), join(dir, "commands/omp.json"));
-  for (const file of ["core/paths.mjs", "core/work-key.mjs", "core/launcher-contract.mjs", "core/leases/holder.mjs", "clients/answer.mjs"]) {
-    mkdirSync(dirname(join(dir, SCRIPTS, file)), { recursive: true });
-    cpSync(join(PLUGIN, SCRIPTS, file), join(dir, SCRIPTS, file));
+  const scriptsRoot = join(PLUGIN, SCRIPTS);
+  const entries = readdirSync(join(PLUGIN, "omp")).map((name) => join(PLUGIN, "omp", name));
+  const reachable = reachableFrom(entries, { stop: new Set([join(scriptsRoot, "clients/hook.mjs")]) });
+  for (const source of reachable.filter((file) => file.startsWith(`${scriptsRoot}/`))) {
+    const target = join(dir, SCRIPTS, relative(scriptsRoot, source));
+    mkdirSync(dirname(target), { recursive: true });
+    cpSync(source, target);
   }
   cpSync(join(FIXTURES, "hook.mjs"), join(dir, SCRIPTS, "clients/hook.mjs"));
   writeFileSync(join(dir, SCRIPTS, "clients/shard.json"), shard);

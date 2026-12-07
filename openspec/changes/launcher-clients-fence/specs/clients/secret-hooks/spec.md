@@ -205,9 +205,9 @@ The secret hooks SHALL have their own switch, the `secrets` entry of `<home>/sta
 
 ### Requirement: Secret hooks: the send scan stays on while the guard is off
 
-While the guard switch is off and the secrets switch is on, the PreToolUse hook SHALL judge each call with the send-only decision of the authority core and leave the locks, the fence and the protected paths off: a send of a secret, a command that cannot be read and a script that sends one SHALL be denied on Claude Code, Codex and OMP, and no lock row SHALL ask. While the secrets switch is off the hook SHALL run no send scan.
+While the guard switch is off and the secrets switch is on, the PreToolUse hook SHALL judge each call with the send-only decision of the authority core and leave the locks, the fence and the protected paths off: a send of a secret, a command that cannot be read and a script that sends one SHALL be denied on Claude Code, Codex and OMP, and no lock row SHALL ask. A plain `git push` to a recorded fork SHALL stay denied. While the secrets switch is off the hook SHALL run no send scan.
 
-**Decisions**: D547, D739
+**Decisions**: D547, D739, D857
 
 #### Scenario: A send of a token is denied while the guard is off
 - **GIVEN** the guard switch is off and the secrets switch is on
@@ -218,6 +218,11 @@ While the guard switch is off and the secrets switch is on, the PreToolUse hook 
 - **GIVEN** the guard switch is off and the secrets switch is on
 - **WHEN** a call runs `$GIT push`, `bash -c "$CMD"` or a script that cannot be read
 - **THEN** the hook denies it as a send that cannot be checked
+
+#### Scenario: A plain push to a recorded fork is denied while the guard is off
+- **GIVEN** the guard switch is off, the secrets switch is on and a fork of the account recorded in the remotes record
+- **WHEN** a call runs `git push fork HEAD` or `git push <url of the fork> HEAD` from a second clone of the fork
+- **THEN** the hook denies it on every client with the reason that names `calmer contribute send --apply`, and a fact that cannot be read denies too; the contribution rule for a plain `git push` stays on in this mode
 
 #### Scenario: A clean call and a locked call run while the guard is off
 - **GIVEN** the guard switch is off and the secrets switch is on
