@@ -7,6 +7,8 @@ const SCANRECORD = `${SECRETS}/scanrecord.mjs`;
 const OUTBOUND = `${SECRETS}/outbound.mjs`;
 const TOOLRESULT = `${SECRETS}/toolresult.mjs`;
 const ALLOW = `${SECRETS}/allow.mjs`;
+const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
+const ENGINES_TEST = "tests/secrets/controls/push-engines.test.mjs";
 
 const DATA_TEST = "tests/repo-rules/secrets-data.test.mjs";
 const REDOS_TEST = "tests/secrets/controls/dataset-redos.test.mjs";
@@ -195,4 +197,5 @@ export const rows = [
   { id: "m826-the-merge-subject-flag-is-not-text", mutant: "M826", defect: "--subject of gh pr merge is not read as text, so the merge subject is neither scanned nor checked for private strings", killedBy: [CLOSING_TEXT, CLOSING_EXTRA], edits: [swap(TRANSFER_CARRIERS, MERGE_SUBJECT, '  pr: { text: [], file: [], value: [] },')] },
   { id: "m826-an-attached-close-comment-is-not-separated", mutant: "M826", defect: "a close or reopen comment attached to its flag, as -cTEXT, is left in one word and is not read", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, CLOSING_SPEC, "")] },
   { id: "m826-merge-short-flags-hide-an-attached-body", mutant: "M826", defect: "the short flags -s, -m and -r of gh pr merge are not bundling flags, so -sbTEXT or -sb TEXT leaves the body unread", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, MERGE_BOOLS, 'ghMerge: { carry: "bntF", bool: "dewc",')] },
+  { id: "m1040-an-installed-scanner-is-started-by-the-push-scan", mutant: "M1040", defect: "core/exec allows a scanner binary and the push scan starts the installed Kingfisher, so an external engine runs in 2.0.0", killedBy: [killer(ENGINES_TEST, "no external scanner starts when gitleaks, Betterleaks, TruffleHog, Kingfisher and Titus are installed")], edits: [swap(EXEC, 'Object.freeze(["git", "gh", "ps"])', 'Object.freeze(["git", "gh", "ps", "kingfisher"])'), swap(PUSHSCAN, "  const resolved = resolvePush({ exec, cwd, words });\n", '  const resolved = resolvePush({ exec, cwd, words });\n  await exec.execStream("kingfisher", ["scan"], { cwd });\n')] },
 ];
