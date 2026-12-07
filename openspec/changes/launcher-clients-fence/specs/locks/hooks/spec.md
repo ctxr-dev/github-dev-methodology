@@ -372,3 +372,24 @@ The gate SHALL bind a contribution preview to the upstream repository and every 
 - **GIVEN** a stored preview made for another session or another repository
 - **WHEN** the hook judges `calmer cleanup --apply <id>` for it
 - **THEN** the answer is a deny with the reason of the preview gate
+
+### Requirement: Hook: the removal of a leased worktree or of the main checkout is judged against real roots
+
+The hook SHALL give the decision context the roots that the row `worktree-removal` judges against: the path of every held lease as a leased root, and the main checkout of the repository that holds the working folder as the main root. It SHALL read them from the lease store alone, so that a call which no lock judges starts no git read, and SHALL give the context the home of the user so that a `~/` word resolves. A root fact that throws SHALL give the decide-error deny of the engine.
+
+**Decisions**: D216, D925, D926, D927
+
+#### Scenario: A removal of a leased worktree asks whoever holds the lease
+- **GIVEN** a held lease of another session for a work copy of the repository
+- **WHEN** the hook judges `rm -rf`, `rmdir`, `find -delete` or `git worktree remove` aimed at that work copy
+- **THEN** the answer is an ask (Codex: a deny)
+
+#### Scenario: A removal of the main checkout asks from inside it and from a leased work copy
+- **GIVEN** a working folder that is the main checkout or a leased work copy of it
+- **WHEN** the hook judges `rm -rf` of the root of the main checkout
+- **THEN** the answer is an ask (Codex: a deny)
+
+#### Scenario: A folder below a root and a read pass
+- **GIVEN** a held lease for a work copy
+- **WHEN** the hook judges `rm -rf node_modules` or `ls`
+- **THEN** the answer is an allow
