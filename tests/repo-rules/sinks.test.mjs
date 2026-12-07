@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { loadSinks } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
-import { SCRIPTS, readSources, scriptFiles } from "./lib/files.mjs";
+import { OMP, SCRIPTS, ompFiles, readSources, scriptFiles } from "./lib/files.mjs";
 import { hasComputedImport } from "./lib/imports.mjs";
+import { ompSinkViolations } from "./lib/omp-sinks.mjs";
 import { sinkViolations, unresolvedKinds } from "./lib/sinks.mjs";
 import { REPO_ROOT, SKILL_DIR } from "../seams/lib/tmp.mjs";
 
@@ -56,4 +58,30 @@ test("a file kind that no sink file maps fails the sink test", () => {
   assert.deepEqual(unresolvedKinds(readSources(REPO_ROOT, scriptFiles(REPO_ROOT)), sinks.kinds), []);
   const found = unresolvedKinds(slice({ "core/x.mjs": 'atomic.writeKind("mystery", path, value);\natomic.readKind("preview", path);\n' }), sinks.kinds);
   assert.deepEqual(found, [`${at("core/x.mjs")} uses the file kind "mystery", which no sink file maps`]);
+});
+
+const WORKER = "import { Worker } from 'node:worker_threads';\n";
+const inOmp = (entries) => new Map(Object.entries(entries).map(([name, source]) => [`${OMP}/${name}`, source]));
+
+test("the OMP extension files start no worker thread except the mask host", () => {
+  assert.ok(ompFiles(REPO_ROOT).includes(`${OMP}/maskhost.js`));
+  assert.deepEqual(ompSinkViolations(readSources(REPO_ROOT, ompFiles(REPO_ROOT))), []);
+});
+
+test("an OMP extension file other than maskhost.js that starts a worker thread fails and is named", () => {
+  const found = ompSinkViolations(inOmp({ "handlers.js": WORKER, "late.js": 'const { Worker } = require("node:worker_threads");\n' }));
+  assert.deepEqual(found, [`${OMP}/handlers.js starts a worker thread outside its seam (worker)`, `${OMP}/late.js starts a worker thread outside its seam (worker)`]);
+});
+
+test("maskhost.js may start a worker thread only under its own name and folder", () => {
+  assert.deepEqual(ompSinkViolations(inOmp({ "maskhost.js": WORKER })), []);
+  assert.equal(ompSinkViolations(inOmp({ "maskhost.mjs": WORKER, "sub/maskhost.js": WORKER, "core/secrets/engine.mjs": WORKER })).length, 3);
+  const hostSource = readFileSync(join(REPO_ROOT, OMP, "maskhost.js"), "utf8");
+  assert.equal(ompSinkViolations(inOmp({ "other.js": hostSource })).length, 1);
+  assert.equal(check({ "maskhost.js": WORKER }).length, 1);
+});
+
+test("the OMP scan reads the OMP folder only, and no rule but the worker rule reaches it", () => {
+  assert.deepEqual(ompSinkViolations(slice({ "core/a.mjs": WORKER })), []);
+  assert.deepEqual(ompSinkViolations(inOmp({ "stamps.js": "import { writeFileSync } from 'node:fs';\nprocess.stdout.write('x');\n" })), []);
 });
