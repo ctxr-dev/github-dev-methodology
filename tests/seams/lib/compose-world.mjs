@@ -30,7 +30,7 @@ function loginShim(dir, fakeBin, login) {
   return path;
 }
 
-export function composeWorld(t, { configured = true, record = true, layer = SOLO, layerText = null, origin = ORIGIN, host = "github.com", extraEnv = {}, registry, repos = ["acme/widgets"], assertSendable = async () => {} } = {}) {
+export function composeWorld(t, { configured = true, record = true, layer = SOLO, layerText = null, origin = ORIGIN, host = "github.com", extraEnv = {}, registry, repos = ["acme/widgets"], assertSendable = async () => {}, makeScheduler = null } = {}) {
   const base = tmpDir(t, "compose-");
   const account = join(base, "account");
   const home = join(account, ".calmer");
@@ -59,7 +59,7 @@ export function composeWorld(t, { configured = true, record = true, layer = SOLO
     const output = createOutput({ out: (text) => written.out.push(text), err: (text) => written.err.push(text), masker: seededMasker() });
     return { output, written };
   };
-  const seams = (cwd) => ({ account, env, cwd, assertSendable, ...(registry === undefined ? {} : { registry }) });
+  const seams = (cwd) => ({ account, env, cwd, assertSendable, makeScheduler, ...(registry === undefined ? {} : { registry }) });
   const context = async (cwd = repo) => productionContext(seams(cwd))({ output: captured().output, flags: { json: false, help: false }, args: [] });
   async function inProcess(argv, { cwd = repo } = {}) {
     const { output, written } = captured();

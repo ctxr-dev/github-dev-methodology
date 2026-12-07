@@ -71,3 +71,13 @@ test("C222: an inline GH_REPO names the target even when the working directory b
   assert.equal(stopped(await bash(world, `GH_REPO=${UPSTREAM} gh issue comment 7 -b "${SAY}"`, ownClone)), true);
   assert.equal(stopped(await bash(world, `GH_REPO=${OWN_REPO} gh issue comment 7 -b "${SAY}"`, upstreamClone)), false);
 });
+
+test("C222: an attached -R names the target from an own-repository working directory, and an attached value that cannot be mapped counts as the upstream", async (t) => {
+  const world = await upstreamWorld(t);
+  const ownClone = gitRepo(t, { origin: `https://github.com/${OWN_REPO}.git` });
+  const stoppedFrom = async (command) => stopped(await bash(world, command, ownClone));
+  assert.equal(await stoppedFrom(`gh issue comment 7 -R${UPSTREAM} -b "${SAY}"`), true);
+  assert.equal(await stoppedFrom(`gh issue comment 7 -R=${UPSTREAM} -b "${SAY}"`), true);
+  assert.equal(await stoppedFrom(`gh issue comment 7 -R"$TARGET" -b "${SAY}"`), true);
+  assert.equal(await stoppedFrom(`gh issue comment 7 -R${OWN_REPO} -b "${SAY}"`), false);
+});

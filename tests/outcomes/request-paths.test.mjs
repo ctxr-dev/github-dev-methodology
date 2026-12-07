@@ -41,7 +41,7 @@ async function askedByRequestReviews(t) {
   const found = await runRequestReviews({
     changeHost, ref: { id: settled.id }, reviewers: [], settings: settingsOf(), sleep: async () => {}, now: () => NOW_MS,
     outcomesOf: (snapshot) => computeOutcomes({ snapshot, reviewers, policy: POLICY, now: NOW_MS }),
-    planRerequests: (snapshot, outcomes) => planRerequests(snapshot, outcomes, POLICY, reviewers),
+    planRerequests: (snapshot, outcomes) => planRerequests(snapshot, outcomes, { ...POLICY, reviewers }),
   });
   return { exit: found.exit, asks: world.provider.calls.filter(isAsk) };
 }
@@ -67,7 +67,7 @@ test("both paths ask the same set, and a spent review budget empties the shared 
   const world = roundWorld(t);
   const spent = { ...world.snapshot, history: { reviewRedHeads: ["h1", "h2", "h3", "h4"] }, threads: world.snapshot.threads.map((thread) => ({ ...thread, resolved: true })) };
   const outcomes = computeOutcomes({ snapshot: spent, reviewers: { dana: REVIEWERS.dana }, policy: POLICY, now: NOW_MS });
-  assert.deepEqual(groupsOf(planRerequests(spent, outcomes, POLICY, { dana: REVIEWERS.dana })), { userLogins: [], botLogins: [], teamSlugs: [] });
+  assert.deepEqual(groupsOf(planRerequests(spent, outcomes, { ...POLICY, reviewers: { dana: REVIEWERS.dana } })), { userLogins: [], botLogins: [], teamSlugs: [] });
 });
 
 const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(dir, entry.name)) : entry.name.endsWith(".mjs") ? [join(dir, entry.name)] : []));

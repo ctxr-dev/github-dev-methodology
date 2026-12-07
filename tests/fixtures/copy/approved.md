@@ -3326,6 +3326,12 @@ In this repository the rulesets and the approval before publishing to npm are no
 Calmer cannot read its settings, so commands that need them stop: <the file and the key that break the schema>. Fix this, then run calmer doctor again.
 ```
 
+## RV-260 - `calmer doctor`, secrets line: results of an unknown shape
+
+```
+results of an unknown shape: 3 on claude, 1 on omp. Calmer masked every string in them and kept the tool and key names, never a value, in state/mask-unknown.<client>.
+```
+
 ## RV-270 - `calmer doctor`: the repository is not set up here
 
 ```
@@ -3486,6 +3492,18 @@ The folder for working copies must not overlap the Calmer home ({home}): choose 
 
 ```
 worktrees root {root} overlaps the Calmer home {home}: set a folder that is not inside it and does not hold it with calmer config set --scope global worktrees.root <absolute folder>
+```
+
+## RV-710 - `calmer doctor`: the first commit of a repository with no origin is stored beside its settings
+
+```
+Calmer stored the first commit of this repository, so that it can find these settings again if the folder moves.
+```
+
+## RV-711 - `calmer doctor`: a folder with no settings whose first commit matches the settings of another folder
+
+```
+This folder has no Calmer settings, but {from} holds the settings of a repository with the same first commit, so the folder may have moved. Run: calmer config move {from} {to} to see a preview. Nothing moves until the user agrees and you run it again with --apply <preview-id>.
 ```
 
 ## RV-530 - Reason: the folder that holds the working copies, removed or moved as a whole

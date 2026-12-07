@@ -64,7 +64,7 @@ export function createScopeFacts({ transport, identity, now = Date.now }) {
     const expired = new Promise((resolve) => {
       timer = setTimeout(() => resolve(null), limit);
     });
-    const read = transport.graphql(QUERY, { owner, name, number }).then(({ body }) => shape(body.data, now), (error) => (error instanceof RequestFailed && error.verdict === "graphql" && UNREADABLE.test(error.message) ? { kind: "unreadable" } : null));
+    const read = transport.graphql(QUERY, { owner, name, number }, { hook: true, maxWaitMs: limit }).then(({ body }) => shape(body.data, now), (error) => (error instanceof RequestFailed && error.verdict === "graphql" && UNREADABLE.test(error.message) ? { kind: "unreadable" } : null));
     try {
       return await Promise.race([read, expired]);
     } finally {

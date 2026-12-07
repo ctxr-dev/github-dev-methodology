@@ -227,7 +227,7 @@ A new worktree SHALL receive the files of `worktrees.copy_list` and of a read-on
 
 A worktree that carries the Calmer lock SHALL survive `git worktree prune` and each client's own cleanup run in an isolated config dir. A client with no runnable cleanup entry point SHALL be recorded "not run" and never green.
 
-**Decisions**: D062, D076
+**Decisions**: D062, D076, D890
 
 #### Scenario: A client with no cleanup entry point is not green
 - **GIVEN** a client that has no runnable cleanup command
