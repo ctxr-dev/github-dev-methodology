@@ -3487,3 +3487,9 @@ The folder for working copies must not overlap the Calmer home ({home}): choose 
 ```
 worktrees root {root} overlaps the Calmer home {home}: set a folder that is not inside it and does not hold it with calmer config set --scope global worktrees.root <absolute folder>
 ```
+
+## RV-530 - Reason: the folder that holds the working copies, removed or moved as a whole
+
+```
+the reason of the always-deny row for the folder that holds the working copies as a whole, which is the worktrees root and the worktrees folder inside the Calmer home: "Calmer does not let an agent remove or move the folder that holds your working copies, because every checkout in it and every change that is not pushed would be lost. Work inside the folder is not blocked. If you really want it, run the same command yourself in a terminal."
+```
