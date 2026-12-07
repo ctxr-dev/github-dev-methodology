@@ -24,7 +24,7 @@ The repository origin SHALL be read from the common config with `git config --fi
 
 A repository without origin SHALL get the identity `local/<sha256(realpath(common-dir))[:16]>`, the same for every worktree of one clone; a second clone gets a different local identity. fingerprint.json SHALL also store the root-commit sha, and when the folder moves and the identity changes, `doctor` SHALL offer `config move` if the root commit matches an orphaned layer.
 
-**Decisions**: D002, D145
+**Decisions**: D002, D145, D891
 
 #### Scenario: A second clone differs
 - **GIVEN** two clones of one repository with no origin
@@ -98,14 +98,19 @@ The chain of a key SHALL be `leases/<host>/<owner>/<repo>/<key>/<epoch>.json` in
 
 ### Requirement: The holder is the root session id
 
-The holder of a lease SHALL be the root session id. Claude and Codex subagents share it, OMP subagents resolve through `parentId`, and only `agent.kind: main` SHALL lease.
+The holder of a lease SHALL be the root session id. Claude and Codex subagents share it, OMP subagents resolve through `parentId`, and only `agent.kind: main` SHALL lease. A shell that no client names SHALL lease under a terminal id, and a preview SHALL bind to the session that a client supplied and to none otherwise.
 
-**Decisions**: D072, D062
+**Decisions**: D072, D062, D880
 
 #### Scenario: An OMP subagent does not lease
 - **GIVEN** an OMP subagent session that calls `work`
 - **WHEN** the holder is resolved
 - **THEN** the root session id is used and the subagent does not lease for itself
+
+#### Scenario: A plain shell binds no preview to its terminal id
+- **GIVEN** a shell that no client names, which leases under `terminal-<ppid>`
+- **WHEN** it makes a cleanup preview and another such shell applies it
+- **THEN** the preview is bound to no session and applies, while a preview made under one client session is refused under another
 
 ### Requirement: Mutating commands compare and swap on the head epoch
 

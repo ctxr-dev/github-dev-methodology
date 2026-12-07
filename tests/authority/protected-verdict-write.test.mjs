@@ -4,7 +4,8 @@ import { REASON_MAX, TERMINAL_LINE } from "../../plugins/calmer/skills/calmer/sc
 import { allOf, hitOf, outcomeOf, outcomes, rulesOf, verdictOf } from "./protected-verdict-lib.mjs";
 
 const DENIED = ["rm -rf ~/.calmer", "mv ~/.calmer.configured /tmp/x", "cp /tmp/x ~/.calmer/", "rm -rf ~/.calm*", "chmod -R 700 ~", "find ~ -maxdepth 0 -name .calmer.configured -delete", "rsync -a --delete /tmp/empty/ ~/.calmer/"];
-const ASKED = ["rm ~/.calmer/config.json", "rm -rf ~/.calmer/worktrees", "mv ~/.calmer/state/node-path /tmp/x", "mv ~/.calmer/config.json /tmp/x", "rm -rf ~/.calmer/wor*", "rm -rf ~/.calmer/state/records"];
+const ASKED = ["rm ~/.calmer/config.json", "mv ~/.calmer/state/node-path /tmp/x", "mv ~/.calmer/config.json /tmp/x", "rm -rf ~/.calmer/state/records"];
+const WORKTREES_ROOT = ["rm -rf ~/.calmer/worktrees", "rm -rf ~/.calmer/wor*", "mv ~/.calmer/worktrees /tmp/x", "rmdir ~/.calmer/worktrees"];
 const PASSED = ["ls -R ~/.calmer", "grep -r x ~/.calmer", "cat ~/.calmer.configured", "rm ~/.calmer.configured.bak", "rm -rf ~/work/.calmer", "cat ~/.calmer/state/switch.json", "calmer config guard on", "rm ~/work/notes.txt", "chmod 600 ~/work/notes.txt", "rm src/*.js", "touch ~/.calmer/worktrees/github.com/o/r/x/src/a.ts"];
 
 test("removal, move, replacement and copy of the sentinel, the home root or an ancestor are denied", () => {
@@ -15,6 +16,11 @@ test("removal, move, replacement and copy of the sentinel, the home root or an a
 test("a target below the home keeps its ask by the policy row", () => {
   assert.deepEqual(outcomes(ASKED), allOf(ASKED, "ask"));
   for (const text of ASKED) assert.deepEqual(rulesOf(text), ["policy-files:ask"], text);
+});
+
+test("the worktrees folder of the home is denied by its own row and keeps the ask of the home beside it", () => {
+  assert.deepEqual(outcomes(WORKTREES_ROOT), allOf(WORKTREES_ROOT, "deny"));
+  for (const text of WORKTREES_ROOT) assert.deepEqual(rulesOf(text), ["worktrees-root-removal:deny", "policy-files:ask"], text);
 });
 
 test("readers, near misses and working files of a worktree pass", () => {
