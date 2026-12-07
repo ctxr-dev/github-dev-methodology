@@ -27,7 +27,7 @@ async function verdictOf(entry, pull, services, warnings) {
   if (snapshot === null) return null;
   const judged = withPullState(snapshot, pull);
   const holder = entry.lease.state === "released" ? null : entry.lease;
-  const verdict = await attempt(() => services.judge(judged, holder), (why) => `${entry.key}: pull request ${pull.number} could not be judged: ${why}`, warnings);
+  const verdict = await attempt(() => services.judge(judged, holder, pull.ref), (why) => `${entry.key}: pull request ${pull.number} could not be judged: ${why}`, warnings);
   return verdict === null ? null : { verdict, position: judged.queue?.position ?? null };
 }
 
