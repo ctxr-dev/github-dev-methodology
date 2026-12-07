@@ -152,13 +152,13 @@ A registry row flagged `sessionContext` SHALL show its value in the context only
 
 `calmer init` run in a terminal SHALL be the only writer of the sentinel `~/.calmer.configured`, one line holding the `realpath` of the home, written before any settings; a terminal `init` SHALL honour `CALMER_HOME` only for a folder that is empty or missing, refuse a folder that holds a config.json it did not write, ask y/N before it uses a home other than `~/.calmer`, and migrate a `configured 2` sentinel to `~/.calmer` only.
 
-**Decisions**: D547, D553, D738, D742
+**Decisions**: D547, D553, D738, D742, D940, D941
 
 #### Scenario: A planted home with settings
 
 - **GIVEN** `CALMER_HOME` names a folder that holds a config.json that init did not write
 - **WHEN** `calmer init` runs in a terminal
-- **THEN** it refuses, writes no sentinel and exits 1
+- **THEN** it refuses, writes no sentinel and exits 4
 
 #### Scenario: A non-default home
 
@@ -171,6 +171,12 @@ A registry row flagged `sessionContext` SHALL show its value in the context only
 - **GIVEN** `calmer init` runs under a client with no terminal
 - **WHEN** it would write the sentinel
 - **THEN** it refuses
+
+#### Scenario: Another init wrote the sentinel first
+
+- **GIVEN** the sentinel does not exist when `calmer init` starts, and another `calmer init` writes it while this one waits at the y/N question
+- **WHEN** this `init` tries to create the sentinel
+- **THEN** it keeps the other sentinel, writes no setting, says that another init chose the home and exits 4
 
 ### Requirement: The first init after the settings vanished ends the vanished state
 
