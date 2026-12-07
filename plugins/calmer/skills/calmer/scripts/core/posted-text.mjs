@@ -1,10 +1,11 @@
-import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FolderError, compileSchema, loadFolder } from "./data.mjs";
 import { assertSendable } from "./secrets/index.mjs";
 import { findRefused, isPictographic } from "./text-classes.mjs";
 
-const STYLE_FILE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "posted", "style.json");
+const POSTED_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "posted");
+const STYLE_FILE = "style.json";
 const DEFAULTS = Object.freeze({ maxLength: 400, maxSentences: 1, sentenceMaxWords: 25, links: "repo", fences: 0, fenceMaxLines: 20, requiredLine: null, allowedCapitals: [], fillerOpeners: [], bareReferences: [], autolinkForms: [] });
 const LINK = /\[([^\]\n]*)\]\(([^)\s]*)\)/g;
 const URL_TOKEN = /\bhttps?:\/\/[^\s)\]>"'`]+/gi;
@@ -15,7 +16,88 @@ const ESCAPE = /[.*+?^${}()|[\]\\]/g;
 
 const compile = ({ say, pattern, flags = "" }) => ({ say, test: new RegExp(pattern, flags) });
 
-export const loadPostedStyle = () => JSON.parse(readFileSync(STYLE_FILE, "utf8"));
+const WORDS = { type: "array", items: { type: "string", minLength: 1 } };
+const LIMIT = { type: "integer", minimum: 1 };
+const TEXT = { type: "string", minLength: 1 };
+const REFERENCE = { type: "object", required: ["say", "pattern"], properties: { say: TEXT, pattern: TEXT, flags: { type: "string" } }, additionalProperties: false };
+const RULE_SET = {
+  type: "object",
+  properties: { maxLength: LIMIT, maxSentences: LIMIT, sentenceMaxWords: LIMIT, links: { enum: ["repo", "upstream"] }, fences: { type: "integer", minimum: 0 }, fenceMaxLines: LIMIT, requiredLine: { type: ["string", "null"] } },
+  additionalProperties: false,
+};
+const STYLE_SCHEMA = compileSchema({
+  type: "object",
+  required: ["v", "rules"],
+  properties: { v: { const: 1 }, allowedCapitals: WORDS, fillerOpeners: WORDS, rules: { type: "object", additionalProperties: RULE_SET }, bareReferences: { type: "array", items: REFERENCE }, autolinkForms: { type: "array", items: REFERENCE } },
+  additionalProperties: false,
+});
+const TEMPLATE_FILE_SCHEMA = compileSchema({
+  type: "object",
+  required: ["v", "templates"],
+  properties: {
+    v: { const: 1 },
+    templates: {
+      type: "array",
+      minItems: 1,
+      items: {
+        type: "object",
+        required: ["id", "rules", "text"],
+        properties: { id: TEXT, rules: TEXT, text: TEXT, sample: { type: "object", additionalProperties: { type: "string" } } },
+        additionalProperties: false,
+      },
+    },
+  },
+  additionalProperties: false,
+});
+
+const freeze = (value) => {
+  if (value !== null && typeof value === "object") for (const inner of Object.values(value)) freeze(inner);
+  return Object.freeze(value);
+};
+
+function checkPostedFile(value, where) {
+  if (!where.endsWith(".json")) return ["a posted file is a .json file, not a line file"];
+  return where === STYLE_FILE ? STYLE_SCHEMA(value) : TEMPLATE_FILE_SCHEMA(value);
+}
+
+function crossProblems(entries, style) {
+  const problems = [];
+  const owners = new Map();
+  for (const { file, value } of entries) {
+    if (file === STYLE_FILE) continue;
+    value.templates.forEach((template, index) => {
+      const where = `${file}: templates[${index}]`;
+      if (!Object.hasOwn(style.rules, template.rules)) problems.push(`${where}.rules "${template.rules}" is not a rule set of ${STYLE_FILE}`);
+      if (owners.has(template.id)) problems.push(`${where}.id "${template.id}" is already defined in ${owners.get(template.id)}`);
+      else owners.set(template.id, file);
+    });
+  }
+  return problems;
+}
+
+function readPosted(dir) {
+  const { entries } = loadFolder(dir, { schema: checkPostedFile });
+  const style = entries.find((entry) => entry.file === STYLE_FILE)?.value;
+  if (style === undefined) throw new FolderError([`${STYLE_FILE} is missing`]);
+  const problems = crossProblems(entries, style);
+  if (problems.length > 0) throw new FolderError(problems);
+  const templates = entries.filter((entry) => entry.file !== STYLE_FILE).flatMap(({ file, value }) => value.templates.map((template) => ({ file, ...template })));
+  return freeze({ style, templates });
+}
+
+let shipped = null;
+
+export function loadPostedData(dir = POSTED_DIR) {
+  return dir === POSTED_DIR ? (shipped ??= readPosted(dir)) : readPosted(dir);
+}
+
+export const loadPostedStyle = () => loadPostedData().style;
+
+export function postedTemplate(id) {
+  const found = loadPostedData().templates.find((template) => template.id === id);
+  if (found === undefined) throw new RangeError("calmer: no posted template named " + id);
+  return found;
+}
 
 export function postedRules(style, name) {
   const set = style.rules?.[name];
