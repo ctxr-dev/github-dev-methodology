@@ -1,8 +1,12 @@
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createExec } from "../../../plugins/calmer/skills/calmer/scripts/core/exec.mjs";
+import { ON_DISK_VERSION } from "../../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
+import { switchFile } from "../../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
+import { readSwitches } from "../../../plugins/calmer/skills/calmer/scripts/core/switch.mjs";
 
 const GIT = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
 
@@ -73,4 +77,13 @@ export function contribution(t, options = {}) {
   };
   const check = (overrides = {}) => ({ exec: w.exec, env: w.ports.env, who: w.who, worktree, base, head: "HEAD", noreply: NOREPLY, ...overrides });
   return { ...w, clone, worktree, base, commit, check };
+}
+
+const HOUR_MS = 3_600_000;
+
+export function switchesOn(home) {
+  const until = new Date(Date.now() + HOUR_MS).toISOString();
+  put(switchFile(home), JSON.stringify({ v: ON_DISK_VERSION, guard: { until }, secrets: { until } }));
+  const state = readSwitches({ home });
+  assert.deepEqual([state.guard.active, state.secrets.active], [true, true], "the switch file must be active, or the test proves nothing");
 }

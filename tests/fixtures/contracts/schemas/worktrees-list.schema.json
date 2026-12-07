@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "calmer worktrees list --json",
+  "type": "object",
+  "required": ["data"],
+  "properties": {
+    "data": {
+      "type": "object",
+      "required": ["leased", "untracked", "remote", "foreign", "alerts"],
+      "additionalProperties": false,
+      "properties": {
+        "leased": { "type": "array", "items": { "$ref": "#/$defs/leased" } },
+        "untracked": { "type": "array", "items": { "$ref": "#/$defs/untracked" } },
+        "remote": { "type": "array", "items": { "$ref": "#/$defs/remote" } },
+        "foreign": { "type": "array", "items": { "$ref": "#/$defs/foreign" } },
+        "alerts": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  },
+  "$defs": {
+    "leased": {
+      "type": "object",
+      "required": ["key", "state", "branch", "recordedBranch", "path", "client", "session", "epoch", "branchChanged"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "state": { "enum": ["creating", "held", "pruning", "released"] },
+        "branch": { "type": ["string", "null"] },
+        "recordedBranch": { "type": ["string", "null"] },
+        "path": { "type": "string", "minLength": 1 },
+        "client": { "enum": ["claude", "codex", "omp", "unknown"] },
+        "session": { "type": "string", "minLength": 1 },
+        "epoch": { "type": "integer", "minimum": 1 },
+        "branchChanged": { "type": "boolean" }
+      }
+    },
+    "untracked": {
+      "type": "object",
+      "required": ["path", "branch", "detached"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "branch": { "type": ["string", "null"] },
+        "detached": { "type": "boolean" }
+      }
+    },
+    "remote": {
+      "type": "object",
+      "required": ["branch", "number", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "branch": { "type": "string", "minLength": 1 },
+        "number": { "type": "integer", "minimum": 1 },
+        "title": { "type": ["string", "null"] }
+      }
+    },
+    "foreign": {
+      "type": "object",
+      "required": ["path", "branch", "owner", "registered", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "branch": { "type": ["string", "null"] },
+        "owner": { "type": "string", "minLength": 1 },
+        "registered": { "type": "boolean" },
+        "size": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

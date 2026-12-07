@@ -96,6 +96,13 @@ test("a fine-grained token is ok, and a gh that cannot answer reads class not kn
   assert.equal(broken.message, "Token: class not known.");
 });
 
+test("M119: a hook manager that only the data file names joins the default switches, and the launch lines name it", (t) => {
+  const read = () => JSON.stringify({ hookManagers: [{ name: "NEWHOOK" }, { name: "HUSKY" }] });
+  const { ports } = doctorWorld(t, { env: { NEWHOOK: "1", HUSKY: "1", SHELL: "/bin/zsh" }, ports: { read } });
+  assert.deepEqual([...guardOf(ports).hookSwitches].sort(), ["HUSKY", "LEFTHOOK", "LEFTHOOK_EXCLUDE", "NEWHOOK", "OVERCOMMIT_DISABLE", "SKIP"]);
+  assert.deepEqual(launchLines(ports).map((line) => line.id), ["launch-environment.HUSKY", "launch-environment.NEWHOOK"]);
+});
+
 function codexWorld(t, { rules, env = {}, stamp } = {}) {
   const world = doctorWorld(t, { env });
   if (rules !== undefined) {

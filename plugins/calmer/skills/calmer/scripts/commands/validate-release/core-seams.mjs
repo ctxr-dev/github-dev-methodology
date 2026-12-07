@@ -8,6 +8,8 @@ import { checkEnvelope, createOutput } from "../../core/output.mjs";
 import { CLIENT_FACTS, NEUTRAL_ENUMS, REVIEW_REASONS, UPSTREAM_METHODS, UPSTREAM_TARGET, checkPerson, checkSnapshot } from "../../core/ports.mjs";
 import { checkPreview, previewDigest } from "../../core/preview.mjs";
 
+const EMISSIONS = new URL("../../../../../../../tests/seams/lib/real-output/", import.meta.url);
+
 const SKILL = "plugins/calmer/skills/calmer";
 const FIXTURES = "tests/fixtures/contracts";
 const SCHEMAS = "schemas";
@@ -125,14 +127,14 @@ export function validateContracts(root) {
   return problems;
 }
 
-async function printed(commandsDir, argv) {
+async function printed(commandsDir, argv, makeContext) {
   const lines = [];
   const output = createOutput({ out: (text) => lines.push(text), err: (text) => lines.push(text), masker: { mask: (text) => text } });
-  const exit = await main(argv, { commandsDir, output, loadMasker: async () => null });
+  const exit = await main(argv, { commandsDir, output, loadMasker: async () => null, ...(makeContext === undefined ? {} : { makeContext }) });
   return { exit, lines };
 }
 
-async function realOutputProblems(root) {
+async function demoProblems(root) {
   const commandsDir = join(root, FIXTURES, "demo-commands");
   const problems = [];
   for (const [argv, wantOk, wantExit] of [[["demo", "--json"], true, 0], [["broken", "--json"], false, 4]]) {
@@ -142,6 +144,24 @@ async function realOutputProblems(root) {
     else problems.push(...checkEnvelope(value).map((problem) => `${argv.join(" ")}: ${problem}`), ...(value.ok === wantOk && exit === wantExit ? [] : [`${argv.join(" ")}: ok ${value.ok} and exit ${exit} differ from the fixture command`]));
   }
   return problems;
+}
+
+function emissionProblems(root, { label, schema, envelope, value, problems = [] }) {
+  if (problems.length > 0) return problems.map((problem) => `${label}: ${problem}`);
+  const own = [];
+  const checkers = checkersOf(join(root, FIXTURES), { name: label, schema }, own);
+  const found = envelope ?? value;
+  const shape = envelope === undefined ? [] : checkEnvelope(envelope);
+  return [...own, ...[...shape, ...checkers.flatMap((check) => check(found))].map((problem) => `${label}: ${problem}`)];
+}
+
+async function emissions(root) {
+  const [init, secrets] = await Promise.all(["init-emissions.mjs", "secrets-emissions.mjs"].map((name) => import(new URL(name, EMISSIONS).href)));
+  return [...(await init.initEmissions(printed)), ...(await secrets.writerEmissions()), secrets.manifestEmission(root)];
+}
+
+async function realOutputProblems(root) {
+  return [...(await demoProblems(root)), ...(await emissions(root)).flatMap((emission) => emissionProblems(root, emission))];
 }
 
 async function sinkProblems(root) {
