@@ -155,7 +155,7 @@ test("a known git verb or a built word never starts an alias lookup", () => {
   assert.deepEqual(seen, []);
 });
 
-test("a gh alias is judged as what it expands to and an extension verb asks", () => {
+test("C89: a gh alias is judged as what it expands to and an extension verb asks", () => {
   const ports = { readGhAliases: () => "co: pr checkout\nm: pr merge\npv: pr view $1 --json number\nsh: '!echo hi && git push'\n" };
   assert.equal(last(unwrap("gh m 5", ports)).text, "gh pr merge 5");
   assert.equal(last(unwrap("gh pv 7", ports)).text, "gh pr view 7 --json number");
