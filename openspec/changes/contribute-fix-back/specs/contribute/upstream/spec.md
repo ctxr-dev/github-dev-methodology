@@ -6,9 +6,9 @@ The GitHub side of a contribution and the locks around it: the Upstream port, th
 
 ### Requirement: ctx.upstream is a separate port for the Calmer repository
 
-`ctx.upstream` SHALL be an optional port `Upstream{viewer, repoPolicy, fork, push, createPull, createIssue, search}` built by `bootstrap` for `github.com/ctxr-dev/calmer` with the user's GitHub credentials, whatever the host or remote of the current repository, and not part of `Provider`. The contribute core SHALL consume it and never name GitHub; a user with no credentials cannot contribute and `doctor` says so.
+`ctx.upstream` SHALL be an optional port `Upstream{viewer, repoPolicy, fork, push, createPull, createIssue, search}` built by `bootstrap` for `github.com/ctxr-dev/calmer` with the user's GitHub credentials, whatever the host or remote of the current repository, and not part of `Provider`. The contribute core SHALL consume it and never call GitHub (D911 lists the places that only name it); a user with no credentials cannot contribute and `doctor` says so.
 
-**Decisions**: D331, D318
+**Decisions**: D331, D318, D911
 
 #### Scenario: Contribute works from a repository with no origin
 

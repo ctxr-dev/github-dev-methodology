@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { bufferIo } from "../tools/gate/cli.mjs";
 import { expandBraces, ownerMergeHits } from "../tools/gate/owner-merge.mjs";
-import { checkoutModule, git, makeRepo, put } from "../gate/helpers.mjs";
+import { writeSection } from "../tools/gate/record.mjs";
+import { CHECK_STEPS } from "../tools/gate/verify.mjs";
+import { checkoutModule, git, makeRepo, put, tempDir } from "../gate/helpers.mjs";
 import { ROOT } from "../canary/harness.mjs";
 
 const SKILL = "plugins/calmer/skills/calmer";
@@ -104,4 +106,29 @@ test("a pull request from a fork exits 4 whatever it edits", async () => {
   assert.equal(code, 4);
   assert.match(io.stderr(), /comes from a fork and is merged by the owner/);
   assert.equal(mergeCalls.length, 0);
+});
+
+const passing = (name) => ({ name, total: 3, failed: 0, skipped: 0 });
+
+const recordIn = (repo, state) => writeSection({
+  cwd: repo.root, commit: repo.head(), state, section: "check", entries: CHECK_STEPS.map(passing), env: {},
+});
+
+const stateOfAnotherAccount = (repo) => join(tempDir("contributor-account-"), ".calmer", "repos", repo.identity.host, repo.identity.owner, repo.identity.repo);
+
+test("a record of the head that sits in the contributor's account is not trusted: the merge asks for the maintainer's own and merges nothing", async () => {
+  const repo = outsidePullRequest("src/app.mjs");
+  recordIn(repo, stateOfAnotherAccount(repo));
+  const { code, io, mergeCalls } = await mergeOutside(repo);
+  assert.equal(code, 1);
+  assert.match(io.stderr(), /no record covers the head/);
+  assert.equal(mergeCalls.length, 0);
+});
+
+test("the same head with a record in the maintainer's own account is merged, so the refusal above is about whose record it is", async () => {
+  const repo = outsidePullRequest("src/app.mjs");
+  recordIn(repo, repo.state);
+  const { code, io, mergeCalls } = await mergeOutside(repo);
+  assert.equal(code, 0, io.stderr());
+  assert.equal(mergeCalls.length, 1);
 });

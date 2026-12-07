@@ -10,7 +10,7 @@ When you hit a problem in Calmer itself, you can send a fix or an issue back to 
 
 ## How it starts
 
-You start it. Ask your agent to send a fix back, or say yes when it offers to after a drift report. Calmer never starts it by itself, and it never offers it twice in one session. A command that fails offers only the report.
+You start it. Ask your agent to send a fix back, or say yes when it offers to after a drift report. Calmer never starts it by itself. The offer is printed after every drift report that Calmer writes, because drift keeps no record of what it showed you earlier in the session: if you ask for the report twice, you see the offer twice, and an earlier "not now" does not hide it. Your agent does not add an offer of its own to it. A command that fails offers only the report.
 
 ## The steps
 

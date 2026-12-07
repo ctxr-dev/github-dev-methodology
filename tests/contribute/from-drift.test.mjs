@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { GROUP_ID, driftSource } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/from-drift.mjs";
+import { driftSource } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/from-drift.mjs";
 import { loadRows } from "../../plugins/calmer/skills/calmer/scripts/core/drift/contracts.mjs";
 import { loadCopy } from "../../plugins/calmer/skills/calmer/scripts/core/drift/copy.mjs";
 import { buildReport } from "../../plugins/calmer/skills/calmer/scripts/core/drift/report.mjs";
