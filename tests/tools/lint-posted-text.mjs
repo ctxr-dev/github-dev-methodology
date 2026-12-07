@@ -1,24 +1,15 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { REPO_ROOT, SCRIPTS } from "../outcomes/lib/world.mjs";
 
 const SKILL = join(REPO_ROOT, "plugins/calmer/skills/calmer");
 const SAMPLE = { repoUrl: "https://github.com/o/r", mentions: [] };
+const POSTED_FOLDER = "plugins/calmer/skills/calmer/assets/posted";
 const noSecretCheck = async () => {};
 
 async function load(path) {
   return import(pathToFileURL(join(SCRIPTS, path)).href);
-}
-
-function templatesOf(root) {
-  const dir = join(root, "plugins/calmer/skills/calmer/assets/posted");
-  const found = [];
-  for (const name of readdirSync(dir).filter((file) => file.endsWith(".json") && file !== "style.json").sort()) {
-    const file = JSON.parse(readFileSync(join(dir, name), "utf8"));
-    for (const template of file.templates ?? []) found.push({ file: name, ...template });
-  }
-  return found;
 }
 
 const DESCRIPTION_FILE = "documents/pr-description.md";
@@ -35,11 +26,18 @@ function descriptionTemplates(root) {
 }
 
 export async function lintPostedText({ root = REPO_ROOT, assertSendable = noSecretCheck } = {}) {
-  const { checkPostedText, postedRules, renderPosted } = await load("core/posted-text.mjs");
+  const { FolderError } = await load("core/data.mjs");
+  const { checkPostedText, loadPostedData, postedRules, renderPosted } = await load("core/posted-text.mjs");
   const { render } = await load("core/naming/render.mjs");
-  const style = JSON.parse(readFileSync(join(root, "plugins/calmer/skills/calmer/assets/posted/style.json"), "utf8"));
+  let posted;
+  try {
+    posted = loadPostedData(join(root, POSTED_FOLDER));
+  } catch (error) {
+    if (error instanceof FolderError) return error.problems;
+    throw error;
+  }
   const problems = [];
-  for (const template of [...templatesOf(root), ...descriptionTemplates(root)]) {
+  for (const template of [...posted.templates, ...descriptionTemplates(root)]) {
     let text;
     try {
       text = template.naming ? render("body", template.text, template.sample) : renderPosted(template.text, template.sample ?? {});
@@ -47,7 +45,7 @@ export async function lintPostedText({ root = REPO_ROOT, assertSendable = noSecr
       problems.push(template.file + " " + template.id + ": " + error.message);
       continue;
     }
-    const found = await checkPostedText(text, postedRules(style, template.rules), { ...SAMPLE, assertSendable });
+    const found = await checkPostedText(text, postedRules(posted.style, template.rules), { ...SAMPLE, assertSendable });
     for (const problem of found.problems) problems.push(template.file + " " + template.id + ": " + problem);
   }
   return problems;

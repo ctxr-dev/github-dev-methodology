@@ -30,7 +30,6 @@ function chooseEntries(registry, resolution, config) {
 function requirement(name, ctx) {
   if (name === "change-host") return ctx.changeHost !== null;
   if (name === "work-items") return ctx.workItems !== null;
-  if (name === "merge-methods>1") return (ctx.facts.mergeMethods ?? 0) > 1;
   return ctx.client?.id === name;
 }
 
@@ -166,7 +165,8 @@ async function loadParts(seams) {
   const { permissionReader } = await import("./core/acceptance/untrusted.mjs");
   const registry = seams.registry ?? (await productionRegistry());
   const { sessionFromEnvironment } = await import("./core/worktrees/runtime.mjs");
-  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, createContextPack, permissionReader, registry, sessionFromEnvironment };
+  const { heldLeaseOf } = await import("./core/worktrees/held-lease.mjs");
+  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, createContextPack, permissionReader, registry, sessionFromEnvironment, heldLeaseOf };
 }
 
 const adaptersOf = (parts) => Object.values(parts.ADAPTERS);
@@ -182,8 +182,13 @@ function structuralResolution({ parts, identity, layers, active, rows, profiles 
   return { profile, structural, resolution: active ? { identity, profile: id, tracker, facts: {} } : notSetUp(identity) };
 }
 
+function capabilitiesOf(profile, ctx) {
+  const supplied = profile.uses.filter((name) => ctx.requires([name]).active);
+  return ctx.client === null ? supplied : [...supplied, ctx.client.id];
+}
+
 function configReaderOf({ parts, layers, rows, profile, structural, context }) {
-  const facts = settled(() => ({ profile, capabilities: profile.uses.filter((name) => context().requires([name]).active), clients: [] }));
+  const facts = settled(() => ({ profile, capabilities: capabilitiesOf(profile, context()), clients: [] }));
   return (key) => (Object.hasOwn(structural, key) ? structural[key] : parts.resolve(layers, rows, facts(), key).value);
 }
 
@@ -208,7 +213,7 @@ function composition({ seams, env, cwd, parts, fast }) {
   const account = settled(() => seams.account ?? accountFolder());
   const home = settled(() => calmerHome(account()));
   const exec = settled(() => seams.exec ?? parts.createExec({ home: home(), env }));
-  const view = settled(() => parts.configContext({ account: account(), home: home(), cwd, env, exec: exec() }));
+  const view = settled(() => parts.configContext({ account: account(), home: home(), cwd, env, exec: exec(), registry: seams.keyRegistry }));
   const identityRead = settled(() => view().identity);
   const identity = () => {
     try {
@@ -266,6 +271,7 @@ export function productionContext(seams = {}) {
       governance: fromRepository("governance"),
       evidence: fixed(evidenceOf(repository)),
       login: lazy(() => productionLogin(identity(), exec)),
+      lease: lazy(function () { return parts.heldLeaseOf(this); }),
       workItems: fromRepository("workItems"),
       providerOff: fromRepository("providerOff"),
       probes: fromRepository("probes"),
