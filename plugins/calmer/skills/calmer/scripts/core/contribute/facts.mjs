@@ -23,10 +23,12 @@ export function manifestVersion(path) {
   }
 }
 
-export function collectFacts({ exec, manifestPath, client = null, clientVersion = null, commit = null, system = {} }) {
+const clientVersionOf = (client, env) => (typeof client?.version === "function" ? client.version(env) : null);
+
+export function collectFacts({ exec, manifestPath, client = null, env = {}, system = {} }) {
   return {
-    calmer: { version: manifestVersion(manifestPath), commit },
-    client: { name: client?.id ?? "unknown", version: clientVersion },
+    calmer: { version: manifestVersion(manifestPath) },
+    client: { name: client?.id ?? "unknown", version: clientVersionOf(client, env) },
     os: { platform: system.platform ?? platform(), release: system.release ?? release(), arch: system.arch ?? arch() },
     node: system.node ?? process.versions.node,
     gh: toolVersion(exec, "gh"),

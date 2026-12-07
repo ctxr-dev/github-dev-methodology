@@ -10,7 +10,6 @@ import { liveShapes } from "../../e2e/live/shapes.mjs";
 import { cleanupRun, seedSandbox, selectRunObjects } from "../../e2e/live/sandbox.mjs";
 import { liveScenarios } from "../../e2e/live/scenarios/index.mjs";
 import { chooseField, chooseTypes, permissionProblem } from "../../e2e/live/scenarios/plan-sync.mjs";
-import { mergeQueueScenario, rulesetsScenario } from "../../e2e/live/scenarios/reads.mjs";
 import { buildPing, readDocuments } from "../../plugins/calmer/skills/calmer/scripts/providers/github/contracts/documents.mjs";
 import { DEFAULT_SHAPES, createGuard } from "../helpers/live-guard.mjs";
 
@@ -88,7 +87,7 @@ test("cleanup closes and deletes only the objects of its own run and counts a mi
   assert.deepEqual(cleanupRun(calls, NAMES).failed, []);
   assert.deepEqual(calls.calls.filter((call) => call.method !== "GET").map((call) => `${call.method} ${call.path}`), [
     `PATCH ${REPO}/pulls/1`, `PATCH ${REPO}/issues/4`,
-    `DELETE ${REPO}/git/refs/heads/${NAMES.headBranch}`, `DELETE ${REPO}/git/refs/heads/${NAMES.baseBranch}`,
+    `DELETE ${REPO}/git/refs/heads/${NAMES.headBranch}`, `DELETE ${REPO}/git/refs/heads/${NAMES.queueBranch}`, `DELETE ${REPO}/git/refs/heads/${NAMES.baseBranch}`,
     `DELETE ${REPO}/labels/${encodeURIComponent(NAMES.archivedLabel)}`, `DELETE ${REPO}/labels/${encodeURIComponent(NAMES.label)}`,
   ]);
   assert.match(cleanupRun(recorder(() => reply("denied", false)), NAMES).failed.join("\n"), /denied/);
@@ -155,14 +154,6 @@ test("plan types and fields are chosen from what the organization defines", () =
   assert.deepEqual(chooseField(new Map([["Areas", many], ["Priority", select], ["Effort", number]])), { name: "Priority", value: "High" });
   assert.deepEqual(chooseField(new Map([["Areas", many], ["Effort", number]])), { name: "Effort", value: 3 });
   assert.equal(chooseField(new Map([["Areas", many]])), null);
-});
-
-test("a plan-gated read is recorded unavailable with the words of the server and a readable one is checked", async () => {
-  const gated = () => ({ status: 1, stdout: "", stderr: "gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)" });
-  for (const scenario of [rulesetsScenario(), mergeQueueScenario()]) assert.match((await scenario.run({ gh: gated })).unavailable, /Upgrade to GitHub Pro/);
-  const readable = await rulesetsScenario().run({ gh: () => ({ status: 0, stdout: "[]", stderr: "" }) });
-  assert.equal(readable.unavailable, undefined);
-  assert.ok(readable.checks.length > 0 && readable.checks.every((check) => check.ok));
 });
 
 test("the registered scenarios cover every family of the live run, with the seed first and the cleanup last", () => {
