@@ -70,7 +70,7 @@ test("a row that nobody is asked about prints no wait and a queue row prints its
   const queued = { ...golden.waiting[0], reason: "queued" };
   const data = { ...empty(), waiting: [queued] };
   const line = statusLines({ repo: "o/r", data, details: new Map([[queued, { who: [], position: 3 }]]), now: NOW }).find((text) => text.includes("ENG-13"));
-  assert.match(line, /In the merge queue, position 3\./);
+  assert.match(line, /Queued, position 3\./);
   assert.equal(line.includes("waiting "), false);
 });
 
