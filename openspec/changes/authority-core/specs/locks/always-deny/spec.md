@@ -246,7 +246,7 @@ A shell segment that the write half judges SHALL be denied when the one resolver
 - **THEN** each is denied on every client, in a repo that is not set up and when the repo cannot be resolved
 
 #### Scenario: A target below the home keeps its ask
-- **GIVEN** `rm ~/.calmer/config.json` and `rm -rf ~/.calmer/worktrees`
+- **GIVEN** `rm ~/.calmer/config.json` and `rm -rf ~/.calmer/state/records`
 - **WHEN** the calls are judged
 - **THEN** each asks by the policy row
 
@@ -259,6 +259,21 @@ A shell segment that the write half judges SHALL be denied when the one resolver
 - **GIVEN** `rm -rf ~/.calmer/st*`
 - **WHEN** the call is judged
 - **THEN** it is denied, because the glob matches the state folder, and the ask that it also matches below the home does not lower it
+
+### Requirement: The folder that holds the working copies is denied when a verb removes or moves it as a whole
+A shell segment that the write half judges SHALL be denied when its verb removes or moves, as a whole, the worktrees root that `worktrees.root` records in the `config.json` of the Calmer home or the `worktrees` folder inside the home, a matching glob included. Any other verb on the folder, and any path below it, SHALL keep the verdict that the other rows give.
+
+**Decisions**: D837, D852, D895
+
+#### Scenario: Removal and move of the folder are denied
+- **GIVEN** `rm -rf` and `rmdir` and `mv <dir> /tmp/x` of the recorded worktrees root and of `~/.calmer/worktrees`, and `rm -rf ~/.calmer/wor*`
+- **WHEN** the calls are judged
+- **THEN** each is denied on every client, in a repo that is not set up and when the repo cannot be resolved, and the ask of the home below it still shows beside the deny
+
+#### Scenario: Work inside the folder is not denied
+- **GIVEN** `rm -rf <root>/github.com/o/r/f`, `git -C <root>/github.com/o/r/f status`, `mkdir -p <root>` and `find <root> -delete`
+- **WHEN** the calls are judged
+- **THEN** the first two pass and the last two ask
 
 ### Requirement: A non-reader verb on the sentinel or the home root is denied
 A call that holds a verb that is not a bare reader and a word, or a piece of one, that the resolver resolves exactly to the sentinel, the switch file or the Calmer home root (a matching glob included), in one segment or across the segments of a call that groups, SHALL be denied whatever the verb. A call whose verbs are all bare readers SHALL pass. The `state` folder is no exact word of this rule: only the write half denies it.

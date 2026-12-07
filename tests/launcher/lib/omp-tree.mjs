@@ -15,7 +15,7 @@ export function makeTree(t, { shard = SHARD, stage1 = true } = {}) {
   cpSync(join(PLUGIN, "omp"), join(dir, "omp"), { recursive: true });
   mkdirSync(join(dir, "commands"));
   cpSync(join(PLUGIN, "commands/omp.json"), join(dir, "commands/omp.json"));
-  for (const file of ["core/paths.mjs", "core/launcher-contract.mjs", "clients/answer.mjs"]) {
+  for (const file of ["core/paths.mjs", "core/work-key.mjs", "core/launcher-contract.mjs", "core/leases/holder.mjs", "clients/answer.mjs"]) {
     mkdirSync(dirname(join(dir, SCRIPTS, file)), { recursive: true });
     cpSync(join(PLUGIN, SCRIPTS, file), join(dir, SCRIPTS, file));
   }
