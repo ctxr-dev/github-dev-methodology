@@ -1,0 +1,135 @@
+{
+  "decision": "D081",
+  "requirement": "requests/transport: the GitHub changelogs are re-read before the layer is built",
+  "apiVersion": "2026-03-10",
+  "readOn": "2026-12-05",
+  "sources": {
+    "graphql": {
+      "documents": [
+        "https://docs.github.com/en/graphql/overview/changelog",
+        "https://docs.github.com/en/graphql/overview/breaking-changes"
+      ],
+      "readFrom": "2026-03-10",
+      "readThrough": "2026-11-25",
+      "schemaSections": 66,
+      "changeLines": 1344
+    },
+    "rest": {
+      "documents": [
+        "https://docs.github.com/en/rest/about-the-rest-api/api-versions",
+        "https://docs.github.com/en/rest/about-the-rest-api/breaking-changes",
+        "https://github.blog/changelog/"
+      ],
+      "readFrom": "2026-03-10",
+      "readThrough": "2026-12-04",
+      "changelogEntries": 785,
+      "newestApiVersion": "2026-03-10"
+    }
+  },
+  "findings": [
+    {
+      "source": "rest",
+      "kind": "new",
+      "date": "2026-03-10",
+      "api": "the REST API versions page lists 2022-11-28 and 2026-03-10 only",
+      "calmer": "providers/github/transport.mjs sends the newest version, so the pin stays",
+      "action": "none"
+    },
+    {
+      "source": "rest",
+      "kind": "removed",
+      "date": "2026-03-10",
+      "api": "GET /rate_limit lost the rate property; the changelog of 2026-05-19 removed code_scanning_upload from its resources",
+      "calmer": "providers/github/contracts/github.json only probes the endpoint and no code reads either field",
+      "action": "none"
+    },
+    {
+      "source": "rest",
+      "kind": "removed",
+      "date": "2026-03-10",
+      "api": "merge_commit_sha on pull request responses, the singular assignee on issue and pull request responses, has_downloads on repository responses",
+      "calmer": "no Calmer reader selects these fields",
+      "action": "none"
+    },
+    {
+      "source": "rest",
+      "kind": "changed",
+      "date": "2026-03-10",
+      "api": "POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches answers 200 with run details instead of 204",
+      "calmer": "providers/github/change-host.mjs re-runs failed jobs and never dispatches a workflow",
+      "action": "none"
+    },
+    {
+      "source": "rest",
+      "kind": "deprecated",
+      "date": "2026-03-10",
+      "api": "support for the beta media type",
+      "calmer": "providers/github sets no vnd.github media type",
+      "action": "none"
+    },
+    {
+      "source": "rest",
+      "kind": "new",
+      "date": "2026-10-01",
+      "api": "PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async reached general availability",
+      "calmer": "providers/github/merge.mjs already sends it",
+      "action": "none"
+    },
+    {
+      "source": "rest",
+      "kind": "changed",
+      "date": "2026-12-04",
+      "api": "GitHub App installation tokens change format, and expiring user tokens become required for new GitHub Apps and OAuth apps",
+      "calmer": "calls run under the token of the user's own gh login and read no GitHub App credential (D032)",
+      "action": "none"
+    },
+    {
+      "source": "graphql",
+      "kind": "removed",
+      "date": "2026-11-17",
+      "api": "enum values AUTO and DYNAMIC of CopilotCodeReviewEffort, CopilotCodeReviewEffortLevel, OrganizationCopilotCodeReviewEffortSetting and RepositoryCopilotCodeReviewEffortSetting; ADAPTIVE added",
+      "calmer": "no Calmer query names these types",
+      "action": "none"
+    },
+    {
+      "source": "graphql",
+      "kind": "removed",
+      "date": "2026-09-21",
+      "api": "IssueEventRationale, IssueEventWithRationale, Issue.eventRationales and the deprecated rationale field of the issue timeline events",
+      "calmer": "no Calmer query names these types or fields",
+      "action": "none"
+    },
+    {
+      "source": "graphql",
+      "kind": "removed",
+      "date": "2026-09-10",
+      "api": "ProofOfPresenceRequirement and the updateEnterpriseProofOfPresenceRequiredSetting mutation with its input and payload",
+      "calmer": "an enterprise setting that no Calmer query names",
+      "action": "none"
+    },
+    {
+      "source": "graphql",
+      "kind": "changed",
+      "date": "2026-07-08",
+      "api": "AddAssigneesToAssignableInput.assigneeIds and AddLabelsToLabelableInput.labelIds (2026-06-05) became nullable lists",
+      "calmer": "both mutation names appear only in the guard tables guard/classes.json and guard/operations.json; Calmer sends assignees and labels over REST",
+      "action": "none"
+    },
+    {
+      "source": "graphql",
+      "kind": "new",
+      "date": "2026-07-22",
+      "api": "PullRequest.stackEntry, PullRequestStackEntry.stack, AddedToStackEvent (2026-10-05) and the includeStack argument on the auto-merge fields (2026-11-13)",
+      "calmer": "providers/github/stack-status.mjs reads stackEntry; no change or removal line names a stack field, and includeStack defaults to false",
+      "action": "none"
+    },
+    {
+      "source": "graphql",
+      "kind": "new",
+      "date": "2026-11-19",
+      "api": "PullRequestReviewThread.resolutionReason, PullRequestReviewComment.copilotCodeReviewSeverity (2026-11-20), IssueFieldChangedEvent (2026-03-30) and RepositoryRuleType.UNKNOWN (2026-11-25)",
+      "calmer": "additive; the resolveReviewThread call in providers/github/change-host.mjs is unchanged",
+      "action": "none"
+    }
+  ]
+}

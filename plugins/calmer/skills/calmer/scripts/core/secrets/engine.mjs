@@ -12,6 +12,7 @@ const MIB = 1024 * 1024;
 const PLACEHOLDER_WORDS = ["example", "placeholder", "changeme", "change-me", "change_me", "your-", "your_", "yourtoken", "redacted", "dummy", "sample", "fake", "insert", "replace", "xxxxxx", "******"];
 const PLACEHOLDER_EXACT = new Set(["password", "passwd", "secret", "token", "null", "none", "undefined", "string", "required", "default", "changeit", "empty", "true", "false", "unset"]);
 const REFERENCE_START = /^(?:\$|%\(|%s|<|\{\{|@\{|\[)/;
+const SEPARATOR_RUN = /^[\s'"`;,)\]}>&\\]+$/;
 
 export function buildMatcher(patterns, { fold = false } = {}) {
   const classes = new Uint16Array(65536);
@@ -110,6 +111,17 @@ function windowsFor(rule, starts, literalLength, length) {
   return merged;
 }
 
+export function secretSpan(match) {
+  const groups = match.indices.groups ?? {};
+  const named = groups.secret ?? groups.lone ?? groups.value ?? groups.refine;
+  if (named !== undefined) return named;
+  const [from, to] = match.indices[0];
+  let reach = from;
+  for (const span of match.indices.slice(1)) if (span !== undefined && span[1] > reach) reach = span[1];
+  const end = reach < to && SEPARATOR_RUN.test(match[0].slice(reach - from)) ? reach : to;
+  return [from, from + match[0].slice(0, end - from).trimEnd().length];
+}
+
 function runWorker() {
   const compiled = workerData.rules.map((rule) => new RegExp(rule.regex, `${rule.flags}gd`));
   parentPort.on("message", ({ id, jobs }) => {
@@ -122,9 +134,8 @@ function runWorker() {
           regex.lastIndex += 1;
           continue;
         }
-        const groups = match.indices.groups ?? {};
-        const secret = groups.secret ?? groups.lone ?? groups.value ?? groups.refine ?? match.indices[0];
-        found.push([index, offset + match.index, offset + match.index + match[0].length, offset + secret[0], offset + secret[1], groups.lone === undefined ? 0 : 1]);
+        const secret = secretSpan(match);
+        found.push([index, offset + match.index, offset + match.index + match[0].length, offset + secret[0], offset + secret[1], match.indices.groups?.lone === undefined ? 0 : 1]);
       }
     }
     parentPort.postMessage({ id, found });

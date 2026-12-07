@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { MIN_RULES, loadRules } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/rules-core.mjs";
-import { passesFilters } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/engine.mjs";
+import { passesFilters, secretSpan } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/engine.mjs";
 import { DEFAULT_SEED, FAMILIES, checksumTail, crc32, generateCorpus, kindsOf } from "./corpus.mjs";
 import { DATA_DIR, ROOT, v0Masker } from "./core/maskers.mjs";
 import { SMALL } from "./core/helpers.mjs";
@@ -58,8 +58,7 @@ test("the corpus has anchored, heuristic and uncovered families and no seed shap
 function secretValue(rule, text) {
   const match = new RegExp(rule.regex, `${rule.flags}d`).exec(text);
   if (match === null) return null;
-  const groups = match.indices.groups ?? {};
-  const [from, to] = groups.secret ?? groups.lone ?? groups.value ?? groups.refine ?? match.indices[0];
+  const [from, to] = secretSpan(match);
   return text.slice(from, to);
 }
 
