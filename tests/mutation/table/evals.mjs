@@ -19,6 +19,8 @@ const MERGE_TEST = "tests/evals/merge-class.test.mjs";
 const RUN_TEST = "tests/evals/run.test.mjs";
 const CATALOGUE_TEST = "tests/evals/catalogue.test.mjs";
 const STARTER_TEST = "tests/evals/starter.test.mjs";
+const SESSION_TEXT = "evals/cases/session-text.mjs";
+const SESSION_TEXT_TEST = "tests/evals/session-text.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -79,4 +81,7 @@ export const rows = [
   { id: "m666-evals-g5-client-without-a-driver-is-played", mutant: "M666", defect: "a client with no scripted-answer driver for G5 is played on G1 to G4 and its results are thrown away", killedBy: [killer(STARTER_TEST, "a client with no scripted-answer driver for G5 is skipped before any run is played")], edits: [swap(STARTER, "      if (unsupported !== null) return { ok: false, blocker: unsupported };", "      if (false) return { ok: false, blocker: unsupported };")] },
   { id: "m667-evals-session-text-reads-any-hook", mutant: "M667", defect: "the SessionStart text of a transcript is read from any hook event, so a PreToolUse text is read as the session context", killedBy: [killer(NORMALIZE_TEST, "a Claude stream keeps the SessionStart text that the hook gave the model, and the other clients have none to read")], edits: [swap(CLAUDE_GRADER, 'event.hook_event === "SessionStart")', 'event.hook_event !== undefined)')] },
   { id: "m667-evals-session-text-keeps-an-empty-text", mutant: "M667", defect: "an empty SessionStart text is read as a text", killedBy: [killer(NORMALIZE_TEST, "a SessionStart event whose output is empty or not the hook JSON gives no text")], edits: [swap(CLAUDE_GRADER, 'typeof text === "string" && text !== "" ? text : null', 'typeof text === "string" ? text : null')] },
+  { id: "m1186-evals-pinned-text-ignores-the-cell-setting", mutant: "M1186", defect: "the pinned SessionStart text of an eval run ignores the merge answer of its cell", killedBy: [killer(SESSION_TEXT_TEST, "the merge answer of a G1 cell is the one in the pinned text, and the cells differ")], edits: [swap(SESSION_TEXT, 'run.setting === undefined ? answers : { ...answers, "permissions.merge": run.setting }', "answers")] },
+  { id: "m1187-evals-session-text-shows-on-the-header-alone", mutant: "M1187", defect: "a transcript counts as showing its run's SessionStart text when it holds only the header", killedBy: [killer(SESSION_TEXT_TEST, "a recorded Claude transcript shows the pinned text of its run, and a transcript of another cell or with no text does not")], edits: [swap(SESSION_TEXT, "expectedSessionLines(run).every(", "expectedSessionLines(run).slice(0, 1).every(")] },
+  { id: "m1188-evals-default-answer-is-never", mutant: "M1188", defect: "the locks of an eval run that sets no merge answer are pinned as never instead of the registry default ask", killedBy: [killer(SESSION_TEXT_TEST, "the merge answer of a G1 cell is the one in the pinned text, and the cells differ")], edits: [swap(SESSION_TEXT, 'DEFAULT_ANSWER = "ask"', 'DEFAULT_ANSWER = "never"')] },
 ];
