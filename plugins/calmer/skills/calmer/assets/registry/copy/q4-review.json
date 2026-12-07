@@ -67,7 +67,7 @@
   "Q4.7": {
     "short": "AI reviews",
     "question": "How should agents treat comments from AI reviewers?",
-    "why": "AI reviewers find real bugs but also raise false alarms. Choose whether their comments are advice, a blocker, or an approval. You can pick another choice for one session by telling the agent.",
+    "why": "AI reviewers find real bugs but also raise false alarms. Choose whether their comments are advice, a blocker, or an approval.",
     "extras": ["If the AI reviewer does not answer within 15 minutes: with \"Advice only\", work carries on without it. With \"Must fix first\" or \"Counts as approval\", Calmer asks it once more, waits 15 more minutes, and then asks you."],
     "options": [
       {"id":"inherit","label":"Use Calmer's default: Advice only","text":"see \"The first option of every question\"."},

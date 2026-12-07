@@ -158,7 +158,7 @@ Q1.3, Q2.1, Q2.2, Q2.3, Q3.7 and Q4.8 SHALL be bound to `plan.milestone`, `accep
 
 Q4.1 SHALL be bound to `review.enabled` (`ci-only` to false, `reviewers` to true), Q4.10 to `wip.review_queue` (`warn` to 5, `none` to `off`) and Q5.5 to `permissions.write_fence` (`block` to true, `allow` to false). Q4.7 SHALL write only the `bot` entry of `review.mode` (`advice` to `advisory`, `must-fix` to `gate`, `approval` to `approvals_count`) beside the entries that the layer already holds.
 
-**Decisions**: D030, D108, D131, D161
+**Decisions**: D030, D108, D131, D161, D991
 
 #### Scenario: The review switch
 
