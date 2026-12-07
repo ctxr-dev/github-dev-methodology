@@ -4,9 +4,12 @@ const PORTS = `${DOCTOR}/ports.mjs`;
 const LIMITS = `${DOCTOR}/limits.mjs`;
 const BARRIER = `${DOCTOR}/no-barrier.mjs`;
 const PROVIDER = `${DOCTOR}/provider.mjs`;
+const PATHDROPS = `${DOCTOR}/pathdrops.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const WORKTREES_ROOT_RECORDED = killer("tests/doctor/worktrees-root-path.test.mjs", "D852: a PATH entry below the recorded worktrees root is left out of the PATH Calmer gives its programs");
+const WORKTREES_ROOT_LEGACY = killer("tests/doctor/worktrees-root-path.test.mjs", "D852: a PATH entry below the legacy worktrees folder is still left out after a root is recorded elsewhere");
 
 const BYTES_RED = killer("tests/doctor/hardening.test.mjs", "one changed file is red whatever the catalog pins, and the line says it cannot tell who changed it (C185, M54)");
 const BYTES_TEST = killer("tests/doctor/plugin-deny.test.mjs", "a changed file is red and names its path");
@@ -76,4 +79,6 @@ export const rows = [
   { id: "m154-a-recorded-ps-that-is-gone-is-not-red", mutant: "M154", defect: "doctor does not check that the recorded ps still runs, so a ps that was removed after it was recorded shows no missing line", killedBy: [killer("tests/doctor/records.test.mjs", "a recorded ps that is gone is red and says that it is missing")], edits: [swap(RECORDS, '  if (!isRunnable(recorded)) return [fail("records.ps"', '  if (false) return [fail("records.ps"')] },
   { id: "m154-a-linked-system-ps-is-not-the-system-ps", mutant: "M154", defect: "doctor compares the recorded ps with the standard ps paths without resolving their links, so a system ps that a standard path reaches through a link is read as taken from the PATH", killedBy: [killer("tests/doctor/records.test.mjs", "a recorded ps that a standard path reaches through a link is the system ps and is quiet")], edits: [swap(RECORDS, "const standardPs = (ports) => candidatesOf(ports).filter(isRunnable).map(real);", "const standardPs = (ports) => candidatesOf(ports).filter(isRunnable);")] },
   { id: "m1157-doctor-reads-the-tool-paths-record-at-another-path", mutant: "M1157", defect: "doctor reads the recorded tool paths at a file that init never writes, so a recorded home looks unrecorded and the client ancestor is probed with a guessed ps", killedBy: [killer("tests/doctor/ports-ancestor.test.mjs", "a home whose tool-paths file is recorded asks the exec seam for the client ancestor")], edits: [swap(PORTS, "toolPathsFile(home())", 'join(home(), "tool-paths")')] },
+  { id: "m818-the-path-check-ignores-the-worktrees-roots", mutant: "M818", defect: "the PATH check does not take the worktrees roots of the Calmer home into account, so an entry below the recorded worktrees root, or below the legacy worktrees folder, is kept in the PATH that Calmer gives its programs and the doctor names no dropped entry", killedBy: [WORKTREES_ROOT_RECORDED, WORKTREES_ROOT_LEGACY], edits: [swap(PATHDROPS, "...(ports.home === null ? [] : worktreeRoots(ports.home))", "...[]")] },
+  { id: "m819-the-path-line-does-not-name-the-dropped-entries", mutant: "M819", defect: "the PATH line says that entries were left out and does not name them, so the user cannot tell which entry of the PATH is relative or below a worktree", killedBy: [WORKTREES_ROOT_RECORDED], edits: [swap(PATHDROPS, "each one is relative or below this repository, a worktree or the temp folder: ${dropped.join(\", \")}.", "each one is relative or below this repository, a worktree or the temp folder.")] },
 ];
