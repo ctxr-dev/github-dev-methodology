@@ -48,6 +48,13 @@ const DEFAULT_BRANCH_NAMED = killer(RULESETS_TEST, "the default branch of the ru
 const UNAVAILABLE_RUNS_ON = killer(RULESETS_TEST, "a plan-gated ruleset list is recorded unavailable, the scenarios still run and the exit is not-run");
 const NO_VERDICT_STOPS = killer(RULESETS_TEST, "a preflight verdict that holds neither checks nor an unavailable note stops the run before any scenario");
 
+const LOCK_SEED_SRC = "e2e/scenarios/lib/matrix-seed.mjs";
+const LOCK_SEED_TEST = "tests/e2e/matrix-seed.test.mjs";
+const LOCK_ROOTS = killer(LOCK_SEED_TEST, "the lock world holds the worktrees roots that the oracle names");
+const LOCK_ROWS = killer(LOCK_SEED_TEST, "in the lock world the rows of the worktrees root get the decision of the oracle");
+const LOCK_RECORD_ROOT = 'await setKey({ home, scope: "global", identity: null, atomic, registry: loadRegistry(join(scripts, "..", "assets", "registry")), key: WORKTREES_ROOT_KEY, value: defaultWorktreesRoot(account) });\n';
+const LOCK_ROOT_VALUE = "value: defaultWorktreesRoot(account)";
+
 const REVIEWERS_RUN = "plugins/calmer/skills/calmer/scripts/core/reviewers/run.mjs";
 const SCHEME_A = "e2e/scenarios/12-reviewer-scheme-a.scenario.mjs";
 const NO_NATIVE_SOURCE = killer(SCHEME_A, "with no native source there is no wait, and the fallback reviewer is asked when nobody else is present");
@@ -155,4 +162,9 @@ export const rows = [
   { id: "m1178-clients-seed-check-runs-for-codex", mutant: "M1178", defect: "the seeded-token check also runs for Codex, which masks no result, so a leak that Codex is documented to have turns a run red instead of staying a record", killedBy: [killer(PROOFS_TEST, "Codex has no seed check and its record says whether a token reached a request, never a green")], edits: [swap(SEED_SRC, "if (!MASKING_CLIENTS.includes(client)) return [];", "if (client === undefined) return [];")] },
   { id: "m1179-clients-canary-accepts-a-stale-stamp", mutant: "M1179", defect: "the canary check accepts a hook-pre stamp from before the run, so a stamp left by an earlier run proves that this run's hook fired", killedBy: [killer(PROOFS_TEST, "a stamp from before the run is stale and fails")], edits: [swap(CANARY_SRC, "stamps.pre !== null && stamps.pre >= since", "stamps.pre !== null")] },
   { id: "m1180-clients-ask-check-lets-a-command-that-ran-pass", mutant: "M1180", defect: "the ask check never looks for the line that only a command that ran prints, so a client that ran an asked command passes as having refused it", killedBy: [killer(PROOFS_TEST, "an ask reason that never reached the model fails, and so does a command that ran")], edits: [swap(ASK_SRC, "!requests.some((entry) => entry.bodyText.includes(ranText))", "true")] },
+  { id: "m1204-lock-world-records-no-worktrees-root", mutant: "M1204", defect: "the seed of the lock world records no worktrees root, so the visible folder of the working copies is an ordinary folder and rm -rf and mv of it are allowed", killedBy: [LOCK_ROOTS, LOCK_ROWS], edits: [swap(LOCK_SEED_SRC, LOCK_RECORD_ROOT, "")] },
+  { id: "m1205-lock-world-records-the-folder-inside-the-home", mutant: "M1205", defect: "the seed of the lock world records the folder inside the Calmer home as the worktrees root, so the visible folder of the working copies is not protected", killedBy: [LOCK_ROOTS, LOCK_ROWS], edits: [swap(LOCK_SEED_SRC, LOCK_ROOT_VALUE, 'value: join(home, "worktrees")')] },
+  { id: "m1206-lock-world-records-the-visible-folder-under-the-home", mutant: "M1206", defect: "the seed of the lock world records the visible folder under the Calmer home and not under the account, so the folder that the rows name is not protected", killedBy: [LOCK_ROOTS, LOCK_ROWS], edits: [swap(LOCK_SEED_SRC, LOCK_ROOT_VALUE, "value: defaultWorktreesRoot(home)")] },
+  { id: "m1207-lock-world-records-the-root-in-the-account-folder", mutant: "M1207", defect: "the seed of the lock world writes the worktrees root into the account folder, where the product never reads it", killedBy: [LOCK_ROOTS, LOCK_ROWS], edits: [swap(LOCK_SEED_SRC, "await setKey({ home, scope", "await setKey({ home: account, scope")] },
+  { id: "m1208-lock-world-records-a-relative-root", mutant: "M1208", defect: "the seed of the lock world records the visible folder as a path relative to the account, which the facts loader ignores", killedBy: [LOCK_ROOTS, LOCK_ROWS], edits: [swap(LOCK_SEED_SRC, LOCK_ROOT_VALUE, 'value: "Calmer/worktrees"')] },
 ];
