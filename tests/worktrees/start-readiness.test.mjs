@@ -115,3 +115,22 @@ test("warn mode leaves a weak brief to the context pack and starts", async (t) =
   assert.equal(started.lines.some((line) => line.startsWith("readiness")), false);
   assert.equal(leases(), 1);
 });
+
+const BRIEF_CAP = 64 * 1024;
+const paddedTo = (bytes) => `${READY_BODY}${"\n".repeat(bytes - Buffer.byteLength(READY_BODY))}`;
+
+test("block mode refuses a brief file one byte over 64 KB with the too-long point and starts nothing", async (t) => {
+  const { calls, ctx, briefOf, leases } = scene(t, { mode: "block", body: READY_BODY });
+  const refused = await runWork(["7", "--branch", "fix/7-it", "--brief-file", briefOf(paddedTo(BRIEF_CAP + 1))], ctx);
+  assert.equal(refused.exit, 3);
+  assert.match(refused.lines.join("\n"), /longer than 64 KB, so it was not read: shorten it/);
+  assert.equal(calls.claim, 0);
+  assert.equal(leases(), 0);
+});
+
+test("block mode reads a brief file of exactly 64 KB in full and starts", async (t) => {
+  const { ctx, briefOf, leases } = scene(t, { mode: "block", body: "just fix it" });
+  const started = await runWork(["7", "--branch", "fix/7-it", "--brief-file", briefOf(paddedTo(BRIEF_CAP))], ctx);
+  assert.equal(started.exit, 0, started.lines?.join("\n"));
+  assert.equal(leases(), 1);
+});

@@ -2,14 +2,13 @@ import { identityOf } from "../../core/authority/contribute-facts.mjs";
 import { lex } from "../../core/authority/lexer.mjs";
 import { listRecords } from "../../core/contribute/record.mjs";
 import { checkPrivateStrings, privateStringsReason } from "../../core/contribute/private-strings.mjs";
-import { createUpstreamTextCheck, targetsOf } from "../../core/contribute/upstream-text.mjs";
+import { createUpstreamTextCheck, repoFlagValue, targetsOf } from "../../core/contribute/upstream-text.mjs";
 import { UPSTREAM_TARGET } from "../../core/ports.mjs";
 import { splitCommand } from "../../core/secrets/outbound.mjs";
 import { createGit } from "../../core/worktrees/git.mjs";
 
 const UPSTREAM_IDENTITY = UPSTREAM_TARGET.toLowerCase();
 const UPSTREAM_SLUG = UPSTREAM_IDENTITY.split("/").slice(1).join("/");
-const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$/;
 const GH_REPO = /^GH_REPO=(.*)$/;
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const GITHUB_TOOL = /github/i;
@@ -54,8 +53,8 @@ const inlineRepos = (command) => splitCommand(command).flatMap((words) => words.
 function repoInputs(words, env) {
   const values = [];
   for (let at = 1; at < words.length; at += 1) {
-    const flag = REPO_FLAG.exec(words[at]);
-    if (flag !== null) values.push(flag[1] ?? words[at + 1] ?? "");
+    const value = repoFlagValue(words, at);
+    if (value !== null) values.push(value);
   }
   if (typeof env?.GH_REPO === "string") values.push(env.GH_REPO);
   return values;

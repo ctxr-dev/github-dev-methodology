@@ -32,7 +32,7 @@ Only `--apply <id>` directly after `send` is accepted. Any other place of the fl
 
 ## The evidence
 
-- The text holds only the Calmer version and commit, the client and its version, the operating system, and the versions of Node, gh and git. It also holds the drift row and the failing command with at most 40 lines of its output.
+- The text holds only the Calmer version, the client and its version, the operating system, and the versions of Node, gh and git. It also holds the drift row and the failing command with at most 40 lines of its output.
 - It never holds a repository name, an issue title, a config value, a branch or a path of the user. Calmer removes the home folder, the user name, e-mail addresses and tokens, then refuses to send when a secret is left. The check for private strings covers the title, the body, the diff, the commit messages and the branch name.
 - The body names three kinds of evidence: what anyone can verify, what the user's machine ran (for information only), and the maintainer's own check, which the merge needs anyway.
 - When the record of the check misses a step, the pull request is a draft and the body has a line that names the steps that were not run here.
