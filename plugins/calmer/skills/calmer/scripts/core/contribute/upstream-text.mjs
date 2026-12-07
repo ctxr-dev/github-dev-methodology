@@ -1,6 +1,8 @@
 const SENDERS = new Set(["gh", "curl", "wget", "mcp"]);
 const SLUG = /^([A-Za-z0-9][A-Za-z0-9-]*)\/([A-Za-z0-9._-]+)$/;
-const GITHUB_URL = /^https?:\/\/(?:api\.)?github\.com\/(?:repos\/)?([^/\s]+)\/([^/\s?#]+)/i;
+const WEB_URL = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s?#]+)/i;
+const API_URL = /^https?:\/\/api\.github\.com\/repos\/([^/\s]+)\/([^/\s?#]+)/i;
+const GITHUB_ADDRESS = /^https?:\/\/(?:api\.)?github\.com(?:[/:?#]|$)/i;
 const REST_PATH = /^\/?repos\/([^/\s]+)\/([^/\s?#]+)/;
 const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$|^-R(.+)$/;
 const REPO_ASSIGNMENT = /^GH_REPO=(.*)$/;
@@ -15,23 +17,32 @@ export function repoFlagValue(words, index) {
   return flag === null ? null : (flag[1] ?? flag[2] ?? words[index + 1] ?? "");
 }
 
-function slugFromText(text) {
-  const direct = SLUG.exec(text);
+function slugFromText(text, bare) {
+  const direct = bare ? SLUG.exec(text) : null;
   if (direct !== null) return slugOf(direct[1], direct[2]);
-  const found = GITHUB_URL.exec(text) ?? REST_PATH.exec(text);
+  const found = API_URL.exec(text) ?? WEB_URL.exec(text) ?? REST_PATH.exec(text);
   return found === null ? null : slugOf(found[1], found[2]);
 }
 
+const hasPositionalRepo = (words) => !(words[0] === "curl" || words[0] === "wget" || (words[0] === "gh" && words[1] === "api"));
+
+function targetOf(word, bare) {
+  const slug = slugFromText(word, bare);
+  if (slug !== null) return slug;
+  return GITHUB_ADDRESS.test(word) ? null : undefined;
+}
+
 function namedTargets(words, env) {
-  const slugs = [];
+  const bare = hasPositionalRepo(words);
+  const found = [];
   for (let index = 1; index < words.length; index += 1) {
-    const operand = repoFlagValue(words, index) ?? words[index];
+    const flagged = repoFlagValue(words, index);
     const assigned = REPO_ASSIGNMENT.exec(words[index])?.[1];
-    const named = slugFromText(assigned ?? operand);
-    if (named !== null) slugs.push(named);
+    const target = flagged !== null || assigned !== undefined ? targetOf(flagged ?? assigned, true) : targetOf(words[index], bare);
+    if (target !== undefined) found.push(target);
   }
-  const fromEnv = typeof env?.GH_REPO === "string" ? slugFromText(env.GH_REPO) : null;
-  return [...new Set(fromEnv === null ? slugs : [...slugs, fromEnv])];
+  const fromEnv = typeof env?.GH_REPO === "string" ? slugFromText(env.GH_REPO, true) : null;
+  return [...new Set(fromEnv === null ? found : [...found, fromEnv])];
 }
 
 function mcpTarget(call) {
