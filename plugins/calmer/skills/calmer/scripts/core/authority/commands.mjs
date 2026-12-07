@@ -3,13 +3,13 @@ import { CALMER_SCRIPT, isShellName, readInterpreter } from "./interpreters.mjs"
 import { compileCommand } from "./option-tables.mjs";
 import { optionsNamed, readOptions } from "./options.mjs";
 import { DYNAMIC, maskedValue } from "./words.mjs";
+import { WRAPPERS } from "./wrappers.mjs";
 
 const GIT_ALLOWED = new Set(["--no-pager", "-P", "--no-optional-locks"]);
 const GIT_VERB_FLAGS = new Map([["--version", "version"], ["--help", "help"]]);
 const flagOption = (long, short, value) => ({ long, short, value, negatable: false });
 const GH_ROOT = compileCommand([flagOption("repo", "R", "required"), flagOption("help", null, "optional"), flagOption("version", null, "optional")]);
 const CALMER_TABLE = compileCommand([flagOption("apply", null, "required"), flagOption("cwd", null, "required"), flagOption("json", null, "none"), flagOption("help", null, "none")]);
-const WRAPPER_NAMES = new Set(["env", "command", "builtin", "exec", "time", "timeout", "nohup", "nice", "sudo", "launchctl", "xargs", "eval"]);
 
 const dataCarriers = (options) => new Set(options.filter((option) => option.data).map((option) => option.valueWord ?? option.word));
 
@@ -156,7 +156,7 @@ export function readCommands(segment, tables) {
   if (name === "calmer") return [readCalmerCommand(words, "binary")];
   const viaNode = nodeCalmer(words, name);
   if (viaNode !== null) return [viaNode];
-  if (isShellName(name) || readInterpreter(name, []) !== null || WRAPPER_NAMES.has(name)) return [];
+  if (isShellName(name) || readInterpreter(name, []) !== null || WRAPPERS.has(name)) return [];
   return speculative(words, tables);
 }
 

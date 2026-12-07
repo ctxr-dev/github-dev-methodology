@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PREVIEW_TTL_MS, buildPreview } from "../../plugins/calmer/skills/calmer/scripts/core/preview.mjs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { PREVIEW_TTL_MS, buildPreview, readStoredPreview, writePreview } from "../../plugins/calmer/skills/calmer/scripts/core/preview.mjs";
 import { GATE_REASON, gatePreview } from "../../plugins/calmer/skills/calmer/scripts/core/authority/preview-gate.mjs";
 import { rows } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-lock.mjs";
 import { contextOf, decisionOf, findingsOf, withPermissions } from "./lib/decide-kit.mjs";
@@ -97,22 +100,88 @@ test("the ask of a cleanup lists each path and branch", async () => {
   assert.match(found[0].reason, /fix\/1/);
 });
 
-test("every way a stored preview can be wrong is a deny with the reason of the gate and no question", async () => {
-  const stored = await make("pr-round");
-  const run = async (gate) => findingsOf(rows, COMMANDS["pr-round"](stored.id), contextOf({ previewGate: gate }));
-  const cases = {
-    missing: gateOf(null, {}),
-    expired: gateOf(stored, { now: T0 + PREVIEW_TTL_MS + 1 }),
-    repo: gateOf(stored, { repo: "github.com/other/r" }),
-    session: gateOf(stored, { session: "sess-2" }),
-    home: gateOf(stored, { home: "/home/other/.calmer" }),
-    masker: gateOf(stored, { mask: () => "changed" }),
+const GATE_CLIENTS = [
+  { name: "claude", context: {} },
+  { name: "codex", context: { client: "codex" } },
+  { name: "omp with a screen", context: { client: "omp", cap: { hasUI: true } } },
+  { name: "omp without a screen", context: { client: "omp", cap: { hasUI: false } } },
+];
+const GATE_STATES = {
+  missing: () => gateOf(null, {}),
+  expired: (stored) => gateOf(stored, { now: T0 + PREVIEW_TTL_MS + 1 }),
+  repo: (stored) => gateOf(stored, { repo: "github.com/other/r" }),
+  session: (stored) => gateOf(stored, { session: "sess-2" }),
+  home: (stored) => gateOf(stored, { home: "/home/other/.calmer" }),
+  masker: (stored) => gateOf(stored, { mask: () => "changed" }),
+  edited: (stored) => gateOf({ ...stored, digest: "0".repeat(64) }, {}),
+};
+
+function diskAtomic() {
+  return {
+    writeKind: async (kind, file, value) => {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify(value));
+      return { changed: true, value };
+    },
+    readKind: (kind, file) => {
+      try {
+        return { status: "ok", value: JSON.parse(readFileSync(file, "utf8")) };
+      } catch {
+        return { status: "missing" };
+      }
+    },
+    removeKind: (kind, file) => rmSync(file, { force: true }),
   };
-  for (const [name, gate] of Object.entries(cases)) {
-    const found = await run(gate);
-    assert.equal(decisionOf(found), "deny", name);
-    assert.equal(found[0].reason, GATE_REASON, name);
-    assert.equal(found[0].rule, "preview-gate", name);
+}
+
+const appliedOn = async (kind, gate, stored, client) => findingsOf(rows, COMMANDS[kind](stored.id), contextOf({ ...client.context, previewGate: gate }));
+
+test("every way a stored preview can be wrong is a deny with the reason of the gate and no question, for every kind on every client", async () => {
+  for (const kind of Object.keys(SPECS)) {
+    const stored = await make(kind);
+    for (const [state, gateFor] of Object.entries(GATE_STATES)) {
+      for (const client of GATE_CLIENTS) {
+        const label = `${kind} ${state} ${client.name}`;
+        const found = await appliedOn(kind, gateFor(stored), stored, client);
+        assert.equal(decisionOf(found), "deny", label);
+        assert.equal(found[0].reason, GATE_REASON, label);
+        assert.equal(found[0].rule, "preview-gate", label);
+      }
+    }
+  }
+});
+
+test("a round preview that a newer round preview of the same pull request replaced is a deny with the reason of the gate on every client, and the newer one passes the gate", async () => {
+  const home = mkdtempSync(join(tmpdir(), "calmer-superseded-"));
+  const atomic = diskAtomic();
+  const older = await make("pr-round", {}, { home });
+  const newer = await make("pr-round", { replies: ["Fixed in abc1234"] }, { home });
+  assert.notEqual(older.id, newer.id);
+  await writePreview({ atomic, home, preview: older });
+  await writePreview({ atomic, home, preview: newer });
+  const gate = (id) => gatePreview({ id, readPreview: (found) => readStoredPreview({ atomic, home, id: found }), mask: identity, now: T0 + 1000, repo: REPO, session: SESSION, home, resolveHome: keep });
+  for (const client of GATE_CLIENTS) {
+    const refused = await appliedOn("pr-round", gate, older, client);
+    assert.equal(decisionOf(refused), "deny", client.name);
+    assert.equal(refused[0].reason, GATE_REASON, client.name);
+    assert.equal(refused[0].rule, "preview-gate", client.name);
+    const passed = await appliedOn("pr-round", gate, newer, client);
+    assert.notEqual(passed[0].rule, "preview-gate", client.name);
+  }
+});
+
+test("only a round preview of the same pull request is replaced by a newer one: two cleanup previews and round previews of two pull requests all pass the gate", async () => {
+  const home = mkdtempSync(join(tmpdir(), "calmer-kept-"));
+  const atomic = diskAtomic();
+  const previews = [await make("cleanup", { branches: ["fix/1"] }, { home }), await make("cleanup", { branches: ["fix/2"] }, { home }), await make("pr-round", {}, { home }), await make("pr-round", { pull: 8 }, { home })];
+  assert.equal(new Set(previews.map((preview) => preview.id)).size, 4);
+  for (const preview of previews) await writePreview({ atomic, home, preview });
+  const gate = (id) => gatePreview({ id, readPreview: (found) => readStoredPreview({ atomic, home, id: found }), mask: identity, now: T0 + 1000, repo: REPO, session: SESSION, home, resolveHome: keep });
+  for (const client of GATE_CLIENTS) {
+    for (const preview of previews) {
+      const passed = await appliedOn(preview.kind, gate, preview, client);
+      assert.notEqual(passed[0].rule, "preview-gate", `${client.name} ${preview.kind} ${preview.id}`);
+    }
   }
 });
 

@@ -1,8 +1,8 @@
 import { assignmentOf } from "./segments.mjs";
 import { programName } from "./words.mjs";
-import { unwrapWords } from "./wrappers.mjs";
+import { WRAPPERS, unwrapWords } from "./wrappers.mjs";
 
-export const PLAIN_WRAPPERS = new Set(["env", "command", "builtin", "exec", "time", "timeout", "nohup", "nice", "sudo", "xargs", "launchctl"]);
+export const PLAIN_WRAPPERS = new Set([...WRAPPERS].filter((name) => name !== "eval"));
 const OUTPUT_OPS = new Set([">", ">>", ">|", ">!", ">>!", "&>", "&>>", "<>", ">&"]);
 const SKIPPED_OPS = new Set(["<<", "<<-", "<<<", "<&"]);
 const DESCRIPTOR_COPY = /^(\d+|-)$/;
