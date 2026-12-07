@@ -35,7 +35,8 @@ function breakLauncher(kind) {
   if (kind === "truncated") truncateSync(launcher, 120);
   if (kind === "syntax-error") writeFileSync(launcher, "#!/bin/sh\nif then fi (\n");
   return () => {
-    writeFileSync(launcher, original, { mode: 0o755 });
+    writeFileSync(launcher, original);
+    chmodSync(launcher, 0o755);
   };
 }
 
