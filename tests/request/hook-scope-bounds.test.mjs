@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { providerPortsOf } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-providers.mjs";
-import { productionTransport } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+import { productionTransport } from "../../plugins/calmer/skills/calmer/scripts/bootstrap/production-ports.mjs";
 import { RateLimited } from "../../plugins/calmer/skills/calmer/scripts/core/request/errors.mjs";
 import { createMemoryKv } from "../../plugins/calmer/skills/calmer/scripts/core/request/kv.mjs";
 import { createScheduler } from "../../plugins/calmer/skills/calmer/scripts/core/request/scheduler.mjs";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { productionTransport } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+import { productionTransport } from "../../plugins/calmer/skills/calmer/scripts/bootstrap/production-ports.mjs";
 import { EXIT, printThrown } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { RequestFailed } from "../../plugins/calmer/skills/calmer/scripts/core/request/errors.mjs";
 

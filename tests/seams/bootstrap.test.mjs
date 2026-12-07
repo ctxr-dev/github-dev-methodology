@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { BRANCHES_ONLY, buildContext, featuresOffMessage, lazyTransport, lazyUpstream, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+import { BRANCHES_ONLY, buildContext, featuresOffMessage, productionRegistry, scopeFactsOf, staticGuardPatterns } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+import { lazyTransport, lazyUpstream, productionTransport } from "../../plugins/calmer/skills/calmer/scripts/bootstrap/production-ports.mjs";
 import { UPSTREAM_METHODS, UPSTREAM_TARGET, checkUpstream, createClientAdapter } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { githubHost } from "../../plugins/calmer/skills/calmer/scripts/providers/github/adapter.mjs";
 import { githubIssues } from "../../plugins/calmer/skills/calmer/scripts/providers/github/work-items.mjs";
@@ -98,18 +99,22 @@ test("the hook path loads the patterns of every registered provider and builds n
   assert.deepEqual([...first.created, ...second.created], []);
 });
 
+const COMPOSITION_FILES = ["bootstrap.mjs", join("bootstrap", "production-ports.mjs")];
+
 test("identity suite: every module path bootstrap imports exists and exports the names it uses", async () => {
-  const file = join(SCRIPTS_DIR, "bootstrap.mjs");
-  const source = readFileSync(file, "utf8");
-  const fromStatic = [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*["'](\.[^"']+)["']/g)];
-  const fromDynamic = [...source.matchAll(/const\s*\{([^}]*)\}\s*=\s*await import\(\s*["'](\.[^"']+)["']\s*\)/g)];
-  assert.equal([...source.matchAll(/\bimport\(/g)].length, fromDynamic.length, "every dynamic import is a destructured await of a literal path");
-  assert.ok(fromStatic.length > 0 && fromDynamic.length > 0);
-  for (const [, names, specifier] of [...fromStatic, ...fromDynamic]) {
-    const target = resolve(dirname(file), specifier);
-    assert.ok(existsSync(target), `${specifier} does not exist`);
-    const loaded = await import(pathToFileURL(target).href);
-    for (const name of names.split(",").map((part) => part.trim()).filter(Boolean)) assert.ok(name in loaded, `${specifier} does not export ${name}`);
+  for (const name of COMPOSITION_FILES) {
+    const file = join(SCRIPTS_DIR, name);
+    const source = readFileSync(file, "utf8");
+    const fromStatic = [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*["'](\.[^"']+)["']/g)];
+    const fromDynamic = [...source.matchAll(/const\s*\{([^}]*)\}\s*=\s*await import\(\s*["'](\.[^"']+)["']\s*\)/g)];
+    assert.equal([...source.matchAll(/\bimport\(/g)].length, fromDynamic.length, `${name}: every dynamic import is a destructured await of a literal path`);
+    assert.ok(fromStatic.length > 0 && fromDynamic.length > 0, `${name} imports statically and dynamically`);
+    for (const [, names, specifier] of [...fromStatic, ...fromDynamic]) {
+      const target = resolve(dirname(file), specifier);
+      assert.ok(existsSync(target), `${name}: ${specifier} does not exist`);
+      const loaded = await import(pathToFileURL(target).href);
+      for (const exported of names.split(",").map((part) => part.trim()).filter(Boolean)) assert.ok(exported in loaded, `${name}: ${specifier} does not export ${exported}`);
+    }
   }
 });
 

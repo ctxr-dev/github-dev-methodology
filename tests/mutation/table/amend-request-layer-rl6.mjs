@@ -2,7 +2,7 @@ const SCRIPTS = "plugins/calmer/skills/calmer/scripts";
 const GUARD = `${SCRIPTS}/commands/validate-release/request-layer.mjs`;
 const NODE_ID = `${SCRIPTS}/core/reviewers/node-id.mjs`;
 const REVIEWER_IDS = `${SCRIPTS}/core/init/reviewer-ids.mjs`;
-const BOOTSTRAP = `${SCRIPTS}/bootstrap.mjs`;
+const PRODUCTION_PORTS = `${SCRIPTS}/bootstrap/production-ports.mjs`;
 
 const GUARD_TEST = "tests/request/direct-gh-api.test.mjs";
 const DOCTOR_TEST = "tests/reviewers/doctor-check.test.mjs";
@@ -28,6 +28,6 @@ export const rows = [
   { id: "m963-the-release-check-knows-one-call-form", mutant: "M963", defect: "the release check looks for run( only, so a direct read through spawn or execFile passes it", killedBy: [EVERY_FORM], edits: [swap(GUARD, "(?:run|spawn|spawnSync|execFile|execFileSync)", "(?:run)")] },
   { id: "m964-every-refusal-is-no-id", mutant: "M964", defect: "the reviewer id read reports every refusal as GitHub giving no id, so a denied read is shown as an unknown name", killedBy: [OTHER_REFUSAL], edits: [swap(NODE_ID, "error?.status === 404 ? none :", "true ? none :")] },
   { id: "m965-init-keeps-an-id-that-was-never-read", mutant: "M965", defect: "init records a null id for a reviewer GitHub did not answer, so the entry is stored as identified and the step that fixes it is never named", killedBy: [UNKNOWN_NAME], edits: [swap(REVIEWER_IDS, "if (id !== null) ids.set(lookup.name, id);", "ids.set(lookup.name, id);")] },
-  { id: "m966-a-local-repository-is-read-on-a-host-that-does-not-exist", mutant: "M966", defect: "the request transport of the context names the host local for a repository with no origin, so every read of it goes to a host that does not exist", killedBy: [LOCAL_HOST], edits: [swap(BOOTSTRAP, 'found.host === "local" ? "github.com" : found.host', 'found.host === "never" ? "github.com" : found.host')] },
-  { id: "m967-the-request-transport-ignores-the-host", mutant: "M967", defect: "the request transport of the context always reads github.com, so a repository on a second host is read on the wrong one", killedBy: [SECOND_HOST], edits: [swap(BOOTSTRAP, "host: requestHost(identity())", 'host: "github.com"')] },
+  { id: "m966-a-local-repository-is-read-on-a-host-that-does-not-exist", mutant: "M966", defect: "the request transport of the context names the host local for a repository with no origin, so every read of it goes to a host that does not exist", killedBy: [LOCAL_HOST], edits: [swap(PRODUCTION_PORTS, 'found.host === "local" ? "github.com" : found.host', 'found.host === "never" ? "github.com" : found.host')] },
+  { id: "m967-the-request-transport-ignores-the-host", mutant: "M967", defect: "the request transport of the context always reads github.com, so a repository on a second host is read on the wrong one", killedBy: [SECOND_HOST], edits: [swap(PRODUCTION_PORTS, "host: requestHost(identity())", 'host: "github.com"')] },
 ];
