@@ -77,9 +77,9 @@ function outsidePullRequest(path) {
   return repo;
 }
 
-async function mergeOutside(repo, { isCrossRepository = false } = {}) {
+async function mergeOutside(repo, { isCrossRepository = false, branch = "feat/outside" } = {}) {
   const calls = [];
-  const view = { headRefOid: repo.head(), headRefName: "feat/outside", baseRefName: "main", isCrossRepository };
+  const view = { headRefOid: repo.head(), headRefName: branch, baseRefName: "main", isCrossRepository };
   const gh = (args) => {
     calls.push(args);
     return args[1] === "view" ? JSON.stringify(view) : "merged\n";
@@ -119,7 +119,7 @@ const stateOfAnotherAccount = (repo) => join(tempDir("contributor-account-"), ".
 test("a record of the head that sits in the contributor's account is not trusted: the merge asks for the maintainer's own and merges nothing", async () => {
   const repo = outsidePullRequest("src/app.mjs");
   recordIn(repo, stateOfAnotherAccount(repo));
-  const { code, io, mergeCalls } = await mergeOutside(repo);
+  const { code, io, mergeCalls } = await mergeOutside(repo, { branch: "feat/x" });
   assert.equal(code, 1);
   assert.match(io.stderr(), /no record covers the head/);
   assert.equal(mergeCalls.length, 0);
@@ -128,7 +128,7 @@ test("a record of the head that sits in the contributor's account is not trusted
 test("the same head with a record in the maintainer's own account is merged, so the refusal above is about whose record it is", async () => {
   const repo = outsidePullRequest("src/app.mjs");
   recordIn(repo, repo.state);
-  const { code, io, mergeCalls } = await mergeOutside(repo);
+  const { code, io, mergeCalls } = await mergeOutside(repo, { branch: "feat/x" });
   assert.equal(code, 0, io.stderr());
   assert.equal(mergeCalls.length, 1);
 });
