@@ -10,6 +10,7 @@
   "prefixes": [
     "plugins/calmer/skills/calmer/scripts/calmer.mjs",
     "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+    "plugins/calmer/skills/calmer/scripts/bootstrap",
     "plugins/calmer/skills/calmer/scripts/core/ports.mjs",
     "plugins/calmer/skills/calmer/scripts/core/work-key.mjs",
     "plugins/calmer/skills/calmer/scripts/core/identity.mjs",
