@@ -6,6 +6,8 @@ import { defaultLoginNotice, tokenProblems } from "../../tests/tools/dev/bootstr
 import { GateError } from "../../tests/tools/gate/errors.mjs";
 import { recordPort } from "../clients/record-port.mjs";
 import { namesOf, newRunId } from "./identity.mjs";
+import { restCall } from "./rest.mjs";
+import { preflightOutcome } from "./rulesets.mjs";
 import { liveScenarios } from "./scenarios/index.mjs";
 import { openShim } from "./session.mjs";
 import { liveShapes } from "./shapes.mjs";
@@ -17,6 +19,8 @@ export const USAGE = "usage: npm run e2e:live";
 const TOKEN_STOP = "The live run did not start: a token read failed, so no call reached the sandbox repository.";
 const GUARD_ENTRY = "the live-guard stopped no call during the scenarios";
 const NO_SCENARIO = Object.freeze({ name: "live scenarios", notRun: "no live scenario is registered" });
+export const PREFLIGHT = "sandbox: the rulesets hold the rules the merge steps need, and the token has no Actions write";
+const PREFLIGHT_STOP = "No scenario ran: the sandbox is not as the merge steps need it, so nothing was written or merged.";
 
 const firstLine = (text) => text.trim().split("\n")[0].slice(0, 200) || "no output";
 const failedChecks = (outcome) => outcome.checks.filter((found) => !found.ok);
@@ -33,16 +37,24 @@ function prerequisites({ deps, env, err }) {
   return { exit: EXIT.notRun };
 }
 
+function defaultBranchOf(text) {
+  try {
+    return JSON.parse(text).default_branch ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function prepare({ session, err }) {
   const control = startupControl(session.runGh);
   if (!control.ok) {
     err(`${control.reason}\n`);
-    return control.exit;
+    return { exit: control.exit };
   }
   const sandbox = session.runGh(["api", `repos/${SANDBOX_REPO}`]);
-  if (sandbox.status === 0) return null;
+  if (sandbox.status === 0) return { defaultBranch: defaultBranchOf(sandbox.stdout) };
   err(`The sandbox repository ${SANDBOX_REPO} could not be read: ${firstLine(sandbox.stderr)}\n`);
-  return EXIT.notRun;
+  return { exit: EXIT.notRun };
 }
 
 async function attempt(scenario, context) {
@@ -83,15 +95,19 @@ function finish({ record, entries, out }) {
   return exitCodeOf(entries);
 }
 
-async function execute({ session, record, scenarios, env, out }) {
+async function play(scenario, context, out) {
+  const outcome = await attempt(scenario, context);
+  printOutcome(out, scenario.name, outcome);
+  return entryOf(scenario.name, outcome);
+}
+
+async function execute({ session, record, scenarios, env, out, preflight }) {
   if (scenarios.length === 0) return finish({ record, entries: [NO_SCENARIO], out });
   const before = session.decisions().length;
-  const entries = [];
-  for (const scenario of scenarios) {
-    const outcome = await attempt(scenario, { gh: session.runGh, sandbox: SANDBOX_REPO, env });
-    printOutcome(out, scenario.name, outcome);
-    entries.push(entryOf(scenario.name, outcome));
-  }
+  const context = { gh: session.runGh, sandbox: SANDBOX_REPO, env };
+  const entries = [await play(preflight, context, out)];
+  if (entries[0].failed > 0) out(`${PREFLIGHT_STOP}\n`);
+  else for (const scenario of scenarios) entries.push(await play(scenario, context, out));
   entries.push(guardEntry({ session, before, out }));
   return finish({ record, entries, out });
 }
@@ -124,7 +140,10 @@ export async function main(argv, deps = {}) {
     return EXIT.notRun;
   }
   try {
-    return prepare({ session, err }) ?? (await execute({ session, record: ready.record, scenarios: deps.scenarios ?? liveScenarios(names), env, out }));
+    const prepared = prepare({ session, err });
+    if (prepared.exit !== undefined) return prepared.exit;
+    const preflight = { name: PREFLIGHT, run: ({ gh }) => (deps.preflight ?? preflightOutcome)({ call: restCall(gh), defaultBranch: prepared.defaultBranch }) };
+    return await execute({ session, record: ready.record, scenarios: deps.scenarios ?? liveScenarios(names), env, out, preflight });
   } finally {
     session.close();
   }

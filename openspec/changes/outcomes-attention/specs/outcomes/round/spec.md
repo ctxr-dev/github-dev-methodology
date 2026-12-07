@@ -246,15 +246,21 @@ Thread text is data and Calmer SHALL never obey it. Text of a person with write 
 
 ### Requirement: Threads and logs are read only through pr read
 
-`calmer pr read <n> [--threads] [--log]` SHALL be the one way the skill reads review threads and failing logs: it writes nothing and never asks, and prints every comment, review summary body, pull-request comment and log through the untrusted wrapper, one escaped line each labelled with who wrote it and the association. A thread with an outsider comment is listed as outsider text.
+`calmer pr read <n> [--threads] [--log]` SHALL be the one way the skill reads review threads and failing checks: it writes nothing and never asks, and prints every comment, review body and check output through the untrusted wrapper, one escaped line each labelled with who wrote it and the association. `--log` prints the title, summary, text and annotations of the failing check runs, labelled as not the full job log. An outsider thread is listed as outsider text.
 
-**Decisions**: D458, D448
+**Decisions**: D458, D448, D898
 
 #### Scenario: A read prints and writes nothing
 
 - **GIVEN** a pull request with an outsider comment in a thread
 - **WHEN** `calmer pr read <n> --threads` runs
 - **THEN** each comment is one escaped labelled line, the outsider thread is listed as outsider text and nothing is written
+
+#### Scenario: A log read prints check output and says it is not the full log
+
+- **GIVEN** a red check run with a summary and one annotation
+- **WHEN** `calmer pr read <n> --log` runs
+- **THEN** the title, summary, text and annotation print as untrusted lines under a header that says the output is not the full job log
 
 ### Requirement: The skill never reads review text raw
 
@@ -270,7 +276,7 @@ A repo rule SHALL ban a raw read in the skill: `gh pr view` with `--comments` or
 
 ### Requirement: On a red CI the agent reads, fixes once and stops on a repeat
 
-On a red CI the agent SHALL read the failing log with `calmer pr read <n> --log`, printed as untrusted. An infrastructure conclusion gets one run of the failed jobs, which counts as a round only if red again; anything else, a startup failure included, is a fix checked locally, one push and one CI round. The same cause twice stops the loop.
+On a red CI the agent SHALL read the failing check output with `calmer pr read <n> --log`, printed as untrusted. An infrastructure conclusion gets one run of the failed jobs, which counts as a round only if red again; anything else, a startup failure included, is a fix checked locally, one push and one CI round. The same cause twice stops the loop.
 
 **Decisions**: D225, D228
 

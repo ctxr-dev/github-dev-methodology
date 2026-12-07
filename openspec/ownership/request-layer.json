@@ -11,12 +11,28 @@
     "tests/request",
     "tests/fixtures/request",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/request-layer.mjs",
-    "tests/mutation/table/request-layer.mjs"
+    "tests/mutation/table/request-layer.mjs",
+    "docs/decisions/requests.md",
+    "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+    "plugins/calmer/skills/calmer/scripts/calmer.mjs",
+    "plugins/calmer/skills/calmer/scripts/clients/drift-session.mjs",
+    "plugins/calmer/skills/calmer/scripts/clients/hook-providers.mjs",
+    "plugins/calmer/skills/calmer/scripts/clients/session-record.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/exec.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/watch/loop.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/guard/scope-facts.mjs",
+    "plugins/calmer/skills/calmer/scripts/providers/github/login.mjs",
+    "tests/launcher/drift-session.test.mjs",
+    "tests/reviewers/watch.test.mjs",
+    "tests/seams/bootstrap.test.mjs",
+    "tests/seams/dispatcher.test.mjs",
+    "tests/seams/lib/compose-world.mjs"
   ],
   "wave": 2,
   "needs": [
     "rename-skeleton",
     "core-seams",
-    "secrets-core"
+    "secrets-core",
+    "worktrees-leases"
   ]
 }

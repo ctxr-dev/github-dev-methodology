@@ -1,4 +1,5 @@
-import { legacyWorktreesRoot, worktreesDir, worktreesRoot } from "../paths.mjs";
+import { legacyWorktreesRoot, worktreesDir, worktreesRoot, worktreesRootOverlap } from "../paths.mjs";
+import { movedFolderChecks } from "../worktrees/orphan-layers.mjs";
 
 const real = (text) => String(text ?? "").replace(/\/+$/, "");
 const inside = (path, root) => real(path) === real(root) || real(path).startsWith(`${real(root)}/`);
@@ -27,6 +28,7 @@ export function snippetsFor({ home, identity }) {
 
 export function worktreesRootCheck({ home }) {
   const root = worktreesRoot(home);
+  if (worktreesRootOverlap(home, root) !== null) return { id: "worktrees-root", level: "fail", message: `worktrees root ${root} overlaps the Calmer home ${home}: set a folder that is not inside it and does not hold it with calmer config set --scope global worktrees.root <absolute folder>` };
   const where = root === legacyWorktreesRoot(home) ? "the legacy folder inside the Calmer home: no root is recorded" : "the root recorded in the Calmer home config";
   return { id: "worktrees-root", level: "ok", message: `worktrees live in ${root} (${where})` };
 }
@@ -59,5 +61,5 @@ export function doctorChecks(ports) {
   const repository = originOverride(ports);
   const found = worktreesLeasesChecks({ repository, home: ports.home, env: ports.env, identity: ports.identity ?? undefined });
   const kept = repository === undefined ? found.filter((entry) => entry.id !== "worktree-origin") : found;
-  return kept.map(({ id, level, message }) => ({ id, level: LINE_LEVELS[level] ?? "fail", message }));
+  return [...kept, ...movedFolderChecks(ports)].map(({ id, level, message }) => ({ id, level: LINE_LEVELS[level] ?? "fail", message }));
 }
