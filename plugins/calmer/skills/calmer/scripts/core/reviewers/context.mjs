@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { ASSETS_DIR } from "../config/context.mjs";
+import { loggedOverrides } from "../outcomes/override.mjs";
 import { reviewSettings } from "../outcomes/settings.mjs";
 import { loadRegistry } from "../registry/load.mjs";
 import { rowsOf } from "../registry/rows.mjs";
@@ -26,14 +27,24 @@ const settingOf = (read, ctx) => (key) => {
   return value === null ? undefined : value;
 };
 
+function loggedFor(ctx, pr) {
+  const built = runtimeOf(ctx);
+  const store = built.failure === undefined ? built.runtime : {};
+  return store.home === undefined || store.atomic === undefined ? [] : loggedOverrides({ atomic: store.atomic, home: store.home, pr });
+}
+
+const policyFor = (policy, ctx) => (pr) => ({ ...policy, overrides: [...new Set([...(policy.overrides ?? []), ...loggedFor(ctx, pr)])].sort() });
+
 export function reviewInputsOf(read, ctx) {
   const settings = reviewSettings(settingOf(read, ctx));
   const { entries, problems } = readReviewers(ctx.reviewers ?? read("review.reviewers"), { allowedRules: allowedRulesOf(ctx) });
+  const policy = ctx.policy ?? settings.policy;
   return {
     reviewers: settings.reviewers,
     entries,
     problems,
-    policy: ctx.policy ?? settings.policy,
+    policy,
+    policyFor: policyFor(policy, ctx),
     authority: read("permissions.merge") ?? "ask",
   };
 }
