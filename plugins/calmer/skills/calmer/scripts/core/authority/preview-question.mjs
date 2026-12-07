@@ -1,3 +1,4 @@
+import { SEND_KIND } from "../contribute/record.mjs";
 import { touchSentence } from "../preview.mjs";
 import { contributionQuestion } from "./contribution-question.mjs";
 
@@ -51,7 +52,7 @@ function iterationsQuestion(preview) {
   return { parts: [project, field, ...added.flatMap((item) => [item.title, item.startDate])], text: "Add these iterations to the " + field + " field of " + project + "? " + added.map(iterationLine).join("; ") + ". The field keeps its " + kept + " active iterations. " + tail(preview) };
 }
 
-const BUILDERS = { "pr-round": roundQuestion, "contribute-send": (preview) => contributionQuestion(preview, tail), "config-move": moveQuestion, "iterations-extend": iterationsQuestion };
+const BUILDERS = { "pr-round": roundQuestion, [SEND_KIND]: (preview) => contributionQuestion(preview, tail), "config-move": moveQuestion, "iterations-extend": iterationsQuestion };
 
 export const buildQuestion = (preview) => (BUILDERS[preview.kind] ?? changeQuestion)(preview);
 
@@ -59,7 +60,7 @@ const fieldFlag = (field) => (field === "Iteration" ? "" : " --field '" + field 
 
 const COMMANDS = {
   "pr-round": (preview) => "calmer pr round " + preview.pull + " --apply " + preview.id,
-  "contribute-send": (preview) => "calmer contribute send --apply " + preview.id,
+  [SEND_KIND]: (preview) => "calmer contribute send --apply " + preview.id,
   cleanup: (preview) => "calmer cleanup --apply " + preview.id,
   "config-move": (preview) => "calmer config move " + preview.from + " " + preview.to + " --apply " + preview.id,
   "iterations-extend": (preview) => "calmer iterations extend --count " + preview.count + " --project " + preview.project + fieldFlag(preview.field) + " --apply " + preview.id,
@@ -72,7 +73,7 @@ function changeCommand(preview) {
 
 export const commandOf = (preview) => (COMMANDS[preview.kind] ?? changeCommand)(preview);
 
-const SHOWS = { "pr-round": "it shows every reply", "contribute-send": "it shows the whole text" };
+const SHOWS = { "pr-round": "it shows every reply", [SEND_KIND]: "it shows the whole text" };
 
 export function tooLongSentence(preview) {
   const shows = SHOWS[preview.kind] ?? "it shows everything that it changes";
