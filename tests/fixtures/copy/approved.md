@@ -3583,3 +3583,21 @@ warning: {id} is still open. The maintainers have not answered it yet, and a sec
 ```
 this shell gives no client session id, so a preview is bound to the repository, the home and the expiry only
 ```
+
+## RV-835 - `calmer init`: another init chose the home while this one waited
+
+```
+Another calmer init chose the home for Calmer while this one was waiting, so this run stopped. Nothing was written. Run calmer init again to use that home.
+```
+
+## RV-836 - `calmer doctor`: the home file is from an earlier release
+
+```
+Calmer's home file is from an earlier release. Run calmer init in your own terminal to update it; init keeps the settings in ~/.calmer. Merge and pull request actions stay blocked until init has updated it. This report changed nothing.
+```
+
+## RV-837 - `calmer doctor`: git or gh is on the PATH and has no record
+
+```
+Calmer has not recorded {tool} yet, although your PATH finds {path}, so it cannot tell whether that {tool} changed. Run calmer doctor in your own terminal to record it.
+```
