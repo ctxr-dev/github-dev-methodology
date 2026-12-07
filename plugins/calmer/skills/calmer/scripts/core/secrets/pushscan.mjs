@@ -2,6 +2,7 @@ import { StringDecoder } from "node:string_decoder";
 import { homedir } from "node:os";
 import { allowDigest, ensureKey, loadAllowlist, loadKey, recordBlock } from "./allow.mjs";
 import { genericToken } from "./mask.mjs";
+import { lfsObjectParts } from "./pushlfs.mjs";
 import { changesGitlink, git, listRange, recurseMode, resolvePush, tagObjects } from "./pushrange.mjs";
 import { clearPushRecord, exactDigestOf, fileValues, findClearedRecord, pluginVersion, readPushRecord, recordRemote, remoteStatus, scanEpoch, secretsTreeDigest, writePushRecord } from "./scanrecord.mjs";
 import { fill } from "./status.mjs";
@@ -174,6 +175,13 @@ export async function scanRange(ctx, commits, tags = []) {
         if (found.incomplete) return { ...outcome, tooLarge: true };
         outcome.findings.push(...found.findings.map((finding) => ({ ...finding, commit: commit.id })));
       }
+    }
+    const lfs = lfsObjectParts(ctx, commit.id, read.parts);
+    if (lfs.status !== "ok") return { ...outcome, [lfs.status]: true };
+    for (const item of lfs.parts) {
+      const found = await scanPart(item, ctx);
+      if (found.incomplete) return { ...outcome, tooLarge: true };
+      outcome.findings.push(...found.findings.map((finding) => ({ ...finding, commit: commit.id })));
     }
     if (message.overflow) return { ...outcome, tooLarge: true };
     if (message.status !== 0 || message.stopped) return { ...outcome, unreadable: true };
