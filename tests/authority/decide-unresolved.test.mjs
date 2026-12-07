@@ -58,7 +58,7 @@ test("a script operand that cannot be read gets the unresolved-carrier ask with 
   assert.equal((await decideOf()("bash ./run.sh", contextOf({ ports: merging, permissions: { merge: "never" } }))).decision, "deny");
 });
 
-test("C89: a gh extension verb asks, an alias that cannot be read asks and an unknown git verb is a stated limit", async () => {
+test("a gh extension verb asks, an alias that cannot be read asks and an unknown git verb is a stated limit", async () => {
   const none = { cwd: "/work/repo", readGitAliases: () => "", readGhAliases: () => "" };
   const extension = await decideOf()("gh some-extension run", contextOf({ ports: none }));
   assert.equal(extension.decision, "ask");
