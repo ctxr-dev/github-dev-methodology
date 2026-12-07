@@ -42,9 +42,9 @@ Before any write the flow SHALL read, in about five reads, the github.com login,
 
 ### Requirement: Contribute preflight outcomes stop or narrow the flow
 
-A newer release SHALL stop the flow with "update first". A user with write access SHALL be sent to `calmer work` in the project and the flow SHALL stop. When pull requests are closed to outsiders the flow SHALL be issue only, and when issues are closed too it SHALL stop and say so.
+A newer release SHALL stop the flow with "update first". A user with write access SHALL be sent to `calmer work` in the project and the flow SHALL stop. When pull requests are closed to outsiders the flow SHALL be issue only, and when issues are closed too it SHALL stop and say so. `--apply` SHALL read the preflight again, so a stored pull request preview SHALL stop before the fork and the push when the project has since closed its pull requests, while a stored issue preview SHALL still be sent.
 
-**Decisions**: D296
+**Decisions**: D296, D793
 
 #### Scenario: A user with write access writes nothing
 
@@ -57,6 +57,18 @@ A newer release SHALL stop the flow with "update first". A user with write acces
 - **GIVEN** an upstream with pull request creation limited to collaborators
 - **WHEN** the preflight runs
 - **THEN** the flow offers an issue only
+
+#### Scenario: Pull requests close after the preview
+
+- **GIVEN** a stored pull request preview and an upstream that has since limited pull request creation to collaborators
+- **WHEN** `contribute send --apply <id>` runs
+- **THEN** it stops with the issue-only line and makes no fork, no push and no pull request
+
+#### Scenario: Pull requests close after an issue preview
+
+- **GIVEN** a stored issue preview and an upstream that has since limited pull request creation to collaborators
+- **WHEN** `contribute send --apply <id>` runs
+- **THEN** the issue is opened
 
 ### Requirement: The safety question comes before any public step
 
@@ -127,14 +139,14 @@ A fix and pull request SHALL be offered only for a defect or a drift update that
 
 ### Requirement: Contribute start makes a managed clone, a worktree and a lease
 
-After an explicit yes, `contribute start` SHALL make a normal managed clone at `~/.calmer/clones/github.com/ctxr-dev/calmer` with the upstream as read-only `origin` (not bare); `--clone-path` SHALL take an existing clone whose origin is the upstream. `work` SHALL then claim the key (an issue number or `FIX-n`) and make the worktree `~/.calmer/worktrees/github.com/ctxr-dev/calmer/<branch>`, the lease and, only if missing, the repo layer with the profile `oss-tracking`.
+After an explicit yes, `contribute start` SHALL make a normal managed clone at `~/.calmer/clones/github.com/ctxr-dev/calmer` with the upstream as read-only `origin` (not bare); `--clone <path>` SHALL take an existing clone whose origin is the upstream. `work` SHALL then claim the key (an issue number or `FIX-n`) and make the worktree `~/.calmer/worktrees/github.com/ctxr-dev/calmer/<branch>`, the lease and, only if missing, the repo layer with the profile `oss-tracking`.
 
-**Decisions**: D296, D584
+**Decisions**: D296, D584, D792
 
 #### Scenario: A clone path with another origin is refused
 
 - **GIVEN** a clone whose origin is not the upstream
-- **WHEN** `contribute start --clone-path` is given it
+- **WHEN** `contribute start --clone <path>` is given it
 - **THEN** the command refuses it and writes nothing
 
 ### Requirement: Contribution work follows the project's own method
@@ -205,21 +217,21 @@ The native question SHALL hold the exact title and body first, then the counts a
 
 ### Requirement: Apply is accepted in one form only
 
-The CLI SHALL accept `--apply <id>` only directly after `send`; `--apply=<id>`, `send --issue-only --apply <id>` and an `--apply` after another flag SHALL exit 64 with the usage line of copy item 54. In a terminal `--apply` SHALL refuse under a client binary and otherwise show the whole text and ask y or N; with no terminal it SHALL be refused when a client binary is a process ancestor or `ClientAdapter.detect(env)` finds the client's environment.
+The CLI SHALL accept `--apply <id>` only directly after `send`; `--apply=<id>`, `send --issue-only --apply <id>` and an `--apply` after another flag SHALL exit 2, the usage exit code, with the usage line of copy item 54 and write nothing. `--apply` SHALL be refused only in a terminal: under a client binary it is refused, otherwise it shows the whole text and asks y or N. With no terminal it SHALL go on to the apply, which the hook of the client gates.
 
-**Decisions**: D451, D458
+**Decisions**: D451, D458, D860
 
 #### Scenario: A moved flag is a usage error
 
 - **GIVEN** the call `contribute send --issue-only --apply <id>`
 - **WHEN** the CLI parses it
-- **THEN** it exits 64 with the usage line and writes nothing
+- **THEN** it exits 2 with the usage line of copy item 54 and writes nothing
 
 ### Requirement: An opened contribution waits on the maintainers
 
-After opening, the flow SHALL print the pull request link, add a `status` row for `ctxr-dev/calmer` and run `pr watch --bounded`. `request-reviews` is native only for an outsider. With `viewerPermission` `read`, `attention` SHALL give the verdict waiting with the reason `maintainers`, shown as "waiting on the maintainers", never ready and never the user's.
+After opening, the flow SHALL print the pull request link and the command `pr watch --bounded` to run in the worktree. `status` SHALL find the pull request of the branch of the contribution, also from a fork of the viewer and never from a stranger. `request-reviews` is native only for an outsider. With `viewerPermission` `read`, `attention` SHALL give the verdict waiting with the reason `maintainers`, shown as "waiting on the maintainers", never ready and never the user's.
 
-**Decisions**: D296
+**Decisions**: D296, D861
 
 #### Scenario: An outside pull request is waiting
 
@@ -241,15 +253,27 @@ When changes are requested the agent SHALL fix in the same worktree, rerun `chec
 
 ### Requirement: A closed contribution is met with silence
 
-When the maintainers close a contribution unmerged the flow SHALL stop: no reopen, no reply, no post elsewhere, and the lease SHALL be released. The folder stays until cleanup. The flow SHALL warn, and only warn, when another contribution is already open.
+When the maintainers close a contribution unmerged the flow SHALL stop: no reopen, no reply, no post elsewhere, and the lease SHALL be released. The folder stays: cleanup keeps work that is not merged. The flow SHALL warn, and only warn, when another contribution is already open: a contribution is open while its record says `opened` and its lease is held, and `contribute start` SHALL print one warning for each open contribution after the start has succeeded, with no change to the exit code.
 
-**Decisions**: D296
+**Decisions**: D296, D794, D859
 
 #### Scenario: Closed unmerged means no call
 
 - **GIVEN** a contribution closed unmerged
 - **WHEN** the flow reads the state
 - **THEN** it makes no write call and releases the lease
+
+#### Scenario: Another contribution is open
+
+- **GIVEN** a contribution whose record says `opened` and whose lease is held
+- **WHEN** `contribute start` begins another contribution
+- **THEN** it starts, exits 0 and prints one warning that names the open contribution and its address
+
+#### Scenario: A contribution that ended is not open
+
+- **GIVEN** a contribution that is merged, closed or handed off, or whose lease was released
+- **WHEN** `contribute start` begins another contribution
+- **THEN** it prints no warning
 
 ### Requirement: Contribute follows the locks and not the reviewer scheme
 

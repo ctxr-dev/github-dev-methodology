@@ -3,12 +3,16 @@ const COPY_LIST = "plugins/calmer/skills/calmer/scripts/core/worktrees/copy-list
 const NAMES = "plugins/calmer/skills/calmer/scripts/core/worktrees/names.mjs";
 const ORPHAN_LAYERS = "plugins/calmer/skills/calmer/scripts/core/worktrees/orphan-layers.mjs";
 const RUNTIME = "plugins/calmer/skills/calmer/scripts/core/worktrees/runtime.mjs";
+const CLEANUP = "plugins/calmer/skills/calmer/scripts/core/worktrees/cleanup.mjs";
 const HOLDER = "plugins/calmer/skills/calmer/scripts/core/leases/holder.mjs";
 const START_READINESS = "plugins/calmer/skills/calmer/scripts/core/worktrees/start-readiness.mjs";
 const CLOSED_ALERTS = "plugins/calmer/skills/calmer/scripts/core/worktrees/closed-alerts.mjs";
 const ADOPT = "plugins/calmer/skills/calmer/scripts/core/worktrees/adopt.mjs";
 const WORKTREES_COMMAND = "plugins/calmer/skills/calmer/scripts/commands/worktrees.mjs";
 const WORK_COMMAND = "plugins/calmer/skills/calmer/scripts/commands/work.mjs";
+const HELD_LEASE = "plugins/calmer/skills/calmer/scripts/core/worktrees/held-lease.mjs";
+const BOOTSTRAP = "plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+const HELD_LEASE_TEST = "tests/worktrees/held-lease.test.mjs";
 
 const ONE_BRANCH_TEST = "tests/worktrees/one-branch.test.mjs";
 const ORPHAN_TEST = "tests/worktrees/orphan-layers.test.mjs";
@@ -16,6 +20,8 @@ const COPY_SYMLINK_TEST = "tests/worktrees/copy-symlink.test.mjs";
 const REFNAME_TEST = "tests/worktrees/refname-verdict.test.mjs";
 const SUBAGENT_TEST = "tests/worktrees/subagent-holder.test.mjs";
 const NAMING_TEST = "tests/worktrees/work-naming.test.mjs";
+const CLEANUP_TEST = "tests/worktrees/cleanup.test.mjs";
+const RUNTIME_TEST = "tests/worktrees/runtime.test.mjs";
 const READINESS_TEST = "tests/worktrees/start-readiness.test.mjs";
 const ALERTS_TEST = "tests/worktrees/list-alerts.test.mjs";
 const SEAMS_TEST = "tests/worktrees/runtime-seams.test.mjs";
@@ -37,6 +43,8 @@ const SUBAGENT_RESOLVES = killer(SUBAGENT_TEST, "an OMP subagent resolves to the
 const ROOT_STAYS_OWN = killer(SUBAGENT_TEST, "an OMP root session, and an OMP session without a session file, stay their own holder");
 const CONTINUE_EACH_OTHER = killer(SUBAGENT_TEST, "a key the root session holds can be continued by its subagent, and the other way round");
 const SUB_CLAIM_UNDER_ROOT = killer(SUBAGENT_TEST, "a key a subagent claims is recorded under the root session");
+const NO_SESSION_APPLIES = killer(CLEANUP_TEST, "a cleanup preview made by a shell with no client session applies from another such shell");
+const PLAIN_TERMINAL_NONE = killer(RUNTIME_TEST, "the client session is the one a client or a caller gave, and none for a plain terminal that still holds leases under a terminal id");
 
 export const rows = [
   { id: "m321-a-held-key-takes-a-second-branch", mutant: "M321", defect: "work does not compare the requested branch with the branch of a key that is still held, so a second branch for the key is ignored and the command exits 0", killedBy: [SECOND_BRANCH], edits: [swap(WORK, "head?.branch && branch !== null && branch !== head.branch", "head?.branch && false")] },
@@ -54,6 +62,8 @@ export const rows = [
   { id: "m596-the-warn-lines-are-dropped", mutant: "M596", defect: "work starts a low-scoring issue under readiness.mode warn without listing the failing points, so the warning mode warns about nothing", killedBy: [killer(READINESS_TEST, "warn mode, the default, starts a low-scoring issue and lists the failing points before the lease")], edits: [swap(START_READINESS, "return { lines: decideStart({ mode: \"warn\", result: subject.result }).lines };", "return GO;")] },
   { id: "m597-the-key-pattern-is-read-at-start", mutant: "M597", defect: "runtimeOf reads naming.key_pattern when it builds the runtime instead of when a command asks for the key, so a corrupt layer stops commands that read no key", killedBy: [killer(DISPATCHER_TEST, "commands that read no key of the layer run on a corrupt layer and leave it alone")], edits: [swap(RUNTIME, "get keyPattern() { return ctx.keyPattern ?? config(\"naming.key_pattern\") ?? undefined; },", "keyPattern: ctx.keyPattern ?? config(\"naming.key_pattern\") ?? undefined,")] },
   { id: "m598-the-login-is-read-at-start", mutant: "M598", defect: "runtimeOf reads the gh login when it builds the runtime instead of when a command asks for it, so every command pays for a login that most never use", killedBy: [killer(SEAMS_TEST, "the gh login is read from the context only when a command asks for it")], edits: [swap(RUNTIME, "get login() { return ctx.login; },", "login: ctx.login,")] },
+  { id: "cleanup-binds-the-lease-holder", mutant: "M903", defect: "the cleanup preview binds the lease holder instead of the client session, so a shell that no client names binds it to its invented terminal id and the same preview is refused from the next such shell", killedBy: [NO_SESSION_APPLIES], edits: [swap(CLEANUP, "repo: kit.repository.id, session: kit.clientSession, home: kit.home, now: kit.now(), mask", "repo: kit.repository.id, session: kit.holder.holder, home: kit.home, now: kit.now(), mask")] },
+  { id: "runtime-names-the-terminal-id-as-a-client-session", mutant: "M904", defect: "runtimeOf gives the invented terminal session as the client session, so a plain shell looks like a client and every preview binds to the parent process of the shell", killedBy: [PLAIN_TERMINAL_NONE], edits: [swap(RUNTIME, "atomic, session, clientSession, config,", "atomic, session, clientSession: session, config,")] },
   { id: "m599-a-held-key-prints-no-context-pack", mutant: "M599", defect: "work finds a key that the session already holds and prints the lease lines without the context pack, so a second work gives the agent no brief and drops --brief-file", killedBy: [killer(PACK_TEST, "a second work of a held key in the same session reuses the lease and prints the context pack again"), killer(PACK_TEST, "a reused lease hands the --brief-file path to the context pack")], edits: [swap(WORK, "const pack = await packLinesOf(kit, { key, path: head.path, briefFile });", "const pack = [];")] },
   { id: "doctor-says-ok-for-a-root-that-overlaps-the-home", mutant: "M811", defect: "the doctor does not compare the root in use with the Calmer home, so a recorded root that is the home, lies inside it or holds it is an ok line", killedBy: [killer("tests/worktrees/doctor-checks.test.mjs", "D895: doctorChecks fails a recorded worktrees root that is the Calmer home, lies inside it or holds it")], edits: [swap("plugins/calmer/skills/calmer/scripts/core/doctor-checks/worktrees-leases.mjs", "worktreesRootOverlap(home, root) !== null", "false")] },
   { id: "doctor-fails-every-worktrees-root", mutant: "M812", defect: "the doctor reads the verdict null as an overlap, so the legacy worktrees folder of the home and a folder beside the home are fail lines", killedBy: [killer("tests/worktrees/doctor-checks.test.mjs", "D895: doctorChecks keeps the legacy folder of the home and a folder beside the home ok")], edits: [swap("plugins/calmer/skills/calmer/scripts/core/doctor-checks/worktrees-leases.mjs", "worktreesRootOverlap(home, root) !== null", "worktreesRootOverlap(home, root) !== undefined")] },
@@ -71,4 +81,7 @@ export const rows = [
   { id: "m943-an-off-limit-still-reads-the-pull-requests", mutant: "M943", defect: "work builds the status of every held key before it looks at wip.review_queue, so with the limit off a start still reads every pull request", killedBy: [killer(QUEUE_TEST, "with wip.review_queue off a start prints no warning line and reads no pull request")], edits: [swap(WORK_COMMAND, "typeof kit.config !== \"function\" || waitingLimitOf(kit.config) === null", "typeof kit.config !== \"function\"")] },
   { id: "m944-a-reused-lease-prints-the-notice", mutant: "M944", defect: "work prints the notice for a key that the session already holds, so a second work of a held key warns about work that it does not start", killedBy: [killer(QUEUE_TEST, "a second work of a key the session already holds starts nothing and prints no warning line")], edits: [swap(WORK_COMMAND, " || started.data?.reused === true", "")] },
   { id: "m945-the-key-that-starts-is-counted", mutant: "M945", defect: "the notice counts the key that has just started among the work that waits for the person, so a start reads the pull request of its own branch and a start with a limit of one warns about itself", killedBy: [killer(QUEUE_TEST, "the key that starts is not counted, so its own pull request neither raises the warning nor is read")], edits: [swap(WORK_COMMAND, ".filter((entry) => entry.key !== startedKey)", "")] },
+  { id: "m907-the-production-context-supplies-no-lease", mutant: "M907", defect: "the composed context returns no lease for a session that holds one, so pr watch hands every case to the person even when the session that holds the lease can act", killedBy: [killer(HELD_LEASE_TEST, "pr watch on the real entry point hands a red check to the session that holds the lease and to the user otherwise")], edits: [swap(BOOTSTRAP, "lease: lazy(function () { return parts.heldLeaseOf(this); }),", "lease: lazy(() => null),")] },
+  { id: "m908-a-released-lease-is-the-lease-of-the-session", mutant: "M908", defect: "the held lease of a session is taken from a record of any state, so a lease that the session released still hands the cases of pr watch to a session that no longer holds the key", killedBy: [killer(HELD_LEASE_TEST, "a lease of another session, a released lease and a lease of another folder are no lease of this session")], edits: [swap(HELD_LEASE, "head !== null && head.state === HELD && sameHolder(head, kit.holder)", "head !== null && sameHolder(head, kit.holder)")] },
+  { id: "m909-a-lease-of-another-folder-is-the-lease-of-this-folder", mutant: "M909", defect: "the held lease is the first lease of the session in the repository and not the one for this folder, so a session in one worktree hands the cases of the key of another worktree to itself", killedBy: [killer(HELD_LEASE_TEST, "a lease of another session, a released lease and a lease of another folder are no lease of this session")], edits: [swap(HELD_LEASE, "return leaseForPath(mine, { path: repository.root, commonDir: repository.commonDir });", "return mine[0] ?? null;")] },
 ];
