@@ -140,24 +140,34 @@ The commit row (`permissions.commit`) SHALL match `git commit`, `commit-tree`, `
 - **THEN** the first is allowed and the second asks
 
 ### Requirement: The push row covers every ref write and judges the target
-The push row (`permissions.push`) SHALL match `git push` to any ref, `push :branch` and `--delete`, the transports that write the same remote refs (`git send-pack`, `git http-push` and `git subtree push`), `git update-ref` and `git fast-import` (a stream that creates and moves refs), REST `git/refs` writes, GraphQL `createRef` and `updateRef`, and `gh pr update-branch`, `updatePullRequestBranch` and REST `PUT …/update-branch`, the last three judged with a pull request step's scope facts. A push to the default branch SHALL also be merge class and the stricter answer wins. The force and redirect rows and the contribution preview SHALL read the three transports as they read `git push`.
+The push row (`permissions.push`) SHALL match `git push` to any ref, `push :branch` and `--delete`, `git update-ref`, REST `git/refs` writes, GraphQL `createRef` and `updateRef`, and `gh pr update-branch`, `updatePullRequestBranch` and REST `PUT …/update-branch`, the last three judged with a pull request step's scope facts. A push to the default branch SHALL also be merge class and the stricter answer wins.
 
-**Decisions**: D240, D024, D996
+**Decisions**: D240, D024
 
 #### Scenario: update-branch is a push step
 - **GIVEN** `gh pr update-branch 5`
 - **WHEN** the row matches it
 - **THEN** it is a push step with a pull request step's scope facts
 
+### Requirement: A push transport is a push step
+`git send-pack`, `git http-push` and `git subtree push` SHALL be push steps like `git push`, and `git fast-import` SHALL be one like `git update-ref`. `git send-pack` SHALL be judged from the same destination facts as `git push`, and `git http-push` and `git subtree push` SHALL ask under `scoped`. A transport with `--all`, `--mirror`, `--stdin` or another flag that leaves the refs unreadable SHALL ask whatever `scoped` would allow.
+
+**Decisions**: D996
+
 #### Scenario: A push transport is a push step
 - **GIVEN** `git send-pack origin feat/x`, `git http-push https://example.test/r.git feat/x`, `git subtree push --prefix=lib origin feat/x` and `git fast-import`
-- **WHEN** the row is judged with `permissions.push=never` and with `permissions.push=ask`
+- **WHEN** they are judged with `permissions.push=never` and with `permissions.push=ask`
 - **THEN** each is denied (never) or asks (ask) like `git push origin feat/x` and `git update-ref refs/heads/x <commit>`, and `git send-pack --force origin feat/x` is denied as a forced push
 
-### Requirement: A push target that cannot be judged asks
-For `git push` and for the transports `git send-pack`, `git http-push` and `git subtree push` the hook SHALL resolve the destination branch from the refspec (`HEAD` and its alias `@` mean the checked-out branch) and the default branch from `refs/remotes/origin/HEAD`, with no network call. A push with no refspec, `--all`, `--mirror`, `--stdin` or another flag that leaves the refs to send unreadable from the call, a `git subtree push` whose words after its options are not exactly a repository and a refspec, a refspec with a pattern (`*`), a detached `HEAD`, or a repo whose default branch is unknown SHALL ask whatever `scoped` would allow, also in a repo that is not set up when the global file holds a `permissions.push` entry.
+#### Scenario: Scoped allows a send-pack to a branch and asks for the rest
+- **GIVEN** `permissions.push=scoped` in a leased worktree
+- **WHEN** `git send-pack origin feat/x`, `git send-pack origin <default-branch>`, `git send-pack --all origin` and `git subtree push --prefix=lib origin feat/x` are judged
+- **THEN** only the first is allowed, as a `git push` to a branch that is not the default branch is, and the other three ask
 
-**Decisions**: D208, D240, D996
+### Requirement: A push target that cannot be judged asks
+For `git push` the hook SHALL resolve the destination branch from the refspec (`HEAD` and its alias `@` mean the checked-out branch) and the default branch from `refs/remotes/origin/HEAD`, with no network call. A push with no refspec, `--all` or `--mirror`, a refspec with a pattern (`*`), a detached `HEAD`, or a repo whose default branch is unknown SHALL ask whatever `scoped` would allow, also in a repo that is not set up when the global file holds a `permissions.push` entry.
+
+**Decisions**: D208, D240
 
 #### Scenario: A bare push and a detached head ask
 - **GIVEN** `permissions.push=scoped`
