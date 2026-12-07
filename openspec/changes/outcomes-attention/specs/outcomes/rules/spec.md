@@ -198,9 +198,9 @@ A person or team SHALL never be skipped or pinged, and Calmer has no notificatio
 
 ### Requirement: AI review has three modes and a missing verdict is unknown
 
-An AI review SHALL be advisory (never blocks), a gate (blocks on unresolved top-severity findings; an override needs native confirmation and is logged) or approvals-count (pinned to the sha and dropped on a new commit). A missing verdict is unknown, never clean.
+An AI review SHALL be advisory (never blocks), a gate (blocks on unresolved top-severity findings; v2.0.0 has no writer for an override, D918) or approvals-count (pinned to the sha and dropped on a new commit). A missing verdict is unknown, never clean.
 
-**Decisions**: D225
+**Decisions**: D225, D918
 
 #### Scenario: Approvals count is dropped on a new commit
 
@@ -258,9 +258,9 @@ A thread SHALL carry `commenters[]` and a neutral `severity`, `top` or `lower`, 
 
 ### Requirement: A gate thread stays open until the bot reviews the head
 
-A gate thread SHALL count as open, whoever resolved it, until it is `outdated` and the bot has a review on the current head with no top-severity thread of the bot open, or until the user gives the logged override. `outdated` shows that lines changed, not that the finding is fixed.
+A gate thread SHALL count as open, whoever resolved it, until it is `outdated` and the bot has a review on the current head with no top-severity thread of the bot open. v2.0.0 has no writer for a logged override (D918), so no other action clears it. `outdated` shows that lines changed, not that the finding is fixed.
 
-**Decisions**: D467, D458
+**Decisions**: D467, D458, D918
 
 #### Scenario: The bot resolves on the same head
 
