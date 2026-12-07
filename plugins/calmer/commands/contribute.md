@@ -1,6 +1,6 @@
 ---
 description: "Guide a fix or an issue for Calmer itself back to its project, with a preview at every public step."
-argument-hint: "[--from-drift <id>] [--distinct <n>] | start | send [--issue-only] [--apply <id>]"
+argument-hint: "[--from-drift <id>] [--distinct <n>] | start | send [--issue-only] --text-file <file> | send --apply <id>"
 disable-model-invocation: true
 ---
 

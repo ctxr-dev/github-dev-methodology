@@ -23,8 +23,8 @@ const WORLD = {
   ] },
 };
 
-function setUp(t) {
-  const fake = createFakeGh(t, { world: seedWorld({ viewer: { login: "octo", id: 7 }, repos: [SLUG, "acme/gadgets"], ...WORLD }) });
+function setUp(t, world = WORLD) {
+  const fake = createFakeGh(t, { world: seedWorld({ viewer: { login: "octo", id: 7 }, repos: [SLUG, "acme/gadgets"], ...world }) });
   const exec = { run: (tool, args, options = {}) => ({ signal: null, error: null, ...fake.run(args, { input: options.input ?? "" }) }) };
   const scheduler = { run: async (spec, execute) => ({ ...(await execute()), attempts: 1 }) };
   const transport = createTransport({ exec, scheduler, assertSendable: async () => {} });
@@ -58,6 +58,15 @@ test("the lookup by branch answers the queued pull request with its position and
   const merged = await host.pullFor({ branch: "feat/7", tip: SHA("c") });
   assert.deepEqual([merged.state, merged.number, merged.mergedHeadSha], ["merged", 7, SHA("c")]);
   assert.equal(await host.pullFor({ branch: "feat/none" }), null);
+});
+
+test("L3: with no queue seeded for the repository the lookup by branch answers from the pull requests the fork flow created, whatever their state", async (t) => {
+  const made = (number, change = {}) => ({ number, html_url: `https://github.com/${SLUG}/pull/${number}`, title: `pull ${number}`, state: "open", headRef: `fix/fix-${number}`, headLogin: "contributor", creator: "octo", baseSlug: SLUG, ...change });
+  const { host } = setUp(t, { contrib: { pulls: { [SLUG]: [made(1), made(2, { state: "closed" }), made(3, { state: "closed", merged: true }), made(4, { creator: "mallory" })] } } });
+  const answers = await Promise.all([1, 2, 3].map((number) => host.pullFor({ branch: `fix/fix-${number}` })));
+  assert.deepEqual(answers.map((found) => [found.number, found.state, found.author]), [[1, "open", "octo"], [2, "closed", "octo"], [3, "merged", "octo"]]);
+  assert.equal(await host.pullFor({ branch: "fix/fix-4" }), null, "a fork pull request of someone else was found");
+  assert.equal(await host.pullFor({ branch: "fix/none" }), null);
 });
 
 test("the stacks of a repository are a list ordered by number and a stack lists its pull requests in stack order", (t) => {

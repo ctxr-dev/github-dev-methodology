@@ -7,6 +7,7 @@ import { loadCopy } from "../core/drift/copy.mjs";
 import { markNoticed, pendingNotice } from "../core/drift/notice.mjs";
 import { loadDriftState, saveDriftState } from "../core/drift/store.mjs";
 import { runSessionCheck, tableOf } from "../core/drift/tiers.mjs";
+import { boundedExec } from "../core/exec.mjs";
 import { driftMembersOf, scopeBudgetMs } from "./hook-providers.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
@@ -16,20 +17,6 @@ export const answerLine = (id) => `If the user answers yes, run: calmer drift re
 
 const CUT = Symbol("cut");
 const usable = (loaded) => loaded.status === "ok" || loaded.status === "missing";
-
-export function boundedExec(exec, budgetMs, clock = Date.now) {
-  const endsAt = clock() + budgetMs;
-  let cut = false;
-  const run = (tool, args, options = {}) => {
-    const left = endsAt - clock();
-    if (left <= 0) {
-      cut = true;
-      return { status: null, signal: "SIGTERM", stdout: "", stderr: "", error: { code: "ETIMEDOUT" } };
-    }
-    return exec.run(tool, args, { ...options, timeout: Math.min(options.timeout ?? left, left) });
-  };
-  return { run, wasCut: () => cut, left: () => Math.max(0, endsAt - clock()) };
-}
 
 async function within(work, ms) {
   const controller = new AbortController();

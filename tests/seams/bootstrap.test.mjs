@@ -212,7 +212,7 @@ test("the production transport builds on first use: it reads the gh login once, 
   const first = await transport.graphql("query { viewer { login } }");
   await transport.rest("GET", "user");
   assert.deepEqual(first.body, { data: { viewer: { login: "meshin-dev" } } });
-  assert.deepEqual(stores, [{ home: "/h", host: "ghe.example.com", login: "meshin-dev", atomic }]);
+  assert.deepEqual(stores, [{ home: "/h", host: "ghe.example.com", login: "meshin-dev", atomic, fast: false }]);
   assert.deepEqual(gh.calls[0], { tool: "gh", args: ["api", "--hostname", "ghe.example.com", "user", "--jq", ".login"] });
   assert.equal(gh.calls.filter((call) => isLoginRead(call.args)).length, 1);
   assert.ok(gh.calls.slice(1).every((call) => call.args.includes("--hostname")));

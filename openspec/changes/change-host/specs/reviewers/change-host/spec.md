@@ -147,3 +147,21 @@ The pull-request and transparency keys SHALL live in the registry topics `pull-r
 - **GIVEN** the doctor check file change-host.mjs and no list that names it
 - **WHEN** `doctor` runs
 - **THEN** the check runs
+
+### Requirement: Change host: the pull request of a branch is found also when it comes from a fork
+
+`pullFor({ branch })` SHALL find the pull request whose head branch is the given branch in the repository that the provider serves, in the state open, closed or merged. A pull request whose head is in a fork SHALL count only when the viewer wrote it, so that the pull request of a contribution to Calmer is found and a stranger's branch of the same name is not.
+
+**Decisions**: D861
+
+#### Scenario: The pull request of a contribution is found
+
+- **GIVEN** a pull request from a fork of the viewer for the branch `fix/fix-1`
+- **WHEN** `pullFor({ branch: "fix/fix-1" })` runs
+- **THEN** it answers that pull request with its number, its state and the viewer as its author
+
+#### Scenario: A stranger's pull request of the same branch name is not found
+
+- **GIVEN** a pull request from a fork for the branch `fix/fix-1` that someone other than the viewer wrote
+- **WHEN** `pullFor({ branch: "fix/fix-1" })` runs
+- **THEN** it answers none

@@ -113,7 +113,7 @@ test("C224: a verb that names a protected path asks under every authority value,
 test("C224: the worktree folder and the managed clone root are exempt themselves, the folders above and the hook settings inside them are not", async () => {
   const folder = "/h/.calmer/worktrees/github.com/o/r";
   assert.deepEqual(await mismatches([`git -C ${folder}/f status`, "git -C /h/.calmer/clones/github.com/o/r status", { tool: "Edit", path: `${folder}/f/src/a.ts` }, { tool: "Edit", path: `${folder}/f/plugins/calmer/hooks/hooks.json` }, { tool: "Edit", path: `${folder}/f/.circleci/config.yml` }], "pass", SOLO), []);
-  assert.deepEqual(await mismatchesPerAuthority([`git -C ${folder} status`, "rm /h/.calmer/clones/github.com/o/r/.git/config", "rm -rf /h/.calmer/worktrees", { tool: "Write", path: `${folder}/f/.claude/settings.local.json` }, "echo '{}' > /h/.calmer/clones/github.com/o/r/.claude/settings.json"], "ask", SOLO), []);
+  assert.deepEqual(await mismatchesPerAuthority([`git -C ${folder} status`, "rm /h/.calmer/clones/github.com/o/r/.git/config", { tool: "Write", path: `${folder}/f/.claude/settings.local.json` }, "echo '{}' > /h/.calmer/clones/github.com/o/r/.claude/settings.json"], "ask", SOLO), []);
 });
 
 test("C224: a heredoc body is data for the protected rules and a tee that is given a protected path is a write", async () => {

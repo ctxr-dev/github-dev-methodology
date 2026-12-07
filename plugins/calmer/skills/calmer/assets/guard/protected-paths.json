@@ -5,6 +5,7 @@
     "accountParent",
     "calmerHome",
     "state",
+    "worktreesRoot",
     "claudeHome",
     "codexHome",
     "ompAgent",
@@ -93,6 +94,15 @@
       "matches": "a verb that removes or moves the folder itself; work inside it asks",
       "writes": ["rm -rf {state}","mv {state} /tmp/s"],
       "passes": ["ls {state}"]
+    },
+    {
+      "id": "worktrees-root",
+      "kind": "whole-folder",
+      "paths": ["{worktreesRoot}"],
+      "verdict": "deny",
+      "matches": "a verb that removes or moves the folder that holds the working copies, the recorded worktrees root and the folder of that name inside the Calmer home; work inside it asks below the Calmer home and passes elsewhere",
+      "writes": ["rm -rf {worktreesRoot}","mv {worktreesRoot} /tmp/s"],
+      "passes": ["ls {worktreesRoot}"]
     },
     {
       "id": "claude-user-settings",
