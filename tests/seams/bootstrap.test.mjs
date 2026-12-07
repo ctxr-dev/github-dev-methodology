@@ -45,14 +45,13 @@ test("on branches-only no provider is built and no probe or host call is made", 
   assert.deepEqual(ctx.requires(["change-host"]), { active: false, inert: true, reason: "needs change-host" });
 });
 
-test("a key that requires work-items, merge-methods>1 or a client fact resolves by capability", () => {
+test("a key that requires work-items or a client id resolves by capability, and a name that is neither is never met", () => {
   const { registry } = registryOf(createFakeProvider());
   const clients = [createClientAdapter("codex"), createClientAdapter("claude")];
-  const ctx = buildContext({ resolution: resolution({ facts: { mergeMethods: 3 } }), registry, clients, detectedClient: "codex", upstreamFactory: upstreamCalls().upstreamFactory });
-  assert.deepEqual(ctx.requires(["change-host", "work-items", "merge-methods>1", "codex"]), { active: true });
+  const ctx = buildContext({ resolution: resolution(), registry, clients, detectedClient: "codex", upstreamFactory: upstreamCalls().upstreamFactory });
+  assert.deepEqual(ctx.requires(["change-host", "work-items", "codex"]), { active: true });
   assert.equal(ctx.requires(["claude"]).active, false);
-  const single = buildContext({ resolution: resolution({ facts: { mergeMethods: 1 } }), registry, upstreamFactory: upstreamCalls().upstreamFactory });
-  assert.equal(single.requires(["merge-methods>1"]).reason, "needs merge-methods>1");
+  assert.deepEqual(ctx.requires(["merge-methods>1"]), { active: false, inert: true, reason: "needs merge-methods>1" });
 });
 
 test("an unlisted host has no provider and an opted-in host gets one", () => {
