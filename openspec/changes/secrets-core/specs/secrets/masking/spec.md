@@ -106,6 +106,30 @@ A mask SHALL be `<vendor prefix>****...(<n>)`, for example `ghp_****...(40)`: th
 - **WHEN** it is masked
 - **THEN** the mask holds its prefix and no length
 
+### Requirement: The secret of a hit is the token and not the separator after it
+
+A hit SHALL take its secret from the group `secret`, `lone`, `value` or `refine` of its rule, in that order. Without one, the secret SHALL be the match up to the end of its last group when the rest of the match is only white space, quotes, backticks or `;` `,` `)` `]` `}` `>` `&` `\`; any other rest, such as a letter, a digit, `-`, `_`, `=` or `/`, SHALL stay in it. A match with no group SHALL end its secret before closing white space, and the word after a token SHALL stay in the text.
+
+**Decisions**: D907, D908
+
+#### Scenario: A space after a token
+
+- **GIVEN** a shipped rule whose pattern consumes the space after its token
+- **WHEN** an example of the rule is masked and a word follows it
+- **THEN** the mask ends at the token and the space and the word stay
+
+#### Scenario: Text after the last group that belongs to the token
+
+- **GIVEN** a rule whose match holds a letter, a digit or an equals sign after its last group
+- **WHEN** it hits
+- **THEN** that text is part of the secret
+
+#### Scenario: A value pattern that accepts spaces or line breaks (stated limit, D908)
+
+- **GIVEN** a rule whose own value pattern accepts spaces or line breaks (`credsweeper/base64-private-key`, `credsweeper/curl-options`, `veles/http/cookie/re-2`, the two `jwt-base64` rules), or whose match consumes the character in front of a token as a boundary
+- **WHEN** it hits
+- **THEN** the mask covers what the pattern matched, which can run over the next word or take the boundary character; it masks more and never keeps a character of a value in clear text
+
 ### Requirement: A mask never keeps a tail, an id or a hash
 
 A mask SHALL NOT keep a checksum tail, an embedded id, the last characters of the value or any hash or stable tag, so that it cannot be correlated or dictionary-attacked; `isMaskToken` SHALL recognise every shape that `mask` writes (vendor-prefix, generic, URL-password, PEM and exact-value), and masking an already masked text SHALL change nothing.
