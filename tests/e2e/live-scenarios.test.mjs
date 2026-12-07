@@ -10,6 +10,9 @@ import { liveShapes } from "../../e2e/live/shapes.mjs";
 import { cleanupRun, seedSandbox, selectRunObjects } from "../../e2e/live/sandbox.mjs";
 import { liveScenarios } from "../../e2e/live/scenarios/index.mjs";
 import { chooseField, chooseTypes, permissionProblem } from "../../e2e/live/scenarios/plan-sync.mjs";
+import { stacksScenario } from "../../e2e/live/scenarios/reads.mjs";
+import { createFakeGh } from "../helpers/fake-gh/install.mjs";
+import { seedWorld } from "../helpers/fake-gh/seed.mjs";
 import { buildPing, readDocuments } from "../../plugins/calmer/skills/calmer/scripts/providers/github/contracts/documents.mjs";
 import { DEFAULT_SHAPES, createGuard } from "../helpers/live-guard.mjs";
 
@@ -175,4 +178,12 @@ test("the live session forwards a request body to gh and the shapes of the run t
   assert.equal(put.stdout, '{"message":"m"}');
   const refused = session.runGh(["api", "-X", "DELETE", `${REPO}/contents/README.md`]);
   assert.equal(refused.status, 98);
+});
+
+test("the stacks scenario runs against the fake gh and its checks pass", async (t) => {
+  const fake = createFakeGh(t, { world: seedWorld({ repos: [SANDBOX_SLUG], stacks: { [SANDBOX_SLUG]: [] } }) });
+  const gh = (args, options = {}) => fake.run(args, { input: options.input ?? "" });
+  const { checks } = await stacksScenario().run({ gh });
+  assert.equal(checks.length, 2);
+  assert.deepEqual(checks.filter((entry) => !entry.ok), []);
 });
