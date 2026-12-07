@@ -288,7 +288,7 @@ The composed fields SHALL be non-enumerable. `identity`, `profile`, `resolution`
 
 ### Requirement: Registry keys gate on capability names
 
-A registry key SHALL carry `requires` in capability names: `change-host`, `work-items` and the id of a client, such as `codex`. The composed context SHALL supply the capabilities of the profile and, when a client is detected, the id of that client, so a key that requires `codex` is active under Codex and inert under any other client or none. A key whose requirement fails SHALL resolve to inert with a reason and its question SHALL be skipped. With no capability in use there SHALL be no probe, so on `branches-only` no GitHub probe runs.
+A registry key SHALL carry `requires` in capability names: `change-host`, `work-items` or the id of a client such as `codex`. The composed context SHALL supply the capabilities of the profile and the id of the detected client. A key whose requirement fails SHALL resolve to inert with a reason and its question SHALL be skipped. With no capability in use there SHALL be no probe, so on `branches-only` no GitHub probe runs.
 
 **Decisions**: D193, D575, D169, D849, D881
 
