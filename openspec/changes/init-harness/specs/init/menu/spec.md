@@ -489,3 +489,35 @@ When an init run writes a naming answer, or changes the merge style, the key pat
 - **GIVEN** git cannot be run
 - **WHEN** the user saves a custom branch pattern
 - **THEN** init saves it and says the branch names were not checked against git's rules
+
+### Requirement: Init asks once where the working copies live
+
+A terminal `calmer init` with no recorded worktrees root and no worktree in the `worktrees/` folder of the Calmer home SHALL ask where Calmer keeps its working copies, with `Calmer/worktrees` in the account folder as the answer to Enter, and record the real path as `worktrees.root`. It SHALL refuse a relative answer and SHALL not ask under a client or without a terminal. A `worktrees/` folder that holds a worktree SHALL be kept, with nothing moved and no root recorded.
+
+**Decisions**: D852, D895
+
+#### Scenario: Enter records the visible default
+- **GIVEN** a terminal, no recorded root and an empty or absent `worktrees/` folder in the Calmer home
+- **WHEN** the user presses Enter at the question
+- **THEN** the home `config.json` records the real path of `Calmer/worktrees` in the account folder
+
+#### Scenario: A legacy folder that holds work is kept
+- **GIVEN** a `worktrees/` folder in the Calmer home that holds a worktree
+- **WHEN** `calmer init` runs in a terminal
+- **THEN** it asks nothing, records no root, and says that the working copies stay where they are and nothing was moved
+
+#### Scenario: A client run asks nothing
+- **GIVEN** `calmer init` under a client, or without a terminal
+- **WHEN** it runs
+- **THEN** it asks no question about the folder and records no root
+
+### Requirement: Init refuses a working-copies folder that overlaps the Calmer home
+
+`calmer init` SHALL refuse an answer that is the Calmer home, lies inside it or holds it, write no root and say that the folder for working copies must not overlap the Calmer home.
+
+**Decisions**: D852, D895
+
+#### Scenario: An answer that overlaps the home is refused
+- **GIVEN** a terminal and a Calmer home at `/Users/dev/.calmer`
+- **WHEN** the user types `/Users/dev/.calmer/work` at the question
+- **THEN** init refuses the folder, writes no root and says that the folder for working copies must not overlap the Calmer home
