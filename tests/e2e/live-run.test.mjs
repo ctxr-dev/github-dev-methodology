@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EXIT, SECTION, main } from "../../e2e/live/run.mjs";
+import { EXIT, PREFLIGHT, SECTION, main } from "../../e2e/live/run.mjs";
 import { ABORT_EXIT, FOREIGN_READ, SANDBOX_REPO } from "../../tests/helpers/live-guard.mjs";
 import { GateError } from "../../tests/tools/gate/errors.mjs";
 
@@ -56,6 +56,7 @@ function rig(changes = {}) {
       };
     },
     scenarios: [],
+    preflight: () => ({ checks: [{ name: "the sandbox is as the merge steps need it", ok: true }] }),
     ...changes.deps,
   };
   return { deps, calls, out: () => out.join(""), err: () => err.join("") };
@@ -178,6 +179,7 @@ test("scenarios that hold run in order with the sandbox and the guarded gh, and 
   assert.equal(await main([], world.deps), EXIT.ok);
   assert.deepEqual(contexts, [["plan sync", SANDBOX_REPO, "function"], ["pr loop", SANDBOX_REPO, "function"]]);
   assert.deepEqual(written(world.calls), [["write", "e2e-live", [
+    { name: PREFLIGHT, total: 1, failed: 0, skipped: 0 },
     { name: "plan sync", total: 2, failed: 0, skipped: 0 },
     { name: "pr loop", total: 2, failed: 0, skipped: 0 },
     { name: "the live-guard stopped no call during the scenarios", total: 1, failed: 0, skipped: 0 },
@@ -192,14 +194,14 @@ test("a failed check fails the run with exit 1 and prints which one and why", as
   assert.equal(await main([], world.deps), EXIT.failed);
   assert.match(world.out(), /labels archive: failed/);
   assert.match(world.out(), /FAIL: the label is archived: it is still listed/);
-  assert.equal(written(world.calls)[0][2][0].failed, 1);
+  assert.equal(written(world.calls)[0][2][1].failed, 1);
 });
 
 test("an unavailable step is recorded as not run with its reason, never as passed, and the run exits 3", async () => {
   const world = rig({ deps: { scenarios: [passing("pr loop"), { name: "merge queue", run: async () => ({ unavailable: "the plan has no merge queue" }) }] } });
   assert.equal(await main([], world.deps), EXIT.notRun);
   const entries = written(world.calls)[0][2];
-  assert.deepEqual(entries[1], { name: "merge queue", notRun: "unavailable: the plan has no merge queue" });
+  assert.deepEqual(entries[2], { name: "merge queue", notRun: "unavailable: the plan has no merge queue" });
   assert.match(world.out(), /merge queue: unavailable: the plan has no merge queue/);
 });
 
@@ -214,7 +216,7 @@ test("a scenario that throws is a failed check, and the next scenario still runs
   const world = rig({ deps: { scenarios: [throwing, passing("pr loop")] } });
   assert.equal(await main([], world.deps), EXIT.failed);
   const entries = written(world.calls)[0][2];
-  assert.deepEqual(entries.slice(0, 2), [{ name: "stacks", total: 1, failed: 1, skipped: 0 }, { name: "pr loop", total: 1, failed: 0, skipped: 0 }]);
+  assert.deepEqual(entries.slice(1, 3), [{ name: "stacks", total: 1, failed: 1, skipped: 0 }, { name: "pr loop", total: 1, failed: 0, skipped: 0 }]);
   assert.match(world.out(), /FAIL: the scenario ran: socket closed/);
 });
 

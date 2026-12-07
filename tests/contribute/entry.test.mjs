@@ -7,7 +7,7 @@ import { REPORT_URL, fakeUpstream } from "./helpers/fake-port.mjs";
 
 const BUNDLE = Object.freeze({
   v: 2,
-  calmer: { version: "1.0.1", commit: null },
+  calmer: { version: "1.0.1" },
   client: { name: "claude", version: "2.1.3" },
   os: { platform: "darwin", release: "27.2.0", arch: "arm64" },
   node: "22.22.3", gh: "2.104.0", git: "2.50.1",

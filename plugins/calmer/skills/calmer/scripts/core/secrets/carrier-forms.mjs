@@ -5,6 +5,8 @@ const NUL_SHARE = 8;
 
 export const SPECS = Object.freeze({
   gh: { carry: "bntF", bool: "dewc", longs: ["--body", "--notes", "--title", "--desc", "--message", "--body-file", "--notes-file", "--add"] },
+  ghClose: { carry: "bntFc", bool: "dew", longs: ["--body", "--notes", "--title", "--desc", "--message", "--body-file", "--notes-file", "--add", "--comment"] },
+  ghMerge: { carry: "bntF", bool: "dewcsmr", longs: ["--body", "--notes", "--title", "--desc", "--message", "--body-file", "--notes-file", "--add", "--subject"] },
   ghApi: { carry: "fF", bool: "", longs: ["--field", "--raw-field", "--input"] },
   ghGist: { carry: "dfar", bool: "pw", longs: ["--desc", "--filename", "--add", "--remove"] },
   curl: {
@@ -21,7 +23,14 @@ export const SPECS = Object.freeze({
   },
 });
 
-export const ghSpec = (sub) => (sub === "api" ? SPECS.ghApi : sub === "gist" ? SPECS.ghGist : SPECS.gh);
+export const CLOSING_VERBS = new Set(["close", "reopen"]);
+
+export function ghSpec(sub, verb) {
+  if (sub === "api") return SPECS.ghApi;
+  if (sub === "gist") return SPECS.ghGist;
+  if (CLOSING_VERBS.has(verb)) return SPECS.ghClose;
+  return verb === "merge" ? SPECS.ghMerge : SPECS.gh;
+}
 
 function splitWord(word, spec) {
   if (word.startsWith("--")) {

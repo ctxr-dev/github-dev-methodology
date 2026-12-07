@@ -7,6 +7,8 @@ const SCANRECORD = `${SECRETS}/scanrecord.mjs`;
 const OUTBOUND = `${SECRETS}/outbound.mjs`;
 const TOOLRESULT = `${SECRETS}/toolresult.mjs`;
 const ALLOW = `${SECRETS}/allow.mjs`;
+const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
+const ENGINES_TEST = "tests/secrets/controls/push-engines.test.mjs";
 
 const DATA_TEST = "tests/repo-rules/secrets-data.test.mjs";
 const REDOS_TEST = "tests/secrets/controls/dataset-redos.test.mjs";
@@ -66,6 +68,13 @@ const CURL_CONFIG_PATHS = 'curl: ["-T", "--upload-file", "-K", "--config"]';
 const GIST_OPERANDS = '  if (sub === "gist") return verb === "create" ? operands : operands.slice(1);\n';
 const RELEASE_OPERANDS = '  if (sub === "release" && verb !== "edit") return operands.slice(1).map(withoutLabel);\n';
 const NEW_ALIAS = 'const GH_VERB_ALIASES = new Map([["new", "create"]]);';
+const CLOSING_TEXT = killer(OUTBOUND_TEST, "close, reopen and merge text is extracted and scanned: a token in it is denied");
+const CLOSING_EXTRA = killer(OUTBOUND_TEST, "close, reopen and merge text reaches the extra check, so the private-strings check runs on it");
+const SEND_VERBS = 'export const GH_SENDS = { pr: ["create", "comment", "edit", "review", "close", "reopen", "merge"], issue: ["create", "comment", "edit", "close", "reopen"], release: ["create", "edit", "upload"], gist: ["create", "edit"] };';
+const CLOSING_FLAGS = '  const closing = CLOSING_VERBS.has(verb) ? ["-c", "--comment"] : [];';
+const MERGE_SUBJECT = '  pr: { text: ["--subject"], file: [], value: [] },';
+const CLOSING_SPEC = "  if (CLOSING_VERBS.has(verb)) return SPECS.ghClose;\n";
+const MERGE_BOOLS = 'ghMerge: { carry: "bntF", bool: "dewcsmr",';
 const PART_EPOCH = killer(SCANRECORD_TEST, "each part of the epoch changes it, in any engine order");
 const CHANGED_URL = killer(SCANRECORD_TEST, "a changed URL, a missing entry and a bad MAC get the bare-URL rule");
 const SEEDED_RESULT = killer(TOOLRESULT_TEST, "a seeded token in any string is masked while keys, other values and array lengths stay");
@@ -183,4 +192,10 @@ export const rows = [
   { id: "m305-the-new-alias-of-a-create-verb-is-not-read", mutant: "M305", defect: "gh pr new, gh issue new, gh release new and gh gist new are read as unknown verbs, so their text flags and file operands are not scanned", killedBy: [TRANSFER_DENIED], edits: [swap(TRANSFER_CARRIERS, NEW_ALIAS, "const GH_VERB_ALIASES = new Map();")] },
   { id: "m312-a-hit-from-inside-the-key-leaves-the-value-unmasked", mutant: "M312", defect: "a result leaf whose key and value are hit by one rule falls back to the bare value, which matches no rule, and returns it unmasked", killedBy: [KEY_REACHES_VALUE, KEY_REACHES_LONG_VALUE], edits: [swap(TOOLRESULT, VALUE_REACHED, "")] },
   { id: "m312-every-hit-in-the-keyed-line-counts-as-a-value-hit", mutant: "M312", defect: "a hit that stays inside the key masks the clean value next to it as well", killedBy: [KEY_ONLY_HIT], edits: [swap(TOOLRESULT, VALUE_OVERLAP, "hits.length > 0")] },
+  { id: "m826-close-reopen-and-merge-are-not-sends", mutant: "M826", defect: "gh issue close, gh issue reopen, gh pr close, gh pr reopen and gh pr merge are not send verbs, so their comment, body and subject are neither scanned nor checked for private strings", killedBy: [CLOSING_TEXT, CLOSING_EXTRA], edits: [swap(TRANSFER_CARRIERS, SEND_VERBS, 'export const GH_SENDS = { pr: ["create", "comment", "edit", "review"], issue: ["create", "comment", "edit"], release: ["create", "edit", "upload"], gist: ["create", "edit"] };')] },
+  { id: "m826-the-close-comment-flag-is-not-text", mutant: "M826", defect: "-c and --comment of gh issue close, gh issue reopen, gh pr close and gh pr reopen are not read as text, so the comment is neither scanned nor checked for private strings", killedBy: [CLOSING_TEXT, CLOSING_EXTRA], edits: [swap(TRANSFER_CARRIERS, CLOSING_FLAGS, "  const closing = [];")] },
+  { id: "m826-the-merge-subject-flag-is-not-text", mutant: "M826", defect: "--subject of gh pr merge is not read as text, so the merge subject is neither scanned nor checked for private strings", killedBy: [CLOSING_TEXT, CLOSING_EXTRA], edits: [swap(TRANSFER_CARRIERS, MERGE_SUBJECT, '  pr: { text: [], file: [], value: [] },')] },
+  { id: "m826-an-attached-close-comment-is-not-separated", mutant: "M826", defect: "a close or reopen comment attached to its flag, as -cTEXT, is left in one word and is not read", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, CLOSING_SPEC, "")] },
+  { id: "m826-merge-short-flags-hide-an-attached-body", mutant: "M826", defect: "the short flags -s, -m and -r of gh pr merge are not bundling flags, so -sbTEXT or -sb TEXT leaves the body unread", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, MERGE_BOOLS, 'ghMerge: { carry: "bntF", bool: "dewc",')] },
+  { id: "m1040-an-installed-scanner-is-started-by-the-push-scan", mutant: "M1040", defect: "core/exec allows a scanner binary and the push scan starts the installed Kingfisher, so an external engine runs in 2.0.0", killedBy: [killer(ENGINES_TEST, "no external scanner starts when gitleaks, Betterleaks, TruffleHog, Kingfisher and Titus are installed")], edits: [swap(EXEC, 'Object.freeze(["git", "gh", "ps"])', 'Object.freeze(["git", "gh", "ps", "kingfisher"])'), swap(PUSHSCAN, "  const resolved = resolvePush({ exec, cwd, words });\n", '  const resolved = resolvePush({ exec, cwd, words });\n  await exec.execStream("kingfisher", ["scan"], { cwd });\n')] },
 ];
