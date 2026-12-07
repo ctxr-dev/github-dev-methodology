@@ -5,6 +5,7 @@ import { terminalReason } from "../core/authority/lock-reasons.mjs";
 import { ADAPTERS } from "./detect.mjs";
 import { answerLine, outputLine } from "./answer.mjs";
 import { DEFAULT_DEADLINE_MS, runHook } from "./hook.mjs";
+import { GitReadCut } from "./hook-git.mjs";
 import { REASONS } from "./reasons.mjs";
 import { lateResult } from "./secret-hooks.mjs";
 
@@ -59,13 +60,18 @@ function lateAnswer(client, event, payload) {
   return { d: "ask", r: REASONS.tooSlow };
 }
 
+function answerOnCut(error, late) {
+  if (error instanceof GitReadCut) return late;
+  throw error;
+}
+
 export async function judgeWithin(work, deadlineAt, late) {
   let timer;
   const clock = new Promise((resolve) => {
     timer = setTimeout(() => resolve(late), Math.max(0, deadlineAt - Date.now()));
   });
   try {
-    return await Promise.race([work, clock]);
+    return await Promise.race([work.catch((error) => answerOnCut(error, late)), clock]);
   } finally {
     clearTimeout(timer);
   }
