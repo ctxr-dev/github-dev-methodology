@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 822 rows: 652 decisions (512 active, 128 history, 12 deferred) and 170 plan readings.
+The ledger holds 825 rows: 655 decisions (515 active, 128 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -53,8 +53,8 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |config|[config.md](decisions/config.md)|D001 to D947|20|20|0|0|0|
 |contribute|[contribute.md](decisions/contribute.md)|D291 to D911|32|29|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D904|24|22|1|0|1|
-|docs|[docs.md](decisions/docs.md)|D329 to D329|1|1|0|0|0|
-|init|[init.md](decisions/init.md)|D020 to D941|36|32|3|0|1|
+|docs|[docs.md](decisions/docs.md)|D329 to D990|2|2|0|0|0|
+|init|[init.md](decisions/init.md)|D020 to D991|35|31|3|0|1|
 |leases|[leases.md](decisions/leases.md)|D005 to D891|27|25|1|1|0|
 |locks|[locks-1.md](decisions/locks-1.md)|D024 to D472|54|51|2|1|0|
 |locks|[locks-2.md](decisions/locks-2.md)|D479 to D701|87|45|0|0|42|
@@ -73,7 +73,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |splitting|[splitting.md](decisions/splitting.md)|D021 to D151|2|2|0|0|0|
 |status|[status.md](decisions/status.md)|D035 to D116|7|1|1|5|0|
 |testing|[testing.md](decisions/testing.md)|D054 to D870|23|20|1|0|2|
-|tracker|[tracker.md](decisions/tracker.md)|D009 to D935|32|28|3|1|0|
+|tracker|[tracker.md](decisions/tracker.md)|D009 to D992|33|29|3|1|0|
 |worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D895|8|8|0|0|0|
 
 The IDs of an area are not contiguous: the ID range only bounds them. To find a row, search for its ID, for example `grep -rn '\*\*D264\*\*' docs/decisions`.
