@@ -3511,3 +3511,9 @@ This folder has no Calmer settings, but {from} holds the settings of a repositor
 ```
 the reason of the always-deny row for the folder that holds the working copies as a whole, which is the worktrees root and the worktrees folder inside the Calmer home: "Calmer does not let an agent remove or move the folder that holds your working copies, because every checkout in it and every change that is not pushed would be lost. Work inside the folder is not blocked. If you really want it, run the same command yourself in a terminal."
 ```
+
+## RV-685 - `calmer doctor`: the preview binding is off where the shell gives no client session id
+
+```
+this shell gives no client session id, so a preview is bound to the repository, the home and the expiry only
+```
