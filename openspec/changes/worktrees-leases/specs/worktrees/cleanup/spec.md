@@ -44,7 +44,7 @@ Apply SHALL recompute the candidates and refuse on a mismatch with the preview. 
 
 ### Requirement: Only worktrees with the Calmer lock reason are candidates
 
-Only a worktree that carries the Calmer lock reason SHALL be a candidate, and unknown SHALL mean keep. A foreign worktree SHALL be untouched.
+Only a worktree that carries the Calmer lock reason, or a released worktree that Calmer made (see the next requirement), SHALL be a candidate, and unknown SHALL mean keep. A foreign worktree SHALL be untouched.
 
 **Decisions**: D003, D076
 
@@ -52,6 +52,22 @@ Only a worktree that carries the Calmer lock reason SHALL be a candidate, and un
 - **GIVEN** a merged worktree with no Calmer lock reason
 - **WHEN** cleanup computes its candidates
 - **THEN** it is not a candidate
+
+### Requirement: A released worktree that Calmer made is a candidate
+
+A released worktree SHALL be a candidate when it has no lock, its lease head is `released`, it has the branch of the lease checked out, and it lies under the Calmer worktree folder of the repository. Every other rule of cleanup SHALL apply to it unchanged: merged, no unsaved file, the pin, two confirmations. A worktree locked by another tool, without a lease, with a held lease, outside that folder or on another branch SHALL be kept.
+
+**Decisions**: D062, D068, D921
+
+#### Scenario: A released worktree is removed after the pin
+- **GIVEN** a merged worktree that Calmer made, released with `calmer release`, with no unsaved file
+- **WHEN** `calmer cleanup` previews and the user confirms twice
+- **THEN** the preview lists it as a candidate with its lease `released@<epoch>`, the unpushed commits are pinned, and the worktree and the branch are removed
+
+#### Scenario: A released worktree with unsaved work stays
+- **GIVEN** a released worktree with an untracked file, or with commits that are not merged, or on another branch than its lease
+- **WHEN** cleanup computes its candidates
+- **THEN** it is kept with the reason
 
 ### Requirement: Merged means the tip equals the merged head or the content is in the default branch
 

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { STALE_EXIT } from "../leases/chain.mjs";
 import { newRecord } from "../leases/record.mjs";
 import { EXIT, currentMasker } from "../output.mjs";
+import { worktreesDir } from "../paths.mjs";
 import { damagedStores, moveStoreAside } from "../request/store.mjs";
 import { askSentence, buildPreview, readStoredPreview, verifyApply, writePreview } from "../preview.mjs";
 import { dirSize } from "./foreign.mjs";
@@ -15,6 +16,8 @@ import { fail } from "./work.mjs";
 
 export const STATE_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const lines = (text) => (text ?? "").split("\n").filter(Boolean);
+const underLayout = (kit, path) => real(path).startsWith(`${real(worktreesDir(kit.home, kit.repository.identity))}/`);
+const releasedHere = (kit, item, head) => head !== null && head.state === "released" && !item.locked && head.branch === item.branch && underLayout(kit, item.path);
 
 function ignoredSummary(kit, path) {
   const rows = lines(kit.git.text(path, ["status", "--porcelain", "--ignored"])).filter((line) => line.startsWith("!! ")).map((line) => line.slice(3).replace(/\/$/, ""));
@@ -42,7 +45,7 @@ export async function worktreeCandidates(kit) {
   for (const item of listWorktrees(git, repo.root)) {
     if (real(item.path) === real(repo.mainRoot) || item.bare) continue;
     const head = leaseForPath(heads, { path: item.path, commonDir: repo.commonDir });
-    if (!isCalmerLock(item.lockReason)) kept.push({ path: item.path, reason: "it does not carry the calmer lock reason" });
+    if (!isCalmerLock(item.lockReason) && !releasedHere(kit, item, head)) kept.push({ path: item.path, reason: "it does not carry the calmer lock reason" });
     else if (head === null || item.branch === null) kept.push({ path: item.path, reason: "it has no lease or no branch" });
     else {
       const found = await describe(kit, item, head, defaultRef);
