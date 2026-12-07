@@ -2,6 +2,7 @@ const CORE = "plugins/calmer/skills/calmer/scripts/core";
 const DESIGN_TEST = "tests/outcomes/mutants.test.mjs";
 const FIXES_TEST = "tests/outcomes/review-fixes.test.mjs";
 const ATTENTION_TEST = "tests/outcomes/attention.test.mjs";
+const PLAN_TEST = "tests/outcomes/round-plan.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -27,4 +28,6 @@ export const rows = [
   { id: "m56-an-open-top-gate-thread-counts-as-green", mutant: "M56", defect: "a gate thread counts as green with a top-severity thread of the bot still open", killedBy: [attentionCase("a gate thread of top severity is red")], edits: [swap(REVIEWER, GATE_THREAD_OPEN, "  return false;")] },
   { id: "m56-a-comment-that-tells-the-bot-to-resolve-settles-a-gate-thread", mutant: "M56", defect: "a gate thread counts as green because the last comment on it is not the bot's, such as a comment that tells the bot to resolve it", killedBy: [attentionCase("a gate thread whose last comment tells the bot to resolve it stays red and waits for the bot")], edits: [swap(REVIEWER, GATE_THREAD_OPEN, "  return thread.lastAuthor?.id === thread.author?.id && !overrides.includes(thread.id) && (thread.outdated !== true || !onHead);")] },
   { id: "m65-an-outsider-reply-settles-a-red-thread", mutant: "M65", defect: "a reply of a person other than the thread author, such as an outsider, settles a red thread, so the verdict leaves agent", killedBy: [attentionCase("an outsider joined a red thread and it stays red")], edits: [swap(REVIEWER, THREAD_SETTLED_BY_AUTHOR, "thread.lastAuthor?.id !== thread.author?.id;")] },
+  { id: "m905-the-round-plan-ignores-the-reviewer-map-in-policy", mutant: "M905", defect: "the re-request plan reads no reviewer map from the policy, so a configured reviewer is not named and a reviewer's own review cap is not applied", killedBy: [killer(PLAN_TEST, "the reviewer map travels inside policy.reviewers, and a reviewer cap there stops the plan")], edits: [swap(`${CORE}/round.mjs`, "const reviewers = policy.reviewers ?? {};", "const reviewers = {};")] },
+  { id: "m906-the-round-plan-takes-a-fourth-argument-again", mutant: "M906", defect: "the re-request plan declares an argument beyond the three of the frozen signature", killedBy: [killer(PLAN_TEST, "planRerequests declares exactly the arguments of the frozen contract, with no extra defaulted one")], edits: [swap(`${CORE}/round.mjs`, "export function planRerequests(snapshot, outcomes, policy) {", "export function planRerequests(snapshot, outcomes, policy, extra = {}) {")] },
 ];

@@ -6,6 +6,7 @@ import { SURFACES } from "./lib/surface-table.mjs";
 import { REPO_ROOT } from "../seams/lib/tmp.mjs";
 
 const FLAG = /--[a-z][a-z-]*/g;
+const FORM_SEPARATOR = " | ";
 
 const SUBCOMMAND_FLAGS = Object.freeze({ config: ["--scope"] });
 
@@ -15,7 +16,7 @@ const LEFT_OUT_OF_HINT = Object.freeze({
   plan: ["--dry-run"],
   doctor: ["--all"],
   split: ["--per"],
-  contribute: ["--clone", "--command", "--error", "--security", "--text-file"],
+  contribute: ["--clone", "--command", "--error", "--security"],
 });
 
 const flagsOf = (text) => [...new Set(String(text ?? "").match(FLAG) ?? [])].sort();
@@ -26,6 +27,17 @@ test("every flag a surface hint names is a flag of its command, a global flag or
   for (const surface of SURFACES) {
     const accepted = new Set([...flagsOf(metas.get(surface.name)?.usage), ...Object.values(GLOBAL_FLAGS), ...(SUBCOMMAND_FLAGS[surface.name] ?? [])]);
     for (const flag of flagsOf(surface.hint)) assert.ok(accepted.has(flag), `${surface.name}: hint names ${flag}, which the command does not accept`);
+  }
+});
+
+test("every form of a surface hint names only flags that one form of the usage takes together", () => {
+  for (const surface of SURFACES) {
+    const usageForms = String(metas.get(surface.name)?.usage ?? "").split(FORM_SEPARATOR).map(flagsOf);
+    const everywhere = new Set([...Object.values(GLOBAL_FLAGS), ...(SUBCOMMAND_FLAGS[surface.name] ?? [])]);
+    for (const form of surface.hint.split(FORM_SEPARATOR)) {
+      const named = flagsOf(form).filter((flag) => !everywhere.has(flag));
+      assert.ok(usageForms.some((taken) => named.every((flag) => taken.includes(flag))), `${surface.name}: the hint form "${form}" names flags that no form of the usage takes together`);
+    }
   }
 });
 
