@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { ASSETS_DIR } from "../../plugins/calmer/skills/calmer/scripts/core/config/context.mjs";
+import { loadRegistry } from "../../plugins/calmer/skills/calmer/scripts/core/registry/load.mjs";
 import { runtimeOf } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/runtime.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
 import { composeWorld, layerOf } from "./lib/compose-world.mjs";
@@ -45,6 +47,17 @@ test("a key that needs a capability the provider lacks is inert and answers its 
   assert.equal(solo.config("acceptance.form"), "commands");
   const silent = await composeWorld(t, { layer: null }).context();
   assert.equal(silent.config("merge.style"), "squash");
+});
+
+const CLIENT_ROW = Object.freeze({ id: "review.client_note", type: "string", layers: ["global", "org", "repo"], default: "off", requires: ["codex"], since: 1, category: "review", profile_derived: false, per_reviewer: false, yield: null, copy: null });
+const keysWithClientRow = () => new Map([...loadRegistry(join(ASSETS_DIR, "registry")).rows, [CLIENT_ROW.id, CLIENT_ROW]]);
+
+test("a key that requires a client id is active under that client, and inert under another client or none", async (t) => {
+  const layer = layerOf({ profile: "solo", [CLIENT_ROW.id]: "on" });
+  const readUnder = async (extraEnv) => (await composeWorld(t, { layer, extraEnv, keyRegistry: keysWithClientRow() }).context()).config(CLIENT_ROW.id);
+  assert.equal(await readUnder({ CODEX_THREAD_ID: "thread-1" }), "on");
+  assert.equal(await readUnder({ CLAUDECODE: "1" }), "off");
+  assert.equal(await readUnder({}), "off");
 });
 
 test("a command that reads no key leaves a corrupt layer alone, and the key reader of the worktree runtime is the context function", async (t) => {
