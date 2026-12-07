@@ -152,6 +152,11 @@ const VERSIONS_TEST = "tests/contribute/versions.test.mjs";
 const ADAPTER_VERSION_STORED = killer(VERSIONS_TEST, "E7: start stores the client version that the client adapter reads from the environment");
 const NO_VERSION_STAYS_NULL = killer(VERSIONS_TEST, "E7: a client whose adapter states no version is stored with a null version and named unknown in the posted line");
 const NO_COMMIT_STORED = killer(VERSIONS_TEST, "E7: the bundle holds the Calmer version and no commit, because an installed copy carries none");
+const BOOTSTRAP = `${SCRIPTS}/bootstrap.mjs`;
+const UPSTREAM_SIGNATURE = "export function productionUpstream({ home, env = process.env, atomic, exec, assertSendable }) {";
+const UPSTREAM_ROOT_GUARD = "if (root === null) throw new Error(NOT_SET_UP);\n    const { createGithubUpstream }";
+const UPSTREAM_CALL = "const upstream = productionUpstream({ home, env, atomic: () => view().atomic, exec, assertSendable: seams.assertSendable });";
+const NO_ORIGIN_REACHES_UPSTREAM = killer("tests/seams/compose-contribute.test.mjs", "calmer contribute runs from a repository with no origin, and its first call that reaches GitHub targets ctxr-dev/calmer");
 const CLIENT_VERSION_READ = "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) : null);";
 const CALMER_FACT = "calmer: { version: matching(VERSION, calmer.version) },";
 const FACTS_CALL = "client: deps.client ?? null, env: deps.env });";
@@ -243,4 +248,5 @@ export const rows = [
   { id: "m1115-the-send-kind-changes-its-stored-name", mutant: "M1115", defect: "the send preview kind is spelled with another word, so a stored send preview is refused as no contribution", killedBy: [SEND_KIND_NAMED], edits: [swap(RECORD_FILE, 'export const SEND_KIND = "contribute-send";', 'export const SEND_KIND = "contribute-sent";')] },
   { id: "m847-from-drift-keeps-its-own-group-id", mutant: "M847", defect: "the contribute reader of a drift report defines the pattern of a group id again, so the two copies can drift apart", killedBy: [killer("tests/contribute/group-id-once.test.mjs", "the pattern of a drift group id is written once, in the drift state, and every other module imports it")], edits: [swap(`${SCRIPTS}/core/contribute/from-drift.mjs`, "import { GROUP_ID } from \"../drift/state.mjs\";", "const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;")] },
   { id: "m849-the-merge-trusts-a-record-of-another-account", mutant: "M849", defect: "the merge no longer refuses a head that has no record in the maintainer's own account, so a contributor's record would do", killedBy: [killer("tests/contribute/owner-merge.test.mjs", "a record of the head that sits in the contributor's account is not trusted")], edits: [swap("tests/tools/gate/merge-run.mjs", "if (!verdict.ok) throw new GateError(", "if (false) throw new GateError(")] },
+  { id: "m1150-the-upstream-needs-a-repository-with-a-host", mutant: "M1150", defect: "the upstream port refuses to build when the working directory is a repository with no origin, which has the local host, so a calmer contribute run from it cannot reach the upstream", killedBy: [NO_ORIGIN_REACHES_UPSTREAM], edits: [swap(BOOTSTRAP, UPSTREAM_SIGNATURE, UPSTREAM_SIGNATURE.replace("assertSendable }", "assertSendable, identity }")), swap(BOOTSTRAP, UPSTREAM_ROOT_GUARD, UPSTREAM_ROOT_GUARD.replace("root === null", "root === null || identity()?.host === \"local\"")), swap(BOOTSTRAP, UPSTREAM_CALL, UPSTREAM_CALL.replace("assertSendable: seams.assertSendable }", "assertSendable: seams.assertSendable, identity }"))] },
 ];
