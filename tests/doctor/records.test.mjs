@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { ACCOUNT_LINE, ensureRecords, recordLines } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/records.mjs";
@@ -34,6 +34,25 @@ test("a recorded node and tools that match the PATH read as one ok line", async 
   const lines = recordLines(ports);
   assert.deepEqual(lines.map((line) => [line.id, line.level, line.message]), [["records", "ok", "Records: node, git, gh and ps match your PATH"]]);
   assert.ok(lines[0].details.some((text) => text.startsWith("node: ")));
+});
+
+test("R2-CI-7: the ok line names only the tools that have a record", async (t) => {
+  const { ports } = await recordedWorld(t, { bin: [], recorded: { ps: SYSTEM_PS } });
+  ports.psCandidates = STANDARD;
+  const lines = recordLines(ports);
+  assert.deepEqual(lines.map((line) => [line.id, line.level, line.message]), [["records", "ok", "Records: node and ps match your PATH"]]);
+  assert.deepEqual(lines[0].details.map((text) => text.split(":")[0]), ["node", "ps"]);
+});
+
+test("R2-CI-7: a git or gh that the PATH finds and no record holds is yellow, not a match", async (t) => {
+  const { ports, home, paths } = await recordedWorld(t, { bin: ["git", "gh"], recorded: { ps: SYSTEM_PS } });
+  ports.psCandidates = STANDARD;
+  await ports.atomic.writeKind("tool-paths", toolPathsFile(home), { v: 2, git: paths.git, ps: SYSTEM_PS });
+  const lines = recordLines(ports);
+  assert.deepEqual(lines.map((line) => [line.id, line.level]), [["records.gh", "warn"]]);
+  assert.ok(lines[0].message.includes(realpathSync(paths.gh)));
+  assert.match(lines[0].message, /^Calmer has not recorded gh yet/);
+  assert.match(lines[0].message, /Run calmer doctor in your own terminal/);
 });
 
 test("a swapped node is red and names both paths", async (t) => {

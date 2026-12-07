@@ -3601,3 +3601,46 @@ the left-behind lines of the README and of the install pages: "The pins under `r
 ```
 the init line of the README and of the install pages: "In the terminal it sets up your Calmer home and the folder for your working copies, and it asks for your yes where it needs one."
 ```
+
+## RV-835 - `calmer init`: another init chose the home while this one waited
+
+```
+Another calmer init chose the home for Calmer while this one was waiting, so this run stopped. Nothing was written. Run calmer init again to use that home.
+```
+
+## RV-836 - `calmer doctor`: the home file is from an earlier release
+
+```
+Calmer's home file is from an earlier release. Run calmer init in your own terminal to update it; init keeps the settings in ~/.calmer. Merge and pull request actions stay blocked until init has updated it. This report changed nothing.
+```
+
+## RV-837 - `calmer doctor`: git or gh is on the PATH and has no record
+
+```
+Calmer has not recorded {tool} yet, although your PATH finds {path}, so it cannot tell whether that {tool} changed. Run calmer doctor in your own terminal to record it.
+```
+
+## RV-840 - `calmer doctor`: the locks that reach a repository that is not set up
+
+```
+What agents may do on their own: only the locks in your global layer reach this repository, because it is not set up here: {locks}.
+```
+
+## RV-841 - `calmer doctor`: no lock reaches a repository that is not set up
+
+```
+What agents may do on their own: no lock reaches this repository, because it is not set up here and your global layer holds none.
+```
+
+## RV-842 - `calmer config explain`: a lock of a repository that is not set up
+
+```
+{key}: no lock, because this repository is not set up and only an entry in your global layer reaches it
+{key} = {value} (source: global); this repository is not set up, so only your global layer counts and scoped reads as ask
+```
+
+## RV-843 - `calmer config set`: the repositories whose value does not change
+
+```
+unaffected, because their value does not change: {repositories}
+```

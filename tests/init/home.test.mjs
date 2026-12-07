@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { NOT_FROM_CLIENT, establishHome, homeQuestion, occupiedRefusal, settingsRefusal } from "../../plugins/calmer/skills/calmer/scripts/core/init/home.mjs";
+import { NOT_FROM_CLIENT, establishHome, homeQuestion, occupiedRefusal, raceRefusal, settingsRefusal } from "../../plugins/calmer/skills/calmer/scripts/core/init/home.mjs";
 import { SENTINEL_NAME } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
+import { world as initWorld } from "./lib/flow.mjs";
 import { atomicFor, link, put, tmpDir } from "./lib/world.mjs";
+
+const QUESTIONS = ["--categories", "pull-requests", "--questions"];
 
 function setup(t) {
   const account = tmpDir(t, "init-account-");
@@ -45,8 +48,36 @@ test("a sentinel that appears while init decides is never overwritten", async (t
     createExclusive: (kind, path, bytes) => (plant(path), world.atomic.createExclusive(kind, path, bytes)),
     writeKind: async (kind, path, text) => (plant(path), world.atomic.writeKind(kind, path, text)),
   };
-  await run(world, { atomic: racing });
+  const result = await run(world, { atomic: racing });
+  assert.equal(result.status, "refused");
+  assert.equal(result.home, null);
+  assert.deepEqual(result.lines, [raceRefusal]);
   assert.equal(readFileSync(world.sentinel, "utf8"), raced);
+});
+
+test("a racing init that loses the sentinel stops with exit 4 and writes no settings", async (t) => {
+  const flow = initWorld(t, { sentinel: false });
+  const raced = `${flow.account}/elsewhere\n`;
+  const atomic = { ...flow.atomic, createExclusive: (kind, path, bytes) => (put(path, raced), flow.atomic.createExclusive(kind, path, bytes)) };
+  const result = await flow.run(QUESTIONS, { isTerminal: true, atomic });
+  assert.equal(result.exit, 4);
+  assert.deepEqual(result.lines, [raceRefusal]);
+  assert.equal(readFileSync(join(flow.account, SENTINEL_NAME), "utf8"), raced);
+  assert.equal(existsSync(join(flow.home, "config.json")), false);
+});
+
+test("a refused or declined home ends init with exit 4, the needs-the-user code", async (t) => {
+  const planted = join(tmpDir(t, "init-planted-"), "home");
+  put(join(planted, "config.json"), "{}");
+  const refused = initWorld(t, { sentinel: false });
+  const refusal = await refused.run(QUESTIONS, { isTerminal: true, env: { CALMER_HOME: planted } });
+  assert.equal(refusal.exit, 4);
+  assert.deepEqual(refusal.lines, [settingsRefusal(realpathSync(planted))]);
+  const empty = join(tmpDir(t, "init-empty-"), "home");
+  const declined = initWorld(t, { sentinel: false });
+  const decline = await declined.run(QUESTIONS, { isTerminal: true, env: { CALMER_HOME: empty }, ask: async () => false });
+  assert.equal(decline.exit, 4);
+  assert.equal(existsSync(join(declined.account, SENTINEL_NAME)), false);
 });
 
 test("case C94: a planted CALMER_HOME that holds a config.json is refused and no sentinel is written", async (t) => {

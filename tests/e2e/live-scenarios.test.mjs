@@ -14,6 +14,7 @@ import { stacksScenario } from "../../e2e/live/scenarios/reads.mjs";
 import { createFakeGh } from "../helpers/fake-gh/install.mjs";
 import { seedWorld } from "../helpers/fake-gh/seed.mjs";
 import { buildPing, readDocuments } from "../../plugins/calmer/skills/calmer/scripts/providers/github/contracts/documents.mjs";
+import { findMarked } from "../../plugins/calmer/skills/calmer/scripts/providers/github/work-items.mjs";
 import { DEFAULT_SHAPES, createGuard } from "../helpers/live-guard.mjs";
 
 const RUN = newRunId(new Date(Date.UTC(2026, 11, 5, 14, 30, 0)), () => "a1b2");
@@ -186,4 +187,17 @@ test("the stacks scenario runs against the fake gh and its checks pass", async (
   const { checks } = await stacksScenario().run({ gh });
   assert.equal(checks.length, 2);
   assert.deepEqual(checks.filter((entry) => !entry.ok), []);
+});
+
+test("the plan-sync creator listing passes the guard with the path the code builds, and a shape that is not listed still aborts", async () => {
+  const paths = [];
+  const transport = { rest: async (method, path) => (paths.push(`${method} ${path}`), { status: 200, body: [] }) };
+  await findMarked(transport, { owner: "ctxr-dev", repo: "calmer-e2e-sandbox", planId: "p1", since: "2026-12-07T10:00:00.000Z", creator: "meshin-dev" });
+  assert.equal(paths.length, 1);
+  const [method, path] = paths[0].split(" ");
+  assert.match(path, /^repos\/ctxr-dev\/calmer-e2e-sandbox\/issues\?creator=meshin-dev&since=.+&state=all&per_page=100&page=1$/);
+  assert.equal(restVerdict(method, path), "allow");
+  const unlisted = liveShapes(RUN).filter((shape) => !(shape.method === "GET" && shape.path === "repos/{repo}/issues"));
+  assert.throws(() => createGuard({ shapes: unlisted, ids: [] }).inspect({ argv: ["api", "-i", "-X", method, path], env: {}, stdin: "" }), /is not on the allowlist/);
+  for (const [verb, other] of [["GET", `${REPO}/issues/events`], ["DELETE", `${REPO}/issues`], ["GET", "repos/other/repo/issues?creator=meshin-dev&since=x&state=all&per_page=100&page=1"]]) assert.notEqual(restVerdict(verb, other), "allow", `${verb} ${other}`);
 });

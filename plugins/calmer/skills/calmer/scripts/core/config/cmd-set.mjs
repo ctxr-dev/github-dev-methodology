@@ -7,7 +7,7 @@ import { layered } from "../registry/resolve.mjs";
 import { openPreview, repoLabel } from "./apply-preview.mjs";
 import { NEEDS_YOU } from "./cmd-guard.mjs";
 import { usageResult } from "./failure.mjs";
-import { describeProblems, readLayer, readLayers, setKey, unsetKey, usageError } from "./layers.mjs";
+import { NO_ORG_LAYER, describeProblems, readLayer, readLayers, setKey, unsetKey, usageError } from "./layers.mjs";
 import { codexRulesInputs, globalEntries } from "../init/codex-inputs.mjs";
 import { refreshCodexRules } from "../init/codex-rules.mjs";
 import { rulesLine } from "../init/rules-step.mjs";
@@ -59,6 +59,7 @@ function checkedText(row, key, text) {
 
 function needIdentity(env, scope) {
   if (scope !== "global" && !env.identity) throw usageError(`the ${scope} layer belongs to a repository: run this inside one`);
+  if (scope === "org" && env.identity.host === "local") throw usageError(NO_ORG_LAYER);
 }
 
 function previewNeeded({ key, row, scope, lowering }) {
@@ -66,14 +67,14 @@ function previewNeeded({ key, row, scope, lowering }) {
 }
 
 async function makePreview({ env, key, scope, value, from, row }) {
-  const lists = scope === "repo" ? {} : affectedBy({ home: env.home, scope, identity: env.identity, key });
+  const lists = scope === "repo" ? {} : affectedBy({ home: env.home, scope, identity: env.identity, row, value });
   const preview = await buildPreview({ kind: "config-set", touches: [{ type: "config", ref: key, from, to: display(value) }], extra: { key, scope, value, ...lists }, repo: repoLabel(env), session: env.session, home: env.home, now: env.now, mask: env.mask });
   await writePreview({ atomic: env.atomic, home: env.home, preview });
   const lines = [];
   if (row.sessionContext) lines.push(`set ${key} to this text, which every later session will show to the agent: ${preview.touches[0].to}`);
   lines.push(askSentence(preview));
   if (preview.affected?.length > 0) lines.push(`changes the value in: ${preview.affected.join(", ")}`);
-  if (preview.unaffected?.length > 0) lines.push(`unaffected, because they override it: ${preview.unaffected.join(", ")}`);
+  if (preview.unaffected?.length > 0) lines.push(`unaffected, because their value does not change: ${preview.unaffected.join(", ")}`);
   if (preview.unreadable?.length > 0) lines.push(`not listed, because their layer could not be read: ${preview.unreadable.join(", ")}`);
   lines.push(`Nothing is changed yet. After the user agrees, run: calmer config set --apply ${preview.id}`);
   return { exit: EXIT.needsUser, lines: await Promise.all(lines.map(async (line) => String(await env.mask(line)))), data: { preview } };
