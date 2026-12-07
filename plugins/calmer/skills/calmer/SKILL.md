@@ -98,6 +98,7 @@ Every text that you or Calmer posts, such as a reply, a title, a description or 
 
 Send a fix or an issue back to Calmer only when the user asks. Read references/contributing.md first.
 
+- When a Calmer command fails, offer only the report, never the whole flow.
 - Ask each question with the client's question tool, and print every preview exactly as Calmer printed it.
 - Post only with `calmer contribute send --apply <id>`, after the user has read the preview and agreed. Never run `git push`, `gh pr create` or `gh issue create` for it.
 - Use an installed plain-language skill for the text, and keep the line that says an AI helped.

@@ -36,6 +36,9 @@ test("a fix goes from the first question to one pull request from the fork, and 
   upstream.assertUntouched();
   userRepo.assertUntouched();
 
+  const listed = ok(c.world.calmerGh(["status"], { cwd: c.worktree }), "calmer status after the pull request is open");
+  assert.match(listed.stdout, /^\s*FIX-1, pull request 1: \S/m, `the status does not show the pull request of FIX-1:\n${listed.stdout}`);
+
   const names = userNames(c);
   proveDetectorCanFail(names);
   assertNoLeak(postedTexts(c.world), names, "the posted pull request");

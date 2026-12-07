@@ -17,10 +17,6 @@ export function staticGuardPatterns(registry) {
   return registry.flatMap((entry) => [...entry.guardPatterns()]);
 }
 
-export function hookContext({ resolution, registry }) {
-  return Object.freeze({ resolution, patterns: staticGuardPatterns(registry) });
-}
-
 const hostEntryOf = (registry, host, config) => registry.find((entry) => hostsOf(entry, config).includes(host)) ?? null;
 
 function chooseEntries(registry, resolution, config) {
@@ -34,7 +30,6 @@ function chooseEntries(registry, resolution, config) {
 function requirement(name, ctx) {
   if (name === "change-host") return ctx.changeHost !== null;
   if (name === "work-items") return ctx.workItems !== null;
-  if (name === "merge-methods>1") return (ctx.facts.mergeMethods ?? 0) > 1;
   return ctx.client?.id === name;
 }
 
@@ -140,6 +135,16 @@ export function productionUpstream({ home, env = process.env, atomic, exec, asse
   });
 }
 
+const requestHost = (found) => (found === undefined || found === null || found.host === "local" ? "github.com" : found.host);
+
+export function productionRequestTransport({ home, identity, env = process.env, atomic, exec, assertSendable, makeScheduler = null }) {
+  return lazyTransport(async () => {
+    const root = home();
+    if (root === null) throw new Error(NOT_SET_UP);
+    return productionTransport({ home: root, host: requestHost(identity()), env, atomic: atomic(), exec: exec(), makeScheduler, assertSendable });
+  });
+}
+
 const notSetUp = (identity) => ({ identity, profile: BRANCHES_ONLY, tracker: null, facts: {} });
 
 function settled(make) {
@@ -170,7 +175,8 @@ async function loadParts(seams) {
   const { permissionReader } = await import("./core/acceptance/untrusted.mjs");
   const registry = seams.registry ?? (await productionRegistry());
   const { sessionFromEnvironment } = await import("./core/worktrees/runtime.mjs");
-  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, createContextPack, permissionReader, registry, sessionFromEnvironment };
+  const { heldLeaseOf } = await import("./core/worktrees/held-lease.mjs");
+  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, createContextPack, permissionReader, registry, sessionFromEnvironment, heldLeaseOf };
 }
 
 const adaptersOf = (parts) => Object.values(parts.ADAPTERS);
@@ -186,8 +192,13 @@ function structuralResolution({ parts, identity, layers, active, rows, profiles 
   return { profile, structural, resolution: active ? { identity, profile: id, tracker, facts: {} } : notSetUp(identity) };
 }
 
+function capabilitiesOf(profile, ctx) {
+  const supplied = profile.uses.filter((name) => ctx.requires([name]).active);
+  return ctx.client === null ? supplied : [...supplied, ctx.client.id];
+}
+
 function configReaderOf({ parts, layers, rows, profile, structural, context }) {
-  const facts = settled(() => ({ profile, capabilities: profile.uses.filter((name) => context().requires([name]).active), clients: [] }));
+  const facts = settled(() => ({ profile, capabilities: capabilitiesOf(profile, context()), clients: [] }));
   return (key) => (Object.hasOwn(structural, key) ? structural[key] : parts.resolve(layers, rows, facts(), key).value);
 }
 
@@ -212,7 +223,7 @@ function composition({ seams, env, cwd, parts, fast }) {
   const account = settled(() => seams.account ?? accountFolder());
   const home = settled(() => calmerHome(account()));
   const exec = settled(() => seams.exec ?? parts.createExec({ home: home(), env }));
-  const view = settled(() => parts.configContext({ account: account(), home: home(), cwd, env, exec: exec() }));
+  const view = settled(() => parts.configContext({ account: account(), home: home(), cwd, env, exec: exec(), registry: seams.keyRegistry }));
   const identityRead = settled(() => view().identity);
   const identity = () => {
     try {
@@ -222,8 +233,9 @@ function composition({ seams, env, cwd, parts, fast }) {
     }
   };
   const upstream = productionUpstream({ home, env, atomic: () => view().atomic, exec, assertSendable: seams.assertSendable });
+  const transport = productionRequestTransport({ home, identity, env, atomic: () => view().atomic, exec, assertSendable: seams.assertSendable, makeScheduler: seams.makeScheduler ?? null });
   const repository = settled(() => composeRepository({ parts, home: home(), identity: home() === null ? null : identityRead(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable, upstream, fast, makeScheduler: seams.makeScheduler ?? null }));
-  return { account, identity, repository, upstream, exec };
+  return { account, identity, repository, upstream, exec, transport };
 }
 
 function evidenceOf(repository) {
@@ -243,7 +255,7 @@ export function productionContext(seams = {}) {
     const parts = await loadParts(seams);
     const env = seams.env ?? process.env;
     const cwd = seams.cwd ?? process.cwd();
-    const { account, identity, repository, upstream, exec } = composition({ seams, env, cwd, parts, fast: base.flags?.fast === true });
+    const { account, identity, repository, upstream, exec, transport } = composition({ seams, env, cwd, parts, fast: base.flags?.fast === true });
     const standalone = buildContext({ resolution: notSetUp(null), registry: [], upstreamFactory: () => upstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env) });
     const fixed = (value) => ({ value, enumerable: false });
     const lazy = (read) => ({ get: read, enumerable: false });
@@ -261,6 +273,7 @@ export function productionContext(seams = {}) {
       facts: fixed(standalone.facts),
       contextPack: fixed(packFor),
       upstream: fixed(upstream),
+      transport: fixed(transport),
       clients: fixed(standalone.clients),
       client: fixed(standalone.client),
       config: fixed(configKey),
@@ -270,6 +283,7 @@ export function productionContext(seams = {}) {
       governance: fromRepository("governance"),
       evidence: fixed(evidenceOf(repository)),
       login: lazy(() => productionLogin(identity(), exec)),
+      lease: lazy(function () { return parts.heldLeaseOf(this); }),
       workItems: fromRepository("workItems"),
       providerOff: fromRepository("providerOff"),
       probes: fromRepository("probes"),
