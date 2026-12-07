@@ -102,6 +102,8 @@ const REPORTED = killer("command", "a report is written, marked reported, and no
 const BELOW_FLOOR = killer("command", "a group for a client below its floor offers no report");
 const SESSION_ONCE = killer("command", "a session check runs once in 24 hours and a second one in the same day does nothing");
 const DAMAGED = killer("command", "a corrupt state file is reported and left exactly as it was by every verb");
+const GROUP_ID_MINTED = killer("group-id", "the group id pattern accepts every id the state mints, for a versioned tool and for a row with no version");
+const GROUP_ID_REFUSES = killer("group-id", "the group id pattern refuses a path, a missing part, an upper-case tool, a second at sign and a line break");
 
 export const rows = [
   { id: "m201-cap-lowers-to-a-higher-level", mutant: "M201", defect: "the cap lowers scoped to a level above ask, so a broken lock raises the cap's result", killedBy: [LOWERS], edits: [swap(CAP, 'const LOWERED = "ask";', 'const LOWERED = "allow";')] },
@@ -198,4 +200,11 @@ export const rows = [
   { id: "m209-floor-group-offers-a-report", mutant: "M209", defect: "a client below its floor is offered a report to send", killedBy: [BELOW_FLOOR], edits: [swap(COMMAND, "  if (!shown.offersReport) return { exit: EXIT.ok, lines: [shown.text], data: { id: group.id, written: false } };\n", "")] },
   { id: "m209-session-check-runs-twice-a-day", mutant: "M209", defect: "a session check runs again within 24 hours", killedBy: [SESSION_ONCE], edits: [swap(COMMAND, '  if (args.includes("--session") && !sessionCheckDue(loaded, now)) return { exit: EXIT.ok, lines: [], data: { ran: false } };\n', "")] },
   { id: "m209-damaged-file-reads-as-empty", mutant: "M209", defect: "a corrupt or unreadable state file reads as nothing changed", killedBy: [DAMAGED], edits: [swap(COMMAND, '  if (loaded.status === "corrupt" || loaded.status === "unreadable") return refusal(copy.damaged, EXIT.error);\n', "")] },
+
+  { id: "m848-the-group-id-accepts-a-path", mutant: "M848", defect: "the group id pattern accepts a slash, a space and a path in its version part", killedBy: [GROUP_ID_REFUSES], edits: [swap(STATE, "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;", "export const GROUP_ID = /^[a-z]+@.+$/;")] },
+  { id: "m848-the-group-id-is-open-at-the-end", mutant: "M848", defect: "the group id pattern stops checking after its first characters", killedBy: [GROUP_ID_REFUSES], edits: [swap(STATE, "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;", "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+/;")] },
+  { id: "m848-the-group-id-accepts-an-upper-case-tool", mutant: "M848", defect: "the group id pattern accepts an upper-case tool name", killedBy: [GROUP_ID_REFUSES], edits: [swap(STATE, "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;", "export const GROUP_ID = /^[A-Za-z]+@[A-Za-z0-9._-]+$/;")] },
+  { id: "m848-the-group-id-needs-no-version", mutant: "M848", defect: "the group id pattern accepts an id with no version part", killedBy: [GROUP_ID_REFUSES], edits: [swap(STATE, "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;", "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]*$/;")] },
+  { id: "m848-the-group-id-needs-no-tool", mutant: "M848", defect: "the group id pattern accepts an id with no tool part", killedBy: [GROUP_ID_REFUSES], edits: [swap(STATE, "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;", "export const GROUP_ID = /^[a-z]*@[A-Za-z0-9._-]+$/;")] },
+  { id: "m848-the-group-id-is-not-what-the-state-mints", mutant: "M848", defect: "the group id pattern refuses the ids of rows that have no tool version", killedBy: [GROUP_ID_MINTED], edits: [swap(STATE, "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;", "export const GROUP_ID = /^[a-z]+@[0-9][A-Za-z0-9._-]*$/;")] },
 ];

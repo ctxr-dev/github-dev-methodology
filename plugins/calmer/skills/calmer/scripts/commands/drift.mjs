@@ -9,7 +9,7 @@ import { loadRows } from "../core/drift/contracts.mjs";
 import { fill, loadCopy } from "../core/drift/copy.mjs";
 import { describeGroup } from "../core/drift/notice.mjs";
 import { writeReport } from "../core/drift/report.mjs";
-import { attentionGroups, setStatus } from "../core/drift/state.mjs";
+import { GROUP_ID, attentionGroups, setStatus } from "../core/drift/state.mjs";
 import { loadDriftState, saveDriftState } from "../core/drift/store.mjs";
 import { runDoctorCheck, runSessionCheck, tableOf } from "../core/drift/tiers.mjs";
 import { sessionCheckDue } from "../core/drift/cap.mjs";
@@ -23,7 +23,6 @@ export const meta = {
 };
 
 const SKILL = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;
 
 const refusal = (text, exit = EXIT.usage) => ({ exit, errors: [{ message: text }], lines: [text] });
 
