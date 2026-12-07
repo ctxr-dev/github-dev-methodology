@@ -3493,3 +3493,21 @@ The folder for working copies must not overlap the Calmer home ({home}): choose 
 ```
 worktrees root {root} overlaps the Calmer home {home}: set a folder that is not inside it and does not hold it with calmer config set --scope global worktrees.root <absolute folder>
 ```
+
+## RV-710 - `calmer doctor`: the first commit of a repository with no origin is stored beside its settings
+
+```
+Calmer stored the first commit of this repository, so that it can find these settings again if the folder moves.
+```
+
+## RV-711 - `calmer doctor`: a folder with no settings whose first commit matches the settings of another folder
+
+```
+This folder has no Calmer settings, but {from} holds the settings of a repository with the same first commit, so the folder may have moved. Run: calmer config move {from} {to} to see a preview. Nothing moves until the user agrees and you run it again with --apply <preview-id>.
+```
+
+## RV-530 - Reason: the folder that holds the working copies, removed or moved as a whole
+
+```
+the reason of the always-deny row for the folder that holds the working copies as a whole, which is the worktrees root and the worktrees folder inside the Calmer home: "Calmer does not let an agent remove or move the folder that holds your working copies, because every checkout in it and every change that is not pushed would be lost. Work inside the folder is not blocked. If you really want it, run the same command yourself in a terminal."
+```
