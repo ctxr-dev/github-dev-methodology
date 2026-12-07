@@ -90,6 +90,29 @@ test("a machine with no ps and no record is red with the install line", (t) => {
   assert.deepEqual(lines.map((line) => [line.level, line.message]), [["fail", NO_PS_LINE]]);
 });
 
+test("a missing record on a machine whose only ps is on the PATH asks for a terminal run and is not the no-ps line", (t) => {
+  const folder = tmpDir(t, "doctor-path-ps-");
+  stub(folder, "ps");
+  const { ports } = doctorWorld(t, { env: { PATH: folder }, ports: { pathRoots: [], psCandidates: [] } });
+  assert.deepEqual(recordLines(ports).map((line) => [line.level, line.message]), [["warn", MISSING_RECORD_LINE]]);
+});
+
+test("a recorded ps that is gone is red and says that it is missing, whatever the PATH finds", async (t) => {
+  const { ports } = await recordedWorld(t, { recorded: { ps: "/nowhere/ps" } });
+  const found = recordLines(ports).find((line) => line.id === "records.ps");
+  assert.equal(found.level, "fail");
+  assert.match(found.message, /^Calmer recorded ps at \/nowhere\/ps, but it is missing or not executable\./);
+});
+
+test("a recorded ps that a standard path reaches through a link is the system ps and is quiet", async (t) => {
+  const target = stub(tmpDir(t, "doctor-ps-real-"), "ps");
+  const link = join(tmpDir(t, "doctor-ps-link-"), "ps");
+  symlinkSync(target, link);
+  const { ports } = await recordedWorld(t, { bin: ["git", "gh"], recorded: { ps: target } });
+  ports.psCandidates = [link];
+  assert.equal(recordLines(ports).find((line) => line.id === "records.ps"), undefined);
+});
+
 test("a missing record on a machine that has ps asks for a terminal run", (t) => {
   const { ports } = doctorWorld(t, { env: { PATH: "" }, ports: { pathRoots: [] } });
   assert.deepEqual(recordLines(ports).map((line) => [line.level, line.message]), [["warn", MISSING_RECORD_LINE]]);
