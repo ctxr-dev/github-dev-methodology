@@ -38,7 +38,7 @@ test("plan sync previews with a dry run, creates the tree once and creates nothi
   const first = ok(world.calmerGh(["plan", "sync", manifest], { cwd: repo.dir }), "plan sync");
   assert.match(first.stdout, /plan launch: 3 created, 0 adopted, 0 unchanged/);
   assert.equal(created(world).length, 3);
-  assert.ok(existsSync(join(world.home, "plan-ledger", "github.com", "acme", "widgets", "launch.json")));
+  assert.ok(existsSync(join(world.home, "repos", "github.com", "acme", "widgets", "plan-ledger", "launch.json")));
   const again = ok(world.calmerGh(["plan", "sync", manifest], { cwd: repo.dir }), "plan sync again");
   assert.match(again.stdout, /plan launch: 0 created/);
   assert.equal(created(world).length, 3);
