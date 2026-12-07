@@ -3,18 +3,11 @@ import { test } from "node:test";
 import { checkSnapshot } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { waitingOf } from "../../plugins/calmer/skills/calmer/scripts/core/reviewers/waiting.mjs";
 import { MAX_LOAD_READS, createChangeHost } from "../../plugins/calmer/skills/calmer/scripts/providers/github/change-host.mjs";
-import { IDENTITY, SHA, stubTransport } from "./transport-stub.mjs";
+import { IDENTITY, pullRequestOf, stubTransport } from "./transport-stub.mjs";
 
 const REF = { id: "github.com/acme/widgets#7", number: 7 };
 
-const pullRequest = {
-  id: "PR_1", isDraft: false, headRefOid: SHA, reviewDecision: null, mergeStateStatus: "CLEAN", updatedAt: "2026-12-01T11:00:00Z", authorAssociation: "OWNER",
-  author: { __typename: "User", login: "octo", id: "U1" }, assignees: { nodes: [] }, files: { pageInfo: { hasNextPage: false }, nodes: [{ path: "a.mjs" }] },
-  reviewRequests: { nodes: [] }, reviews: { nodes: [] }, reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [] }, timelineItems: { nodes: [] },
-  head: { nodes: [{ commit: { oid: SHA, statusCheckRollup: null } }] }, recent: { nodes: [] }, mergeQueueEntry: null, baseRef: null,
-};
-
-const snapshotAnswer = [/query Snapshot/, { repository: { viewerPermission: "WRITE", pullRequest } }];
+const snapshotAnswer = [/query Snapshot/, { repository: { viewerPermission: "WRITE", pullRequest: pullRequestOf() } }];
 const countsOf = (table) => [/query ReviewLoad/, (_query, variables) => {
   const login = /review-requested:(\S+)/.exec(variables.search)[1];
   if (table[login] instanceof Error) throw table[login];
