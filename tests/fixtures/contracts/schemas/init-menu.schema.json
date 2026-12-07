@@ -73,7 +73,7 @@
         },
         "mark": {
           "type": "string",
-          "pattern": "^(overridden here|inherited from (your defaults|organization|project))$"
+          "pattern": "^(overridden here|inherited from (Calmer's defaults|your defaults|organization|project))$"
         },
         "value": {
           "type": "string",
