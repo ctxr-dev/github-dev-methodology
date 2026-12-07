@@ -14,7 +14,7 @@ const byId = (id) => protectedPaths.entries.find((entry) => entry.id === id);
 
 test("the protected set names every part of the plan's data list", () => {
   const ids = protectedPaths.entries.map((entry) => entry.id);
-  const expected = ["calmer-home", "home-ancestors", "sentinel", "switch-file", "state-folder", "claude-user-settings", "claude-project-settings", "codex-user-files", "codex-rules", "codex-project", "omp-user-config", "omp-project",
+  const expected = ["calmer-home", "home-ancestors", "sentinel", "switch-file", "state-folder", "worktrees-root", "claude-user-settings", "claude-project-settings", "codex-user-files", "codex-rules", "codex-project", "omp-user-config", "omp-project",
     "claude-plugin-root", "codex-plugin-root", "omp-plugin-root", "omp-marketplaces", "shell-startup", "fish-config", "gh-config", "gitdir-refs", "gitdir-config-files", "recorded-tools", "git-config-files-record", "omp-catalog", "omp-directory-marketplace"];
   assert.deepEqual([...ids].sort(), [...expected].sort());
   assert.equal(new Set(ids).size, ids.length);
@@ -25,9 +25,16 @@ test("every entry has a write that is judged and a near miss that passes", () =>
   for (const entry of protectedPaths.entries) assert.ok(entry.writes.length >= 1 && entry.passes.length >= 1, entry.id);
 });
 
-test("the sentinel, the switch file and the state folder as a whole deny, and every other entry asks", () => {
+test("the sentinel, the switch file, the state folder and the worktrees root as a whole deny, and every other entry asks", () => {
   const denied = protectedPaths.entries.filter((entry) => entry.verdict === "deny").map((entry) => entry.id).sort();
-  assert.deepEqual(denied, ["sentinel", "state-folder", "switch-file"]);
+  assert.deepEqual(denied, ["sentinel", "state-folder", "switch-file", "worktrees-root"]);
+});
+
+test("the worktrees root is a whole folder that follows the recorded root and is a template variable of the data", () => {
+  const entry = byId("worktrees-root");
+  assert.equal(entry.kind, "whole-folder");
+  assert.deepEqual(entry.paths, ["{worktreesRoot}"]);
+  assert.ok(protectedPaths.templateVariables.includes("worktreesRoot"));
 });
 
 test("the client home variables move the entries of each client", () => {

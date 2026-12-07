@@ -174,3 +174,17 @@ export function createExec({ home, roots = [], env = process.env, read = readFil
 
   return Object.freeze({ run, execStream, clientAncestor, binary, shellSyntax, nodeTest });
 }
+
+export function boundedExec(exec, budgetMs, clock = Date.now) {
+  const endsAt = clock() + budgetMs;
+  let cut = false;
+  const run = (tool, args, options = {}) => {
+    const left = endsAt - clock();
+    if (left <= 0) {
+      cut = true;
+      return { status: null, signal: "SIGTERM", stdout: "", stderr: "", error: { code: "ETIMEDOUT" } };
+    }
+    return exec.run(tool, args, { ...options, timeout: Math.min(options.timeout ?? left, left) });
+  };
+  return { run, wasCut: () => cut, left: () => Math.max(0, endsAt - clock()) };
+}
