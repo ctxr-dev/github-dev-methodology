@@ -12,6 +12,7 @@ const TAG_PATTERN = "^v[0-9]+\\.[0-9]+\\.[0-9]+$";
 const TAG_STEP = "Check the tag";
 const VERSION_STEP = "Check that the tag is the package version";
 const RECORD_STEP = "Verify the release record against the tree of the tag";
+const NPM_STEP = "Check that npm can publish with a trusted publisher";
 const PUBLISH_FLAGS = ["--provenance", "--access public", "--ignore-scripts"];
 
 const ROLES = [
@@ -22,6 +23,7 @@ const ROLES = [
   ["record", (step) => step.run?.includes("integrity.mjs --record")],
   ["pack", (step) => step.run?.includes("npm pack --ignore-scripts")],
   ["compare", (step) => step.run?.includes("integrity.mjs --pack ")],
+  ["npm version check", (step) => step.run?.includes("npm --version") && !step.run.includes("npm publish")],
   ["publish", (step) => step.run?.includes("npm publish")],
 ];
 
@@ -50,10 +52,9 @@ export function chainProblems(text) {
   return problems;
 }
 
-const moveToEnd = (text, name) => {
-  const block = new RegExp(`      - name: ${name}\\n(?:        .*\\n)+`).exec(text)[0];
-  return text.replace(block, "") + block;
-};
+const stepBlock = (text, name) => new RegExp(`      - name: ${name}\\n(?:        .*\\n)+`).exec(text)[0];
+const moveToEnd = (text, name) => text.replace(stepBlock(text, name), "") + stepBlock(text, name);
+const removeStep = (text, name) => text.replace(stepBlock(text, name), "");
 
 const MUTANTS = [
   ["a pack that runs scripts", (text) => text.replace("npm pack --ignore-scripts", "npm pack"), /missing step: pack/],
@@ -61,6 +62,8 @@ const MUTANTS = [
   ["no verify of the record", (text) => text.replace("integrity.mjs --record", "integrity.mjs --integrity"), /missing step: record/],
   ["the record verified after the publish", (text) => moveToEnd(text, RECORD_STEP), /order: .* comes before/],
   ["the tag checked after the checkout", (text) => moveToEnd(text, TAG_STEP), /order: /],
+  ["no check of the npm version", (text) => removeStep(text, NPM_STEP), /missing step: npm version check/],
+  ["the npm version checked after the publish", (text) => moveToEnd(text, NPM_STEP), /order: /],
   ["a publish of another file", (text) => text.replace(/--ignore-scripts "\$\{RUNNER_TEMP\}\/\$\{tarball\}" \|\|/, '--ignore-scripts "." ||'), /publish: it must publish the tarball that was compared/],
   ["a publish that runs scripts", (text) => text.replace("--access public --ignore-scripts", "--access public"), /publish flags: npm publish needs --ignore-scripts/],
   ["a publish with no provenance", (text) => text.replace("--provenance ", ""), /publish flags: npm publish needs --provenance/],
@@ -164,9 +167,9 @@ test("C136: the pack step as written fails when one byte of one file differs fro
   assert.equal(result.out, "");
 });
 
-function fakeNpm(t, exit) {
+function fakeNpm(t, exit, version = "11.5.1") {
   const bin = tmpDir(t, "bin-");
-  writeFileSync(join(bin, "npm"), `#!/bin/sh\necho "$@" >> "$RUNNER_TEMP/npm-calls"\nexit ${exit}\n`);
+  writeFileSync(join(bin, "npm"), `#!/bin/sh\nif [ "$1" = "--version" ]; then echo ${version}; exit 0; fi\necho "$@" >> "$RUNNER_TEMP/npm-calls"\nexit ${exit}\n`);
   chmodSync(join(bin, "npm"), 0o755);
   const temp = tmpDir(t, "runner-");
   mkdirSync(temp, { recursive: true });
@@ -181,9 +184,18 @@ test("C136: the publish step publishes exactly the packed tarball, with provenan
   assert.equal(readFileSync(join(temp, "npm-calls"), "utf8"), `publish --provenance --access public --ignore-scripts ${join(temp, "ctxr-fixture-2.0.0.tgz")}\n`);
 });
 
-test("an unconfigured trusted publisher ends the publish step with a plain message and exit 1", (t) => {
-  const { env } = fakeNpm(t, 1);
+test("a publish that npm refuses ends the publish step with a plain message that names the npm it ran with and no single cause", (t) => {
+  const { env } = fakeNpm(t, 1, "11.6.0");
   const result = runScript(stepNamed(PUBLISH, PUBLISH_STEP).run, { cwd: tmpDir(t), env });
   assert.equal(result.code, 1);
-  assert.match(result.out, /^npm refused the publish: trusted publishing needs npm 11\.5\.1 or later and a trusted publisher for this package, this workflow and the npm environment \(owner step 3\), so the owner checks that and dispatches this workflow again\n$/);
+  assert.equal(result.out, "npm refused the publish with npm 11.6.0: read the npm error above; if it says that the package has no trusted publisher, the owner adds one for this workflow and the npm environment (owner step 3); then the owner dispatches this workflow again\n");
 });
+
+for (const [version, accepted] of [["11.5.1", true], ["11.10.0", true], ["12.0.0", true], ["11.5.0", false], ["11.4.9", false], ["10.9.2", false]]) {
+  test(`the npm version step ${accepted ? "accepts" : "refuses"} npm ${version}`, (t) => {
+    const { env } = fakeNpm(t, 0, version);
+    const result = runScript(stepNamed(PUBLISH, NPM_STEP).run, { cwd: tmpDir(t), env });
+    assert.equal(result.code, accepted ? 0 : 1, result.err);
+    assert.equal(result.out, accepted ? "" : `trusted publishing needs npm 11.5.1 or later, and this runner has npm ${version}\n`);
+  });
+}

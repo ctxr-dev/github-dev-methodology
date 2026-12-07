@@ -3326,6 +3326,12 @@ In this repository the rulesets and the approval before publishing to npm are no
 Calmer cannot read its settings, so commands that need them stop: <the file and the key that break the schema>. Fix this, then run calmer doctor again.
 ```
 
+## RV-260 - `calmer doctor`, secrets line: results of an unknown shape
+
+```
+results of an unknown shape: 3 on claude, 1 on omp. Calmer masked every string in them and kept the tool and key names, never a value, in state/mask-unknown.<client>.
+```
+
 ## RV-270 - `calmer doctor`: the repository is not set up here
 
 ```

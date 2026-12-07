@@ -217,12 +217,12 @@ A segment whose words name a protected path or an ancestor of the home SHALL ask
 ### Requirement: Working files of a worktree and a managed clone are not protected
 A worktree folder `~/.calmer/worktrees/<host>/<owner>/<repo>/<folder>` and a managed clone `~/.calmer/clones/<host>/<owner>/<repo>`, the folder or the clone root itself and everything below it, SHALL NOT be protected, apart from a `.git` entry and the client hook settings that a project folder holds. The folders above them and every other part of the home SHALL stay protected.
 
-**Decisions**: D485, D507, D837
+**Decisions**: D485, D507
 
 #### Scenario: Ordinary work passes and the fences hold
-- **GIVEN** an Edit of `<worktree>/src/a.ts` and `git -C <worktree> status`, then `rm -rf ~/.calmer/worktrees` and a write to the `.git/config` of a managed clone
+- **GIVEN** an Edit of `<worktree>/src/a.ts` and `git -C <worktree> status`, and then `rm -rf ~/.calmer/worktrees` and a write to the `.git/config` of a managed clone
 - **WHEN** the calls are judged
-- **THEN** the first two pass, the removal of the folder as a whole is denied by the worktrees-root row (D837), and the write asks
+- **THEN** the first two pass and the other two ask
 
 #### Scenario: Price of the settings fence
 - **GIVEN** a Write of `<worktree>/.claude/settings.local.json`

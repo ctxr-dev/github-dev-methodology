@@ -12,7 +12,7 @@ import { REPORT_URL, fakeUpstream } from "./helpers/fake-port.mjs";
 
 const COPY = Object.freeze({ texts: { "CT-DUPLICATE": "This may already be reported: {title} ({state}, {date}) {link}. Same problem? 1 Yes, stop and follow it 2 No, mine is different 3 Show me the next one", "CT-FIX-OR-ISSUE": "I can write an issue that describes it, or fix it and send a pull request. 1 Issue only 2 Fix and send 3 Not now" } });
 const BUNDLE = Object.freeze({
-  v: 2, calmer: { version: "1.0.1", commit: null }, client: { name: "claude", version: "2.1.3" }, os: { platform: "darwin", release: "27.2.0", arch: "arm64" }, node: "22.22.3", gh: "2.104.0", git: "2.50.1",
+  v: 2, calmer: { version: "1.0.1" }, client: { name: "claude", version: "2.1.3" }, os: { platform: "darwin", release: "27.2.0", arch: "arm64" }, node: "22.22.3", gh: "2.104.0", git: "2.50.1",
   drift: { what: "Calmer asked gh which version it is.", affects: "An old gh may not run.", changelog: "https://github.com/cli/cli/releases" },
   failing: { command: "gh --version", output: "gh version 2.110.0\nunexpected output" },
 });
