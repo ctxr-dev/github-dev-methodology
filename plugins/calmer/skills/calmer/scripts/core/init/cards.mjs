@@ -25,3 +25,11 @@ export function lockSentence(effective) {
   const parts = LOCK_KEYS.map((key, index) => `${LABELS[index]} ${shown(effective?.[key])}`);
   return `What agents may do on their own: ${postureOf(effective) ?? OWN_MIX}. ${parts.join(", ")}.`;
 }
+
+const NO_LOCK_REACHES = "What agents may do on their own: no lock reaches this repository, because it is not set up here and your global layer holds none.";
+
+export function notSetUpLockSentence(enforced) {
+  const parts = LOCK_KEYS.flatMap((key, index) => (enforced?.[key] == null ? [] : [`${LABELS[index]} ${shown(enforced[key])}`]));
+  if (parts.length === 0) return NO_LOCK_REACHES;
+  return `What agents may do on their own: only the locks in your global layer reach this repository, because it is not set up here: ${parts.join(", ")}.`;
+}

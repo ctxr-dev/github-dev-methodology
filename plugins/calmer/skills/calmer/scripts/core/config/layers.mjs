@@ -17,11 +17,12 @@ export class ConfigError extends Error {
 }
 
 export const usageError = (message) => new ConfigError(message, "usage");
+export const NO_ORG_LAYER = "a repository with no origin has no organization layer";
 
 export function layerPath(home, scope, identity) {
   if (scope === "global") return join(home, "config.json");
   if (scope === "org") {
-    if (identity.host === "local") throw usageError("a repository with no origin has no organization layer");
+    if (identity.host === "local") throw usageError(NO_ORG_LAYER);
     return join(home, "orgs", safeSegment(identity.host), safeSegment(identity.owner), "config.json");
   }
   if (scope === "repo") return join(repoLayerDir(home, identity), "config.json");
