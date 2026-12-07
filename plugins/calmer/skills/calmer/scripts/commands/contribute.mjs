@@ -32,7 +32,8 @@ export const meta = { description: "guide a fix or an issue for Calmer itself ba
 const SKILL = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ASSETS = join(SKILL, "assets");
 const MANIFEST = join(SKILL, "..", "..", ".claude-plugin", "plugin.json");
-const KEY = /^FIX-[1-9][0-9]*$/;
+const KEY = /^(?:FIX-[1-9][0-9]*|[1-9][0-9]*)$/;
+const APPLY_FORM = "calmer: write it as `calmer contribute send --apply <id>`";
 const NO_DRIFT = Object.freeze({ kind: "defect", driftId: null, drift: null, failing: null });
 
 const usage = (...lines) => usageFailure(...lines, `usage: ${USAGE}`);
@@ -102,18 +103,18 @@ async function entry({ options }, deps, ctx) {
 
 async function start({ options, positional }, deps, ctx) {
   const key = positional[0] ?? null;
-  if (key !== null && !KEY.test(key)) return usage(`calmer: "${key}" is not a contribution key like FIX-1`);
+  if (key !== null && !KEY.test(key)) return usage(`calmer: "${key}" is not a contribution key like FIX-1 or an issue number like 42`);
   const found = sourceOf(options, deps, ctx);
   if (!found.ok) return refusal(found.reason);
   const clonePath = options.clone === undefined ? null : resolve(ctx.cwd ?? process.cwd(), options.clone);
   return startContribution({ deps, key, clonePath, source: found.source });
 }
 
+const isApplyToken = (arg) => arg === "--apply" || arg.startsWith("--apply=");
+const isApplyForm = (args) => args.length === 3 && args[0] === "send" && args[1] === "--apply" && !args[2].startsWith("-");
+
 async function send({ options, positional }, deps, ctx) {
-  if (options.apply !== undefined) {
-    if (options["text-file"] !== undefined || options["issue-only"] === true || positional.length > 0) return usage("calmer: --apply sends the stored preview, so it takes nothing else");
-    return applySend({ deps, id: options.apply });
-  }
+  if (options.apply !== undefined) return applySend({ deps, id: options.apply });
   if (options["text-file"] === undefined) return usage("calmer: send needs --text-file <file>, or --apply <preview-id>");
   const read = readText(resolve(ctx.cwd ?? process.cwd(), options["text-file"]));
   if (!read.ok) return refusal(...read.problems);
@@ -127,6 +128,7 @@ const SPECS = Object.freeze({
 });
 
 export async function run(args, ctx = {}) {
+  if (args.some(isApplyToken) && !isApplyForm(args)) return usage(APPLY_FORM);
   const verb = args[0] === "start" || args[0] === "send" ? args[0] : "entry";
   const spec = SPECS[verb];
   const parsed = parseArgs(verb === "entry" ? args : args.slice(1), spec.options);
