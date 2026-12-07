@@ -5,7 +5,7 @@
 ## When to run it
 
 - Only when the user asks, or after the user says yes to "send a fix" that follows a drift report, or when a `calmer doctor` line mentions it.
-- Never start it on your own, and never offer it twice in one session.
+- Never start it on your own, and never offer it twice in one session in your own words. The offer that `calmer drift report` prints after every report is the command's: drift keeps no record of the session, so it prints on every report, and an earlier answer does not stop it.
 - When a Calmer command fails, offer only the report, never the whole flow.
 - Ask each question with the client's question tool. The words of the questions are in `assets/contribute/copy.json`: say them as they are written.
 
