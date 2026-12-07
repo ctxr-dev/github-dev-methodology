@@ -7,6 +7,8 @@ const SCANRECORD = `${SECRETS}/scanrecord.mjs`;
 const OUTBOUND = `${SECRETS}/outbound.mjs`;
 const TOOLRESULT = `${SECRETS}/toolresult.mjs`;
 const ALLOW = `${SECRETS}/allow.mjs`;
+const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
+const ENGINES_TEST = "tests/secrets/controls/push-engines.test.mjs";
 
 const DATA_TEST = "tests/repo-rules/secrets-data.test.mjs";
 const REDOS_TEST = "tests/secrets/controls/dataset-redos.test.mjs";
@@ -51,6 +53,12 @@ const CARRIER_FORMS = `${SECRETS}/carrier-forms.mjs`;
 const FORMS_TEST = "tests/secrets/controls/outbound-carrier-forms.test.mjs";
 const ATTACHED_TEXT = killer(FORMS_TEST, "F4: an attached text flag carries its text, so a token in -mTEXT, -bTEXT or -b=TEXT is denied on every client and clean text is not stopped");
 const ATTACHED_FILE = killer(FORMS_TEST, "F4: an attached file flag is read like its separate form: -Ffile, -F=file, --file=file and -fbody=TEXT");
+const DOCTOR_SECRETS = "plugins/calmer/skills/calmer/scripts/core/doctor-checks/secrets-controls.mjs";
+const UNKNOWN_TEST = "tests/secrets/controls/unknown-shape-record.test.mjs";
+const KEEPS_RECORDS = killer(UNKNOWN_TEST, "F038: every unknown result adds to the count, and the file keeps the latest 50 records");
+const KEEPS_KEYS = killer(UNKNOWN_TEST, "F038: a record keeps at most 50 key names");
+const LISTS_CLIENTS = killer(UNKNOWN_TEST, "F038: countUnknownShapes lists the clients that have records in a fixed order and leaves out the others");
+const DOCTOR_COUNTS = killer("tests/secrets/controls/doctor.test.mjs", "F038: the Secrets line counts the results of an unknown shape per client, in the approved wording, and stays ok");
 const TRANSFER_FILES = killer(FORMS_TEST, "F5: curl and wget file operands are read before the scan: -d@file, -F f=@file, -F f=<file, -T, --upload-file, --post-file and --body-file");
 const TRANSFER_OUTSIDE = killer(FORMS_TEST, "C147: the new file forms are denied when the real path is outside the repository, through a symlink too, and read when it points inside");
 const UTF16_FILE = killer(FORMS_TEST, "CAND-C: a UTF-16 file with a byte-order mark is decoded and scanned, and a file full of NULs without one asks");
@@ -195,4 +203,11 @@ export const rows = [
   { id: "m826-the-merge-subject-flag-is-not-text", mutant: "M826", defect: "--subject of gh pr merge is not read as text, so the merge subject is neither scanned nor checked for private strings", killedBy: [CLOSING_TEXT, CLOSING_EXTRA], edits: [swap(TRANSFER_CARRIERS, MERGE_SUBJECT, '  pr: { text: [], file: [], value: [] },')] },
   { id: "m826-an-attached-close-comment-is-not-separated", mutant: "M826", defect: "a close or reopen comment attached to its flag, as -cTEXT, is left in one word and is not read", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, CLOSING_SPEC, "")] },
   { id: "m826-merge-short-flags-hide-an-attached-body", mutant: "M826", defect: "the short flags -s, -m and -r of gh pr merge are not bundling flags, so -sbTEXT or -sb TEXT leaves the body unread", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, MERGE_BOOLS, 'ghMerge: { carry: "bntF", bool: "dewc",')] },
+  { id: "m1040-an-installed-scanner-is-started-by-the-push-scan", mutant: "M1040", defect: "core/exec allows a scanner binary and the push scan starts the installed Kingfisher, so an external engine runs in 2.0.0", killedBy: [killer(ENGINES_TEST, "no external scanner starts when gitleaks, Betterleaks, TruffleHog, Kingfisher and Titus are installed")], edits: [swap(EXEC, 'Object.freeze(["git", "gh", "ps"])', 'Object.freeze(["git", "gh", "ps", "kingfisher"])'), swap(PUSHSCAN, "  const resolved = resolvePush({ exec, cwd, words });\n", '  const resolved = resolvePush({ exec, cwd, words });\n  await exec.execStream("kingfisher", ["scan"], { cwd });\n')] },
+  { id: "m983-a-record-replaces-the-earlier-records", mutant: "M983", defect: "each result of an unknown shape replaces the file, so the earlier records are lost and the file never holds the latest 50", killedBy: [KEEPS_RECORDS], edits: [swap(TOOLRESULT, "records: [...before.records, entry].slice(-KEPT_RECORDS)", "records: [entry]")] },
+  { id: "m983-the-count-does-not-grow", mutant: "M983", defect: "the count of a client stays at one, so doctor reports one result of an unknown shape however many there were", killedBy: [KEEPS_RECORDS, LISTS_CLIENTS], edits: [swap(TOOLRESULT, "count: before.count + 1", "count: 1")] },
+  { id: "m983-a-record-holds-every-key-name", mutant: "M983", defect: "a record keeps every key name of the result, so one result with many keys writes a file of any size inside the hook", killedBy: [KEEPS_KEYS], edits: [swap(TOOLRESULT, "record.keys.slice(0, KEPT_KEYS)", "record.keys")] },
+  { id: "m984-doctor-leaves-out-the-unknown-shape-line", mutant: "M984", defect: "the Secrets line never says how many results of an unknown shape there were, so the owner cannot see a new tool shape", killedBy: [DOCTOR_COUNTS], edits: [swap(DOCTOR_SECRETS, "if (unknown.length > 0) lines.push(", "if (false) lines.push(")] },
+  { id: "m984-doctor-counts-only-one-client", mutant: "M984", defect: "the count reads the records of Claude Code only, so results of an unknown shape on OMP are never shown", killedBy: [LISTS_CLIENTS, DOCTOR_COUNTS], edits: [swap(TOOLRESULT, 'const UNKNOWN_CLIENTS = Object.freeze(["claude", "codex", "omp"]);', 'const UNKNOWN_CLIENTS = Object.freeze(["claude"]);')] },
+  { id: "m984-an-unknown-shape-turns-the-check-yellow", mutant: "M984", defect: "a result of an unknown shape makes the Secrets check yellow, though the spec says it is not a failure", killedBy: [DOCTOR_COUNTS], edits: [swap(DOCTOR_SECRETS, '&& !guard.active ? "ok" : "warn"', '&& !guard.active && unknown.length === 0 ? "ok" : "warn"')] },
 ];
