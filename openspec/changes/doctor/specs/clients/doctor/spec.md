@@ -268,9 +268,9 @@ The Token line SHALL print the class of the token that `gh` uses, read in memory
 
 ### Requirement: Doctor: the Plugin files line
 
-`doctor` SHALL compare the files of the plugin folder that the running calmer.mjs is in, which is the root that launched the hook, with integrity.json; a changed or missing file is red with its path, and a development checkout is "not checked". On OMP this is the proof of the pin, and where the client records the installed sha it must equal the tag's commit. It is a tripwire and not integrity protection.
+`doctor` SHALL compare the files of the plugin folder that the running calmer.mjs is in, which is the root that launched the hook, with integrity.json; a changed or missing file is red with its path, and a development checkout is "not checked". On OMP this is the proof of the pin. `doctor` does not compare an installed commit sha with the tag. It is a tripwire and not integrity protection.
 
-**Decisions**: D433, D462, D520
+**Decisions**: D433, D462, D520, D917
 
 #### Scenario: A changed plugin file is red
 - **GIVEN** an installed plugin file whose hash differs from integrity.json
