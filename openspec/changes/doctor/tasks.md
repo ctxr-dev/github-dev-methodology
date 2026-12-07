@@ -11,5 +11,5 @@
 
 ## 2. Hardening cases and mutants
 
-- [ ] 2.1 Hardening cases C105, C134, C146, C185 and C221, each asserted inside the case of the slice that owns the rule. Done: C105, C146, C185 and C221 (the recorded wave-0 result is read from `tests/fixtures/live/token/ruleset-undo.json`, which needs live GitHub). Open: C134 (the README install command that names the tag) is owned by release.
+- [x] 2.1 Hardening cases C105, C134, C146, C185 and C221, each asserted inside the case of the slice that owns the rule. Done: C105 `tests/doctor/hardening.test.mjs:74`, C146 `:109`, C221 `tests/doctor/no-barrier.test.mjs:38,45`; C185 and C134 are held by the docs tag guard `tagProblems` (`tests/docs/checks.test.mjs:37`, the README must show the install lines of `clients.json`) and `tests/release/docs-pin.test.mjs` (a README tag other than the release tag fails). The recorded wave-0 result is read from `tests/fixtures/live/token/ruleset-undo.json`, which needs live GitHub and belongs to the live step of `test-harness` 4.3.
 - [x] 2.2 Mutants M54, M74, M89, M132 and M137.
