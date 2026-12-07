@@ -27,13 +27,26 @@ test("a terminal init with no sentinel writes the real path of ~/.calmer and ask
 });
 
 test("init under a client or with no terminal refuses to write the sentinel", async (t) => {
-  for (const extra of [{ ancestor: "claude" }, { ancestor: "unknown" }, { isTerminal: false }]) {
+  for (const extra of [{ ancestor: "claude" }, { ancestor: "unknown" }, { isTerminal: false }, { isTerminal: undefined }, { isTerminal: null }, { isTerminal: "yes" }]) {
     const world = setup(t);
     const result = await run(world, extra);
     assert.equal(result.status, "refused");
     assert.deepEqual(result.lines, [NOT_FROM_CLIENT]);
     assert.equal(existsSync(world.sentinel), false);
   }
+});
+
+test("a sentinel that appears while init decides is never overwritten", async (t) => {
+  const world = setup(t);
+  const raced = "/raced/home\n";
+  const plant = (path) => put(path, raced);
+  const racing = {
+    ...world.atomic,
+    createExclusive: (kind, path, bytes) => (plant(path), world.atomic.createExclusive(kind, path, bytes)),
+    writeKind: async (kind, path, text) => (plant(path), world.atomic.writeKind(kind, path, text)),
+  };
+  await run(world, { atomic: racing });
+  assert.equal(readFileSync(world.sentinel, "utf8"), raced);
 });
 
 test("case C94: a planted CALMER_HOME that holds a config.json is refused and no sentinel is written", async (t) => {

@@ -106,6 +106,8 @@ const readRepoJson = (path) => JSON.parse(readFileSync(join(REPO_ROOT, path), "u
 
 const foldersWithoutFiles = (files, folders) => folders.filter((folder) => !files.some((file) => file.startsWith(`${folder}/`)));
 
+const entriesOf = (files, folder) => [...new Set(files.filter((file) => file.startsWith(`${folder}/`)).map((file) => file.slice(folder.length + 1).split("/")[0]))].sort();
+
 const isCodexSkillsFile = (file) => /(^|\/)codex\/skills(\/|$)/.test(file);
 
 function makeTree(t, files) {
@@ -226,6 +228,14 @@ test("the secret dataset has one folder, assets/data/secrets, and assets has no 
   const files = filesOf(REPO_ROOT);
   assert.deepEqual(files.filter((file) => file.startsWith(`${SKILL_FOLDER}/assets/secrets/`)), []);
   assert.equal(files.some((file) => file.startsWith(`${SKILL_FOLDER}/assets/data/secrets/`)), true);
+});
+
+test("the data folder holds overlap-topics.json, review-people.json, secrets and unicode, and no other file or folder", () => {
+  assert.deepEqual(entriesOf(filesOf(REPO_ROOT), `${SKILL_FOLDER}/assets/data`), ["overlap-topics.json", "review-people.json", "secrets", "unicode"]);
+});
+
+test("the entries check names a placeholder file, a stray file and a folder, each once", () => {
+  assert.deepEqual(entriesOf(["d/.gitkeep", "d/a.json", "d/b/c.json", "d/b/e.json", "d2/x.json", "e/y.json"], "d"), [".gitkeep", "a.json", "b"]);
 });
 
 test("the root package is the public scoped package with the calmer bin", () => {

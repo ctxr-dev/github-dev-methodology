@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { MISSING_RECORD_LINE, NO_PS_LINE, findOnPath, firstRecordPs, recordTools } from "../../plugins/calmer/skills/calmer/scripts/core/init/records.mjs";
+import { MISSING_RECORD_LINE, NO_PS_LINE, PS_CANDIDATES, findOnPath, firstRecordPs, isRunnable, recordTools } from "../../plugins/calmer/skills/calmer/scripts/core/init/records.mjs";
 import { atomicFor, link, put, tmpDir } from "./lib/world.mjs";
 
 const STUB = "#!/bin/sh\nexit 0\n";
@@ -107,4 +107,28 @@ test("a second run changes nothing and the probe is not run when there is nothin
   assert.deepEqual([again.status, again.wrote, probed], ["kept", [], 0]);
   assert.equal(readFileSync(world.toolPaths, "utf8"), before);
   assert.ok(tools.git);
+});
+
+test("the two fixed paths of ps are /bin/ps first and /usr/bin/ps second", () => {
+  assert.deepEqual([...PS_CANDIDATES], ["/bin/ps", "/usr/bin/ps"]);
+});
+
+test("a file without the execute bit and a folder are never a runnable ps", (t) => {
+  const world = setup(t);
+  const plain = put(join(world.base, "plain", "ps"), STUB, 0o644);
+  const folder = join(world.base, "folder", "ps");
+  mkdirSync(folder, { recursive: true });
+  assert.deepEqual([isRunnable(plain), isRunnable(folder)], [false, false]);
+  assert.equal(firstRecordPs({ candidates: [plain, folder], pathValue: "", roots: [] }), null);
+});
+
+test("a ps that only the hardened PATH holds is reported as from the path, and a fixed ps is not", async (t) => {
+  const onPath = setup(t);
+  onPath.bin("user-bin", ["ps"]);
+  const found = await record(onPath, { env: { PATH: join(onPath.base, "user-bin") }, candidates: [] });
+  assert.equal(found.psFromPath, true);
+  const fixedWorld = setup(t);
+  const fixed = fixedWorld.bin("fixed", ["ps"]);
+  const kept = await record(fixedWorld, { env: { PATH: "" }, candidates: [fixed.ps] });
+  assert.equal(kept.psFromPath, false);
 });

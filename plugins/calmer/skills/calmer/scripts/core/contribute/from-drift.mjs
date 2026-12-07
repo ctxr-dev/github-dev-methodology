@@ -1,9 +1,9 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { readReport } from "../drift/report.mjs";
+import { GROUP_ID } from "../drift/state.mjs";
 import { loadDriftState } from "../drift/store.mjs";
 
-export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;
 const FENCED_OUTPUT = /```text\n([\s\S]*?)\n```/;
 const NOTES_LINE = /^Upstream notes: (\S+)$/m;
 const HEADING = /^## (\S+)$/gm;
