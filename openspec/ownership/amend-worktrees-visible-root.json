@@ -1,0 +1,13 @@
+{
+  "capabilities": [],
+  "prefixes": [],
+  "wave": 6,
+  "needs": [
+    "release",
+    "core-seams",
+    "config-registry",
+    "init-harness",
+    "doctor",
+    "worktrees-leases"
+  ]
+}

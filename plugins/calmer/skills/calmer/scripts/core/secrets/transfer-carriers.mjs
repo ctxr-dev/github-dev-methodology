@@ -1,4 +1,4 @@
-import { SPECS } from "./carrier-forms.mjs";
+import { CLOSING_VERBS, SPECS } from "./carrier-forms.mjs";
 
 const PATH_FLAGS = { curl: ["-T", "--upload-file", "-K", "--config"], wget: ["--post-file", "--body-file"] };
 const FORM_FLAGS = ["-F", "--form"];
@@ -6,16 +6,19 @@ const REMOTE_OPERAND = /^(?:[a-z][a-z0-9+.-]*:\/\/|(?:[^\s/@:]+@)?[^\s/:]+:)/i;
 const GH_BASE = { text: ["--body", "-b", "--notes", "-n", "--title", "-t", "--desc", "--message"], file: ["--body-file", "-F", "--notes-file", "--add"], value: [] };
 const GH_MORE = {
   gist: { text: ["-d"], file: ["-a"], value: ["-f", "--filename", "-r", "--remove"] },
+  pr: { text: ["--subject"], file: [], value: [] },
   release: { text: [], file: [], value: ["--target", "-R", "--repo", "--discussion-category", "--notes-start-tag", "--tag"] },
 };
 const unquote = (name) => name.replace(/^"(.*)"$/, "$1");
+export const GH_SENDS = { pr: ["create", "comment", "edit", "review", "close", "reopen", "merge"], issue: ["create", "comment", "edit", "close", "reopen"], release: ["create", "edit", "upload"], gist: ["create", "edit"] };
 const GH_VERB_ALIASES = new Map([["new", "create"]]);
 
 export const ghVerb = (verb) => GH_VERB_ALIASES.get(verb) ?? verb;
 
-export function ghFlagKinds(sub) {
+export function ghFlagKinds(sub, verb) {
   const more = GH_MORE[sub] ?? { text: [], file: [], value: [] };
-  return { text: new Set([...GH_BASE.text, ...more.text]), file: new Set([...GH_BASE.file, ...more.file]), value: new Set(more.value) };
+  const closing = CLOSING_VERBS.has(verb) ? ["-c", "--comment"] : [];
+  return { text: new Set([...GH_BASE.text, ...more.text, ...closing]), file: new Set([...GH_BASE.file, ...more.file]), value: new Set(more.value) };
 }
 
 function withoutLabel(path) {

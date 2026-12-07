@@ -17,6 +17,7 @@ test("the exemption names no loader variable of its own and reads the clear list
 });
 
 test("every variable of the clear list in front of the bare calmer command asks as a copy would", () => {
+  assert.ok(CLEARED_VARIABLES.length > 0);
   for (const name of CLEARED_VARIABLES) {
     assert.deepEqual(rulesOf(`${name}=/tmp/x calmer status`), ["protected-any-verb:ask"], name);
     assert.deepEqual(rulesOf(`env ${name}=/tmp/x calmer status`), ["protected-any-verb:ask"], name);

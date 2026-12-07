@@ -2,7 +2,7 @@ import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { recordBlock } from "./allow.mjs";
 import { SPECS, decodeCarrier, ghSpec, separateAttached } from "./carrier-forms.mjs";
-import { ghFileOperands, ghFlagKinds, ghVerb, transferFiles } from "./transfer-carriers.mjs";
+import { GH_SENDS, ghFileOperands, ghFlagKinds, ghVerb, transferFiles } from "./transfer-carriers.mjs";
 import { genericToken } from "./mask.mjs";
 import { checkoutRoots, gitVerb, messageOperands } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
@@ -13,7 +13,6 @@ export const INPUT_LIMIT_BYTES = 24 * 1024 * 1024;
 const CONTEXTUAL_TIER = 2;
 const SEND_TOOLS = new Set(["curl", "wget", "ssh", "scp", "rsync", "nc", "ncat"]);
 const PUBLISH = [["npm", "publish"], ["pnpm", "publish"], ["yarn", "publish"], ["cargo", "publish"], ["twine", "upload"], ["docker", "push"], ["gem", "push"]];
-const GH_SENDS = { pr: ["create", "comment", "edit", "review"], issue: ["create", "comment", "edit"], release: ["create", "edit", "upload"], gist: ["create", "edit"] };
 const FIELD_FLAGS = new Set(["-f", "-F", "--field", "--raw-field"]);
 const DECIDING = new Set(["query", "event", "enforcement"]);
 const HIDDEN_PUSH = /^(?:-c|--git-dir|--work-tree|--namespace|--repo|--receive-pack|--exec)(?:=|$)|^GIT_[A-Z0-9_]+=/;
@@ -145,7 +144,7 @@ function addValue(out, value, ctx, deciding = false) {
 function extractGh(given, ctx, out) {
   const [, sub, verbWord] = given;
   const verb = ghVerb(verbWord);
-  const words = separateAttached(given, sub === "api" ? 2 : 3, ghSpec(sub));
+  const words = separateAttached(given, sub === "api" ? 2 : 3, ghSpec(sub, verb));
   if (sub === "api") {
     for (let at = 2; at < words.length; at += 1) {
       const { name, value, used } = flagValue(words, at);
@@ -162,7 +161,7 @@ function extractGh(given, ctx, out) {
     return;
   }
   if (!GH_SENDS[sub]?.includes(verb)) return;
-  const kinds = ghFlagKinds(sub);
+  const kinds = ghFlagKinds(sub, verb);
   const operands = [];
   for (let at = 3; at < words.length; at += 1) {
     const { name, value, used } = flagValue(words, at);
