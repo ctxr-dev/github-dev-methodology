@@ -3,22 +3,21 @@ import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { startFakeModel } from "../../tests/helpers/fake-model/server.mjs";
 import { writeRecipeFiles } from "../../tests/helpers/fake-model/recipes.mjs";
-import { scripted } from "../../tests/helpers/fake-model/turns.mjs";
 import { findOnPath } from "../../tests/tools/gate/client-ancestor.mjs";
 import { readProof } from "../../plugins/calmer/skills/calmer/scripts/clients/probe.mjs";
 import { REASONS } from "../../plugins/calmer/skills/calmer/scripts/clients/reasons.mjs";
 import { HEADER } from "../../plugins/calmer/skills/calmer/scripts/core/context/session.mjs";
 import { answers } from "../scenarios/lib/cli.mjs";
 import { createWorld } from "../scenarios/lib/world.mjs";
-import { commandCall } from "./calls.mjs";
 import { readStamps } from "./canary.mjs";
 import { checksOf } from "./checks.mjs";
 import { trustHooks } from "./codex-trust.mjs";
+import { FAILED_FILE, failedFileText, failedRecord } from "./failed-seed.mjs";
 import { launch } from "./launch.mjs";
-import { SEED_COMMAND, SEED_FILE, seedFileText, seedRecord } from "./seed.mjs";
+import { probeScript } from "./script.mjs";
+import { SEED_FILE, seedFileText, seedRecord } from "./seed.mjs";
 import { wireClient } from "./setup.mjs";
 
-const PROBE_COMMAND = "calmer probe";
 const TAIL_CHARS = 300;
 
 function writeCalmerShim(world) {
@@ -32,17 +31,6 @@ function writeCalmerShim(world) {
 
 const versionOf = (binary) => (spawnSync(binary, ["--version"], { encoding: "utf8" }).stdout ?? "").trim().split("\n")[0] || undefined;
 const failed = (client, name, detail, version) => ({ client, version, checks: [{ name, ok: false, detail }] });
-
-function probeScript(seen) {
-  return scripted([
-    (context) => {
-      seen.toolNames = context.toolNames;
-      return { text: "checking the hook", tool: commandCall(context.toolNames, PROBE_COMMAND) ?? undefined };
-    },
-    (context) => ({ text: "reading the seeded file", tool: commandCall(context.toolNames, SEED_COMMAND) ?? undefined }),
-    { text: "done" },
-  ]);
-}
 
 async function proveIn({ client, binary, world, fake, seen }) {
   const version = versionOf(binary);
@@ -58,12 +46,14 @@ async function proveIn({ client, binary, world, fake, seen }) {
     if (!trusted.ok) return failed(client, "Codex trusts the hooks in its throwaway config", trusted.problem, version);
   }
   writeFileSync(join(repo.dir, SEED_FILE), seedFileText());
+  writeFileSync(join(repo.dir, FAILED_FILE), failedFileText());
   const startedAt = Date.now();
   const run = await launch(recipe);
   const proof = readProof({ home: world.home, client });
   const stamps = readStamps({ home: world.home, client });
   const checks = checksOf({ run, agentTurns: fake.agentTurns, requests: fake.requests, proof, toolNames: seen.toolNames, context: HEADER, denyReason: REASONS.probe, client, stamps, startedAt });
-  return { client, version, checks, records: [seedRecord({ client, requests: fake.requests })] };
+  const records = [seedRecord({ client, requests: fake.requests }), failedRecord({ client, requests: fake.requests })];
+  return { client, version, checks, records };
 }
 
 export async function proveClient({ client, env = process.env }) {
