@@ -164,6 +164,20 @@ const HOLDS_ANY_OPTION = "(gatedByOption(row) && mayHoldAnOption(command))";
 const HOLDS_NAMED_ONLY = "(row.when ?? []).every((entry) => condition(command, entry)) || (!certain && gatedByOption(row) && mayHoldAnOption(command))";
 const HOLDS_NEVER_UNCERTAIN = "(row.when ?? []).every((entry) => condition(command, entry))";
 
+const WT_TEST = "tests/authority/protected-worktrees-root.test.mjs";
+const WT_SEGMENT = `${AUTHORITY}/protected-segment.mjs`;
+const WT_ROOTS = `${AUTHORITY}/protected-roots.mjs`;
+const WT_FACTS = `${AUTHORITY}/protected-facts.mjs`;
+const WT_KIT = `${AUTHORITY}/protected-kit.mjs`;
+const WT_REASONS = `${AUTHORITY}/protected-reasons.mjs`;
+const WT_DATA = "plugins/calmer/skills/calmer/assets/guard/protected-paths.json";
+const WT_REMOVAL_DENIED = killer(WT_TEST, "D837: an agent cannot remove or move the folder that holds the working copies, wherever the config records it");
+const WT_LEGACY_DENIED = killer(WT_TEST, "D837: the legacy folder inside the Calmer home is refused the same way, with the home rule asking beside it");
+const WT_OTHER_VERB_ASKS = killer(WT_TEST, "D837: a verb that does not remove or move the folder only asks");
+const WT_NO_RECORD = killer(WT_TEST, "D837: facts that record no root still protect the legacy folder and nothing else");
+const WT_REASON = killer(WT_TEST, "D837: the reason is the approved text for the folder of the working copies");
+const WT_FACTS_LOADED = killer("tests/authority/protected-facts.test.mjs", "D837: the worktrees roots are the recorded root and the folder inside the home, and a broken record leaves the folder inside the home alone");
+
 export const rows = [
   { id: "m750-the-hook-context-carries-no-settings-state", mutant: "M750", defect: "the context that the hook builds is given no settings state, so the vanished rows never see a vanished sentinel and a merge passes on a machine whose settings are gone", killedBy: [VANISHED_HOOK_CALLS, VANISHED_HOOK_RESTORE], edits: [swap(DEFAULTS, STATE_IN_CONTEXT, "")] },
   { id: "m750-an-unreadable-sentinel-is-not-vanished", mutant: "M750", defect: "a sentinel that cannot be read is read as no state at all, so the vanished rows stay silent when Calmer cannot tell whether its settings exist", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_UNREADABLE, "return undefined;")] },
@@ -230,4 +244,11 @@ export const rows = [
   { id: "m922-pull-has-no-ref-write-handler", mutant: "M922", defect: "git pull reads no refspec, so git pull origin +x:b overwrites a leased branch and passes", killedBy: [FORCE_OPTION_FORCES, FORCED_FETCH_DENIED], edits: [swap(REF_WRITES, ", pull: fetchWrites }", " }")] },
   { id: "m923-a-pattern-destination-overwrites-no-branch", mutant: "M923", defect: "a forced refspec whose destination is a pattern of branch names is read as a write of no branch, so git fetch origin +refs/heads/*:refs/heads/* overwrites a leased branch and passes", killedBy: [PATTERN_DESTINATION, FORCED_FETCH_DENIED], edits: [swap(REF_WRITES, "allBranches ||= reachesBranches(spec.destination)", "allBranches ||= false")] },
   { id: "m923-a-pattern-destination-outside-the-branches-overwrites-all", mutant: "M923", defect: "every pattern destination counts as one that reaches the branches, so a fetch into the remote-tracking namespace is denied like a write of every branch", killedBy: [PATTERN_DESTINATION], edits: [swap(REF_WRITES, "fixed.startsWith(BRANCH_PREFIX) || BRANCH_PREFIX.startsWith(fixed)", "true")] },
+  { id: "m924-the-removal-of-the-worktrees-root-only-asks", mutant: "M924", defect: "the removal of the folder that holds the working copies is judged like any other write below the home, so rm -rf of the worktrees root asks and an owner who answers yes in a hurry loses every checkout", killedBy: [WT_REMOVAL_DENIED, WT_LEGACY_DENIED], edits: [swap(WT_SEGMENT, "if (isRootRemoval(match, item)) {", "if (false) {")] },
+  { id: "m925-every-verb-on-the-worktrees-root-denies", mutant: "M925", defect: "a verb that does not remove or move the worktrees root, such as mkdir -p, is denied like a removal, so the guard blocks work that the owner never asked to stop", killedBy: [WT_OTHER_VERB_ASKS], edits: [swap(WT_SEGMENT, 'match.id === "worktrees-root" && item.removes', 'match.id === "worktrees-root"')] },
+  { id: "m926-the-worktrees-root-entry-names-another-folder", mutant: "M926", defect: "the worktrees root entry of the protected data names the state folder, so the folder that holds the working copies is no longer protected as a whole", killedBy: [WT_REMOVAL_DENIED], edits: [swap(WT_DATA, '"paths": ["{worktreesRoot}"],', '"paths": ["{state}"],')] },
+  { id: "m927-the-recorded-root-is-dropped-from-the-protected-roots", mutant: "M927", defect: "only the last of the worktrees roots is protected, so a root that the config records outside the home loses its protection and rm -rf of it passes", killedBy: [WT_REMOVAL_DENIED], edits: [swap(WT_ROOTS, "return facts.worktreeRoots;", "return facts.worktreeRoots.slice(-1);")] },
+  { id: "m927-a-missing-record-leaves-the-home-folder-unprotected", mutant: "M927", defect: "facts that carry no worktrees root protect nothing, so the legacy worktrees folder of the home is open to rm -rf on a machine whose config records no root", killedBy: [WT_NO_RECORD], edits: [swap(WT_KIT, "given.worktreeRoots ?? [legacyWorktreesRoot(calmerHome)]", "given.worktreeRoots ?? []")] },
+  { id: "m928-the-loader-ignores-the-recorded-root", mutant: "M928", defect: "the facts loader reads only the worktrees folder of the home and never the root that worktrees.root records, so the guard protects a folder that the owner no longer uses", killedBy: [WT_FACTS_LOADED], edits: [swap(WT_FACTS, "worktreeRoots: worktreeRoots(calmerHome),", "worktreeRoots: worktreeRoots(calmerHome).slice(-1),")] },
+  { id: "m929-the-worktrees-root-denial-gives-the-home-reason", mutant: "M929", defect: "the denial of the worktrees root is worded as the denial of the home, so the owner is told that a settings folder is protected when working copies are", killedBy: [WT_REASON], edits: [swap(WT_REASONS, "${DENY_BODIES[rule]}", "${HOME_AS_A_WHOLE}")] },
 ];
