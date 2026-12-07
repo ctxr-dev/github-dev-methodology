@@ -3518,6 +3518,36 @@ the stated-limit line of the README and `doctor`: "some Codex tools run no hook,
 the stated-limit line of the README and `doctor`: "a program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make) is read as that program, so the command that it starts is not checked"
 ```
 
+## RV-800 - The README and `calmer doctor`: the output of a failed call is not masked on Claude Code
+
+```
+the stated-limit line of the README and `doctor`: "the output of a failed call is not masked on Claude"
+```
+
+## RV-801 - The README and `calmer doctor`: the output of a failed call is not masked on Codex
+
+```
+the stated-limit line of the README and `doctor`: "the output of a failed call is not masked on Codex"
+```
+
+## RV-802 - The README: Codex hooks mask no result
+
+```
+the stated-limit line of the README: "Codex hooks mask no result, so shell, patch and MCP output reaches the model as it is"
+```
+
+## RV-803 - `calmer doctor`: Codex ignores a replaced result
+
+```
+the stated-limit line of `doctor`: "Codex ignores a replaced result (updatedToolOutput and updatedMCPToolOutput), so no shell, patch or MCP result is masked there"
+```
+
+## RV-804 - `calmer doctor`: a client with no result hook masks no result
+
+```
+the stated-limit line of `doctor`, with {client} replaced by the name of the client: "{client} has no result hook, so no result is masked there"
+```
+
 ## RV-710 - `calmer doctor`: the first commit of a repository with no origin is stored beside its settings
 
 ```

@@ -4,6 +4,8 @@ const PROBLEMS = "tests/docs/lib/problems.mjs";
 
 const README_TEST = "tests/docs/readme.test.mjs";
 const CHECKS_TEST = "tests/docs/checks.test.mjs";
+const MASKING_TEST = "tests/docs/masking-limits.test.mjs";
+const DOCTOR_LIMITS = "plugins/calmer/skills/calmer/scripts/core/doctor/limits.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -17,4 +19,7 @@ export const rows = [
   { id: "m211-the-readme-drops-the-cleanup-first-line", mutant: "M211", defect: "the README no longer tells the user to run calmer cleanup before the uninstall commands, in the uninstall steps and in the residue list", killedBy: [README_CLEAN], edits: [swap(README, "Run `calmer cleanup` first. It removes", "Run `calmer doctor` first. It removes"), swap(README, "did not run `calmer cleanup` first", "did not run `calmer doctor` first")] },
   { id: "m212-the-guard-stops-checking-cited-commands", mutant: "M212", defect: "the docs guard no longer checks the calmer commands that a doc cites", killedBy: [CITED_COMMAND], edits: [swap(CITED, "[...commandProblems(text, forms), ...pathProblems(text, { bases: [root], exists: existsSync })]", "[...pathProblems(text, { bases: [root], exists: existsSync })]")] },
   { id: "m213-the-guard-reads-the-tag-age-backwards", mutant: "M213", defect: "the docs guard calls a docs tag that is newer than the package version stale and one that is older fine", killedBy: [TAG_AGE], edits: [swap(PROBLEMS, "left[at] < right[at]", "left[at] > right[at]")] },
+  { id: "m1173-the-readme-drops-the-claude-failed-call-limit", mutant: "M1173", defect: "the README no longer says that the output of a failed call is not masked on Claude Code", killedBy: [killer(MASKING_TEST, "RV-800: the output of a failed call is not masked on Claude Code, in the README and in doctor on a machine with Claude Code only")], edits: [swap(README, "The output of a failed call is not masked on Claude Code, because its failed-call hook can add text but cannot replace the output.", "The output of a failed call is masked on Claude Code.")] },
+  { id: "m1174-the-readme-says-codex-masks-a-result", mutant: "M1174", defect: "the README says that Codex hooks mask every result instead of none", killedBy: [killer(MASKING_TEST, "RV-802: the README says that Codex hooks mask no result")], edits: [swap(README, "Codex hooks mask no result, so shell, patch and MCP output reaches the model as it is.", "Codex hooks mask every result.")] },
+  { id: "m1175-doctor-stops-stating-the-claude-failed-call-limit", mutant: "M1175", defect: "doctor no longer lists the failed call of a client whose failed-call hook cannot replace the output, so the Claude limit line is gone", killedBy: [killer(MASKING_TEST, "RV-800: the output of a failed call is not masked on Claude Code, in the README and in doctor on a machine with Claude Code only")], edits: [swap(DOCTOR_LIMITS, "facts.failedCallMask !== true) lines.push(", "facts.failedCallMask === true) lines.push(")] },
 ];
