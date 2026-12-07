@@ -558,13 +558,13 @@ Any other option saves that choice here, even when it matches the first option. 
 
 **Question:** How should agents treat comments from AI reviewers?
 
-**Why this matters:** AI reviewers find real bugs but also raise false alarms. Choose whether their comments are advice, a blocker, or an approval. You can override this in one session.
+**Why this matters:** AI reviewers find real bugs but also raise false alarms. Choose whether their comments are advice, a blocker, or an approval. You can pick another choice for one session by telling the agent.
 
 **Options:**
 
 - **Use Calmer's default: Advice only** — see "The first option of every question".
 - **Advice only** [default] — Agents read AI comments, fix what makes sense and answer the rest. Nothing blocks a merge. Safe against false alarms, but a real finding can be ignored.
-- **Must fix first** — Serious AI findings must be fixed, or answered with a reason, before a merge. You can override this in a session by telling the agent. Calmer logs it.
+- **Must fix first** — Serious AI findings must be fixed before a merge. A serious finding stays open until the AI reviewer has reviewed the newest commit and no serious finding is left. Calmer has no way to override it.
 - **Counts as approval** — An AI approval counts as an approval, where GitHub allows it. It covers one version of the code and must be repeated after new changes. Risky: AI can approve flawed code.
 
 If the AI reviewer does not answer within 15 minutes: with "Advice only", work carries on without it. With "Must fix first" or "Counts as approval", Calmer asks it once more, waits 15 more minutes, and then asks you.
