@@ -1,4 +1,5 @@
 import { directoryHits } from "./protected-dirs.mjs";
+import { isFileTool } from "./file-tools.mjs";
 import { findExemptions, realScriptPath } from "./protected-exempt.mjs";
 import { carriesText, interpreterHits } from "./protected-interpreter.mjs";
 import { createKit } from "./protected-kit.mjs";
@@ -11,7 +12,6 @@ import { unwrap } from "./unwrap.mjs";
 export { loadProtectedFacts } from "./protected-facts.mjs";
 export { resolveTargets } from "./protected-resolve.mjs";
 
-const FILE_TOOLS = new Set(["edit", "write", "multiedit", "notebookedit", "apply_patch"]);
 const NEVER_BY_FILE_TOOL = new Set(["sentinel", "switch-file"]);
 const NOTHING = Object.freeze({ hits: [], exempt: false, exemptUnits: [] });
 
@@ -49,7 +49,7 @@ function shellVerdict(text, context) {
 }
 
 function fileVerdict(call, context) {
-  if (!FILE_TOOLS.has(String(call.tool ?? "").toLowerCase()) || typeof call.path !== "string" || call.path === "") return NOTHING;
+  if (!isFileTool(call.tool) || typeof call.path !== "string" || call.path === "") return NOTHING;
   const kit = createKit(context);
   const [target] = kit.resolveWhole({ raw: call.path, plain: true });
   if (target === undefined) return NOTHING;

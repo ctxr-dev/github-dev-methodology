@@ -105,6 +105,6 @@ export function readOptions(words, command, style) {
   return { options, operands, values, terminator };
 }
 
-export const hasOption = (options, name) => options.some((option) => option.names.includes(name));
-export const optionsNamed = (options, name) => options.filter((option) => option.names.includes(name));
+export const optionsNamed = (options, ...names) => options.filter((option) => option.names.some((name) => names.includes(name)));
+export const hasOption = (options, ...names) => optionsNamed(options, ...names).length > 0;
 export const dataSpans = (options) => options.filter((option) => option.data).map((option) => option.span);

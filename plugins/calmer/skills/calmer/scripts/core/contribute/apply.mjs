@@ -1,5 +1,6 @@
 import { NEEDS_YOU } from "../config/cmd-guard.mjs";
 import { EXIT } from "../output.mjs";
+import { recordFork } from "./fork-record.mjs";
 import { runPreflight } from "./preflight.mjs";
 import { RECORD_VERSION, UPSTREAM_ID, listRecords, readRecord, writeRecord } from "./record.mjs";
 import { pullsClosedStop } from "./send.mjs";
@@ -52,7 +53,8 @@ const handoffLines = (posted, preview) => [
 async function openPull({ deps, pre, preview, record }) {
   const { save } = recorder(deps, record);
   if (pre.viewer.fork.state === "missing") await deps.upstream.fork();
-  await deps.upstream.push({ dir: record.worktree, branch: preview.branch, sha: preview.headSha });
+  const pushed = await deps.upstream.push({ dir: record.worktree, branch: preview.branch, sha: preview.headSha });
+  await recordFork({ deps, fork: pushed.repo });
   await save({ state: "pushed", fork: pre.viewer.fork.repo });
   const onPosted = ({ number, url }) => save({ state: "opened", pull: number, url });
   const posted = await deps.upstream.createPull({ title: preview.title, body: preview.body, base: pre.policy.defaultBranch, branch: preview.branch, draft: preview.draft, onPosted });

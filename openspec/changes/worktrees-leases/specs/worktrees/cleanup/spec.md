@@ -147,7 +147,7 @@ Calmer's own inspection and cleanup git calls SHALL run with `-c core.hooksPath=
 
 ### Requirement: Cleanup of state removes a chain only after thirty days
 
-`cleanup --only state` SHALL remove a lease chain only when its worktree, branch and lease have been gone 30 days. It SHALL remove the state file of the request budget when `doctor` says that it is damaged. Both SHALL happen after a preview.
+`cleanup --only state` SHALL remove a lease chain only when its worktree, branch and lease have been gone 30 days. It SHALL rename the state file of the request budget aside when `doctor` says that it is damaged. Both SHALL happen after a preview.
 
 **Decisions**: D439, D068
 
