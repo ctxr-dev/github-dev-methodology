@@ -2,6 +2,7 @@ const WORK = "plugins/calmer/skills/calmer/scripts/core/worktrees/work.mjs";
 const COPY_LIST = "plugins/calmer/skills/calmer/scripts/core/worktrees/copy-list.mjs";
 const NAMES = "plugins/calmer/skills/calmer/scripts/core/worktrees/names.mjs";
 const RUNTIME = "plugins/calmer/skills/calmer/scripts/core/worktrees/runtime.mjs";
+const CLEANUP = "plugins/calmer/skills/calmer/scripts/core/worktrees/cleanup.mjs";
 const HOLDER = "plugins/calmer/skills/calmer/scripts/core/leases/holder.mjs";
 const START_READINESS = "plugins/calmer/skills/calmer/scripts/core/worktrees/start-readiness.mjs";
 const CLOSED_ALERTS = "plugins/calmer/skills/calmer/scripts/core/worktrees/closed-alerts.mjs";
@@ -13,6 +14,8 @@ const COPY_SYMLINK_TEST = "tests/worktrees/copy-symlink.test.mjs";
 const REFNAME_TEST = "tests/worktrees/refname-verdict.test.mjs";
 const SUBAGENT_TEST = "tests/worktrees/subagent-holder.test.mjs";
 const NAMING_TEST = "tests/worktrees/work-naming.test.mjs";
+const CLEANUP_TEST = "tests/worktrees/cleanup.test.mjs";
+const RUNTIME_TEST = "tests/worktrees/runtime.test.mjs";
 const READINESS_TEST = "tests/worktrees/start-readiness.test.mjs";
 const ALERTS_TEST = "tests/worktrees/list-alerts.test.mjs";
 const SEAMS_TEST = "tests/worktrees/runtime-seams.test.mjs";
@@ -33,6 +36,8 @@ const SUBAGENT_RESOLVES = killer(SUBAGENT_TEST, "an OMP subagent resolves to the
 const ROOT_STAYS_OWN = killer(SUBAGENT_TEST, "an OMP root session, and an OMP session without a session file, stay their own holder");
 const CONTINUE_EACH_OTHER = killer(SUBAGENT_TEST, "a key the root session holds can be continued by its subagent, and the other way round");
 const SUB_CLAIM_UNDER_ROOT = killer(SUBAGENT_TEST, "a key a subagent claims is recorded under the root session");
+const NO_SESSION_APPLIES = killer(CLEANUP_TEST, "a cleanup preview made by a shell with no client session applies from another such shell");
+const PLAIN_TERMINAL_NONE = killer(RUNTIME_TEST, "the client session is the one a client or a caller gave, and none for a plain terminal that still holds leases under a terminal id");
 
 export const rows = [
   { id: "m321-a-held-key-takes-a-second-branch", mutant: "M321", defect: "work does not compare the requested branch with the branch of a key that is still held, so a second branch for the key is ignored and the command exits 0", killedBy: [SECOND_BRANCH], edits: [swap(WORK, "head?.branch && branch !== null && branch !== head.branch", "head?.branch && false")] },
@@ -50,6 +55,8 @@ export const rows = [
   { id: "m596-the-warn-lines-are-dropped", mutant: "M596", defect: "work starts a low-scoring issue under readiness.mode warn without listing the failing points, so the warning mode warns about nothing", killedBy: [killer(READINESS_TEST, "warn mode, the default, starts a low-scoring issue and lists the failing points before the lease")], edits: [swap(START_READINESS, "return { lines: decideStart({ mode: \"warn\", result: subject.result }).lines };", "return GO;")] },
   { id: "m597-the-key-pattern-is-read-at-start", mutant: "M597", defect: "runtimeOf reads naming.key_pattern when it builds the runtime instead of when a command asks for the key, so a corrupt layer stops commands that read no key", killedBy: [killer(DISPATCHER_TEST, "commands that read no key of the layer run on a corrupt layer and leave it alone")], edits: [swap(RUNTIME, "get keyPattern() { return ctx.keyPattern ?? config(\"naming.key_pattern\") ?? undefined; },", "keyPattern: ctx.keyPattern ?? config(\"naming.key_pattern\") ?? undefined,")] },
   { id: "m598-the-login-is-read-at-start", mutant: "M598", defect: "runtimeOf reads the gh login when it builds the runtime instead of when a command asks for it, so every command pays for a login that most never use", killedBy: [killer(SEAMS_TEST, "the gh login is read from the context only when a command asks for it")], edits: [swap(RUNTIME, "get login() { return ctx.login; },", "login: ctx.login,")] },
+  { id: "cleanup-binds-the-lease-holder", mutant: "M903", defect: "the cleanup preview binds the lease holder instead of the client session, so a shell that no client names binds it to its invented terminal id and the same preview is refused from the next such shell", killedBy: [NO_SESSION_APPLIES], edits: [swap(CLEANUP, "repo: kit.repository.id, session: kit.clientSession, home: kit.home, now: kit.now(), mask", "repo: kit.repository.id, session: kit.holder.holder, home: kit.home, now: kit.now(), mask")] },
+  { id: "runtime-names-the-terminal-id-as-a-client-session", mutant: "M904", defect: "runtimeOf gives the invented terminal session as the client session, so a plain shell looks like a client and every preview binds to the parent process of the shell", killedBy: [PLAIN_TERMINAL_NONE], edits: [swap(RUNTIME, "atomic, session, clientSession, config,", "atomic, session, clientSession: session, config,")] },
   { id: "m599-a-held-key-prints-no-context-pack", mutant: "M599", defect: "work finds a key that the session already holds and prints the lease lines without the context pack, so a second work gives the agent no brief and drops --brief-file", killedBy: [killer(PACK_TEST, "a second work of a held key in the same session reuses the lease and prints the context pack again"), killer(PACK_TEST, "a reused lease hands the --brief-file path to the context pack")], edits: [swap(WORK, "const pack = await packLinesOf(kit, { key, path: head.path, briefFile });", "const pack = [];")] },
   { id: "doctor-says-ok-for-a-root-that-overlaps-the-home", mutant: "M811", defect: "the doctor does not compare the root in use with the Calmer home, so a recorded root that is the home, lies inside it or holds it is an ok line", killedBy: [killer("tests/worktrees/doctor-checks.test.mjs", "D895: doctorChecks fails a recorded worktrees root that is the Calmer home, lies inside it or holds it")], edits: [swap("plugins/calmer/skills/calmer/scripts/core/doctor-checks/worktrees-leases.mjs", "worktreesRootOverlap(home, root) !== null", "false")] },
   { id: "doctor-fails-every-worktrees-root", mutant: "M812", defect: "the doctor reads the verdict null as an overlap, so the legacy worktrees folder of the home and a folder beside the home are fail lines", killedBy: [killer("tests/worktrees/doctor-checks.test.mjs", "D895: doctorChecks keeps the legacy folder of the home and a folder beside the home ok")], edits: [swap("plugins/calmer/skills/calmer/scripts/core/doctor-checks/worktrees-leases.mjs", "worktreesRootOverlap(home, root) !== null", "worktreesRootOverlap(home, root) !== undefined")] },
