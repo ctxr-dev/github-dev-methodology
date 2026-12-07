@@ -135,6 +135,16 @@ export function productionUpstream({ home, env = process.env, atomic, exec, asse
   });
 }
 
+const requestHost = (found) => (found === undefined || found === null || found.host === "local" ? "github.com" : found.host);
+
+export function productionRequestTransport({ home, identity, env = process.env, atomic, exec, assertSendable, makeScheduler = null }) {
+  return lazyTransport(async () => {
+    const root = home();
+    if (root === null) throw new Error(NOT_SET_UP);
+    return productionTransport({ home: root, host: requestHost(identity()), env, atomic: atomic(), exec: exec(), makeScheduler, assertSendable });
+  });
+}
+
 const notSetUp = (identity) => ({ identity, profile: BRANCHES_ONLY, tracker: null, facts: {} });
 
 function settled(make) {
@@ -223,8 +233,9 @@ function composition({ seams, env, cwd, parts, fast }) {
     }
   };
   const upstream = productionUpstream({ home, env, atomic: () => view().atomic, exec, assertSendable: seams.assertSendable });
+  const transport = productionRequestTransport({ home, identity, env, atomic: () => view().atomic, exec, assertSendable: seams.assertSendable, makeScheduler: seams.makeScheduler ?? null });
   const repository = settled(() => composeRepository({ parts, home: home(), identity: home() === null ? null : identityRead(), view: view(), env, exec: exec(), assertSendable: seams.assertSendable, upstream, fast, makeScheduler: seams.makeScheduler ?? null }));
-  return { account, identity, repository, upstream, exec };
+  return { account, identity, repository, upstream, exec, transport };
 }
 
 function evidenceOf(repository) {
@@ -244,7 +255,7 @@ export function productionContext(seams = {}) {
     const parts = await loadParts(seams);
     const env = seams.env ?? process.env;
     const cwd = seams.cwd ?? process.cwd();
-    const { account, identity, repository, upstream, exec } = composition({ seams, env, cwd, parts, fast: base.flags?.fast === true });
+    const { account, identity, repository, upstream, exec, transport } = composition({ seams, env, cwd, parts, fast: base.flags?.fast === true });
     const standalone = buildContext({ resolution: notSetUp(null), registry: [], upstreamFactory: () => upstream, clients: adaptersOf(parts), detectedClient: parts.detectClient(env) });
     const fixed = (value) => ({ value, enumerable: false });
     const lazy = (read) => ({ get: read, enumerable: false });
@@ -262,6 +273,7 @@ export function productionContext(seams = {}) {
       facts: fixed(standalone.facts),
       contextPack: fixed(packFor),
       upstream: fixed(upstream),
+      transport: fixed(transport),
       clients: fixed(standalone.clients),
       client: fixed(standalone.client),
       config: fixed(configKey),

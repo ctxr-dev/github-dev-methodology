@@ -1,6 +1,4 @@
-const READ_TIMEOUT_MS = 120_000;
-const DEFAULT_HOSTS = Object.freeze([undefined, null, "github.com", "local"]);
-const NO_ID_ANSWERS = Object.freeze(["", "null"]);
+const NO_TRANSPORT = "no GitHub transport is available";
 const TEAM = /^([^\s/]+)\/([^\s/]+)$/;
 
 export function nodeIdEndpoint({ kind, who }) {
@@ -12,15 +10,15 @@ export function nodeIdEndpoint({ kind, who }) {
   return `users/${encodeURIComponent(who)}`;
 }
 
-export function readCurrentNodeId({ exec, cwd, host }, reviewer) {
+export async function readCurrentNodeId({ transport }, reviewer) {
   const endpoint = nodeIdEndpoint(reviewer);
   if (endpoint === null) return { id: null, reason: "the entry has no valid who" };
-  const hostArgs = DEFAULT_HOSTS.includes(host) ? [] : ["--hostname", host];
+  if (transport === undefined || transport === null) return { id: null, reason: NO_TRANSPORT };
+  const none = { id: null, reason: `GitHub gave no id for ${reviewer.who}` };
   try {
-    const result = exec.run("gh", ["api", ...hostArgs, endpoint, "--jq", ".node_id"], { cwd, timeout: READ_TIMEOUT_MS });
-    const id = result.status === 0 ? String(result.stdout).trim() : "";
-    return NO_ID_ANSWERS.includes(id) ? { id: null, reason: `GitHub gave no id for ${reviewer.who}` } : { id, reason: null };
+    const { body } = await transport.rest("GET", endpoint);
+    return typeof body?.node_id === "string" && body.node_id !== "" ? { id: body.node_id, reason: null } : none;
   } catch (error) {
-    return { id: null, reason: String(error?.message ?? error) };
+    return error?.status === 404 ? none : { id: null, reason: String(error?.message ?? error) };
   }
 }
