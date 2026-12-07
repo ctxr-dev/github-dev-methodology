@@ -52,6 +52,18 @@ A shape that the walker does not know SHALL be masked in every string it holds a
 - **WHEN** it is masked
 - **THEN** every string is masked and the record holds no token and no value
 
+#### Scenario: The record file
+
+- **GIVEN** a client that has recorded results of an unknown shape
+- **WHEN** the next one is recorded
+- **THEN** `state/mask-unknown.<client>` holds the count of all of them and the latest 50 records, each with the tool name, at most 50 key names and the time, and nothing else
+
+#### Scenario: The doctor line
+
+- **GIVEN** records of unknown shapes on one or more clients
+- **WHEN** `doctor` runs
+- **THEN** its Secrets line says how many results of an unknown shape each client had, in the approved wording (RV-260), and the line stays green; with no record the line is absent
+
 ### Requirement: Failed calls are masked only where the client can replace the text
 
 The failed-call handler SHALL serve OMP `tool_result`, which replaces content, `details` and `isError`. Claude `PostToolUseFailure` accepts only `additionalContext` and Codex has no failed-call event, so there the output of a failed call SHALL reach the model as it is, a stated limit in the README and `doctor`; the release SHALL NOT wait for it.

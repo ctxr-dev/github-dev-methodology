@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { doctorChecks, secretsCheck } from "../../../plugins/calmer/skills/calmer/scripts/core/doctor-checks/secrets-controls.mjs";
-import { STATED_LIMITS } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/toolresult.mjs";
+import { STATED_LIMITS, recordUnknownShape } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/toolresult.mjs";
 import { addEntry, readBlockRecord, writeBlockRecord } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/allow.mjs";
 import { DAY, NOW, SECRETS_SRC, dataDirWith, newEnv, tempDir } from "./helpers.mjs";
 
@@ -50,4 +50,19 @@ test("doctorChecks gives the Secrets line as the bridge did: lines joined, each 
   const found = secretsCheck({ home, atomic, dataDir: join(assetsDir, "data", "secrets"), now: NOW });
   assert.deepEqual(line, { id: "secrets", level: "warn", message: found.lines.join("; "), details: found.lines });
   assert.match(line.message, /130 days old.*; switch: the secret checks are on; secrets\.key does not exist yet/);
+});
+
+test("F038: the Secrets line counts the results of an unknown shape per client, in the approved wording, and stays ok", async () => {
+  const { home, atomic } = newEnv();
+  const dataDir = dataDirWith({ ageDays: 10 });
+  const quiet = secretsCheck({ home, atomic, dataDir, now: NOW });
+  assert.ok(!quiet.lines.some((entry) => entry.startsWith("results of an unknown shape")));
+  for (const [client, count] of [["claude", 3], ["omp", 1]]) {
+    for (let index = 0; index < count; index += 1) await recordUnknownShape({ atomic, home, client, record: { tool: "mcp__srv__tool", keys: ["deeper"] }, now: () => NOW });
+  }
+  const found = secretsCheck({ home, atomic, dataDir, now: NOW });
+  const line = "results of an unknown shape: 3 on claude, 1 on omp. Calmer masked every string in them and kept the tool and key names, never a value, in state/mask-unknown.<client>.";
+  assert.equal(found.lines.indexOf(line), found.lines.indexOf(STATED_LIMITS.codex) - 1);
+  assert.equal(found.level, "ok");
+  assert.equal(found.loud, false);
 });
