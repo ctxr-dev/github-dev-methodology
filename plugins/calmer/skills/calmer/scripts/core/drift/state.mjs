@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 export const STATE_VERSION = 2;
 export const MAX_GROUPS = 50;
+export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;
 const DETAIL_LIMIT = 500;
 const OUTPUT_LIMIT = 4000;
 const STATUSES = new Set(["open", "reported", "dismissed", "resolved"]);

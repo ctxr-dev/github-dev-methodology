@@ -39,6 +39,17 @@ test("C231: a launch variable that can switch off hooks or change git is named a
   assert.deepEqual(launchEnvironmentLines({ env: {}, account: "/acct" }), []);
 });
 
+test("M119: every known hook switch and git variable is named once, and HOME, PATH and SHELL never are", () => {
+  const named = ["HUSKY", "SKIP", "LEFTHOOK", "LEFTHOOK_EXCLUDE", "OVERCOMMIT_DISABLE", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM", "GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "XDG_CONFIG_HOME"];
+  const env = Object.fromEntries([...named, "HOME", "PATH", "SHELL"].map((name) => [name, "1"]));
+  assert.deepEqual(launchEnvironmentLines({ env, account: "/acct" }), [...named].sort().map(launchVariableLine));
+});
+
+test("M118: each of the three client home variables is named when it points away from the default folder", () => {
+  const env = { CLAUDE_CONFIG_DIR: "/elsewhere/claude", CODEX_HOME: "/elsewhere/codex", PI_CODING_AGENT_DIR: "/elsewhere/omp" };
+  assert.deepEqual(launchEnvironmentLines({ env, account: "/acct" }), Object.entries(env).map(([name, folder]) => homeVariableLine(name, folder)));
+});
+
 test("a client home variable is named only when it points away from the default folder, and its value is filtered", () => {
   const defaults = { CLAUDE_CONFIG_DIR: "/acct/.claude", CODEX_HOME: "/acct/.codex/", PI_CODING_AGENT_DIR: "/acct/.omp/agent", OTHER: "x" };
   assert.deepEqual(launchEnvironmentLines({ env: defaults, account: "/acct" }), []);

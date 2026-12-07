@@ -3,6 +3,10 @@ import { actionOf, apiWrites, matchApi, matchGh, readApi } from "./gh-operations
 import { shippedTables } from "./option-tables.mjs";
 import { commandFormsOf, npmFormsOf } from "./patterns-git.mjs";
 
+const UNLISTED_WRITE_ROW = { id: "rest-unlisted-write" };
+
+const carriesText = (api) => api.graphql === null && apiWrites(api) && (api.fields.length > 0 || api.hasInput);
+
 const hit = (action, id, segment, command, extra = {}) => ({ action, id, segment, command, api: null, form: "other", step: null, ...extra });
 
 function mergeForm(command, action) {
@@ -62,6 +66,7 @@ export function hostSendRows(unit, context, tables = shippedTables()) {
       for (const command of readingsOf(reading, tables)) {
         const { api, rows } = hostRowsOf(command, context.patterns);
         for (const row of rows) if (row.send === true) found.push({ row, segment, command, api, class: api === null ? "gh-text" : "gh-api" });
+        if (api !== null && rows.length === 0 && command.speculative !== true && carriesText(api)) found.push({ row: UNLISTED_WRITE_ROW, segment, command, api, class: "gh-api" });
       }
     }
   }

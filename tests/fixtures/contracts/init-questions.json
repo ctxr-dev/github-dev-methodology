@@ -25,6 +25,13 @@
             "text": "Two-week sprints"
           }
         ]
+      },
+      {
+        "id": "Q3.4.1",
+        "category": "pull-requests",
+        "text": "Type your branch pattern.",
+        "options": [],
+        "input": "text"
       }
     ]
   },
