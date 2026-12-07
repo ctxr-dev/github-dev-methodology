@@ -6,7 +6,7 @@ The outbound controls decide what may leave the machine and what the model may s
 
 ### Requirement: The outbound decision runs on seven send classes only
 
-The outbound decision SHALL run only on send-class calls: (1) `gh pr|issue|release|gist … create|comment|edit|review` with a text flag; (2) `gh api` with `-f`, `-F` or `--input`, GraphQL mutations and REST routes with a text field; (3) `git commit` and `git tag` with `-m` or `-F`; (4) `git push`; (5) `curl`, `wget`, `ssh`, `scp`, `rsync`, `nc`, `ncat`; (6) publish verbs; (7) every MCP tool.
+The outbound decision SHALL run only on send-class calls: (1) `gh pr|issue|release|gist … create|comment|edit|review|close|reopen|merge` with a text flag; (2) `gh api` with `-f`, `-F` or `--input`, GraphQL mutations and REST routes with a text field; (3) `git commit` and `git tag` with `-m` or `-F`; (4) `git push`; (5) `curl`, `wget`, `ssh`, `scp`, `rsync`, `nc`, `ncat`; (6) publish verbs; (7) every MCP tool.
 
 **Decisions**: D311, D305
 
@@ -153,6 +153,24 @@ The text flags and the file operands of `gh pr new`, `gh issue new`, `gh release
 - **GIVEN** `gh gist new t.txt` or `gh release new v1 t.txt`, and a file `t.txt` that holds a token
 - **WHEN** the outbound scan reads it
 - **THEN** it is denied
+
+### Requirement: The text of a close, reopen or merge is a class-1 text
+
+`gh issue close`, `gh issue reopen`, `gh pr close`, `gh pr reopen` and `gh pr merge` SHALL be class-1 sends. The flags `-c` and `--comment` SHALL be text for `close` and `reopen` only, because they are a bare flag of `gh pr review`; `--subject` SHALL be text for `merge` with `--body` and `-b`, and the short flags of `merge` that take no value SHALL separate from a bundled body (`-sb TEXT`).
+
+**Decisions**: D858, D457
+
+#### Scenario: A seeded token in the comment of a close or in the body of a merge
+
+- **GIVEN** `gh issue close 7 -c "<seeded token>"` or `gh pr merge 7 -sb "<seeded token>"`
+- **WHEN** the hook judges it
+- **THEN** it is denied with the send-secret reason, and the private-strings check sees the same text where a record exists
+
+#### Scenario: A review comment flag keeps the body
+
+- **GIVEN** `gh pr review 7 -c -b "<seeded token>"`
+- **WHEN** the hook judges it
+- **THEN** the body is read and the call is denied
 
 ### Requirement: Other push and send routes are covered and unreadable deciding fields are denied
 

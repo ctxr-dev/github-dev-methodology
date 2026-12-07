@@ -6,15 +6,21 @@ What a contribution may carry and how it is checked: the typed evidence bundle, 
 
 ### Requirement: The evidence bundle is a typed allowlist
 
-The bundle SHALL hold only the Calmer version and commit, the client and its version, the OS, Node, gh and git versions, the drift row (what, affects, changelog link), the failing command and at most 40 lines of its output. It SHALL never hold a repository name, issue title, config, branch or worktree path. It is stored in `~/.calmer/contrib/<id>/`.
+The bundle SHALL hold only the Calmer version, the client and its version, the OS, Node, gh and git versions, the drift row (what, affects, changelog link), the failing command and at most 40 lines of its output. The client version SHALL be the one that the client adapter reads from the environment, and null when the adapter states none. The bundle SHALL never hold a commit hash, because an installed copy of Calmer carries none, and it SHALL never hold a repository name, issue title, config, branch or worktree path. It is stored in `~/.calmer/contrib/<id>/`.
 
-**Decisions**: D296
+**Decisions**: D296, D864
 
 #### Scenario: A repository name is not in the bundle
 
 - **GIVEN** a failing command run in a repository with a private name
 - **WHEN** the bundle is built
 - **THEN** no field of it holds that name or a path
+
+#### Scenario: The client version is the one the adapter reads
+
+- **GIVEN** a client whose adapter reads a version from the environment
+- **WHEN** `contribute start` stores the bundle
+- **THEN** the bundle holds that client name and version, and holds no commit hash
 
 ### Requirement: The bundle is redacted and masked by the shared engines
 
@@ -224,11 +230,23 @@ After the secrets scan, the outbound decision SHALL run the private-strings chec
 
 The target SHALL be read from `-R`, `--repo`, `GH_REPO`, a URL, the path of a REST call, the node id of a GraphQL mutation (resolved with the one scope-facts read) and the `owner` and `repo` fields of an MCP write tool. A target that stays unknown, or that the reader cannot map, SHALL count as the upstream while a record exists; the working directory's remotes decide only for a call that names no target.
 
-**Decisions**: D480, D472
+**Decisions**: D480, D472, D858
 
 #### Scenario: An unmappable target counts as the upstream
 
 - **GIVEN** a record exists and `gh api repositories/<id>/issues/7/comments` carries a private name
+- **WHEN** the hook judges the call
+- **THEN** it is denied as a text to the upstream
+
+#### Scenario: A placeholder or a variable in the target counts as the upstream
+
+- **GIVEN** a record exists and `gh api 'repos/{owner}/{repo}/issues/7/comments'` or `repos/$OWNER/$REPO/…` carries a private name from an own-repository working directory
+- **WHEN** the hook judges the call
+- **THEN** it is denied as a text to the upstream
+
+#### Scenario: An attached repository flag names the target
+
+- **GIVEN** a record exists and `gh issue comment 7 -Rctxr-dev/calmer -b` carries a private name from an own-repository working directory
 - **WHEN** the hook judges the call
 - **THEN** it is denied as a text to the upstream
 
