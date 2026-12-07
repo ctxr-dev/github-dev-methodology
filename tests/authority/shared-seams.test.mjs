@@ -62,7 +62,7 @@ test("one optionsNamed reads an option list, takes any number of names and the r
 
 test("hasOption and the rows kit hasNamed answer from the same reader", () => {
   const command = { options: [{ names: ["field"] }, { names: ["raw-field"] }] };
-  for (const names of [["field"], ["raw-field"], ["field", "raw-field"], ["input"], ["input", "method"]]) {
+  for (const names of [["field"], ["raw-field"], ["field", "raw-field"], ["input", "raw-field"], ["input"], ["input", "method"]]) {
     assert.equal(rowsKit.hasNamed(command, ...names), optionsNamed(command.options, ...names).length > 0, names.join());
     assert.equal(hasOption(command.options, ...names), rowsKit.hasNamed(command, ...names), names.join());
   }
