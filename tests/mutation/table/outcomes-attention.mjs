@@ -23,6 +23,9 @@ const ROUND_OVERRIDE_APPLY = killer(ROUND_OVERRIDES_TEST, "pr round --apply read
 const ROUND_OVERRIDE_JOIN = killer(ROUND_OVERRIDES_TEST, "withLoggedOverrides joins the logged overrides of one pull request to the ones a policy names, sorted and without a repeat");
 const GATE_REREQUEST_TEST = "tests/outcomes/round-gate-rerequest.test.mjs";
 const GATE_REREQUEST_COMMENTED = killer(GATE_REREQUEST_TEST, "a gate bot that only commented on an older head, whose thread is outdated and answered, is asked again");
+const GATE_CAP_TEST = "tests/outcomes/round-gate-cap.test.mjs";
+const GATE_CAP_SPENT = killer(GATE_CAP_TEST, "a gate bot that left findings on three older heads and on this head has spent the review cap");
+const GATE_CAP_ADVISORY = killer(GATE_CAP_TEST, "comment rounds of an advisory bot do not spend the review cap of the gate bot");
 
 export const rows = [
   { id: "m440-dropping-the-human-red-veto", mutant: "M440", defect: "a human red no longer blocks when a bot approves", killedBy: [proof("dropping the human-red veto")], edits: [swap(`${CORE}/attention.mjs`, 'outcome.state === "red_blocking" && outcome.reason !== "check_action_required");', 'outcome.state === "red_blocking" && outcome.kind !== "human" && outcome.reason !== "check_action_required");')] },
@@ -57,4 +60,6 @@ export const rows = [
   { id: "m1192-the-logged-overrides-are-not-joined-to-the-policy", mutant: "M1192", defect: "the overrides logged for a pull request are dropped when the policy is completed, so the log is read and then ignored", killedBy: [ROUND_OVERRIDE_JOIN], edits: [swap(`${CORE}/outcomes/override.mjs`, "...loggedOverrides({ atomic, home, pr })])", "])")] },
   { id: "m1193-the-round-reads-the-log-of-the-repository-not-the-pull-request", mutant: "M1193", defect: "the round reads the override log under the repository id, so the overrides logged for the pull request are never found", killedBy: [ROUND_OVERRIDE_PREVIEW], edits: [swap(`${CORE}/outcomes/round-run.mjs`, "pr: ref.id });", "pr: kit.repository.id });")] },
   { id: "m1360-a-silent-gate-bot-is-not-asked-for-the-fix-push", mutant: "M1360", defect: "a gate bot whose last review is comment-only on an older head is never asked again after the fix push, so its gate thread can never clear and the watch stays not-ready until the limit", killedBy: [GATE_REREQUEST_COMMENTED], edits: [swap(`${CORE}/round.mjs`, " || silentBlockingBot(outcome, reviews, snapshot);", ";")] },
+  { id: "m1361-gate-bot-comment-rounds-are-not-counted", mutant: "M1361", defect: "a gate bot that comments on every head without ever requesting changes never spends the review cap, so a gate loop that cannot converge has no limit", killedBy: [GATE_CAP_SPENT], edits: [swap(`${CORE}/outcomes/rounds.mjs`, 'const ROUND_STATES = Object.freeze(["changes_requested", "commented"]);', 'const ROUND_STATES = Object.freeze(["changes_requested"]);')] },
+  { id: "m1362-every-bot-comment-round-spends-the-review-cap", mutant: "M1362", defect: "the comment rounds of any bot spend the review cap, so an advisory bot that never blocks hands the pull request over at the first human red", killedBy: [GATE_CAP_ADVISORY], edits: [swap(`${CORE}/outcomes/rounds.mjs`, "gates.some((gate) => personMatches(gate, review.author))", "review.author.kind === \"bot\"")] },
 ];
