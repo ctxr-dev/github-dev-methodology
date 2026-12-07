@@ -19,6 +19,11 @@ export const READ_TOOLS = Object.freeze(["Read", "Grep", "Glob"]);
 const CLIENT_TIMEOUT_SECONDS = 60;
 const MAX_WRAPPER_INPUT = 1048576;
 const JOIN_SH = "[[:space:]]+";
+const NOT_SPACE = "[^[:space:]]";
+const NOT_DASH_SPACE = "[^-[:space:]]";
+const OPTION_RUN = `([[:space:]]+-${NOT_SPACE}*([[:space:]]+${NOT_DASH_SPACE}${NOT_SPACE}*)*)*`;
+const OPTION_PROGRAMS = Object.freeze(["git", "gh"]);
+export const OVERFLOW_WORDS = 200;
 const ERE_META = /[.+*?()[\]{}^$|\\]/g;
 const escapeEre = (word) => word.replace(ERE_META, (char) => `\\${char}`);
 const readJson = (root, path) => JSON.parse(readFileSync(join(root, path), "utf8"));
@@ -48,12 +53,18 @@ export function collectTerms(root) {
   return { pairs: unique(pairs.map((pair) => pair.join(" "))), words: unique(words) };
 }
 
+const pairRule = (pair) => {
+  const words = pair.split(" ");
+  return words.map(escapeEre).join(OPTION_PROGRAMS.includes(words[0]) ? `${OPTION_RUN}${JOIN_SH}` : JOIN_SH);
+};
+
 export function buildPatterns(terms) {
-  const pairRules = terms.pairs.map((pair) => pair.split(" ").map(escapeEre).join(JOIN_SH));
+  const overflowRules = OPTION_PROGRAMS.map((program) => `${program}([[:space:]]+${NOT_SPACE}+){${OVERFLOW_WORDS},}`);
+  const pairRules = terms.pairs.map(pairRule);
   const wordRules = terms.words.map(escapeEre);
-  const apiRule = `gh${JOIN_SH}api.*(${API_WRITE_FLAGS.map(escapeEre).join("|")})`;
+  const apiRule = `gh${OPTION_RUN}${JOIN_SH}api.*(${API_WRITE_FLAGS.map(escapeEre).join("|")})`;
   return {
-    listed: [...pairRules, ...wordRules, apiRule].join("|"),
+    listed: [...overflowRules, ...pairRules, ...wordRules, apiRule].join("|"),
     raw: RAW_TRIGGERS.join("|"),
     protectedWords: PROTECTED_WORDS.map(escapeEre).join("|"),
     writeShapes: WRITE_SHAPES.map((shape) => (shape === ">" ? ">" : `(^|[^a-zA-Z0-9_-])(${shape})([^a-zA-Z0-9_]|$)`)).join("|"),
@@ -127,7 +138,7 @@ export const CLAUDE_MATCHERS = Object.freeze({ session: "startup|resume|clear|co
 export const CODEX_MATCHERS = Object.freeze({ session: "startup|resume|clear|compact|fork", pre: ".*" });
 
 export function stage1Source(patterns) {
-  const toJs = (text) => text.replaceAll("[[:space:]]", "\\s").replaceAll("[a-zA-Z0-9_-]", "[a-zA-Z0-9_-]");
+  const toJs = (text) => text.replaceAll("[^-[:space:]]", "[^-\\s]").replaceAll("[^[:space:]]", "\\S").replaceAll("[[:space:]]", "\\s").replaceAll("[a-zA-Z0-9_-]", "[a-zA-Z0-9_-]");
   return [
     `const BROKEN = ${JSON.stringify(BROKEN_REASON)};`,
     `const LISTED = new RegExp(${JSON.stringify(toJs(patterns.listed))});`,
