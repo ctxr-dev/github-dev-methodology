@@ -46,6 +46,8 @@ const EDITED = [
   killer(SNAPSHOT_TEST, "C214: a bot thread's severity comes from its first comment through the map"),
 ];
 const UNION_PLAN = killer(PLAN_TEST, "a repo layer that names a lead with when always puts that person in the request, and union is always true");
+const PUSH_RECORDED = killer(SNAPSHOT_TEST, "R2-RQ-3: the recorded push time is the latest force push or check suite of this head, null with none, and a commit date never counts");
+const PUSH_QUERY_FIELDS = killer(SNAPSHOT_TEST, "the query is one string that names the fields the snapshot reads");
 const UNION_RUN = killer(RUN_TEST, "every gap request carries union true, so dropping union fails here");
 const UNION_REQUESTS = killer(REQUESTS_TEST, "forces union true even when the caller omits it");
 const UNION_SCENARIO = killer(SCENARIOS_TEST, "a code owner that arrives 1 s after ready stays requested");
@@ -130,4 +132,6 @@ export const rows = [
   { id: "m1183-the-override-log-is-read-for-one-fixed-pull-request", mutant: "M1183", defect: "the override log is read for one fixed pull request, so another pull request gets the overrides of that one", killedBy: [OVERRIDE_INPUTS, OVERRIDE_OTHER_PULL], edits: [swap(WATCH_INPUTS, "home: store.home, pr });", "home: store.home, pr: \"github.com/o/r#7\" });")] },
   { id: "m1184-an-injected-policy-loses-its-overrides", mutant: "M1184", defect: "overrides that an injected policy already carries are dropped when the logged ones are added", killedBy: [OVERRIDE_INJECTED], edits: [swap(WATCH_INPUTS, "...(policy.overrides ?? []), ", "")] },
   { id: "m1185-a-runtime-with-no-atomic-store-reads-the-log", mutant: "M1185", defect: "a runtime with a home and no atomic store still reads the override log and throws instead of reading none", killedBy: [OVERRIDE_NO_STORE], edits: [swap(WATCH_INPUTS, "store.home === undefined || store.atomic === undefined ? [] : loggedOverrides(", "false ? [] : loggedOverrides(")] },
+  { id: "m1245-the-snapshot-query-leaves-out-the-check-suites-of-the-head", mutant: "M1245", defect: "the snapshot query does not ask for the check suites of the head, so a pushed head never gets a recorded push time and the scoped wait is never met", killedBy: [PUSH_QUERY_FIELDS], edits: [swap(PROVIDER_SNAPSHOT, "oid checkSuites(last: 100) { nodes { createdAt push { nextSha } } } statusCheckRollup", "oid statusCheckRollup")] },
+  { id: "m1246-the-recorded-push-time-is-the-commit-date", mutant: "M1246", defect: "the recorded push time is taken from the commit date, which whoever commits sets, so a head dated months back passes the scoped wait on the day it is pushed", killedBy: [PUSH_RECORDED], edits: [swap(PROVIDER_SNAPSHOT, "pushRecordedAt: recordedPush({ headSha: pull.headRefOid, forcePushes: timeline.forcePushes, suites: nodes(headCommit?.checkSuites).map((suite) => ({ nextSha: suite.push?.nextSha, at: suite.createdAt })) }),", "pushRecordedAt: headCommit?.committedDate ?? null,")] },
 ];
