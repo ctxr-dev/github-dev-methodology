@@ -10,7 +10,7 @@ For every `--apply <id>` the hook SHALL first read `previews/<id>.json` (a file 
 **Decisions**: D541, D248
 
 #### Scenario: Each way a preview can be wrong is a deny
-- **GIVEN** `calmer pr round 5 --apply <id>` and a preview that is missing, expired, bound to another repository, session or home, or superseded by a newer one
+- **GIVEN** `calmer pr round 5 --apply <id>` and a preview that is missing, expired, bound to another repository, session or home, or, for a round preview, replaced by a newer round preview of the same pull request
 - **WHEN** the hook judges the call
 - **THEN** each is denied with the reason of the gate, and no question is asked
 
@@ -28,6 +28,16 @@ A preview SHALL expire 30 minutes after it was written, the same for every previ
 - **GIVEN** a set-up repo with `permissions.pr=ask` and a `pr-round` preview older than 30 minutes
 - **WHEN** `calmer pr round 5 --apply <id>` is judged
 - **THEN** it is denied with the reason of the gate
+
+### Requirement: Only a round preview is replaced by a newer one
+Writing a `pr-round` preview SHALL remove every older `pr-round` preview of the same repository and pull request, so that an apply of the older one is denied by the gate and the newer one passes it. A preview of any other kind (`contribute-send`, `cleanup` and the authority change) SHALL NOT be replaced by a newer preview; it stays valid until it expires or is applied.
+
+**Decisions**: D541, D248
+
+#### Scenario: A newer round preview replaces the older one only
+- **GIVEN** two round previews of the same pull request, and two cleanup previews of the same repository
+- **WHEN** `--apply` of each is judged
+- **THEN** the older round preview is denied with the reason of the gate, the newer one passes it, and both cleanup previews pass it
 
 ### Requirement: The preview digest covers the home that wrote it
 A preview's digest SHALL cover the home that wrote it, so that a preview copied into a second home, or one whose `bound.home` was edited, has another digest and is refused, and a preview that is regenerated in a second home gets another id, which a hook that reads its own home does not hold. The preview id SHALL be the first 16 hex digits of the digest.
@@ -115,7 +125,7 @@ The hook SHALL read the `--apply <id>` preview from `previews/<id>.json` to deci
 - **THEN** it writes a preview and no file, and its `--apply` asks (Codex: denies with the terminal instruction)
 
 ### Requirement: Each preview kind has gate cases in the matrix
-The matrix SHALL test the gate for each preview kind: an apply is denied when the preview is missing, expired, bound to another repository, session or home, or superseded by a newer one. It SHALL test the golden ask of an authority change, the ask of a `cleanup --apply` that lists each path and branch, the denial of a change too long for `askTextMax` and the stored preview path in the denial of a long preview.
+The matrix SHALL test the gate for each preview kind: an apply is denied when the preview is missing, expired, bound to another repository, session or home, and, for a round preview, when a newer round preview of the same pull request replaced it. It SHALL test the golden ask of an authority change, the ask of a `cleanup --apply` that lists each path and branch, the denial of a change too long for `askTextMax` and the stored preview path in the denial of a long preview.
 
 **Decisions**: D579, D436
 
