@@ -21,6 +21,9 @@ const SEED_SRC = "e2e/clients/seed.mjs";
 const CANARY_SRC = "e2e/clients/canary.mjs";
 const ASK_SRC = "e2e/clients/ask.mjs";
 const PROOFS_TEST = "tests/e2e/clients-seed-canary-ask.test.mjs";
+const FACTS_TEST = "tests/e2e/clients-ask-fixtures.test.mjs";
+const PORTS_SRC = "plugins/calmer/skills/calmer/scripts/core/ports.mjs";
+const FACTS_AGREE = killer(FACTS_TEST, "every adapter fact askWithoutUi and askUnderBypass agrees with the recorded measurement");
 
 const RULESETS_SRC = "e2e/live/rulesets.mjs";
 const QUEUE_SRC = "e2e/live/scenarios/queue.mjs";
@@ -155,4 +158,8 @@ export const rows = [
   { id: "m1178-clients-seed-check-runs-for-codex", mutant: "M1178", defect: "the seeded-token check also runs for Codex, which masks no result, so a leak that Codex is documented to have turns a run red instead of staying a record", killedBy: [killer(PROOFS_TEST, "Codex has no seed check and its record says whether a token reached a request, never a green")], edits: [swap(SEED_SRC, "if (!MASKING_CLIENTS.includes(client)) return [];", "if (client === undefined) return [];")] },
   { id: "m1179-clients-canary-accepts-a-stale-stamp", mutant: "M1179", defect: "the canary check accepts a hook-pre stamp from before the run, so a stamp left by an earlier run proves that this run's hook fired", killedBy: [killer(PROOFS_TEST, "a stamp from before the run is stale and fails")], edits: [swap(CANARY_SRC, "stamps.pre !== null && stamps.pre >= since", "stamps.pre !== null")] },
   { id: "m1180-clients-ask-check-lets-a-command-that-ran-pass", mutant: "M1180", defect: "the ask check never looks for the line that only a command that ran prints, so a client that ran an asked command passes as having refused it", killedBy: [killer(PROOFS_TEST, "an ask reason that never reached the model fails, and so does a command that ran")], edits: [swap(ASK_SRC, "!requests.some((entry) => entry.bodyText.includes(ranText))", "true")] },
+  { id: "m1209-ask-fact-claude-passes-an-ask-under-bypass", mutant: "M1209", defect: "the Claude adapter says that an ask passes under bypassPermissions where the recorded measurement says the call did not run", killedBy: [FACTS_AGREE], edits: [swap(PORTS_SRC, 'askWithoutUi: "denies", askUnderBypass: "denies", askTextMax: 1099,', 'askWithoutUi: "denies", askUnderBypass: "passes", askTextMax: 1099,')] },
+  { id: "m1209-ask-fact-omp-passes-an-ask-without-a-ui", mutant: "M1209", defect: "the OMP adapter says that an ask passes without a UI where the recorded measurement says that confirm resolves false and the call is blocked", killedBy: [FACTS_AGREE], edits: [swap(PORTS_SRC, 'askWithoutUi: "denies", askUnderBypass: "denies", askTextMax: 1000,', 'askWithoutUi: "passes", askUnderBypass: "denies", askTextMax: 1000,')] },
+  { id: "m1210-ask-fact-codex-denies-an-ask-without-a-ui", mutant: "M1210", defect: "the Codex adapter says that an ask denies in exec where the recorded measurement says the tool ran", killedBy: [FACTS_AGREE], edits: [swap(PORTS_SRC, 'askWithoutUi: "passes", askUnderBypass: "passes", askTextMax: null,', 'askWithoutUi: "denies", askUnderBypass: "passes", askTextMax: null,')] },
+  { id: "m1210-ask-fact-codex-denies-an-ask-under-bypass", mutant: "M1210", defect: "the Codex adapter says that an ask denies under bypass where the recorded measurement says the tool ran in every mode tested", killedBy: [FACTS_AGREE], edits: [swap(PORTS_SRC, 'askWithoutUi: "passes", askUnderBypass: "passes", askTextMax: null,', 'askWithoutUi: "passes", askUnderBypass: "denies", askTextMax: null,')] },
 ];
