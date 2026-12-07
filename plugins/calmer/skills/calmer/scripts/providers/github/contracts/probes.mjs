@@ -39,7 +39,7 @@ async function runDocuments(row, { transport, signatures, skillDir }) {
   const body = { query: buildPing(readDocuments(join(skillDir, row.schema.documents))), operationName: PING_NAME };
   const verdict = graphqlAllowed(body);
   if (!verdict.allowed) return notChecked(`refused: ${verdict.why}`, { refused: true });
-  const { reply, failed, result } = await ask(() => transport.rest("POST", "graphql", { body }), signatures);
+  const { reply, failed, result } = await ask(() => transport.graphql(body.query, {}, { operationName: body.operationName }), signatures);
   if (failed?.verdict === "graphql") return broken(failed.message);
   if (result !== undefined) return result;
   return reply.body?.data?.__typename === "Query" ? { status: "ok" } : notChecked("GitHub did not answer as expected");
