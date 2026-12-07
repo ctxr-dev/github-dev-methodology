@@ -23,3 +23,5 @@ export function loggedOverrides({ atomic, home, pr }) {
   const stored = names.filter((name) => name.endsWith(".json")).map((name) => atomic.readKind(OVERRIDE_KIND, join(folderOf(home, pr), name)));
   return stored.filter((found) => found.status === "ok" && found.value.pr === pr).map((found) => found.value.thread).sort();
 }
+
+export const withLoggedOverrides = (policy, { atomic, home, pr }) => ({ ...policy, overrides: [...new Set([...(policy.overrides ?? []), ...loggedOverrides({ atomic, home, pr })])].sort() });

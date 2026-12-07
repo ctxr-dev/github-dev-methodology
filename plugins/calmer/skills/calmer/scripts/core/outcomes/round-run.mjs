@@ -5,6 +5,7 @@ import { NEEDS_YOU } from "../config/cmd-guard.mjs";
 import { privateStringsReason } from "../contribute/private-strings.mjs";
 import { EXIT, currentMasker } from "../output.mjs";
 import { buildPreview, readStoredPreview, verifyApply, writePreview } from "../preview.mjs";
+import { withLoggedOverrides } from "./override.mjs";
 import { composeReply } from "./reply.mjs";
 import { doneSteps, drift, sendSteps } from "./round-apply.mjs";
 import { previewLines, roundFacts, touchOf } from "./round-facts.mjs";
@@ -30,6 +31,8 @@ function privateProblems(env, composed) {
 }
 
 export const refOf = (kit, pull) => ({ id: kit.repository.id + "#" + pull, ...kit.repository.identity, number: pull });
+
+const policyOf = ({ kit, policy, ref }) => withLoggedOverrides(policy, { atomic: kit.atomic, home: kit.home, pr: ref.id });
 
 async function readState(env) {
   const snapshot = await env.changeHost.snapshot(env.ref);
@@ -69,7 +72,7 @@ function readReplies(path) {
 
 async function writeRound(env, { snapshot, runs, composed, repliesFile = null }) {
   const { kit } = env;
-  const { facts } = roundFacts({ snapshot, repo: kit.repository.id, pull: env.pull, composed, runs, reviewers: env.reviewers, policy: env.policy, now: kit.now(), resolvePersonThreads: env.resolvePersonThreads });
+  const { facts } = roundFacts({ snapshot, repo: kit.repository.id, pull: env.pull, composed, runs, reviewers: env.reviewers, policy: policyOf(env), now: kit.now(), resolvePersonThreads: env.resolvePersonThreads });
   const masker = kit.masker ?? currentMasker();
   const preview = await buildPreview({ kind: "pr-round", touches: facts.steps.map(touchOf), extra: { ...facts, repliesFile }, repo: kit.repository.id, session: kit.holder.holder, home: kit.home, now: kit.now(), mask: (text) => masker.mask(text) });
   await writePreview({ atomic: kit.atomic, home: kit.home, preview });
@@ -143,7 +146,7 @@ export async function applyRound(env, id) {
   const texts = new Map(composed.map((item) => [item.thread, item.text]));
   const login = env.login ?? state.snapshot.author?.login ?? null;
   const done = doneSteps(preview.steps, { ...state, login, texts });
-  const fresh = roundFacts({ snapshot: state.snapshot, repo: kit.repository.id, pull: env.pull, composed, runs: state.runs, reviewers: env.reviewers, policy: env.policy, now: kit.now(), resolvePersonThreads: env.resolvePersonThreads });
+  const fresh = roundFacts({ snapshot: state.snapshot, repo: kit.repository.id, pull: env.pull, composed, runs: state.runs, reviewers: env.reviewers, policy: policyOf(env), now: kit.now(), resolvePersonThreads: env.resolvePersonThreads });
   const problems = drift({ preview, fresh: fresh.facts, done });
   if (problems.length > 0) {
     const renewed = await writeRound(env, { ...state, composed, repliesFile: preview.repliesFile ?? null });
