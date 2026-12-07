@@ -17,10 +17,6 @@ export function staticGuardPatterns(registry) {
   return registry.flatMap((entry) => [...entry.guardPatterns()]);
 }
 
-export function hookContext({ resolution, registry }) {
-  return Object.freeze({ resolution, patterns: staticGuardPatterns(registry) });
-}
-
 const hostEntryOf = (registry, host, config) => registry.find((entry) => hostsOf(entry, config).includes(host)) ?? null;
 
 function chooseEntries(registry, resolution, config) {

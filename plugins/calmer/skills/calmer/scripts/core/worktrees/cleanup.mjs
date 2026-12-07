@@ -75,7 +75,7 @@ export async function previewCleanup(kit, { only = null }) {
   const reclaimable = found.candidates.reduce((total, row) => total + row.size, 0);
   const masker = kit.masker ?? currentMasker();
   const preview = await buildPreview({
-    kind: "cleanup", touches, repo: kit.repository.id, session: kit.holder.holder, home: kit.home, now: kit.now(), mask: (text) => masker.mask(text),
+    kind: "cleanup", touches, repo: kit.repository.id, session: kit.clientSession, home: kit.home, now: kit.now(), mask: (text) => masker.mask(text),
     extra: { branches: found.candidates.map((row) => row.branch), candidates: found.candidates, kept: found.kept, chains, stores, only, reclaimable },
   });
   await writePreview({ atomic: kit.atomic, home: kit.home, preview });
@@ -131,7 +131,7 @@ function moveAside(kit, store, damaged) {
 export async function applyCleanup(kit, { id }) {
   const preview = readStoredPreview({ atomic: kit.atomic, home: kit.home, id });
   if (preview === null) return fail(EXIT.error, `there is no preview ${id}: run calmer cleanup first`);
-  const verdict = verifyApply({ preview, id, kind: "cleanup", now: kit.now(), repo: kit.repository.id, session: kit.holder.holder, home: kit.home });
+  const verdict = verifyApply({ preview, id, kind: "cleanup", now: kit.now(), repo: kit.repository.id, session: kit.clientSession, home: kit.home });
   if (!verdict.ok) return fail(EXIT.error, verdict.message);
   const fresh = (await worktreeCandidates(kit)).candidates;
   const wanted = new Set(preview.candidates.map((row) => row.path));

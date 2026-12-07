@@ -60,6 +60,17 @@ test("a given session, a clock function and a config function replace the detect
   assert.deepEqual(runtimeOf({ ...base, config: (key) => `value of ${key}` }).runtime.config("a.b"), "value of a.b");
 });
 
+test("the client session is the one a client or a caller gave, and none for a plain terminal that still holds leases under a terminal id", (t) => {
+  const { accountHome } = account(t);
+  const base = { accountHome, exec: fakeExec(), atomic: {} };
+  const plain = runtimeOf({ ...base, env: {} }).runtime;
+  assert.equal(plain.clientSession, null);
+  assert.match(plain.session.id, /^terminal-\d+$/);
+  assert.deepEqual(runtimeOf({ ...base, env: { CLAUDE_CODE_SESSION_ID: "c-1" } }).runtime.clientSession, { client: "claude", id: "c-1", agentKind: "main", parentId: null });
+  assert.deepEqual(runtimeOf({ ...base, env: {}, session: "plain-id" }).runtime.clientSession, { client: "unknown", id: "plain-id", agentKind: "main", parentId: null });
+  assert.equal(runtimeOf({ ...base, env: {}, session: null }).runtime.clientSession, null);
+});
+
 test("a work key is checked with the pattern of the context before anything is opened", () => {
   assert.equal(keyOf("ABC-12", {}).key, "ABC-12");
   assert.equal(keyOf("abc-12", {}).key, "ABC-12");

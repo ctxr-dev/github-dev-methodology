@@ -2,6 +2,7 @@ import { NEEDS_YOU } from "../config/cmd-guard.mjs";
 import { EXIT } from "../output.mjs";
 import { runPreflight } from "./preflight.mjs";
 import { RECORD_VERSION, UPSTREAM_ID, listRecords, readRecord, writeRecord } from "./record.mjs";
+import { pullsClosedStop } from "./send.mjs";
 import { checksArgument, fetchBase, gitFacts, previewKit } from "./send-facts.mjs";
 
 export const CONFIRM = "Send this? Type y to send it, or anything else to send nothing:";
@@ -87,6 +88,7 @@ export async function applySend({ deps, id }) {
   const { preview } = read;
   const pre = await runPreflight({ upstream: deps.upstream, installed: deps.installed });
   if (pre.stop !== null) return { exit: EXIT.notReady, lines: pre.lines, data: { stage: "stopped", stop: pre.stop } };
+  if (preview.mode !== "issue" && pre.mode === "issue") return pullsClosedStop(pre);
   const record = recordOf(deps, preview);
   if (preview.mode !== "issue" && record === null) return fail(`calmer: no contribution of this machine holds the branch ${preview.branch}, so run calmer contribute send again`);
   const facts = preview.mode === "issue" ? issueFacts(preview, pre.viewer) : pullFacts({ deps, pre, preview, record });
