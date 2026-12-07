@@ -9,7 +9,7 @@ import { LIMITS } from "../../plugins/calmer/skills/calmer/scripts/core/request/
 import { watchPull } from "../../plugins/calmer/skills/calmer/scripts/core/watch/loop.mjs";
 import { businessDays, waitOf } from "../../plugins/calmer/skills/calmer/scripts/core/watch/wait.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
-import { HEAD, person, requestedRow, snapshotOf } from "./lib/snapshots.mjs";
+import { HEAD, person, requestedRow, reviewRow, snapshotOf } from "./lib/snapshots.mjs";
 
 const contracts = new URL("../fixtures/contracts/", import.meta.url);
 const seed = readFileSync(new URL("events-seed.jsonl", contracts), "utf8").trim().split("\n").map((line) => JSON.parse(line));
@@ -129,10 +129,11 @@ test("a wait is shown in plain words and highlighted only past one business day,
 });
 
 const redCheck = { name: "test", required: true, state: "completed", result: "failure", attempt: 1, failureClass: null };
+const danaApproved = reviewRow(person("dana"), "approved");
 const SEED_STATES = {
-  ci_running: () => snapshotOf({ mergeState: "unknown" }),
+  ci_running: () => snapshotOf({ mergeState: "unknown", reviews: [danaApproved] }),
   review_pending: () => snapshotOf({ requested: [requestedRow(person("dana"))] }),
-  all_green: () => snapshotOf(),
+  all_green: () => snapshotOf({ reviews: [danaApproved] }),
   queued: () => snapshotOf({ queue: { state: "queued" } }),
   merged: () => snapshotOf({ queue: { state: "merged" } }),
   closed: () => snapshotOf({ queue: { state: "closed" } }),

@@ -23,6 +23,7 @@ const reviewer = (kind, who, id, rules = {}) => ({ kind, who, id, when: "always"
 
 export const REVIEWERS = Object.freeze({
   dana: reviewer("human", "dana", "u2"),
+  "dana-backup": { ...reviewer("human", "dana", "u2"), when: "fallback" },
   "bot-advisory": reviewer("bot", "reviewer[bot]", "b1", { mode: "advisory" }),
   "bot-gate": reviewer("bot", "reviewer[bot]", "b1", { mode: "gate" }),
   "bot-approvals": reviewer("bot", "reviewer[bot]", "b1", { mode: "approvals_count" }),
