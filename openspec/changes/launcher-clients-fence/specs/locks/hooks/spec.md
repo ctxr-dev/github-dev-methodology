@@ -335,6 +335,17 @@ A git read SHALL run without hooks and with a timeout of at most 30 s that also 
 - **WHEN** the hook judges `calmer cleanup --apply <id>`
 - **THEN** the answer is a deny with the reason of the preview gate and no error is thrown
 
+### Requirement: Hook: the read of the working repository is bounded and never reads as not set up
+
+The git read that names the repository of the working folder, which the hook makes before it judges any call, SHALL follow the rule of every git read: hookless, at most 30 s and ended before the one deadline. When it cannot finish, or no time is left to start it, the hook SHALL give the late answer of the hook (an ask, Codex: a deny) and SHALL NOT treat the folder as a repository that is not set up.
+
+**Decisions**: D222, D350
+
+#### Scenario: A repository read that is cut gives the late answer
+- **GIVEN** a repository whose locks are `scoped` and a repository read that times out or has no time left
+- **WHEN** the hook judges `git commit -m x`
+- **THEN** the hook gives its late answer and does not allow the call as a call in a repository that is not set up
+
 ### Requirement: Hook: the lease and the default branch come from the lease files and origin/HEAD
 
 The lease of a folder SHALL be a `held` lease of this session whose path and common directory are those of the folder. The default branch SHALL come from `refs/remotes/origin/HEAD` only, never from the guess of a name. The lease state of a ref SHALL come from every live lease of the repository, whoever holds it.
