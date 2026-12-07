@@ -56,7 +56,7 @@ test("a write above a repo previews the repos it changes and the repos that over
   const preview = world.calmer(["config", "set", "--scope", "org", "size.mode", "block"], { cwd: widgets.dir });
   assert.equal(preview.status, 4, preview.stdout + preview.stderr);
   assert.match(preview.stdout, /changes the value in: github\.com\/acme\/widgets/);
-  assert.match(preview.stdout, /unaffected, because they override it: github\.com\/acme\/gadgets/);
+  assert.match(preview.stdout, /unaffected, because their value does not change: github\.com\/acme\/gadgets/);
   assert.equal(explained(world, "size.mode", widgets.dir).source, "default");
   ok(world.calmer(["config", "set", "--apply", previewId(preview)], { cwd: widgets.dir }), "apply the preview");
   assert.deepEqual(explained(world, "size.mode", widgets.dir), { value: '"block"', source: "org" });
