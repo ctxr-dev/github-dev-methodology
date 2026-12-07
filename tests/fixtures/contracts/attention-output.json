@@ -25,6 +25,12 @@
       "kind": "bot",
       "state": "red_advisory",
       "reason": null
+    },
+    {
+      "reviewer": "dana",
+      "kind": "human",
+      "state": "pending",
+      "reason": "review_pending"
     }
   ],
   "exit": 4
