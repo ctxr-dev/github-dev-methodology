@@ -2,7 +2,8 @@ import { labelsScenario } from "./labels.mjs";
 import { cleanupScenario, seedScenario } from "./lifecycle.mjs";
 import { planSyncScenario } from "./plan-sync.mjs";
 import { mergeAsyncScenario, prLoopScenario } from "./pull-request.mjs";
-import { documentsScenario, mergeQueueScenario, rulesetsScenario, stacksScenario } from "./reads.mjs";
+import { mergeQueueScenario, rulesetsScenario } from "./queue.mjs";
+import { documentsScenario, stacksScenario } from "./reads.mjs";
 
 export function liveScenarios(names) {
   const state = {};
@@ -14,8 +15,8 @@ export function liveScenarios(names) {
     mergeAsyncScenario(names, state),
     stacksScenario(),
     documentsScenario(),
-    rulesetsScenario(),
-    mergeQueueScenario(),
+    rulesetsScenario(state),
+    mergeQueueScenario(names, state),
     cleanupScenario(names),
   ];
 }

@@ -50,6 +50,10 @@ const UPSTREAM_GUARD_TEST = "tests/launcher/upstream-guard.test.mjs";
 const CONTRIB_RECORD = `${SCRIPTS}/core/contribute/record.mjs`;
 const BROKEN_RECORD_STOPS = killer(UPSTREAM_GUARD_TEST, "C222: a record file that cannot be read stops the text closed on every client and names doctor where the lock asks");
 const RECORD_PARSE_THROWS = "    return isObject(value) ? value : null;\n  } catch {\n    throw new Error(UNREADABLE);\n  }";
+const UPSTREAM_GUARD = `${SCRIPTS}/clients/secrets/upstream-guard.mjs`;
+const ATTACHED_TARGET_STOPS = killer("tests/launcher/upstream-guard-targets.test.mjs", "C222: an attached -R names the target from an own-repository working directory, and an attached value that cannot be mapped counts as the upstream");
+const REPO_INPUT_READ = "    const value = repoFlagValue(words, at);\n    if (value !== null) values.push(value);";
+const REPO_INPUT_READ_OLD = '    if (words[at] === "-R" || words[at] === "--repo") values.push(words[at + 1] ?? "");';
 
 const CAPS_A_BROKEN_LOCK = killer(DRIFT_CAP_TEST, "a broken lock row of the client caps a scoped merge to ask, and a dismissed or reported group still caps");
 const ASKS_UNTIL_FIRST_CHECK = killer(DRIFT_SESSION_TEST, "a scoped merge asks until the first session check has passed and is allowed after it");
@@ -213,4 +217,5 @@ export const rows = [
   { id: "m824-hook-context-drops-the-identify-function", mutant: "M824", defect: "the decide context of the hook compares remote urls with the plain identity instead of the identity that the record holds, so no push url ever equals a recorded fork", killedBy: [HOOK_DENIES_FORK_PUSH, PAUSED_HOOK_DENIES_FORK_PUSH], edits: [swap(CONTEXT, "identifyRemote: urlIdentity,", "")] },
   { id: "m824-hook-reads-the-fork-record-without-the-key", mutant: "M824", defect: "the fork record is read without the key, so no entry is trusted and a recorded fork is never found", killedBy: [HOOK_DENIES_FORK_PUSH, PAUSED_HOOK_DENIES_FORK_PUSH], edits: [swap(CONTEXT, "key: loadKey(ports.home),", "key: null,")] },
   { id: "m824-hook-asks-for-the-record-of-the-project", mutant: "M824", defect: "the hook reads the fork identities from the record of the project that is pushed from and not from the record of the upstream, so a remote that a project names fork is taken for the fork of the upstream and the fork of the upstream is not found", killedBy: [HOOK_DENIES_FORK_PUSH, OWN_FORK_REMOTE_NOT_DENIED], edits: [swap(CONTEXT, "repo: UPSTREAM_TARGET", 'repo: "github.com/acme/widgets"')] },
+  { id: "m827-an-attached-repo-flag-value-is-not-checked-for-mapping", mutant: "M827", defect: "the value of an attached -Rvalue flag is not collected, so an attached target that cannot be mapped is not counted as the upstream and the text goes unchecked from an own-repository working directory", killedBy: [ATTACHED_TARGET_STOPS], edits: [swap(UPSTREAM_GUARD, REPO_INPUT_READ, REPO_INPUT_READ_OLD)] },
 ];

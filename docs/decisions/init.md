@@ -94,3 +94,7 @@
 
 - **D811** `active` Note G1 is shown once at "your defaults", and note G2 once at the project place when the effective card is not Careful team; both come right before the card question Q5.0, and the organization place shows neither. The one-line organization hint that the session-context spec named has no approved text, so it is not shown and the spec no longer promises it. See D208 and D265.
 - **D812** `active` The harness scan reads the SKILL.md of an installed plugin only when the caller names it in `skillFiles`. No module of Calmer reads a client's plugin registry or plugin cache to find those files, because each client keeps them in a different place and format. Stated limit: a normal init or doctor run scans no plugin file, so "found none" does not prove that no installed plugin carries a rule. See D171.
+
+## Session context review round 1 (init-harness)
+
+- **D750** `active` The session context counts the lines that the launcher adds after the lock sentence inside the 8,000 characters of D077. `buildSessionContext` takes them as `trailing` lines, reserves their room first and cuts the lines before the lock sentence to fit; the header, the cut note and the lock sentence always stay. A trailing line that cannot fit beside them is left out with every line after it, and the context counts as cut. The lines in use are the request to run `calmer probe` (about 130 characters) and a drift notice (at most 500 characters, with one answer line), so nothing is left out today; the rule keeps the cap true if a line grows. See D077 and D097.

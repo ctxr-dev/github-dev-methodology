@@ -232,7 +232,7 @@ The hook SHALL read `<home>/state/switch.json`, `{"v": 2, "guard": {"until": <IS
 
 hook-wiring.mjs SHALL generate the Claude hook file with a catch-all PreToolUse matcher that excludes `Read`, `Grep` and `Glob` where the client's matcher can say so, a `timeout` of 60 s on every entry, and the SessionStart matcher `startup|resume|clear|compact` (Codex adds `fork`). Every hook command SHALL carry `--client`, because OMP exports `CLAUDECODE=1`. No rule SHALL name the three read tools.
 
-**Decisions**: D341, D696, D698
+**Decisions**: D341, D696, D698, D751
 
 #### Scenario: A read-side rule behind the exclusion fails a test
 - **GIVEN** a pattern row that names `Read`
