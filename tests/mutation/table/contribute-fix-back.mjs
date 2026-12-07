@@ -13,6 +13,7 @@ const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
 const ENTRY = `${SCRIPTS}/core/contribute/entry.mjs`;
 const PRIVATE_REPORT = `${SCRIPTS}/core/contribute/private-report.mjs`;
 const NUMBERS = `${SCRIPTS}/core/contribute/numbers.mjs`;
+const RECORD_FILE = `${SCRIPTS}/core/contribute/record.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -154,6 +155,7 @@ const NO_COMMIT_STORED = killer(VERSIONS_TEST, "E7: the bundle holds the Calmer 
 const CLIENT_VERSION_READ = "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) : null);";
 const CALMER_FACT = "calmer: { version: matching(VERSION, calmer.version) },";
 const FACTS_CALL = "client: deps.client ?? null, env: deps.env });";
+const SEND_KIND_NAMED = killer("tests/contribute/record.test.mjs", "the record module holds the stored name of every kind of a contribution, the send preview among them");
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
@@ -238,4 +240,5 @@ export const rows = [
   { id: "m1076-a-bare-word-of-a-tool-call-is-a-repository", mutant: "M1076", defect: "a word such as user/repos or out/file on a gh api, curl or wget call is read as the owner and name of a repository that is never the upstream, so a text sent by that call is never checked for private strings", killedBy: [UNMAPPED_API_DENIED, API_ADDRESS_MAPS], edits: [swap(UPSTREAM_TEXT, "  const bare = hasPositionalRepo(words);", "  const bare = true;")] },
   { id: "m1077-an-unmapped-target-is-the-working-directory", mutant: "M1077", defect: "a call whose target the reader cannot map, such as gh api orgs/acme/repos or a repository given by its numeric id, is read as a call that names no target, so the remotes of the working directory decide and a text sent to the upstream from an own-repository working directory is never checked", killedBy: [UNMAPPED_API_DENIED, UNMAPPED_TARGET_DENIED], edits: [swap(UPSTREAM_TEXT, "  return named.length === 0 && isApiCall(words) ? [null] : named;", "  return named;")] },
   { id: "m1078-an-unmapped-address-beside-a-mapped-one-is-dropped", mutant: "M1078", defect: "a GitHub address that cannot be mapped to a repository is dropped when the same call names another address that can, so the call is read as aimed at that one repository only and the text sent to the upstream is never checked", killedBy: [UNMAPPED_API_DENIED, API_ADDRESS_MAPS], edits: [swap(UPSTREAM_TEXT, "  return GITHUB_ADDRESS.test(word) ? null : undefined;", "  return undefined;")] },
+  { id: "m1115-the-send-kind-changes-its-stored-name", mutant: "M1115", defect: "the send preview kind is spelled with another word, so a stored send preview is refused as no contribution", killedBy: [SEND_KIND_NAMED], edits: [swap(RECORD_FILE, 'export const SEND_KIND = "contribute-send";', 'export const SEND_KIND = "contribute-sent";')] },
 ];

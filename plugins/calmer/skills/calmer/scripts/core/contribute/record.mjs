@@ -7,6 +7,7 @@ import { UPSTREAM_TARGET } from "../ports.mjs";
 export const RECORD_KIND = "contribute-record";
 export const BUNDLE_KIND = "contribute-bundle";
 export const PROOF_KIND = "contribute-proof";
+export const SEND_KIND = "contribute-send";
 export const RECORD_VERSION = 2;
 export const UPSTREAM = Object.freeze(parseRemote(`https://${UPSTREAM_TARGET}`));
 export const UPSTREAM_SLUG = `${UPSTREAM.owner}/${UPSTREAM.repo}`;

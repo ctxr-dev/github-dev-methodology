@@ -3494,6 +3494,30 @@ The folder for working copies must not overlap the Calmer home ({home}): choose 
 worktrees root {root} overlaps the Calmer home {home}: set a folder that is not inside it and does not hold it with calmer config set --scope global worktrees.root <absolute folder>
 ```
 
+## RV-535 - The README and `calmer doctor`: a history rewrite on a leased branch is not matched
+
+```
+the stated-limit line of the README and `doctor`: "a git checkout -B, git switch -C, git reset --hard, git rebase or git reflog expire with git gc --prune=now on a branch that a session leased is not matched, because the old tip stays in the reflog"
+```
+
+## RV-536 - The README and `calmer doctor`: the files of a publish verb and the network tools of a client are not read
+
+```
+the stated-limit line of the README and `doctor`: "the files that a publish verb uploads (npm publish, docker push, twine upload, cargo publish, gem push, aws s3 cp and aws s3 sync) are not read, and the network tools of a client itself (WebFetch and WebSearch) are not scanned"
+```
+
+## RV-537 - The README and `calmer doctor`: the workdir of a Codex shell call is not seen
+
+```
+the stated-limit line of the README and `doctor`: "some Codex tools run no hook, and the hook does not see the `workdir` of a shell call"
+```
+
+## RV-538 - The README and `calmer doctor`: a program that starts another program and is not on the wrapper list
+
+```
+the stated-limit line of the README and `doctor`: "a program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make) is read as that program, so the command that it starts is not checked"
+```
+
 ## RV-710 - `calmer doctor`: the first commit of a repository with no origin is stored beside its settings
 
 ```
