@@ -29,7 +29,10 @@ export async function run(args, ctx) {
     return await runRequestReviews({
       changeHost: ctx.changeHost, ref, reviewers: inputs.entries, settings, ready: parsed.options.ready === true, dryRun: parsed.options["dry-run"] === true,
       sleep: ctx.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))), now,
-      outcomesOf: (snapshot) => computeOutcomes({ snapshot, reviewers: inputs.reviewers, policy: inputs.policy, now: now() }),
+      outcomesOf: (snapshot) => {
+        const policy = inputs.policyFor(ref.id);
+        return computeOutcomes({ snapshot, reviewers: inputs.reviewers, policy, now: now(), overrides: policy.overrides });
+      },
       planRerequests: (snapshot, outcomes) => planRerequests(snapshot, outcomes, { ...inputs.policy, reviewers: inputs.reviewers }),
     });
   } catch (error) {

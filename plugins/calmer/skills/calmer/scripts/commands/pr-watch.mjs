@@ -36,7 +36,7 @@ export async function run(args, ctx) {
   if (inputs.problems.length > 0) return failure(...inputs.problems);
   const json = parsed.options.json === true || parsed.options.events === true;
   const now = typeof ctx.now === "function" ? ctx.now : Date.now;
-  const judged = ctx.attention ?? ((snapshot, pollState) => judge({ snapshot, reviewers: inputs.reviewers, policy: inputs.policy, authority: inputs.authority, lease: ctx.lease ?? null, now: now(), pollState }));
+  const judged = ctx.attention ?? ((snapshot, pollState) => judge({ snapshot, reviewers: inputs.reviewers, policy: inputs.policyFor(ref.id), authority: inputs.authority, lease: ctx.lease ?? null, now: now(), pollState }));
   const contribution = contributionWatchOf({ ctx, ref, releaseKey: ctx.releaseKey });
   const attention = contribution === null ? judged : async (snapshot, pollState) => judged(await contribution.view(snapshot), pollState);
   const printed = [];
