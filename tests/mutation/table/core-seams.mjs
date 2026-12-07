@@ -3,6 +3,8 @@ const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 const SWITCH = "plugins/calmer/skills/calmer/scripts/core/switch.mjs";
 const INTEGRITY = "tests/tools/release/integrity.mjs";
 const FILES_LIB = "tests/repo-rules/lib/files.mjs";
+const PROVIDER_CONTRACT = "tests/seams/lib/provider-contract.mjs";
+const PROVIDER_CONTRACT_TEST = "tests/seams/provider-contract.test.mjs";
 
 const PUBLISH_TEST = "tests/seams/publish-workflow.test.mjs";
 const EXEC_TEST = "tests/seams/exec.test.mjs";
@@ -241,4 +243,8 @@ export const rows = [
   { id: "real-output-skips-the-block-record-writer", mutant: "M1105", defect: "the block record that the real writer stores is not read back, so a block record schema that the writer no longer meets goes unseen", killedBy: [REAL_OUTPUT_BLOCK], edits: [swap(SECRETS_EMISSIONS, '    { label: "block record", schema: "block-record.schema.json", value: block },\n', "")] },
   { id: "doctor-drops-the-preview-binding-line", mutant: "M1100", defect: "the core-seams doctor check never calls the binding check, so a shell with no client session id gets no line that says the preview binding is off", killedBy: [DOCTOR_BINDING_PRINTS], edits: [swap(DOCTOR_SEAMS, "return [...filesystem, ...bindingCheck(ports.session)];", "return filesystem;")] },
   { id: "doctor-preview-binding-line-is-green", mutant: "M1101", defect: "the preview binding line is reported as ok where it must warn, so a doctor run with the binding off looks healthy", killedBy: [DOCTOR_BINDING_PRINTS], edits: [swap(DOCTOR_SEAMS, 'id: "preview-binding", level: "warn"', 'id: "preview-binding", level: "ok"')] },
+  { id: "contract-runs-without-a-ref", mutant: "M1121", defect: "the provider contract accepts a caller that gives no reference, so the snapshot read is silently pointed at nothing and an adapter is judged without it", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller that omits the reference is refused before any test is registered, and names the suite"), killer(PROVIDER_CONTRACT_TEST, "a caller whose reference has no id is refused")], edits: [swap(PROVIDER_CONTRACT, 'if (typeof ref?.id !== "string") throw', "if (false) throw")] },
+  { id: "contract-accepts-a-ref-without-an-id", mutant: "M1122", defect: "the provider contract only checks that a reference is given, so a reference with no id passes and the snapshot read asks the host for nothing", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller whose reference has no id is refused")], edits: [swap(PROVIDER_CONTRACT, 'typeof ref?.id !== "string"', "ref === undefined")] },
+  { id: "contract-refuses-a-missing-ref-with-a-plain-error", mutant: "M1123", defect: "the provider contract refuses a caller with a plain error where a wrong argument is a TypeError, so a caller cannot tell a misuse from a failed check", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller that omits the reference is refused before any test is registered, and names the suite")], edits: [swap(PROVIDER_CONTRACT, "throw new TypeError(`${name}: runProviderContract", "throw new Error(`${name}: runProviderContract")] },
+  { id: "contract-refusal-names-no-suite", mutant: "M1124", defect: "the refusal of a caller without a reference does not name the suite, so a reader cannot tell which adapter suite lacks it", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller that omits the reference is refused before any test is registered, and names the suite")], edits: [swap(PROVIDER_CONTRACT, "`${name}: runProviderContract needs a ref with a string id`", "`runProviderContract needs a ref with a string id`")] },
 ];
