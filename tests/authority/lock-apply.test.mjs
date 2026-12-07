@@ -170,6 +170,21 @@ test("a round preview that a newer round preview of the same pull request replac
   }
 });
 
+test("only a round preview of the same pull request is replaced by a newer one: two cleanup previews and round previews of two pull requests all pass the gate", async () => {
+  const home = mkdtempSync(join(tmpdir(), "calmer-kept-"));
+  const atomic = diskAtomic();
+  const previews = [await make("cleanup", { branches: ["fix/1"] }, { home }), await make("cleanup", { branches: ["fix/2"] }, { home }), await make("pr-round", {}, { home }), await make("pr-round", { pull: 8 }, { home })];
+  assert.equal(new Set(previews.map((preview) => preview.id)).size, 4);
+  for (const preview of previews) await writePreview({ atomic, home, preview });
+  const gate = (id) => gatePreview({ id, readPreview: (found) => readStoredPreview({ atomic, home, id: found }), mask: identity, now: T0 + 1000, repo: REPO, session: SESSION, home, resolveHome: keep });
+  for (const client of GATE_CLIENTS) {
+    for (const preview of previews) {
+      const passed = await appliedOn(preview.kind, gate, preview, client);
+      assert.notEqual(passed[0].rule, "preview-gate", `${client.name} ${preview.kind} ${preview.id}`);
+    }
+  }
+});
+
 test("a preview that is too long for one question is a deny on every client with the stored path", async () => {
   const stored = await make("contribute-send", { body: "x".repeat(500) });
   for (const client of ["claude", "codex", "omp"]) {

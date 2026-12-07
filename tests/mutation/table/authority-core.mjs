@@ -167,6 +167,8 @@ const HOLDS_NEVER_UNCERTAIN = "(row.when ?? []).every((entry) => condition(comma
 const WRAP_SPECS = `${AUTHORITY}/wrappers.mjs`;
 const SHELL_LIST = `${AUTHORITY}/interpreters.mjs`;
 const VIEW_FILE = `${AUTHORITY}/protected-view.mjs`;
+const PREVIEW_STORE = "plugins/calmer/skills/calmer/scripts/core/preview.mjs";
+const OTHER_PREVIEWS_KEPT = killer(APPLY_TEST, "only a round preview of the same pull request is replaced by a newer one: two cleanup previews and round previews of two pull requests all pass the gate");
 const HEADS_TEST = "tests/authority/wrapper-heads.test.mjs";
 const OTHER_SHELLS_DENIED = killer(HEADS_TEST, "AC-15: a command behind dash, ash, ksh, mksh, fish, csh, tcsh or a busybox shell is denied like the same command behind sh -c");
 const PREFIX_WRAPPERS_DENIED = killer(HEADS_TEST, "AC-15: a command behind setsid, stdbuf, doas, flock, ionice, taskset, caffeinate or unbuffer is denied like the same command typed alone");
@@ -248,4 +250,6 @@ export const rows = [
   { id: "m1022-flock-text-option-is-not-read", mutant: "M1022", defect: "the -c and --command options of flock are read as plain options, so a command that they carry passes", killedBy: [FLOCK_TEXT_DENIED], edits: [swap(WRAP_SPECS, 'splitShort: "c", splitLong: ["command"], ', "")] },
   { id: "m1023-busybox-is-no-wrapper", mutant: "M1023", defect: "busybox is not followed to the applet that it runs, so busybox sh -c with a locked command passes", killedBy: [OTHER_SHELLS_DENIED], edits: [swap(WRAP_SPECS, 'busybox: { values: "", longValues: [], numeric: false },', "")] },
   { id: "m1024-protected-view-peels-only-the-old-wrappers", mutant: "M1024", defect: "the protected path check peels only the first ten wrappers, so a protected path behind setsid, stdbuf, flock or another later wrapper is judged as an unknown program", killedBy: [WRAPPED_PATH_JUDGED_ALONE], edits: [swap(VIEW_FILE, 'new Set([...WRAPPERS].filter((name) => name !== "eval"))', 'new Set(["env", "command", "builtin", "exec", "time", "timeout", "nohup", "nice", "sudo", "xargs", "launchctl"])')] },
+  { id: "m1029-a-preview-of-every-kind-replaces-the-older-one", mutant: "M1029", defect: "a newer preview replaces an older preview of any kind of the same repository, so a second cleanup preview makes the first one denied", killedBy: [OTHER_PREVIEWS_KEPT], edits: [swap(PREVIEW_STORE, 'older.kind === "pr-round" && older.repo === fresh.repo && older.pull === fresh.pull &&', "older.repo === fresh.repo &&"), swap(PREVIEW_STORE, 'if (preview.kind === "pr-round") {', "if (true) {")] },
+  { id: "m1029-a-round-preview-replaces-the-round-of-another-pull-request", mutant: "M1029", defect: "a newer round preview replaces the older round preview of another pull request, so the round of the first pull request is denied", killedBy: [OTHER_PREVIEWS_KEPT], edits: [swap(PREVIEW_STORE, "older.repo === fresh.repo && older.pull === fresh.pull &&", "older.repo === fresh.repo &&")] },
 ];
