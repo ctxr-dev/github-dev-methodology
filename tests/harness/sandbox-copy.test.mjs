@@ -11,6 +11,8 @@ import { LAUNCHER_LOOKUP_SITE, NODE_LOOKUP_SITE, SandboxCopyError, buildSandboxC
 import { createSandbox } from "../helpers/sandbox-env.mjs";
 
 const REAL_PATHS = readFileSync(new URL("../../plugins/calmer/skills/calmer/scripts/core/paths.mjs", import.meta.url), "utf8");
+const WORK_KEY_FILE = "plugins/calmer/skills/calmer/scripts/core/work-key.mjs";
+const REAL_WORK_KEY = readFileSync(new URL(`../../${WORK_KEY_FILE}`, import.meta.url), "utf8");
 const LAUNCHER = LAUNCHER_LOOKUP_SITE.file;
 const REAL_LAUNCHER = readFileSync(new URL(`../../${LAUNCHER}`, import.meta.url), "utf8");
 
@@ -19,7 +21,7 @@ function makeExport(t, extra = {}) {
   const repo = join(sandbox.root, "repo");
   mkdirSync(repo);
   sandbox.git(["init", "-q", "-b", "main", repo]);
-  const files = { [NODE_LOOKUP_SITE.file]: REAL_PATHS, "README.md": "readme\n", "tools/run.sh": "#!/bin/sh\n", ...extra };
+  const files = { [NODE_LOOKUP_SITE.file]: REAL_PATHS, [WORK_KEY_FILE]: REAL_WORK_KEY, "README.md": "readme\n", "tools/run.sh": "#!/bin/sh\n", ...extra };
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(repo, name)), { recursive: true });
     writeFileSync(join(repo, name), text);
