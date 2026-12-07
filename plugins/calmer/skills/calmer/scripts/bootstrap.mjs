@@ -170,7 +170,8 @@ async function loadParts(seams) {
   const { permissionReader } = await import("./core/acceptance/untrusted.mjs");
   const registry = seams.registry ?? (await productionRegistry());
   const { sessionFromEnvironment } = await import("./core/worktrees/runtime.mjs");
-  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, createContextPack, permissionReader, registry, sessionFromEnvironment };
+  const { heldLeaseOf } = await import("./core/worktrees/held-lease.mjs");
+  return { ASSETS_DIR, configContext, readLayers, isActive, layerKind, resolve, rowsOf, loadProfiles, ADAPTERS, detectClient, createExec, createContextPack, permissionReader, registry, sessionFromEnvironment, heldLeaseOf };
 }
 
 const adaptersOf = (parts) => Object.values(parts.ADAPTERS);
@@ -270,6 +271,7 @@ export function productionContext(seams = {}) {
       governance: fromRepository("governance"),
       evidence: fixed(evidenceOf(repository)),
       login: lazy(() => productionLogin(identity(), exec)),
+      lease: lazy(function () { return parts.heldLeaseOf(this); }),
       workItems: fromRepository("workItems"),
       providerOff: fromRepository("providerOff"),
       probes: fromRepository("probes"),
