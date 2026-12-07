@@ -1,12 +1,10 @@
 import { EXIT } from "../output.mjs";
+import { pollDelayMs } from "../request/poll.mjs";
 import { lineOf, tupleOf } from "./line.mjs";
 import { placeOf, pullReader } from "./stack.mjs";
 
-export const INTERVAL_MS = 60_000;
-export const JITTER = 0.15;
 export const MAX_ERRORS = 3;
 
-export const intervalMs = (random) => Math.round(INTERVAL_MS * (1 + (random() * 2 - 1) * JITTER));
 const finished = (result) => result.exit !== null && result.exit !== undefined && result.exit !== EXIT.notReady;
 
 export async function watchPull({ changeHost, ref, attention, now = Date.now, sleep, random = Math.random, boundedSeconds = null, maxErrors = MAX_ERRORS, emit = () => {}, emitStack = () => {}, emitStackLost = () => {} }) {
@@ -46,7 +44,7 @@ export async function watchPull({ changeHost, ref, attention, now = Date.now, sl
       if (finished(result)) return { exit: result.exit, last };
     }
     const left = boundedSeconds === null ? Infinity : boundedSeconds * 1000 - (now() - started);
-    const delay = intervalMs(random);
+    const delay = pollDelayMs(random);
     if (left <= delay) {
       if (left > 0) await sleep(left);
       if (last === null) return { exit: EXIT.error, error: lastError.message, last };

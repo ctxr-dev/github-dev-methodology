@@ -116,7 +116,7 @@ When node denies or asks for a secret it SHALL write the block record before it 
 
 Node SHALL run on every tool result with no shell prefilter and mask every text part in chunks of 256 KB that overlap by 16 KB, so that a secret that straddles a chunk boundary is found. Claude `PostToolUse` replaces the result through `updatedToolOutput` and OMP `tool_result` through its content and its `details`; an image, a binary or a structured part passes untouched and the structure is kept.
 
-**Decisions**: D309, D319, D325, D334, D697
+**Decisions**: D309, D319, D325, D334, D697, D722
 
 #### Scenario: A key across a chunk boundary is masked
 - **GIVEN** an RSA PEM block that crosses a chunk boundary
@@ -127,6 +127,16 @@ Node SHALL run on every tool result with no shell prefilter and mask every text 
 - **GIVEN** an OMP result whose `details` and content both hold a token (wave-0 fixture tests/fixtures/live/clients/omp-masking.json)
 - **WHEN** the result hook runs
 - **THEN** the handler replaces both, and the model sees neither token
+
+#### Scenario: A result of an unknown shape is recorded by name
+- **GIVEN** a Claude or OMP result whose shape the masker does not know, with a token in a value and in a key
+- **WHEN** the result hook runs
+- **THEN** the handler masks every string, adds one to the count and the latest 50 records of `state/mask-unknown.<client>` with the tool name and the key names, and the file holds neither a token nor a value
+
+#### Scenario: A record that cannot be written does not stop the masking
+- **GIVEN** a state folder that cannot be written
+- **WHEN** the result hook meets a result of an unknown shape
+- **THEN** the handler still returns the masked result, because the record is a diagnostic and not a failure
 
 ### Requirement: Secret hooks: a result is masked as the client delivered it
 
@@ -223,7 +233,7 @@ While the guard switch is off and the secrets switch is on, the PreToolUse hook 
 
 On Codex the hooks SHALL mask no result: `updatedToolOutput` and `updatedMCPToolOutput` are ignored by Codex 0.134.0, so shell, patch and MCP results reach the model as they are, and the README and `doctor` say so. Locks and the push scan still work on Codex, and the release does not wait for the masking.
 
-**Decisions**: D309, D450
+**Decisions**: D309, D450, D752
 
 #### Scenario: A shell result on Codex is not masked
 - **GIVEN** a Codex shell result that holds a token (wave-0 fixture tests/fixtures/live/clients/codex-masking.json)
