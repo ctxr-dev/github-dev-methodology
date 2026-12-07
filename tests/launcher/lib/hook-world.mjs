@@ -53,9 +53,9 @@ export function countingExec(exec) {
   return { exec: counted, calls };
 }
 
-export async function storePreview(world, { session = SESSION_A.id, repo = WORLD_REPO, kind = "cleanup", extra = { branches: ["fix/1"] }, touches = [{ type: "path", ref: join(world.env.home, "worktrees", "github.com", "acme", "widgets", "fix", "1") }] } = {}) {
+export async function storePreview(world, { session = SESSION_A.id, repo = WORLD_REPO, kind = "cleanup", boundHome = world.env.home, extra = { branches: ["fix/1"] }, touches = [{ type: "path", ref: join(world.env.home, "worktrees", "github.com", "acme", "widgets", "fix", "1") }] } = {}) {
   const { env } = world;
-  const preview = await buildPreview({ kind, touches, extra, repo, session, home: env.home, now: env.clock.now, mask: (text) => text });
+  const preview = await buildPreview({ kind, touches, extra, repo, session, home: boundHome, now: env.clock.now, mask: (text) => text });
   await writePreview({ atomic: sharedAtomicOf(), home: env.home, preview });
   return preview;
 }

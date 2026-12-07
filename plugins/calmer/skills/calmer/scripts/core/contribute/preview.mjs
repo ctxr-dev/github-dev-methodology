@@ -8,8 +8,6 @@ import { checkPrivateStrings, privateStringsReason } from "./private-strings.mjs
 import { scanCommits } from "./push-scan.mjs";
 import { SEND_KIND } from "./record.mjs";
 
-export { SEND_KIND };
-
 const UPSTREAM_SLUG = UPSTREAM_TARGET.split("/").slice(1).join("/");
 const PREVIEW_ID = /^[0-9a-f]{16}$/;
 const NO_PRIVATE_NAME = "No private name of this machine is in the diff, the commit messages, the branch name or the text.";

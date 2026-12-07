@@ -9,7 +9,7 @@ import { PREVIEW_TTL_MS, buildPreview, checkPreview, previewDigest, readStoredPr
 import { checkContribution, contributePreview, previewDrift, readSendPreview, sendPreviewLines } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/preview.mjs";
 import { MASKED, SEED, seededMasker } from "../seams/lib/masker.mjs";
 import { SKILL_DIR } from "../seams/lib/tmp.mjs";
-import { NOREPLY, OFFSET_DATE, contribution, git, put } from "./lib/checks-world.mjs";
+import { NOREPLY, OFFSET_DATE, contribution, git, put, switchesOn } from "./lib/checks-world.mjs";
 import { MASKER } from "./lib/scan-masker.mjs";
 
 const T0 = Date.parse("2026-12-01T10:00:00.000Z");
@@ -220,7 +220,7 @@ test("previewDrift names what moved and lets the fork that the apply made throug
 
 test("checkContribution reads no switch and is the one call before a preview or a push", async (t) => {
   const s = setUp(t, { options: { env: { CALMER_SECRETS: "off", CALMER_GUARD: "off" } } });
-  put(join(s.c.home, "state", "switch.json"), JSON.stringify({ guard: { until: 9e15 }, secrets: { until: 9e15 } }));
+  switchesOn(s.c.home);
   assert.equal((await checkContribution({ checks: s.checks, facts: { ...s.facts, diff: `+${s.c.acct}/x` } })).ok, false);
   assert.deepEqual(await checkContribution({ checks: s.checks, facts: s.facts }), { ok: true, lines: [] });
 });

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { userInfo } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { MIN_TOKEN, PRIVATE_KINDS, checkPrivateStrings, gitEnvOverlay, privateStringsReason } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/private-strings.mjs";
-import { git, layerAt, put, repoAt, sandbox, world } from "./lib/checks-world.mjs";
+import { MIN_TOKEN, PRIVATE_KINDS, accountOf, checkPrivateStrings, gitEnvOverlay, privateStringsReason } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/private-strings.mjs";
+import { git, layerAt, put, repoAt, sandbox, switchesOn, world } from "./lib/checks-world.mjs";
 
 const diff = (text) => [{ place: "diff", text }];
 const kinds = (ports, text) => checkPrivateStrings(ports, diff(text)).hits.map((hit) => hit.kind);
@@ -171,8 +172,17 @@ test("the deny-list variables are removed and HOME comes from the account databa
 
 test("the switches of the hooks are never read by the check", (t) => {
   const w = world(t, { env: { CALMER_SECRETS: "off", CALMER_GUARD: "off", CALMER_HOME: "/tmp/other" } });
-  put(join(w.home, "state", "switch.json"), JSON.stringify({ guard: { until: 9e15 }, secrets: { until: 9e15 } }));
+  switchesOn(w.home);
   assert.deepEqual(kinds(w.ports, `${w.acct}/x`), ["home-path"]);
+});
+
+test("the account is the one of the account database, whatever HOME and USER say", (t) => {
+  const saved = ["HOME", "USER"].map((name) => [name, process.env[name]]);
+  t.after(() => saved.forEach(([name, value]) => (value === undefined ? delete process.env[name] : (process.env[name] = value))));
+  process.env.HOME = "/no/such/home";
+  process.env.USER = "no-such-user";
+  const account = userInfo();
+  assert.deepEqual(accountOf(), { home: account.homedir, user: account.username });
 });
 
 test("values that the contribution makes public are taken out before the scan", (t) => {

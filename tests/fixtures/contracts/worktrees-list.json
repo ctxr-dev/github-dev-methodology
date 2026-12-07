@@ -1,0 +1,45 @@
+{
+  "proto": 1,
+  "ok": true,
+  "data": {
+    "leased": [
+      {
+        "key": "ENG-12",
+        "state": "held",
+        "branch": "feat/eng-12",
+        "recordedBranch": "feat/eng-12",
+        "path": "/work/Calmer/worktrees/github.com/o/r/feat-eng-12",
+        "client": "claude",
+        "session": "sess-1",
+        "epoch": 2,
+        "branchChanged": false
+      }
+    ],
+    "untracked": [
+      {
+        "path": "/work/Calmer/worktrees/github.com/o/r/loose",
+        "branch": "loose",
+        "detached": false
+      }
+    ],
+    "remote": [
+      {
+        "branch": "feat/eng-13",
+        "number": 13,
+        "title": "Add the thing"
+      }
+    ],
+    "foreign": [
+      {
+        "path": "/work/r/.claude/worktrees/stray",
+        "branch": null,
+        "owner": "claude",
+        "registered": false,
+        "size": 4096
+      }
+    ],
+    "alerts": []
+  },
+  "warnings": [],
+  "errors": []
+}

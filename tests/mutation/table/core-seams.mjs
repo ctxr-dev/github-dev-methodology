@@ -3,6 +3,8 @@ const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 const SWITCH = "plugins/calmer/skills/calmer/scripts/core/switch.mjs";
 const INTEGRITY = "tests/tools/release/integrity.mjs";
 const FILES_LIB = "tests/repo-rules/lib/files.mjs";
+const PROVIDER_CONTRACT = "tests/seams/lib/provider-contract.mjs";
+const PROVIDER_CONTRACT_TEST = "tests/seams/provider-contract.test.mjs";
 
 const PUBLISH_TEST = "tests/seams/publish-workflow.test.mjs";
 const EXEC_TEST = "tests/seams/exec.test.mjs";
@@ -58,6 +60,8 @@ const FAKE_NAMES = killer(FAKE_SHAPES_TEST, "the fake provider answers requestRe
 const FAKE_REPLY = killer(FAKE_SHAPES_TEST, "the fake provider answers reply with the keys the real GitHub host answers it with");
 const FAKE_RERUN = killer(FAKE_SHAPES_TEST, "the fake provider answers rerunChecks with the keys the real GitHub host answers it with");
 const FAKE_QUEUE = killer(FAKE_SHAPES_TEST, "the fake provider answers queue with the keys the real GitHub host answers it with");
+const DOCTOR_SEAMS = "plugins/calmer/skills/calmer/scripts/core/doctor-checks/core-seams.mjs";
+const DOCTOR_BINDING_PRINTS = killer("tests/seams/doctor-binding.test.mjs", "a shell with no client session id gets the preview-binding line from the real doctor command");
 const DRIFT_MEMBERS_GAP = killer("tests/mutation/gaps/drift-members.test.mjs", "the production GitHub host reads its contract folder when a row or a probe is asked for, once, and not when the provider is only created");
 
 const NO_TOKEN = killer(PUBLISH_TEST, "C135: no workflow of the repository holds a token");
@@ -105,6 +109,27 @@ const ROOT_DEFAULT_VISIBLE = killer(ROOT_TEST, "D852: the default worktrees root
 const ROOT_RECORDED_MOVES = killer(ROOT_TEST, "D852: a root recorded in the home config moves every worktree folder and leaves the legacy folder alone");
 const ROOT_LEGACY_ONLY = killer(ROOT_TEST, "D852: with no recorded root the only worktrees root is the legacy folder");
 const ROOT_NOT_HONOURED = killer(ROOT_TEST, "D852: a recorded root that is relative, empty or not text is not honoured, and neither is a config that cannot be read");
+const LIST_SOURCE = "plugins/calmer/skills/calmer/scripts/core/worktrees/list.mjs";
+const FOREIGN_SOURCE = "plugins/calmer/skills/calmer/scripts/core/worktrees/foreign.mjs";
+const SKILL_SOURCE = "plugins/calmer/skills/calmer/SKILL.md";
+const LIST_CONTRACT_TEST = "tests/seams/worktrees-list-contract.test.mjs";
+const LIST_REAL_OUTPUT = killer(LIST_CONTRACT_TEST, "the real worktrees list --json output validates and every section has the columns of the golden");
+const LIST_HEADINGS = killer(LIST_CONTRACT_TEST, "the printed table keeps the four headings in order and the leased row in its fixed column order");
+const LIST_SKILL_SENTENCE = killer(LIST_CONTRACT_TEST, "the skill sentence that says to print the list verbatim is in SKILL.md exactly once, as a line of its own list");
+
+const CORE_SEAMS_CHECK = "plugins/calmer/skills/calmer/scripts/commands/validate-release/core-seams.mjs";
+const SECRETS_EMISSIONS = "tests/seams/lib/real-output/secrets-emissions.mjs";
+const INIT_MENU_SCHEMA = "tests/fixtures/contracts/schemas/init-menu.schema.json";
+const INIT_QUESTIONS_SCHEMA = "tests/fixtures/contracts/schemas/init-questions.schema.json";
+const REAL_OUTPUT_TEST = "tests/seams/real-output.test.mjs";
+const REAL_OUTPUT_CLEAN = killer(REAL_OUTPUT_TEST, "the real output of every frozen emitter validates against its frozen schema");
+const REAL_OUTPUT_MISSING = killer(REAL_OUTPUT_TEST, "a missing schema file and a missing manifest are reported and nothing throws");
+const REAL_OUTPUT_INIT_MENU = killer(REAL_OUTPUT_TEST, "a schema that the real output of init --menu --json no longer meets is named with that output");
+const REAL_OUTPUT_INIT_QUESTIONS = killer(REAL_OUTPUT_TEST, "a schema that the real output of init --categories pull-requests --questions --json no longer meets is named with that output");
+const REAL_OUTPUT_BLOCK = killer(REAL_OUTPUT_TEST, "a schema that the real output of block record no longer meets is named with that output");
+const REAL_OUTPUT_ALLOW = killer(REAL_OUTPUT_TEST, "a schema that the real output of secrets-allow no longer meets is named with that output");
+const REAL_OUTPUT_PUSH = killer(REAL_OUTPUT_TEST, "a schema that the real output of push record no longer meets is named with that output");
+const REAL_OUTPUT_MANIFEST = killer(REAL_OUTPUT_TEST, "a schema that the real output of pattern data manifest no longer meets is named with that output");
 
 export const rows = [
   { id: "m25-token-in-the-job-environment", mutant: "M25", defect: "publish.yml sets NODE_AUTH_TOKEN from a secret in the job environment", killedBy: [NO_TOKEN], edits: [swap(PUBLISH, "      TAG: ${{ inputs.tag }}", "      TAG: ${{ inputs.tag }}\n      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}")] },
@@ -204,5 +229,23 @@ export const rows = [
   { id: "worktree-roots-drop-the-legacy-folder", mutant: "M815", defect: "the list of worktrees roots holds only the recorded root, so worktrees that still live in the legacy folder are not found by list, adopt and cleanup", killedBy: [ROOT_RECORDED_MOVES], edits: [swap(PATHS, "[...new Set([worktreesRoot(home), legacyWorktreesRoot(home)])]", "[worktreesRoot(home)]")] },
   { id: "worktree-roots-repeat-the-legacy-folder", mutant: "M816", defect: "the list of worktrees roots names the legacy folder twice when no root is recorded, so every worktree there is listed twice", killedBy: [ROOT_LEGACY_ONLY], edits: [swap(PATHS, "[...new Set([worktreesRoot(home), legacyWorktreesRoot(home)])]", "[worktreesRoot(home), legacyWorktreesRoot(home)]")] },
   { id: "recorded-worktrees-root-may-be-relative", mutant: "M817", defect: "a recorded worktrees root that is not an absolute path is honoured, so a relative folder moves the working copies to wherever the command happens to run", killedBy: [ROOT_NOT_HONOURED], edits: [swap(PATHS, 'return typeof value === "string" && isAbsolute(value) ? value : null;', 'return typeof value === "string" ? value : null;')] },
+  { id: "worktrees-list-row-drops-the-epoch-column", mutant: "M1106", defect: "a leased row of worktrees list has no epoch column, so a reader of the table loses the lease epoch and the frozen columns are not the printed ones", killedBy: [LIST_REAL_OUTPUT], edits: [swap(LIST_SOURCE, "session: head.session_id, epoch: head.epoch, branchChanged: changed };", "session: head.session_id, branchChanged: changed };")] },
+  { id: "worktrees-list-foreign-row-gains-a-column", mutant: "M1107", defect: "an unregistered foreign row of worktrees list carries a column that the frozen table does not name, so the columns are not fixed", killedBy: [LIST_REAL_OUTPUT], edits: [swap(FOREIGN_SOURCE, "registered: false, size: sizeOf(path) }", "registered: false, size: sizeOf(path), mtime: 0 }")] },
+  { id: "worktrees-list-renames-a-heading", mutant: "M1108", defect: "the printed table of worktrees list names the untracked section with another heading, so the text that the skill prints verbatim differs from the fixed table", killedBy: [LIST_HEADINGS], edits: [swap(LIST_SOURCE, '"untracked worktrees:"', '"untracked:"')] },
+  { id: "skill-drops-the-verbatim-sentence-for-the-list", mutant: "M1109", defect: "the skill no longer says that a reply must not sum up or reword the printed list, so the verbatim rule of the output requirement is gone from the text the model reads", killedBy: [LIST_SKILL_SENTENCE], edits: [swap(SKILL_SOURCE, "Never sum it up or reword it. ", "")] },
+  { id: "real-output-skips-the-init-commands", mutant: "M1102", defect: "the real output check never runs the init commands, so a menu or a question list that breaks its frozen schema goes unseen", killedBy: [REAL_OUTPUT_INIT_MENU, REAL_OUTPUT_INIT_QUESTIONS], edits: [swap(CORE_SEAMS_CHECK, "[...(await init.initEmissions(printed)), ", "[")] },
+  { id: "init-menu-schema-forbids-the-default-place", mutant: "M1102", defect: "the menu schema allows no mark that names Calmer's defaults, so the real menu of a home with no setting fails its own frozen schema", killedBy: [REAL_OUTPUT_CLEAN], edits: [swap(INIT_MENU_SCHEMA, "(Calmer's defaults|your defaults|", "(your defaults|")] },
+  { id: "init-questions-schema-demands-options-of-a-typed-question", mutant: "M1103", defect: "the questions schema demands two options of a typed question as well, so the real free-text question, which has none, fails its own frozen schema", killedBy: [REAL_OUTPUT_CLEAN], edits: [swap(INIT_QUESTIONS_SCHEMA, '"maxItems": 0', '"minItems": 2')] },
+  { id: "real-output-ignores-an-emission-that-cannot-be-read", mutant: "M1103", defect: "an emission that carries its own problem is judged by its schema anyway, so a missing manifest is reported as a failure of the schema on nothing and not as a missing file", killedBy: [REAL_OUTPUT_MISSING], edits: [swap(CORE_SEAMS_CHECK, "if (problems.length > 0) return", "if (problems.length < 0) return")] },
+  { id: "real-output-checks-a-push-record-by-the-block-schema", mutant: "M1104", defect: "the push record written by the real writer is checked by the block record schema, so the push record schema is tied to no real output", killedBy: [REAL_OUTPUT_CLEAN, REAL_OUTPUT_PUSH], edits: [swap(SECRETS_EMISSIONS, 'schema: "push-record.schema.json", value: open }', 'schema: "block-record.schema.json", value: open }')] },
+  { id: "real-output-drops-the-secrets-allow-file", mutant: "M1104", defect: "the allow file written by the real writer is left out of the check, so a secrets-allow schema that the writer no longer meets goes unseen", killedBy: [REAL_OUTPUT_ALLOW], edits: [swap(SECRETS_EMISSIONS, '    { label: "secrets-allow", schema: "secrets-allow.schema.json", value: atomic.readKind(ALLOW_KIND, allowPath(home)).value },\n', "")] },
+  { id: "real-output-never-reads-the-manifest", mutant: "M1105", defect: "the pattern data manifest is left out of the check, so a manifest that the refresh tool writes against its frozen schema goes unseen", killedBy: [REAL_OUTPUT_MANIFEST], edits: [swap(CORE_SEAMS_CHECK, "(await secrets.writerEmissions()), secrets.manifestEmission(root)]", "(await secrets.writerEmissions())]")] },
+  { id: "real-output-skips-the-block-record-writer", mutant: "M1105", defect: "the block record that the real writer stores is not read back, so a block record schema that the writer no longer meets goes unseen", killedBy: [REAL_OUTPUT_BLOCK], edits: [swap(SECRETS_EMISSIONS, '    { label: "block record", schema: "block-record.schema.json", value: block },\n', "")] },
+  { id: "doctor-drops-the-preview-binding-line", mutant: "M1100", defect: "the core-seams doctor check never calls the binding check, so a shell with no client session id gets no line that says the preview binding is off", killedBy: [DOCTOR_BINDING_PRINTS], edits: [swap(DOCTOR_SEAMS, "return [...filesystem, ...bindingCheck(ports.session)];", "return filesystem;")] },
+  { id: "doctor-preview-binding-line-is-green", mutant: "M1101", defect: "the preview binding line is reported as ok where it must warn, so a doctor run with the binding off looks healthy", killedBy: [DOCTOR_BINDING_PRINTS], edits: [swap(DOCTOR_SEAMS, 'id: "preview-binding", level: "warn"', 'id: "preview-binding", level: "ok"')] },
+  { id: "contract-runs-without-a-ref", mutant: "M1121", defect: "the provider contract accepts a caller that gives no reference, so the snapshot read is silently pointed at nothing and an adapter is judged without it", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller that omits the reference is refused before any test is registered, and names the suite"), killer(PROVIDER_CONTRACT_TEST, "a caller whose reference has no id is refused")], edits: [swap(PROVIDER_CONTRACT, 'if (typeof ref?.id !== "string") throw', "if (false) throw")] },
+  { id: "contract-accepts-a-ref-without-an-id", mutant: "M1122", defect: "the provider contract only checks that a reference is given, so a reference with no id passes and the snapshot read asks the host for nothing", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller whose reference has no id is refused")], edits: [swap(PROVIDER_CONTRACT, 'typeof ref?.id !== "string"', "ref === undefined")] },
+  { id: "contract-refuses-a-missing-ref-with-a-plain-error", mutant: "M1123", defect: "the provider contract refuses a caller with a plain error where a wrong argument is a TypeError, so a caller cannot tell a misuse from a failed check", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller that omits the reference is refused before any test is registered, and names the suite")], edits: [swap(PROVIDER_CONTRACT, "throw new TypeError(`${name}: runProviderContract", "throw new Error(`${name}: runProviderContract")] },
+  { id: "contract-refusal-names-no-suite", mutant: "M1124", defect: "the refusal of a caller without a reference does not name the suite, so a reader cannot tell which adapter suite lacks it", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller that omits the reference is refused before any test is registered, and names the suite")], edits: [swap(PROVIDER_CONTRACT, "`${name}: runProviderContract needs a ref with a string id`", "`runProviderContract needs a ref with a string id`")] },
   { id: "contribute-send-spelled-again-in-the-preview-fields", mutant: "M1158", defect: "the table of preview fields spells the stored kind of a contribution send by hand instead of importing it, so a rename of the kind in the record module leaves a second spelling behind", killedBy: [killer("tests/seams/duplicate-literals.test.mjs", "every literal that one module declares appears in no other script of the skill")], edits: [swap("plugins/calmer/skills/calmer/scripts/core/preview.mjs", "[SEND_KIND]: Object.freeze(", '"contribute-send": Object.freeze(')] },
 ];

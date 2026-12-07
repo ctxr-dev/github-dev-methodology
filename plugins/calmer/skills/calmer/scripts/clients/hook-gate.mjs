@@ -1,15 +1,13 @@
 import { gatePreview } from "../core/authority/preview-gate.mjs";
-import { UPSTREAM_ID } from "../core/contribute/record.mjs";
+import { SEND_KIND, UPSTREAM_ID } from "../core/contribute/record.mjs";
 import { repoId } from "../core/identity.mjs";
 import { readStoredPreview } from "../core/preview.mjs";
 import { ADAPTERS } from "./detect.mjs";
 import { kitOf } from "./secrets/kit.mjs";
 
-export const CONTRIBUTION_KIND = "contribute-send";
-
 const NO_REPOSITORY = "global";
 
-const boundRepoOf = (preview, here) => (preview?.kind === CONTRIBUTION_KIND ? UPSTREAM_ID : here);
+const boundRepoOf = (preview, here) => (preview?.kind === SEND_KIND ? UPSTREAM_ID : here);
 
 function storedPreview(kit, id) {
   try {

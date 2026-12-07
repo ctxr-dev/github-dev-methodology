@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { SEND_KIND } from "./contribute/record.mjs";
 import { previewFile } from "./paths.mjs";
 
 export const PREVIEW_VERSION = 2;
@@ -9,7 +10,7 @@ export const TOUCH_TYPES = Object.freeze(["config", "path", "remote"]);
 export const BASE_KEYS = Object.freeze(["v", "id", "kind", "digest", "touches", "created_at", "expires_at", "bound"]);
 export const KIND_FIELDS = Object.freeze({
   "pr-round": Object.freeze(["repo", "pull", "headSha", "threads", "replies", "reviewers", "failedRuns", "steps"]),
-  "contribute-send": Object.freeze(["mode", "title", "body", "branch", "baseTip", "headSha", "forkLogin", "forkExists", "draft", "commits", "shas", "messages", "diffStat", "diff", "paths", "redaction", "writes"]),
+  [SEND_KIND]: Object.freeze(["mode", "title", "body", "branch", "baseTip", "headSha", "forkLogin", "forkExists", "draft", "commits", "shas", "messages", "diffStat", "diff", "paths", "redaction", "writes"]),
   cleanup: Object.freeze(["branches"]),
 });
 const KIND_NAME = /^[a-z][a-z0-9-]*$/;
