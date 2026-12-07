@@ -442,15 +442,15 @@ A push whose effective recurse mode (flag, else `push.recurseSubmodules`, else `
 - **WHEN** the hook runs
 - **THEN** it is denied, while `check` and `no` pass
 
-### Requirement: Installed scanners add findings offline
+### Requirement: No installed scanner runs in 2.0.0
 
-Installed gitleaks, Betterleaks, TruffleHog, Kingfisher and Titus SHALL be used as extra engines in the push scan only, offline (`--no-verification`, `--no-validate`, the network denied where the OS allows) and only to add findings; live verification SHALL never be allowed.
+The push scan SHALL use Calmer's own dataset only. No installed gitleaks, Betterleaks, TruffleHog, Kingfisher or Titus SHALL start in 2.0.0, because `core/exec` runs only git, gh and ps; the external engines are deferred to a later release, which needs its own security decision.
 
-**Decisions**: D304, D315
+**Decisions**: D304, D315, D752
 
 #### Scenario: Kingfisher on the path
 
-- **GIVEN** Kingfisher on the PATH
+- **GIVEN** Kingfisher, gitleaks, Betterleaks, TruffleHog and Titus installed and recorded
 - **WHEN** the push scan runs
-- **THEN** it runs with `--no-validate` and its findings only add to Calmer's
+- **THEN** no external scanner starts and only git runs
 

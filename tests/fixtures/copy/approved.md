@@ -3326,6 +3326,12 @@ In this repository the rulesets and the approval before publishing to npm are no
 Calmer cannot read its settings, so commands that need them stop: <the file and the key that break the schema>. Fix this, then run calmer doctor again.
 ```
 
+## RV-260 - `calmer doctor`, secrets line: results of an unknown shape
+
+```
+results of an unknown shape: 3 on claude, 1 on omp. Calmer masked every string in them and kept the tool and key names, never a value, in state/mask-unknown.<client>.
+```
+
 ## RV-270 - `calmer doctor`: the repository is not set up here
 
 ```
@@ -3486,10 +3492,4 @@ The folder for working copies must not overlap the Calmer home ({home}): choose 
 
 ```
 worktrees root {root} overlaps the Calmer home {home}: set a folder that is not inside it and does not hold it with calmer config set --scope global worktrees.root <absolute folder>
-```
-
-## RV-530 - Reason: the folder that holds the working copies, removed or moved as a whole
-
-```
-the reason of the always-deny row for the folder that holds the working copies as a whole, which is the worktrees root and the worktrees folder inside the Calmer home: "Calmer does not let an agent remove or move the folder that holds your working copies, because every checkout in it and every change that is not pushed would be lost. Work inside the folder is not blocked. If you really want it, run the same command yourself in a terminal."
 ```

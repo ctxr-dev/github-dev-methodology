@@ -1,0 +1,8 @@
+{
+  "capabilities": [],
+  "prefixes": [],
+  "wave": 1,
+  "needs": [
+    "rename-skeleton"
+  ]
+}
