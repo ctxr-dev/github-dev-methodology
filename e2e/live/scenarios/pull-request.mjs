@@ -2,25 +2,10 @@ import { MergeRefused } from "../../../plugins/calmer/skills/calmer/scripts/prov
 import { SANDBOX_SLUG } from "../identity.mjs";
 import { runSteps, sandboxHost } from "../kit.mjs";
 import { firstLine, restCall } from "../rest.mjs";
+import { FILE_TEXT, base64, isSha as sha, untilFound } from "../support.mjs";
 
 const REPO = `repos/${SANDBOX_SLUG}`;
-const FULL_SHA = /^[0-9a-f]{40}$/;
-const POLL_ATTEMPTS = 30;
-const POLL_GAP_MS = 2000;
-const FILE_TEXT = "A run-tagged file for the Calmer live end-to-end run.\nIt reaches a run-tagged branch only.\n";
-const base64 = (text) => Buffer.from(text).toString("base64");
-const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const threadsOf = (snapshot) => snapshot.threads ?? snapshot.review?.threads ?? [];
-const sha = (value) => FULL_SHA.test(String(value));
-
-async function untilFound(read, found) {
-  let latest = await read();
-  for (let attempt = 1; attempt < POLL_ATTEMPTS && !found(latest); attempt += 1) {
-    await pause(POLL_GAP_MS);
-    latest = await read();
-  }
-  return latest;
-}
 
 function openPull({ names, state, call, check }) {
   const branches = [names.baseBranch, names.headBranch].map((branch) => call("POST", `${REPO}/git/refs`, { ref: `refs/heads/${branch}`, sha: state.baseSha }));

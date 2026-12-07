@@ -8,7 +8,7 @@ import { ConfigError, readLayers } from "../config/layers.mjs";
 import { createExec } from "../exec.mjs";
 import { createFsAtomic, loadSinks } from "../fs-atomic.mjs";
 import { firstRecordPs, probeAncestor } from "../init/records.mjs";
-import { accountFolder, defaultHome, readSentinel } from "../paths.mjs";
+import { accountFolder, defaultHome, readSentinel, toolPathsFile } from "../paths.mjs";
 import { loadRegistry } from "../registry/load.mjs";
 
 export const SCRIPT_PATH = join(dirname(fileURLToPath(import.meta.url)), "../../calmer.mjs");
@@ -112,7 +112,7 @@ export function doctorPorts(ctx = {}, { all = ctx.all === true, acceptRules = fa
     },
     get ancestor() {
       if (ctx.ancestor !== undefined) return ctx.ancestor;
-      const recorded = home() !== null && atomic().readKind("tool-paths", join(home(), "state", "tool-paths")).status === "ok";
+      const recorded = home() !== null && atomic().readKind("tool-paths", toolPathsFile(home())).status === "ok";
       return findAncestor({ account, env, exec: exec(), recorded });
     },
   }, ctx);

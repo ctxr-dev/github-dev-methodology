@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "../canary/harness.mjs";
+import { SURFACES } from "../surfaces/lib/surface-table.mjs";
 
 const PLUGIN = join(ROOT, "plugins/calmer");
 const COMMAND = join(PLUGIN, "skills/calmer/scripts/commands/contribute.mjs");
@@ -28,8 +29,11 @@ test("the OMP slash is explicit only", () => {
   assert.equal(entry.explicitOnly, true);
 });
 
-test("the three surfaces name the same three forms", () => {
-  const hint = "[--from-drift <id>] [--distinct <n>] | start | send [--issue-only] [--apply <id>]";
+test("the Claude slash and the OMP command carry the hint of the surface table, which names the start form and a send form", () => {
+  const { hint } = SURFACES.find((surface) => surface.name === "contribute");
+  const forms = hint.split(" | ");
+  assert.ok(forms.includes("start"));
+  assert.ok(forms.some((form) => form.startsWith("send ")));
   assert.ok(read("commands/contribute.md").includes(`argument-hint: "${hint}"`));
   assert.equal(JSON.parse(read("commands/omp.json")).commands.find((command) => command.name === "calmer-contribute").argumentHint, hint);
 });

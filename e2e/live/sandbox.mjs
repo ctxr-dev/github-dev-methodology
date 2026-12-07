@@ -31,7 +31,7 @@ export function cleanupRun(call, names) {
   const chosen = selectRunObjects({ runId: names.runId, pulls: pulls.ok ? pulls.data : [], issues: issues.ok ? issues.data : [] });
   for (const number of chosen.pulls) attempt("PATCH", `${REPO}/pulls/${number}`, { state: "closed" });
   for (const number of chosen.issues) attempt("PATCH", `${REPO}/issues/${number}`, { state: "closed", state_reason: "not_planned" });
-  for (const branch of [names.headBranch, names.baseBranch]) attempt("DELETE", `${REPO}/git/refs/heads/${branch}`, undefined, true);
+  for (const branch of [names.headBranch, names.queueBranch, names.baseBranch]) attempt("DELETE", `${REPO}/git/refs/heads/${branch}`, undefined, true);
   for (const label of [names.archivedLabel, names.label]) attempt("DELETE", `${REPO}/labels/${encodeURIComponent(label)}`, undefined, true);
   return { failed, closed: chosen };
 }

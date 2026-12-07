@@ -116,7 +116,7 @@ When node denies or asks for a secret it SHALL write the block record before it 
 
 Node SHALL run on every tool result with no shell prefilter and mask every text part in chunks of 256 KB that overlap by 16 KB, so that a secret that straddles a chunk boundary is found. Claude `PostToolUse` replaces the result through `updatedToolOutput` and OMP `tool_result` through its content and its `details`; an image, a binary or a structured part passes untouched and the structure is kept.
 
-**Decisions**: D309, D319, D325, D334, D697
+**Decisions**: D309, D319, D325, D334, D697, D722
 
 #### Scenario: A key across a chunk boundary is masked
 - **GIVEN** an RSA PEM block that crosses a chunk boundary
@@ -127,6 +127,16 @@ Node SHALL run on every tool result with no shell prefilter and mask every text 
 - **GIVEN** an OMP result whose `details` and content both hold a token (wave-0 fixture tests/fixtures/live/clients/omp-masking.json)
 - **WHEN** the result hook runs
 - **THEN** the handler replaces both, and the model sees neither token
+
+#### Scenario: A result of an unknown shape is recorded by name
+- **GIVEN** a Claude or OMP result whose shape the masker does not know, with a token in a value and in a key
+- **WHEN** the result hook runs
+- **THEN** the handler masks every string, adds one to the count and the latest 50 records of `state/mask-unknown.<client>` with the tool name and the key names, and the file holds neither a token nor a value
+
+#### Scenario: A record that cannot be written does not stop the masking
+- **GIVEN** a state folder that cannot be written
+- **WHEN** the result hook meets a result of an unknown shape
+- **THEN** the handler still returns the masked result, because the record is a diagnostic and not a failure
 
 ### Requirement: Secret hooks: a result is masked as the client delivered it
 
@@ -195,9 +205,9 @@ The secret hooks SHALL have their own switch, the `secrets` entry of `<home>/sta
 
 ### Requirement: Secret hooks: the send scan stays on while the guard is off
 
-While the guard switch is off and the secrets switch is on, the PreToolUse hook SHALL judge each call with the send-only decision of the authority core and leave the locks, the fence and the protected paths off: a send of a secret, a command that cannot be read and a script that sends one SHALL be denied on Claude Code, Codex and OMP, and no lock row SHALL ask. While the secrets switch is off the hook SHALL run no send scan.
+While the guard switch is off and the secrets switch is on, the PreToolUse hook SHALL judge each call with the send-only decision of the authority core and leave the locks, the fence and the protected paths off: a send of a secret, a command that cannot be read and a script that sends one SHALL be denied on Claude Code, Codex and OMP, and no lock row SHALL ask. A plain `git push` to a recorded fork SHALL stay denied. While the secrets switch is off the hook SHALL run no send scan.
 
-**Decisions**: D547, D739
+**Decisions**: D547, D739, D857
 
 #### Scenario: A send of a token is denied while the guard is off
 - **GIVEN** the guard switch is off and the secrets switch is on
@@ -208,6 +218,11 @@ While the guard switch is off and the secrets switch is on, the PreToolUse hook 
 - **GIVEN** the guard switch is off and the secrets switch is on
 - **WHEN** a call runs `$GIT push`, `bash -c "$CMD"` or a script that cannot be read
 - **THEN** the hook denies it as a send that cannot be checked
+
+#### Scenario: A plain push to a recorded fork is denied while the guard is off
+- **GIVEN** the guard switch is off, the secrets switch is on and a fork of the account recorded in the remotes record
+- **WHEN** a call runs `git push fork HEAD` or `git push <url of the fork> HEAD` from a second clone of the fork
+- **THEN** the hook denies it on every client with the reason that names `calmer contribute send --apply`, and a fact that cannot be read denies too; the contribution rule for a plain `git push` stays on in this mode
 
 #### Scenario: A clean call and a locked call run while the guard is off
 - **GIVEN** the guard switch is off and the secrets switch is on
@@ -223,7 +238,7 @@ While the guard switch is off and the secrets switch is on, the PreToolUse hook 
 
 On Codex the hooks SHALL mask no result: `updatedToolOutput` and `updatedMCPToolOutput` are ignored by Codex 0.134.0, so shell, patch and MCP results reach the model as they are, and the README and `doctor` say so. Locks and the push scan still work on Codex, and the release does not wait for the masking.
 
-**Decisions**: D309, D450
+**Decisions**: D309, D450, D752
 
 #### Scenario: A shell result on Codex is not masked
 - **GIVEN** a Codex shell result that holds a token (wave-0 fixture tests/fixtures/live/clients/codex-masking.json)

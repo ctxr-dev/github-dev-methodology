@@ -23,15 +23,18 @@ function parseArgs(args) {
   return parsed;
 }
 
+const LOCAL_ID = /^[0-9a-f]{16}$/;
+
 function parseId(text) {
   const parts = String(text ?? "").split("/");
-  if (parts.length !== 3) return null;
   try {
     parts.forEach(safeSegment);
   } catch {
     return null;
   }
-  return { host: parts[0].toLowerCase(), owner: parts[1], repo: parts[2] };
+  const host = parts[0].toLowerCase();
+  if (host === "local") return parts.length === 2 && LOCAL_ID.test(parts[1]) ? { host, owner: null, repo: parts[1] } : null;
+  return parts.length === 3 ? { host, owner: parts[1], repo: parts[2] } : null;
 }
 
 const withScope = (layer, to) => ({ ...layer, scope: stampOf("repo", to) });

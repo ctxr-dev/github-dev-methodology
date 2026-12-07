@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SEND_KIND } from "../contribute/record.mjs";
 
 export const RULES_FILE = "calmer.rules";
 export const PLACEHOLDER = "{{rules}}";
@@ -26,8 +27,8 @@ function allowlistRules(script) {
 
 function contributeRules(script) {
   return [
-    rule("contribute-send", "forbidden", ["calmer", "contribute", "send", "--apply"], TERMINAL_ONLY, ["calmer", "contribute", "send", "--apply", "7f3a"]),
-    rule("contribute-send-long", "forbidden", ["node", script, "contribute", "send", "--apply"], TERMINAL_ONLY, ["node", script, "contribute", "send", "--apply", "7f3a"]),
+    rule(SEND_KIND, "forbidden", ["calmer", "contribute", "send", "--apply"], TERMINAL_ONLY, ["calmer", "contribute", "send", "--apply", "7f3a"]),
+    rule(`${SEND_KIND}-long`, "forbidden", ["node", script, "contribute", "send", "--apply"], TERMINAL_ONLY, ["node", script, "contribute", "send", "--apply", "7f3a"]),
   ];
 }
 

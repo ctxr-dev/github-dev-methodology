@@ -73,6 +73,74 @@ test("a hit carries the rule, the span and the secret group", async (t) => {
   assert.equal(hit.lone, false);
 });
 
+test("a hit takes the refine group as its secret, and a secret group wins when a rule has both", async (t) => {
+  const engine = engineOf(t, [
+    rule({ id: "t/refine", regex: "(^|[^a-z0-9])(?<refine>tkn_[a-z0-9]{12})([^a-z0-9]|$)" }),
+    rule({ id: "t/both", literals: ["both_"], regex: "(?<refine>both_)(?<secret>[a-z0-9]{12})" }),
+  ]);
+  const text = "key tkn_abcdefghijkl end";
+  const [hit] = (await engine.scan(text)).hits;
+  assert.equal(text.slice(hit.start, hit.end), " tkn_abcdefghijkl ");
+  assert.equal(text.slice(hit.secretStart, hit.secretEnd), "tkn_abcdefghijkl");
+  const both = "key both_abcdefghijkl end";
+  const [second] = (await engine.scan(both)).hits;
+  assert.equal(both.slice(second.secretStart, second.secretEnd), "abcdefghijkl");
+});
+
+test("a hit of a rule with an unnamed group ends where its last group ends when the rest of the match is only a separator", async (t) => {
+  const engine = engineOf(t, [rule({ id: "t/unnamed", regex: "(tkn_[a-z0-9]{12})(?:[\\s;'\"`]|$)" })]);
+  for (const [text, separator] of [["key tkn_abcdefghijkl next", " "], ["key tkn_abcdefghijkl;next", ";"], ["key 'tkn_abcdefghijkl'", "'"], ["key tkn_abcdefghijkl\nnext", "\n"]]) {
+    const [hit] = (await engine.scan(text)).hits;
+    assert.equal(text.slice(hit.start, hit.end), `tkn_abcdefghijkl${separator}`);
+    assert.equal(text.slice(hit.secretStart, hit.secretEnd), "tkn_abcdefghijkl");
+  }
+  const [last] = (await engine.scan("tkn_abcdefghijkl")).hits;
+  assert.equal(last.secretEnd - last.secretStart, 16);
+});
+
+test("a hit of a rule with an unnamed group keeps text after the group that holds a letter or a digit as part of the secret", async (t) => {
+  const engine = engineOf(t, [rule({ id: "t/suffix", regex: "(tkn_)[a-z0-9]{12}-[a-z0-9]{4}" })]);
+  const text = "key tkn_abcdefghijkl-wxyz next";
+  const [hit] = (await engine.scan(text)).hits;
+  assert.equal(text.slice(hit.secretStart, hit.secretEnd), "tkn_abcdefghijkl-wxyz");
+});
+
+test("a hit of a rule with an unnamed group keeps a padding or a path character after the group as part of the secret", async (t) => {
+  const engine = engineOf(t, [rule({ id: "t/padded", regex: "(tkn_[a-z0-9]{12})={1,2}" }), rule({ id: "t/path", literals: ["pth_"], regex: "(pth_[a-z0-9]{12})/" })]);
+  const padded = "key tkn_abcdefghijkl== next";
+  const [first] = (await engine.scan(padded)).hits;
+  assert.equal(padded.slice(first.secretStart, first.secretEnd), "tkn_abcdefghijkl==");
+  const path = "key pth_abcdefghijkl/ next";
+  const [second] = (await engine.scan(path)).hits;
+  assert.equal(path.slice(second.secretStart, second.secretEnd), "pth_abcdefghijkl/");
+});
+
+test("a hit of a rule with no group ends before the white space that closes its match and keeps any other closing character", async (t) => {
+  const engine = engineOf(t, [rule({ id: "t/bare", regex: "tkn_[a-z0-9]{12}\\s" }), rule({ id: "t/semicolon", literals: ["smc_"], regex: "smc_[a-z0-9]{12};" })]);
+  const text = "key tkn_abcdefghijkl next";
+  const [hit] = (await engine.scan(text)).hits;
+  assert.equal(text.slice(hit.start, hit.end), "tkn_abcdefghijkl ");
+  assert.equal(text.slice(hit.secretStart, hit.secretEnd), "tkn_abcdefghijkl");
+  const closed = "key smc_abcdefghijkl; next";
+  const [second] = (await engine.scan(closed)).hits;
+  assert.equal(closed.slice(second.secretStart, second.secretEnd), "smc_abcdefghijkl;");
+});
+
+test("a hit of a rule with several unnamed groups ends where the last one ends", async (t) => {
+  const engine = engineOf(t, [rule({ id: "t/parts", regex: "(tkn_)([a-z0-9]{12})[\\s;]" })]);
+  const text = "key tkn_abcdefghijkl; next";
+  const [hit] = (await engine.scan(text)).hits;
+  assert.equal(text.slice(hit.secretStart, hit.secretEnd), "tkn_abcdefghijkl");
+});
+
+test("a hit of a rule whose optional group did not take part still has a secret", async (t) => {
+  const engine = engineOf(t, [rule({ id: "t/optional", regex: "(tkn_[a-z0-9]{12})(-[a-z0-9]{4})?\\s" })]);
+  const text = "key tkn_abcdefghijkl next";
+  const result = await engine.scan(text);
+  assert.equal(result.complete, true);
+  assert.equal(text.slice(result.hits[0].secretStart, result.hits[0].secretEnd), "tkn_abcdefghijkl");
+});
+
 test("a case-sensitive rule needs its literal in the same case and a flagged rule does not", async (t) => {
   const engine = engineOf(t, [rule({ literals: ["AKIA"], regex: "AKIA[A-Z0-9]{16}" }), rule({ id: "t/ci", literals: ["akia"], regex: "akia[a-z0-9]{16}", flags: "i" })]);
   const lower = await engine.scan(`akia${"a1".repeat(8)}`);

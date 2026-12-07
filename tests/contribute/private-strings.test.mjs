@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { userInfo } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { MIN_TOKEN, PRIVATE_KINDS, checkPrivateStrings, gitEnvOverlay, privateStringsReason } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/private-strings.mjs";
-import { git, layerAt, put, repoAt, sandbox, world } from "./lib/checks-world.mjs";
+import { MIN_TOKEN, PRIVATE_KINDS, accountOf, checkPrivateStrings, gitEnvOverlay, privateStringsReason } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/private-strings.mjs";
+import { git, layerAt, put, repoAt, sandbox, switchesOn, world } from "./lib/checks-world.mjs";
 
 const diff = (text) => [{ place: "diff", text }];
 const kinds = (ports, text) => checkPrivateStrings(ports, diff(text)).hits.map((hit) => hit.kind);
@@ -171,8 +172,17 @@ test("the deny-list variables are removed and HOME comes from the account databa
 
 test("the switches of the hooks are never read by the check", (t) => {
   const w = world(t, { env: { CALMER_SECRETS: "off", CALMER_GUARD: "off", CALMER_HOME: "/tmp/other" } });
-  put(join(w.home, "state", "switch.json"), JSON.stringify({ guard: { until: 9e15 }, secrets: { until: 9e15 } }));
+  switchesOn(w.home);
   assert.deepEqual(kinds(w.ports, `${w.acct}/x`), ["home-path"]);
+});
+
+test("the account is the one of the account database, whatever HOME and USER say", (t) => {
+  const saved = ["HOME", "USER"].map((name) => [name, process.env[name]]);
+  t.after(() => saved.forEach(([name, value]) => (value === undefined ? delete process.env[name] : (process.env[name] = value))));
+  process.env.HOME = "/no/such/home";
+  process.env.USER = "no-such-user";
+  const account = userInfo();
+  assert.deepEqual(accountOf(), { home: account.homedir, user: account.username });
 });
 
 test("values that the contribution makes public are taken out before the scan", (t) => {
@@ -210,6 +220,34 @@ test("a single name of fewer than six characters is not checked alone while a pa
   seedRepository(w.home, "ab", "cd");
   assert.deepEqual(kinds(w.ports, "ab and cd"), []);
   assert.deepEqual(kinds(w.ports, "see ab/cd"), ["repository"]);
+});
+
+const reviewerOf = (kind, who) => ({ kind, who, id: "1", when: "always", rules: {} });
+const seeded = (t, seed) => {
+  const w = world(t);
+  seed(w);
+  return w.ports;
+};
+const withSettings = (t, set) => seeded(t, (w) => layerAt(w.home, "global", [], set));
+const WHOLE_NAME_SEEDS = Object.freeze({
+  "user-name": (t, value) => world(t, { user: value }).ports,
+  "git-setting": (t, value) => world(t, { name: value }).ports,
+  owner: (t, value) => seeded(t, (w) => seedRepository(w.home, value, "payroll-service")),
+  repository: (t, value) => seeded(t, (w) => seedRepository(w.home, "acme-corp", value)),
+  login: (t, value) => withSettings(t, { "review.reviewers": { "long-reviewer-name": reviewerOf("human", value) } }),
+  team: (t, value) => withSettings(t, { "review.reviewers": { "long-reviewer-name": reviewerOf("team", value) } }),
+  tracker: (t, value) => withSettings(t, { "tracker.hint": value }),
+  "config-key": (t, value) => withSettings(t, { "review.reviewers": { [value]: reviewerOf("bot", "a-bot-account") } }),
+  "work-key": (t, value) => seeded(t, (w) => put(join(w.home, "leases", "github.com", "acme-corp", "payroll-service", value, "1.json"), "{}")),
+});
+
+test("every kind that is found as a whole token needs six characters, five pass, and a host that is kept whole needs none", (t) => {
+  assert.deepEqual(Object.keys(WHOLE_NAME_SEEDS), PRIVATE_KINDS.filter((kind) => kind !== "home-path" && kind !== "host"));
+  for (const [kind, seed] of Object.entries(WHOLE_NAME_SEEDS)) {
+    assert.deepEqual(kinds(seed(t, "abcde"), "abcde"), [], `${kind} at five characters`);
+    assert.deepEqual(kinds(seed(t, "abcdef"), "abcdef"), [kind], `${kind} at six characters`);
+  }
+  assert.deepEqual(kinds(withSettings(t, { "provider.github.hosts": ["x.io"] }), "x.io"), ["host"]);
 });
 
 test("a git or a settings file that cannot be read stops the check instead of passing it", (t) => {

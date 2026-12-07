@@ -69,3 +69,7 @@
 ## Wave 0 lock review (2026-12-01)
 
 - **D743** `active` Codex hook proof: the wave-0 probes showed that Codex 0.134.0 fires plugin hooks once they are trusted in `/hooks` and skips untrusted hooks without a message. The proof is therefore "a hook fires on Codex with its plugin hooks trusted in `/hooks`", with no Codex version floor. This replaces the ≥ 0.156.1 condition in D181, D201 and D218; the release still waits for the proof (D201, D218).
+
+## Review round 1 (2026-12-05)
+
+- **D751** `active` The hook timeouts are ceilings, and the review of round 1 settles them as the code and the layout built them, not as the figures of the plan's timing table. The client entry has a `timeout` of 60 s on every entry. The launcher watchdog is 50 s and covers PreToolUse only. The node deadline is 40 s from the start of the process for both hooks. An inner read (a probe, a `git` call, a file read) is at most 30 s. Each ceiling is below the one outside it, so the inner layer always ends first. A limit that is reached never allows: PreToolUse asks on Claude Code and OMP and denies on Codex. This replaces the plan figures of PreToolUse 10 s, PostToolUse 5 s, a deadline of about 3 s and a watchdog of 5 s in D346, D619 and D696. See D749.

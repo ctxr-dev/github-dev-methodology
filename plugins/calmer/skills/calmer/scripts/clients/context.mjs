@@ -1,7 +1,11 @@
 import { protectedVerdict, loadProtectedFacts } from "../core/authority/protected.mjs";
+import { UPSTREAM_TARGET } from "../core/ports.mjs";
+import { loadKey } from "../core/secrets/allow.mjs";
+import { forkUrlIds, urlIdentity } from "../core/secrets/scanrecord.mjs";
 import { readRegularFile } from "./hook-files.mjs";
 import { scopeBudgetMs } from "./hook-providers.mjs";
 import { repositoryHoldsPin } from "./hook-repo.mjs";
+import { sharedAtomicOf } from "./probe.mjs";
 import { createOutbound } from "./secret-hooks.mjs";
 import { resolveState } from "./state.mjs";
 
@@ -9,6 +13,10 @@ function patternsOf(ports) {
   if (!Array.isArray(ports.patterns)) throw new Error("calmer: the hook needs the guard patterns of the provider registry");
   return ports.patterns;
 }
+
+const forkIdentitiesOf = (ports) => () => forkUrlIds({ home: ports.home, atomic: sharedAtomicOf(), key: loadKey(ports.home), repo: UPSTREAM_TARGET });
+
+const forkHomeOf = (ports, protectedFacts) => (typeof ports.home === "string" ? ports.home : protectedFacts.calmerHome);
 
 export function buildDecideContext({ client, call, ports, env, secretsOn, state }) {
   const resolved = state ?? resolveState({ home: ports.home, cwd: call.cwd, ports });
@@ -28,6 +36,8 @@ export function buildDecideContext({ client, call, ports, env, secretsOn, state 
     exec: ports.exec,
     protectedFacts,
     protectedVerdict,
+    forkIdentities: forkIdentitiesOf({ ...ports, home: forkHomeOf(ports, protectedFacts) }),
+    identifyRemote: urlIdentity,
     ports: { readScript: ports.readScript ?? readRegularFile, readGitAliases: ports.readGitAliases ?? (() => null), readGhAliases: ports.readGhAliases ?? (() => null), cwd: call.cwd },
     ...(ports.scopeFacts === undefined ? {} : { scopeFacts: ports.scopeFacts }),
     ...(scopeBudget === null ? {} : { maxWaitMs: scopeBudget }),

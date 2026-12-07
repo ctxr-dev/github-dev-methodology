@@ -68,8 +68,23 @@ const SECRETS_ONLY_UNREADABLE_USE = "...unreadableFindings(unresolved), ";
 const SECRETS_ONLY_KINDS = 'new Set(["variable-command", "unresolved-carrier"])';
 const SECRETS_ONLY_SEND_SCAN = "...(await sendFindings(units, { ...context, units }))";
 const SECRETS_ONLY_MCP = "mcp: mcpSendFindings";
-const SECRETS_ONLY_NO_SCAN_GATE = 'if (typeof context.outbound !== "function") return finalize([], context);';
+const SECRETS_ONLY_NO_SCAN_GATE = 'if (typeof context.outbound !== "function") return finalize(await unscannedFindings(rawCall, context), context);';
 const SECRETS_ONLY_FAILURE = "finalize([failure()], context)";
+const PAUSED_PUSH_TEST = "tests/authority/decide-secrets-only-push.test.mjs";
+const IDENTIFY_TEST = "tests/authority/contribute-identify.test.mjs";
+const DECIDE_DEFAULTS = `${AUTHORITY}/decide-defaults.mjs`;
+const PAUSED_CLONE_PUSH_DENIED = killer(PAUSED_PUSH_TEST, "while the guard is paused a plain push from a managed clone is denied by the plain-push rule, in every form of the call");
+const UNSCANNED_CLONE_PUSH_DENIED = killer(PAUSED_PUSH_TEST, "a push from a managed clone is denied with no scan function too, so the secrets switch does not lift it");
+const PAUSED_FORK_PUSH_DENIED = killer(PAUSED_PUSH_TEST, "a push that names a fork the facts hold is denied from any repository while the guard is paused");
+const PAUSED_FACT_FAILURE_DENIED = killer(PAUSED_PUSH_TEST, "a fact that cannot be read denies the push, and a context with no exec port judges no push");
+const IDENTIFY_URLS = killer(IDENTIFY_TEST, "the facts compare the push urls of the remotes through the identify function they are given");
+const IDENTIFY_OPERANDS = killer(IDENTIFY_TEST, "the facts compare the operands of a push through the identify function they are given");
+const IDENTIFY_FORWARDED = killer(IDENTIFY_TEST, "the production context hands the identify function of its context to the facts");
+const SECRETS_ONLY_PUSH_USE = "...pushFindings(units, context), ";
+const SECRETS_ONLY_UNSCANNED_PUSHES = "pushFindings(unwrapped(call, context).units, context)";
+const SECRETS_ONLY_HOME = "context.calmerHome ?? context.protectedFacts?.calmerHome";
+const FACTS_IDENTIFY_USE = "[...pushUrls(), ...operands].map(identify)";
+const DEFAULTS_IDENTIFY_FORWARD = "identify: context.identifyRemote";
 
 const PLAIN_ROUTE = killer(ENDPOINT_TEST, "a plain route is kept, and leading and trailing slashes, a query and a fragment are cut");
 const FULL_URL = killer(ENDPOINT_TEST, "a full URL is the route that its host serves");
@@ -146,7 +161,7 @@ const STATE_IN_CONTEXT = "settingsState: settingsStateOf(context, account),";
 const STATE_UNREADABLE = "return SETTINGS_STATE.vanished;";
 const STATE_GIVEN = "if (context.settingsState !== undefined) return context.settingsState;";
 const STATE_READ = "return loadSettingsState({ account }).state;";
-const ROWS_KIT = `${AUTHORITY}/rows-kit.mjs`;
+const OPTIONS_FILE = `${AUTHORITY}/options.mjs`;
 const AMBIGUOUS_DENIED = killer("tests/authority/decide-ambiguous-options.test.mjs", "an ambiguous abbreviation of a denied git option is denied for every authority and client");
 const AMBIGUOUS_FOUND = killer("tests/authority/rows-kit.test.mjs", "an ambiguous prefix is found too");
 const AMBIGUOUS_SKIP = killer("tests/authority/rows-deny-git.test.mjs", "skip-checks: each way to skip a hook is denied");
@@ -164,12 +179,24 @@ const HOLDS_ANY_OPTION = "(gatedByOption(row) && mayHoldAnOption(command))";
 const HOLDS_NAMED_ONLY = "(row.when ?? []).every((entry) => condition(command, entry)) || (!certain && gatedByOption(row) && mayHoldAnOption(command))";
 const HOLDS_NEVER_UNCERTAIN = "(row.when ?? []).every((entry) => condition(command, entry))";
 
+const WRAP_SPECS = `${AUTHORITY}/wrappers.mjs`;
+const SHELL_LIST = `${AUTHORITY}/interpreters.mjs`;
+const VIEW_FILE = `${AUTHORITY}/protected-view.mjs`;
+const PREVIEW_STORE = "plugins/calmer/skills/calmer/scripts/core/preview.mjs";
+const OTHER_PREVIEWS_KEPT = killer(APPLY_TEST, "only a round preview of the same pull request is replaced by a newer one: two cleanup previews and round previews of two pull requests all pass the gate");
+const HEADS_TEST = "tests/authority/wrapper-heads.test.mjs";
+const OTHER_SHELLS_DENIED = killer(HEADS_TEST, "AC-15: a command behind dash, ash, ksh, mksh, fish, csh, tcsh or a busybox shell is denied like the same command behind sh -c");
+const PREFIX_WRAPPERS_DENIED = killer(HEADS_TEST, "AC-15: a command behind setsid, stdbuf, doas, flock, ionice, taskset, caffeinate or unbuffer is denied like the same command typed alone");
+const FLOCK_TEXT_DENIED = killer(HEADS_TEST, "AC-15: a command that flock takes from -c or --command is denied, before or after the lock file, and the lock file is no part of it");
+const WRAPPED_PATH_JUDGED_ALONE = killer(HEADS_TEST, "AC-15: a protected path behind one of these wrappers is judged as if the wrapper were not there");
+const OTHER_SHELL_TEXT_READ = killer(HEADS_TEST, "AC-15: the text of a shell that is not sh, bash or zsh is read for protected paths");
+
 export const rows = [
   { id: "m750-the-hook-context-carries-no-settings-state", mutant: "M750", defect: "the context that the hook builds is given no settings state, so the vanished rows never see a vanished sentinel and a merge passes on a machine whose settings are gone", killedBy: [VANISHED_HOOK_CALLS, VANISHED_HOOK_RESTORE], edits: [swap(DEFAULTS, STATE_IN_CONTEXT, "")] },
   { id: "m750-an-unreadable-sentinel-is-not-vanished", mutant: "M750", defect: "a sentinel that cannot be read is read as no state at all, so the vanished rows stay silent when Calmer cannot tell whether its settings exist", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_UNREADABLE, "return undefined;")] },
   { id: "m750-a-state-that-the-caller-gives-is-replaced", mutant: "M750", defect: "the state that the caller names is thrown away for the state that the disk shows, so a caller that already knows the state cannot be trusted", killedBy: [VANISHED_HOOK_STATE], edits: [swap(DEFAULTS, STATE_GIVEN, "")] },
   { id: "m750-every-sentinel-reads-as-vanished", mutant: "M750", defect: "the state of the account is always vanished, so a machine that has settings, and a machine that was never set up, are denied every merge and asked for every locked call", killedBy: [VANISHED_HOOK_CONTROL], edits: [swap(DEFAULTS, STATE_READ, "return SETTINGS_STATE.vanished;")] },
-  { id: "m751-an-ambiguous-git-abbreviation-is-not-a-named-option", mutant: "M751", defect: "an option that git would reject as ambiguous is left out when a row looks for its name, so an abbreviation of a denied option such as no-verify or an empty commit passes and the table depends on the git version of the user", killedBy: [AMBIGUOUS_DENIED, AMBIGUOUS_FOUND, AMBIGUOUS_SKIP, AMBIGUOUS_RECORDED], edits: [swap(ROWS_KIT, NAMED_FILTER, NAMED_FILTER_SKIPS_AMBIGUOUS)] },
+  { id: "m751-an-ambiguous-git-abbreviation-is-not-a-named-option", mutant: "M751", defect: "an option that git would reject as ambiguous is left out when a row looks for its name, so an abbreviation of a denied option such as no-verify or an empty commit passes and the table depends on the git version of the user", killedBy: [AMBIGUOUS_DENIED, AMBIGUOUS_FOUND, AMBIGUOUS_SKIP, AMBIGUOUS_RECORDED], edits: [swap(OPTIONS_FILE, NAMED_FILTER, NAMED_FILTER_SKIPS_AMBIGUOUS)] },
   { id: "m752-a-file-that-starts-with-calmer-is-the-cli", mutant: "M752", defect: "any script whose name starts with calmer is read as the Calmer CLI, so a copy such as calmer.mjs.bak runs a read verb without its text ever being read", killedBy: [SCRIPT_NAME_TEST], edits: [swap(COMMANDS, SCRIPT_NAME_EXACT, SCRIPT_NAME_PREFIX)] },
   { id: "m753-a-quoted-variable-holds-an-always-deny-row", mutant: "M753", defect: "an option that a double-quoted variable may hold satisfies an always-deny row, so gh pr review 5 with a quoted variable is denied for good when the spec gives it the decision of the review lock, an ask that the owner could answer", killedBy: [QUOTED_REVIEW_TEST], edits: [swap(GH_OPERATIONS, HOLDS_CERTAIN, HOLDS_ANY_OPTION)] },
   { id: "m753-an-uncertain-option-never-holds-a-lock-row", mutant: "M753", defect: "a double-quoted variable that may hold the option of a lock row no longer holds it, so a review or a push with a quoted variable slips past the lock it may belong to", killedBy: [QUOTED_REVIEW_TEST], edits: [swap(GH_OPERATIONS, HOLDS_NAMED_ONLY, HOLDS_NEVER_UNCERTAIN)] },
@@ -230,4 +257,19 @@ export const rows = [
   { id: "m922-pull-has-no-ref-write-handler", mutant: "M922", defect: "git pull reads no refspec, so git pull origin +x:b overwrites a leased branch and passes", killedBy: [FORCE_OPTION_FORCES, FORCED_FETCH_DENIED], edits: [swap(REF_WRITES, ", pull: fetchWrites }", " }")] },
   { id: "m923-a-pattern-destination-overwrites-no-branch", mutant: "M923", defect: "a forced refspec whose destination is a pattern of branch names is read as a write of no branch, so git fetch origin +refs/heads/*:refs/heads/* overwrites a leased branch and passes", killedBy: [PATTERN_DESTINATION, FORCED_FETCH_DENIED], edits: [swap(REF_WRITES, "allBranches ||= reachesBranches(spec.destination)", "allBranches ||= false")] },
   { id: "m923-a-pattern-destination-outside-the-branches-overwrites-all", mutant: "M923", defect: "every pattern destination counts as one that reaches the branches, so a fetch into the remote-tracking namespace is denied like a write of every branch", killedBy: [PATTERN_DESTINATION], edits: [swap(REF_WRITES, "fixed.startsWith(BRANCH_PREFIX) || BRANCH_PREFIX.startsWith(fixed)", "true")] },
+  { id: "m825-secrets-only-judges-no-plain-push", mutant: "M825", defect: "the send-only decision judges no plain push, so a push from a managed clone or to the fork passes while the guard is paused", killedBy: [PAUSED_CLONE_PUSH_DENIED, PAUSED_FORK_PUSH_DENIED, PAUSED_FACT_FAILURE_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_PUSH_USE, "")] },
+  { id: "m825-secrets-only-judges-no-plain-push-without-a-scan-function", mutant: "M825", defect: "the plain-push check is skipped when no scan function exists, so a push from a managed clone passes while the secrets switch is off", killedBy: [UNSCANNED_CLONE_PUSH_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_UNSCANNED_PUSHES, "[]")] },
+  { id: "m825-secrets-only-reads-no-home-from-the-protected-facts", mutant: "M825", defect: "the calmer home is read from the context only and not from the protected facts, so the hook never builds the clone facts and a push from a managed clone passes while the guard is paused", killedBy: [PAUSED_CLONE_PUSH_DENIED, UNSCANNED_CLONE_PUSH_DENIED], edits: [swap(SECRETS_ONLY, SECRETS_ONLY_HOME, "context.calmerHome")] },
+  { id: "m823-fork-facts-compare-push-urls-by-readable-identity", mutant: "M823", defect: "a push url is compared by its readable identity whatever identify function is given, so a fork held as a hash is never matched and a second clone of the fork passes", killedBy: [IDENTIFY_URLS, IDENTIFY_OPERANDS], edits: [swap(CONTRIBUTE_FACTS, FACTS_IDENTIFY_USE, "[...pushUrls(), ...operands].map(identityOf)")] },
+  { id: "m823-production-context-drops-the-identify-function", mutant: "M823", defect: "the production context does not hand its identify function to the clone facts, so the identity of a push url is never compared the way the fork was recorded", killedBy: [IDENTIFY_FORWARDED], edits: [swap(DECIDE_DEFAULTS, DEFAULTS_IDENTIFY_FORWARD, "identify: undefined")] },
+  { id: "m1020-only-three-names-are-shells", mutant: "M1020", defect: "dash, ash, ksh, mksh, fish, csh and tcsh are not read as shells, so a force push, a skipped check or an approval inside their -c text passes", killedBy: [OTHER_SHELLS_DENIED, OTHER_SHELL_TEXT_READ], edits: [swap(SHELL_LIST, 'new Set(["sh", "bash", "zsh", "dash", "ash", "ksh", "mksh", "fish", "csh", "tcsh"])', 'new Set(["sh", "bash", "zsh"])')] },
+  { id: "m1020-shell-text-of-another-shell-is-not-read-for-protected-paths", mutant: "M1020", defect: "the text of a shell other than sh, bash and zsh is not read for protected paths, so fish -c with a read of a protected file passes with no question", killedBy: [OTHER_SHELL_TEXT_READ], edits: [swap(SHELL_LIST, 'new RegExp(`^(${[...SHELL_NAMES].join("|")}) -c$`)', "/^(sh|bash|zsh) -c$/")] },
+  { id: "m1021-flock-keeps-its-lock-file-in-the-command", mutant: "M1021", defect: "the lock file of flock is read as the first word of the command, so a command behind flock <file> passes", killedBy: [PREFIX_WRAPPERS_DENIED, FLOCK_TEXT_DENIED], edits: [swap(WRAP_SPECS, 'numeric: false, operands: 1, splitShort: "c"', 'numeric: false, splitShort: "c"')] },
+  { id: "m1021-taskset-skips-a-word-after-a-cpu-list", mutant: "M1021", defect: "taskset -c <list> still drops its first command word as a mask, so a command behind a cpu list passes", killedBy: [PREFIX_WRAPPERS_DENIED], edits: [swap(WRAP_SPECS, "operandsUnless: /^(-[a-zA-Z]*c|--cpu-list)/", "operandsUnless: /^$/")] },
+  { id: "m1022-flock-text-after-the-lock-file-is-not-read", mutant: "M1022", defect: "the text that follows the lock file of flock after -c or --command is not read, so a command in it passes", killedBy: [FLOCK_TEXT_DENIED], edits: [swap(WRAP_SPECS, 'textAfterOperand: ["-c", "--command"]', "textAfterOperand: []")] },
+  { id: "m1022-flock-text-option-is-not-read", mutant: "M1022", defect: "the -c and --command options of flock are read as plain options, so a command that they carry passes", killedBy: [FLOCK_TEXT_DENIED], edits: [swap(WRAP_SPECS, 'splitShort: "c", splitLong: ["command"], ', "")] },
+  { id: "m1023-busybox-is-no-wrapper", mutant: "M1023", defect: "busybox is not followed to the applet that it runs, so busybox sh -c with a locked command passes", killedBy: [OTHER_SHELLS_DENIED], edits: [swap(WRAP_SPECS, 'busybox: { values: "", longValues: [], numeric: false },', "")] },
+  { id: "m1024-protected-view-peels-only-the-old-wrappers", mutant: "M1024", defect: "the protected path check peels only the first ten wrappers, so a protected path behind setsid, stdbuf, flock or another later wrapper is judged as an unknown program", killedBy: [WRAPPED_PATH_JUDGED_ALONE], edits: [swap(VIEW_FILE, 'new Set([...WRAPPERS].filter((name) => name !== "eval"))', 'new Set(["env", "command", "builtin", "exec", "time", "timeout", "nohup", "nice", "sudo", "xargs", "launchctl"])')] },
+  { id: "m1029-a-preview-of-every-kind-replaces-the-older-one", mutant: "M1029", defect: "a newer preview replaces an older preview of any kind of the same repository, so a second cleanup preview makes the first one denied", killedBy: [OTHER_PREVIEWS_KEPT], edits: [swap(PREVIEW_STORE, 'older.kind === "pr-round" && older.repo === fresh.repo && older.pull === fresh.pull &&', "older.repo === fresh.repo &&"), swap(PREVIEW_STORE, 'if (preview.kind === "pr-round") {', "if (true) {")] },
+  { id: "m1029-a-round-preview-replaces-the-round-of-another-pull-request", mutant: "M1029", defect: "a newer round preview replaces the older round preview of another pull request, so the round of the first pull request is denied", killedBy: [OTHER_PREVIEWS_KEPT], edits: [swap(PREVIEW_STORE, "older.repo === fresh.repo && older.pull === fresh.pull &&", "older.repo === fresh.repo &&")] },
 ];

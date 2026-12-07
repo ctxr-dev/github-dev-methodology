@@ -1,4 +1,6 @@
-import { BRANCHES_ONLY, hostsOf, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../bootstrap.mjs";
+import { BRANCHES_ONLY, hostsOf, productionRegistry, scopeFactsOf, staticGuardPatterns } from "../bootstrap.mjs";
+import { productionTransport } from "../bootstrap/production-ports.mjs";
+import { LIMITS } from "../core/request/timing.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
 export const DEADLINE_MARGIN_MS = 1000;
@@ -11,10 +13,12 @@ export function scopeBudgetMs({ startedAt, deadlineMs, now }) {
   return Math.max(0, startedAt + deadlineMs - now() - DEADLINE_MARGIN_MS);
 }
 
-const transportOf = ({ ports, env, identity, exec }) => productionTransport({ home: ports.home, host: identity.host, env, atomic: sharedAtomicOf(), exec, assertSendable: sendableBy(ports.masker) });
+const transportOf = ({ ports, env, identity, exec, budgetMs }) => productionTransport({ home: ports.home, host: identity.host, env, atomic: sharedAtomicOf(), exec, budgetMs, assertSendable: sendableBy(ports.masker) });
+
+const scopeLimitMs = (ports) => Math.min(scopeBudgetMs(ports) ?? LIMITS.hookMaxWaitMs, LIMITS.hookMaxWaitMs);
 
 function openScopeFacts({ providers, ports, state, env, identity }) {
-  const transport = transportOf({ ports, env, identity, exec: ports.exec });
+  const transport = transportOf({ ports, env, identity, exec: ports.exec, budgetMs: scopeLimitMs(ports) });
   return scopeFactsOf({ registry: providers, identity, config: state.effective, transport }) ?? noFacts;
 }
 

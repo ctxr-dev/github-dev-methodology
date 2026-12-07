@@ -228,11 +228,27 @@ The hook SHALL read `<home>/state/switch.json`, `{"v": 2, "guard": {"until": <IS
 - **WHEN** the result hook sees its result
 - **THEN** it writes the deny-ignored stamp and removes the proof
 
+### Requirement: SessionStart: the lines the launcher adds count inside the cap of the context
+
+The SessionStart answer SHALL hand the request to run `calmer probe` (while the client's version has no proof) and the drift notice with its answer line to the context builder as lines that follow the lock sentence, so that the whole answer stays within the 8,000 characters that the session context allows. When the repository is not set up the answer SHALL stay empty and no drift check SHALL run.
+
+**Decisions**: D077, D750
+
+#### Scenario: A full context with a notice and a probe request
+- **GIVEN** launch lines that fill the context to about 8,000 characters, a client version with no proof and a changed tool that has a drift notice
+- **WHEN** the SessionStart hook answers
+- **THEN** the answer is at most 8,000 characters, it ends with the probe request, the notice and its answer line in that order, and the header and the lock sentence are whole
+
+#### Scenario: A repository that is not set up
+- **GIVEN** a repository that is not set up
+- **WHEN** the SessionStart hook answers
+- **THEN** the answer is empty and no drift check ran
+
 ### Requirement: Wiring: a catch-all matcher with explicit timeouts
 
 hook-wiring.mjs SHALL generate the Claude hook file with a catch-all PreToolUse matcher that excludes `Read`, `Grep` and `Glob` where the client's matcher can say so, a `timeout` of 60 s on every entry, and the SessionStart matcher `startup|resume|clear|compact` (Codex adds `fork`). Every hook command SHALL carry `--client`, because OMP exports `CLAUDECODE=1`. No rule SHALL name the three read tools.
 
-**Decisions**: D341, D696, D698
+**Decisions**: D341, D696, D698, D751
 
 #### Scenario: A read-side rule behind the exclusion fails a test
 - **GIVEN** a pattern row that names `Read`
@@ -318,6 +334,17 @@ A git read SHALL run without hooks and with a timeout of at most 30 s that also 
 - **GIVEN** no stored preview for the id of the call
 - **WHEN** the hook judges `calmer cleanup --apply <id>`
 - **THEN** the answer is a deny with the reason of the preview gate and no error is thrown
+
+### Requirement: Hook: the read of the working repository is bounded and never reads as not set up
+
+The git read that names the repository of the working folder, which the hook makes before it judges any call, SHALL follow the rule of every git read: hookless, at most 30 s and ended before the one deadline. When it cannot finish, or no time is left to start it, the hook SHALL give the late answer of the hook (an ask, Codex: a deny) and SHALL NOT treat the folder as a repository that is not set up.
+
+**Decisions**: D222, D350
+
+#### Scenario: A repository read that is cut gives the late answer
+- **GIVEN** a repository whose locks are `scoped` and a repository read that times out or has no time left
+- **WHEN** the hook judges `git commit -m x`
+- **THEN** the hook gives its late answer and does not allow the call as a call in a repository that is not set up
 
 ### Requirement: Hook: the lease and the default branch come from the lease files and origin/HEAD
 

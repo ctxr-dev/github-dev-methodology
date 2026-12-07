@@ -6,9 +6,6 @@ import { repoId } from "../identity.mjs";
 import { repoLayerDir } from "../paths.mjs";
 import { fingerprintFileIn, loadRecord } from "./governance-record.mjs";
 
-const NODE_ID_TIMEOUT_MS = 120_000;
-const GITHUB = "github.com";
-
 function ownLayerDir(home, identity) {
   if (identity.host === "local" || typeof identity.owner !== "string" || identity.owner === "") return null;
   try {
@@ -39,17 +36,11 @@ export function renamesOf({ layers, nodeId, identity }) {
   return layers.filter((layer) => layer.nodeId === nodeId).map((layer) => ({ from: layer.id, to: repoId(identity) }));
 }
 
-function nodeIdOf(stdout) {
-  const id = JSON.parse(String(stdout)).node_id;
-  return typeof id === "string" && id !== "" ? id : null;
-}
-
-export function currentNodeId({ exec, cwd, identity }) {
-  const hostArgs = identity.host === GITHUB ? [] : ["--hostname", identity.host];
+export async function currentNodeId({ transport, identity }) {
   const endpoint = `repos/${encodeURIComponent(identity.owner)}/${encodeURIComponent(identity.repo)}`;
   try {
-    const result = exec.run("gh", ["api", ...hostArgs, endpoint], { cwd, timeout: NODE_ID_TIMEOUT_MS });
-    return result.status === 0 ? nodeIdOf(result.stdout) : null;
+    const { body } = await transport.rest("GET", endpoint);
+    return typeof body?.node_id === "string" && body.node_id !== "" ? body.node_id : null;
   } catch {
     return null;
   }

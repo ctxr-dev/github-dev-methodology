@@ -5,18 +5,11 @@ import { test } from "node:test";
 import { checkSnapshot } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { createChangeHost, snapshotTables, targetOf } from "../../plugins/calmer/skills/calmer/scripts/providers/github/change-host.mjs";
 import { REPO } from "../tools/classify-operations.mjs";
-import { IDENTITY, SHA, stubTransport } from "./transport-stub.mjs";
+import { IDENTITY, SHA, pullRequestOf, stubTransport } from "./transport-stub.mjs";
 
 const REVIEWERS_REF = { id: "github.com/acme/widgets#7", host: "github.com", owner: "acme", repo: "widgets", number: 7 };
 const OUTCOMES_REF = { id: "github.com/acme/widgets#7", repo: "github.com/acme/widgets", number: 7 };
 const TARGET = { id: "github.com/acme/widgets#7", host: "github.com", owner: "acme", repo: "widgets", number: 7 };
-
-const pullRequest = {
-  id: "PR_1", isDraft: false, headRefOid: SHA, reviewDecision: null, mergeStateStatus: "CLEAN", updatedAt: "2026-12-01T11:00:00Z", authorAssociation: "OWNER",
-  author: { __typename: "User", login: "octo", id: "U1" }, assignees: { nodes: [] }, files: { pageInfo: { hasNextPage: false }, nodes: [{ path: "a.mjs" }] },
-  reviewRequests: { nodes: [] }, reviews: { nodes: [] }, reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [] }, timelineItems: { nodes: [] },
-  head: { nodes: [{ commit: { oid: SHA, statusCheckRollup: null } }] }, recent: { nodes: [] }, mergeQueueEntry: null, baseRef: null,
-};
 
 const pullFacts = {
   title: "feat: add x", body: "Body", baseRefName: "main", labels: { nodes: [{ name: "ai" }] },
@@ -61,7 +54,7 @@ test("a stale check is never green and an unknown word is not in any table", () 
 });
 
 test("snapshot reads the pull request through the reviewers module and satisfies the neutral shape", async () => {
-  const { transport, host } = hostOver({ graphql: [[/query Snapshot/, { repository: { viewerPermission: "WRITE", pullRequest } }]] });
+  const { transport, host } = hostOver({ graphql: [[/query Snapshot/, { repository: { viewerPermission: "WRITE", pullRequest: pullRequestOf() } }]] });
   const snapshot = await host.snapshot(OUTCOMES_REF);
   assert.deepEqual(checkSnapshot(snapshot), []);
   assert.equal(snapshot.id, "github.com/acme/widgets#7");
@@ -72,7 +65,7 @@ test("snapshot reads the pull request through the reviewers module and satisfies
 
 test("snapshot adds the pull facts and the stack only when asked, each in one more read", async () => {
   const { transport, host } = hostOver({
-    graphql: [[/query Snapshot/, { repository: { viewerPermission: "WRITE", pullRequest } }], [/title body baseRefName/, { repository: { pullRequest: pullFacts } }], [/stackEntry/, { repository: { pullRequest: stackData } }]],
+    graphql: [[/query Snapshot/, { repository: { viewerPermission: "WRITE", pullRequest: pullRequestOf() } }], [/title body baseRefName/, { repository: { pullRequest: pullFacts } }], [/stackEntry/, { repository: { pullRequest: stackData } }]],
   });
   const plain = await host.snapshot(REVIEWERS_REF);
   assert.equal("pull" in plain || "stack" in plain, false);

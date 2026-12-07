@@ -1,30 +1,29 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, existsSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { test } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { stageAuthority } from "./lib/stage-kit.mjs";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const MODULE = join(HERE, "..", "..", "plugins", "calmer", "skills", "calmer", "scripts", "core", "authority", "rows-file-tools.mjs");
+const ROW_FILE = "rows-file-tools.mjs";
 
 const MUTANTS = [
-  { name: "the switch file is not protected", from: 'if (typeof context.calmerHome === "string" && context.calmerHome !== "") files.push(', to: "if (false) files.push(" },
-  { name: "the sentinel is not protected", from: 'const files = [join(account, ".calmer.configured")];', to: "const files = [];" },
-  { name: "NotebookEdit is not a file tool", from: '"notebookedit", ', to: "" },
-  { name: "MultiEdit is not a file tool", from: '"multiedit", ', to: "" },
-  { name: "apply_patch is not a file tool", from: ', "apply_patch"])', to: "])" },
-  { name: "the OMP lower-case edit is not a file tool", from: 'new Set(["edit", "write", ', to: 'new Set(["Edit", "Write", ' },
-  { name: "the Claude capitalised tool names do not match", from: "FILE_TOOLS.has(unit.tool.toLowerCase())", to: "FILE_TOOLS.has(unit.tool)" },
-  { name: "a read tool is a file tool", from: ', "apply_patch"])', to: ', "apply_patch", "read"])' },
-  { name: "the physical path is not compared", from: "[resolve(absolute), physicalPath(absolute, realpath)]", to: "[resolve(absolute)]" },
-  { name: "dot-dot is cut before the links are followed", from: "const { root } = parse(absolute);", to: "const { root } = parse((absolute = resolve(absolute)));" },
-  { name: "paths are compared with their case", from: ".map((path) => path.toLowerCase())", to: ".map((path) => path)" },
-  { name: "a relative path is read against the account", from: "isAbsolute(context.cwd) ? context.cwd : account", to: "false ? context.cwd : account" },
-  { name: "a tilde is not expanded", from: 'path.startsWith("~/") ? join(account, path.slice(2)) : path', to: "path" },
-  { name: "the realpath of the context is ignored", from: "context.realpath ?? realpathSync.native", to: "realpathSync.native" },
-  { name: "a null from the realpath is read as a path", from: "current = realpath(next) ?? next;", to: "current = realpath(next);" },
-  { name: "the row needs a repository that is set up", from: 'if (typeof unit.path !== "string" || unit.path === "") return false;', to: 'if (typeof unit.path !== "string" || unit.path === "" || context.repo == null) return false;' },
+  { name: "the switch file is not protected", file: ROW_FILE, from: 'if (typeof context.calmerHome === "string" && context.calmerHome !== "") files.push(', to: "if (false) files.push(" },
+  { name: "the sentinel is not protected", file: ROW_FILE, from: 'const files = [join(account, ".calmer.configured")];', to: "const files = [];" },
+  { name: "NotebookEdit is not a file tool", file: "file-tools.mjs", from: '"notebookedit", ', to: "" },
+  { name: "MultiEdit is not a file tool", file: "file-tools.mjs", from: '"multiedit", ', to: "" },
+  { name: "apply_patch is not a file tool", file: "file-tools.mjs", from: ', "apply_patch"])', to: "])" },
+  { name: "the OMP lower-case edit is not a file tool", file: "file-tools.mjs", from: 'new Set(["edit", "write", ', to: 'new Set(["Edit", "Write", ' },
+  { name: "the Claude capitalised tool names do not match", file: "file-tools.mjs", from: "FILE_TOOLS.has(tool.toLowerCase())", to: "FILE_TOOLS.has(tool)" },
+  { name: "a read tool is a file tool", file: "file-tools.mjs", from: ', "apply_patch"])', to: ', "apply_patch", "read"])' },
+  { name: "the physical path is not compared", file: ROW_FILE, from: "[resolve(absolute), joinComponents(physical(splitComponents(absolute)))]", to: "[resolve(absolute)]" },
+  { name: "dot-dot is cut before the links are followed", file: ROW_FILE, from: "physical(splitComponents(absolute))", to: "physical(splitComponents(resolve(absolute)))" },
+  { name: "paths are compared with their case", file: ROW_FILE, from: ".map((path) => path.toLowerCase())", to: ".map((path) => path)" },
+  { name: "a relative path is read against the account", file: ROW_FILE, from: "isAbsolute(context.cwd) ? context.cwd : account", to: "false ? context.cwd : account" },
+  { name: "a tilde is not expanded", file: "protected-roots.mjs", from: 'value.startsWith("~/") ? join(account, value.slice(2)) : value', to: "value" },
+  { name: "the realpath of the context is ignored", file: ROW_FILE, from: "context.realpath ?? nativeRealpath", to: "nativeRealpath" },
+  { name: "a null from the realpath is read as a path", file: "resolve-path.mjs", from: "if (found !== null) current = splitComponents(found);", to: "current = splitComponents(found);" },
+  { name: "the row needs a repository that is set up", file: ROW_FILE, from: 'if (typeof unit.path !== "string" || unit.path === "") return false;', to: 'if (typeof unit.path !== "string" || unit.path === "" || context.repo == null) return false;' },
 ];
 
 function build() {
@@ -40,16 +39,15 @@ function build() {
   return { root, account, calmerHome };
 }
 
-async function load(mutant, root) {
-  const staged = join(root, "rows-file-tools.mjs");
-  const real = pathToFileURL(join(dirname(MODULE), "reason-text.mjs")).href;
-  writeFileSync(staged, readFileSync(MODULE, "utf8").replace('from "./reason-text.mjs"', `from "${real}"`));
-  if (mutant !== null) {
-    const source = readFileSync(staged, "utf8");
-    assert.equal(source.includes(mutant.from), true, `the mutated text is gone: ${mutant.from}`);
-    writeFileSync(staged, source.replace(mutant.from, mutant.to));
-  }
-  return (await import(pathToFileURL(staged).href)).rows[0];
+const stagings = [];
+after(() => {
+  for (const staged of stagings) staged.remove();
+});
+
+async function load(mutant) {
+  const staged = stageAuthority(mutant === null ? [] : [mutant]);
+  stagings.push(staged);
+  return (await staged.load(ROW_FILE)).rows[0];
 }
 
 function surveyFailures(row, { root, account, calmerHome }) {
@@ -86,7 +84,7 @@ function surveyFailures(row, { root, account, calmerHome }) {
 test("the unmutated row passes every probe", async () => {
   const fixture = build();
   try {
-    assert.deepEqual(surveyFailures(await load(null, fixture.root), fixture), []);
+    assert.deepEqual(surveyFailures(await load(null), fixture), []);
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
@@ -96,7 +94,7 @@ for (const mutant of MUTANTS) {
   test(`M160: ${mutant.name}`, async () => {
     const fixture = build();
     try {
-      const failures = surveyFailures(await load(mutant, fixture.root), fixture);
+      const failures = surveyFailures(await load(mutant), fixture);
       assert.equal(failures.length > 0, true, `no probe noticed the mutant "${mutant.name}"`);
     } finally {
       rmSync(fixture.root, { recursive: true, force: true });

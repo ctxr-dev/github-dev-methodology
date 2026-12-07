@@ -8,6 +8,7 @@ import { loadRegistry } from "../core/registry/load.mjs";
 import { rowsOf } from "../core/registry/rows.mjs";
 import { resolve, resolveGlobalOnly } from "../core/registry/resolve.mjs";
 import { ExecRefused, createExec } from "../core/exec.mjs";
+import { strictExec } from "./hook-git.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
 export const LOCKS = Object.freeze(["commit", "push", "pr", "merge", "auto_merge"]);
@@ -28,9 +29,9 @@ function globalOnly(layers, registry) {
   return { setUp: false, permissions, effective: {}, layers };
 }
 
-function identityOfCwd(exec, cwd) {
+function identityOfCwd(exec, cwd, ports) {
   try {
-    return identityFeed({ exec, cwd: cwd ?? process.cwd() })?.identity ?? null;
+    return identityFeed({ exec: strictExec(exec, ports), cwd: cwd ?? process.cwd() })?.identity ?? null;
   } catch (error) {
     if (error instanceof ExecRefused) return null;
     throw error;
@@ -42,7 +43,7 @@ export function resolveState({ home, cwd, ports }) {
   const registry = ports.registry ?? registryOf();
   const atomic = ports.atomic ?? sharedAtomicOf();
   const exec = ports.exec ?? createExec({ home });
-  const identity = ports.identity !== undefined ? ports.identity : identityOfCwd(exec, cwd);
+  const identity = ports.identity !== undefined ? ports.identity : identityOfCwd(exec, cwd, ports);
   const layers = readLayers({ home, identity, atomic, registry });
   const repo = layers.find((layer) => String(layer.scope).startsWith("repo"));
   if (!isActive(repo)) return globalOnly(layers, registry);

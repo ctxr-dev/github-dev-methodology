@@ -30,7 +30,8 @@ export async function sessionText({ client, adapter, payload, env, ports }) {
   const version = adapter.version(env, ports);
   const known = readProof({ home: ports.home, client });
   const proved = known !== null && version !== null && known.version === version;
-  const built = buildSessionContext({
+  const trailing = [...(proved ? [] : [PROBE_LINE]), ...(await driftLines({ ports, state, env }))];
+  return buildSessionContext({
     active: state.setUp,
     effective: state.effective,
     registry: state.registry,
@@ -40,15 +41,27 @@ export async function sessionText({ client, adapter, payload, env, ports }) {
     env,
     account: ports.account,
     client: version === null ? null : { id: client, version, testedUpTo: adapter.facts.testedUpTo },
+    trailing,
     now: ports.now(),
-  });
-  if (built.text === "") return "";
-  const base = proved ? built.text : `${built.text}\n${PROBE_LINE}`;
-  return [base, ...(await driftLines({ ports, state, env }))].join("\n");
+  }).text;
+}
+
+const SHAPE_FORMS = Object.freeze({
+  json: ({ event, field }, text) => ({ hookSpecificOutput: { hookEventName: event, [field]: text } }),
+  extension: ({ field }, text) => ({ [field]: text }),
+});
+
+const isName = (value) => typeof value === "string" && value !== "";
+
+function formOf(shape) {
+  const named = typeof shape === "object" && shape !== null && isName(shape.event) && isName(shape.field);
+  return named && Object.hasOwn(SHAPE_FORMS, shape.output) ? SHAPE_FORMS[shape.output] : null;
 }
 
 export async function sessionOut({ client, adapter, payload, env, ports }) {
+  const shape = adapter.sessionStartShape;
+  const form = formOf(shape);
+  if (form === null) throw new Error(`calmer: no usable SessionStart shape for the client "${client}"`);
   const text = await sessionText({ client, adapter, payload, env, ports });
-  if (text === "") return {};
-  return client === "omp" ? { additionalContext: text } : { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } };
+  return text === "" ? {} : form(shape, text);
 }

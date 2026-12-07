@@ -7,6 +7,8 @@ const SCANRECORD = `${SECRETS}/scanrecord.mjs`;
 const OUTBOUND = `${SECRETS}/outbound.mjs`;
 const TOOLRESULT = `${SECRETS}/toolresult.mjs`;
 const ALLOW = `${SECRETS}/allow.mjs`;
+const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
+const ENGINES_TEST = "tests/secrets/controls/push-engines.test.mjs";
 
 const DATA_TEST = "tests/repo-rules/secrets-data.test.mjs";
 const REDOS_TEST = "tests/secrets/controls/dataset-redos.test.mjs";
@@ -32,6 +34,14 @@ const INDEX_TEST = "tests/secrets/core/index.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const FORK_IDS_TEST = "tests/secrets/controls/fork-url-ids.test.mjs";
+const ONE_IDENTITY_PER_REPOSITORY = killer(FORK_IDS_TEST, "one repository has one identity whatever the case of its owner and name");
+const FORK_ENTRIES_ONLY = killer(FORK_IDS_TEST, "the fork identities are those of the remote named fork in the record of the repository asked for, and of no other remote or repository");
+const NO_KEY_NO_TRUST = killer(FORK_IDS_TEST, "without a key no record can be trusted, so no identity is held");
+const FORGED_ENTRY_SKIPPED = killer(FORK_IDS_TEST, "an entry whose MAC does not hold is not trusted");
+const LOWERED_IDENTITY = "`${parsed.host}/${parsed.owner}/${parsed.repo}`.toLowerCase()";
+const FORK_NAME_FILTER = "entry?.name === FORK_REMOTE && ";
+const FORK_TRUST_CHECK = " && entryTrusted(key, repo, entry)";
 
 const DATASET_LOADS = killer(DATA_TEST, "loading the shipped dataset reads only files under assets/data/secrets");
 const STATUS_PASSES = killer(STATUS_TEST, "the contract passes on a manifest that equals the data");
@@ -51,6 +61,12 @@ const CARRIER_FORMS = `${SECRETS}/carrier-forms.mjs`;
 const FORMS_TEST = "tests/secrets/controls/outbound-carrier-forms.test.mjs";
 const ATTACHED_TEXT = killer(FORMS_TEST, "F4: an attached text flag carries its text, so a token in -mTEXT, -bTEXT or -b=TEXT is denied on every client and clean text is not stopped");
 const ATTACHED_FILE = killer(FORMS_TEST, "F4: an attached file flag is read like its separate form: -Ffile, -F=file, --file=file and -fbody=TEXT");
+const DOCTOR_SECRETS = "plugins/calmer/skills/calmer/scripts/core/doctor-checks/secrets-controls.mjs";
+const UNKNOWN_TEST = "tests/secrets/controls/unknown-shape-record.test.mjs";
+const KEEPS_RECORDS = killer(UNKNOWN_TEST, "F038: every unknown result adds to the count, and the file keeps the latest 50 records");
+const KEEPS_KEYS = killer(UNKNOWN_TEST, "F038: a record keeps at most 50 key names");
+const LISTS_CLIENTS = killer(UNKNOWN_TEST, "F038: countUnknownShapes lists the clients that have records in a fixed order and leaves out the others");
+const DOCTOR_COUNTS = killer("tests/secrets/controls/doctor.test.mjs", "F038: the Secrets line counts the results of an unknown shape per client, in the approved wording, and stays ok");
 const TRANSFER_FILES = killer(FORMS_TEST, "F5: curl and wget file operands are read before the scan: -d@file, -F f=@file, -F f=<file, -T, --upload-file, --post-file and --body-file");
 const TRANSFER_OUTSIDE = killer(FORMS_TEST, "C147: the new file forms are denied when the real path is outside the repository, through a symlink too, and read when it points inside");
 const UTF16_FILE = killer(FORMS_TEST, "CAND-C: a UTF-16 file with a byte-order mark is decoded and scanned, and a file full of NULs without one asks");
@@ -66,6 +82,13 @@ const CURL_CONFIG_PATHS = 'curl: ["-T", "--upload-file", "-K", "--config"]';
 const GIST_OPERANDS = '  if (sub === "gist") return verb === "create" ? operands : operands.slice(1);\n';
 const RELEASE_OPERANDS = '  if (sub === "release" && verb !== "edit") return operands.slice(1).map(withoutLabel);\n';
 const NEW_ALIAS = 'const GH_VERB_ALIASES = new Map([["new", "create"]]);';
+const CLOSING_TEXT = killer(OUTBOUND_TEST, "close, reopen and merge text is extracted and scanned: a token in it is denied");
+const CLOSING_EXTRA = killer(OUTBOUND_TEST, "close, reopen and merge text reaches the extra check, so the private-strings check runs on it");
+const SEND_VERBS = 'export const GH_SENDS = { pr: ["create", "comment", "edit", "review", "close", "reopen", "merge"], issue: ["create", "comment", "edit", "close", "reopen"], release: ["create", "edit", "upload"], gist: ["create", "edit"] };';
+const CLOSING_FLAGS = '  const closing = CLOSING_VERBS.has(verb) ? ["-c", "--comment"] : [];';
+const MERGE_SUBJECT = '  pr: { text: ["--subject"], file: [], value: [] },';
+const CLOSING_SPEC = "  if (CLOSING_VERBS.has(verb)) return SPECS.ghClose;\n";
+const MERGE_BOOLS = 'ghMerge: { carry: "bntF", bool: "dewcsmr",';
 const PART_EPOCH = killer(SCANRECORD_TEST, "each part of the epoch changes it, in any engine order");
 const CHANGED_URL = killer(SCANRECORD_TEST, "a changed URL, a missing entry and a bad MAC get the bare-URL rule");
 const SEEDED_RESULT = killer(TOOLRESULT_TEST, "a seeded token in any string is masked while keys, other values and array lengths stay");
@@ -183,4 +206,19 @@ export const rows = [
   { id: "m305-the-new-alias-of-a-create-verb-is-not-read", mutant: "M305", defect: "gh pr new, gh issue new, gh release new and gh gist new are read as unknown verbs, so their text flags and file operands are not scanned", killedBy: [TRANSFER_DENIED], edits: [swap(TRANSFER_CARRIERS, NEW_ALIAS, "const GH_VERB_ALIASES = new Map();")] },
   { id: "m312-a-hit-from-inside-the-key-leaves-the-value-unmasked", mutant: "M312", defect: "a result leaf whose key and value are hit by one rule falls back to the bare value, which matches no rule, and returns it unmasked", killedBy: [KEY_REACHES_VALUE, KEY_REACHES_LONG_VALUE], edits: [swap(TOOLRESULT, VALUE_REACHED, "")] },
   { id: "m312-every-hit-in-the-keyed-line-counts-as-a-value-hit", mutant: "M312", defect: "a hit that stays inside the key masks the clean value next to it as well", killedBy: [KEY_ONLY_HIT], edits: [swap(TOOLRESULT, VALUE_OVERLAP, "hits.length > 0")] },
+  { id: "m822-url-identity-keeps-the-case", mutant: "M822", defect: "the identity of a remote url keeps the case of its owner and name, so a fork recorded as Alex/Calmer is not found when git reports alex/calmer and a second clone of the fork passes", killedBy: [ONE_IDENTITY_PER_REPOSITORY], edits: [swap(SCANRECORD, LOWERED_IDENTITY, "`${parsed.host}/${parsed.owner}/${parsed.repo}`")] },
+  { id: "m822-fork-ids-read-every-remote-name", mutant: "M822", defect: "every recorded remote counts as the fork, so a push to origin or to any other recorded remote is denied as a push to the fork", killedBy: [FORK_ENTRIES_ONLY], edits: [swap(SCANRECORD, FORK_NAME_FILTER, "")] },
+  { id: "m822-fork-ids-trust-an-unsigned-entry", mutant: "M822", defect: "an entry whose MAC does not hold, or any entry when no key exists, counts as the fork, so a record that was written by hand names a fork", killedBy: [FORGED_ENTRY_SKIPPED, NO_KEY_NO_TRUST], edits: [swap(SCANRECORD, FORK_TRUST_CHECK, "")] },
+  { id: "m826-close-reopen-and-merge-are-not-sends", mutant: "M826", defect: "gh issue close, gh issue reopen, gh pr close, gh pr reopen and gh pr merge are not send verbs, so their comment, body and subject are neither scanned nor checked for private strings", killedBy: [CLOSING_TEXT, CLOSING_EXTRA], edits: [swap(TRANSFER_CARRIERS, SEND_VERBS, 'export const GH_SENDS = { pr: ["create", "comment", "edit", "review"], issue: ["create", "comment", "edit"], release: ["create", "edit", "upload"], gist: ["create", "edit"] };')] },
+  { id: "m826-the-close-comment-flag-is-not-text", mutant: "M826", defect: "-c and --comment of gh issue close, gh issue reopen, gh pr close and gh pr reopen are not read as text, so the comment is neither scanned nor checked for private strings", killedBy: [CLOSING_TEXT, CLOSING_EXTRA], edits: [swap(TRANSFER_CARRIERS, CLOSING_FLAGS, "  const closing = [];")] },
+  { id: "m826-the-merge-subject-flag-is-not-text", mutant: "M826", defect: "--subject of gh pr merge is not read as text, so the merge subject is neither scanned nor checked for private strings", killedBy: [CLOSING_TEXT, CLOSING_EXTRA], edits: [swap(TRANSFER_CARRIERS, MERGE_SUBJECT, '  pr: { text: [], file: [], value: [] },')] },
+  { id: "m826-an-attached-close-comment-is-not-separated", mutant: "M826", defect: "a close or reopen comment attached to its flag, as -cTEXT, is left in one word and is not read", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, CLOSING_SPEC, "")] },
+  { id: "m826-merge-short-flags-hide-an-attached-body", mutant: "M826", defect: "the short flags -s, -m and -r of gh pr merge are not bundling flags, so -sbTEXT or -sb TEXT leaves the body unread", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, MERGE_BOOLS, 'ghMerge: { carry: "bntF", bool: "dewc",')] },
+  { id: "m1040-an-installed-scanner-is-started-by-the-push-scan", mutant: "M1040", defect: "core/exec allows a scanner binary and the push scan starts the installed Kingfisher, so an external engine runs in 2.0.0", killedBy: [killer(ENGINES_TEST, "no external scanner starts when gitleaks, Betterleaks, TruffleHog, Kingfisher and Titus are installed")], edits: [swap(EXEC, 'Object.freeze(["git", "gh", "ps"])', 'Object.freeze(["git", "gh", "ps", "kingfisher"])'), swap(PUSHSCAN, "  const resolved = resolvePush({ exec, cwd, words });\n", '  const resolved = resolvePush({ exec, cwd, words });\n  await exec.execStream("kingfisher", ["scan"], { cwd });\n')] },
+  { id: "m983-a-record-replaces-the-earlier-records", mutant: "M983", defect: "each result of an unknown shape replaces the file, so the earlier records are lost and the file never holds the latest 50", killedBy: [KEEPS_RECORDS], edits: [swap(TOOLRESULT, "records: [...before.records, entry].slice(-KEPT_RECORDS)", "records: [entry]")] },
+  { id: "m983-the-count-does-not-grow", mutant: "M983", defect: "the count of a client stays at one, so doctor reports one result of an unknown shape however many there were", killedBy: [KEEPS_RECORDS, LISTS_CLIENTS], edits: [swap(TOOLRESULT, "count: before.count + 1", "count: 1")] },
+  { id: "m983-a-record-holds-every-key-name", mutant: "M983", defect: "a record keeps every key name of the result, so one result with many keys writes a file of any size inside the hook", killedBy: [KEEPS_KEYS], edits: [swap(TOOLRESULT, "record.keys.slice(0, KEPT_KEYS)", "record.keys")] },
+  { id: "m984-doctor-leaves-out-the-unknown-shape-line", mutant: "M984", defect: "the Secrets line never says how many results of an unknown shape there were, so the owner cannot see a new tool shape", killedBy: [DOCTOR_COUNTS], edits: [swap(DOCTOR_SECRETS, "if (unknown.length > 0) lines.push(", "if (false) lines.push(")] },
+  { id: "m984-doctor-counts-only-one-client", mutant: "M984", defect: "the count reads the records of Claude Code only, so results of an unknown shape on OMP are never shown", killedBy: [LISTS_CLIENTS, DOCTOR_COUNTS], edits: [swap(TOOLRESULT, 'const UNKNOWN_CLIENTS = Object.freeze(["claude", "codex", "omp"]);', 'const UNKNOWN_CLIENTS = Object.freeze(["claude"]);')] },
+  { id: "m984-an-unknown-shape-turns-the-check-yellow", mutant: "M984", defect: "a result of an unknown shape makes the Secrets check yellow, though the spec says it is not a failure", killedBy: [DOCTOR_COUNTS], edits: [swap(DOCTOR_SECRETS, '&& !guard.active ? "ok" : "warn"', '&& !guard.active && unknown.length === 0 ? "ok" : "warn"')] },
 ];

@@ -52,16 +52,42 @@ Each parallel agent works in its own worktree, claimed before git touches the di
 - **WHEN** `release` runs for it
 - **THEN** the lock is unchanged
 
-### Requirement: Worktrees add creates a worktree in the Calmer layout
+### Requirement: Worktrees add creates a worktree under the worktrees root
 
-`worktrees add` SHALL create a worktree at `worktrees/<host>/<owner>/<repo>/<folder>/` in the home. The folder SHALL be named by the branch with `/` replaced by `-`, or by the key in own-rules mode. Calmer SHALL NOT redirect the clients' own worktree bases.
+`worktrees add` SHALL create a worktree at `<root>/<host>/<owner>/<repo>/<folder>/` under the worktrees root of the Calmer home: the folder recorded as `worktrees.root`, or `worktrees/` inside the home while none is recorded. The folder SHALL be named by the branch with `/` replaced by `-`, or by the key in own-rules mode. Calmer SHALL NOT redirect the clients' own worktree bases.
 
-**Decisions**: D076, D288, D608, D177
+**Decisions**: D076, D288, D608, D177, D852
 
 #### Scenario: A branch with a slash gets a flat folder
 - **GIVEN** the branch `feat/v2`
 - **WHEN** `worktrees add` runs
 - **THEN** the folder is named `feat-v2` under the repository's worktrees folder
+
+#### Scenario: A recorded root holds the worktree
+- **GIVEN** `worktrees.root` records `/Users/u/Calmer/worktrees` and the branch `fix/12-null` of `github.com/ctxr-dev/calmer`
+- **WHEN** `worktrees add` runs
+- **THEN** the worktree is `/Users/u/Calmer/worktrees/github.com/ctxr-dev/calmer/fix-12-null` and the Calmer home holds only its lease
+
+#### Scenario: A home without a recorded root keeps its worktrees folder
+- **GIVEN** a Calmer home whose `config.json` records no `worktrees.root`
+- **WHEN** `worktrees add` runs
+- **THEN** the worktree is under `worktrees/` in the home
+
+### Requirement: Doctor fails a worktrees root that overlaps the Calmer home
+
+`doctor` SHALL fail when the worktrees root in use is the Calmer home, lies inside it or holds it, comparing real paths, so a link into the home does not hide the overlap. The `worktrees/` folder of the home itself and a folder beside the home SHALL stay ok. The line SHALL name the root, the home and the command that sets another folder.
+
+**Decisions**: D895
+
+#### Scenario: A root inside the home fails
+- **GIVEN** `worktrees.root` records a folder inside the Calmer home
+- **WHEN** `doctor` runs
+- **THEN** the worktrees root line fails and names that folder, the home and `calmer config set --scope global worktrees.root <absolute folder>`
+
+#### Scenario: The legacy folder of the home stays ok
+- **GIVEN** `worktrees.root` records the `worktrees/` folder of the Calmer home
+- **WHEN** `doctor` runs
+- **THEN** the worktrees root line is ok
 
 ### Requirement: List is derived from the chains
 
@@ -201,7 +227,7 @@ A new worktree SHALL receive the files of `worktrees.copy_list` and of a read-on
 
 A worktree that carries the Calmer lock SHALL survive `git worktree prune` and each client's own cleanup run in an isolated config dir. A client with no runnable cleanup entry point SHALL be recorded "not run" and never green.
 
-**Decisions**: D062, D076
+**Decisions**: D062, D076, D890
 
 #### Scenario: A client with no cleanup entry point is not green
 - **GIVEN** a client that has no runnable cleanup command

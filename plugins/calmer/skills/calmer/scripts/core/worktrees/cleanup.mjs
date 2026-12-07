@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { STALE_EXIT } from "../leases/chain.mjs";
 import { newRecord } from "../leases/record.mjs";
 import { EXIT, currentMasker } from "../output.mjs";
+import { damagedStores, moveStoreAside } from "../request/store.mjs";
 import { askSentence, buildPreview, readStoredPreview, verifyApply, writePreview } from "../preview.mjs";
 import { dirSize } from "./foreign.mjs";
 import { defaultRefOf, listWorktrees } from "./git.mjs";
@@ -69,17 +70,18 @@ export async function previewCleanup(kit, { only = null }) {
   const withState = only === null || only === "state";
   const found = withWorktrees ? await worktreeCandidates(kit) : { candidates: [], kept: [] };
   const chains = withState ? stateCandidates(kit) : [];
-  const touches = [...found.candidates.map((row) => ({ type: "path", ref: row.path })), ...chains.map((row) => ({ type: "path", ref: row.dir }))];
+  const stores = withState ? (await damagedStores(kit.home)).map(({ host, login, path, state }) => ({ host, login, path, state })) : [];
+  const touches = [...found.candidates.map((row) => ({ type: "path", ref: row.path })), ...chains.map((row) => ({ type: "path", ref: row.dir })), ...stores.map((row) => ({ type: "path", ref: row.path }))];
   const reclaimable = found.candidates.reduce((total, row) => total + row.size, 0);
   const masker = kit.masker ?? currentMasker();
   const preview = await buildPreview({
-    kind: "cleanup", touches, repo: kit.repository.id, session: kit.holder.holder, home: kit.home, now: kit.now(), mask: (text) => masker.mask(text),
-    extra: { branches: found.candidates.map((row) => row.branch), candidates: found.candidates, kept: found.kept, chains, only, reclaimable },
+    kind: "cleanup", touches, repo: kit.repository.id, session: kit.clientSession, home: kit.home, now: kit.now(), mask: (text) => masker.mask(text),
+    extra: { branches: found.candidates.map((row) => row.branch), candidates: found.candidates, kept: found.kept, chains, stores, only, reclaimable },
   });
   await writePreview({ atomic: kit.atomic, home: kit.home, preview });
-  const out = ["cleanup preview:", ...table(found.candidates), ...chains.map((row) => `  lease chain ${row.key} gone for 30 days: ${row.epochs.length} records`), ...found.kept.map((row) => `  kept ${row.path}: ${row.reason}`)];
+  const out = ["cleanup preview:", ...table(found.candidates), ...chains.map((row) => `  lease chain ${row.key} gone for 30 days: ${row.epochs.length} records`), ...stores.map((row) => `  rate-limit file ${row.path} is ${row.state}: apply renames it aside`), ...found.kept.map((row) => `  kept ${row.path}: ${row.reason}`)];
   out.push(`reclaimable: ${reclaimable} bytes`, `preview-id: ${preview.id}`, `to apply: ask the user, then run calmer cleanup --apply ${preview.id}; the client asks a second time`, askSentence(preview));
-  return { exit: EXIT.ok, lines: out, data: { previewId: preview.id, candidates: found.candidates, chains } };
+  return { exit: EXIT.ok, lines: out, data: { previewId: preview.id, candidates: found.candidates, chains, stores } };
 }
 
 async function restore(kit, dir, pruning, head, reason) {
@@ -116,10 +118,20 @@ function removeChain(kit, chain) {
   return { status: "removed" };
 }
 
+function moveAside(kit, store, damaged) {
+  if (!damaged.has(store.path)) return { status: "skipped", reason: "it changed after the preview" };
+  try {
+    moveStoreAside(kit.atomic, store.path, kit.now());
+    return { status: "removed" };
+  } catch (error) {
+    return { status: "failed", reason: error.message };
+  }
+}
+
 export async function applyCleanup(kit, { id }) {
   const preview = readStoredPreview({ atomic: kit.atomic, home: kit.home, id });
   if (preview === null) return fail(EXIT.error, `there is no preview ${id}: run calmer cleanup first`);
-  const verdict = verifyApply({ preview, id, kind: "cleanup", now: kit.now(), repo: kit.repository.id, session: kit.holder.holder, home: kit.home });
+  const verdict = verifyApply({ preview, id, kind: "cleanup", now: kit.now(), repo: kit.repository.id, session: kit.clientSession, home: kit.home });
   if (!verdict.ok) return fail(EXIT.error, verdict.message);
   const fresh = (await worktreeCandidates(kit)).candidates;
   const wanted = new Set(preview.candidates.map((row) => row.path));
@@ -132,6 +144,8 @@ export async function applyCleanup(kit, { id }) {
     results.push({ row, ...(changed ? { status: "skipped", reason: "it changed after the preview" } : await pruneOne(kit, row)) });
   }
   for (const chain of preview.chains) results.push({ row: chain, ...removeChain(kit, chain) });
+  const damaged = new Set(preview.stores.length === 0 ? [] : (await damagedStores(kit.home)).map((store) => store.path));
+  for (const store of preview.stores) results.push({ row: store, ...moveAside(kit, store, damaged) });
   const bad = results.filter((item) => item.status !== "removed");
   const out = results.map((item) => `${item.status} ${item.row.path ?? item.row.key}${item.reason ? `: ${item.reason}` : ""}${item.pin ? ` (pin ${item.pin})` : ""}`);
   if (bad.length > 0) out.push(`${bad.length} not removed: fix the reason and run calmer cleanup again`);

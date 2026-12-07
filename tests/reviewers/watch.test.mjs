@@ -4,7 +4,9 @@ import { test } from "node:test";
 import { attention } from "../../plugins/calmer/skills/calmer/scripts/core/attention.mjs";
 import { compileSchema } from "../../plugins/calmer/skills/calmer/scripts/core/data.mjs";
 import { lineOf, tupleOf } from "../../plugins/calmer/skills/calmer/scripts/core/watch/line.mjs";
-import { INTERVAL_MS, intervalMs, watchPull } from "../../plugins/calmer/skills/calmer/scripts/core/watch/loop.mjs";
+import { pollDelayMs } from "../../plugins/calmer/skills/calmer/scripts/core/request/poll.mjs";
+import { LIMITS } from "../../plugins/calmer/skills/calmer/scripts/core/request/timing.mjs";
+import { watchPull } from "../../plugins/calmer/skills/calmer/scripts/core/watch/loop.mjs";
 import { businessDays, waitOf } from "../../plugins/calmer/skills/calmer/scripts/core/watch/wait.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
 import { HEAD, person, requestedRow, snapshotOf } from "./lib/snapshots.mjs";
@@ -92,7 +94,7 @@ test("every interval between polls is within 60 s plus or minus 15 percent over 
   await watchPull({ changeHost: feed([snapshotOf()]), ref: {}, attention: () => (polls += 1) >= 21 ? { ...waiting(), exit: 0 } : waiting(), now: clock.now, sleep: clock.sleep, random: () => randoms[draw++ % randoms.length] });
   assert.equal(clock.slept.length, 20);
   for (const ms of clock.slept) assert.ok(ms >= 51000 && ms <= 69000, String(ms));
-  assert.equal(intervalMs(() => 0.5), INTERVAL_MS);
+  assert.equal(pollDelayMs(() => 0.5), LIMITS.pollMs);
 });
 
 test("unknownReads counts consecutive unknown merge states as 1, 2, 3 and resets on a known state; attention gets a copy it cannot keep", async () => {
