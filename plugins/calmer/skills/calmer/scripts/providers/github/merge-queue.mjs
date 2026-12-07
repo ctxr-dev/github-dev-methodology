@@ -28,6 +28,7 @@ export function createQueueRead({ graphql, mapEnum }) {
 }
 
 const BRANCH_PULLS = `query PullsOfBranch($owner: String!, $name: String!, $branch: String!) {
+  viewer { login }
   repository(owner: $owner, name: $name) {
     pullRequests(headRefName: $branch, first: 20, orderBy: {field: UPDATED_AT, direction: DESC}) {
       nodes { number url title state headRefOid isInMergeQueue isCrossRepository mergeQueueEntry { position } author { login } }
@@ -50,7 +51,8 @@ export function createPullLookup({ graphql, mapEnum, identity }) {
     const branch = query?.branch;
     if (typeof branch !== "string" || branch === "") return null;
     const data = await graphql(BRANCH_PULLS, { owner: identity.owner, name: identity.repo, branch });
-    const nodes = (data?.repository?.pullRequests?.nodes ?? []).filter((node) => node.isCrossRepository !== true);
+    const viewer = data?.viewer?.login;
+    const nodes = (data?.repository?.pullRequests?.nodes ?? []).filter((node) => node.isCrossRepository !== true || (typeof viewer === "string" && node.author?.login === viewer));
     const found = nodes.map((node) => ({ head: node.headRefOid, pull: describe(node, branch) }));
     const chosen = found.find(({ pull }) => pull.state === "open" || pull.state === "enqueued") ?? found.find(({ head }) => head === query.tip) ?? found[0];
     return chosen?.pull ?? null;
