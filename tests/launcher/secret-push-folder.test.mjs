@@ -26,7 +26,9 @@ before(() => {
 
 after(() => rmSync(world.home, { recursive: true, force: true }));
 
-const judge = (text, cwd = world.clean, extra = {}) => judgePush({ call: { kind: "shell", text, cwd }, kit: world.kit, ports: { ...world.ports, ...extra } });
+const freshKit = (startedAt = Date.now()) => Object.freeze({ ...world.kit, startedAt });
+
+const judge = (text, cwd = world.clean, extra = {}) => judgePush({ call: { kind: "shell", text, cwd }, kit: freshKit(), ports: { ...world.ports, ...extra } });
 
 async function assertSecret(text, cwd, extra) {
   const answer = await judge(text, cwd, extra);
@@ -231,4 +233,11 @@ test("a home folder comes from HOME of the call, then from the account, and a qu
 test("a push after more folder changes than can be followed is denied closed", async () => {
   const moves = Array.from({ length: 6 }, (_, index) => `cd d${index} || true`).join("; ");
   await assertHidden(`${moves}; git push origin HEAD`);
+});
+
+test("a push judged after the hook deadline is denied closed as too large to check", async () => {
+  const late = freshKit(Date.now() - world.kit.deadlineMs - 1000);
+  const answer = await judgePush({ call: { kind: "shell", text: "git push origin HEAD", cwd: world.seeded }, kit: late, ports: world.ports });
+  assert.equal(answer?.d, "deny");
+  assert.match(answer.r, /too large to check here/);
 });
