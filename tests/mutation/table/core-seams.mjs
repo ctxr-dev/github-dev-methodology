@@ -58,6 +58,8 @@ const FAKE_NAMES = killer(FAKE_SHAPES_TEST, "the fake provider answers requestRe
 const FAKE_REPLY = killer(FAKE_SHAPES_TEST, "the fake provider answers reply with the keys the real GitHub host answers it with");
 const FAKE_RERUN = killer(FAKE_SHAPES_TEST, "the fake provider answers rerunChecks with the keys the real GitHub host answers it with");
 const FAKE_QUEUE = killer(FAKE_SHAPES_TEST, "the fake provider answers queue with the keys the real GitHub host answers it with");
+const DOCTOR_SEAMS = "plugins/calmer/skills/calmer/scripts/core/doctor-checks/core-seams.mjs";
+const DOCTOR_BINDING_PRINTS = killer("tests/seams/doctor-binding.test.mjs", "a shell with no client session id gets the preview-binding line from the real doctor command");
 const DRIFT_MEMBERS_GAP = killer("tests/mutation/gaps/drift-members.test.mjs", "the production GitHub host reads its contract folder when a row or a probe is asked for, once, and not when the provider is only created");
 
 const NO_TOKEN = killer(PUBLISH_TEST, "C135: no workflow of the repository holds a token");
@@ -237,4 +239,6 @@ export const rows = [
   { id: "real-output-drops-the-secrets-allow-file", mutant: "M1104", defect: "the allow file written by the real writer is left out of the check, so a secrets-allow schema that the writer no longer meets goes unseen", killedBy: [REAL_OUTPUT_ALLOW], edits: [swap(SECRETS_EMISSIONS, '    { label: "secrets-allow", schema: "secrets-allow.schema.json", value: atomic.readKind(ALLOW_KIND, allowPath(home)).value },\n', "")] },
   { id: "real-output-never-reads-the-manifest", mutant: "M1105", defect: "the pattern data manifest is left out of the check, so a manifest that the refresh tool writes against its frozen schema goes unseen", killedBy: [REAL_OUTPUT_MANIFEST], edits: [swap(CORE_SEAMS_CHECK, "(await secrets.writerEmissions()), secrets.manifestEmission(root)]", "(await secrets.writerEmissions())]")] },
   { id: "real-output-skips-the-block-record-writer", mutant: "M1105", defect: "the block record that the real writer stores is not read back, so a block record schema that the writer no longer meets goes unseen", killedBy: [REAL_OUTPUT_BLOCK], edits: [swap(SECRETS_EMISSIONS, '    { label: "block record", schema: "block-record.schema.json", value: block },\n', "")] },
+  { id: "doctor-drops-the-preview-binding-line", mutant: "M1100", defect: "the core-seams doctor check never calls the binding check, so a shell with no client session id gets no line that says the preview binding is off", killedBy: [DOCTOR_BINDING_PRINTS], edits: [swap(DOCTOR_SEAMS, "return [...filesystem, ...bindingCheck(ports.session)];", "return filesystem;")] },
+  { id: "doctor-preview-binding-line-is-green", mutant: "M1101", defect: "the preview binding line is reported as ok where it must warn, so a doctor run with the binding off looks healthy", killedBy: [DOCTOR_BINDING_PRINTS], edits: [swap(DOCTOR_SEAMS, 'id: "preview-binding", level: "warn"', 'id: "preview-binding", level: "ok"')] },
 ];
