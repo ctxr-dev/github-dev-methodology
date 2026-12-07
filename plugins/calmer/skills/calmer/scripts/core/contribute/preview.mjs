@@ -6,8 +6,9 @@ import { escapeRefused, findRefused } from "../text-classes.mjs";
 import { checkCommits } from "./commit-checks.mjs";
 import { checkPrivateStrings, privateStringsReason } from "./private-strings.mjs";
 import { scanCommits } from "./push-scan.mjs";
+import { SEND_KIND } from "./record.mjs";
 
-export const SEND_KIND = "contribute-send";
+export { SEND_KIND };
 
 const UPSTREAM_SLUG = UPSTREAM_TARGET.split("/").slice(1).join("/");
 const PREVIEW_ID = /^[0-9a-f]{16}$/;
