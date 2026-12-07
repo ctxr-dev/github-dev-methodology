@@ -121,7 +121,22 @@ const UNREADABLE_FOLDER = killer(FOLDER_TEST, "a push whose folder cannot be rea
 const SCANS_IN_CD_FOLDER = killer(FOLDER_TEST, "a push after cd into another repository is scanned in that repository");
 const NOT_BUILT_IN_VERB = killer(FOLDER_TEST, "a push through a git verb that is not a built-in command is denied closed");
 
+const HOOKS_JSON = "plugins/calmer/hooks/hooks.json";
+const WRAPPER_TEST = "tests/launcher/wrapper.test.mjs";
+const WRAPPER_START = String.raw`C=$2; F=$3; S=$4;`;
+const WRAPPER_BYPASSED = String.raw`C=$2; F=$3; exec \"$L\" --client \"$C\" --event pre --deny-form \"$F\"; S=$4;`;
+const EXIT_TWO_ONLY_FOR_OWN_LINE = String.raw`2) case $o in \"calmer: \"*) cat >/dev/null;`;
+const EXIT_TWO_FOR_ANY_LINE = String.raw`2) case $o in *) cat >/dev/null;`;
+const PRE_HOOK_OPENING = '"type": "command",\n            "command": "sh -c';
+const PRE_HOOK_BLOCKS_ON_FAILURE = '"type": "command",\n            "onFailure": "block",\n            "command": "sh -c';
+const BROKEN_LAUNCHER_DENIES_THE_LIST = killer(WRAPPER_TEST, "a launcher that is missing denies only the fallback list");
+const SYNTAX_ERROR_IS_NOT_A_DECISION = killer(WRAPPER_TEST, "a launcher that is syntax-error denies only the fallback list");
+const NO_ENTRY_SETS_ON_FAILURE = killer(WIRING_TEST, "every hook command names its client and no entry sets onFailure");
+
 export const rows = [
+  { id: "m5-the-hook-file-has-no-wrapper", mutant: "M5", defect: "the inline wrapper is gone from the pre entry of the Claude hook file, so a launcher that is missing or broken ends in the exit of the shell and the calls of the fallback list are not denied", killedBy: [BROKEN_LAUNCHER_DENIES_THE_LIST], edits: [swap(HOOKS_JSON, WRAPPER_START, WRAPPER_BYPASSED)] },
+  { id: "m5-the-hook-entry-blocks-on-failure", mutant: "M5", defect: "the pre entry of the Claude hook file sets onFailure to block, so the client stops every call when the hook fails and not only the calls of the fallback list", killedBy: [NO_ENTRY_SETS_ON_FAILURE], edits: [swap(HOOKS_JSON, PRE_HOOK_OPENING, PRE_HOOK_BLOCKS_ON_FAILURE)] },
+  { id: "m5-the-wrapper-takes-any-exit-2-as-a-decision", mutant: "M5", defect: "the wrapper reads an exit 2 that has no calmer line as the decision of the hook, so a launcher that fails with a syntax error ends the call with that exit and not with the fallback list", killedBy: [SYNTAX_ERROR_IS_NOT_A_DECISION], edits: [swap(HOOKS_JSON, EXIT_TWO_ONLY_FOR_OWN_LINE, EXIT_TWO_FOR_ANY_LINE)] },
   { id: "m20-launcher-runs-node-from-path", mutant: "M20", defect: "the launcher starts the hook with the node that PATH finds and not the node of the record", killedBy: [STUB_NODE], edits: [swap(LAUNCHER, NODE_RUN, NODE_RUN.replace('"$node"', "node"))] },
   { id: "m20-launcher-falls-back-to-path-node", mutant: "M20", defect: "the launcher falls back to the node that PATH finds when the record is missing or does not name an executable file", killedBy: [MISSING_RECORD], edits: [swap(LAUNCHER, NODE_RECORD_CHECKS, 'case $node in /*) ;; *) node=node ;; esac\n[ -f "$node" ] && [ -x "$node" ] || node=node')] },
   { id: "m31-record-proof-writes-nothing", mutant: "M31", defect: "recordProof writes no deny proof file, so a denied probe leaves no proof", killedBy: [PROOF, OBEYED], edits: [swap(PROBE, WRITE_PROOF, "")] },
