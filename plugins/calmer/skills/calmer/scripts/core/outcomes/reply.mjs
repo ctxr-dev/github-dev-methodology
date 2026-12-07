@@ -1,10 +1,5 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { checkPostedText, loadPostedStyle, postedRules, renderPosted } from "../posted-text.mjs";
+import { checkPostedText, loadPostedStyle, postedRules, postedTemplate, renderPosted } from "../posted-text.mjs";
 import { findRefused } from "../text-classes.mjs";
-
-const TEMPLATES = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "assets", "posted", "reply.json");
 
 export const REPLY_KINDS = Object.freeze(["fixed", "not_changed"]);
 export const LINE_MAX = 200;
@@ -20,7 +15,7 @@ const MARKUP = /[<>[\]\\`]/;
 const ENTITY = /&[#A-Za-z0-9]+;/;
 const SENTENCE_BREAK = /(?<=[.!?])\s+/;
 
-const templateOf = (id) => JSON.parse(readFileSync(TEMPLATES, "utf8")).templates.find((template) => template.id === id).text;
+const templateOf = (id) => postedTemplate(id).text;
 const link = (label, url) => "[" + label + "](" + url + ")";
 
 async function expand(name, argument, { head, ports }) {

@@ -83,12 +83,12 @@ export async function governanceChecks(ports) {
   return [...read.lines, ...(await fingerprintLines(read.facts, ports))];
 }
 
-function renameChecks(ports) {
+async function renameChecks(ports) {
   if (ports.acceptRules === true) return [fail(GOVERNANCE, noReaderText())];
   if (!present(ports.home, ports.identity, ports.atomic)) return [];
   const layers = oldLayersWithNodeId(ports);
-  if (layers.length === 0 || !present(ports.exec)) return [];
-  const nodeId = currentNodeId({ exec: ports.exec, cwd: ports.cwd, identity: ports.identity });
+  if (layers.length === 0 || !present(ports.transport)) return [];
+  const nodeId = await currentNodeId({ transport: ports.transport, identity: ports.identity });
   return nodeId === null ? [] : renamedLines(renamesOf({ layers, nodeId, identity: ports.identity }));
 }
 

@@ -161,7 +161,7 @@ Calmer can help you report a problem in Calmer itself, or send a fix. It asks yo
 - I can write an issue that describes it, or fix it and send a pull request. I only suggest the fix if I can show a test that fails now and passes after. 1 Issue only 2 Fix and send 3 Not now
 - To send a fix I need your own copy of Calmer on GitHub (a fork). It is public, under {login}. I push only there, never to the Calmer project. Create it? 1 Yes 2 No, give me the files instead
 - This is exactly what will be posted under your name: {title} {body}. Nothing is sent yet. An AI helped, and the text says so. Please read the changes yourself first ({n} files). 1 Send 2 Edit first 3 Cancel
-- The maintainers closed this. I will not reopen it or reply. The folder stays until you run cleanup. Thanks for trying.
+- The maintainers closed this. I will not reopen it or reply. The folder stays, and cleanup keeps it because the work was not merged. Thanks for trying.
 
 ## The honest limit
 

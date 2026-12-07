@@ -6,15 +6,21 @@ The GitHub transport is the one place that runs `gh api -i` and turns a response
 
 ### Requirement: Transport: every GitHub call is gh api -i and stdout is parsed whatever the exit code
 
-Every GitHub call SHALL be `gh api -i`, and its stdout SHALL be parsed whatever the exit code, so that the status and the headers are always read.
+Every GitHub call, except the read of the `gh` login, SHALL be `gh api -i`, and its stdout SHALL be parsed whatever the exit code, so that the status and the headers are always read. The login read is a direct `gh api` call outside the transport, because the transport needs the login to exist (D892).
 
-**Decisions**: D081
+**Decisions**: D081, D892
 
 #### Scenario: A failing call is still parsed
 
 - **GIVEN** `gh api -i` exits 1 with a 404 response on stdout
 - **WHEN** the transport reads it
 - **THEN** the status 404 and the headers are available to the classifier
+
+#### Scenario: Only the login read bypasses the transport
+
+- **GIVEN** the sources of the skill
+- **WHEN** the release check looks for a direct `gh api` call
+- **THEN** it finds none except the read of the login, and fails on any other
 
 ### Requirement: Transport: a GraphQL response with errors is a failure
 

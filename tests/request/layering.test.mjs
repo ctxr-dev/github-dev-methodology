@@ -59,6 +59,6 @@ test("the release check names a sink file that stops mapping the store kind", as
 });
 
 test("every release check of this slice passes on the real tree", async () => {
-  assert.equal(checks.length, 4);
+  assert.equal(checks.length, 5);
   for (const check of checks) assert.deepEqual(await check.run(REPO_ROOT), [], check.name);
 });

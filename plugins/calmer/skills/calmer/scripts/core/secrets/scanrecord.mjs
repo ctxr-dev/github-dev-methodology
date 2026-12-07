@@ -12,6 +12,7 @@ import { MIN_VALUE_LENGTH, qualifiesByName } from "./exact.mjs";
 export const PUSH_KIND = "scan-push";
 export const REMOTES_KIND = "scan-remotes";
 export const CREDENTIAL_FILES = Object.freeze([".npmrc", ".netrc", ".pypirc", ".git-credentials", ".dockercfg"]);
+export const FORK_REMOTE = "fork";
 const ID_LENGTH = 16;
 const SECRETS_DIR = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_MANIFEST = join(SECRETS_DIR, "..", "..", "..", "..", "..", ".claude-plugin", "plugin.json");
@@ -85,7 +86,7 @@ export async function clearPushRecord({ home, atomic, key, record, now = Date.no
 
 export function urlIdentity(url) {
   const parsed = parseRemote(url);
-  const text = parsed === null ? `url:${String(url)}` : `${parsed.host}/${parsed.owner}/${parsed.repo}`;
+  const text = parsed === null ? `url:${String(url)}` : `${parsed.host}/${parsed.owner}/${parsed.repo}`.toLowerCase();
   return createHash("sha256").update(text).digest("hex").slice(0, 32);
 }
 
@@ -97,12 +98,18 @@ function readRemotes({ home, atomic, repo }) {
   return found.status === "ok" && Array.isArray(found.value?.remotes) ? found.value.remotes : [];
 }
 
+const entryTrusted = (key, repo, entry) => key !== null && MAC_FORM.test(entry?.mac ?? "") && timingSafeEqual(Buffer.from(remoteMac(key, repo, entry.name, entry.urlId), "hex"), Buffer.from(entry.mac, "hex"));
+
 export function remoteStatus({ home, atomic, key, repo, name, urlId }) {
   const entry = readRemotes({ home, atomic, repo }).find((item) => item?.name === name);
   if (entry === undefined) return "unknown";
-  const trusted = key !== null && MAC_FORM.test(entry.mac ?? "") && timingSafeEqual(Buffer.from(remoteMac(key, repo, name, entry.urlId), "hex"), Buffer.from(entry.mac, "hex"));
-  if (!trusted) return "forged";
+  if (!entryTrusted(key, repo, entry)) return "forged";
   return entry.urlId === urlId ? "known" : "changed";
+}
+
+export function forkUrlIds({ home, atomic, key, repo }) {
+  const forks = readRemotes({ home, atomic, repo }).filter((entry) => entry?.name === FORK_REMOTE && entryTrusted(key, repo, entry));
+  return new Set(forks.map((entry) => entry.urlId));
 }
 
 export async function recordRemote({ home, atomic, key, repo, name, urlId }) {
