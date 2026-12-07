@@ -46,7 +46,6 @@
     "plugins/calmer/skills/calmer/scripts/clients/codex/.gitkeep",
     "plugins/calmer/skills/calmer/scripts/clients/omp/.gitkeep",
     "plugins/calmer/skills/calmer/assets/registry/.gitkeep",
-    "plugins/calmer/skills/calmer/assets/data/.gitkeep",
     "plugins/calmer/skills/calmer/assets/sinks/.gitkeep",
     "plugins/calmer/skills/calmer/assets/profiles/.gitkeep",
     "plugins/calmer/skills/calmer/assets/contracts/.gitkeep",
