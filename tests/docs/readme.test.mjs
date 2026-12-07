@@ -44,6 +44,16 @@ test("a README that says Codex masks shell output fails", () => {
   assert.deepEqual(falseClaimProblems(`${readme}\nCodex hooks mask no result.\n`, ROOT), []);
 });
 
+test("R2-SU-1: a README that says cleanup removes the leases and the pins fails, and one that says it never removes the pins passes", () => {
+  const claim = "Run `calmer cleanup` first. It removes the locked worktrees, the leases and the pins under `refs/calmer/pruned` that Calmer made in your repositories.";
+  assert.equal(falseClaimProblems(claim, ROOT).length, 1);
+  assert.deepEqual(falseClaimProblems(readme, ROOT), []);
+});
+
+test("R2-SU-6: a README that says the terminal run asks short questions fails", () => {
+  assert.equal(falseClaimProblems("It asks short questions and saves your answers in three places.", ROOT).length, 1);
+});
+
 test("a README without the stated limit of the drift checks fails", () => {
   assert.equal(driftLimitProblems(without(readme, "invisible to probes"), ROOT).length, 1);
 });

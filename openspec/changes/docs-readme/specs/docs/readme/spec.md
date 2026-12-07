@@ -72,7 +72,7 @@ The README SHALL give `marketplace add` before the plugin install on OMP and SHA
 
 ### Requirement: The README gives a verify step and a residue list for uninstall
 
-The README SHALL give the verify step, "ask your agent to run `calmer doctor` and show the output verbatim", and for each client its own uninstall command with the residue list for both install paths: the Codex rules file that `init` wrote (delete it by hand), `~/.calmer` and its sentinel `~/.calmer.configured` (delete both to reset on purpose), and locked worktrees, leases and pins under `refs/calmer/pruned`, with a line that tells the user to run `calmer cleanup` first to have them removed.
+The README SHALL give the verify step, "ask your agent to run `calmer doctor` and show the output verbatim", and for each client its own uninstall command with the residue list for both install paths: the Codex rules file that `init` wrote, `~/.calmer` and its sentinel, the pins under `refs/calmer/pruned` (`calmer cleanup` never removes them), and the worktrees that `cleanup` kept, with a line to run `calmer cleanup` first, which removes merged worktrees with no unsaved work.
 
 **Decisions**: D007, D214
 

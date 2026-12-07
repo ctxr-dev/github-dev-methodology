@@ -36,6 +36,13 @@ for (const client of CLIENTS) {
     const problems = pageProblems(client, text.replace(/detaches itself/g, "does something"), ROOT);
     assert.ok(problems.some((problem) => problem.includes("detaches itself")), problems.join("\n"));
   });
+
+  test(`the ${client} page that says cleanup removes the pins, or that init asks the questions in the terminal, fails`, () => {
+    const pins = text.replace("It never removes the pins under", "It removes the pins under");
+    assert.ok(pageProblems(client, pins, ROOT).some((problem) => problem.includes("cleanup-removes-the-pins-or-a-fresh-lease")));
+    const asks = text.replace("it asks for your yes where it needs one", "Calmer asks short questions");
+    assert.ok(pageProblems(client, asks, ROOT).some((problem) => problem.includes("terminal-init-asks-the-settings-questions")));
+  });
 }
 
 test("the OMP page without the npm fallback line fails", () => {
