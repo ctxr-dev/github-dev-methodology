@@ -26,7 +26,7 @@ function closings({ snapshot, composed, resolvePersonThreads }) {
 }
 
 export function roundFacts({ snapshot, repo, pull, composed, runs, reviewers, policy, now, resolvePersonThreads }) {
-  const outcomes = computeOutcomes({ snapshot, reviewers, policy, now });
+  const outcomes = computeOutcomes({ snapshot, reviewers, policy, now, overrides: policy.overrides ?? [] });
   const answered = new Set(composed.map((item) => item.thread));
   const asIfSent = { ...snapshot, threads: snapshot.threads.map((thread) => (answered.has(thread.id) ? { ...thread, lastAuthor: snapshot.author } : thread)) };
   const plan = planRerequests(asIfSent, outcomes, { ...policy, reviewers });
