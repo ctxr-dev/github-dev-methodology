@@ -8,6 +8,7 @@ const START_READINESS = "plugins/calmer/skills/calmer/scripts/core/worktrees/sta
 const CLOSED_ALERTS = "plugins/calmer/skills/calmer/scripts/core/worktrees/closed-alerts.mjs";
 const ADOPT = "plugins/calmer/skills/calmer/scripts/core/worktrees/adopt.mjs";
 const WORKTREES_COMMAND = "plugins/calmer/skills/calmer/scripts/commands/worktrees.mjs";
+const CLEANUP = "plugins/calmer/skills/calmer/scripts/core/worktrees/cleanup.mjs";
 
 const ONE_BRANCH_TEST = "tests/worktrees/one-branch.test.mjs";
 const ORPHAN_TEST = "tests/worktrees/orphan-layers.test.mjs";
@@ -20,6 +21,7 @@ const ALERTS_TEST = "tests/worktrees/list-alerts.test.mjs";
 const SEAMS_TEST = "tests/worktrees/runtime-seams.test.mjs";
 const DISPATCHER_TEST = "tests/seams/compose-dispatcher.test.mjs";
 const PACK_TEST = "tests/worktrees/reused-pack.test.mjs";
+const STORE_CLEANUP_TEST = "tests/worktrees/cleanup-state-store.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -64,4 +66,9 @@ export const rows = [
   { id: "m1052-a-record-of-another-version-is-read-as-a-match", mutant: "M1052", defect: "the moved-folder scan takes the first commit of a record of any on-disk version, so a record that a newer calmer wrote, or one in an old format, makes its layer match", killedBy: [killer(ORPHAN_TEST, "a record in a newer format, one that is not JSON and one with a bad version are skipped without a line and left as they are")], edits: [swap(ORPHAN_LAYERS, "record?.v === ON_DISK_VERSION && typeof record.rootCommit === \"string\"", "typeof record?.rootCommit === \"string\"")] },
   { id: "m1053-a-record-that-is-not-json-stops-the-scan", mutant: "M1053", defect: "the moved-folder scan lets the parse error of a record that is not JSON out of the check, so one such record in another layer makes doctor drop every line of the worktrees-leases check", killedBy: [killer(ORPHAN_TEST, "a record in a newer format, one that is not JSON and one with a bad version are skipped without a line and left as they are")], edits: [swap(ORPHAN_LAYERS, "  } catch {\n    return null;\n  }", "  } catch (error) {\n    throw error;\n  }")] },
   { id: "m940-a-brief-over-the-cap-is-scored-cut", mutant: "M940", defect: "start readiness reads the brief file up to the cap and not one byte past it, so a brief one byte over 64 KB reaches the score cut to the cap and is scored as an ordinary brief instead of failing the too-long point", killedBy: [killer(READINESS_TEST, "block mode refuses a brief file one byte over 64 KB with the too-long point and starts nothing")], edits: [swap(START_READINESS, "{ start: 0, end: BODY_CAP }", "{ start: 0, end: BODY_CAP - 1 }")] },
+  { id: "m1063-cleanup-state-skips-the-damaged-rate-limit-file", mutant: "M1063", defect: "the state cleanup does not look for a damaged rate-limit file, so calmer cleanup --only state lists and renames nothing for a file that the request layer and doctor tell the person to clean", killedBy: [killer(STORE_CLEANUP_TEST, "a state preview lists a damaged rate-limit file and moves nothing"), killer(STORE_CLEANUP_TEST, "apply renames the damaged rate-limit file aside and leaves a healthy one where it is")], edits: [swap(CLEANUP, "const stores = withState ? (await damagedStores(kit.home))", "const stores = false ? (await damagedStores(kit.home))")] },
+  { id: "m1064-a-worktrees-only-cleanup-reads-the-stores", mutant: "M1064", defect: "a cleanup of worktrees only opens every rate-limit file, so a run that was asked for no state work still reads the databases", killedBy: [killer(STORE_CLEANUP_TEST, "a cleanup of worktrees only and a cleanup with no damaged file read no store")], edits: [swap(CLEANUP, "const stores = withState ? (await damagedStores(kit.home))", "const stores = true ? (await damagedStores(kit.home))")] },
+  { id: "m1065-apply-renames-a-file-that-healed", mutant: "M1065", defect: "apply renames a rate-limit file without checking that it is still damaged, so a file that healed after the preview is moved aside with the budget it holds", killedBy: [killer(STORE_CLEANUP_TEST, "a rate-limit file that is healthy again at apply is skipped and the exit is non-zero")], edits: [swap(CLEANUP, "if (!damaged.has(store.path)) return", "if (false) return")] },
+  { id: "m1066-apply-never-moves-the-file", mutant: "M1066", defect: "apply reports a damaged rate-limit file as removed without moving it, so the next write request still meets the damaged file", killedBy: [killer(STORE_CLEANUP_TEST, "apply renames the damaged rate-limit file aside and leaves a healthy one where it is")], edits: [swap(CLEANUP, "moveStoreAside(kit.atomic, store.path, kit.now());", "kit.now();")] },
+  { id: "m1067-a-failed-rename-is-reported-as-removed", mutant: "M1067", defect: "apply reports a file whose aside name is taken as removed, so the exit is zero while the damaged file is still in place", killedBy: [killer(STORE_CLEANUP_TEST, "a taken aside name fails that file and keeps it where it is")], edits: [swap(CLEANUP, "return { status: \"failed\", reason: error.message };", "return { status: \"removed\" };")] },
 ];
