@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GATE_REASON } from "../../plugins/calmer/skills/calmer/scripts/core/authority/preview-gate.mjs";
-import { UPSTREAM_ID } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
+import { SEND_KIND, UPSTREAM_ID } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
 import { release } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/work.mjs";
-import { SEND_KIND } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/preview.mjs";
-import { CONTRIBUTION_KIND } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-gate.mjs";
 import { DEFAULT_DEADLINE_MS } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
 import { GIT_READ_LIMIT_MS } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-git.mjs";
 import { DEADLINE_MARGIN_MS } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-providers.mjs";
@@ -17,7 +15,7 @@ const ruleOf = (answer) => /^([a-z-]+):/.exec(answer.r ?? "")?.[1] ?? null;
 const OWN_PULL = Object.freeze({ kind: "pull-request", headBranch: "feat/x", headRepo: "acme/widgets", baseRepo: "acme/widgets", author: "me", viewer: "me", defaultBranch: "main", headSha: "abc1234def5678", update: null, waitMet: false, checksSucceeded: 1, reviews: [] });
 const TERMINAL = /Codex cannot show a question here/;
 const SECRETS_OFF = Object.freeze({ guard: Object.freeze({ active: false, until: null }), secrets: Object.freeze({ active: true, until: "2099-01-01T00:00:00.000Z" }) });
-const CONTRIBUTION = Object.freeze({ kind: "contribute-send", repo: UPSTREAM_ID, touches: [{ type: "remote", ref: "push calmer-fix/x" }], extra: { ...SEND_STORED_FIELDS, title: "Fix a typo", body: "One word.", commits: ["abc1234 fix a typo"], diffStat: "1 file changed", redaction: { masked: 0 }, writes: ["push calmer-fix/x"] } });
+const CONTRIBUTION = Object.freeze({ kind: SEND_KIND, repo: UPSTREAM_ID, touches: [{ type: "remote", ref: "push calmer-fix/x" }], extra: { ...SEND_STORED_FIELDS, title: "Fix a typo", body: "One word.", commits: ["abc1234 fix a typo"], diffStat: "1 file changed", redaction: { masked: 0 }, writes: ["push calmer-fix/x"] } });
 const isFactRead = ({ args }) => args.includes("--symbolic-full-name") || args.includes("--is-inside-work-tree") || args.includes("symbolic-ref");
 
 const OUTSIDE = Object.freeze({
@@ -211,10 +209,6 @@ test("the lease of a session that never leased a worktree gives no scope", async
   const world = await hookWorld(t, { session: SESSION_A });
   const answer = await judge(world, "claude", "git commit -m x", { session: { ...SESSION_B, client: "claude" } });
   assert.equal(answer.d, "ask", answer.r);
-});
-
-test("the kind that the hook binds to the upstream repository is the kind of a contribution preview", () => {
-  assert.equal(CONTRIBUTION_KIND, SEND_KIND);
 });
 
 test("a branch that another session leased is protected from branch -D", async (t) => {
