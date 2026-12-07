@@ -7,6 +7,11 @@
       "pattern": "state/*/*/.created",
       "mode": "machine",
       "fields": {}
+    },
+    {
+      "kind": "ratelimit-store",
+      "pattern": "state/*/*/ratelimit.sqlite*",
+      "mode": "document"
     }
   ]
 }

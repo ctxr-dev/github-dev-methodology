@@ -112,7 +112,7 @@ export const SURFACES = Object.freeze([
   {
     name: "contribute",
     description: "guide a fix or an issue for Calmer itself back to its project, with a preview at every public step",
-    hint: "[--from-drift <id>] [--distinct <n>] | start | send [--issue-only] [--apply <id>]",
+    hint: "[--from-drift <id>] [--distinct <n>] | start | send [--issue-only] --text-file <file> | send --apply <id>",
     github: false,
     explicit: true,
     steps: [`Run \`calmer contribute ${ARGS}\`.`, "Never start it unasked and never offer it twice in one session."],

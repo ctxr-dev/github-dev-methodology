@@ -79,6 +79,10 @@ const PRIVATE_REPORT_NO_WRITE = killer("tests/contribute/flow.test.mjs", "a yes 
 const PRIVATE_REPORT_SAYS_NO_API = killer("tests/contribute/entry.test.mjs", "an unsure answer prints the private report address and the text and calls nothing");
 
 const PRIVATE_CHECK = "if (!privates.ok) lines.push(privateStringsReason(privates));";
+const PRIVATE_STRINGS = `${SCRIPTS}/core/contribute/private-strings.mjs`;
+const TOKEN_FLOOR = "(exact !== true && text.length < MIN_TOKEN)";
+const FLOOR_EVERY_KIND = killer("tests/contribute/private-strings.test.mjs", "every kind that is found as a whole token needs six characters");
+const PAIR_AT_ANY_LENGTH = killer("tests/contribute/private-strings.test.mjs", "a single name of fewer than six characters is not checked alone while a pair is checked at any length");
 const COMMIT_CHECK = "if (facts.mode === \"pull\") lines.push(...checkCommits({ ...checks, base: facts.baseTip, head: facts.headSha }).lines);";
 const SECRET_SCAN = "if (facts.mode === \"pull\") lines.push(...(await scanCommits({ ...checks, commits: facts.commits ?? [] })));";
 const MASKER_LOADED = "if (!(await loaded(masker))) return [CANNOT_RUN];";
@@ -127,6 +131,10 @@ const FACTS_CALL = "client: deps.client ?? null, env: deps.env });";
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
+  { id: "m843-the-floor-of-a-name-is-one-character-too-high", mutant: "M843", defect: "a private name of exactly six characters is not checked, so a six-character owner, repository, login, team, tracker hint, reviewer name or task key goes into a public text", killedBy: [FLOOR_EVERY_KIND], edits: [swap(PRIVATE_STRINGS, TOKEN_FLOOR, TOKEN_FLOOR.replace("< MIN_TOKEN", "<= MIN_TOKEN"))] },
+  { id: "m844-the-floor-of-a-name-is-one-character-too-low", mutant: "M844", defect: "a name of five characters is checked as a whole token, so a common short word stops a contribution that holds no private string", killedBy: [FLOOR_EVERY_KIND], edits: [swap(PRIVATE_STRINGS, TOKEN_FLOOR, TOKEN_FLOOR.replace("< MIN_TOKEN", "< MIN_TOKEN - 1"))] },
+  { id: "m845-the-floor-holds-for-the-user-name-only", mutant: "M845", defect: "only the user name is held to the floor of six characters, so every short owner, repository, login, team, tracker hint, reviewer name and task key stops a contribution that holds a common word", killedBy: [FLOOR_EVERY_KIND], edits: [swap(PRIVATE_STRINGS, TOKEN_FLOOR, TOKEN_FLOOR.replace("exact !== true &&", "exact !== true && kind === \"user-name\" &&"))] },
+  { id: "m846-a-value-that-is-kept-whole-is-held-to-the-floor", mutant: "M846", defect: "a host or a pair of an owner and a repository of fewer than six characters is dropped from the check, so it goes into a public text", killedBy: [FLOOR_EVERY_KIND, PAIR_AT_ANY_LENGTH], edits: [swap(PRIVATE_STRINGS, TOKEN_FLOOR, "(text.length < MIN_TOKEN)")] },
   { id: "m214-the-commit-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the identity, signature, date and trailer check of every commit it pushes", killedBy: [COMMIT_STOP], edits: [swap(PREVIEW, COMMIT_CHECK, COMMIT_CHECK.replace("facts.mode === \"pull\"", "false"))] },
   { id: "m214-the-secret-scan-of-the-commits-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the secret scan of every commit message and every added line that it pushes", killedBy: [SECRET_IN_MESSAGE_STOP, SECRET_IN_DIFF_STOP], edits: [swap(PREVIEW, SECRET_SCAN, SECRET_SCAN.replace("facts.mode === \"pull\"", "false"))] },
   { id: "m214-a-masker-without-its-pattern-list-passes-the-commits", mutant: "M214", defect: "the secret scan of the commits goes on with a masker that has not loaded its full pattern list, so every commit passes as clean", killedBy: [LIMITED_MASKER_STOP], edits: [swap(PUSH_SCAN_FILE, MASKER_LOADED, MASKER_LOADED.replace("!(await loaded(masker))", "false"))] },

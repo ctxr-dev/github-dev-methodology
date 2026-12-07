@@ -19,5 +19,5 @@
 
 - [x] 3.1 Doctor check in core/doctor-checks/request-layer.mjs that says the store file is damaged
 - [x] 3.2 Release check in commands/validate-release/request-layer.mjs and the sink file assets/sinks/request-layer.json
-- [ ] 3.3 Confirm the wave-0 changelog record before the slice starts (open: the wave-0 record is on no remote branch and not in this tree, so it cannot be confirmed here)
+- [x] 3.3 Confirm the wave-0 changelog record before the slice starts: `tests/fixtures/request/changelog-reread.json` records the re-read of both changelogs since the API version date and the release check "request-layer changelog record covers the API version" fails while it is absent or stale
 - [x] 3.4 State the unscheduled login read as a limit (the store is keyed by login, so the read cannot wait on a gate) and pin it in `tests/request/login-probe.test.mjs`

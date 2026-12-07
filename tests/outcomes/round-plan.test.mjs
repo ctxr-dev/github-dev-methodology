@@ -7,12 +7,28 @@ const OLD = "b".repeat(40);
 const outcome = (reviewer, kind, state, reason = null) => ({ reviewer, kind, state, reason });
 const redReview = (sha) => ({ author: PEOPLE.dana, state: "changes_requested", sha, at: "2026-12-01T08:00:00.000Z" });
 const settled = { id: "T1", author: PEOPLE.dana, resolved: false, outdated: false, lastAuthor: PEOPLE.octo, commenters: [PEOPLE.dana, PEOPLE.octo], severity: "top" };
-const plan = (patch, outcomes, reviewers = {}) => planRerequests({ ...baseSnapshot(), ...patch }, outcomes, POLICY, reviewers);
+const plan = (patch, outcomes, reviewers = {}) => planRerequests({ ...baseSnapshot(), ...patch }, outcomes, { ...POLICY, reviewers });
 const NONE = { userLogins: [], botLogins: [], teamSlugs: [] };
 
 test("the frozen golden holds", () => {
   const { example } = readJson("tests/fixtures/contracts/plan-rerequests.json");
   assert.deepEqual(planRerequests(example.snapshot, example.outcomes, example.policy), example.result);
+});
+
+const CONTRACT = readJson("tests/fixtures/contracts/plan-rerequests.json");
+const declaredParameters = (fn) => fn.toString().match(/^function\s*\w*\(([^)]*)\)/)[1].split(",").map((name) => name.trim());
+
+test("planRerequests declares exactly the arguments of the frozen contract, with no extra defaulted one", () => {
+  assert.deepEqual(declaredParameters(planRerequests), CONTRACT.arguments);
+  assert.equal(planRerequests.length, CONTRACT.arguments.length);
+});
+
+test("the reviewer map travels inside policy.reviewers, and a reviewer cap there stops the plan", () => {
+  const lower = { dana: { ...REVIEWERS.dana, rules: { round_cap: { review: 1 } } } };
+  const base = { reviews: [redReview(OLD)], threads: [settled], history: { ciRedHeads: [], reviewRedHeads: ["1".repeat(40), "2".repeat(40)] } };
+  const red = [outcome("dana", "human", "red_blocking", "changes_requested")];
+  assert.deepEqual(plan(base, red, lower), NONE);
+  assert.deepEqual(plan(base, red), { ...NONE, userLogins: ["dana"] });
 });
 
 test("a red review on an older head with its threads answered is asked again", () => {
