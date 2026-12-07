@@ -1,3 +1,4 @@
+import { updateOf } from "./guard/scope-facts.mjs";
 import { textDigest } from "../../core/outcomes/round-apply.mjs";
 import { ownersOfPaths, parseCodeowners } from "../../core/reviewers/codeowners.mjs";
 import { accessOf, needsPermissionRead, pushedAt, requiredRows, threadSeverity } from "../../core/reviewers/facts.mjs";
@@ -13,6 +14,7 @@ export const SNAPSHOT_QUERY = String.raw`query Snapshot($owner: String!, $name: 
       mergeStateStatus
       updatedAt
       authorAssociation
+      title
       author { ...Who }
       assignees(first: 20) { nodes { ...Who } }
       files(first: 100) { pageInfo { hasNextPage } nodes { path } }
@@ -30,6 +32,7 @@ export const SNAPSHOT_QUERY = String.raw`query Snapshot($owner: String!, $name: 
       }
       head: commits(last: 1) { nodes { commit { oid statusCheckRollup { state contexts(first: 100) { pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion isRequired(pullRequestNumber: $number) checkSuite { workflowRun { runAttempt } } } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } }
       recent: commits(last: 20) { nodes { commit { oid statusCheckRollup { state } } } }
+      headMessage: commits(last: 1) { nodes { commit { oid message } } }
       mergeQueueEntry { position state }
       baseRef {
         branchProtectionRule { requiredStatusCheckContexts }
@@ -169,6 +172,7 @@ export function buildSnapshot(repository, { ref, mapping, permissions = new Map(
     decision: mapped(mapping.decision, pull.reviewDecision, "none"), mergeState: mapped(mapping.mergeState, pull.mergeStateStatus, "unknown"),
     queue: queue ? { position: queue.position, state: mapped(mapping.queueState, queue.state, String(queue.state).toLowerCase()) } : null,
     history: historyOf(pull, ctx, reviews, timeline), author: personOf(pull.author, pull.authorAssociation, ctx), updatedAt: pull.updatedAt,
+    update: updateOf(nodes(pull.headMessage).map((node) => node.commit).find((commit) => commit.oid === pull.headRefOid)?.message, pull.title),
     review: {
       nodeId: pull.id, readyAt: timeline.readyAt, asked: timeline.asked, assignees: nodes(pull.assignees).map((actor) => personOf(actor, "NONE", ctx)),
       requestedTeams: pending.requestedTeams, paths, pathsComplete: pull.files?.pageInfo?.hasNextPage !== true,
