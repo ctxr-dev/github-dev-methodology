@@ -13,6 +13,7 @@ const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
 const ENTRY = `${SCRIPTS}/core/contribute/entry.mjs`;
 const PRIVATE_REPORT = `${SCRIPTS}/core/contribute/private-report.mjs`;
 const NUMBERS = `${SCRIPTS}/core/contribute/numbers.mjs`;
+const RECORD_FILE = `${SCRIPTS}/core/contribute/record.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -22,6 +23,10 @@ const ATTACHED_REPO_FLAG = killer(UPSTREAM_TEXT_TEST, "an attached -R value name
 const ATTACHED_REPO_DENIED = killer(UPSTREAM_TEXT_TEST, "a raw comment with an attached -R of the upstream is denied from an own-repository working directory");
 const UNMAPPED_TARGET_DENIED = killer(UPSTREAM_TEXT_TEST, "a target that is a placeholder or a variable cannot be mapped, so the text counts as the upstream");
 const UNMAPPED_TARGET_MAPS = killer(UPSTREAM_TEXT_TEST, "targetsOf maps only a real owner and repository");
+const FORK_RECORD = `${SCRIPTS}/core/contribute/fork-record.mjs`;
+const FORK_RECORD_TEST = "tests/contribute/send-apply-fork-record.test.mjs";
+const FORK_IS_RECORDED = killer(FORK_RECORD_TEST, "a send that pushes to the fork records the fork remote under the upstream, so a plain push to it can be found later");
+const RECORDED_FORK_IS_THE_VIEWERS = killer(FORK_RECORD_TEST, "the fork that is recorded is the fork of the viewer and never the upstream");
 const FORK_WITHOUT_DEFAULT = killer("tests/contribute/upstream-fork-push.test.mjs", "a fork whose default branch is not named is refused before any git push, so the default branch is never touched");
 const FORK_DEFAULT_CHECK = `        if (typeof body.default_branch !== "string" || body.default_branch === "") throw new UpstreamRefused("fork_not_ready", \`the fork \${slug} does not name its default branch, so nothing is pushed\`);\n`;
 const REPO_FLAG_PATTERN = "const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$|^-R(.+)$/;";
@@ -105,6 +110,25 @@ const APPLY_CHECK_RESULT = "if (!checked.ok) return fail(...checked.lines);";
 const APPLY_RANGE = "...gitFacts({ git: deps.git, cwd: record.worktree, base, head })";
 const REPORT_BUILT = "const report = buildPrivateReport({ bundle, policy: pre.policy, checks: deps.checks, ports: deps.ports });";
 const NO_API_LINE = "Open the page for the user and paste the text below. Do not file it through the API: the user must see the report before it is sent.";
+const PULLS_CLOSED_GUARD = "if (preview.mode !== \"issue\" && pre.mode === \"issue\") return pullsClosedStop(pre);";
+const PULLS_CLOSED_AFTER_PREVIEW = killer("tests/contribute/apply-pulls-closed.test.mjs", "U4: pull requests that close after the preview stop the apply before the fork, the push and the pull request");
+const ISSUE_AFTER_PULLS_CLOSE = killer("tests/contribute/apply-pulls-closed.test.mjs", "U4: an issue preview is still sent when the pull requests close after it");
+const OPEN_FILTER = "record.state === \"opened\" && record.id !== id && held.has(record.key)";
+const OPEN_WARNS = killer("tests/contribute/start-opened.test.mjs", "L4: a start while another contribution is open warns once, names it and still starts");
+const OPEN_NOT_ITSELF = killer("tests/contribute/start-opened.test.mjs", "L4: no warning when no other contribution is open, and a restart of the open one does not warn about itself");
+const DONE_NOT_OPEN = killer("tests/contribute/start-opened.test.mjs", "L4: a merged, a closed and a handed-off contribution are not open");
+const RELEASED_NOT_OPEN = killer("tests/contribute/start-opened.test.mjs", "L4: a contribution whose record still says opened but whose lease was released is not open");
+
+const COMMAND_START_TEST = "tests/contribute/command-start.test.mjs";
+const APPLY_FORM_ONLY = killer("tests/contribute/command.test.mjs", "C177: the apply flag is read only as --apply <id> directly after send, and every other form is a usage failure that prints the usage line");
+const ISSUE_NUMBER_KEY = killer(COMMAND_START_TEST, "L8: start takes an issue number as its key and works on fix/issue-<number>");
+const BAD_KEYS_REFUSED = killer(COMMAND_START_TEST, "L8: a key that is neither an issue number nor FIX-<number> is a usage failure that writes nothing");
+const TRAILER_NAMES_CLIENT = killer(COMMAND_START_TEST, "E12: start tells the agent to end every commit with an Assisted-by trailer that names the detected client");
+const TRAILER_FALLBACK = killer(COMMAND_START_TEST, "E12: with no client detected the trailer line names <tool>:<model> for the agent to fill in");
+const FIX_LINE_NAMES_TRAILER = killer("tests/contribute/commit-checks.test.mjs", "E12: the Fix line for a missing Assisted-by trailer names the detected client as the tool and leaves the model to the agent");
+const APPLY_WITHOUT_TERMINAL = killer("tests/contribute/send-apply.test.mjs", "L7: with no terminal a client binary as an ancestor does not refuse the apply, the hook of the client gates it");
+const KEY_PATTERN = "/^(?:FIX-[1-9][0-9]*|[1-9][0-9]*)$/";
+const TERMINAL_GATE = "if (deps.isTerminal && ((deps.exec.clientAncestor?.() ?? null) !== null || (deps.client ?? null) !== null)) return fail(NEEDS_YOU);";
 const SEND_NUMBERS_TEST = "tests/contribute/send-numbers.test.mjs";
 const NUMBERS_TEST = "tests/contribute/numbers.test.mjs";
 const STRAY_REFUSED = killer(SEND_NUMBERS_TEST, "E16: a count of tests that the record does not hold stops the preview, names it and stores nothing");
@@ -128,6 +152,7 @@ const NO_COMMIT_STORED = killer(VERSIONS_TEST, "E7: the bundle holds the Calmer 
 const CLIENT_VERSION_READ = "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) : null);";
 const CALMER_FACT = "calmer: { version: matching(VERSION, calmer.version) },";
 const FACTS_CALL = "client: deps.client ?? null, env: deps.env });";
+const SEND_KIND_NAMED = killer("tests/contribute/record.test.mjs", "the record module holds the stored name of every kind of a contribution, the send preview among them");
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
@@ -165,6 +190,9 @@ export const rows = [
   { id: "m841-a-failing-count-is-not-read", mutant: "M841", defect: "a count beside the word failing or failed is not read as a count", killedBy: [PHRASES_READ], edits: [swap(NUMBERS, "(?:passed|passing|failed|failing)", "(?:passed|passing)")] },
   { id: "m841-a-count-with-a-word-between-is-not-read", mutant: "M841", defect: "a count with one word between the number and the word tests, as in 7 new tests, is not read as a count", killedBy: [PHRASES_READ], edits: [swap(NUMBERS, "(?:\\\\s+[\\\\p{L}-]+)?", "")] },
   { id: "m841-the-end-of-a-word-counts-as-a-number", mutant: "M841", defect: "the digits at the end of a word such as v2 or es2020 are read as a count of tests", killedBy: [OTHER_NUMBERS_FREE], edits: [swap(NUMBERS, "const FREE_STANDING = \"(?<![\\\\p{L}\\\\p{N}_.])\";", "const FREE_STANDING = \"\";")] },
+  { id: "m820-send-does-not-record-the-fork", mutant: "M820", defect: "a send that pushes to the fork does not record the fork remote, so no later push to the fork is found and a plain push from a second clone of the fork passes", killedBy: [FORK_IS_RECORDED], edits: [swap(APPLY, "await recordFork({ deps, fork: pushed.repo });", "")] },
+  { id: "m820-the-upstream-is-recorded-as-the-fork", mutant: "M820", defect: "the identity that is recorded for the fork remote is the identity of the upstream, so a plain push to the upstream is denied as a push to the fork and the fork is not found", killedBy: [FORK_IS_RECORDED, RECORDED_FORK_IS_THE_VIEWERS], edits: [swap(FORK_RECORD, "urlIdentity(`https://${HOST}/${fork}.git`)", "urlIdentity(`https://${UPSTREAM_TARGET}.git`)")] },
+  { id: "m820-the-fork-is-recorded-without-a-key", mutant: "M820", defect: "the fork remote is recorded with no key, and a record without a key is not written, so a fresh install never records its fork", killedBy: [FORK_IS_RECORDED], edits: [swap(FORK_RECORD, "const key = await ensureKey({ home, atomic });", "const key = null;")] },
   { id: "m841-leading-zeros-hide-a-count", mutant: "M841", defect: "a number is judged by its text and not its digits, so 007 and 7 are two numbers", killedBy: [LEADING_ZEROS], edits: [swap(NUMBERS, "digits.replace(/^0+(?=\\d)/, \"\")", "digits")] },
   { id: "m841-only-the-first-key-is-read", mutant: "M841", defect: "only the first key of the text is read for a count", killedBy: [KEYS_ALL_READ], edits: [swap(NUMBERS, "for (const key of keys) {", "for (const key of keys.slice(0, 1)) {")] },
   { id: "m841-a-missing-key-is-not-read-as-empty", mutant: "M841", defect: "a key that is missing or is not text stops the read with an error instead of being read as empty", killedBy: [MISSING_KEY_EMPTY], edits: [swap(NUMBERS, "typeof text[key] === \"string\" ? text[key] : \"\"", "text[key]")] },
@@ -186,12 +214,26 @@ export const rows = [
   { id: "m827-an-attached-repo-flag-is-not-read", mutant: "M827", defect: "the repository flag in its attached form -Rowner/repo is not read as the target, so a text sent to the upstream from an own-repository working directory is never checked for private strings", killedBy: [ATTACHED_REPO_FLAG, ATTACHED_REPO_DENIED], edits: [swap(UPSTREAM_TEXT, REPO_FLAG_PATTERN, "const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$/;")] },
   { id: "m828-a-placeholder-target-is-read-as-a-repository", mutant: "M828", defect: "a target such as repos/{owner}/{repo} or repos/$VAR is read as a repository that is not the upstream, so the text sent to it is never checked for private strings", killedBy: [UNMAPPED_TARGET_DENIED, UNMAPPED_TARGET_MAPS], edits: [swap(UPSTREAM_TEXT, SLUG_GATE, "  return candidate.toLowerCase();")] },
   { id: "m829-a-fork-without-a-default-branch-name-is-pushed-to", mutant: "M829", defect: "a fork whose answer names no default branch is read as ready, so the comparison with the pushed branch is false and the fork's default branch can be pushed to", killedBy: [FORK_WITHOUT_DEFAULT], edits: [swap(UPSTREAM, FORK_DEFAULT_CHECK, "")] },
+  { id: "m550-closed-pull-requests-do-not-stop-the-apply", mutant: "M550", defect: "pull requests that closed after the preview do not stop the apply of a pull request, so the fork and the push are made before the pull request is refused", killedBy: [PULLS_CLOSED_AFTER_PREVIEW], edits: [swap(APPLY, PULLS_CLOSED_GUARD, PULLS_CLOSED_GUARD.replace("preview.mode !== \"issue\" && pre.mode === \"issue\"", "false"))] },
+  { id: "m550-closed-pull-requests-stop-an-issue-apply", mutant: "M550", defect: "pull requests that closed after the preview stop the apply of an issue too, which the project still takes", killedBy: [ISSUE_AFTER_PULLS_CLOSE], edits: [swap(APPLY, PULLS_CLOSED_GUARD, PULLS_CLOSED_GUARD.replace("preview.mode !== \"issue\" && ", ""))] },
+  { id: "m551-an-open-contribution-gives-no-warning", mutant: "M551", defect: "a start while another contribution is open prints no warning", killedBy: [OPEN_WARNS], edits: [swap(START, OPEN_FILTER, "false")] },
+  { id: "m551-a-contribution-warns-about-itself", mutant: "M551", defect: "a restart of the open contribution warns about the contribution itself", killedBy: [OPEN_NOT_ITSELF], edits: [swap(START, OPEN_FILTER, "record.state === \"opened\" && held.has(record.key)")] },
+  { id: "m551-a-finished-contribution-counts-as-open", mutant: "M551", defect: "a merged, closed or handed-off contribution is warned about as open", killedBy: [DONE_NOT_OPEN], edits: [swap(START, OPEN_FILTER, "record.state !== \"started\" && record.id !== id && held.has(record.key)")] },
+  { id: "m551-a-released-lease-counts-as-open", mutant: "M551", defect: "a contribution whose lease was released after the maintainers closed it is still warned about as open", killedBy: [RELEASED_NOT_OPEN], edits: [swap(START, OPEN_FILTER, "record.state === \"opened\" && record.id !== id")] },
+  { id: "m830-apply-in-the-wrong-form-prints-no-form", mutant: "M830", defect: "a send --apply that is not the form send --apply <id> prints only the generic usage line and never says how to write it", killedBy: [APPLY_FORM_ONLY], edits: [swap(COMMAND, "args.some(isApplyToken) && !isApplyForm(args)", "false")] },
+  { id: "m831-start-refuses-an-issue-number", mutant: "M831", defect: "start refuses an issue number as its key, so the fix/issue-<number> branch cannot be reached", killedBy: [ISSUE_NUMBER_KEY], edits: [swap(COMMAND, KEY_PATTERN, "/^FIX-[1-9][0-9]*$/")] },
+  { id: "m832-start-takes-any-digits-as-a-key", mutant: "M832", defect: "start takes 0 or a number with a leading zero as a key", killedBy: [BAD_KEYS_REFUSED], edits: [swap(COMMAND, KEY_PATTERN, "/^(?:FIX-[1-9][0-9]*|[0-9]+)$/")] },
+  { id: "m833-start-prints-no-trailer-line", mutant: "M833", defect: "start prints no line about the Assisted-by trailer, so the agent finds out only when the commit check refuses", killedBy: [TRAILER_NAMES_CLIENT, TRAILER_FALLBACK], edits: [swap(START, "end every commit message with the trailer Assisted-by:", "end every commit message with a trailer:")] },
+  { id: "m834-the-trailer-line-ignores-the-client", mutant: "M834", defect: "the trailer line of start names <tool> even when a client is detected", killedBy: [TRAILER_NAMES_CLIENT], edits: [swap(START, "${client?.id ?? \"<tool>\"}", "<tool>")] },
+  { id: "m835-the-fix-line-omits-the-trailer", mutant: "M835", defect: "the check of the commits does not say which trailer to add when it is missing", killedBy: [FIX_LINE_NAMES_TRAILER], edits: [swap(COMMIT_CHECKS, "failures.includes(\"disclosure\") ? [trailerFix(tool)] : []", "[]")] },
+  { id: "m838-apply-without-a-terminal-is-refused-for-a-client", mutant: "M838", defect: "send --apply is refused when a client binary is an ancestor even with no terminal, so an agent can never apply", killedBy: [APPLY_WITHOUT_TERMINAL], edits: [swap(APPLY, TERMINAL_GATE, TERMINAL_GATE.replace("deps.isTerminal && ", ""))] },
   { id: "m994-the-upstream-push-keeps-its-own-sha-pattern", mutant: "M994", defect: "the upstream push check holds its own copy of the full sha pattern, so a change to the pattern in the merge judge leaves the push check on the old one", killedBy: [FULL_SHA_ONCE], edits: [swap(UPSTREAM, 'import { FULL_SHA } from "../../core/merge/judge.mjs";\n', "const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;\n")] },
   { id: "m842-the-client-version-is-never-read", mutant: "M842", defect: "start does not ask the client adapter for its version, so the posted line always says the client is unknown", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = () => null;")] },
   { id: "m842-the-adapter-gets-no-environment", mutant: "M842", defect: "the client adapter is asked for its version with no environment, so a client that reads its version from the environment states none", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = (client) => (typeof client?.version === \"function\" ? client.version({}) : null);")] },
   { id: "m842-the-evidence-drops-the-environment", mutant: "M842", defect: "the evidence collector is not handed the environment of the command, so the version of the client is never found", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(EVIDENCE_FILE, FACTS_CALL, "client: deps.client ?? null });")] },
   { id: "m842-a-missing-version-is-a-word", mutant: "M842", defect: "a client whose adapter states no version is stored with the word unknown as its version and not with null", killedBy: [NO_VERSION_STAYS_NULL], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) ?? \"unknown\" : \"unknown\");")] },
   { id: "m842-the-bundle-keeps-a-commit-field", mutant: "M842", defect: "the bundle holds a commit field again, which an installed copy of Calmer cannot fill", killedBy: [NO_COMMIT_STORED], edits: [swap(BUNDLE_FILE, CALMER_FACT, "calmer: { version: matching(VERSION, calmer.version), commit: null },")] },
+  { id: "m1115-the-send-kind-changes-its-stored-name", mutant: "M1115", defect: "the send preview kind is spelled with another word, so a stored send preview is refused as no contribution", killedBy: [SEND_KIND_NAMED], edits: [swap(RECORD_FILE, 'export const SEND_KIND = "contribute-send";', 'export const SEND_KIND = "contribute-sent";')] },
   { id: "m847-from-drift-keeps-its-own-group-id", mutant: "M847", defect: "the contribute reader of a drift report defines the pattern of a group id again, so the two copies can drift apart", killedBy: [killer("tests/contribute/group-id-once.test.mjs", "the pattern of a drift group id is written once, in the drift state, and every other module imports it")], edits: [swap(`${SCRIPTS}/core/contribute/from-drift.mjs`, "import { GROUP_ID } from \"../drift/state.mjs\";", "const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;")] },
   { id: "m849-the-merge-trusts-a-record-of-another-account", mutant: "M849", defect: "the merge no longer refuses a head that has no record in the maintainer's own account, so a contributor's record would do", killedBy: [killer("tests/contribute/owner-merge.test.mjs", "a record of the head that sits in the contributor's account is not trusted")], edits: [swap("tests/tools/gate/merge-run.mjs", "if (!verdict.ok) throw new GateError(", "if (false) throw new GateError(")] },
 ];

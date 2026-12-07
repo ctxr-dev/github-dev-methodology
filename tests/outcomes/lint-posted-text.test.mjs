@@ -22,6 +22,15 @@ test("a seeded failing template fails the lint and names the file and the templa
   assert.ok(problems.some((line) => /seeded.unfilled: calmer: the template needs a value for line/.test(line)), problems.join("\n"));
 });
 
+test("a posted folder that does not load is reported as one problem per member and is not thrown", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "lint-posted-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cpSync(join(REPO_ROOT, SKILL, "assets/posted"), join(root, SKILL, "assets/posted"), { recursive: true });
+  writeFileSync(join(root, SKILL, "assets/posted/broken.json"), "{");
+  writeFileSync(join(root, SKILL, "assets/posted/seeded.json"), JSON.stringify({ v: 1, templates: [{ id: "seeded.shapeless", rules: "reply" }] }));
+  assert.deepEqual(await lintPostedText({ root }), ["broken.json: not valid JSON", "seeded.json: templates[0].text is missing"]);
+});
+
 const DESCRIPTION = join(SKILL, "assets/documents/pr-description.md");
 
 function rootWithDescription(t, text) {

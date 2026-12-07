@@ -14,7 +14,7 @@ const questionsOf = async (w, args = []) => (await w.run([...args, "--categories
 
 async function prWorld(t, known = KNOWN) {
   const reads = ghReads(known);
-  const w = world(t, { identity: REPO, extra: { exec: reads.exec } });
+  const w = world(t, { identity: REPO, extra: { transport: reads.transport } });
   await w.run(["--layer", "global", "--answers", w.answer(["Q1.1", "pr-only"])]);
   assert.equal((await w.run(REVIEWS_ON)).exit, 0);
   return { w, reads };
@@ -25,7 +25,7 @@ test("Only Copilot writes one bot entry with the node id that one read returned"
   const result = await w.run(["--answers", w.answer(["Q4.2", "copilot"])]);
   assert.equal(result.exit, 0);
   assert.deepEqual(w.layer("repo").set["review.reviewers"], { [COPILOT]: { kind: "bot", who: COPILOT, id: "ID-copilot", when: "always" } });
-  assert.deepEqual(reads.calls, [["gh", "api", "users/copilot-pull-request-reviewer%5Bbot%5D", "--jq", ".node_id"]]);
+  assert.deepEqual(reads.calls, [["GET", "users/copilot-pull-request-reviewer%5Bbot%5D"]]);
 });
 
 test("These people takes several names with one rule and stores an id for each", async (t) => {
@@ -47,7 +47,7 @@ test("Someone else with Add another builds a team and then a bot, in the order a
     "acme/security": { kind: "team", who: "acme/security", id: "ID-security", when: "fallback" },
     "coderabbitai[bot]": { kind: "bot", who: "coderabbitai[bot]", id: "ID-rabbit", when: "always" },
   });
-  assert.deepEqual(reads.calls.map((call) => call[2]), ["orgs/acme/teams/security", "users/coderabbitai%5Bbot%5D"]);
+  assert.deepEqual(reads.calls.map((call) => call[1]), ["orgs/acme/teams/security", "users/coderabbitai%5Bbot%5D"]);
 });
 
 test("These people can be followed by another reviewer of a different kind, and the last Add another may be left out", async (t) => {
@@ -97,26 +97,25 @@ test("a name that GitHub does not know is stored without an id and the answer na
 });
 
 test("a read that returns no node id (empty or null) is stored without an id", async (t) => {
-  const { w } = await prWorld(t, { "users/dana-lead": "null", "users/sam": "" });
+  const { w } = await prWorld(t, { "users/dana-lead": null, "users/sam": "" });
   const result = await w.run(["--answers", w.answer(["Q4.2", "people"], ["Q4.4", undefined, "dana-lead, sam"])]);
   assert.equal(result.exit, 0);
   assert.deepEqual(Object.values(w.layer("repo").set["review.reviewers"]).map((entry) => Object.hasOwn(entry, "id")), [false, false]);
   assert.equal(result.lines.filter((line) => /has no id, so it is unavailable/.test(line)).length, 2);
 });
 
-test("on a second host the read names that host, and a person is read from users while a team is read from its organization", async (t) => {
+test("on a second host a person is read from users while a team is read from its organization", async (t) => {
   const reads = ghReads({ "users/dana-lead": "ID-dana", "orgs/acme/teams/security": "ID-security" });
-  const w = world(t, { identity: { ...REPO, host: "git.example.com" }, extra: { exec: reads.exec } });
+  const w = world(t, { identity: { ...REPO, host: "git.example.com" }, extra: { transport: reads.transport } });
   await w.run(["--layer", "global", "--answers", w.answer(["Q1.1", "pr-only"], ["Q1.5", "add"], ["Q1.5.1", undefined, "git.example.com"])]);
   await w.run(REVIEWS_ON);
   const answers = w.answer(["Q4.2", "people"], ["Q4.4", undefined, "dana-lead"], ["Q4.6.1", "yes"], ["Q4.3", "team"], ["Q4.4", undefined, "acme/security"]);
   assert.equal((await w.run(["--answers", answers])).exit, 0);
-  assert.deepEqual(reads.calls.map((call) => call.slice(1, 4)), [["api", "--hostname", "git.example.com"], ["api", "--hostname", "git.example.com"]]);
-  assert.deepEqual(reads.calls.map((call) => call[4]), ["users/dana-lead", "orgs/acme/teams/security"]);
+  assert.deepEqual(reads.calls, [["GET", "users/dana-lead"], ["GET", "orgs/acme/teams/security"]]);
   assert.equal(w.layer("repo").set["review.reviewers"]["acme/security"].id, "ID-security");
 });
 
-test("with no recorded gh nothing is run: the entries are stored without an id", async (t) => {
+test("with no transport nothing is read: the entries are stored without an id", async (t) => {
   const w = world(t, { identity: REPO });
   await w.run(["--layer", "global", "--answers", w.answer(["Q1.1", "pr-only"])]);
   await w.run(REVIEWS_ON);

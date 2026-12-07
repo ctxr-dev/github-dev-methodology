@@ -40,14 +40,15 @@ export async function refUrlProblems(provider) {
   return problems;
 }
 
-export function runProviderContract(name, makeProvider, { ref } = {}) {
-  test(`${name}: the provider has the neutral shape`, () => {
+export function runProviderContract(name, makeProvider, { ref, register = test } = {}) {
+  if (typeof ref?.id !== "string") throw new TypeError(`${name}: runProviderContract needs a ref with a string id`);
+  register(`${name}: the provider has the neutral shape`, () => {
     const provider = makeProvider();
     assert.deepEqual(checkProvider(provider), []);
     for (const fn of PROVIDER_FUNCTIONS) assert.equal(typeof provider[fn], "function", fn);
   });
 
-  test(`${name}: guardPatterns is static and makes no host call`, () => {
+  register(`${name}: guardPatterns is static and makes no host call`, () => {
     const provider = makeProvider();
     const first = provider.guardPatterns();
     assert.deepEqual(provider.guardPatterns(), first);
@@ -55,22 +56,20 @@ export function runProviderContract(name, makeProvider, { ref } = {}) {
     assert.deepEqual(hostCalls, []);
   });
 
-  test(`${name}: capabilities match the members it offers`, () => {
+  register(`${name}: capabilities match the members it offers`, () => {
     const provider = makeProvider();
     const found = providerCapabilities(provider);
     assert.equal(found.has("change-host"), Boolean(provider.changeHost));
     assert.equal(found.has("work-items"), Boolean(provider.workItems));
   });
 
-  if (ref !== undefined) {
-    test(`${name}: a snapshot of the reference holds every neutral key and only neutral words`, async () => {
-      const provider = makeProvider();
-      if (provider.changeHost === undefined) return assert.equal(capabilityOf(provider, "changeHost.snapshot"), undefined);
-      assert.deepEqual(await snapshotProblems(provider, ref), []);
-    });
-  }
+  register(`${name}: a snapshot of the reference holds every neutral key and only neutral words`, async () => {
+    const provider = makeProvider();
+    if (provider.changeHost === undefined) return assert.equal(capabilityOf(provider, "changeHost.snapshot"), undefined);
+    assert.deepEqual(await snapshotProblems(provider, ref), []);
+  });
 
-  test(`${name}: refUrl builds a link of every kind that the port names and refuses another kind`, async () => {
+  register(`${name}: refUrl builds a link of every kind that the port names and refuses another kind`, async () => {
     const provider = makeProvider();
     if (provider.changeHost === undefined) return assert.equal(capabilityOf(provider, "changeHost.refUrl"), undefined);
     assert.deepEqual(await refUrlProblems(provider), []);

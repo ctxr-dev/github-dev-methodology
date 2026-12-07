@@ -1,13 +1,13 @@
 import { join } from "node:path";
+import { SHELL_TEXT_VIA } from "./interpreters.mjs";
 import { askHit, denyHit } from "./protected-reasons.mjs";
 import { isExactMatch } from "./protected-segment.mjs";
 
 const QUOTED = /(["'`])((?:\\.|(?!\1)[^\\])*)\1/gs;
 const EDGE = /^[\s()[\]{}<>;,'"`]+|[\s()[\]{}<>;,'"`]+$/g;
-const SHELL_TEXT = /^(sh|bash|zsh) -c$/;
 const INTERPOLATION_END = "}/";
 
-export const carriesText = (unit) => unit.kind === "interpreter-text" || unit.kind === "script-text" || SHELL_TEXT.test(unit.via);
+export const carriesText = (unit) => unit.kind === "interpreter-text" || unit.kind === "script-text" || SHELL_TEXT_VIA.test(unit.via);
 
 function afterInterpolations(candidate) {
   const tails = [];

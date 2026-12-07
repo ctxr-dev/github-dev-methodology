@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { BRANCHES_ONLY, buildContext, featuresOffMessage, hookContext, lazyTransport, lazyUpstream, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+import { BRANCHES_ONLY, buildContext, featuresOffMessage, lazyTransport, lazyUpstream, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
 import { UPSTREAM_METHODS, UPSTREAM_TARGET, checkUpstream, createClientAdapter } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { githubHost } from "../../plugins/calmer/skills/calmer/scripts/providers/github/adapter.mjs";
 import { githubIssues } from "../../plugins/calmer/skills/calmer/scripts/providers/github/work-items.mjs";
@@ -45,14 +45,13 @@ test("on branches-only no provider is built and no probe or host call is made", 
   assert.deepEqual(ctx.requires(["change-host"]), { active: false, inert: true, reason: "needs change-host" });
 });
 
-test("a key that requires work-items, merge-methods>1 or a client fact resolves by capability", () => {
+test("a key that requires work-items or a client id resolves by capability, and a name that is neither is never met", () => {
   const { registry } = registryOf(createFakeProvider());
   const clients = [createClientAdapter("codex"), createClientAdapter("claude")];
-  const ctx = buildContext({ resolution: resolution({ facts: { mergeMethods: 3 } }), registry, clients, detectedClient: "codex", upstreamFactory: upstreamCalls().upstreamFactory });
-  assert.deepEqual(ctx.requires(["change-host", "work-items", "merge-methods>1", "codex"]), { active: true });
+  const ctx = buildContext({ resolution: resolution(), registry, clients, detectedClient: "codex", upstreamFactory: upstreamCalls().upstreamFactory });
+  assert.deepEqual(ctx.requires(["change-host", "work-items", "codex"]), { active: true });
   assert.equal(ctx.requires(["claude"]).active, false);
-  const single = buildContext({ resolution: resolution({ facts: { mergeMethods: 1 } }), registry, upstreamFactory: upstreamCalls().upstreamFactory });
-  assert.equal(single.requires(["merge-methods>1"]).reason, "needs merge-methods>1");
+  assert.deepEqual(ctx.requires(["merge-methods>1"]), { active: false, inert: true, reason: "needs merge-methods>1" });
 });
 
 test("an unlisted host has no provider and an opted-in host gets one", () => {
@@ -95,9 +94,7 @@ test("the hook path loads the patterns of every registered provider and builds n
   const first = registryOf(createFakeProvider({ patterns: ["gh pr merge"] }));
   const second = registryOf(createFakeProvider({ patterns: ["glab mr merge"] }), { id: "second" });
   const registry = [...first.registry, ...second.registry];
-  const hook = hookContext({ resolution: resolution(), registry });
-  assert.deepEqual(hook.patterns, ["gh pr merge", "glab mr merge"]);
-  assert.deepEqual(staticGuardPatterns(registry), hook.patterns);
+  assert.deepEqual(staticGuardPatterns(registry), ["gh pr merge", "glab mr merge"]);
   assert.deepEqual([...first.created, ...second.created], []);
 });
 

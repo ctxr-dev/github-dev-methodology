@@ -224,13 +224,19 @@ refname.mjs SHALL run the masker on the full ref name first and print the label 
 
 `init` and every scan SHALL write `state/scan/remotes/<repo-id>.json`, one HMAC'd file that maps each remote to its push URL identity; a missing entry, a changed push URL identity and an entry with a wrong HMAC SHALL get the bare-URL rule, so that `git remote set-url` in a repository that never had a refused push is still scanned over the whole history.
 
-**Decisions**: D457
+**Decisions**: D457, D856
 
 #### Scenario: A changed remote
 
 - **GIVEN** a repository whose pushes were always clean and a `git remote set-url origin <other>`
 - **WHEN** the next push is checked
 - **THEN** the whole history is scanned and an old seeded secret is denied
+
+#### Scenario: A remote written in another case is the same remote
+
+- **GIVEN** a remote recorded as `https://github.com/Alex/Calmer.git`
+- **WHEN** the same remote is read as `git@github.com:alex/calmer.git`
+- **THEN** both have one identity, lower case in host, owner and repository, and the entry is known, not changed
 
 ### Requirement: The records are machine file kinds with integrity fields
 
