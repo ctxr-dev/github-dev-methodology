@@ -17,6 +17,8 @@ const LINE_AGREES = verify("isVerifyLine agrees with verifyLines on every kind o
 
 const COMMAND_CAPS = command("validate tree reads the depth cap of the active profile: three levels without Initiative, four with it");
 const NO_SIZES = command("validate tree reads a profile that has no tree sizes as not using the tracker");
+const PLAN_COMMAND = `${SCRIPTS}/commands/plan.mjs`;
+const LEDGER_IN_LAYER = command("a sync writes the ledger in the plan-ledger folder of the repository layer, the only thing it adds to the home");
 
 const PLAN_SYNC = `${SCRIPTS}/providers/github/plan-sync.mjs`;
 const WORK_ITEMS = `${SCRIPTS}/providers/github/work-items.mjs`;
@@ -46,5 +48,6 @@ export const rows = [
   { id: "m1254-creator-listing-ignores-clock-skew", mutant: "M1254", defect: "the listing by creator starts at the exact client time, so an issue stamped a little earlier by GitHub is not listed", killedBy: [CREATOR_LISTING], edits: [swap(WORK_ITEMS, "Date.parse(since) - CLOCK_SKEW_MS", "Date.parse(since)")] },
   { id: "m1255-creator-listing-stops-at-the-first-page", mutant: "M1255", defect: "the listing by creator returns after the first page, so a marker on a later page is not seen", killedBy: [CREATOR_LISTING], edits: [swap(WORK_ITEMS, "if (rows.length < 100) return hits;", "return hits;")] },
   { id: "m1256-creator-listing-counts-pull-requests", mutant: "M1256", defect: "the listing by creator reads pull requests as issues", killedBy: [CREATOR_LISTING], edits: [swap(WORK_ITEMS, "if (row.pull_request === undefined) hits.push", "if (true) hits.push")] },
-  { id: "m1257-creator-listing-guesses-past-its-limit", mutant: "M1257", defect: "the listing by creator returns what it has when it reaches its page limit instead of failing", killedBy: [CREATOR_LISTING_LIMIT], edits: [swap(WORK_ITEMS, "  throw new Error(`calmer: more than ${CREATED_PAGES * 100} issues", "  return hits;\n  throw new Error(`calmer: more than ${CREATED_PAGES * 100} issues")] }
+  { id: "m1257-creator-listing-guesses-past-its-limit", mutant: "M1257", defect: "the listing by creator returns what it has when it reaches its page limit instead of failing", killedBy: [CREATOR_LISTING_LIMIT], edits: [swap(WORK_ITEMS, "  throw new Error(`calmer: more than ${CREATED_PAGES * 100} issues", "  return hits;\n  throw new Error(`calmer: more than ${CREATED_PAGES * 100} issues")] },
+  { id: "m1410-ledger-outside-the-repository-layer", mutant: "M1410", defect: "the plan ledger is written in a plan-ledger folder at the top of the Calmer home, which the layout does not list", killedBy: [LEDGER_IN_LAYER], edits: [swap(PLAN_COMMAND, 'join(repoLayerDir(home, identity), "plan-ledger", `${planId}.json`)', 'join(home, "plan-ledger", identity.host, identity.owner, identity.repo, `${planId}.json`)')] },
 ];

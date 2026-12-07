@@ -44,14 +44,15 @@ test("a dry run writes no issue and no ledger file", async () => {
   assert.match(result.lines.join("\n"), /would create EPIC/);
 });
 
-test("a sync writes the ledger in the plan-ledger folder and a second run creates nothing", async () => {
+test("a sync writes the ledger in the plan-ledger folder of the repository layer, the only thing it adds to the home", async () => {
   const { path } = manifestDir(planOf(items()));
   const home = tempDir("wi-home-");
   const store = createFakeStore();
   const first = await plan.run(["sync", path], ctxFor(store, home));
   assert.equal(first.exit, 0);
-  const file = join(home, "plan-ledger", "github.com", "o", "r", "p1.json");
+  const file = join(home, "repos", "github.com", "o", "r", "plan-ledger", "p1.json");
   assert.ok(existsSync(file));
+  assert.deepEqual(readdirSync(home), ["repos"]);
   const before = readFileSync(file, "utf8");
   const second = await plan.run(["sync", path], ctxFor(store, home));
   assert.match(second.lines.at(-1), /0 created, 0 adopted, 2 unchanged/);
