@@ -1,4 +1,5 @@
 import { protectedVerdict, loadProtectedFacts } from "../core/authority/protected.mjs";
+import { UPSTREAM_TARGET } from "../core/ports.mjs";
 import { loadKey } from "../core/secrets/allow.mjs";
 import { forkUrlIds, urlIdentity } from "../core/secrets/scanrecord.mjs";
 import { readRegularFile } from "./hook-files.mjs";
@@ -13,7 +14,7 @@ function patternsOf(ports) {
   return ports.patterns;
 }
 
-const forkIdentitiesOf = (ports) => () => forkUrlIds({ home: ports.home, atomic: sharedAtomicOf(), key: loadKey(ports.home) });
+const forkIdentitiesOf = (ports) => () => forkUrlIds({ home: ports.home, atomic: sharedAtomicOf(), key: loadKey(ports.home), repo: UPSTREAM_TARGET });
 
 export function buildDecideContext({ client, call, ports, env, secretsOn, state }) {
   const resolved = state ?? resolveState({ home: ports.home, cwd: call.cwd, ports });
