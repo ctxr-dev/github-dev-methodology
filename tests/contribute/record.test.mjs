@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { UPSTREAM, UPSTREAM_SLUG, cloneDir, contribDir, listRecords, nextFixKey, readRecord, recordFile, writeRecord } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
+import { BUNDLE_KIND, PROOF_KIND, RECORD_KIND, SEND_KIND, UPSTREAM, UPSTREAM_SLUG, cloneDir, contribDir, listRecords, nextFixKey, readRecord, recordFile, writeRecord } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
 import { createFsAtomic, loadSinks } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
 import { seededMasker } from "../seams/lib/masker.mjs";
 import { SKILL_DIR, tmpDir } from "../seams/lib/tmp.mjs";
@@ -19,6 +19,10 @@ const RECORD = Object.freeze({ v: 2, id: "FIX-1", key: "FIX-1", login: "alice", 
 test("the upstream is ctxr-dev/calmer on github.com", () => {
   assert.deepEqual({ ...UPSTREAM }, { host: "github.com", owner: "ctxr-dev", repo: "calmer" });
   assert.equal(UPSTREAM_SLUG, "ctxr-dev/calmer");
+});
+
+test("the record module holds the stored name of every kind of a contribution, the send preview among them", () => {
+  assert.deepEqual({ RECORD_KIND, BUNDLE_KIND, PROOF_KIND, SEND_KIND }, { RECORD_KIND: "contribute-record", BUNDLE_KIND: "contribute-bundle", PROOF_KIND: "contribute-proof", SEND_KIND: "contribute-send" });
 });
 
 test("the clone and the contribution folders live under the Calmer home", () => {
