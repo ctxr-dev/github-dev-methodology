@@ -105,3 +105,35 @@ The registry SHALL hold no `metrics` key group in v2.0.0, so that a metrics cate
 - **GIVEN** a registry file with a key `metrics.enabled`
 - **WHEN** the registry test runs
 - **THEN** it fails
+
+### Requirement: The worktrees root is a global-only row that a terminal sets
+
+The registry SHALL hold the row `worktrees.root`, a string at the global layer only, whose empty default means the `worktrees/` folder inside the Calmer home. `calmer config set` SHALL store the real path of an absolute folder and refuse a relative one. `set`, `unset` and the apply of a stored preview of either SHALL refuse the key under any client and without a terminal, and ask the user to run the command in their terminal.
+
+**Decisions**: D852, D895
+
+#### Scenario: A terminal sets the real path
+- **GIVEN** a terminal and a folder `/Users/u/Calmer/worktrees` reached through a link
+- **WHEN** the user runs `calmer config set --scope global worktrees.root <that folder>`
+- **THEN** the home `config.json` records the real path
+
+#### Scenario: A client cannot set or unset the root
+- **GIVEN** a command that runs under a client, or without a terminal
+- **WHEN** it runs `calmer config set --scope global worktrees.root <folder>` or `calmer config unset --scope global worktrees.root`
+- **THEN** it exits with the refusal that asks the user to run the command in their terminal and the home `config.json` is unchanged
+
+### Requirement: The worktrees root never overlaps the Calmer home
+
+`calmer config set` SHALL refuse a worktrees root that is the Calmer home, lies inside it or holds it, say that the folder for working copies must be outside the Calmer home, and leave the home `config.json` unchanged. It SHALL accept the `worktrees/` folder of the home.
+
+**Decisions**: D852, D895
+
+#### Scenario: A folder that overlaps the home is refused
+- **GIVEN** a terminal and a Calmer home at `/Users/dev/.calmer`
+- **WHEN** the user runs `calmer config set --scope global worktrees.root /Users/dev/.calmer/work`
+- **THEN** the command refuses and the home `config.json` is unchanged
+
+#### Scenario: The legacy folder of the home is accepted
+- **GIVEN** a terminal
+- **WHEN** the user sets `worktrees.root` to the `worktrees/` folder inside the Calmer home
+- **THEN** the command stores it
