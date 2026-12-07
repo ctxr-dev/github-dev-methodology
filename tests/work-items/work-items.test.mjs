@@ -41,12 +41,31 @@ test("addBlockedBy tolerates an existing edge and rethrows other errors", async 
   await assert.rejects(() => provider.addBlockedBy(transport, { issueId: "nope", blockingIssueId: "I_1" }), TypeError);
 });
 
-test("C152: the marker search names the author and the start time, and only markers of the plan count", async () => {
-  const transport = createFakeTransport({ extraIssues: [{ id: "I_9", number: 9, url: "u", body: "<!-- plan=p1:K1 --> <!-- plan=other:K2 --> <!-- plan=p1:K3 -->", author: { login: "mallory" } }] });
-  const hits = await provider.findMarked(transport, { owner: "o", repo: "r", planId: "p1", since: "2026-01-01T00:00:00Z", mine: true });
+const marked = (id, number, body, extra = {}) => ({ id, number, url: `u${number}`, body, author: { login: "mallory" }, ...extra });
+
+test("C152: the marker search asks for the plan only, and only markers of the plan count", async () => {
+  const transport = createFakeTransport({ extraIssues: [marked("I_9", 9, "<!-- plan=p1:K1 --> <!-- plan=other:K2 --> <!-- plan=p1:K3 -->")] });
+  const hits = await provider.findMarked(transport, { owner: "o", repo: "r", planId: "p1" });
   assert.deepEqual(hits.map((hit) => [hit.key, hit.author, hit.number]), [["K1", "mallory", 9], ["K3", "mallory", 9]]);
-  const query = transport.calls.find((call) => call.name === "WorkItemsMarked").variables.query;
-  assert.equal(query, 'repo:o/r is:issue "plan=p1:" in:body author:@me created:>=2026-01-01T00:00:00Z');
+  assert.equal(transport.calls.find((call) => call.name === "WorkItemsMarked").variables.query, 'repo:o/r is:issue "plan=p1:" in:body');
+});
+
+test("R2-RQ-2: the creator listing reads REST, keeps to the creator, skips pull requests and follows every page", async () => {
+  const rows = Array.from({ length: 101 }, (_, index) => marked(`I_${index}`, index + 1, `<!-- plan=p1:K${index} -->`));
+  const transport = createFakeTransport({ extraIssues: [...rows, marked("P_1", 500, "<!-- plan=p1:PR -->", { pull_request: {} }), marked("I_f", 501, "<!-- plan=p1:FOREIGN -->", { author: { login: "other" } })] });
+  const hits = await provider.findMarked(transport, { owner: "o", repo: "r", planId: "p1", since: "2026-01-01T00:00:00.000Z", creator: "mallory" });
+  assert.equal(hits.length, 101);
+  assert.deepEqual([hits[0].key, hits[0].id, hits[0].url, hits[100].number], ["K0", "I_0", "u1", 101]);
+  assert.equal(transport.calls.some((call) => call.name === "WorkItemsMarked"), false);
+  const paths = transport.calls.filter((call) => call.name.startsWith("GET repos/o/r/issues?")).map((call) => call.name);
+  assert.equal(paths.length, 2);
+  assert.match(paths[0], /creator=mallory&since=2025-12-31T23%3A55%3A00\.000Z&state=all&per_page=100&page=1$/);
+});
+
+test("R2-RQ-2: a creator listing that does not end within its page limit fails and does not guess", async () => {
+  const rows = Array.from({ length: 5001 }, (_, index) => marked(`I_${index}`, index + 1, "no marker"));
+  const transport = createFakeTransport({ extraIssues: rows });
+  await assert.rejects(() => provider.findMarked(transport, { owner: "o", repo: "r", planId: "p1", since: "2026-01-01T00:00:00.000Z", creator: "mallory" }), /more than 5000 issues of mallory changed since/);
 });
 
 test("the issue listing follows every page", async () => {

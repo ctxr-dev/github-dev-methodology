@@ -2,10 +2,15 @@ import { load } from "./load.mjs";
 
 const { RequestFailed } = await load("core/request/errors.mjs");
 
-export function createFakeStore({ viewer = "me", types = ["Epic", "Task"], labels = ["type:epic", "area:core"], fields = [], foreign = [], dropFields = false, dropBlocked = false, loseNext = 0, rejectNext = 0, project = null, dropProject = false } = {}) {
+const hitsOf = (pool, planId) => {
+  const marker = new RegExp(`<!-- plan=${planId}:([A-Za-z][A-Za-z0-9_-]{0,31}) -->`, "g");
+  return pool.flatMap((issue) => [...issue.body.matchAll(marker)].map((match) => ({ key: match[1], id: issue.id, number: issue.number, url: issue.url, author: issue.author })));
+};
+
+export function createFakeStore({ viewer = "me", types = ["Epic", "Task"], labels = ["type:epic", "area:core"], fields = [], foreign = [], dropFields = false, dropBlocked = false, loseNext = 0, rejectNext = 0, project = null, dropProject = false, searchLag = 0, listFailsNext = 0 } = {}) {
   const issues = [];
   const calls = [];
-  const state = { loseNext, rejectNext };
+  const state = { loseNext, rejectNext, searchLag, listFailsNext };
   const members = new Map();
   const projectWrites = [];
   const pre = {
@@ -70,11 +75,21 @@ export function createFakeStore({ viewer = "me", types = ["Epic", "Task"], label
       if (!dropBlocked && !byId(issueId).blockedBy.includes(blockingIssueId)) byId(issueId).blockedBy.push(blockingIssueId);
       return { added: true };
     },
-    async findMarked({ planId, mine = false }) {
-      calls.push(mine ? "findMine" : "findMarked");
-      const pool = [...issues.map((issue) => ({ ...issue })), ...foreign];
-      const marker = new RegExp(`<!-- plan=${planId}:([A-Za-z][A-Za-z0-9_-]{0,31}) -->`, "g");
-      return pool.filter((issue) => !mine || issue.author === viewer).flatMap((issue) => [...issue.body.matchAll(marker)].map((match) => ({ key: match[1], id: issue.id, number: issue.number, url: issue.url, author: issue.author })));
+    async findMarked({ planId, creator }) {
+      if (creator !== undefined) {
+        calls.push("listCreated");
+        if (state.listFailsNext > 0) {
+          state.listFailsNext -= 1;
+          throw new RequestFailed("Bad Gateway", { status: 502 });
+        }
+        return hitsOf(issues.filter((issue) => issue.author === creator), planId);
+      }
+      calls.push("findMarked");
+      if (state.searchLag > 0) {
+        state.searchLag -= 1;
+        return [];
+      }
+      return hitsOf([...issues, ...foreign], planId);
     },
     async ensureMilestone(title) {
       calls.push(`milestone:${title}`);

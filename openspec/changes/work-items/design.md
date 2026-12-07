@@ -8,7 +8,7 @@ Section 9 of the plan and the decisions of the tracker area set this slice. It o
 - The ledger in the plan-ledger folder of the repository's state is primary. The body marker `<!-- plan=<plan_id>:<key> -->` carries no Calmer name, because a remote shows issue bodies.
 - Preflight checks issue types and fields by owner type (organization or user), with the `type:epic` label as fallback. The row `plan.epic_marker` (`label` or `type`, default `label`, bound by init question Q1.2) decides whether an Epic item may use that fallback: with `type` the plan is refused before any create when the owner has no Epic type, and the other types keep the fallback. Reading an issue accepts both marks.
 - Create with GraphQL `createIssue` (type, parent, labels, fields, project); then `addBlockedBy`, and iterations through `updateProjectV2ItemFieldValue`; read back and exit 1 on a mismatch.
-- An unknown-outcome create is resolved by one paginated listing of issues created by `author:@me` since the run started, matched client-side; markers from other authors are ignored.
+- An unknown-outcome create is resolved by one paginated REST listing of the issues that the user's login created since the run started, matched client-side (the search index lags and is not used); markers from other authors are ignored. A key with a pending record in the ledger is listed the same way, from the earliest pending time, before any key is created (D935).
 - `body_file` resolves inside the manifest folder; about 400 creations per hour.
 
 ## Untrusted forge text

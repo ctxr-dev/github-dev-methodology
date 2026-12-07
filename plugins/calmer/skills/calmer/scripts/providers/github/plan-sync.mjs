@@ -87,7 +87,8 @@ function normalizeState(raw, manifest) {
   if (raw === null || raw === undefined) return freshState(manifest);
   const sound = raw.v === 1 && raw.plan_id === manifest.planId && raw.repo === manifest.repo && raw.items !== null && typeof raw.items === "object" && raw.pending !== null && typeof raw.pending === "object";
   const entries = sound ? Object.values(raw.items) : [];
-  if (!sound || entries.some((entry) => !Number.isInteger(entry?.number) || entry.number < 1 || typeof entry.id !== "string" || typeof entry.url !== "string")) throw new ManifestError("the plan ledger is damaged or belongs to another plan");
+  const waiting = sound ? Object.values(raw.pending) : [];
+  if (!sound || entries.some((entry) => !Number.isInteger(entry?.number) || entry.number < 1 || typeof entry.id !== "string" || typeof entry.url !== "string") || waiting.some((entry) => typeof entry?.since !== "string" || Number.isNaN(Date.parse(entry.since)))) throw new ManifestError("the plan ledger is damaged or belongs to another plan");
   return { ...raw, items: { ...raw.items }, pending: { ...raw.pending } };
 }
 
@@ -125,8 +126,10 @@ export async function syncPlan({ store, manifest, ledger, dryRun: preview = fals
   const started = now().toISOString();
   const report = { created: [], adopted: [], kept: [], foreign: [], failed: [] };
   const numbers = new Map(Object.entries(state.items).map(([key, entry]) => [key, entry.number]));
+  const owed = order.filter((item) => state.items[item.key] === undefined && state.pending[item.key] !== undefined).map((item) => Date.parse(state.pending[item.key].since));
+  const recovered = owed.length === 0 ? [] : await store.findMarked({ planId: manifest.planId, since: new Date(Math.min(...owed)).toISOString(), creator: pre.viewer });
   let marked = null;
-  const hitsFor = async (key) => (marked ??= await store.findMarked({ planId: manifest.planId })).filter((hit) => hit.key === key);
+  const hitsFor = async (key) => [...(marked ??= await store.findMarked({ planId: manifest.planId })), ...recovered].filter((hit) => hit.key === key);
   const save = () => ledger.write(state);
   const adopt = async (item, hit) => {
     state.items[item.key] = { number: hit.number, id: hit.id, url: hit.url };
@@ -168,7 +171,7 @@ export async function syncPlan({ store, manifest, ledger, dryRun: preview = fals
         report.failed.push(`${item.key}: ${clip(error.message, 120)}`);
         break;
       }
-      const resolved = (await store.findMarked({ planId: manifest.planId, since: started, mine: true })).filter((hit) => hit.key === item.key && hit.author === pre.viewer);
+      const resolved = (await store.findMarked({ planId: manifest.planId, since: started, creator: pre.viewer })).filter((hit) => hit.key === item.key && hit.author === pre.viewer);
       if (resolved.length === 0) {
         report.failed.push(`${item.key}: the create ended with an unknown outcome and no issue of yours carries its marker: run the plan again to check`);
         break;

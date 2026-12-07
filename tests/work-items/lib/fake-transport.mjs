@@ -83,6 +83,12 @@ export function createFakeTransport({ ownerKind = "Organization", types = ["Epic
         const at = Number(new URL(path, "https://example.test/").searchParams.get("page") ?? 1);
         return { status: 200, body: milestones.slice((at - 1) * 100, at * 100) };
       }
+      if (method === "GET" && path.startsWith("repos/o/r/issues?")) {
+        const params = new URL(path, "https://example.test/").searchParams;
+        const at = Number(params.get("page") ?? 1);
+        const rows = [...issues, ...extraIssues].filter((issue) => (issue.author?.login ?? issue.author) === params.get("creator")).map((issue) => ({ node_id: issue.id, number: issue.number, html_url: issue.url, body: issue.body, user: { login: issue.author?.login ?? issue.author }, ...(issue.pull_request === undefined ? {} : { pull_request: issue.pull_request }) }));
+        return { status: 200, body: rows.slice((at - 1) * 100, at * 100) };
+      }
       return { status: 201, body: { node_id: "M1" } };
     },
   };
