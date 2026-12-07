@@ -45,6 +45,8 @@ function waitingState({ reviewer, mode, asked, snapshot, now, policy }) {
   return mapSignal("request.waiting", { kind: reviewer.kind, window: closed ? "closed" : "open", mode, retried }) ?? pending;
 }
 
+const owesVerdict = (reviewer, blocking, snapshot) => blocking && reviewer.when === "always" && reviewer.kind !== "team" && reviewer.id !== snapshot.author?.id;
+
 export function reviewerOutcome({ name, reviewer, snapshot, now, policy = {}, overrides = [] }) {
   const mode = modeOf(reviewer, undefined, policy);
   const blocking = mode !== "advisory";
@@ -74,5 +76,7 @@ export function reviewerOutcome({ name, reviewer, snapshot, now, policy = {}, ov
   }
   if (asked !== null && !onHead) return record(waitingState({ reviewer, mode, asked, snapshot, now, policy }), { requestedAt: asked.at, person });
   if (reviews.length > 0 || threads.length > 0) return record({ state: "green", reason: null }, { person });
-  return null;
+  if (!owesVerdict(reviewer, blocking, snapshot)) return null;
+  const owed = { at: snapshot.headPushedAt };
+  return record(waitingState({ reviewer, mode, asked: owed, snapshot, now, policy }), { requestedAt: owed.at, person: { id: reviewer.id, login: reviewer.who, kind: reviewer.kind } });
 }
