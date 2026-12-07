@@ -108,9 +108,9 @@ The push record and the block record SHALL be `machine` file kinds of the secret
 
 ### Requirement: Rollback snapshots keep exact copies and never print them
 
-The rollback snapshots of the release sequence SHALL keep byte-exact restore copies, with mode 0600, never printed and deleted at close, and diff snapshots of names and hashes only.
+The rollback snapshots of the release sequence SHALL keep byte-exact restore copies with mode 0600, never printed and kept until the owner closes the release, and diff snapshots of names and hashes only. This is a stated limit: the release sequence is a runbook, `release/legacy-cleanup` and `docs/dev/release.md` carry the rule, and no product code writes or checks a restore copy.
 
-**Decisions**: D311
+**Decisions**: D311, D884
 
 #### Scenario: A restore copy is exact
 
