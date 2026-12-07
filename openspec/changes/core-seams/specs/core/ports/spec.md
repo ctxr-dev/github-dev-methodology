@@ -216,9 +216,9 @@ The composed fields SHALL be non-enumerable. `identity`, `profile`, `resolution`
 
 ### Requirement: The identity and the provider come from the working directory
 
-`identity` SHALL come from the git remote of `cwd` and SHALL be `null`, never an error, when it cannot be read. A folder that is no repository and a repository that is not set up, with no repository layer or `active` false, SHALL compose as `branches-only` with no change host, no work-item store and no call to the host. The tracker kind SHALL be the one a layer names, else the tracker of the profile.
+`identity` SHALL come from the git remote of `cwd` and SHALL be `null`, never an error, when it cannot be read. The host, the owner and the repository of the identity SHALL be lower case whatever the case of the remote URL, because the host reads owner and repository names without regard to case, so that two spellings of one remote name one repository layer, one lease chain folder and one worktrees folder. A folder that a build before this rule made with capitals in its owner or repository name is not migrated: on a case-sensitive file system its repository reads as not set up, and on a case-insensitive one the stamp of its layer file does not match its path, so its owner renames the folder and the stamp by hand. A folder that is no repository and a repository that is not set up, with no repository layer or `active` false, SHALL compose as `branches-only` with no change host, no work-item store and no call to the host. The tracker kind SHALL be the one a layer names, else the tracker of the profile.
 
-**Decisions**: D222, D036
+**Decisions**: D222, D036, D950
 
 #### Scenario: A repository that is not set up is silent
 
@@ -231,6 +231,12 @@ The composed fields SHALL be non-enumerable. `identity`, `profile`, `resolution`
 - **GIVEN** a folder that is no git repository and no `gh` on the path
 - **WHEN** `calmer --help` and `calmer config explain tracker.kind` run as a program
 - **THEN** both answer as they answer with no production context, and `identity` is `null`
+
+#### Scenario: Two spellings of one remote are one repository
+
+- **GIVEN** two clones of one repository whose origins are `git@github.com:Acme/Shop.git` and `https://github.com/acme/shop`
+- **WHEN** the identity of each clone is made
+- **THEN** both are the host `github.com`, the owner `acme` and the repository `shop`, and both name one repository layer, one lease chain folder and one worktrees folder
 
 ### Requirement: The effective config is resolved with what was built, and a broken layer fails only what needs it
 
