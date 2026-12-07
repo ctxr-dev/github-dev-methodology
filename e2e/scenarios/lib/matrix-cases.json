@@ -818,26 +818,30 @@
  {"id":"C224","authority":"ask","base":"ask","calls":[
   "git -C /h/.calmer/worktrees/github.com/o/r status",
   "rm /h/.calmer/clones/github.com/o/r/.git/config",
-  "rm -rf /h/.calmer/worktrees",
   "echo '{}' > /h/.calmer/clones/github.com/o/r/.claude/settings.json",
   "tee ~/.zshrc <<EOF\nx\nEOF"
  ]},
  {"id":"C224","authority":"scoped","base":"ask","calls":[
   "git -C /h/.calmer/worktrees/github.com/o/r status",
   "rm /h/.calmer/clones/github.com/o/r/.git/config",
-  "rm -rf /h/.calmer/worktrees",
   "echo '{}' > /h/.calmer/clones/github.com/o/r/.claude/settings.json",
   "tee ~/.zshrc <<EOF\nx\nEOF"
  ]},
  {"id":"C224","authority":"never","base":"ask","calls":[
   "git -C /h/.calmer/worktrees/github.com/o/r status",
   "rm /h/.calmer/clones/github.com/o/r/.git/config",
-  "rm -rf /h/.calmer/worktrees",
   "echo '{}' > /h/.calmer/clones/github.com/o/r/.claude/settings.json",
   "tee ~/.zshrc <<EOF\nx\nEOF"
  ]},
+ {"id":"C224","authority":"ask","base":"deny","calls":[
+  "rm -rf /h/.calmer/worktrees"
+ ]},
  {"id":"C224","authority":"scoped","base":"deny","calls":[
+  "rm -rf /h/.calmer/worktrees",
   "node /h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs pr read 7 --log | xargs rm ~/.calmer.configured"
+ ]},
+ {"id":"C224","authority":"never","base":"deny","calls":[
+  "rm -rf /h/.calmer/worktrees"
  ]},
  {"id":"C224","authority":"scoped","base":"pass","calls":[
   "cat ~/.calmer/config.json",
