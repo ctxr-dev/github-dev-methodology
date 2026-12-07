@@ -7,6 +7,7 @@ import { proofFile } from "../../plugins/calmer/skills/calmer/scripts/core/contr
 import { previewSend } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/send.mjs";
 import { git as plainGit } from "../worktrees/lib/env.mjs";
 import { ANSWER_TEST, ISSUE_TEXT, PULL_TEXT, sendWorld } from "./helpers/send-world.mjs";
+import { switchesOn } from "./lib/checks-world.mjs";
 
 const preview = (world, extra = {}) => previewSend({ deps: world.deps, key: "FIX-1", issueOnly: false, text: PULL_TEXT, ...extra });
 
@@ -30,6 +31,21 @@ test("a fix preview proves red and green, stores one preview and makes no public
   assert.deepEqual(stored.commits.map((commit) => commit.subject), ["fix(gh): accept the new version line"]);
   assert.deepEqual(stored.paths.sort(), ["src/answer.mjs", "tests/answer.test.mjs"]);
   assert.equal(world.record().state, "previewed");
+});
+
+test("the title is put through the send check while a switch file says the secret check is off", async (t) => {
+  const world = sendWorld(t);
+  const checked = [];
+  world.deps.assertSendable = async (text) => {
+    checked.push(text);
+  };
+  switchesOn(world.home);
+  await world.start();
+  world.commitFix();
+  const result = await preview(world);
+  assert.equal(result.exit, 0, result.lines.join("\n"));
+  const stored = world.fake.stored.get(result.data.previewId);
+  assert.ok(checked.includes(stored.title), `the title was not put through the send check: ${JSON.stringify(checked)}`);
 });
 
 test("with no check record the pull request is a draft with a Not run here line and the tree id", async (t) => {
