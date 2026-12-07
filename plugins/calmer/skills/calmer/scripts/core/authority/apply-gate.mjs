@@ -1,3 +1,4 @@
+import { SEND_KIND } from "../contribute/record.mjs";
 import { GATE_REASON } from "./preview-gate.mjs";
 import { judgeHit } from "./lock-judge.mjs";
 import { askMark, mapAsk } from "./lock-matrix.mjs";
@@ -5,7 +6,7 @@ import { strictest } from "./severity.mjs";
 
 const FIXED = Object.freeze({
   cleanup: { rule: "apply-cleanup", label: "remove work copies and branches" },
-  "contribute-send": { rule: "apply-contribute-send", label: "send a contribution" },
+  [SEND_KIND]: { rule: "apply-contribute-send", label: "send a contribution" },
   "config-change": { rule: "apply-config-change", label: "change Calmer's settings" },
   "iterations-extend": { rule: "apply-iterations-extend", label: "add iterations to a project" },
 });
