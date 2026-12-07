@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { productionContext, productionRequestTransport } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+import { productionContext } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+import { productionRequestTransport } from "../../plugins/calmer/skills/calmer/scripts/bootstrap/production-ports.mjs";
 import { tmpDir } from "./lib/tmp.mjs";
 
 const HTTP_OK = 'HTTP/2.0 200 OK\r\nx-github-request-id: R1\r\n\r\n{"node_id":"U_1"}';
