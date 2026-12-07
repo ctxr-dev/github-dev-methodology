@@ -52,7 +52,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |clients|[clients.md](decisions/clients.md)|D071 to D751|23|21|1|1|0|
 |config|[config.md](decisions/config.md)|D001 to D888|17|17|0|0|0|
 |contribute|[contribute.md](decisions/contribute.md)|D291 to D910|30|27|1|0|2|
-|core|[core.md](decisions/core.md)|D002 to D884|23|21|1|0|1|
+|core|[core.md](decisions/core.md)|D002 to D904|24|22|1|0|1|
 |docs|[docs.md](decisions/docs.md)|D329 to D329|1|1|0|0|0|
 |init|[init.md](decisions/init.md)|D020 to D812|34|30|3|0|1|
 |leases|[leases.md](decisions/leases.md)|D005 to D891|27|25|1|1|0|
