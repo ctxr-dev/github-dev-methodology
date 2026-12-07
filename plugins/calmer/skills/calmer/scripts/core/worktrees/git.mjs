@@ -1,4 +1,4 @@
-export const HOOKLESS = Object.freeze(["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]);
+export const HOOKLESS = Object.freeze(["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "status.showUntrackedFiles=normal"]);
 
 export function createGit({ exec }) {
   const run = (cwd, args, options = {}) => exec.run("git", [...HOOKLESS, ...args], { cwd, ...options });

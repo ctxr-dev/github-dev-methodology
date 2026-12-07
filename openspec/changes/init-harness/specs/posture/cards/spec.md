@@ -84,7 +84,7 @@ A card SHALL never turn reviews on, set a reviewer mode or let an AI approval co
 
 ### Requirement: The session line and doctor always list the five answers
 
-The SessionStart line and `doctor` SHALL always list the resolved answer of the five lock keys after the card name, whatever the answers are, and SHALL write every answer that is not `ask` or `never` in capitals, so that settings that open a lock are never silent, whoever wrote them. In a repository that is not set up, `doctor` SHALL list instead what the hooks enforce there, which is only the global entries of the merge, auto-merge, push and pull-request locks with `scoped` read as `ask`, and SHALL say that no lock reaches the repository when the global file holds none; the organization layer and the built-in defaults never reach it, and the commit lock is not enforced there.
+The SessionStart line and `doctor` SHALL always list the resolved answer of the five lock keys after the card name, whatever the answers are, and SHALL write every answer that is not `ask` or `never` in capitals, so that settings that open a lock are never silent, whoever wrote them.
 
 **Decisions**: D231, D232, D946
 
@@ -105,6 +105,18 @@ The SessionStart line and `doctor` SHALL always list the resolved answer of the 
 - **GIVEN** a repository that is not set up, a global `permissions.merge` of `scoped` and an organization `permissions.pr` of `never`
 - **WHEN** `doctor` builds the line
 - **THEN** it lists merge as `ask`, lists no pull-request lock, and says that the lock comes from the global layer
+
+### Requirement: Doctor lists only what the hooks enforce in a repository that is not set up
+
+In a repository that is not set up, `doctor` SHALL list instead what the hooks enforce there, which is only the global entries of the merge, auto-merge, push and pull-request locks with `scoped` read as `ask`, and SHALL say that no lock reaches the repository when the global file holds none. The organization layer and the built-in defaults never reach it, and the commit lock is not enforced there.
+
+**Decisions**: D231, D232, D946
+
+#### Scenario: No global file
+
+- **GIVEN** a repository that is not set up and no global file
+- **WHEN** `doctor` builds the line
+- **THEN** it says that no lock reaches the repository
 
 ### Requirement: Writing a card is an authority change
 
