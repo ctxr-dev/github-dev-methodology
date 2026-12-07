@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { tokenClassOf } from "../../core/init/token-line.mjs";
+import { FULL_SHA } from "../../core/merge/judge.mjs";
 import { UPSTREAM_TARGET } from "../../core/ports.mjs";
 import { RequestFailed } from "../../core/request/errors.mjs";
 import { mapEnum } from "./change-host.mjs";
@@ -22,7 +23,6 @@ const PHRASE_UNSAFE = /[^\p{L}\p{N}\s._/#-]/gu;
 const LIST_LIMIT = 100;
 const TOKEN_KINDS = Object.freeze({ fine: "fine-grained", classic: "classic", unknown: "unknown" });
 const BRANCH_NAME = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/;
-const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const PORCELAIN_ROW = /^[ +\-*=!]\t/;
 const NOT_ACCESSIBLE = /resource not accessible/i;
 const BEHIND = /non-fast-forward|fetch first/i;
@@ -127,6 +127,7 @@ export function createGithubUpstream({ transport, exec, target = UPSTREAM_TARGET
       if (body !== null) {
         const { state, reason } = forkVerdict(body);
         if (state !== "ready") throw forkRefusal(reason, slug);
+        if (typeof body.default_branch !== "string" || body.default_branch === "") throw new UpstreamRefused("fork_not_ready", `the fork ${slug} does not name its default branch, so nothing is pushed`);
         return { slug, defaultBranch: body.default_branch };
       }
       if (attempt >= readyAttempts) throw new UpstreamRefused("fork_not_ready", `the fork ${slug} cannot be read yet: try again in a minute`);
@@ -210,7 +211,7 @@ export function createGithubUpstream({ transport, exec, target = UPSTREAM_TARGET
   async function push({ dir, branch, sha }) {
     typed(typeof dir === "string" && isAbsolute(dir), "a push needs the absolute folder of the clone");
     typed(plainBranch(branch), "a push needs a plain branch name");
-    typed(SHA.test(String(sha)), "a push needs the full sha of the commit");
+    typed(FULL_SHA.test(String(sha)), "a push needs the full sha of the commit");
     const { slug, defaultBranch } = await readyFork(await loginOf());
     if (branch === defaultBranch) throw new UpstreamRefused("push_default_branch", `${branch} is the default branch of ${slug}, which is never pushed`);
     ensureRemote(dir, slug);

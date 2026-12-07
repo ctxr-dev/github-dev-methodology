@@ -16,7 +16,18 @@ const NUMBERS = `${SCRIPTS}/core/contribute/numbers.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const UPSTREAM_TEXT = `${SCRIPTS}/core/contribute/upstream-text.mjs`;
+const UPSTREAM_TEXT_TEST = "tests/contribute/upstream-text.test.mjs";
+const ATTACHED_REPO_FLAG = killer(UPSTREAM_TEXT_TEST, "an attached -R value names the target, with or without an equals sign");
+const ATTACHED_REPO_DENIED = killer(UPSTREAM_TEXT_TEST, "a raw comment with an attached -R of the upstream is denied from an own-repository working directory");
+const UNMAPPED_TARGET_DENIED = killer(UPSTREAM_TEXT_TEST, "a target that is a placeholder or a variable cannot be mapped, so the text counts as the upstream");
+const UNMAPPED_TARGET_MAPS = killer(UPSTREAM_TEXT_TEST, "targetsOf maps only a real owner and repository");
+const FORK_WITHOUT_DEFAULT = killer("tests/contribute/upstream-fork-push.test.mjs", "a fork whose default branch is not named is refused before any git push, so the default branch is never touched");
+const FORK_DEFAULT_CHECK = `        if (typeof body.default_branch !== "string" || body.default_branch === "") throw new UpstreamRefused("fork_not_ready", \`the fork \${slug} does not name its default branch, so nothing is pushed\`);\n`;
+const REPO_FLAG_PATTERN = "const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$|^-R(.+)$/;";
+const SLUG_GATE = "  return SLUG.test(candidate) ? candidate.toLowerCase() : null;";
 
+const FULL_SHA_ONCE = killer("tests/contribute/full-sha-once.test.mjs", "the pattern of a full commit sha is written once, in the merge judge, and every other module imports it");
 const COMMAND = `${SCRIPTS}/commands/contribute.mjs`;
 const COMMAND_APPLY_TEST = "tests/contribute/command-apply.test.mjs";
 const REFUSES_IN_TERMINAL = killer(COMMAND_APPLY_TEST, "L6: the command refuses send --apply in a terminal when the context names a client or a client binary is an ancestor, and writes nothing");
@@ -103,6 +114,16 @@ const LEADING_ZEROS = killer(NUMBERS_TEST, "E16: a number is judged by its digit
 const KEYS_ALL_READ = killer(NUMBERS_TEST, "E16: every free-text key of the pull request is read");
 const MISSING_KEY_EMPTY = killer(NUMBERS_TEST, "E16: a missing or non-text key and a record without lines are read as empty");
 const STRAY_CALL = "const stray = strayCounts({ text, keys: REQUIRED_KEYS.pull, allowed: [proof.red?.line, proof.green?.line, ...recordLines(checked)] });";
+const FACTS_FILE = `${SCRIPTS}/core/contribute/facts.mjs`;
+const BUNDLE_FILE = `${SCRIPTS}/core/contribute/bundle.mjs`;
+const EVIDENCE_FILE = `${SCRIPTS}/core/contribute/evidence.mjs`;
+const VERSIONS_TEST = "tests/contribute/versions.test.mjs";
+const ADAPTER_VERSION_STORED = killer(VERSIONS_TEST, "E7: start stores the client version that the client adapter reads from the environment");
+const NO_VERSION_STAYS_NULL = killer(VERSIONS_TEST, "E7: a client whose adapter states no version is stored with a null version and named unknown in the posted line");
+const NO_COMMIT_STORED = killer(VERSIONS_TEST, "E7: the bundle holds the Calmer version and no commit, because an installed copy carries none");
+const CLIENT_VERSION_READ = "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) : null);";
+const CALMER_FACT = "calmer: { version: matching(VERSION, calmer.version) },";
+const FACTS_CALL = "client: deps.client ?? null, env: deps.env });";
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
@@ -154,4 +175,13 @@ export const rows = [
   { id: "m23-the-scan-covers-only-the-last-commit", mutant: "M23", defect: "the secret scan covers only the last commit of the range that is pushed, so a secret in an earlier commit is pushed", killedBy: [SCAN_EVERY_COMMIT], edits: [swap(PREVIEW, SECRET_SCAN, SECRET_SCAN.replace("facts.commits ?? []", "(facts.commits ?? []).slice(-1)"))] },
   { id: "m71-the-private-report-is-filed-through-the-api", mutant: "M71", defect: "a yes or unsure answer to the safety question files the private report through the API as an issue, so the user never sees it before it is sent", killedBy: [PRIVATE_REPORT_NO_WRITE], edits: [swap(ENTRY, REPORT_BUILT, `${REPORT_BUILT}\n    if (report.ok) await deps.upstream.createIssue({ title: "Private report", body: report.text, since: null, onPosted: () => {} });`)] },
   { id: "m71-the-private-report-drops-the-line-against-the-api", mutant: "M71", defect: "the private report no longer tells the agent not to file it through the API, so an agent that holds the token may send it", killedBy: [PRIVATE_REPORT_SAYS_NO_API], edits: [swap(PRIVATE_REPORT, NO_API_LINE, "Open the page for the user and paste the text below.")] },
+  { id: "m827-an-attached-repo-flag-is-not-read", mutant: "M827", defect: "the repository flag in its attached form -Rowner/repo is not read as the target, so a text sent to the upstream from an own-repository working directory is never checked for private strings", killedBy: [ATTACHED_REPO_FLAG, ATTACHED_REPO_DENIED], edits: [swap(UPSTREAM_TEXT, REPO_FLAG_PATTERN, "const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$/;")] },
+  { id: "m828-a-placeholder-target-is-read-as-a-repository", mutant: "M828", defect: "a target such as repos/{owner}/{repo} or repos/$VAR is read as a repository that is not the upstream, so the text sent to it is never checked for private strings", killedBy: [UNMAPPED_TARGET_DENIED, UNMAPPED_TARGET_MAPS], edits: [swap(UPSTREAM_TEXT, SLUG_GATE, "  return candidate.toLowerCase();")] },
+  { id: "m829-a-fork-without-a-default-branch-name-is-pushed-to", mutant: "M829", defect: "a fork whose answer names no default branch is read as ready, so the comparison with the pushed branch is false and the fork's default branch can be pushed to", killedBy: [FORK_WITHOUT_DEFAULT], edits: [swap(UPSTREAM, FORK_DEFAULT_CHECK, "")] },
+  { id: "m994-the-upstream-push-keeps-its-own-sha-pattern", mutant: "M994", defect: "the upstream push check holds its own copy of the full sha pattern, so a change to the pattern in the merge judge leaves the push check on the old one", killedBy: [FULL_SHA_ONCE], edits: [swap(UPSTREAM, 'import { FULL_SHA } from "../../core/merge/judge.mjs";\n', "const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;\n")] },
+  { id: "m842-the-client-version-is-never-read", mutant: "M842", defect: "start does not ask the client adapter for its version, so the posted line always says the client is unknown", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = () => null;")] },
+  { id: "m842-the-adapter-gets-no-environment", mutant: "M842", defect: "the client adapter is asked for its version with no environment, so a client that reads its version from the environment states none", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = (client) => (typeof client?.version === \"function\" ? client.version({}) : null);")] },
+  { id: "m842-the-evidence-drops-the-environment", mutant: "M842", defect: "the evidence collector is not handed the environment of the command, so the version of the client is never found", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(EVIDENCE_FILE, FACTS_CALL, "client: deps.client ?? null });")] },
+  { id: "m842-a-missing-version-is-a-word", mutant: "M842", defect: "a client whose adapter states no version is stored with the word unknown as its version and not with null", killedBy: [NO_VERSION_STAYS_NULL], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) ?? \"unknown\" : \"unknown\");")] },
+  { id: "m842-the-bundle-keeps-a-commit-field", mutant: "M842", defect: "the bundle holds a commit field again, which an installed copy of Calmer cannot fill", killedBy: [NO_COMMIT_STORED], edits: [swap(BUNDLE_FILE, CALMER_FACT, "calmer: { version: matching(VERSION, calmer.version), commit: null },")] },
 ];

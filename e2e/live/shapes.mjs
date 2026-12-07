@@ -25,6 +25,8 @@ const FIXED_REST = [
   rest("GET", `${REPO}/collaborators/{name}/permission`),
   rest("GET", `${REPO}/stacks`),
   rest("GET", `${REPO}/rulesets`),
+  rest("GET", `${REPO}/rulesets/{n}`),
+  rest("POST", `${REPO}/actions/runs/{n}/rerun-failed-jobs`),
   rest("GET", `${REPO}/labels`),
   rest("POST", `${REPO}/labels`),
 ];
@@ -49,6 +51,7 @@ const ANONYMOUS_GRAPHQL = [
   write(undefined, ["resolveReviewThread"]),
   write(undefined, ["requestReviewsByLogin"]),
   write(undefined, ["markPullRequestReadyForReview"]),
+  write(undefined, ["dequeuePullRequest"]),
 ];
 
 export function liveShapes(runId) {
@@ -59,7 +62,7 @@ export function liveShapes(runId) {
     rest("PUT", `${REPO}/contents/${lower(names.file)}`),
     rest("PATCH", `${REPO}/labels/${encoded(names.label)}`),
     ...[names.label, names.archivedLabel].map((label) => rest("DELETE", `${REPO}/labels/${encoded(label)}`)),
-    ...[names.headBranch, names.baseBranch].map((branch) => rest("DELETE", `${REPO}/git/refs/heads/${lower(branch)}`)),
+    ...[names.headBranch, names.queueBranch, names.baseBranch].map((branch) => rest("DELETE", `${REPO}/git/refs/heads/${lower(branch)}`)),
     ...NAMED_GRAPHQL,
     ...ANONYMOUS_GRAPHQL,
   ];

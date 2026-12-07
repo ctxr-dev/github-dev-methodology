@@ -18,10 +18,11 @@ test("the container is offline, read-only, limited and fed the archive on stdin"
   const [{ command, args, options }] = calls;
   const line = args.join(" ");
   assert.equal(command, "docker");
-  for (const fragment of ["--network none", "--read-only", "--tmpfs /tmp:rw,exec,nosuid,size=256m", "--pids-limit 118", "--memory 658m", "--memory-swap 658m", "--user node", "--test-concurrency=2"]) {
+  for (const fragment of ["--network none", "--read-only", "--tmpfs /tmp:rw,exec,nosuid,size=256m", "--pids-limit 118", "--memory 658m", "--memory-swap 658m", "--user node", "-e HOME=/tmp", "-w /tmp", "--test-concurrency=2"]) {
     assert.ok(line.includes(fragment), `missing ${fragment}: ${line}`);
   }
   assert.ok(args.includes("-i"));
+  assert.deepEqual(args.filter((arg) => /^(-v|--volume|--mount)(=|$)/.test(arg)), []);
   assert.match(args.find((arg) => arg.startsWith("node@")), /^node@sha256:[0-9a-f]{64}$/);
   assert.ok(Buffer.isBuffer(options.input) && options.input.includes("src/app.mjs"));
   assert.equal(options.input.includes("untracked.txt"), false);

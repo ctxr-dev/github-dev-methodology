@@ -154,3 +154,41 @@ test("the extra check gets the call, so it can read the owner and repo fields of
   assert.equal(result.reason, "a private string");
   assert.deepEqual(seen, [{ kind: "mcp", input: { owner: "ctxr-dev", repo: "calmer", body: "private-name" } }]);
 });
+
+const CLOSING_FORMS = [
+  `gh issue close 7 -R ctxr-dev/calmer -c "TEXT"`,
+  `gh issue close 7 --comment "TEXT"`,
+  `gh issue close 7 --comment="TEXT"`,
+  `gh issue reopen 7 -c "TEXT"`,
+  `gh pr close 7 -c "TEXT"`,
+  `gh pr reopen 7 --comment "TEXT"`,
+  `gh pr merge 7 -b "TEXT"`,
+  `gh pr merge 7 --body "TEXT"`,
+  `gh pr merge 7 -t "TEXT"`,
+  `gh pr merge 7 --subject "TEXT"`,
+  `gh issue close 7 -c"TEXT"`,
+  `gh pr merge 7 -sb "TEXT"`,
+  `gh pr merge 7 -b"TEXT"`,
+];
+
+test("close, reopen and merge text is extracted and scanned: a token in it is denied", async () => {
+  for (const form of CLOSING_FORMS) assert.equal((await decide(form.replace("TEXT", `see ${SEED}`))).decision, "deny", form);
+});
+
+test("close, reopen and merge text reaches the extra check, so the private-strings check runs on it", async () => {
+  for (const form of CLOSING_FORMS) {
+    const seen = [];
+    const extraCheck = async ({ text }) => (seen.push(text), null);
+    await decide(form.replace("TEXT", "see private-name"), { extraCheck });
+    assert.deepEqual(seen, ["see private-name"], form);
+  }
+});
+
+test("a review comment flag that takes no value does not swallow the body", async () => {
+  assert.equal((await decide(`gh pr review 7 -c -b "see ${SEED}"`)).decision, "deny");
+  assert.equal((await decide(`gh pr review 7 --comment --body "see ${SEED}"`)).decision, "deny");
+});
+
+test("close without a comment sends nothing", async () => {
+  assert.deepEqual(await decide("gh issue close 7 -R ctxr-dev/calmer"), { decision: "allow", reason: null, send: false });
+});
