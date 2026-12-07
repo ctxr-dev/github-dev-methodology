@@ -13,7 +13,7 @@ function judgeOf(ctx, now) {
   if (config.failure !== undefined) return { judge: null, problems: config.failure.lines };
   const inputs = reviewInputsOf(config.read, ctx);
   if (inputs.problems.length > 0) return { judge: null, problems: inputs.problems };
-  return { judge: (snapshot, lease) => attention({ snapshot, reviewers: inputs.reviewers, policy: inputs.policy, authority: inputs.authority, lease, now, pollState: { unknownReads: 0 } }), problems: [] };
+  return { judge: (snapshot, lease, ref) => attention({ snapshot, reviewers: inputs.reviewers, policy: inputs.policyFor(ref?.id), authority: inputs.authority, lease, now, pollState: { unknownReads: 0 } }), problems: [] };
 }
 
 function lookupOf(kit, changeHost) {
