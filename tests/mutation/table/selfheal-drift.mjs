@@ -104,6 +104,8 @@ const SESSION_ONCE = killer("command", "a session check runs once in 24 hours an
 const DAMAGED = killer("command", "a corrupt state file is reported and left exactly as it was by every verb");
 const GROUP_ID_MINTED = killer("group-id", "the group id pattern accepts every id the state mints, for a versioned tool and for a row with no version");
 const GROUP_ID_REFUSES = killer("group-id", "the group id pattern refuses a path, a missing part, an upper-case tool, a second at sign and a line break");
+const OFFER_AFTER_REPORT = killer("report-offer", "a written report ends with the approved offer to send a fix, once, after the line that names the report");
+const NO_OFFER_WITHOUT_REPORT = killer("report-offer", "no report written means no offer: a client below its floor, a list and a dismissal print none");
 
 export const rows = [
   { id: "m201-cap-lowers-to-a-higher-level", mutant: "M201", defect: "the cap lowers scoped to a level above ask, so a broken lock raises the cap's result", killedBy: [LOWERS], edits: [swap(CAP, 'const LOWERED = "ask";', 'const LOWERED = "allow";')] },
@@ -207,4 +209,9 @@ export const rows = [
   { id: "m848-the-group-id-needs-no-version", mutant: "M848", defect: "the group id pattern accepts an id with no version part", killedBy: [GROUP_ID_REFUSES], edits: [swap(STATE, "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;", "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]*$/;")] },
   { id: "m848-the-group-id-needs-no-tool", mutant: "M848", defect: "the group id pattern accepts an id with no tool part", killedBy: [GROUP_ID_REFUSES], edits: [swap(STATE, "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;", "export const GROUP_ID = /^[a-z]*@[A-Za-z0-9._-]+$/;")] },
   { id: "m848-the-group-id-is-not-what-the-state-mints", mutant: "M848", defect: "the group id pattern refuses the ids of rows that have no tool version", killedBy: [GROUP_ID_MINTED], edits: [swap(STATE, "export const GROUP_ID = /^[a-z]+@[A-Za-z0-9._-]+$/;", "export const GROUP_ID = /^[a-z]+@[0-9][A-Za-z0-9._-]*$/;")] },
+  { id: "m1045-the-offer-is-missing-after-a-report", mutant: "M1045", defect: "a written report is not followed by the offer to send a fix", killedBy: [OFFER_AFTER_REPORT], edits: [swap(COMMAND, "[fill(copy.reported, { path: written.path }), offer]", "[fill(copy.reported, { path: written.path })]")] },
+  { id: "m1046-the-offer-is-printed-twice", mutant: "M1046", defect: "a written report prints the offer twice", killedBy: [OFFER_AFTER_REPORT], edits: [swap(COMMAND, "[fill(copy.reported, { path: written.path }), offer]", "[fill(copy.reported, { path: written.path }), offer, offer]")] },
+  { id: "m1047-the-offer-is-printed-before-the-report-line", mutant: "M1047", defect: "the offer comes before the line that names the report", killedBy: [OFFER_AFTER_REPORT], edits: [swap(COMMAND, "[fill(copy.reported, { path: written.path }), offer]", "[offer, fill(copy.reported, { path: written.path })]")] },
+  { id: "m1048-the-offer-is-another-approved-text", mutant: "M1048", defect: "the offer is read from a different approved text than CT-REPORT", killedBy: [OFFER_AFTER_REPORT], edits: [swap(`${DRIFT}/copy.mjs`, '.texts["CT-REPORT"]', '.texts["CT-SEND"]')] },
+  { id: "m1049-the-offer-follows-a-group-with-no-report", mutant: "M1049", defect: "a group that offers no report is followed by the offer", killedBy: [NO_OFFER_WITHOUT_REPORT], edits: [swap(COMMAND, "lines: [shown.text], data: { id: group.id, written: false } };", "lines: [shown.text, reportOffer()], data: { id: group.id, written: false } };")] },
 ];

@@ -6,7 +6,7 @@ import { createFsAtomic, loadSinks } from "../core/fs-atomic.mjs";
 import { EXIT } from "../core/output.mjs";
 import { accountFolder, calmerHome } from "../core/paths.mjs";
 import { loadRows } from "../core/drift/contracts.mjs";
-import { fill, loadCopy } from "../core/drift/copy.mjs";
+import { fill, loadCopy, loadReportOffer } from "../core/drift/copy.mjs";
 import { describeGroup } from "../core/drift/notice.mjs";
 import { writeReport } from "../core/drift/report.mjs";
 import { GROUP_ID, attentionGroups, setStatus } from "../core/drift/state.mjs";
@@ -34,6 +34,7 @@ function dependencies(ctx = {}) {
     atomic: ctx.atomic ?? (home === null ? null : createFsAtomic({ sinks: loadSinks(join(SKILL, "assets", "sinks")) })),
     now: new Date(ctx.now ?? Date.now()).toISOString(),
     copy: ctx.copy ?? loadCopy(join(SKILL, "assets", "drift-copy")),
+    reportOffer: ctx.reportOffer ?? (() => loadReportOffer(SKILL)),
     probes,
     rows: tableOf(ctx.rows ?? loadRows(join(SKILL, "assets", "contracts")), probes),
     exec: ctx.exec ?? (home === null ? null : createExec({ home })),
@@ -78,7 +79,7 @@ async function check(args, deps) {
 }
 
 async function report(args, deps) {
-  const { home, atomic, copy, rows, now, who } = deps;
+  const { home, atomic, copy, rows, now, who, reportOffer } = deps;
   const loaded = loadDriftState(home);
   const problem = stateProblem(loaded, copy);
   if (problem !== null) return problem;
@@ -89,7 +90,8 @@ async function report(args, deps) {
   const written = await writeReport({ atomic, home, group, rows, copy, now, who });
   setStatus(loaded.state, group.id, "reported", now);
   await saveDriftState({ atomic, home, loaded, state: loaded.state });
-  return { exit: EXIT.ok, lines: [fill(copy.reported, { path: written.path })], data: { id: group.id, written: true, path: written.path } };
+  const offer = reportOffer();
+  return { exit: EXIT.ok, lines: [fill(copy.reported, { path: written.path }), offer], data: { id: group.id, written: true, path: written.path, offer } };
 }
 
 async function dismiss(args, deps) {
