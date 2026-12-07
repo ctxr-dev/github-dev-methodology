@@ -58,6 +58,7 @@ Every check file exports `doctorChecks`; a file that does not is one red line th
 
 ## Limits of this change
 
-- The tool-list drift line (Codex tool list against `assets/contracts/clients.json`), the "results of an unknown shape" line and the OMP "tracking a branch" line need data that no merged change records: `assets/contracts/clients.json` does not exist, and OMP records no ref and no sha in its registries (wave-0 item 13). They stay open in `tasks.md`.
-- "Where the client records the installed sha it must equal the tag's commit" is not checked: `integrity.json` holds hashes and no commit, and `doctor` does not fetch.
+- The tool-list drift line (Codex tool list against the `tools` list that the caller of `driftCheck` passes) needs the list that Codex really runs. No code in Calmer reads it and nothing supplies `ports.tools` in production; the contract rows live in one file per surface (`assets/contracts/codex.json`, D191, D849), and there is no `assets/contracts/clients.json`. It stays open in `tasks.md` as a live step. The "results of an unknown shape" line is done (`assets/data/secrets/copy.json`, `core/doctor-checks/secrets-controls.mjs`).
+- The OMP "tracking a branch" line (D449) is not implemented: OMP records no ref and no sha in its registries (wave-0 item 13). It stays open in `tasks.md`, first as a live measure of the form of the catalog clone head, then as code.
+- `doctor` does not compare an installed commit sha with the tag's commit (D917). The pin is proved from the per-file hashes of `integrity.json` (D462); `integrity.json` holds hashes and no commit, `doctor` does not fetch, and a client that records no sha cannot be asked.
 - The approved copy items D4 and D5 say that `doctor` "noted that you know". The vanished-state spec says that `doctor` writes nothing and is information only, so the text here keeps their wording without the claim that something was noted.
