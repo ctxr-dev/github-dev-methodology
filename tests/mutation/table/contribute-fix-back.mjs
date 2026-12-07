@@ -13,6 +13,7 @@ const APPLY = `${SCRIPTS}/core/contribute/apply.mjs`;
 const ENTRY = `${SCRIPTS}/core/contribute/entry.mjs`;
 const PRIVATE_REPORT = `${SCRIPTS}/core/contribute/private-report.mjs`;
 const NUMBERS = `${SCRIPTS}/core/contribute/numbers.mjs`;
+const RECORD_FILE = `${SCRIPTS}/core/contribute/record.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -22,6 +23,10 @@ const ATTACHED_REPO_FLAG = killer(UPSTREAM_TEXT_TEST, "an attached -R value name
 const ATTACHED_REPO_DENIED = killer(UPSTREAM_TEXT_TEST, "a raw comment with an attached -R of the upstream is denied from an own-repository working directory");
 const UNMAPPED_TARGET_DENIED = killer(UPSTREAM_TEXT_TEST, "a target that is a placeholder or a variable cannot be mapped, so the text counts as the upstream");
 const UNMAPPED_TARGET_MAPS = killer(UPSTREAM_TEXT_TEST, "targetsOf maps only a real owner and repository");
+const FORK_RECORD = `${SCRIPTS}/core/contribute/fork-record.mjs`;
+const FORK_RECORD_TEST = "tests/contribute/send-apply-fork-record.test.mjs";
+const FORK_IS_RECORDED = killer(FORK_RECORD_TEST, "a send that pushes to the fork records the fork remote under the upstream, so a plain push to it can be found later");
+const RECORDED_FORK_IS_THE_VIEWERS = killer(FORK_RECORD_TEST, "the fork that is recorded is the fork of the viewer and never the upstream");
 const FORK_WITHOUT_DEFAULT = killer("tests/contribute/upstream-fork-push.test.mjs", "a fork whose default branch is not named is refused before any git push, so the default branch is never touched");
 const FORK_DEFAULT_CHECK = `        if (typeof body.default_branch !== "string" || body.default_branch === "") throw new UpstreamRefused("fork_not_ready", \`the fork \${slug} does not name its default branch, so nothing is pushed\`);\n`;
 const REPO_FLAG_PATTERN = "const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$|^-R(.+)$/;";
@@ -147,6 +152,7 @@ const NO_COMMIT_STORED = killer(VERSIONS_TEST, "E7: the bundle holds the Calmer 
 const CLIENT_VERSION_READ = "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) : null);";
 const CALMER_FACT = "calmer: { version: matching(VERSION, calmer.version) },";
 const FACTS_CALL = "client: deps.client ?? null, env: deps.env });";
+const SEND_KIND_NAMED = killer("tests/contribute/record.test.mjs", "the record module holds the stored name of every kind of a contribution, the send preview among them");
 
 const PRIVATE_STRINGS_SRC = `${SCRIPTS}/core/contribute/private-strings.mjs`;
 const MASK_SRC = `${SCRIPTS}/core/secrets/mask.mjs`;
@@ -191,6 +197,9 @@ export const rows = [
   { id: "m841-a-failing-count-is-not-read", mutant: "M841", defect: "a count beside the word failing or failed is not read as a count", killedBy: [PHRASES_READ], edits: [swap(NUMBERS, "(?:passed|passing|failed|failing)", "(?:passed|passing)")] },
   { id: "m841-a-count-with-a-word-between-is-not-read", mutant: "M841", defect: "a count with one word between the number and the word tests, as in 7 new tests, is not read as a count", killedBy: [PHRASES_READ], edits: [swap(NUMBERS, "(?:\\\\s+[\\\\p{L}-]+)?", "")] },
   { id: "m841-the-end-of-a-word-counts-as-a-number", mutant: "M841", defect: "the digits at the end of a word such as v2 or es2020 are read as a count of tests", killedBy: [OTHER_NUMBERS_FREE], edits: [swap(NUMBERS, "const FREE_STANDING = \"(?<![\\\\p{L}\\\\p{N}_.])\";", "const FREE_STANDING = \"\";")] },
+  { id: "m820-send-does-not-record-the-fork", mutant: "M820", defect: "a send that pushes to the fork does not record the fork remote, so no later push to the fork is found and a plain push from a second clone of the fork passes", killedBy: [FORK_IS_RECORDED], edits: [swap(APPLY, "await recordFork({ deps, fork: pushed.repo });", "")] },
+  { id: "m820-the-upstream-is-recorded-as-the-fork", mutant: "M820", defect: "the identity that is recorded for the fork remote is the identity of the upstream, so a plain push to the upstream is denied as a push to the fork and the fork is not found", killedBy: [FORK_IS_RECORDED, RECORDED_FORK_IS_THE_VIEWERS], edits: [swap(FORK_RECORD, "urlIdentity(`https://${HOST}/${fork}.git`)", "urlIdentity(`https://${UPSTREAM_TARGET}.git`)")] },
+  { id: "m820-the-fork-is-recorded-without-a-key", mutant: "M820", defect: "the fork remote is recorded with no key, and a record without a key is not written, so a fresh install never records its fork", killedBy: [FORK_IS_RECORDED], edits: [swap(FORK_RECORD, "const key = await ensureKey({ home, atomic });", "const key = null;")] },
   { id: "m841-leading-zeros-hide-a-count", mutant: "M841", defect: "a number is judged by its text and not its digits, so 007 and 7 are two numbers", killedBy: [LEADING_ZEROS], edits: [swap(NUMBERS, "digits.replace(/^0+(?=\\d)/, \"\")", "digits")] },
   { id: "m841-only-the-first-key-is-read", mutant: "M841", defect: "only the first key of the text is read for a count", killedBy: [KEYS_ALL_READ], edits: [swap(NUMBERS, "for (const key of keys) {", "for (const key of keys.slice(0, 1)) {")] },
   { id: "m841-a-missing-key-is-not-read-as-empty", mutant: "M841", defect: "a key that is missing or is not text stops the read with an error instead of being read as empty", killedBy: [MISSING_KEY_EMPTY], edits: [swap(NUMBERS, "typeof text[key] === \"string\" ? text[key] : \"\"", "text[key]")] },
@@ -231,6 +240,7 @@ export const rows = [
   { id: "m842-the-evidence-drops-the-environment", mutant: "M842", defect: "the evidence collector is not handed the environment of the command, so the version of the client is never found", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(EVIDENCE_FILE, FACTS_CALL, "client: deps.client ?? null });")] },
   { id: "m842-a-missing-version-is-a-word", mutant: "M842", defect: "a client whose adapter states no version is stored with the word unknown as its version and not with null", killedBy: [NO_VERSION_STAYS_NULL], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) ?? \"unknown\" : \"unknown\");")] },
   { id: "m842-the-bundle-keeps-a-commit-field", mutant: "M842", defect: "the bundle holds a commit field again, which an installed copy of Calmer cannot fill", killedBy: [NO_COMMIT_STORED], edits: [swap(BUNDLE_FILE, CALMER_FACT, "calmer: { version: matching(VERSION, calmer.version), commit: null },")] },
+  { id: "m1115-the-send-kind-changes-its-stored-name", mutant: "M1115", defect: "the send preview kind is spelled with another word, so a stored send preview is refused as no contribution", killedBy: [SEND_KIND_NAMED], edits: [swap(RECORD_FILE, 'export const SEND_KIND = "contribute-send";', 'export const SEND_KIND = "contribute-sent";')] },
   { id: "m152-the-push-scan-skips-on-the-secrets-variable", mutant: "M152", defect: "the push scan of send --apply returns no line while CALMER_SECRETS is off in the environment, so a token in a commit is sent", killedBy: [SCAN_IGNORES_SWITCHES], edits: [swap(PUSH_SCAN_FILE, "  if (commits.length === 0) return [];\n", "  if (commits.length === 0 || process.env.CALMER_SECRETS === \"off\") return [];\n")] },
   { id: "m152-the-private-strings-check-skips-on-a-switch-file", mutant: "M152", defect: "the private-strings check finds nothing while a switch file says the guard is off, so a private name is sent", killedBy: [PRIVATE_IGNORES_SWITCHES], edits: [swap(PRIVATE_STRINGS_SRC, "  const full = { ...ports, who: ports.who ?? accountOf() };\n", "  if (readSwitches({ home: ports.home }).guard.active) return { ok: true, hits: [], lines: [] };\n  const full = { ...ports, who: ports.who ?? accountOf() };\n"), swap(PRIVATE_STRINGS_SRC, "import { parseRemote } from \"../identity.mjs\";", "import { parseRemote } from \"../identity.mjs\";\nimport { readSwitches } from \"../switch.mjs\";")] },
   { id: "m152-the-title-check-skips-on-a-switch-file", mutant: "M152", defect: "the title of a preview is not put through the send check while a switch file says the secret check is off", killedBy: [TITLE_CHECKED_WITH_SWITCH_FILE], edits: [swap(SEND, "  await deps.assertSendable(rendered.title, { repo: UPSTREAM_SLUG });\n", "  if (!readSwitches({ home: deps.home }).secrets.active) await deps.assertSendable(rendered.title, { repo: UPSTREAM_SLUG });\n"), swap(SEND, "async function lintTexts(", "import { readSwitches } from \"../switch.mjs\";\nasync function lintTexts(")] },

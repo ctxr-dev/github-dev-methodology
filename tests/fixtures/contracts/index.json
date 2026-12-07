@@ -141,6 +141,12 @@
       "validator": "plan-rerequests",
       "schema": "plan-rerequests.schema.json",
       "golden": "plan-rerequests.json"
+    },
+    {
+      "name": "worktrees-list",
+      "validator": "envelope",
+      "schema": "worktrees-list.schema.json",
+      "golden": "worktrees-list.json"
     }
   ]
 }

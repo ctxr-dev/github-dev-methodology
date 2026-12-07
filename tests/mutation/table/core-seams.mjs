@@ -47,6 +47,10 @@ const BINDS_LOCK = killer(SESSION_TEST, "config set of a lock through the real c
 const BINDS_INIT = killer(SESSION_TEST, "the lock preview of init through the real command is bound to the session too");
 const REFUSES_OTHER = killer(SESSION_TEST, "a lock preview from one session is refused in another session and applies in its own");
 const BINDS_NONE = killer(SESSION_TEST, "where no client gives a session the preview is bound to none and applies from any shell");
+const COMPOSE_CONFIG_TEST = "tests/seams/compose-config.test.mjs";
+const BOOTSTRAP_TEST = "tests/seams/bootstrap.test.mjs";
+const CLIENT_CAPABILITY = killer(COMPOSE_CONFIG_TEST, "a key that requires a client id is active under that client, and inert under another client or none");
+const MERGE_METHODS_CUT = killer(BOOTSTRAP_TEST, "a key that requires work-items or a client id resolves by capability, and a name that is neither is never met");
 const FAKE_PROVIDER = "tests/helpers/fake-provider.mjs";
 const FAKE_SHAPES_TEST = "tests/seams/fake-provider-shapes.test.mjs";
 const FAKE_MERGE = killer(FAKE_SHAPES_TEST, "the fake provider answers merge with the keys the real GitHub host answers it with");
@@ -101,6 +105,13 @@ const ROOT_DEFAULT_VISIBLE = killer(ROOT_TEST, "D852: the default worktrees root
 const ROOT_RECORDED_MOVES = killer(ROOT_TEST, "D852: a root recorded in the home config moves every worktree folder and leaves the legacy folder alone");
 const ROOT_LEGACY_ONLY = killer(ROOT_TEST, "D852: with no recorded root the only worktrees root is the legacy folder");
 const ROOT_NOT_HONOURED = killer(ROOT_TEST, "D852: a recorded root that is relative, empty or not text is not honoured, and neither is a config that cannot be read");
+const LIST_SOURCE = "plugins/calmer/skills/calmer/scripts/core/worktrees/list.mjs";
+const FOREIGN_SOURCE = "plugins/calmer/skills/calmer/scripts/core/worktrees/foreign.mjs";
+const SKILL_SOURCE = "plugins/calmer/skills/calmer/SKILL.md";
+const LIST_CONTRACT_TEST = "tests/seams/worktrees-list-contract.test.mjs";
+const LIST_REAL_OUTPUT = killer(LIST_CONTRACT_TEST, "the real worktrees list --json output validates and every section has the columns of the golden");
+const LIST_HEADINGS = killer(LIST_CONTRACT_TEST, "the printed table keeps the four headings in order and the leased row in its fixed column order");
+const LIST_SKILL_SENTENCE = killer(LIST_CONTRACT_TEST, "the skill sentence that says to print the list verbatim is in SKILL.md exactly once, as a line of its own list");
 
 export const rows = [
   { id: "m25-token-in-the-job-environment", mutant: "M25", defect: "publish.yml sets NODE_AUTH_TOKEN from a secret in the job environment", killedBy: [NO_TOKEN], edits: [swap(PUBLISH, "      TAG: ${{ inputs.tag }}", "      TAG: ${{ inputs.tag }}\n      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}")] },
@@ -178,6 +189,9 @@ export const rows = [
   { id: "context-supplies-no-session", mutant: "M780", defect: "the composed context supplies no client session, so a config preview binds to none and any session may apply it", killedBy: [BINDS_LOCK, REFUSES_OTHER], edits: [swap(BOOTSTRAP, "{ session: { get: clientSession, enumerable: true } }", "{}")] },
   { id: "context-session-is-hidden-from-a-spread", mutant: "M781", defect: "the session of the composed context is not enumerable, so a command that spreads the context loses it and init binds its preview to none", killedBy: [BINDS_INIT], edits: [swap(BOOTSTRAP, "{ get: clientSession, enumerable: true }", "{ get: clientSession, enumerable: false }")] },
   { id: "shell-without-a-client-gets-an-invented-session", mutant: "M782", defect: "a shell with no client session id is given the invented terminal session, so its preview binds to the parent process of the shell", killedBy: [BINDS_NONE], edits: [swap(BOOTSTRAP, 'return found.client === "unknown" ? null : found;', "return found;")] },
+  { id: "capabilities-drop-the-client-id", mutant: "M900", defect: "the key reader gives the registry the capabilities of the profile only, so a key that requires a client id is inert under every client", killedBy: [CLIENT_CAPABILITY], edits: [swap(BOOTSTRAP, "return ctx.client === null ? supplied : [...supplied, ctx.client.id];", "return supplied;")] },
+  { id: "capabilities-name-every-client", mutant: "M901", defect: "the key reader names the codex client whichever client is detected, so a key that requires codex is active under Claude", killedBy: [CLIENT_CAPABILITY], edits: [swap(BOOTSTRAP, "[...supplied, ctx.client.id]", '[...supplied, "codex"]')] },
+  { id: "requirement-meets-merge-methods", mutant: "M902", defect: "the requirement check meets the name merge-methods>1 again, so a key that requires it is active on a count that the context never reads", killedBy: [MERGE_METHODS_CUT], edits: [swap(BOOTSTRAP, "  return ctx.client?.id === name;", '  if (name === "merge-methods>1") return true;\n  return ctx.client?.id === name;')] },
   { id: "preview-binds-the-session-record", mutant: "M783", defect: "a preview stores the whole session record where the binding takes the id, so the stored binding is no string", killedBy: [BINDS_LOCK, BINDS_INIT], edits: [swap(PREVIEW, "bound: { repo, session: sessionIdOf(session), home: resolveHome(home) }", "bound: { repo, session, home: resolveHome(home) }")] },
   { id: "apply-compares-the-session-record", mutant: "M784", defect: "the apply check compares the whole session record with the stored id, so the session that made a preview is refused", killedBy: [REFUSES_OTHER], edits: [swap(PREVIEW, "const sessionId = sessionIdOf(session);", "const sessionId = session;")] },
   { id: "fake-merge-answers-the-old-flag", mutant: "M785", defect: "the fake provider answers a merge with a merged flag where the real host answers accepted and status", killedBy: [FAKE_MERGE], edits: [swap(FAKE_PROVIDER, "merge: () => ({ accepted: true, status: 200 }),", "merge: () => ({ merged: true }),")] },
@@ -197,4 +211,8 @@ export const rows = [
   { id: "worktree-roots-drop-the-legacy-folder", mutant: "M815", defect: "the list of worktrees roots holds only the recorded root, so worktrees that still live in the legacy folder are not found by list, adopt and cleanup", killedBy: [ROOT_RECORDED_MOVES], edits: [swap(PATHS, "[...new Set([worktreesRoot(home), legacyWorktreesRoot(home)])]", "[worktreesRoot(home)]")] },
   { id: "worktree-roots-repeat-the-legacy-folder", mutant: "M816", defect: "the list of worktrees roots names the legacy folder twice when no root is recorded, so every worktree there is listed twice", killedBy: [ROOT_LEGACY_ONLY], edits: [swap(PATHS, "[...new Set([worktreesRoot(home), legacyWorktreesRoot(home)])]", "[worktreesRoot(home), legacyWorktreesRoot(home)]")] },
   { id: "recorded-worktrees-root-may-be-relative", mutant: "M817", defect: "a recorded worktrees root that is not an absolute path is honoured, so a relative folder moves the working copies to wherever the command happens to run", killedBy: [ROOT_NOT_HONOURED], edits: [swap(PATHS, 'return typeof value === "string" && isAbsolute(value) ? value : null;', 'return typeof value === "string" ? value : null;')] },
+  { id: "worktrees-list-row-drops-the-epoch-column", mutant: "M1106", defect: "a leased row of worktrees list has no epoch column, so a reader of the table loses the lease epoch and the frozen columns are not the printed ones", killedBy: [LIST_REAL_OUTPUT], edits: [swap(LIST_SOURCE, "session: head.session_id, epoch: head.epoch, branchChanged: changed };", "session: head.session_id, branchChanged: changed };")] },
+  { id: "worktrees-list-foreign-row-gains-a-column", mutant: "M1107", defect: "an unregistered foreign row of worktrees list carries a column that the frozen table does not name, so the columns are not fixed", killedBy: [LIST_REAL_OUTPUT], edits: [swap(FOREIGN_SOURCE, "registered: false, size: sizeOf(path) }", "registered: false, size: sizeOf(path), mtime: 0 }")] },
+  { id: "worktrees-list-renames-a-heading", mutant: "M1108", defect: "the printed table of worktrees list names the untracked section with another heading, so the text that the skill prints verbatim differs from the fixed table", killedBy: [LIST_HEADINGS], edits: [swap(LIST_SOURCE, '"untracked worktrees:"', '"untracked:"')] },
+  { id: "skill-drops-the-verbatim-sentence-for-the-list", mutant: "M1109", defect: "the skill no longer says that a reply must not sum up or reword the printed list, so the verbatim rule of the output requirement is gone from the text the model reads", killedBy: [LIST_SKILL_SENTENCE], edits: [swap(SKILL_SOURCE, "Never sum it up or reword it. ", "")] },
 ];

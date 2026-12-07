@@ -14,6 +14,16 @@ The locks SHALL read the text of a call and the payload of a tool, and stop the 
 - **WHEN** the locks judge them
 - **THEN** the first is a stated limit, the second is stopped, and every rule stays because it stops mistakes and ordinary attempts
 
+### Requirement: The README and doctor state five limits in the same words
+The README and the limit line of `doctor` SHALL state five limits in the same words: a command that the text does not show; a rewrite of the history of a branch that a session leased; the files that a publish verb uploads and the network tools of a client; the `workdir` of a Codex shell call, which `doctor` lists only on a machine with Codex; and a program that starts another program and is not on the wrapper list.
+
+**Decisions**: D838
+
+#### Scenario: Each limit is named in the README and in doctor
+- **GIVEN** the README and the limit line of `calmer doctor --all` on a machine with Codex
+- **WHEN** they are read
+- **THEN** each of the five limits is named in both, and the rewrite of history names `git checkout -B`, `git switch -C`, `git reset --hard`, `git rebase` and `git reflog expire` with `git gc --prune=now`
+
 ### Requirement: A locked action is enforced by the hook and elevated only by the native confirmation
 When an action's authority is `ask` or `never`, the client hook SHALL enforce it; prose-only enforcement is not accepted. `status` and `doctor` SHALL never print "advisory (not hook-enforced)" for a configured action. There SHALL be no `allow-once` command: a test proves that `calmer authority allow-once` is unknown. Elevation SHALL happen only through the client's native confirmation.
 

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { unwrap } from "../../plugins/calmer/skills/calmer/scripts/core/authority/unwrap.mjs";
-import { calmerReadings, envOptionsInFront, everyGitReading, exportedVars, ghReadings, gitReadings, hasNamed, optionsNamed, positionals, segmentsOf, valueOf, varsInFront } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-kit.mjs";
+import { optionsNamed } from "../../plugins/calmer/skills/calmer/scripts/core/authority/options.mjs";
+import { calmerReadings, envOptionsInFront, everyGitReading, exportedVars, ghReadings, gitReadings, hasNamed, positionals, segmentsOf, valueOf, varsInFront } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-kit.mjs";
 
 const gitUnit = (text) => {
   const { units } = unwrap(text);
@@ -46,11 +47,11 @@ test("calmer readings leave the speculative ones out unless asked", () => {
 test("options are found by their canonical name and an ambiguous prefix is found too, so the table does not depend on the git version", () => {
   const command = gitReadings(gitUnit("git commit --no-veri -m x").unit)[0].command;
   assert.equal(hasNamed(command, "no-verify"), true);
-  assert.equal(optionsNamed(command, "message").length, 1);
+  assert.equal(optionsNamed(command.options, "message").length, 1);
   const ambiguous = gitReadings(gitUnit("git commit --no-ver -m x").unit)[0].command;
   assert.equal(ambiguous.options[0].ambiguous, true);
   assert.equal(hasNamed(ambiguous, "no-verify"), true);
-  assert.equal(optionsNamed(ambiguous, "no-verify").length, 1);
+  assert.equal(optionsNamed(ambiguous.options, "no-verify").length, 1);
   assert.equal(hasNamed(ambiguous, "allow-empty"), false);
 });
 
