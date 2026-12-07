@@ -321,3 +321,35 @@ The approved copy SHALL be committed as `tests/fixtures/copy/approved.md`: the i
 - **GIVEN** a registry copy text that differs from the approved fixture
 - **WHEN** the copy test runs
 - **THEN** it fails
+
+### Requirement: paths.mjs is the one reader of the worktrees root
+
+`core/paths.mjs` SHALL give every command the same worktrees root: the absolute folder recorded as `worktrees.root` in the `config.json` of the Calmer home, else `worktrees/` inside the home. No environment variable, flag or repository setting SHALL move it. The roots that can hold a worktree SHALL be the root in use and the `worktrees/` folder of the home, each once. The default of a new `calmer init` SHALL be `Calmer/worktrees` in the account folder.
+
+**Decisions**: D852, D895
+
+#### Scenario: The recorded root wins and the environment does not move it
+- **GIVEN** a home config that records `/Users/u/Calmer/worktrees` and an environment that names another folder
+- **WHEN** the worktrees root is read
+- **THEN** it is `/Users/u/Calmer/worktrees`
+
+#### Scenario: A home without a recorded root uses its worktrees folder
+- **GIVEN** a home config that records no worktrees root, or a relative one
+- **WHEN** the worktrees root and the list of roots are read
+- **THEN** the root is `worktrees/` inside the home and the list holds it once
+
+### Requirement: paths.mjs names a worktrees root that overlaps the Calmer home
+
+`worktreesRootOverlap` SHALL compare real paths and name a folder that is the Calmer home, lies inside it or holds it, and SHALL accept the `worktrees/` folder of the home and a folder beside it. The `worktrees` entry of the home tree SHALL list that folder only while it is the root in use, so that no reader takes it for the root when another is recorded.
+
+**Decisions**: D852, D895
+
+#### Scenario: Overlap is judged on real paths
+- **GIVEN** a folder that is the Calmer home, one inside it, one that holds it, a link into the home, the `worktrees/` folder of the home and a folder beside the home
+- **WHEN** `worktreesRootOverlap` reads each
+- **THEN** the first four are named as overlapping and the last two are not
+
+#### Scenario: The home tree names the worktrees folder only while it is the root
+- **GIVEN** a home config that records a worktrees root elsewhere
+- **WHEN** the home tree is read
+- **THEN** it has no `worktrees` entry
