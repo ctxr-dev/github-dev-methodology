@@ -70,7 +70,7 @@ const STEP_DERIVATION = 'const PR_ROW_STEPS = Object.freeze(PR_STEPS.map((action
 const STEP_LITERAL = 'const PR_ROW_STEPS = Object.freeze(["create", "ready", "comment", "review", "edit", "close", "reopen", "lock", "rerun", "reviewers", "round", "update-branch"]);';
 
 const GITHUB_SNAPSHOT = "plugins/calmer/skills/calmer/scripts/providers/github/snapshot.mjs";
-const CONTRACT_SNAPSHOT = killer("tests/change-host/change-host.test.mjs", "github adapter: a snapshot of the reference holds every neutral key and only neutral words");
+const CONTRACT_SNAPSHOT = killer("tests/change-host/change-host.test.mjs", "the snapshot of the GitHub adapter says the neutral word for every mapped value of the host");
 
 export const rows = [
   { id: "m40-the-generator-accepts-other-for-an-administration-name", mutant: "M40", defect: "the generator accepts the class other for a repository-administration name", killedBy: [ADMIN_OTHER], edits: [swap(CLASSIFY, OTHER_ADMIN_RULE, "")] },

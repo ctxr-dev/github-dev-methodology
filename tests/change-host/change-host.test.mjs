@@ -30,7 +30,15 @@ test("the neutral port holds on the fake provider and the GitHub adapter passes 
   for (const name of CHANGE_HOST_METHODS) assert.equal(typeof makeProvider().changeHost[name], "function", name);
 });
 const contractTransport = () => stubTransport({ graphql: [[/query Snapshot/, { repository: { viewerPermission: "WRITE", pullRequest: fullPullRequestOf() } }]] });
-runProviderContract("github adapter", () => createGithubProvider({ identity: IDENTITY, transport: contractTransport() }), { ref: { id: "github.com/acme/widgets#7", number: 7 } });
+const CONTRACT_REF = { id: "github.com/acme/widgets#7", number: 7 };
+const contractProvider = () => createGithubProvider({ identity: IDENTITY, transport: contractTransport() });
+runProviderContract("github adapter", contractProvider, { ref: CONTRACT_REF });
+
+test("the snapshot of the GitHub adapter says the neutral word for every mapped value of the host", async () => {
+  const snapshot = await contractProvider().changeHost.snapshot(CONTRACT_REF);
+  const words = [snapshot.decision, snapshot.mergeState, snapshot.viewerPermission, snapshot.reviews[0].state, snapshot.checks[0].result, snapshot.author.kind];
+  assert.deepEqual(words, ["approved", "clean", "write", "approved", "success", "human"]);
+});
 
 test("the adapter refuses to build without a transport and the registry entry carries the static guard data", () => {
   assert.throws(() => createGithubProvider({ identity: IDENTITY }), /needs a transport/);
