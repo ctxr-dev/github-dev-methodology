@@ -145,6 +145,17 @@ Calmer's own inspection and cleanup git calls SHALL run with `-c core.hooksPath=
 - **WHEN** cleanup inspects it
 - **THEN** the marker file is not written
 
+### Requirement: Calmer's own git calls count untracked files whatever the user configures
+
+Calmer's own git calls SHALL run with `-c status.showUntrackedFiles=normal`, so that the dirty check of cleanup, the list of ignored folders in the preview and the status that `git worktree remove` runs count untracked files even when the user has set `status.showUntrackedFiles=no`.
+
+**Decisions**: D626, D920
+
+#### Scenario: A person who hides untracked files keeps an unsaved file
+- **GIVEN** a merged worktree with an untracked file and `status.showUntrackedFiles=no` in the repository config
+- **WHEN** `calmer cleanup` previews and applies
+- **THEN** the worktree is kept as dirty and the file is not removed
+
 ### Requirement: Cleanup of state removes a chain only after thirty days
 
 `cleanup --only state` SHALL remove a lease chain only when its worktree, branch and lease have been gone 30 days. It SHALL rename the state file of the request budget aside when `doctor` says that it is damaged. Both SHALL happen after a preview.
