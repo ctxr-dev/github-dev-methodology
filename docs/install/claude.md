@@ -19,7 +19,7 @@ Ask your agent to run `calmer doctor` and show the output verbatim. Read the out
 
 ## Set up Calmer
 
-Run `calmer init` in your own terminal, outside Claude Code. Calmer asks short questions and saves your answers in three places. It reads them in this order:
+Run `calmer init` in your own terminal, outside Claude Code. In the terminal it sets up your Calmer home and the folder for your working copies, and it asks for your yes where it needs one. Your agent then asks the settings questions in Claude Code, and Calmer saves your answers in three places. It reads them in this order:
 
 1. Your defaults. They apply to all your work, in every organization and project.
 2. Your organization. They apply to every project of one GitHub organization or account.
@@ -81,11 +81,12 @@ claude plugin uninstall calmer@calmer
 claude plugin marketplace remove calmer
 ```
 
-Run `calmer cleanup` first. It removes the locked worktrees, the leases and the pins under `refs/calmer/pruned` that Calmer made in your repositories. Then uninstall with the commands of your client, and remove the npm package if you installed it with `npm uninstall -g @ctxr/calmer`.
+Run `calmer cleanup` first. It removes the worktrees that Calmer made in your repositories once their branch is merged and they hold no unsaved work, and it removes a released lease 30 days after its worktree and branch are gone. It never removes the pins under `refs/calmer/pruned`, because each pin keeps commits that were not pushed. Then uninstall with the commands of your client, and remove the npm package if you installed it with `npm uninstall -g @ctxr/calmer`.
 
 Uninstalling the plugin or the npm package leaves these behind, for both install paths:
 
 - `~/.codex/rules/calmer.rules`, the rules file that `calmer init` wrote for Codex. Delete it by hand.
 - `~/.calmer`, your Calmer home, and its sentinel `~/.calmer.configured`. Delete both if you want to reset Calmer on purpose.
 - `~/Calmer/worktrees`, or the folder that you chose for your working copies. Run `calmer cleanup` first, then delete the folder if you want to reset Calmer on purpose. A Calmer home that records no such folder keeps its working copies in `~/.calmer/worktrees`, and they go with the home.
-- Locked worktrees, leases and pins under `refs/calmer/pruned` in your repositories, if you did not run `calmer cleanup` first.
+- The pins under `refs/calmer/pruned` in your repositories. `calmer cleanup` never removes them. Delete one by hand with `git update-ref -d <ref>` when you no longer need its commits.
+- Worktrees that `calmer cleanup` kept, because their branch is not merged or they hold unsaved work. Their leases are in `~/.calmer` and go with it.

@@ -33,6 +33,8 @@
     { "id": "separate-token", "approved": "32", "quotes": [0], "lead": "A separate token for your agent. " }
   ],
   "falseClaims": [
-    { "id": "codex-output-masked", "pattern": "\\bCodex\\b[^.\\n]*\\b(?:masks|masked|masking)\\b", "unless": "\\b(?:no|not|never|cannot|unmasked|none)\\b" }
+    { "id": "codex-output-masked", "pattern": "\\bCodex\\b[^.\\n]*\\b(?:masks|masked|masking)\\b", "unless": "\\b(?:no|not|never|cannot|unmasked|none)\\b" },
+    { "id": "cleanup-removes-the-pins-or-a-fresh-lease", "pattern": "\\bremoves\\b[^.\\n]*\\b(?:leases?|pins?)\\b", "unless": "\\bnever\\b|\\b30 days\\b" },
+    { "id": "terminal-init-asks-the-settings-questions", "pattern": "\\basks short questions\\b" }
   ]
 }
