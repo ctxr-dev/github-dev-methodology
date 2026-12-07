@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { guardOf, codexLines, launchLines, tokenLines } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/environment.mjs";
 import { droppedEntries, pathDropLines } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/pathdrops.mjs";
-import { sentinelLines, switchLines, vanishedText } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/sentinel.mjs";
+import { legacySentinelText, sentinelLines, switchLines, vanishedText } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/sentinel.mjs";
 import { NOT_FROM_CLIENT } from "../../plugins/calmer/skills/calmer/scripts/core/init/home.mjs";
 import { BEST_EFFORT_LINE, MERGE_RULES_LINE, rulesPath } from "../../plugins/calmer/skills/calmer/scripts/core/init/codex-rules.mjs";
 import { tmpDir } from "../seams/lib/tmp.mjs";
@@ -31,6 +31,19 @@ test("a machine that was never set up is yellow, and a set up one names its home
   const [line] = sentinelLines(ports);
   assert.equal(line.level, "ok");
   assert.equal(line.message, `Calmer keeps its settings in ${join(account, ".calmer")}.`);
+});
+
+test("R2-CI-4: a sentinel from an earlier release is only reported as old, and the settings it points past are not called lost", (t) => {
+  const { ports, account } = doctorWorld(t);
+  withSettings(join(account, ".calmer"));
+  writeFileSync(join(account, ".calmer.configured"), "configured 2\n");
+  const lines = sentinelLines(ports);
+  assert.deepEqual(lines.map((line) => [line.id, line.level]), [["sentinel.legacy", "warn"]]);
+  assert.equal(lines[0].message, legacySentinelText);
+  assert.match(legacySentinelText, /from an earlier release/);
+  assert.match(legacySentinelText, /calmer init in your own terminal/);
+  assert.doesNotMatch(legacySentinelText, /missing|lost|vanished/);
+  assert.equal(readFileSync(join(account, ".calmer.configured"), "utf8"), "configured 2\n");
 });
 
 test("a vanished state says what is missing and whether doctor ran in a terminal, as information only", (t) => {
