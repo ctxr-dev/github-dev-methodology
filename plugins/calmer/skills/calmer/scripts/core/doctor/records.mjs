@@ -53,6 +53,13 @@ function missingLines(ports) {
   return [noPs ? fail("records.ps", NO_PS_LINE) : warn("records", MISSING_RECORD_LINE)];
 }
 
+function unrecorded(tool, ports) {
+  const onPath = findOnPath(tool, ports.env.PATH ?? "", rootsOf(ports));
+  return onPath === null ? [] : [warn(`records.${tool}`, `Calmer has not recorded ${tool} yet, although your PATH finds ${onPath}, so it cannot tell whether that ${tool} changed. Run calmer doctor in your own terminal to record it.`)];
+}
+
+const nameList = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
 function compare(ports, found) {
   const lines = [];
   if (found.node !== null) {
@@ -60,7 +67,7 @@ function compare(ports, found) {
     if (!isRunnable(found.node)) lines.push(fail("records.node", `Calmer recorded node at ${found.node}, but it is missing or not executable, so the hook cannot start. ${removeHint("state/node-path")}`));
     else if (onPath !== null && onPath !== real(found.node)) lines.push(fail("records.node", differs("node", onPath, found.node, "state/node-path")));
   }
-  for (const tool of ["git", "gh"]) if (found.tools?.[tool] !== undefined) lines.push(...pathTool(tool, found.tools[tool], ports));
+  for (const tool of ["git", "gh"]) lines.push(...(found.tools?.[tool] === undefined ? unrecorded(tool, ports) : pathTool(tool, found.tools[tool], ports)));
   if (found.tools?.ps !== undefined) lines.push(...psLines(ports, found.tools.ps));
   return lines;
 }
@@ -74,5 +81,5 @@ export function recordLines(ports) {
   if (problems.length > 0) return problems;
   const fresh = ports.recordsStep?.status === "written" ? [`recorded just now: ${ports.recordsStep.wrote.join(", ")}`] : [];
   const details = [...fresh, `node: ${found.node}`, ...Object.entries(found.tools).map(([tool, path]) => `${tool}: ${path}`)];
-  return [ok("records", "Records: node, git, gh and ps match your PATH", details)];
+  return [ok("records", `Records: ${nameList(["node", ...["git", "gh", "ps"].filter((tool) => found.tools[tool] !== undefined)])} match your PATH`, details)];
 }

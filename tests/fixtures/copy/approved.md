@@ -3601,3 +3601,28 @@ Calmer's home file is from an earlier release. Run calmer init in your own termi
 ```
 Calmer has not recorded {tool} yet, although your PATH finds {path}, so it cannot tell whether that {tool} changed. Run calmer doctor in your own terminal to record it.
 ```
+
+## RV-840 - `calmer doctor`: the locks that reach a repository that is not set up
+
+```
+What agents may do on their own: only the locks in your global layer reach this repository, because it is not set up here: {locks}.
+```
+
+## RV-841 - `calmer doctor`: no lock reaches a repository that is not set up
+
+```
+What agents may do on their own: no lock reaches this repository, because it is not set up here and your global layer holds none.
+```
+
+## RV-842 - `calmer config explain`: a lock of a repository that is not set up
+
+```
+{key}: no lock, because this repository is not set up and only an entry in your global layer reaches it
+{key} = {value} (source: global); this repository is not set up, so only your global layer counts and scoped reads as ask
+```
+
+## RV-843 - `calmer config set`: the repositories whose value does not change
+
+```
+unaffected, because their value does not change: {repositories}
+```
