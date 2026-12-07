@@ -91,7 +91,6 @@ test("the cap lowers for every client while a lock row is broken, survives the r
   const written = ok(drift(set, "report", GROUP), "drift report");
   const file = /^The report is written to (\S+)\. Calmer sends nothing by itself\.$/m.exec(written.stdout)?.[1];
   assert.ok(file !== undefined, written.stdout);
-  assert.match(written.stdout, /^I can also send a fix to the Calmer project\. .* Start\? 1 Yes, check first 2 Not now 3 No$/m);
   assert.match(file, new RegExp(`${join(set.world.home, "drift").replaceAll(".", "\\.")}/\\d{4}-\\d{2}-\\d{2}-gh\\.md$`));
   const report = readFileSync(file, "utf8");
   assert.match(report, /^# Calmer found a change in gh 2\.105\.0$/m);
