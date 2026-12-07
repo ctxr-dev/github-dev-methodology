@@ -4,7 +4,7 @@
 - [x] 1.2 `tests/config/worktrees-root-lock.test.mjs`: a terminal sets the root and the real path is stored; every client, and a run without a terminal, is refused for set, unset and apply.
 - [x] 1.3 `tests/init/worktrees-root.test.mjs`: the question, the default answer, a typed answer, a root kept, a legacy folder that holds work, and the runs under a client.
 - [x] 1.4 `tests/worktrees/doctor-checks.test.mjs` and `tests/doctor/worktrees-root-path.test.mjs`: the doctor line, the client checks and the PATH check.
-- [ ] 1.5 The overlap of the root with the Calmer home: `tests/seams/worktrees-root.test.mjs` for the predicate, `tests/config/worktrees-root-lock.test.mjs` for `calmer config set`, `tests/init/worktrees-root.test.mjs` for the answer of `calmer init` and `tests/worktrees/doctor-checks.test.mjs` for the failed check.
+- [x] 1.5 The overlap of the root with the Calmer home: `tests/seams/worktrees-root.test.mjs` for the predicate, `tests/config/worktrees-root-lock.test.mjs` for `calmer config set`, `tests/init/worktrees-root.test.mjs` for the answer of `calmer init` and `tests/worktrees/doctor-checks.test.mjs` for the failed check. Done: the four files exist and pass, with `tests/doctor/worktrees-root-path.test.mjs`.
 
 ## 2. Code
 
@@ -13,8 +13,8 @@
 - [x] 2.3 `core/config/cmd-set.mjs`: the refusal and the real path.
 - [x] 2.4 `core/init/worktrees-root.mjs` and `core/init/run.mjs`: the question and the record.
 - [x] 2.5 `core/doctor-checks/worktrees-leases.mjs` and `core/doctor/pathdrops.mjs`: the root in use.
-- [ ] 2.6 `core/paths.mjs`: the predicate `worktreesRootOverlap`, and the `worktrees` entry of `homeTree` only while that folder is the root in use.
-- [ ] 2.7 The refusal of an overlapping folder in `core/config/cmd-set.mjs` and `core/init/worktrees-root.mjs`, and the failed check in `core/doctor-checks/worktrees-leases.mjs`.
+- [x] 2.6 `core/paths.mjs`: the predicate `worktreesRootOverlap`, and the `worktrees` entry of `homeTree` only while that folder is the root in use. Done: `core/paths.mjs:75` `worktreesRootOverlap`, `:85` and `:94` the `worktrees` entry while the root is the legacy folder; `tests/seams/worktrees-root.test.mjs`.
+- [x] 2.7 The refusal of an overlapping folder in `core/config/cmd-set.mjs` and `core/init/worktrees-root.mjs`, and the failed check in `core/doctor-checks/worktrees-leases.mjs`. Done: `core/config/cmd-set.mjs:26`, `core/init/worktrees-root.mjs:30`, `core/doctor-checks/worktrees-leases.mjs:31`; `tests/config/worktrees-root-lock.test.mjs`, `tests/init/worktrees-root.test.mjs`, `tests/worktrees/doctor-checks.test.mjs`.
 
 ## 3. Specs and rows
 
