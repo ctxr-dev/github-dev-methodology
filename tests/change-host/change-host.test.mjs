@@ -8,9 +8,9 @@ import { UnmappedValue, botLogin, checkOf, createRefUrl, failureClassOf, mapEnum
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
 import { runProviderContract } from "../seams/lib/provider-contract.mjs";
 import { REPO } from "../tools/classify-operations.mjs";
+import { IDENTITY, fullPullRequestOf, stubTransport } from "./transport-stub.mjs";
 
 const SCRIPTS = join(REPO, "plugins/calmer/skills/calmer/scripts");
-const IDENTITY = { host: "github.com", owner: "acme", repo: "widgets" };
 const enums = JSON.parse(readFileSync(join(REPO, "tests/fixtures/change-host/dump/enums.json"), "utf8")).enums;
 
 function recordingTransport(answers = {}) {
@@ -29,7 +29,8 @@ test("the neutral port holds on the fake provider and the GitHub adapter passes 
   assert.deepEqual(checkProvider(makeProvider()), []);
   for (const name of CHANGE_HOST_METHODS) assert.equal(typeof makeProvider().changeHost[name], "function", name);
 });
-runProviderContract("github adapter", makeProvider);
+const contractTransport = () => stubTransport({ graphql: [[/query Snapshot/, { repository: { viewerPermission: "WRITE", pullRequest: fullPullRequestOf() } }]] });
+runProviderContract("github adapter", () => createGithubProvider({ identity: IDENTITY, transport: contractTransport() }), { ref: { id: "github.com/acme/widgets#7", number: 7 } });
 
 test("the adapter refuses to build without a transport and the registry entry carries the static guard data", () => {
   assert.throws(() => createGithubProvider({ identity: IDENTITY }), /needs a transport/);

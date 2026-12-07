@@ -42,3 +42,26 @@ export const snapshotOf = (change = {}) => ({
   updatedAt: "2026-12-01T11:00:00.000Z",
   ...change,
 });
+
+export const pullRequestOf = (change = {}) => ({
+  id: "PR_1", isDraft: false, headRefOid: SHA, reviewDecision: null, mergeStateStatus: "CLEAN", updatedAt: "2026-12-01T11:00:00Z", authorAssociation: "OWNER",
+  author: { __typename: "User", login: "octo", id: "U1" }, assignees: { nodes: [] }, files: { pageInfo: { hasNextPage: false }, nodes: [{ path: "a.mjs" }] },
+  reviewRequests: { nodes: [] }, reviews: { nodes: [] }, reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [] }, timelineItems: { nodes: [] },
+  head: { nodes: [{ commit: { oid: SHA, statusCheckRollup: null } }] }, recent: { nodes: [] }, mergeQueueEntry: null, baseRef: null,
+  ...change,
+});
+
+const ALICE = { __typename: "User", login: "alice", id: "U2" };
+const CHECK_RUN = { __typename: "CheckRun", name: "build", status: "COMPLETED", conclusion: "SUCCESS", isRequired: true, checkSuite: { workflowRun: { runAttempt: 1 } } };
+const STATUS_CONTEXT = { __typename: "StatusContext", context: "legacy", state: "SUCCESS", isRequired: false };
+const THREAD = { id: "T1", isResolved: false, isOutdated: false, comments: { pageInfo: { hasNextPage: false }, nodes: [{ body: "rename this", authorAssociation: "OWNER", lastEditedAt: null, author: ALICE, editor: null }] } };
+
+export const fullPullRequestOf = (change = {}) => pullRequestOf({
+  reviewDecision: "APPROVED",
+  reviews: { nodes: [{ state: "APPROVED", submittedAt: "2026-12-01T11:00:00Z", authorAssociation: "OWNER", author: ALICE, commit: { oid: SHA } }] },
+  reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [THREAD] },
+  reviewRequests: { nodes: [{ requestedReviewer: { __typename: "User", login: "carol", id: "U3" } }] },
+  head: { nodes: [{ commit: { oid: SHA, statusCheckRollup: { state: "SUCCESS", contexts: { pageInfo: { hasNextPage: false }, nodes: [CHECK_RUN, STATUS_CONTEXT] } } } }] },
+  mergeQueueEntry: { position: 1, state: "QUEUED" },
+  ...change,
+});
