@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { run } from "../../plugins/calmer/skills/calmer/scripts/commands/pr-round.mjs";
+import { scopedFacts } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes/scoped.mjs";
 import { attention } from "../../plugins/calmer/skills/calmer/scripts/core/attention.mjs";
 import { computeOutcomes } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes.mjs";
 import { budgetSpent } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes/rounds.mjs";
@@ -139,4 +140,14 @@ test("a pull request in the merge queue reports its position", () => {
 test("a pull request that left the merge queue without merging exits 1", () => {
   const found = attention(inputOf({ patch: { queue: { state: "left", position: null } } }));
   assert.deepEqual([found.verdict, found.reason, found.exit], ["you", "left_queue", 1]);
+});
+
+test("R2-RQ-3: the scoped wait counts from the push GitHub recorded, and a missing record or the first sighting never satisfies it", () => {
+  const now = Date.parse("2026-12-01T09:00:00.000Z");
+  const facts = (patch) => scopedFacts({ snapshot: { author: { kind: "bot", login: "dependabot[bot]" }, checks: [{ name: "test", required: true, state: "completed", result: "success", attempt: 1, failureClass: null }], headPushedAt: "2026-11-01T09:00:00.000Z", ...patch }, authority: "scoped", policy: { scoped: { update: "patch" } }, now });
+  assert.deepEqual(facts({ review: { pushRecordedAt: "2026-11-10T09:00:00.000Z" } }), { holds: true, waiting: false });
+  assert.deepEqual(facts({ review: { pushRecordedAt: "2026-11-17T09:00:00.000Z" } }), { holds: true, waiting: false });
+  assert.deepEqual(facts({ review: { pushRecordedAt: "2026-11-17T09:00:01.000Z" } }), { holds: false, waiting: true });
+  assert.deepEqual(facts({ headPushedAt: "2026-12-01T08:59:00.000Z", review: { pushRecordedAt: "2026-11-10T09:00:00.000Z" } }), { holds: true, waiting: false });
+  for (const review of [{ pushRecordedAt: null }, { pushRecordedAt: "not a time" }, {}, undefined]) assert.deepEqual(facts({ review }), { holds: false, waiting: true });
 });

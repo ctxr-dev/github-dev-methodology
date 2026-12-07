@@ -58,7 +58,7 @@ test("a neutral or skipped check is green and no success on an automatic path", 
   for (const result of ["neutral", "skipped"]) {
     const checks = [{ name: "test", required: true, state: "completed", result, attempt: 1, failureClass: null }];
     assert.equal(outcomesOf({ checks }, {})[0].state, "green");
-    const found = attention(inputOf({ patch: { author: "@dependabot", headPushedAt: "2026-11-10T09:00:00.000Z", checks }, authority: "scoped", policy: { scoped: { update: "patch" } } }));
+    const found = attention(inputOf({ patch: { author: "@dependabot", headPushedAt: "2026-11-10T09:00:00.000Z", review: { pushRecordedAt: "2026-11-10T09:00:00.000Z" }, checks }, authority: "scoped", policy: { scoped: { update: "patch" } } }));
     assert.equal(found.needs_you, true);
   }
 });

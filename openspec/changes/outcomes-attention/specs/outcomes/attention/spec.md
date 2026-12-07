@@ -168,7 +168,7 @@ The `event` SHALL be one of the frozen `ci`, `review`, `ready`, `queue`, `merged
 
 ### Requirement: The review snapshot additions are neutral
 
-The snapshot SHALL add `headPushedAt`, `viewerPermission` (`write` or `read`), `checks[{name, required, state, result, attempt, failureClass}]` with `missing` rows, `reviews[{author, state, sha, at}]`, `threads[…]`, `requested[{who, at}]`, `decision` and `history{ciRedHeads[], reviewRedHeads[]}`, every enum neutral, with the host's words mapped by provider data.
+The snapshot SHALL add `headPushedAt`, `viewerPermission` (`write` or `read`), `checks[{name, required, state, result, attempt, failureClass}]` with `missing` rows, `reviews[{author, state, sha, at}]`, `threads[…]`, `requested[{who, at}]`, `decision` and `history{ciRedHeads[], reviewRedHeads[]}`, every enum neutral, with the host's words mapped by provider data. The `scoped` wait SHALL count from `review.pushRecordedAt`, the latest push time the host recorded for the head, and a missing value SHALL read as not waited; `headPushedAt` is only the clock of the bot-review wait.
 
 **Decisions**: D225
 

@@ -10,6 +10,6 @@ export function scopedFacts({ snapshot, authority, policy, now }) {
   const smallUpdate = scope.updates.includes(policy?.scoped?.update);
   const succeeded = (snapshot.checks ?? []).some((row) => row.required && row.state === "completed" && row.result === "success");
   if (!botAuthor || !smallUpdate || !succeeded) return { holds: false, waiting: false };
-  const waited = now - Date.parse(snapshot.headPushedAt);
-  return waited >= scope.waitDays * DAY ? { holds: true, waiting: false } : { holds: false, waiting: true };
+  const pushed = Date.parse(snapshot.review?.pushRecordedAt ?? "");
+  return Number.isFinite(pushed) && now - pushed >= scope.waitDays * DAY ? { holds: true, waiting: false } : { holds: false, waiting: true };
 }
