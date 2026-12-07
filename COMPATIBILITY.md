@@ -67,6 +67,7 @@ Every JSON file carries `"v": 2`. A file with a newer `v` is refused with exit 6
 | `attention-input` | `tests/fixtures/contracts/schemas/attention-input.schema.json` | attention-input | `tests/fixtures/contracts/attention-input.json` |
 | `attention-output` | `tests/fixtures/contracts/schemas/attention-output.schema.json` | attention-output | `tests/fixtures/contracts/attention-output.json` |
 | `plan-rerequests` | `tests/fixtures/contracts/schemas/plan-rerequests.schema.json` | plan-rerequests | `tests/fixtures/contracts/plan-rerequests.json` |
+| `worktrees-list` | `tests/fixtures/contracts/schemas/worktrees-list.schema.json` | envelope | `tests/fixtures/contracts/worktrees-list.json` |
 
 ## Launcher exit table
 
