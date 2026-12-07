@@ -32,7 +32,7 @@ The README SHALL be titled "Calmer — makes parallel AI agent work calmer" and 
 
 Each client page SHALL hold the exact commands of that client, the init walk-through with the three places (your defaults, organization and project), the home tree with the line that the Calmer home must not live on NFS or a cloud-synced folder, and the line that Calmer needs the `ps` program and an account with an entry in the account database and a home folder.
 
-**Decisions**: D391, D536
+**Decisions**: D391, D536, D990
 
 #### Scenario: A client page
 
@@ -74,7 +74,7 @@ The README SHALL give `marketplace add` before the plugin install on OMP and SHA
 
 The README SHALL give the verify step, "ask your agent to run `calmer doctor` and show the output verbatim", and for each client its own uninstall command with the residue list for both install paths: the Codex rules file that `init` wrote, `~/.calmer` and its sentinel, the pins under `refs/calmer/pruned` (`calmer cleanup` never removes them), and the worktrees that `cleanup` kept, with a line to run `calmer cleanup` first, which removes merged worktrees with no unsaved work.
 
-**Decisions**: D007, D214
+**Decisions**: D007, D214, D990
 
 #### Scenario: A user who wants no trace
 
