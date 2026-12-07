@@ -135,3 +135,15 @@ test("the token is never put on a command line", async (t) => {
   await upstream.push({ dir: clone, branch: BRANCH, sha });
   assert.equal(exec.calls.some((call) => call.args.join(" ").includes(CLASSIC)), false);
 });
+
+test("a fork whose default branch is not named is refused before any git push, so the default branch is never touched", async (t) => {
+  for (const named of [undefined, null, "", 7]) {
+    const { upstream, fake, clone, sha, gitCalls, forkRefs } = await readyFork(t);
+    fake.update((world) => {
+      world.repos[FORK].default_branch = named;
+    });
+    await assert.rejects(upstream.push({ dir: clone, branch: "main", sha }), refused("fork_not_ready"));
+    assert.equal(gitCalls().some((call) => call.args.includes("push")), false);
+    assert.equal(forkRefs(), "");
+  }
+});

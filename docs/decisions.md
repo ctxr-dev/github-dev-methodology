@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 775 rows: 605 decisions (465 active, 128 history, 12 deferred) and 170 plan readings.
+The ledger holds 789 rows: 619 decisions (479 active, 128 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -49,9 +49,9 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 
 |Area|File|ID range|Rows|Active|History|Deferred|Readings|
 |---|---|---|---|---|---|---|---|
-|clients|[clients.md](decisions/clients.md)|D071 to D743|22|20|1|1|0|
+|clients|[clients.md](decisions/clients.md)|D071 to D751|23|21|1|1|0|
 |config|[config.md](decisions/config.md)|D001 to D888|17|17|0|0|0|
-|contribute|[contribute.md](decisions/contribute.md)|D291 to D871|19|16|1|0|2|
+|contribute|[contribute.md](decisions/contribute.md)|D291 to D871|21|18|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D883|21|19|1|0|1|
 |docs|[docs.md](decisions/docs.md)|D329 to D329|1|1|0|0|0|
 |init|[init.md](decisions/init.md)|D020 to D812|33|29|3|0|1|
@@ -61,20 +61,20 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |locks|[locks-3.md](decisions/locks-3.md)|D702 to D742|18|0|0|0|18|
 |merge|[merge.md](decisions/merge.md)|D022 to D744|9|6|1|2|0|
 |naming|[naming.md](decisions/naming.md)|D006 to D810|21|15|6|0|0|
-|outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D716|18|14|2|0|2|
+|outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D898|20|16|2|0|2|
 |posture|[posture.md](decisions/posture.md)|D026 to D576|10|7|0|1|2|
 |process|[process-1.md](decisions/process-1.md)|D055 to D409|85|43|42|0|0|
 |process|[process-2.md](decisions/process-2.md)|D415 to D740|125|21|49|0|55|
 |release|[release.md](decisions/release.md)|D007 to D787|15|11|1|0|3|
 |requests|[requests.md](decisions/requests.md)|D032 to D082|6|6|0|0|0|
 |reviewers|[reviewers.md](decisions/reviewers.md)|D023 to D728|13|11|0|0|2|
-|secrets|[secrets.md](decisions/secrets.md)|D300 to D737|105|52|13|0|40|
+|secrets|[secrets.md](decisions/secrets.md)|D300 to D908|108|55|13|0|40|
 |selfheal|[selfheal.md](decisions/selfheal.md)|D179 to D849|8|8|0|0|0|
 |splitting|[splitting.md](decisions/splitting.md)|D021 to D151|2|2|0|0|0|
 |status|[status.md](decisions/status.md)|D035 to D116|7|1|1|5|0|
-|testing|[testing.md](decisions/testing.md)|D054 to D827|19|16|1|0|2|
+|testing|[testing.md](decisions/testing.md)|D054 to D870|23|20|1|0|2|
 |tracker|[tracker.md](decisions/tracker.md)|D009 to D768|31|27|3|1|0|
-|worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D177|5|5|0|0|0|
+|worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D895|7|7|0|0|0|
 
 The IDs of an area are not contiguous: the ID range only bounds them. To find a row, search for its ID, for example `grep -rn '\*\*D264\*\*' docs/decisions`.
 
