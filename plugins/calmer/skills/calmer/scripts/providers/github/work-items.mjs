@@ -13,6 +13,8 @@ const ALREADY = /already/i;
 const VALUE_KEYS = ["tv", "nv", "dv", "ssv"];
 const LABEL_PAGES = 50;
 const MILESTONE_PAGES = 50;
+const CREATED_PAGES = 50;
+const CLOCK_SKEW_MS = 300_000;
 export const MAX_COMMENTS = 500;
 
 export function document(name) {
@@ -109,14 +111,30 @@ export async function readComments(transport, { owner, repo, number }) {
   }
 }
 
-export async function findMarked(transport, { owner, repo, planId, since = null, mine = false }) {
-  const parts = [`repo:${owner}/${repo}`, "is:issue", `"plan=${planId}:"`, "in:body"];
-  if (mine) parts.push("author:@me");
-  if (since !== null) parts.push(`created:>=${since}`);
-  const nodes = await allPages(transport, "marked-issues", { query: parts.join(" ") }, (data) => data.search);
+const markersOf = (planId, body, node) => {
   const marker = new RegExp(`<!-- plan=${planId}:([A-Za-z][A-Za-z0-9_-]{0,31}) -->`, "g");
-  return nodes.flatMap((node) => [...String(node.body ?? "").matchAll(marker)].map((match) => ({ key: match[1], id: node.id, number: node.number, url: node.url, author: node.author?.login ?? null })));
+  return [...String(body ?? "").matchAll(marker)].map((match) => ({ key: match[1], ...node }));
+};
+
+async function searchMarked(transport, { owner, repo, planId }) {
+  const parts = [`repo:${owner}/${repo}`, "is:issue", `"plan=${planId}:"`, "in:body"];
+  const nodes = await allPages(transport, "marked-issues", { query: parts.join(" ") }, (data) => data.search);
+  return nodes.flatMap((node) => markersOf(planId, node.body, { id: node.id, number: node.number, url: node.url, author: node.author?.login ?? null }));
 }
+
+async function listMarkedBy(transport, { owner, repo, planId, since, creator }) {
+  const start = new Date(Date.parse(since) - CLOCK_SKEW_MS).toISOString();
+  const base = `repos/${owner}/${repo}/issues?creator=${encodeURIComponent(creator)}&since=${encodeURIComponent(start)}&state=all&per_page=100`;
+  const hits = [];
+  for (let page = 1; page <= CREATED_PAGES; page += 1) {
+    const rows = (await transport.rest("GET", `${base}&page=${page}`)).body;
+    for (const row of rows) if (row.pull_request === undefined) hits.push(...markersOf(planId, row.body, { id: row.node_id, number: row.number, url: row.html_url, author: row.user?.login ?? null }));
+    if (rows.length < 100) return hits;
+  }
+  throw new Error(`calmer: more than ${CREATED_PAGES * 100} issues of ${creator} changed since ${since}, which is more than one listing holds`);
+}
+
+export const findMarked = (transport, options) => (options.creator === undefined ? searchMarked(transport, options) : listMarkedBy(transport, options));
 
 export const listIssues = async (transport, { owner, repo, states = ["OPEN"], limit = 100000 }) => (await allPages(transport, "issues-page", { owner, name: repo, states }, (data) => data.repository.issues, { limit })).map(issueOf);
 

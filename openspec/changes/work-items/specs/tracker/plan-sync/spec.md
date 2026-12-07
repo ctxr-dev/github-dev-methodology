@@ -132,15 +132,33 @@ Plan sync SHALL read back what it wrote, project fields included, and SHALL exit
 
 ### Requirement: Plan sync: an unknown-outcome create is resolved by one listing
 
-When a create ends with an unknown outcome, plan sync SHALL resolve it by one paginated listing of the issues created by `author:@me` since the run started, matched client-side; a marker from another author SHALL be ignored.
+When a create ends with an unknown outcome, plan sync SHALL resolve it by one paginated listing of the issues that the user's login created since the run started, read from the REST issue listing and not from the search index, matched client-side; a marker from another author SHALL be ignored.
 
-**Decisions**: D061
+**Decisions**: D061, D935
 
 #### Scenario: A foreign marker is not adopted
 
 - **GIVEN** an issue by another author that holds the marker of the pending key
 - **WHEN** the listing is matched
 - **THEN** that issue is ignored and the create is treated as not done
+
+#### Scenario: A search index that lags does not hide the stored issue
+
+- **GIVEN** a create that GitHub stored and answered with a 502, and a search index that does not list the issue yet
+- **WHEN** plan sync resolves the outcome
+- **THEN** the issue is adopted and no second issue is created
+
+### Requirement: Plan sync: a key with a pending record is listed before it is created
+
+Plan sync SHALL record a pending key with the time of its first attempt before the create, and on a rerun it SHALL list the issues that the user's login created since the earliest pending time, from the REST issue listing, and adopt a match before it creates any key. It SHALL NOT create a key that has a pending record while that listing has not run, and a listing that fails SHALL end the run without a create. A pending record without a valid time SHALL make the ledger damaged.
+
+**Decisions**: D935
+
+#### Scenario: A rerun adopts an issue that an unknown outcome left behind
+
+- **GIVEN** a ledger with a pending key, an issue that carries its marker and was created by the user, and a search index that does not list it yet
+- **WHEN** plan sync runs again
+- **THEN** the issue is adopted and no create call is sent
 
 ### Requirement: Plan sync: a body file stays inside the manifest folder
 

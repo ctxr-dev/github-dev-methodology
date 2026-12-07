@@ -189,3 +189,62 @@ test("a type label the repository lacks is refused before any create", async () 
   assert.match(result.lines[0], /refused: A: label "type:bug" does not exist: run calmer validate labels --fix/);
   assert.equal(store.calls.includes("create"), false);
 });
+
+const SINCE = "2026-01-01T00:00:00.000Z";
+const pendingLedger = (...keys) => memoryLedger({ v: 1, plan_id: "p1", repo: "o/r", items: {}, pending: Object.fromEntries(keys.map((key) => [key, { since: SINCE }])) });
+
+test("R2-RQ-2: an unknown outcome is resolved by a consistent listing, so a lagging search index does not hide the issue", async () => {
+  const store = createFakeStore({ loseNext: 1, searchLag: 5 });
+  const ledger = memoryLedger();
+  const result = await sync(store, manifestOf([item("A")]), { ledger });
+  assert.equal(result.exit, 0, result.lines.join("\n"));
+  assert.equal(store.issues.length, 1);
+  assert.match(result.lines.at(-1), /0 created, 1 adopted/);
+  assert.deepEqual(ledger.value.pending, {});
+});
+
+test("R2-RQ-2: a rerun after an unknown outcome adopts the stored issue and does not create a second one while the search index lags", async () => {
+  const store = createFakeStore({ loseNext: 1, searchLag: 5, listFailsNext: 1 });
+  const ledger = memoryLedger();
+  const manifest = manifestOf([item("A")]);
+  await assert.rejects(() => sync(store, manifest, { ledger }), /Bad Gateway/);
+  assert.deepEqual(Object.keys(ledger.value.pending), ["A"]);
+  assert.equal(store.issues.length, 1);
+  const again = await sync(store, manifest, { ledger });
+  assert.equal(again.exit, 0, again.lines.join("\n"));
+  assert.equal(store.issues.length, 1);
+  assert.equal(store.calls.filter((call) => call === "create").length, 1);
+  assert.match(again.lines.at(-1), /0 created, 1 adopted/);
+  assert.deepEqual(ledger.value.pending, {});
+});
+
+test("R2-RQ-2: a key with a pending record is listed before it is created, and a listing that finds nothing lets the create go on", async () => {
+  const store = createFakeStore();
+  const result = await sync(store, manifestOf([item("A")]), { ledger: pendingLedger("A") });
+  assert.equal(result.exit, 0, result.lines.join("\n"));
+  assert.ok(store.calls.indexOf("listCreated") < store.calls.indexOf("create"));
+  assert.match(result.lines.at(-1), /1 created, 0 adopted/);
+});
+
+test("R2-RQ-2: a listing that fails keeps every key with a pending record from being created", async () => {
+  const store = createFakeStore({ listFailsNext: 1 });
+  const ledger = pendingLedger("A");
+  await assert.rejects(() => sync(store, manifestOf([item("A"), item("B")]), { ledger }), /Bad Gateway/);
+  assert.equal(store.calls.includes("create"), false);
+  assert.deepEqual(Object.keys(ledger.value.pending), ["A"]);
+});
+
+test("R2-RQ-2: a run without a pending record makes no listing of its own issues", async () => {
+  const store = createFakeStore();
+  await sync(store, manifestOf([item("A")]));
+  assert.equal(store.calls.includes("listCreated"), false);
+});
+
+test("R2-RQ-2: a pending record without a start time is a damaged ledger", async () => {
+  const store = createFakeStore();
+  const damaged = memoryLedger({ v: 1, plan_id: "p1", repo: "o/r", items: {}, pending: { A: {} } });
+  const result = await sync(store, manifestOf([item("A")]), { ledger: damaged });
+  assert.equal(result.exit, 1);
+  assert.match(result.lines[0], /ledger is damaged or belongs to another plan/);
+  assert.equal(store.calls.includes("create"), false);
+});
