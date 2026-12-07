@@ -54,22 +54,26 @@ function failuresOf(commit, { noreply, requireAssistedBy }) {
   return failures;
 }
 
-function linesOf({ sha, failures, fix }, at) {
+const trailerFix = (tool) => `Add the trailer Assisted-by: ${tool}:<model> to its message, with your own model in place of <model>.`;
+
+function linesOf({ sha, failures, fix }, at, tool) {
   if (failures.length === 0) return [];
   const own = failures.map((failure) => `Commit ${sha.slice(0, 7)} ${WHAT[failure]}.`);
   const older = fix !== null && at > 0 ? [NOT_LATEST] : [];
+  const trailer = failures.includes("disclosure") ? [trailerFix(tool)] : [];
   const byHand = failures.some((failure) => !MECHANICAL.includes(failure)) ? [EDIT_BY_HAND] : [];
-  return [...own, ...(fix === null ? [] : [`Fix it with: ${fix}`]), ...older, ...byHand];
+  return [...own, ...(fix === null ? [] : [`Fix it with: ${fix}`]), ...older, ...trailer, ...byHand];
 }
 
-export function judgeCommits({ commits, noreply, worktree, requireAssistedBy = true }) {
+export function judgeCommits({ commits, noreply, worktree, client = null, requireAssistedBy = true }) {
   if (typeof noreply !== "string" || noreply === "") throw new Error("calmer: the commit check needs the noreply identity");
   const judged = commits.map((commit) => {
     const failures = failuresOf(commit, { noreply, requireAssistedBy });
     return { sha: commit.sha, subject: commit.message.split("\n")[0], failures, fix: amendCommand({ failures, worktree }) };
   });
   if (judged.length === 0) return { ok: false, commits: judged, lines: ["There is no commit to send."] };
-  return { ok: judged.every((commit) => commit.failures.length === 0), commits: judged, lines: judged.flatMap(linesOf) };
+  const tool = client?.id ?? "<tool>";
+  return { ok: judged.every((commit) => commit.failures.length === 0), commits: judged, lines: judged.flatMap((commit, at) => linesOf(commit, at, tool)) };
 }
 
 function gitRun({ exec, env, who, worktree }, args, failure) {
@@ -95,6 +99,6 @@ function readCommits(ports) {
   return commits;
 }
 
-export function checkCommits({ exec, env, who, worktree, base, head, noreply, requireAssistedBy = true }) {
-  return judgeCommits({ commits: readCommits({ exec, env, who, worktree, base, head }), noreply, worktree, requireAssistedBy });
+export function checkCommits({ exec, env, who, worktree, base, head, noreply, client = null, requireAssistedBy = true }) {
+  return judgeCommits({ commits: readCommits({ exec, env, who, worktree, base, head }), noreply, worktree, client, requireAssistedBy });
 }
