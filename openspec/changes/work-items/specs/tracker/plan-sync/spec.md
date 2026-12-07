@@ -30,9 +30,9 @@ The `plan` flow SHALL first run a short grill of at most 5 questions, and the an
 
 ### Requirement: Plan sync: the ledger is primary and plan keys stay stable
 
-The ledger in the `plan-ledger` folder SHALL be the primary record of what was created, and plan keys SHALL stay stable and never be renumbered.
+The ledger in the `plan-ledger` folder of the repository layer, `repos/<host>/<owner>/<repo>/plan-ledger/<plan>.json`, SHALL be the primary record of what was created, and plan keys SHALL stay stable and never be renumbered.
 
-**Decisions**: D061
+**Decisions**: D061, D992
 
 #### Scenario: A second run creates nothing
 
