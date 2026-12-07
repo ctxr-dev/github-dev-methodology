@@ -18,6 +18,24 @@ const REPOSITORY_WIRING = 'plugin: new URL("../../plugins/calmer", import.meta.u
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 
+const RULESETS_SRC = "e2e/live/rulesets.mjs";
+const QUEUE_SRC = "e2e/live/scenarios/queue.mjs";
+const SANDBOX_SRC = "e2e/live/sandbox.mjs";
+const RULESETS_TEST = "tests/e2e/live-rulesets.test.mjs";
+const QUEUE_TEST = "tests/e2e/live-queue.test.mjs";
+const SCENARIOS_TEST = "tests/e2e/live-scenarios.test.mjs";
+const WRONG_RULESET = killer(RULESETS_TEST, "a wrong ruleset fails the run with exit 1 before any scenario, names the rule and writes nothing to the sandbox");
+const WANTED_RULE = killer(RULESETS_TEST, "a ruleset without a wanted rule, or with a required status check, fails the check that names that rule");
+const UNSAFE_RULESET = killer(RULESETS_TEST, "a ruleset that is not active, that an actor can bypass, or that targets another branch fails");
+const RERUN_ALLOWED = killer(RULESETS_TEST, "rerun-failed-jobs that is accepted or answered as not found shows a token with Actions write and fails");
+const STANDING_RULESET = killer(RULESETS_TEST, "the standing ruleset must be listed, hold a squash merge queue, and keep a lone entry waiting");
+const QUEUED = killer(QUEUE_TEST, "a pull request into the default branch is queued by the standing ruleset, read as queued, and dequeued with the id of its entry");
+const QUEUE_WAITS = killer(QUEUE_TEST, "the run waits for the queue to show the entry, one pause per read, and does not wait when the first read shows it");
+const NO_STANDING_RULESET = killer(QUEUE_TEST, "a sandbox without the standing ruleset fails one check that names the ruleset and the owner step, and nothing is written");
+const TIP_MOVED = killer(QUEUE_TEST, "a default branch that moved during the scenario fails the check that reads its head");
+const LONE_ENTRY = killer(QUEUE_TEST, "the rulesets scenario fails a queue that merges a lone entry, one that merges by another method and a rule that wants approvals");
+const CLEANUP_OWN_RUN = killer(SCENARIOS_TEST, "cleanup closes and deletes only the objects of its own run and counts a missing object as gone");
+
 const REVIEWERS_RUN = "plugins/calmer/skills/calmer/scripts/core/reviewers/run.mjs";
 const SCHEME_A = "e2e/scenarios/12-reviewer-scheme-a.scenario.mjs";
 const NO_NATIVE_SOURCE = killer(SCHEME_A, "with no native source there is no wait, and the fallback reviewer is asked when nobody else is present");
@@ -81,4 +99,22 @@ export const rows = [
   { id: "m520-clients-run-the-plugin-of-the-repository", mutant: "M520", defect: "npm run e2e:clients starts Claude, OMP and Codex with the plugin of the repository and not with the sandbox copy", killedBy: [killer(COPY_TEST, "Claude is started with the sandbox copy of the product and not with the plugin of the repository"), killer(COPY_TEST, "OMP is started with the extension of the sandbox copy and not with the one of the repository"), killer(COPY_TEST, "the Codex hooks run the launcher of the sandbox copy and never the one of the repository")], edits: [swap(PROVE, SANDBOX_WIRING, REPOSITORY_WIRING)] },
   { id: "m500-no-native-source-still-waits", mutant: "M500", defect: "the settle wait is applied when no native review source is on, so the fallback reviewer is asked one full settle wait late", killedBy: [NO_NATIVE_SOURCE], edits: [swap(REVIEWERS_RUN, NO_NATIVE_SOURCE_GUARD, "")] },
   { id: "m620-branches-only-gets-a-change-host", mutant: "M620", defect: "a project on branches-only gets the change host of its repository, so pr watch and pr request-reviews read the pull request", killedBy: [NO_PULL_READ], edits: [swap(BOOTSTRAP_SCRIPT, BRANCHES_ONLY_GUARD, "")] },
+
+  { id: "m860-live-runs-the-scenarios-after-a-failed-preflight", mutant: "M860", defect: "npm run e2e:live goes on to the merge scenarios when the sandbox ruleset is not as the merge steps need it", killedBy: [WRONG_RULESET], edits: [swap(LIVE_RUN, "  if (entries[0].failed > 0) out(`${PREFLIGHT_STOP}\\n`);\n  else for (const scenario of scenarios) entries.push(await play(scenario, context, out));\n", "  for (const scenario of scenarios) entries.push(await play(scenario, context, out));\n")] },
+  { id: "m860-live-preflight-accepts-a-required-status-check", mutant: "M860", defect: "the preflight accepts a ruleset with a required status check, so a pull request that nothing reports a check on can never merge", killedBy: [WANTED_RULE], edits: [swap(RULESETS_SRC, '{ type: "required_status_checks", wanted: false,', '{ type: "required_status_checks", wanted: true,')] },
+  { id: "m860-live-preflight-lets-a-force-push-through", mutant: "M860", defect: "the preflight does not ask for a non_fast_forward rule, so a force-push to the default branch of the sandbox is not refused", killedBy: [WANTED_RULE], edits: [swap(RULESETS_SRC, '  { type: "non_fast_forward", wanted: true, say: "it lets a force-push through: it has no non_fast_forward rule" },\n', "")] },
+  { id: "m860-live-preflight-lets-a-bypass-through", mutant: "M860", defect: "the preflight accepts a ruleset that an actor can bypass", killedBy: [UNSAFE_RULESET], edits: [swap(RULESETS_SRC, 'ruleset.current_user_can_bypass === "never" && actors === 0', "true")] },
+  { id: "m860-live-preflight-accepts-an-inactive-ruleset", mutant: "M860", defect: "the preflight accepts a ruleset whose enforcement is not active", killedBy: [UNSAFE_RULESET], edits: [swap(RULESETS_SRC, 'ruleset.enforcement === "active"', "true")] },
+  { id: "m860-live-preflight-accepts-an-accepted-rerun", mutant: "M860", defect: "the preflight passes when the agent token is allowed to rerun failed jobs", killedBy: [RERUN_ALLOWED], edits: [swap(RULESETS_SRC, '!answer.ok && code === "403"', "true")] },
+  { id: "m860-live-preflight-takes-not-found-for-a-refusal", mutant: "M860", defect: "the preflight takes an answer of not found for the refusal of the missing Actions write permission", killedBy: [RERUN_ALLOWED], edits: [swap(RULESETS_SRC, '!answer.ok && code === "403"', '!answer.ok && (code === "403" || code === "404")')] },
+
+  { id: "m861-queue-merge-request-sends-no-sha", mutant: "M861", defect: "the merge-queue scenario asks for the squash merge without the sha of the head, so a head that moved is merged", killedBy: [QUEUED], edits: [swap(QUEUE_SRC, '{ sha: pull.head, merge_method: "squash" }', '{ merge_method: "squash" }')] },
+  { id: "m861-queue-never-dequeues", mutant: "M861", defect: "the merge-queue scenario leaves the pull request in the merge queue, where the standing ruleset may merge it later", killedBy: [QUEUED], edits: [swap(QUEUE_SRC, "  if (inQueue) await dequeue({ ctx, host, ref, check, wait });\n", "")] },
+  { id: "m861-queue-writes-without-the-standing-ruleset", mutant: "M861", defect: "the merge-queue scenario opens its pull request and asks for a merge although the standing ruleset is missing or wrong", killedBy: [NO_STANDING_RULESET], edits: [swap(QUEUE_SRC, "    if (anyFailed(checks)) return { checks };\n", "")] },
+  { id: "m861-queue-forgets-the-default-branch-tip", mutant: "M861", defect: "the merge-queue scenario does not compare the head of the default branch with the head it started from", killedBy: [TIP_MOVED], edits: [swap(QUEUE_SRC, "tip.ok && tip.data.commit.sha === state.baseSha", "tip.ok")] },
+  { id: "m861-queue-reads-the-entry-once", mutant: "M861", defect: "the merge-queue scenario reads the queue once and does not wait for the entry to show", killedBy: [QUEUE_WAITS], edits: [swap(QUEUE_SRC, 'const queued = await untilFound(() => host.queue(ref), (answer) => answer.state !== "open", wait);', "const queued = await host.queue(ref);")] },
+  { id: "m861-queue-opens-against-the-run-base", mutant: "M861", defect: "the merge-queue scenario opens its pull request against the run base branch, which the standing ruleset does not cover", killedBy: [QUEUED], edits: [swap(QUEUE_SRC, "base: state.defaultBranch", "base: names.baseBranch")] },
+  { id: "m861-queue-dequeues-with-a-guessed-id", mutant: "M861", defect: "the merge-queue scenario dequeues with an id it did not read from the entry", killedBy: [QUEUED], edits: [swap(QUEUE_SRC, "{ input: { id } }", '{ input: { id: "MQE_guessed" } }')] },
+  { id: "m861-cleanup-keeps-the-queue-branch", mutant: "M861", defect: "the cleanup of a live run leaves the queue branch in the sandbox", killedBy: [CLEANUP_OWN_RUN], edits: [swap(SANDBOX_SRC, "[names.headBranch, names.queueBranch, names.baseBranch]", "[names.headBranch, names.baseBranch]")] },
+  { id: "m861-rulesets-accept-a-lone-entry", mutant: "M861", defect: "the rulesets scenario accepts a merge queue that merges a lone entry before the run can dequeue it", killedBy: [LONE_ENTRY, STANDING_RULESET], edits: [swap(RULESETS_SRC, "group >= MIN_GROUP_SIZE && wait >= MIN_WAIT_MINUTES", "true")] },
 ];

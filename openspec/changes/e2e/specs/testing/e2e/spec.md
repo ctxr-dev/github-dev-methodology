@@ -102,6 +102,18 @@ The lock scenario SHALL run every row of the lock matrix, generated and printed 
 - **WHEN** the scenario runs one row of each part, decision and rule through the shipped launcher of each client
 - **THEN** each of those rows' decision equals the expected hand-written decision
 
+### Requirement: Scenario 05 claims no state case that its world cannot hold
+
+The lock scenario SHALL claim a state case of C1 to C85 only as a row in a world that holds the state the case names. Of the 82 state cases, 41 are calls of the generated matrix in another state, 6 appear only in other scenarios, 15 only in unit tests and 20 nowhere. A case that needs a state that no scenario builds (no global file, no sentinel, a broken launcher, a stale preview, a pinned branch tip) is not proven end to end.
+
+**Decisions**: D816
+
+#### Scenario: A state case without a world is not a row
+
+- **GIVEN** a state case whose state no scenario builds
+- **WHEN** the lock scenario builds its rows
+- **THEN** the case is not a row, and the call of the matrix is not counted as proof of that state
+
 ### Requirement: Offline e2e proves cleanup preview and apply
 
 The cleanup scenario SHALL cover preview and apply with ignored files, pins, the foreign table and sweep survival.
@@ -269,6 +281,24 @@ A live step that the sandbox plan cannot run (merge queue; rulesets on private F
 - **GIVEN** a sandbox plan without merge queue
 - **WHEN** the merge-queue step runs
 - **THEN** the record holds `unavailable` for that step
+
+### Requirement: The live run reads the sandbox rulesets before it merges and queues one pull request
+
+Before its first scenario `npm run e2e:live` SHALL read the rulesets of the sandbox and MUST exit 1 without a write when the default branch has no active ruleset without bypass that holds pull request, force-push and deletion rules and no required status check, or when the agent token can rerun a job. The merge-queue step SHALL queue one run-tagged pull request under the ruleset `calmer-e2e-merge-queue`, dequeue it by the id of its entry and fail when the default branch moved.
+
+**Decisions**: D868, D869, D870
+
+#### Scenario: A ruleset with a required status check stops the run
+
+- **GIVEN** a sandbox ruleset on the default branch with a required status check
+- **WHEN** `npm run e2e:live` starts
+- **THEN** it exits 1 before any scenario and writes nothing
+
+#### Scenario: A queued pull request is dequeued
+
+- **GIVEN** the standing ruleset of the sandbox
+- **WHEN** the merge-queue step queues its pull request
+- **THEN** the queue reads the pull request as queued, the step dequeues it, and the head of the default branch is unchanged
 
 ### Requirement: The live run reads the token class before its first call
 
