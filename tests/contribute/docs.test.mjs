@@ -52,7 +52,7 @@ test("the maintainer routine fetches the head, checks it itself and never trusts
 
 test("the user guide says that nothing is sent before the user says yes, and names the three commands", () => {
   const text = read("docs/contribute.md");
-  for (const phrase of ["nothing is sent until you say yes", "calmer contribute start", "calmer contribute send [--issue-only] [--apply <id>]", "[--from-drift <id>] [--distinct <n>]"]) {
+  for (const phrase of ["nothing is sent until you say yes", "calmer contribute start", "calmer contribute send [--issue-only] --text-file <file> [<key>]", "calmer contribute send --apply <id>", "[--from-drift <id>] [--distinct <n>]"]) {
     assert.ok(text.includes(phrase), phrase);
   }
 });

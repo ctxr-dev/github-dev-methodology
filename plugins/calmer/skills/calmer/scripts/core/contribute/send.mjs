@@ -80,10 +80,14 @@ async function previewIssue({ deps, pre, key, text }) {
   return made.ok ? sent({ deps, pre, made, facts }) : fail(...made.lines);
 }
 
+const issueOnlyStop = ({ pre, texts, reasons, verdict }) => stop([...pre.lines, ...texts.map((text) => `calmer: this cannot be sent as a fix: ${text}`), ISSUE_HINT], { stage: "issue-only", reasons, verdict });
+
 function refusedFix({ pre, proof, decision }) {
-  const reasons = [...(proof.ok ? [] : [VERDICT_TEXT[proof.verdict]]), ...decision.reasons.filter((reason) => reason !== "test" || proof.ok).map((reason) => REASON_TEXT[reason])];
-  return stop([...pre.lines, ...reasons.map((reason) => `calmer: this cannot be sent as a fix: ${reason}`), ISSUE_HINT], { stage: "issue-only", reasons: decision.reasons, verdict: proof.verdict });
+  const texts = [...(proof.ok ? [] : [VERDICT_TEXT[proof.verdict]]), ...decision.reasons.filter((reason) => reason !== "test" || proof.ok).map((reason) => REASON_TEXT[reason])];
+  return issueOnlyStop({ pre, texts, reasons: decision.reasons, verdict: proof.verdict });
 }
+
+export const pullsClosedStop = (pre) => issueOnlyStop({ pre, texts: [REASON_TEXT.policy], reasons: ["policy"], verdict: null });
 
 async function previewPull({ deps, pre, key, text }) {
   const { viewer, policy } = pre;
