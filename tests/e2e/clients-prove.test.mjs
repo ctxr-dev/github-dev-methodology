@@ -93,5 +93,8 @@ test("a client that does nothing cannot prove a hook: the sandbox is built, the 
     "the result hook stamped the canary during the run",
   ]);
   assert.match(failed[0].detail, /fake client ran with \d+ arguments/);
-  assert.deepEqual(outcome.records, [{ client: "claude", fileReached: false, tier1Reached: false, contextualReached: false }]);
+  assert.deepEqual(outcome.records, [
+    { client: "claude", fileReached: false, tier1Reached: false, contextualReached: false },
+    { client: "claude", failedFileReached: false, failedTier1Reached: false },
+  ]);
 });
