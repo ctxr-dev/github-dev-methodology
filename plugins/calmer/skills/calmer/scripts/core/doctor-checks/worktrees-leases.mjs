@@ -1,4 +1,5 @@
 import { legacyWorktreesRoot, worktreesDir, worktreesRoot, worktreesRootOverlap } from "../paths.mjs";
+import { movedFolderChecks } from "../worktrees/orphan-layers.mjs";
 
 const real = (text) => String(text ?? "").replace(/\/+$/, "");
 const inside = (path, root) => real(path) === real(root) || real(path).startsWith(`${real(root)}/`);
@@ -60,5 +61,5 @@ export function doctorChecks(ports) {
   const repository = originOverride(ports);
   const found = worktreesLeasesChecks({ repository, home: ports.home, env: ports.env, identity: ports.identity ?? undefined });
   const kept = repository === undefined ? found.filter((entry) => entry.id !== "worktree-origin") : found;
-  return kept.map(({ id, level, message }) => ({ id, level: LINE_LEVELS[level] ?? "fail", message }));
+  return [...kept, ...movedFolderChecks(ports)].map(({ id, level, message }) => ({ id, level: LINE_LEVELS[level] ?? "fail", message }));
 }

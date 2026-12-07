@@ -4,10 +4,9 @@ import { test } from "node:test";
 import { EXIT } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { RateLimited, RequestFailed } from "../../plugins/calmer/skills/calmer/scripts/core/request/errors.mjs";
 import { createMemoryKv } from "../../plugins/calmer/skills/calmer/scripts/core/request/kv.mjs";
-import { pollUntil } from "../../plugins/calmer/skills/calmer/scripts/core/request/poll.mjs";
 import { createScheduler } from "../../plugins/calmer/skills/calmer/scripts/core/request/scheduler.mjs";
 import { createMasker } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
-import { API_VERSION, CALL_TIMEOUT_MS, createGuardedExec, createTransport, errorText, isMutation, parseResponse } from "../../plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs";
+import { API_VERSION, CALL_TIMEOUT_MS, createTransport, errorText, isMutation, parseResponse } from "../../plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs";
 import { LIMITS } from "../../plugins/calmer/skills/calmer/scripts/core/request/timing.mjs";
 import { MINUTE, SECOND, T0, createClock } from "./lib/clock.mjs";
 import { DATA_DIR, TRANSPORT_FILE } from "./lib/paths.mjs";
@@ -159,16 +158,6 @@ test("the real masker refuses a registered token before any process is spawned",
   assert.equal((await transport.graphql("query { viewer { login } }")).status, 200);
 });
 
-test("a git or gh call that carries text is checked first by the guarded exec", async () => {
-  const exec = fakeExec(reply("done"));
-  const guarded = createGuardedExec({ exec, assertSendable: refuseSeeded });
-  await assert.rejects(guarded.run("git", ["commit", "-m", `fix ${SEEDED}`]), /refused/);
-  await assert.rejects(guarded.run("gh", ["issue", "create"], { input: `body ${SEEDED}` }), /refused/);
-  assert.equal(exec.calls.length, 0);
-  assert.equal((await guarded.run("git", ["status"])).stdout, "done");
-  assert.equal(exec.calls.length, 1);
-});
-
 test("a hook-path call fails within the hook wait limit on a far gate and never spawns", async () => {
   const kv = createMemoryKv();
   kv.set("gate:all", T0 + 5 * MINUTE);
@@ -241,11 +230,10 @@ test("calls run under the gh login: no authorization header, no token, no App cr
 });
 
 test("a watch reads one GraphQL snapshot per poll through the scheduler", async () => {
-  const { clock, scheduler } = realScheduler();
+  const { scheduler } = realScheduler();
   const exec = fakeExec(ok());
   const transport = transportOf(exec, { scheduler });
-  let ticks = 0;
-  await pollUntil({ tick: async () => { ticks += 1; await transport.graphql("query($n:Int!){a(n:$n)}", { n: 5 }); return { done: ticks === 5 }; }, sleep: clock.sleep, random: () => 0.5 });
+  for (let poll = 0; poll < 5; poll += 1) await transport.graphql("query($n:Int!){a(n:$n)}", { n: 5 });
   assert.equal(exec.calls.length, 5);
   assert.ok(exec.calls.every((call) => call.args[1] === "graphql"));
 });

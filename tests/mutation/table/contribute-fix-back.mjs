@@ -16,6 +16,16 @@ const NUMBERS = `${SCRIPTS}/core/contribute/numbers.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const UPSTREAM_TEXT = `${SCRIPTS}/core/contribute/upstream-text.mjs`;
+const UPSTREAM_TEXT_TEST = "tests/contribute/upstream-text.test.mjs";
+const ATTACHED_REPO_FLAG = killer(UPSTREAM_TEXT_TEST, "an attached -R value names the target, with or without an equals sign");
+const ATTACHED_REPO_DENIED = killer(UPSTREAM_TEXT_TEST, "a raw comment with an attached -R of the upstream is denied from an own-repository working directory");
+const UNMAPPED_TARGET_DENIED = killer(UPSTREAM_TEXT_TEST, "a target that is a placeholder or a variable cannot be mapped, so the text counts as the upstream");
+const UNMAPPED_TARGET_MAPS = killer(UPSTREAM_TEXT_TEST, "targetsOf maps only a real owner and repository");
+const FORK_WITHOUT_DEFAULT = killer("tests/contribute/upstream-fork-push.test.mjs", "a fork whose default branch is not named is refused before any git push, so the default branch is never touched");
+const FORK_DEFAULT_CHECK = `        if (typeof body.default_branch !== "string" || body.default_branch === "") throw new UpstreamRefused("fork_not_ready", \`the fork \${slug} does not name its default branch, so nothing is pushed\`);\n`;
+const REPO_FLAG_PATTERN = "const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$|^-R(.+)$/;";
+const SLUG_GATE = "  return SLUG.test(candidate) ? candidate.toLowerCase() : null;";
 
 const FULL_SHA_ONCE = killer("tests/contribute/full-sha-once.test.mjs", "the pattern of a full commit sha is written once, in the merge judge, and every other module imports it");
 const COMMAND = `${SCRIPTS}/commands/contribute.mjs`;
@@ -69,6 +79,10 @@ const PRIVATE_REPORT_NO_WRITE = killer("tests/contribute/flow.test.mjs", "a yes 
 const PRIVATE_REPORT_SAYS_NO_API = killer("tests/contribute/entry.test.mjs", "an unsure answer prints the private report address and the text and calls nothing");
 
 const PRIVATE_CHECK = "if (!privates.ok) lines.push(privateStringsReason(privates));";
+const PRIVATE_STRINGS = `${SCRIPTS}/core/contribute/private-strings.mjs`;
+const TOKEN_FLOOR = "(exact !== true && text.length < MIN_TOKEN)";
+const FLOOR_EVERY_KIND = killer("tests/contribute/private-strings.test.mjs", "every kind that is found as a whole token needs six characters");
+const PAIR_AT_ANY_LENGTH = killer("tests/contribute/private-strings.test.mjs", "a single name of fewer than six characters is not checked alone while a pair is checked at any length");
 const COMMIT_CHECK = "if (facts.mode === \"pull\") lines.push(...checkCommits({ ...checks, base: facts.baseTip, head: facts.headSha }).lines);";
 const SECRET_SCAN = "if (facts.mode === \"pull\") lines.push(...(await scanCommits({ ...checks, commits: facts.commits ?? [] })));";
 const MASKER_LOADED = "if (!(await loaded(masker))) return [CANNOT_RUN];";
@@ -117,6 +131,10 @@ const FACTS_CALL = "client: deps.client ?? null, env: deps.env });";
 
 export const rows = [
   { id: "m214-the-private-strings-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the private-strings check over its diff, messages, branch and text", killedBy: [PRIVATE_STOP, PRIVATE_HIT], edits: [swap(PREVIEW, PRIVATE_CHECK, PRIVATE_CHECK.replace("!privates.ok", "false"))] },
+  { id: "m843-the-floor-of-a-name-is-one-character-too-high", mutant: "M843", defect: "a private name of exactly six characters is not checked, so a six-character owner, repository, login, team, tracker hint, reviewer name or task key goes into a public text", killedBy: [FLOOR_EVERY_KIND], edits: [swap(PRIVATE_STRINGS, TOKEN_FLOOR, TOKEN_FLOOR.replace("< MIN_TOKEN", "<= MIN_TOKEN"))] },
+  { id: "m844-the-floor-of-a-name-is-one-character-too-low", mutant: "M844", defect: "a name of five characters is checked as a whole token, so a common short word stops a contribution that holds no private string", killedBy: [FLOOR_EVERY_KIND], edits: [swap(PRIVATE_STRINGS, TOKEN_FLOOR, TOKEN_FLOOR.replace("< MIN_TOKEN", "< MIN_TOKEN - 1"))] },
+  { id: "m845-the-floor-holds-for-the-user-name-only", mutant: "M845", defect: "only the user name is held to the floor of six characters, so every short owner, repository, login, team, tracker hint, reviewer name and task key stops a contribution that holds a common word", killedBy: [FLOOR_EVERY_KIND], edits: [swap(PRIVATE_STRINGS, TOKEN_FLOOR, TOKEN_FLOOR.replace("exact !== true &&", "exact !== true && kind === \"user-name\" &&"))] },
+  { id: "m846-a-value-that-is-kept-whole-is-held-to-the-floor", mutant: "M846", defect: "a host or a pair of an owner and a repository of fewer than six characters is dropped from the check, so it goes into a public text", killedBy: [FLOOR_EVERY_KIND, PAIR_AT_ANY_LENGTH], edits: [swap(PRIVATE_STRINGS, TOKEN_FLOOR, "(text.length < MIN_TOKEN)")] },
   { id: "m214-the-commit-check-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the identity, signature, date and trailer check of every commit it pushes", killedBy: [COMMIT_STOP], edits: [swap(PREVIEW, COMMIT_CHECK, COMMIT_CHECK.replace("facts.mode === \"pull\"", "false"))] },
   { id: "m214-the-secret-scan-of-the-commits-is-skipped", mutant: "M214", defect: "a contribution is previewed, and so sent, without the secret scan of every commit message and every added line that it pushes", killedBy: [SECRET_IN_MESSAGE_STOP, SECRET_IN_DIFF_STOP], edits: [swap(PREVIEW, SECRET_SCAN, SECRET_SCAN.replace("facts.mode === \"pull\"", "false"))] },
   { id: "m214-a-masker-without-its-pattern-list-passes-the-commits", mutant: "M214", defect: "the secret scan of the commits goes on with a masker that has not loaded its full pattern list, so every commit passes as clean", killedBy: [LIMITED_MASKER_STOP], edits: [swap(PUSH_SCAN_FILE, MASKER_LOADED, MASKER_LOADED.replace("!(await loaded(masker))", "false"))] },
@@ -165,6 +183,9 @@ export const rows = [
   { id: "m23-the-scan-covers-only-the-last-commit", mutant: "M23", defect: "the secret scan covers only the last commit of the range that is pushed, so a secret in an earlier commit is pushed", killedBy: [SCAN_EVERY_COMMIT], edits: [swap(PREVIEW, SECRET_SCAN, SECRET_SCAN.replace("facts.commits ?? []", "(facts.commits ?? []).slice(-1)"))] },
   { id: "m71-the-private-report-is-filed-through-the-api", mutant: "M71", defect: "a yes or unsure answer to the safety question files the private report through the API as an issue, so the user never sees it before it is sent", killedBy: [PRIVATE_REPORT_NO_WRITE], edits: [swap(ENTRY, REPORT_BUILT, `${REPORT_BUILT}\n    if (report.ok) await deps.upstream.createIssue({ title: "Private report", body: report.text, since: null, onPosted: () => {} });`)] },
   { id: "m71-the-private-report-drops-the-line-against-the-api", mutant: "M71", defect: "the private report no longer tells the agent not to file it through the API, so an agent that holds the token may send it", killedBy: [PRIVATE_REPORT_SAYS_NO_API], edits: [swap(PRIVATE_REPORT, NO_API_LINE, "Open the page for the user and paste the text below.")] },
+  { id: "m827-an-attached-repo-flag-is-not-read", mutant: "M827", defect: "the repository flag in its attached form -Rowner/repo is not read as the target, so a text sent to the upstream from an own-repository working directory is never checked for private strings", killedBy: [ATTACHED_REPO_FLAG, ATTACHED_REPO_DENIED], edits: [swap(UPSTREAM_TEXT, REPO_FLAG_PATTERN, "const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$/;")] },
+  { id: "m828-a-placeholder-target-is-read-as-a-repository", mutant: "M828", defect: "a target such as repos/{owner}/{repo} or repos/$VAR is read as a repository that is not the upstream, so the text sent to it is never checked for private strings", killedBy: [UNMAPPED_TARGET_DENIED, UNMAPPED_TARGET_MAPS], edits: [swap(UPSTREAM_TEXT, SLUG_GATE, "  return candidate.toLowerCase();")] },
+  { id: "m829-a-fork-without-a-default-branch-name-is-pushed-to", mutant: "M829", defect: "a fork whose answer names no default branch is read as ready, so the comparison with the pushed branch is false and the fork's default branch can be pushed to", killedBy: [FORK_WITHOUT_DEFAULT], edits: [swap(UPSTREAM, FORK_DEFAULT_CHECK, "")] },
   { id: "m994-the-upstream-push-keeps-its-own-sha-pattern", mutant: "M994", defect: "the upstream push check holds its own copy of the full sha pattern, so a change to the pattern in the merge judge leaves the push check on the old one", killedBy: [FULL_SHA_ONCE], edits: [swap(UPSTREAM, 'import { FULL_SHA } from "../../core/merge/judge.mjs";\n', "const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;\n")] },
   { id: "m842-the-client-version-is-never-read", mutant: "M842", defect: "start does not ask the client adapter for its version, so the posted line always says the client is unknown", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = () => null;")] },
   { id: "m842-the-adapter-gets-no-environment", mutant: "M842", defect: "the client adapter is asked for its version with no environment, so a client that reads its version from the environment states none", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = (client) => (typeof client?.version === \"function\" ? client.version({}) : null);")] },
