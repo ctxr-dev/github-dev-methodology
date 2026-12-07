@@ -5,7 +5,6 @@ export const BUNDLE_VERSION = 2;
 export const FAILING_OUTPUT_LINES = LINE_LIMIT;
 const CLIENT_NAMES = Object.freeze(["claude", "codex", "omp", "unknown"]);
 const VERSION = /^[0-9A-Za-z][0-9A-Za-z._+-]{0,39}$/;
-const COMMIT = /^[0-9a-f]{7,40}$/;
 const SHORT = /^[a-z0-9_]{2,16}$/;
 const HTTPS_LINK = /^https:\/\/[A-Za-z0-9.-]+(?:\/[^\s@]*)?$/;
 const PATH_TOKEN = /(?<![\w:/.~$-])~?\/[\w.@+=,%-]+(?:\/[\w.@+=,%-]+)+\/?/g;
@@ -42,7 +41,7 @@ export function buildBundle(input, options = {}) {
   const os = isObject(input.os) ? input.os : {};
   return {
     v: BUNDLE_VERSION,
-    calmer: { version: matching(VERSION, calmer.version), commit: matching(COMMIT, calmer.commit) },
+    calmer: { version: matching(VERSION, calmer.version) },
     client: { name: CLIENT_NAMES.includes(client.name) ? client.name : "unknown", version: matching(VERSION, client.version) },
     os: { platform: matching(SHORT, os.platform), release: matching(VERSION, os.release), arch: matching(SHORT, os.arch) },
     node: matching(VERSION, input.node),

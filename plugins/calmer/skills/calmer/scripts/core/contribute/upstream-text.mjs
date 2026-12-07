@@ -2,10 +2,18 @@ const SENDERS = new Set(["gh", "curl", "wget", "mcp"]);
 const SLUG = /^([A-Za-z0-9][A-Za-z0-9-]*)\/([A-Za-z0-9._-]+)$/;
 const GITHUB_URL = /^https?:\/\/(?:api\.)?github\.com\/(?:repos\/)?([^/\s]+)\/([^/\s?#]+)/i;
 const REST_PATH = /^\/?repos\/([^/\s]+)\/([^/\s?#]+)/;
-const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$/;
+const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$|^-R(.+)$/;
 const REPO_ASSIGNMENT = /^GH_REPO=(.*)$/;
 
-const slugOf = (owner, repo) => `${owner}/${repo.replace(/\.git$/i, "")}`.toLowerCase();
+function slugOf(owner, repo) {
+  const candidate = `${owner}/${repo.replace(/\.git$/i, "")}`;
+  return SLUG.test(candidate) ? candidate.toLowerCase() : null;
+}
+
+export function repoFlagValue(words, index) {
+  const flag = REPO_FLAG.exec(words[index]);
+  return flag === null ? null : (flag[1] ?? flag[2] ?? words[index + 1] ?? "");
+}
 
 function slugFromText(text) {
   const direct = SLUG.exec(text);
@@ -17,8 +25,7 @@ function slugFromText(text) {
 function namedTargets(words, env) {
   const slugs = [];
   for (let index = 1; index < words.length; index += 1) {
-    const flag = REPO_FLAG.exec(words[index]);
-    const operand = flag === null ? words[index] : (flag[1] ?? words[index + 1] ?? "");
+    const operand = repoFlagValue(words, index) ?? words[index];
     const assigned = REPO_ASSIGNMENT.exec(words[index])?.[1];
     const named = slugFromText(assigned ?? operand);
     if (named !== null) slugs.push(named);
@@ -29,7 +36,9 @@ function namedTargets(words, env) {
 
 function mcpTarget(call) {
   const { owner, repo } = call?.input ?? {};
-  return typeof owner === "string" && typeof repo === "string" ? [slugOf(owner, repo)] : [];
+  if (typeof owner !== "string" || typeof repo !== "string") return [];
+  const slug = slugOf(owner, repo);
+  return slug === null ? [] : [slug];
 }
 
 const isApiCall = (words) => (words[0] === "gh" && words[1] === "api") || words[0] === "curl" || words[0] === "wget" || words[0] === "mcp";
