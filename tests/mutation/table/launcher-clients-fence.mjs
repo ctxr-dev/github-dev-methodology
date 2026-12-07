@@ -45,6 +45,10 @@ const UPSTREAM_GUARD_TEST = "tests/launcher/upstream-guard.test.mjs";
 const CONTRIB_RECORD = `${SCRIPTS}/core/contribute/record.mjs`;
 const BROKEN_RECORD_STOPS = killer(UPSTREAM_GUARD_TEST, "C222: a record file that cannot be read stops the text closed on every client and names doctor where the lock asks");
 const RECORD_PARSE_THROWS = "    return isObject(value) ? value : null;\n  } catch {\n    throw new Error(UNREADABLE);\n  }";
+const UPSTREAM_GUARD = `${SCRIPTS}/clients/secrets/upstream-guard.mjs`;
+const ATTACHED_TARGET_STOPS = killer("tests/launcher/upstream-guard-targets.test.mjs", "C222: an attached -R names the target from an own-repository working directory, and an attached value that cannot be mapped counts as the upstream");
+const REPO_INPUT_READ = "    const value = repoFlagValue(words, at);\n    if (value !== null) values.push(value);";
+const REPO_INPUT_READ_OLD = '    if (words[at] === "-R" || words[at] === "--repo") values.push(words[at + 1] ?? "");';
 
 const CAPS_A_BROKEN_LOCK = killer(DRIFT_CAP_TEST, "a broken lock row of the client caps a scoped merge to ask, and a dismissed or reported group still caps");
 const ASKS_UNTIL_FIRST_CHECK = killer(DRIFT_SESSION_TEST, "a scoped merge asks until the first session check has passed and is allowed after it");
@@ -212,4 +216,5 @@ export const rows = [
   { id: "m1013-session-start-shape-needs-no-field", mutant: "M1013", defect: "a shape that names no field is taken for a usable shape, so the text goes into a field that is called undefined", killedBy: [killer("tests/launcher/session-lines.test.mjs", "a SessionStart shape that Calmer cannot write is refused and never guessed")], edits: [swap(`${SCRIPTS}/clients/session.mjs`, " && isName(shape.field)", "")] },
   { id: "m1014-session-start-answers-an-unset-home-in-the-shape", mutant: "M1014", defect: "a home that nobody set up gets an answer in the shape of the client with an empty text and not an empty object, so the client shows an empty session context", killedBy: [killer("tests/launcher/session-lines.test.mjs", "a home that is not set up answers with an empty object in the shape of every client")], edits: [swap(`${SCRIPTS}/clients/session.mjs`, 'return text === "" ? {} : form(shape, text);', "return form(shape, text);")] },
   { id: "m980-upstream-guard-reads-a-damaged-record-as-no-record", mutant: "M980", defect: "a record file of a contribution that holds text that is not JSON is read as no record, so the private-strings check of a text to the upstream does not stop on it and a lock that asks or allows lets the text go", killedBy: [BROKEN_RECORD_STOPS], edits: [swap(CONTRIB_RECORD, RECORD_PARSE_THROWS, RECORD_PARSE_THROWS.replace("throw new Error(UNREADABLE);", "return null;"))] },
+  { id: "m827-an-attached-repo-flag-value-is-not-checked-for-mapping", mutant: "M827", defect: "the value of an attached -Rvalue flag is not collected, so an attached target that cannot be mapped is not counted as the upstream and the text goes unchecked from an own-repository working directory", killedBy: [ATTACHED_TARGET_STOPS], edits: [swap(UPSTREAM_GUARD, REPO_INPUT_READ, REPO_INPUT_READ_OLD)] },
 ];
