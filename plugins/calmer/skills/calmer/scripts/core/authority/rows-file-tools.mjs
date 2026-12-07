@@ -1,40 +1,17 @@
-import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, parse, resolve, sep } from "node:path";
+import { isAbsolute, join, resolve, sep } from "node:path";
+import { isFileTool } from "./file-tools.mjs";
+import { joinComponents, splitComponents } from "./path-glob.mjs";
+import { expandHome } from "./protected-roots.mjs";
 import { denyReason } from "./reason-text.mjs";
+import { createPhysical, nativeRealpath } from "./resolve-path.mjs";
 
-const FILE_TOOLS = new Set(["edit", "write", "multiedit", "notebookedit", "apply_patch"]);
+const spellings = (absolute, physical) => [resolve(absolute), joinComponents(physical(splitComponents(absolute)))].map((path) => path.toLowerCase());
 
-function physicalPath(absolute, realpath) {
-  const { root } = parse(absolute);
-  let current = root;
-  for (const part of absolute.slice(root.length).split(sep)) {
-    if (part === "" || part === ".") continue;
-    if (part === "..") {
-      current = dirname(current);
-      continue;
-    }
-    const next = join(current, part);
-    try {
-      current = realpath(next) ?? next;
-    } catch {
-      current = next;
-    }
-  }
-  return current;
-}
-
-function expandHome(path, account) {
-  if (path === "~") return account;
-  return path.startsWith("~/") ? join(account, path.slice(2)) : path;
-}
-
-const spellings = (absolute, realpath) => [resolve(absolute), physicalPath(absolute, realpath)].map((path) => path.toLowerCase());
-
-function protectedFiles(context, account, realpath) {
+function protectedFiles(context, account, physical) {
   const files = [join(account, ".calmer.configured")];
   if (typeof context.calmerHome === "string" && context.calmerHome !== "") files.push(join(context.calmerHome, "state", "switch.json"));
-  return files.flatMap((file) => spellings(file, realpath));
+  return files.flatMap((file) => spellings(file, physical));
 }
 
 function targetOf(path, context, account) {
@@ -45,12 +22,12 @@ function targetOf(path, context, account) {
 }
 
 export function writesProtectedFile(unit, context) {
-  if (typeof unit?.tool !== "string" || !FILE_TOOLS.has(unit.tool.toLowerCase())) return false;
+  if (!isFileTool(unit?.tool)) return false;
   if (typeof unit.path !== "string" || unit.path === "") return false;
   const account = typeof context.account === "string" && context.account !== "" ? context.account : homedir();
-  const realpath = context.realpath ?? realpathSync.native;
-  const protectedSpellings = protectedFiles(context, account, realpath);
-  return spellings(targetOf(unit.path, context, account), realpath).some((spelling) => protectedSpellings.includes(spelling));
+  const physical = createPhysical(context.realpath ?? nativeRealpath);
+  const protectedSpellings = protectedFiles(context, account, physical);
+  return spellings(targetOf(unit.path, context, account), physical).some((spelling) => protectedSpellings.includes(spelling));
 }
 
 const RULE = "sentinel-file-tool";

@@ -14,7 +14,7 @@ const edit = (file, from, to) => [{ file, from, to }];
 const MUTANTS = [
   { name: "the always-deny row of a file tool only asks", edits: edit(ROW_FILE, '? { decision: "deny", rule: RULE', '? { decision: "ask", rule: RULE') },
   { name: "the always-deny row of a file tool passes", edits: edit(ROW_FILE, "(writesProtectedFile(unit, context) ? {", "(false ? {") },
-  { name: "the file-tool row does not know apply_patch", edits: edit(ROW_FILE, '"notebookedit", "apply_patch"]', '"notebookedit"]') },
+  { name: "the file-tool row does not know apply_patch", edits: edit("file-tools.mjs", '"notebookedit", "apply_patch"]', '"notebookedit"]') },
   { name: "the decide table has no file-tool row, so the sentinel row matches shell forms only", edits: edit("decide.mjs", "[deny, fileTools, lock, ask, ref, sentinel]", "[deny, lock, ask, ref, sentinel]") },
   { name: "the protected verdict lets a file tool write the sentinel with an ask", edits: edit("protected.mjs", 'new Set(["sentinel", "switch-file"])', 'new Set(["switch-file"])') },
   { name: "the protected verdict lets a file tool write the switch file with an ask", edits: edit("protected.mjs", 'new Set(["sentinel", "switch-file"])', 'new Set(["sentinel"])') },

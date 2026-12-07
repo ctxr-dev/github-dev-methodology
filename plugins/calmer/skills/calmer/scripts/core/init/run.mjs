@@ -87,7 +87,7 @@ async function prepare(ctx) {
   const records = isTerminal && ancestor === null ? await recordTools({ home: home.home, env, atomic, ...ctx.recordOptions }) : { lines: [] };
   const context = configContext({ ...ctx, home: home.home, atomic });
   const worktrees = await establishWorktreesRoot({ account, home: home.home, isTerminal, ancestor, askRoot: ctx.askRoot ?? askFolder(ctx.output), atomic, registry: context.registry });
-  const inputs = { account, facts: ctx.facts ?? {}, governanceOf: () => ctx.governance, processEnv: env, scriptPath: ctx.scriptPath, template: ctx.template, repoRoot: ctx.repoRoot, skillFiles: ctx.skillFiles ?? [] };
+  const inputs = { account, facts: ctx.facts ?? {}, governanceOf: () => ctx.governance, transportOf: () => ctx.transport, processEnv: env, scriptPath: ctx.scriptPath, template: ctx.template, repoRoot: ctx.repoRoot, skillFiles: ctx.skillFiles ?? [] };
   return { lines: [...lines, ...worktrees.lines], warnings: records.lines, env: { ...context, ...inputs } };
 }
 
