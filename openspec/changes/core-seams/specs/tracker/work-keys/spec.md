@@ -18,7 +18,7 @@ Calmer is tracker-agnostic: it accepts any work key and ships no tracker adapter
 
 ### Requirement: A work key has one canonical form
 
-The canonical form SHALL strip `#`, upper-case a key of letters and digits, and keep a bare number as a number. Lease identity SHALL be the pair (repo, canonical key).
+The canonical form SHALL strip `#`, upper-case a key of letters and digits, and keep a bare number as a number. Lease identity SHALL be the pair (repo, canonical key), and the lease directory SHALL be named by the canonical key, whatever spelling the caller passes.
 
 **Decisions**: D173
 
@@ -27,6 +27,12 @@ The canonical form SHALL strip `#`, upper-case a key of letters and digits, and 
 - **GIVEN** the keys `#42` and `42` in one repo
 - **WHEN** both are canonicalised
 - **THEN** both give the key 42 and one lease identity
+
+#### Scenario: Two spellings give one lease directory
+
+- **GIVEN** `calmer work #42` run once and `calmer work 42` run after it in one repo
+- **WHEN** the second run ends
+- **THEN** the lease folder of the repo holds one directory, named 42
 
 ### Requirement: A key parsed from a branch name is a hint
 
