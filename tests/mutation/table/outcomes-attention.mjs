@@ -21,6 +21,8 @@ const ROUND_OVERRIDE_FACTS = killer(ROUND_OVERRIDES_TEST, "roundFacts reads the 
 const ROUND_OVERRIDE_PREVIEW = killer(ROUND_OVERRIDES_TEST, "pr round: a gate thread the user overrode counts as cleared in the preview, so the silent bot is asked again");
 const ROUND_OVERRIDE_APPLY = killer(ROUND_OVERRIDES_TEST, "pr round --apply reads the log again, so an override logged after the preview changes the facts and the apply asks for a new preview");
 const ROUND_OVERRIDE_JOIN = killer(ROUND_OVERRIDES_TEST, "withLoggedOverrides joins the logged overrides of one pull request to the ones a policy names, sorted and without a repeat");
+const GATE_REREQUEST_TEST = "tests/outcomes/round-gate-rerequest.test.mjs";
+const GATE_REREQUEST_COMMENTED = killer(GATE_REREQUEST_TEST, "a gate bot that only commented on an older head, whose thread is outdated and answered, is asked again");
 
 export const rows = [
   { id: "m440-dropping-the-human-red-veto", mutant: "M440", defect: "a human red no longer blocks when a bot approves", killedBy: [proof("dropping the human-red veto")], edits: [swap(`${CORE}/attention.mjs`, 'outcome.state === "red_blocking" && outcome.reason !== "check_action_required");', 'outcome.state === "red_blocking" && outcome.kind !== "human" && outcome.reason !== "check_action_required");')] },
@@ -54,4 +56,5 @@ export const rows = [
   { id: "m1191-the-round-apply-reads-no-override-log", mutant: "M1191", defect: "the round apply re-plans with the plain policy, so an override logged after the preview goes unseen and the apply sends steps that no longer hold", killedBy: [ROUND_OVERRIDE_APPLY], edits: [swap(`${CORE}/outcomes/round-run.mjs`, "runs: state.runs, reviewers: env.reviewers, policy: policyOf(env),", "runs: state.runs, reviewers: env.reviewers, policy: env.policy,")] },
   { id: "m1192-the-logged-overrides-are-not-joined-to-the-policy", mutant: "M1192", defect: "the overrides logged for a pull request are dropped when the policy is completed, so the log is read and then ignored", killedBy: [ROUND_OVERRIDE_JOIN], edits: [swap(`${CORE}/outcomes/override.mjs`, "...loggedOverrides({ atomic, home, pr })])", "])")] },
   { id: "m1193-the-round-reads-the-log-of-the-repository-not-the-pull-request", mutant: "M1193", defect: "the round reads the override log under the repository id, so the overrides logged for the pull request are never found", killedBy: [ROUND_OVERRIDE_PREVIEW], edits: [swap(`${CORE}/outcomes/round-run.mjs`, "pr: ref.id });", "pr: kit.repository.id });")] },
+  { id: "m1360-a-silent-gate-bot-is-not-asked-for-the-fix-push", mutant: "M1360", defect: "a gate bot whose last review is comment-only on an older head is never asked again after the fix push, so its gate thread can never clear and the watch stays not-ready until the limit", killedBy: [GATE_REREQUEST_COMMENTED], edits: [swap(`${CORE}/round.mjs`, " || silentBlockingBot(outcome, reviews, snapshot);", ";")] },
 ];
