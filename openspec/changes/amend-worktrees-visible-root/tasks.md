@@ -18,9 +18,9 @@
 
 ## 3. Specs and rows
 
-- [ ] 3.1 The deltas of `core-seams`, `config-registry`, `init-harness`, `worktrees-leases` and `doctor` name the worktrees root in place of the folder inside the home.
-- [ ] 3.2 The mutation rows M800 to M819 in the tables of the owners of the code.
+- [x] 3.1 The deltas of `core-seams`, `config-registry`, `init-harness`, `worktrees-leases` and `doctor` name the worktrees root in place of the folder inside the home. Done: core-seams `specs/core/contracts/spec.md` (paths.mjs reader and overlap predicate requirements), config-registry `specs/config/keys/spec.md` (the `worktrees.root` row and the overlap refusal), init-harness `specs/init/menu/spec.md` (the question and its overlap refusal), doctor `specs/clients/doctor/spec.md` (the PATH roots and the root line) and worktrees-leases `specs/worktrees/lifecycle/spec.md` (D852, D895); `node tests/tools/openspec/cli.mjs check` is all ok.
+- [x] 3.2 The mutation rows M800 to M819 in the tables of the owners of the code. Done: M800 to M806 and M813 to M817 in `tests/mutation/table/core-seams.mjs`, M807 and M808 in `config-registry.mjs`, M809 and M810 in `init-harness.mjs`, M811 and M812 in `worktrees-leases.mjs`, M818 and M819 in `doctor.mjs` against `tests/doctor/worktrees-root-path.test.mjs`; `node tests/mutation/run.mjs --only M818,M819` killed 2, survived 0, broken 0.
 
 ## 4. Proof
 
-- [ ] 4.1 Run the tests of the five areas and `npm run openspec:check`.
+- [x] 4.1 Run the tests of the five areas and `npm run openspec:check`. Done: `node --test tests/seams tests/config tests/init tests/worktrees tests/doctor` gave 1421 tests, 1418 pass, 0 fail, 3 skipped; `node tests/tools/openspec/cli.mjs check` is all ok.
