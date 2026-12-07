@@ -46,8 +46,22 @@ export async function sessionText({ client, adapter, payload, env, ports }) {
   }).text;
 }
 
+const SHAPE_FORMS = Object.freeze({
+  json: ({ event, field }, text) => ({ hookSpecificOutput: { hookEventName: event, [field]: text } }),
+  extension: ({ field }, text) => ({ [field]: text }),
+});
+
+const isName = (value) => typeof value === "string" && value !== "";
+
+function formOf(shape) {
+  const named = typeof shape === "object" && shape !== null && isName(shape.event) && isName(shape.field);
+  return named && Object.hasOwn(SHAPE_FORMS, shape.output) ? SHAPE_FORMS[shape.output] : null;
+}
+
 export async function sessionOut({ client, adapter, payload, env, ports }) {
+  const shape = adapter.sessionStartShape;
+  const form = formOf(shape);
+  if (form === null) throw new Error(`calmer: no usable SessionStart shape for the client "${client}"`);
   const text = await sessionText({ client, adapter, payload, env, ports });
-  if (text === "") return {};
-  return client === "omp" ? { additionalContext: text } : { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } };
+  return text === "" ? {} : form(shape, text);
 }
