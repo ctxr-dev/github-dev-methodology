@@ -44,6 +44,8 @@ export function rootBases(name, data, facts) {
       return [facts.calmerHome];
     case "state":
       return [join(facts.calmerHome, "state")];
+    case "worktreesRoot":
+      return facts.worktreeRoots;
     case "gitdir":
       return facts.gitDirs;
     case "ompRoot":

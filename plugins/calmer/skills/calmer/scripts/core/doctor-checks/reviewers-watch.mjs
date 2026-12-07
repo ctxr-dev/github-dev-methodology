@@ -13,19 +13,21 @@ function configuredReviewers({ registry, layersRead }) {
   return layered(layersRead.layers, rowsOf(registry).get("review.reviewers")).value ?? {};
 }
 
-export function reviewerLine(name, entry, readCurrent) {
+export async function reviewerLine(name, entry, readCurrent) {
   const id = `reviewers.${name}`;
   if (!filled(entry?.id)) return { id, level: "fail", message: noIdLine(name) };
-  const current = readCurrent(entry);
+  const current = await readCurrent(entry);
   if (current.id === null) return { id, level: "warn", message: `reviewer "${name}" was not checked for a changed id: ${current.reason}` };
   if (current.id !== entry.id) return { id, level: "fail", message: `reviewer "${name}" has a changed id: ${entry.who} now belongs to another account (stored ${entry.id}, now ${current.id}), so the stored id no longer matches it: ${NO_ID_STEP}` };
   return { id, level: "ok", message: `reviewer "${name}" is matched by its id` };
 }
 
-export function doctorChecks(ports) {
+export async function doctorChecks(ports) {
   if (ports.home === null) return [];
   const reviewers = Object.entries(configuredReviewers(ports)).filter(([, entry]) => entry !== null);
   if (reviewers.length === 0) return [];
-  const readCurrent = (entry) => readCurrentNodeId({ exec: ports.exec, cwd: ports.cwd, host: ports.identity?.host }, entry);
-  return reviewers.map(([name, entry]) => reviewerLine(name, entry, readCurrent));
+  const readCurrent = (entry) => readCurrentNodeId({ transport: ports.transport }, entry);
+  const lines = [];
+  for (const [name, entry] of reviewers) lines.push(await reviewerLine(name, entry, readCurrent));
+  return lines;
 }

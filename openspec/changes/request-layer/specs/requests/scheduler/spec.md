@@ -38,7 +38,7 @@ The scheduler SHALL keep one `ratelimit.sqlite` per host and login, journal mode
 
 The read of the `gh` login (`gh api user`) SHALL be the one GitHub read outside the scheduler, because the store path is made from host and login and the scheduler cannot exist before the login is known; the read SHALL run once per process, and every request after it SHALL go through the scheduler. A process that starts while a secondary gate is closed sends this one read inside the gate.
 
-**Decisions**: D079
+**Decisions**: D079, D892
 
 #### Scenario: A late process sends the login read inside a closed gate
 

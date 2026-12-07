@@ -1,15 +1,14 @@
-const NOT_FOUND = Object.freeze({ status: 1, signal: null, stdout: "", stderr: "Not Found", error: null });
-const found = (id) => ({ status: 0, signal: null, stdout: `${id}\n`, stderr: "", error: null });
+import { RequestFailed } from "../../../plugins/calmer/skills/calmer/scripts/core/request/errors.mjs";
 
 export function ghReads(known = {}) {
   const calls = [];
-  const exec = {
-    run(tool, args) {
-      calls.push([tool, ...args]);
-      const endpoint = args.find((arg) => /^(users|orgs)\//.test(arg));
-      const id = endpoint === undefined ? undefined : known[decodeURIComponent(endpoint)];
-      return id === undefined ? NOT_FOUND : found(id);
+  const transport = {
+    async rest(method, path) {
+      calls.push([method, path]);
+      const id = known[decodeURIComponent(path)];
+      if (id === undefined) throw new RequestFailed("calmer: github answered 404: Not Found", { status: 404 });
+      return { status: 200, body: { node_id: id } };
     },
   };
-  return { exec, calls };
+  return { transport, calls };
 }

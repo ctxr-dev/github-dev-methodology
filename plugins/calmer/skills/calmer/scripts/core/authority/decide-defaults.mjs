@@ -17,6 +17,13 @@ function settingsStateOf(context, account) {
   return typeof account === "string" ? readSettingsState(account) : undefined;
 }
 
+function builtFacts(context, calmerHome) {
+  if (context.exec === undefined || typeof calmerHome !== "string") return undefined;
+  return contributeFacts({ git: gitOf(context.exec), cwd: context.cwd, calmerHome, forkIdentities: context.forkIdentities, identify: context.identifyRemote });
+}
+
+export const contributeFactsOf = (context, calmerHome) => context.contributeFacts ?? builtFacts(context, calmerHome);
+
 export function productionContext(context) {
   const facts = context.protectedFacts ?? loadProtectedFacts({ account: context.account, env: context.env, cwd: context.cwd, realpath: context.realpath, guardData: context.guardData });
   const calmerHome = context.calmerHome ?? facts.calmerHome;
@@ -29,6 +36,6 @@ export function productionContext(context) {
     calmerHome,
     realpath: context.realpath ?? facts.realpath,
     protectedVerdict: context.protectedVerdict ?? protectedVerdict,
-    contributeFacts: context.contributeFacts ?? (context.exec === undefined ? undefined : contributeFacts({ git: gitOf(context.exec), cwd: context.cwd, calmerHome, forkIdentities: context.forkIdentities })),
+    contributeFacts: contributeFactsOf(context, calmerHome),
   };
 }

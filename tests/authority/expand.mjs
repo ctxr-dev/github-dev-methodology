@@ -92,11 +92,11 @@ const FACT_PATHS = Object.freeze({
   account: "/h", accountParent: "/", calmerHome: "/h/.calmer", state: "/h/.calmer/state", claudeHome: "/h/.claude", codexHome: "/h/.codex",
   ompAgent: "/h/.omp/agent", ompRoot: "/h/.omp", zdotdir: "/h", ghConfig: "/h/.config/gh", gitdir: "/h/work/repo/.git", project: "/h/work/repo",
   worktree: "/h/.calmer/worktrees/github.com/o/r/f", recordedNode: "/opt/node/bin/node", recordedGh: "/opt/homebrew/bin/gh", gitConfigFile: "/h/.gitconfig",
-  ompCatalog: "/h/.omp/plugins/cache/marketplaces/m/marketplace.json", ompMarketplaceSource: "/src/market",
+  ompCatalog: "/h/.omp/plugins/cache/marketplaces/m/marketplace.json", ompMarketplaceSource: "/src/market", worktreesRoot: "/h/Calmer/worktrees",
 });
 
 export const PROTECTED_FACTS = Object.freeze({
-  recordedTools: ["/opt/node/bin/node", "/opt/homebrew/bin/gh"], gitConfigFiles: ["/h/.gitconfig"], ompCatalogs: [FACT_PATHS.ompCatalog], ompSources: [FACT_PATHS.ompMarketplaceSource],
+  recordedTools: ["/opt/node/bin/node", "/opt/homebrew/bin/gh"], gitConfigFiles: ["/h/.gitconfig"], ompCatalogs: [FACT_PATHS.ompCatalog], ompSources: [FACT_PATHS.ompMarketplaceSource], worktreeRoots: [FACT_PATHS.worktreesRoot, "/h/.calmer/worktrees"],
 });
 
 export function expandProtected(oracle = loadOracle(), data = loadGuard("protected-paths.json")) {

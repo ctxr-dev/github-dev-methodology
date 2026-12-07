@@ -1277,7 +1277,7 @@ This is exactly what will be posted under your name: {title} {body}. Nothing is 
 ## CT-CLOSED - Contribute: Closed
 
 ```
-The maintainers closed this. I will not reopen it or reply. The folder stays until you run cleanup. Thanks for trying.
+The maintainers closed this. I will not reopen it or reply. The folder stays, and cleanup keeps it because the work was not merged. Thanks for trying.
 ```
 
 ## SM-DENY - Secret masking: Deny
@@ -3504,4 +3504,22 @@ Calmer stored the first commit of this repository, so that it can find these set
 
 ```
 This folder has no Calmer settings, but {from} holds the settings of a repository with the same first commit, so the folder may have moved. Run: calmer config move {from} {to} to see a preview. Nothing moves until the user agrees and you run it again with --apply <preview-id>.
+```
+
+## RV-530 - Reason: the folder that holds the working copies, removed or moved as a whole
+
+```
+the reason of the always-deny row for the folder that holds the working copies as a whole, which is the worktrees root and the worktrees folder inside the Calmer home: "Calmer does not let an agent remove or move the folder that holds your working copies, because every checkout in it and every change that is not pushed would be lost. Work inside the folder is not blocked. If you really want it, run the same command yourself in a terminal."
+```
+
+## RV-400 - `calmer contribute start`: another contribution is still open
+
+```
+warning: {id} is still open at {url}. The maintainers have not answered it yet, and a second contribution adds to what they read
+```
+
+## RV-401 - `calmer contribute start`: another contribution is still open (no address stored)
+
+```
+warning: {id} is still open. The maintainers have not answered it yet, and a second contribution adds to what they read
 ```
