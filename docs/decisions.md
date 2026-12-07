@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 807 rows: 637 decisions (497 active, 128 history, 12 deferred) and 170 plan readings.
+The ledger holds 808 rows: 638 decisions (498 active, 128 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -66,7 +66,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |process|[process-1.md](decisions/process-1.md)|D055 to D409|85|43|42|0|0|
 |process|[process-2.md](decisions/process-2.md)|D415 to D740|125|21|49|0|55|
 |release|[release.md](decisions/release.md)|D007 to D787|15|11|1|0|3|
-|requests|[requests.md](decisions/requests.md)|D032 to D082|6|6|0|0|0|
+|requests|[requests.md](decisions/requests.md)|D032 to D892|7|7|0|0|0|
 |reviewers|[reviewers.md](decisions/reviewers.md)|D023 to D728|13|11|0|0|2|
 |secrets|[secrets.md](decisions/secrets.md)|D300 to D908|108|55|13|0|40|
 |selfheal|[selfheal.md](decisions/selfheal.md)|D179 to D849|8|8|0|0|0|
