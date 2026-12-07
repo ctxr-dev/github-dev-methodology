@@ -6,15 +6,21 @@ What a contribution may carry and how it is checked: the typed evidence bundle, 
 
 ### Requirement: The evidence bundle is a typed allowlist
 
-The bundle SHALL hold only the Calmer version, the client and its version, the OS, Node, gh and git versions, the drift row (what, affects, changelog link), the failing command and at most 40 lines of its output. The client version SHALL be the one that the client adapter reads from the environment, and null when the adapter states none. The bundle SHALL never hold a commit hash, because an installed copy of Calmer carries none, and it SHALL never hold a repository name, issue title, config, branch or worktree path. It is stored in `~/.calmer/contrib/<id>/`.
+The bundle SHALL hold only the Calmer version, the client and its version, the OS, Node, gh and git versions, the drift row (what, affects, changelog link), the failing command and at most 40 lines of its output. It SHALL never hold a repository name, issue title, config, branch or worktree path. It is stored in `~/.calmer/contrib/<id>/`.
 
-**Decisions**: D296, D864
+**Decisions**: D296
 
 #### Scenario: A repository name is not in the bundle
 
 - **GIVEN** a failing command run in a repository with a private name
 - **WHEN** the bundle is built
 - **THEN** no field of it holds that name or a path
+
+### Requirement: The bundle names the client version and no commit
+
+The client version in the bundle SHALL be the one that the client adapter reads from the environment, and null when the adapter states none. The bundle SHALL never hold a commit hash, because an installed copy of Calmer carries none.
+
+**Decisions**: D864
 
 #### Scenario: The client version is the one the adapter reads
 
