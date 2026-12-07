@@ -2,16 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkContribution } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/preview.mjs";
 import { scanCommits } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/push-scan.mjs";
-import { ON_DISK_VERSION } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
-import { switchFile } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
-import { readSwitches } from "../../plugins/calmer/skills/calmer/scripts/core/switch.mjs";
-import { DISCLOSURE, NOREPLY, contribution, git, put } from "./lib/checks-world.mjs";
+import { DISCLOSURE, NOREPLY, contribution, git, switchesOn } from "./lib/checks-world.mjs";
 import { MASKER, TOKEN, spiedMasker, tokenOf } from "./lib/scan-masker.mjs";
 
 const MESSAGE_LINE = /^A commit message holds what looks like a secret \(.+, commit [0-9a-f]{7}, line 1\)\. Take it out, then try again\.$/;
 const DIFF_LINE = /^The diff holds what looks like a secret \(.+, in docs\/notes\.txt, commit [0-9a-f]{7}, line 1\)\. Take it out, then try again\.$/;
 const SWITCHES_ON = Object.freeze({ CALMER_SECRETS: "off", CALMER_GUARD: "off" });
-const HOUR_MS = 3_600_000;
 const UNCHECKED_LINE = /^Calmer could not check every commit for secrets, so nothing was sent\./;
 
 const scan = (c, shas, masker = MASKER) => scanCommits({ exec: c.exec, masker, worktree: c.worktree, commits: shas.map((sha) => ({ sha })) });
@@ -25,19 +21,23 @@ function pullFacts(c, sha, message) {
   };
 }
 
-function switchesOn(home) {
-  const until = new Date(Date.now() + HOUR_MS).toISOString();
-  put(switchFile(home), JSON.stringify({ v: ON_DISK_VERSION, guard: { until }, secrets: { until } }));
-  const state = readSwitches({ home });
-  assert.deepEqual([state.guard.active, state.secrets.active], [true, true], "the switch file must be active, or the test proves nothing");
-}
-
 test("a token in a commit message is named by its place, its kind and its line, and its value is never printed", async (t) => {
   const c = contribution(t);
   const lines = await scan(c, [c.commit({ message: `fix: a thing ${TOKEN}\n\n${DISCLOSURE}` })]);
   assert.equal(lines.length, 1);
   assert.match(lines[0], MESSAGE_LINE);
   assert.equal(lines[0].includes(TOKEN), false);
+});
+
+test("the scan reads neither a switch variable of the hooks nor a switch file, so a token is still found", async (t) => {
+  const c = contribution(t);
+  const saved = process.env.CALMER_SECRETS;
+  process.env.CALMER_SECRETS = "off";
+  t.after(() => (saved === undefined ? delete process.env.CALMER_SECRETS : (process.env.CALMER_SECRETS = saved)));
+  switchesOn(c.home);
+  const lines = await scan(c, [c.commit({ message: `fix: a thing ${TOKEN}\n\n${DISCLOSURE}` })]);
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], MESSAGE_LINE);
 });
 
 test("a token on an added line of the diff is named by its file, its commit and its line, and its value is never printed", async (t) => {

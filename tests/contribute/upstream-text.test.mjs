@@ -161,3 +161,40 @@ test("targetsOf maps only a real owner and repository", () => {
   assert.deepEqual(read(["gh", "api", "repos/$UP/issues/7"]), [null]);
   assert.deepEqual(read(["gh", "issue", "comment", "7", "-R", "$TARGET"]), []);
 });
+
+test("a GitHub API address that is not a repos path cannot be mapped, so the text counts as the upstream", async () => {
+  const commands = [
+    `curl -X POST https://api.github.com/repositories/1234/issues/7/comments -d "${PRIVATE_NAME}"`,
+    `curl -X POST https://api.github.com/user/repos -d "${PRIVATE_NAME}"`,
+    `curl -X POST https://api.github.com/orgs/acme/repos -d "${PRIVATE_NAME}"`,
+    `curl -X POST https://api.github.com:443/repos/alex/own-project/issues/7/comments -d "${PRIVATE_NAME}"`,
+    `curl -X POST https://api.github.com/repos/alex/own-project/issues/7/comments https://api.github.com/user/repos -d "${PRIVATE_NAME}"`,
+    `gh api user/repos -f name="${PRIVATE_NAME}"`,
+    `gh api orgs/acme/repos -f name="${PRIVATE_NAME}"`,
+  ];
+  for (const command of commands) {
+    const result = await decide(command, { extra: guard({ cwd: "alex/own-project" }) });
+    assert.equal(result.decision, "deny", command);
+    assert.equal(result.reason, STOP, command);
+  }
+});
+
+test("targetsOf reads an API address by its repos path only, and an operand of a tool call is never a bare slug", () => {
+  const read = (words) => targetsOf({ words, env: {} });
+  assert.deepEqual(read(["curl", "https://api.github.com/repos/alex/own-project/issues/7"]), ["alex/own-project"]);
+  assert.deepEqual(read(["curl", "https://github.com/alex/own-project/issues/7"]), ["alex/own-project"]);
+  assert.deepEqual(read(["curl", "https://api.github.com/repositories/1234/issues/7"]), [null]);
+  assert.deepEqual(read(["curl", "https://api.github.com/user/repos"]), [null]);
+  assert.deepEqual(read(["gh", "api", "user/repos"]), [null]);
+  assert.deepEqual(read(["curl", "-o", "out/file", "https://example.com/x"]), [null]);
+  assert.deepEqual(read(["curl", "https://api.github.com/repos/alex/own-project/issues/7", "https://api.github.com/user/repos"]), ["alex/own-project", null]);
+  assert.deepEqual(read(["gh", "repo", "view", "alex/own-project"]), ["alex/own-project"]);
+});
+
+test("an own repository named by a repos path is still not an upstream text, and so is a GH_REPO value on a tool call", async () => {
+  const commands = [
+    `curl -X POST https://api.github.com/repos/alex/own-project/issues/7/comments -d "${PRIVATE_NAME}"`,
+    `GH_REPO=alex/own-project gh api repos/alex/own-project/issues/7/comments -f body="${PRIVATE_NAME}"`,
+  ];
+  for (const command of commands) assert.equal((await decide(command, { extra: guard({ cwd: UPSTREAM }) })).decision, "allow", command);
+});
