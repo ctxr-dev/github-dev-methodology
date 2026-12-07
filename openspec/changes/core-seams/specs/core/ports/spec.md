@@ -288,15 +288,21 @@ The composed fields SHALL be non-enumerable. `identity`, `profile`, `resolution`
 
 ### Requirement: Registry keys gate on capability names
 
-A registry key SHALL carry `requires` in capability names: `change-host`, `work-items`, `merge-methods>1` and client facts such as `codex`. A key whose requirement fails SHALL resolve to inert with a reason and its question SHALL be skipped. With no capability in use there SHALL be no probe, so on `branches-only` no GitHub probe runs.
+A registry key SHALL carry `requires` in capability names: `change-host`, `work-items` or the id of a client such as `codex`. The composed context SHALL supply the capabilities of the profile and the id of the detected client. A key whose requirement fails SHALL resolve to inert with a reason and its question SHALL be skipped. With no capability in use there SHALL be no probe, so on `branches-only` no GitHub probe runs.
 
-**Decisions**: D193, D575, D169, D849
+**Decisions**: D193, D575, D169, D849, D881
 
 #### Scenario: No capability means no GitHub call
 
 - **GIVEN** the `branches-only` profile and the fake `gh`
 - **WHEN** `status` and `drift` run
 - **THEN** the fake `gh` records 0 invocations
+
+#### Scenario: A key that requires a client id follows the detected client
+
+- **GIVEN** a registry key that requires `codex` and a layer that sets it
+- **WHEN** the key is read under a Codex session, under a Claude session and under no client
+- **THEN** it resolves to the layer value under Codex and to its default under the other two
 
 #### Scenario: The tool reads on a profile with no GitHub reach no GitHub
 

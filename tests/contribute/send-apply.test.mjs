@@ -75,6 +75,15 @@ test("C177: a terminal whose environment shows a client is refused even when no 
   }
 });
 
+test("L7: with no terminal a client binary as an ancestor does not refuse the apply, the hook of the client gates it", async (t) => {
+  const world = sendWorld(t);
+  const { id } = await previewedPull(world);
+  Object.assign(world.deps, { isTerminal: false, client: { id: "claude" }, exec: { ...world.deps.exec, clientAncestor: () => "claude" } });
+  const result = await applySend({ deps: world.deps, id });
+  assert.equal(result.exit, 0, result.lines.join("\n"));
+  assert.deepEqual(methods(world), ["fork", "push", "createPull"]);
+});
+
 test("a terminal with no client shows the whole text and sends only after a y", async (t) => {
   const world = sendWorld(t);
   const { id } = await previewedPull(world);
