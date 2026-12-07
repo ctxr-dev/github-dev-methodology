@@ -86,6 +86,12 @@ test("a client that does nothing cannot prove a hook: the sandbox is built, the 
     "the session start context reached the model",
     "the hook denied the probe call",
     "the deny reached the model",
+    "the seeded file reached the model",
+    "the seeded tier-1 token never reached a model request",
+    "the seeded contextual token never reached a model request",
+    "the pre hook stamped the canary during the run",
+    "the result hook stamped the canary during the run",
   ]);
   assert.match(failed[0].detail, /fake client ran with \d+ arguments/);
+  assert.deepEqual(outcome.records, [{ client: "claude", fileReached: false, tier1Reached: false, contextualReached: false }]);
 });

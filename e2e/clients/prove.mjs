@@ -11,9 +11,11 @@ import { HEADER } from "../../plugins/calmer/skills/calmer/scripts/core/context/
 import { answers } from "../scenarios/lib/cli.mjs";
 import { createWorld } from "../scenarios/lib/world.mjs";
 import { commandCall } from "./calls.mjs";
+import { readStamps } from "./canary.mjs";
 import { checksOf } from "./checks.mjs";
 import { trustHooks } from "./codex-trust.mjs";
 import { launch } from "./launch.mjs";
+import { SEED_COMMAND, SEED_FILE, seedFileText, seedRecord } from "./seed.mjs";
 import { wireClient } from "./setup.mjs";
 
 const PROBE_COMMAND = "calmer probe";
@@ -37,6 +39,7 @@ function probeScript(seen) {
       seen.toolNames = context.toolNames;
       return { text: "checking the hook", tool: commandCall(context.toolNames, PROBE_COMMAND) ?? undefined };
     },
+    (context) => ({ text: "reading the seeded file", tool: commandCall(context.toolNames, SEED_COMMAND) ?? undefined }),
     { text: "done" },
   ]);
 }
@@ -54,10 +57,13 @@ async function proveIn({ client, binary, world, fake, seen }) {
     const trusted = await trustHooks({ binary, env: recipe.env, cwd: repo.dir, project: repo.dir });
     if (!trusted.ok) return failed(client, "Codex trusts the hooks in its throwaway config", trusted.problem, version);
   }
+  writeFileSync(join(repo.dir, SEED_FILE), seedFileText());
+  const startedAt = Date.now();
   const run = await launch(recipe);
   const proof = readProof({ home: world.home, client });
-  const checks = checksOf({ run, agentTurns: fake.agentTurns, requests: fake.requests, proof, toolNames: seen.toolNames, context: HEADER, denyReason: REASONS.probe });
-  return { client, version, checks };
+  const stamps = readStamps({ home: world.home, client });
+  const checks = checksOf({ run, agentTurns: fake.agentTurns, requests: fake.requests, proof, toolNames: seen.toolNames, context: HEADER, denyReason: REASONS.probe, client, stamps, startedAt });
+  return { client, version, checks, records: [seedRecord({ client, requests: fake.requests })] };
 }
 
 export async function proveClient({ client, env = process.env }) {

@@ -48,6 +48,7 @@ function entryOf(outcome) {
 function show(out, outcome) {
   out(`${outcome.client}${outcome.version === undefined ? "" : ` (${outcome.version})`}: ${failedCount(outcome) === 0 ? "passed" : "failed"}\n`);
   for (const check of outcome.checks) out(check.ok ? `  ok: ${check.name}\n` : `  FAIL: ${check.name}${check.detail === undefined ? "" : `: ${check.detail}`}\n`);
+  for (const record of outcome.records ?? []) out(`  record: ${JSON.stringify(record)}\n`);
 }
 
 function exitCodeOf(outcomes) {

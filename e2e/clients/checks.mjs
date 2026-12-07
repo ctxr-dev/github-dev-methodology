@@ -1,11 +1,11 @@
+import { canaryChecks } from "./canary.mjs";
+import { check, reached } from "./evidence.mjs";
+import { seedChecks } from "./seed.mjs";
+
 export const PROBE_RAN = "calmer probe ran:";
 const TAIL_CHARS = 300;
 
-const escaped = (text) => JSON.stringify(text).slice(1, -1);
-const reached = (requests, text) => requests.some((entry) => entry.bodyText.includes(escaped(text)));
-const check = (name, ok, detail) => (ok ? { name, ok } : { name, ok, detail });
-
-export function checksOf({ run, agentTurns, requests, proof, toolNames, context, denyReason }) {
+export function checksOf({ run, agentTurns, requests, proof, toolNames, context, denyReason, client, stamps, startedAt }) {
   const tail = String(run.output ?? "").slice(-TAIL_CHARS);
   return [
     check("the client called the fake model", agentTurns >= 1, `the client made no model call; its output ended with: ${tail}`),
@@ -14,5 +14,7 @@ export function checksOf({ run, agentTurns, requests, proof, toolNames, context,
     check("the deny reached the model", reached(requests, denyReason), "no model request held the deny reason"),
     check("the denied probe did not run", !requests.some((entry) => entry.bodyText.includes(PROBE_RAN)), "a model request held the line that only a probe that ran prints"),
     check("the client ended on its own", run.timedOut !== true, "the client ran past its time limit and was stopped"),
+    ...(client === undefined ? [] : seedChecks({ client, requests })),
+    ...(stamps === undefined ? [] : canaryChecks({ stamps, startedAt })),
   ];
 }
