@@ -3547,3 +3547,9 @@ warning: {id} is still open at {url}. The maintainers have not answered it yet, 
 ```
 warning: {id} is still open. The maintainers have not answered it yet, and a second contribution adds to what they read
 ```
+
+## RV-685 - `calmer doctor`: the preview binding is off where the shell gives no client session id
+
+```
+this shell gives no client session id, so a preview is bound to the repository, the home and the expiry only
+```
