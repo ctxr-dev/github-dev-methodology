@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { createMasker } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
 import { decideOutbound } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/outbound.mjs";
 import { readCopy } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/status.mjs";
-import { createUpstreamTextCheck, targetsOf } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/upstream-text.mjs";
+import { createUpstreamTextCheck, repoFlagValue, targetsOf } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/upstream-text.mjs";
 import { DATA_DIR, tempDir } from "../secrets/controls/helpers.mjs";
 
 const UPSTREAM = "ctxr-dev/calmer";
@@ -115,4 +115,49 @@ test("an MCP write tool with owner and repo of the upstream is checked, and anot
   assert.deepEqual(await run({ owner: "ctxr-dev", repo: "calmer", body: PRIVATE_NAME }), { denied: true, reason: STOP });
   assert.equal(await run({ owner: "alex", repo: "own-project", body: PRIVATE_NAME }), null);
   assert.deepEqual(await run({ body: PRIVATE_NAME }), { denied: true, reason: STOP });
+});
+
+test("an attached -R value names the target, with or without an equals sign", () => {
+  const read = (words) => targetsOf({ words, env: {} });
+  assert.deepEqual(read(["gh", "issue", "comment", "7", `-R${UPSTREAM}`]), [UPSTREAM]);
+  assert.deepEqual(read(["gh", "issue", "comment", "7", `-R=${UPSTREAM}`]), [UPSTREAM]);
+  assert.deepEqual(read(["gh", "issue", "comment", "7", "-Ralex/own-project"]), ["alex/own-project"]);
+});
+
+test("a raw comment with an attached -R of the upstream is denied from an own-repository working directory", async () => {
+  const result = await decide(`gh issue comment 7 -R${UPSTREAM} -b "see ${PRIVATE_NAME}"`, { extra: guard({ cwd: "alex/own-project" }) });
+  assert.equal(result.decision, "deny");
+  assert.equal(result.reason, STOP);
+});
+
+test("repoFlagValue reads the value of every spelling of the repository flag and nothing else", () => {
+  assert.equal(repoFlagValue(["gh", "-R", "a/b"], 1), "a/b");
+  assert.equal(repoFlagValue(["gh", "--repo", "a/b"], 1), "a/b");
+  assert.equal(repoFlagValue(["gh", "--repo=a/b"], 1), "a/b");
+  assert.equal(repoFlagValue(["gh", "-R=a/b"], 1), "a/b");
+  assert.equal(repoFlagValue(["gh", "-Ra/b"], 1), "a/b");
+  assert.equal(repoFlagValue(["gh", "-R"], 1), "");
+  assert.equal(repoFlagValue(["gh", "--body", "a/b"], 1), null);
+  assert.equal(repoFlagValue(["gh", "a/b"], 1), null);
+});
+
+test("a target that is a placeholder or a variable cannot be mapped, so the text counts as the upstream", async () => {
+  const commands = [
+    `gh api 'repos/{owner}/{repo}/issues/7/comments' -f body="${PRIVATE_NAME}"`,
+    `gh api repos/$UPSTREAM_REPO/issues/7/comments -f body="${PRIVATE_NAME}"`,
+    `gh api repos/\${OWNER}/\${REPO}/issues/7/comments -f body="${PRIVATE_NAME}"`,
+    `curl -X POST https://api.github.com/repos/$OWNER/$REPO/issues/7/comments -d "${PRIVATE_NAME}"`,
+  ];
+  for (const command of commands) {
+    const result = await decide(command, { extra: guard({ cwd: "alex/own-project" }) });
+    assert.equal(result.decision, "deny", command);
+    assert.equal(result.reason, STOP, command);
+  }
+});
+
+test("targetsOf maps only a real owner and repository", () => {
+  const read = (words) => targetsOf({ words, env: {} });
+  assert.deepEqual(read(["gh", "api", "repos/{owner}/{repo}/issues/7"]), [null]);
+  assert.deepEqual(read(["gh", "api", "repos/$UP/issues/7"]), [null]);
+  assert.deepEqual(read(["gh", "issue", "comment", "7", "-R", "$TARGET"]), []);
 });

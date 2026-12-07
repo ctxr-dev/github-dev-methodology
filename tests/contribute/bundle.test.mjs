@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { FAILING_OUTPUT_LINES, assertBundleSendable, buildBundle } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/bundle.mjs";
 
 const FACTS = Object.freeze({
-  calmer: { version: "1.0.1", commit: "a34eead" },
+  calmer: { version: "1.0.1" },
   client: { name: "claude", version: "2.1.3" },
   os: { platform: "darwin", release: "27.2.0", arch: "arm64" },
   node: "22.22.3",
@@ -25,9 +25,9 @@ test("the bundle holds only the allowlisted keys and drops everything else", () 
 });
 
 test("a typed field that does not fit its type is never copied", () => {
-  const bundle = buildBundle({ ...FACTS, node: "22.22.3 /Users/pat/bin/node", calmer: { version: "1.0.1; rm -rf", commit: "not-a-sha" }, client: { name: "someone-else", version: "2.1.3" } }, { who: WHO });
+  const bundle = buildBundle({ ...FACTS, node: "22.22.3 /Users/pat/bin/node", calmer: { version: "1.0.1; rm -rf" }, client: { name: "someone-else", version: "2.1.3" } }, { who: WHO });
   assert.equal(bundle.node, null);
-  assert.deepEqual(bundle.calmer, { version: null, commit: null });
+  assert.deepEqual(bundle.calmer, { version: null });
   assert.equal(bundle.client.name, "unknown");
 });
 
