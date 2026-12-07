@@ -95,7 +95,18 @@ function cutAtLine(text, limit) {
   return text.slice(0, at > 0 ? at : limit).replace(/[\ud800-\udbff]$/, "");
 }
 
-export function buildSessionContext({ active = false, effective = {}, registry = new Map(), switches = [], splitting = [], env = {}, account = "", client = null, guard = DEFAULT_GUARD, codexRules = null, now = Date.now() }) {
+function fittingTrailing(trailing, tailLength) {
+  let budget = SESSION_MAX - tailLength - 1 - HEADER.length - CUT_NOTE.length;
+  const kept = [];
+  for (const line of trailing) {
+    budget -= line.length + 1;
+    if (budget < 0) break;
+    kept.push(line);
+  }
+  return kept;
+}
+
+export function buildSessionContext({ active = false, effective = {}, registry = new Map(), switches = [], splitting = [], env = {}, account = "", client = null, guard = DEFAULT_GUARD, codexRules = null, trailing = [], now = Date.now() }) {
   if (active !== true) return { text: "", length: 0, truncated: false };
   const flagged = new Set([...rowsOf(registry).values()].filter((row) => row.sessionContext === true).map((row) => row.id));
   const lines = [
@@ -109,10 +120,12 @@ export function buildSessionContext({ active = false, effective = {}, registry =
     ...settingsLine(effective, new Set([...LOCK_KEYS, "active", ...flagged])),
   ];
   const tail = lockSentence(effective);
-  const room = SESSION_MAX - tail.length - 1;
+  const shown = fittingTrailing(trailing, tail.length);
+  const after = shown.map((line) => `\n${line}`).join("");
+  const room = SESSION_MAX - tail.length - 1 - after.length;
   let body = lines.join("\n");
-  const truncated = body.length > room;
-  if (truncated) body = `${cutAtLine(body, room - CUT_NOTE.length)}${CUT_NOTE}`;
-  const text = `${body}\n${tail}`;
-  return { text, length: text.length, truncated };
+  const bodyCut = body.length > room;
+  if (bodyCut) body = `${cutAtLine(body, room - CUT_NOTE.length)}${CUT_NOTE}`;
+  const text = `${body}\n${tail}${after}`;
+  return { text, length: text.length, truncated: bodyCut || shown.length < trailing.length };
 }
