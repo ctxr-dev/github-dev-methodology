@@ -48,7 +48,8 @@ Calmer watches the pull request and shows it as waiting on the maintainers. When
 
 - `calmer contribute [--from-drift <id>] [--distinct <n>]` starts the flow, optionally from a drift report.
 - Without a drift report, `--command <command> --error <first error line>` tell Calmer which command failed and what it said first, so it can look for the same problem. Calmer asks you for both when they are missing.
-- `calmer contribute start` makes the copy and the worktree.
-- `calmer contribute send [--issue-only] [--apply <id>]` prints the preview, and sends it with `--apply <id>` after your yes.
+- `calmer contribute start [<key>]` makes the copy and the worktree. The key is `FIX-<n>` or an issue number.
+- `calmer contribute send [--issue-only] --text-file <file> [<key>]` prints the preview. The text file is a small JSON file that your agent writes in plain words: for a fix it holds `area`, `summary`, `wrong` and `changed`, for an issue `summary`, `happened`, `expected` and `steps`. The key can be left out when only one contribution is started.
+- `calmer contribute send --apply <id>` sends the preview with that id after your yes.
 
 The maintainer side is in [docs/dev/outside-pull-requests.md](dev/outside-pull-requests.md). The rules for contributors who work by hand are in [CONTRIBUTING.md](../CONTRIBUTING.md).

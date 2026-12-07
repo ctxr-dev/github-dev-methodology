@@ -8,7 +8,7 @@ import { createPin, listPins } from "../../plugins/calmer/skills/calmer/scripts/
 import { adopt } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/adopt.mjs";
 import { buildPreview, writePreview } from "../../plugins/calmer/skills/calmer/scripts/core/preview.mjs";
 import { work } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/work.mjs";
-import { git as sh, makeEnv, publish, SESSION_B } from "./lib/env.mjs";
+import { git as sh, makeEnv, publish, SESSION_A, SESSION_B } from "./lib/env.mjs";
 
 const tree = (env, folder) => join(env.home, "worktrees/github.com/acme/widgets", folder);
 const idOf = (preview) => preview.data.previewId;
@@ -58,6 +58,30 @@ test("apply removes squash-merged worktrees, pins the tip first and deletes the 
   assert.equal(pins.length, 1);
   assert.equal(pins[0].sha, tip);
   assert.equal(env.kit().chains.read(env.kit().chains.dirOf(env.kit().repository.identity, "ABC-3")).head.state, "released");
+});
+
+const terminal = (id) => ({ client: "unknown", id, agentKind: "main", parentId: null });
+
+test("a cleanup preview made by a shell with no client session applies from another such shell", async (t) => {
+  const env = makeEnv(t);
+  const path = await merged(env, "ABC-30", "n30");
+  const id = idOf(await previewCleanup(env.kit(terminal("terminal-41"), { clientSession: null }), { only: null }));
+  const done = await applyCleanup(env.kit(terminal("terminal-42"), { clientSession: null }), { id });
+  assert.equal(done.exit, 0, done.lines.join("\n"));
+  assert.equal(existsSync(path), false);
+});
+
+test("a cleanup preview made under one client session is refused under another and applies under its own", async (t) => {
+  const env = makeEnv(t);
+  const path = await merged(env, "ABC-31", "n31");
+  const id = idOf(await previewCleanup(env.kit(SESSION_A), { only: null }));
+  const refused = await applyCleanup(env.kit(SESSION_B), { id });
+  assert.notEqual(refused.exit, 0);
+  assert.match(refused.lines.join("\n"), /another session/);
+  assert.equal(existsSync(path), true);
+  const done = await applyCleanup(env.kit(SESSION_A), { id });
+  assert.equal(done.exit, 0, done.lines.join("\n"));
+  assert.equal(existsSync(path), false);
 });
 
 test("a commit after the squash, an enqueued merge, a dirty tree and a foreign worktree are never candidates", async (t) => {

@@ -1,9 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { FolderError } from "../../core/data.mjs";
 import { REVIEW_REASONS } from "../../core/ports.mjs";
 import { SIGNAL_TABLE, STATES } from "../../core/outcomes.mjs";
+import { loadPostedData } from "../../core/posted-text.mjs";
 
 const SKILL = "plugins/calmer/skills/calmer";
+const POSTED = SKILL + "/assets/posted";
 const ROWS = ["review.mode", "review.timeout_min", "review.round_cap", "review.severity_map"];
 const HOST_WORDS = /action_required|startup_failure|mergeStateStatus|reviewDecision|authorAssociation|\bgh\b/;
 
@@ -32,9 +35,13 @@ function tableProblems() {
 }
 
 function styleProblems(root) {
-  const style = readJson(root, SKILL + "/assets/posted/style.json");
-  if (style === null) return [SKILL + "/assets/posted/style.json is missing"];
-  return ["reply", "contribution"].filter((name) => style.rules?.[name] === undefined).map((name) => "the posted-text rule set " + name + " is missing");
+  try {
+    const { style } = loadPostedData(join(root, POSTED));
+    return ["reply", "contribution"].filter((name) => style.rules[name] === undefined).map((name) => "the posted-text rule set " + name + " is missing");
+  } catch (error) {
+    if (error instanceof FolderError) return error.problems.map((problem) => POSTED + ": " + problem);
+    throw error;
+  }
 }
 
 export const checks = Object.freeze([
