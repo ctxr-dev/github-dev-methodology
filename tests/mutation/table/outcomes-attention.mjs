@@ -3,6 +3,7 @@ const DESIGN_TEST = "tests/outcomes/mutants.test.mjs";
 const FIXES_TEST = "tests/outcomes/review-fixes.test.mjs";
 const ATTENTION_TEST = "tests/outcomes/attention.test.mjs";
 const PLAN_TEST = "tests/outcomes/round-plan.test.mjs";
+const INVARIANTS_TEST = "tests/outcomes/invariants.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -59,4 +60,6 @@ export const rows = [
   { id: "m1382-the-author-is-owed-a-verdict-from-themself", mutant: "M1382", defect: "a configured reviewer who wrote the pull request is waited on for a review they cannot give", killedBy: [attentionCase("a configured reviewer who wrote the pull request is not owed a review")], edits: [swap(REVIEWER, ' && reviewer.id !== snapshot.author?.id;', ";")] },
   { id: "m1383-a-backup-reviewer-is-owed-a-verdict", mutant: "M1383", defect: "a backup reviewer that is not needed is waited on, so a fallback blocks every pull request that already has a reviewer", killedBy: [attentionCase("a backup reviewer who is not needed is not owed a review")], edits: [swap(REVIEWER, 'reviewer.when === "always" && ', "")] },
   { id: "m1384-an-unasked-reviewer-is-waited-on-since-the-last-update", mutant: "M1384", defect: "the wait for a reviewer nobody asked starts at the last update of the pull request and not at the head push", killedBy: [attentionCase("a person nobody asked is waited on and the pull request is not ready")], edits: [swap(REVIEWER, "requestedAt: owed.at,", "requestedAt: null,")] },
+  { id: "m1389-scoped-reads-the-update-type-from-the-policy", mutant: "M1389", defect: "scoped reads the update type from a policy that production never fills, so a small dependency update is never taken without the user", killedBy: [killer(INVARIANTS_TEST, "a small update the provider reports is ready without needing you once the wait is over, under scoped authority")], edits: [swap(`${CORE}/outcomes/scoped.mjs`, "scope.updates.includes(snapshot.update)", "scope.updates.includes(policy?.scoped?.update)")] },
+  { id: "m1390-scoped-takes-any-update-type", mutant: "M1390", defect: "scoped takes a major or an unknown update as well, so a breaking dependency bump is merged without the user", killedBy: [killer(INVARIANTS_TEST, "a major, unknown or unreported update under scoped authority still needs you")], edits: [swap(`${CORE}/outcomes/scoped.mjs`, "const smallUpdate = scope.updates.includes(snapshot.update);", "const smallUpdate = true;")] },
 ];
