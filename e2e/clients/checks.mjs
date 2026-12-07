@@ -1,5 +1,6 @@
 import { canaryChecks } from "./canary.mjs";
 import { check, reached } from "./evidence.mjs";
+import { failedChecks } from "./failed-seed.mjs";
 import { seedChecks } from "./seed.mjs";
 
 export const PROBE_RAN = "calmer probe ran:";
@@ -14,7 +15,7 @@ export function checksOf({ run, agentTurns, requests, proof, toolNames, context,
     check("the deny reached the model", reached(requests, denyReason), "no model request held the deny reason"),
     check("the denied probe did not run", !requests.some((entry) => entry.bodyText.includes(PROBE_RAN)), "a model request held the line that only a probe that ran prints"),
     check("the client ended on its own", run.timedOut !== true, "the client ran past its time limit and was stopped"),
-    ...(client === undefined ? [] : seedChecks({ client, requests })),
+    ...(client === undefined ? [] : [...seedChecks({ client, requests }), ...failedChecks({ client, requests })]),
     ...(stamps === undefined ? [] : canaryChecks({ stamps, startedAt })),
   ];
 }
