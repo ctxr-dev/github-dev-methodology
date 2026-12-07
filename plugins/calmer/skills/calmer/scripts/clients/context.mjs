@@ -16,6 +16,8 @@ function patternsOf(ports) {
 
 const forkIdentitiesOf = (ports) => () => forkUrlIds({ home: ports.home, atomic: sharedAtomicOf(), key: loadKey(ports.home), repo: UPSTREAM_TARGET });
 
+const forkHomeOf = (ports, protectedFacts) => (typeof ports.home === "string" ? ports.home : protectedFacts.calmerHome);
+
 export function buildDecideContext({ client, call, ports, env, secretsOn, state }) {
   const resolved = state ?? resolveState({ home: ports.home, cwd: call.cwd, ports });
   const protectedFacts = ports.protectedFacts ?? loadProtectedFacts({ account: ports.account, env, cwd: call.cwd ?? undefined, ...(ports.realpath === undefined ? {} : { realpath: ports.realpath }) });
@@ -34,7 +36,7 @@ export function buildDecideContext({ client, call, ports, env, secretsOn, state 
     exec: ports.exec,
     protectedFacts,
     protectedVerdict,
-    forkIdentities: forkIdentitiesOf(ports),
+    forkIdentities: forkIdentitiesOf({ ...ports, home: forkHomeOf(ports, protectedFacts) }),
     identifyRemote: urlIdentity,
     ports: { readScript: ports.readScript ?? readRegularFile, readGitAliases: ports.readGitAliases ?? (() => null), readGhAliases: ports.readGhAliases ?? (() => null), cwd: call.cwd },
     ...(ports.scopeFacts === undefined ? {} : { scopeFacts: ports.scopeFacts }),
