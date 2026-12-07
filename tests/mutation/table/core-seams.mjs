@@ -58,6 +58,8 @@ const FAKE_NAMES = killer(FAKE_SHAPES_TEST, "the fake provider answers requestRe
 const FAKE_REPLY = killer(FAKE_SHAPES_TEST, "the fake provider answers reply with the keys the real GitHub host answers it with");
 const FAKE_RERUN = killer(FAKE_SHAPES_TEST, "the fake provider answers rerunChecks with the keys the real GitHub host answers it with");
 const FAKE_QUEUE = killer(FAKE_SHAPES_TEST, "the fake provider answers queue with the keys the real GitHub host answers it with");
+const DOCTOR_SEAMS = "plugins/calmer/skills/calmer/scripts/core/doctor-checks/core-seams.mjs";
+const DOCTOR_BINDING_PRINTS = killer("tests/seams/doctor-binding.test.mjs", "a shell with no client session id gets the preview-binding line from the real doctor command");
 const DRIFT_MEMBERS_GAP = killer("tests/mutation/gaps/drift-members.test.mjs", "the production GitHub host reads its contract folder when a row or a probe is asked for, once, and not when the provider is only created");
 
 const NO_TOKEN = killer(PUBLISH_TEST, "C135: no workflow of the repository holds a token");
@@ -204,4 +206,6 @@ export const rows = [
   { id: "worktree-roots-drop-the-legacy-folder", mutant: "M815", defect: "the list of worktrees roots holds only the recorded root, so worktrees that still live in the legacy folder are not found by list, adopt and cleanup", killedBy: [ROOT_RECORDED_MOVES], edits: [swap(PATHS, "[...new Set([worktreesRoot(home), legacyWorktreesRoot(home)])]", "[worktreesRoot(home)]")] },
   { id: "worktree-roots-repeat-the-legacy-folder", mutant: "M816", defect: "the list of worktrees roots names the legacy folder twice when no root is recorded, so every worktree there is listed twice", killedBy: [ROOT_LEGACY_ONLY], edits: [swap(PATHS, "[...new Set([worktreesRoot(home), legacyWorktreesRoot(home)])]", "[worktreesRoot(home), legacyWorktreesRoot(home)]")] },
   { id: "recorded-worktrees-root-may-be-relative", mutant: "M817", defect: "a recorded worktrees root that is not an absolute path is honoured, so a relative folder moves the working copies to wherever the command happens to run", killedBy: [ROOT_NOT_HONOURED], edits: [swap(PATHS, 'return typeof value === "string" && isAbsolute(value) ? value : null;', 'return typeof value === "string" ? value : null;')] },
+  { id: "doctor-drops-the-preview-binding-line", mutant: "M1100", defect: "the core-seams doctor check never calls the binding check, so a shell with no client session id gets no line that says the preview binding is off", killedBy: [DOCTOR_BINDING_PRINTS], edits: [swap(DOCTOR_SEAMS, "return [...filesystem, ...bindingCheck(ports.session)];", "return filesystem;")] },
+  { id: "doctor-preview-binding-line-is-green", mutant: "M1101", defect: "the preview binding line is reported as ok where it must warn, so a doctor run with the binding off looks healthy", killedBy: [DOCTOR_BINDING_PRINTS], edits: [swap(DOCTOR_SEAMS, 'id: "preview-binding", level: "warn"', 'id: "preview-binding", level: "ok"')] },
 ];
