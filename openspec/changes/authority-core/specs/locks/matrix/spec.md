@@ -169,6 +169,26 @@ For `git push` the hook SHALL resolve the destination branch from the refspec (`
 - **WHEN** `git push origin 'refs/heads/*:refs/heads/*'` and `git push origin 'feat/*'` are judged
 - **THEN** each asks, because a pattern reaches every branch that it matches
 
+### Requirement: A scoped push holds only for the branch of the lease
+`permissions.push=scoped` SHALL let a `git push` pass without a question only when every destination that the hook resolves is the branch of this session's lease, the folder that git reads is that leased work copy and the call deletes nothing. A delete is `--delete`, `-d` or a refspec with an empty source. Any other push SHALL ask: the lease decides, never a branch name.
+
+**Decisions**: D158, D240, D985
+
+#### Scenario: Another branch asks and the leased branch passes
+- **GIVEN** `permissions.push=scoped` and a leased work copy on the leased branch `feat/x`
+- **WHEN** `git push origin feat/x` and `git push origin HEAD` are judged, then `git push origin feat/y`, `git push origin release/2.0`, `git push origin HEAD:release/2.0` and `git push origin feat/x feat/y`
+- **THEN** the first two are allowed and each of the others asks
+
+#### Scenario: A delete asks, the leased branch included
+- **GIVEN** `permissions.push=scoped` and a leased work copy on the leased branch `feat/x`
+- **WHEN** `git push --delete origin feat/x`, `git push -d origin feat/x` and `git push origin :feat/x` are judged
+- **THEN** each asks
+
+#### Scenario: A folder that the session does not lease asks
+- **GIVEN** `permissions.push=scoped`, a session whose lease is on `feat/x` and a call that reaches a checkout that this session does not lease, by `git -C` or by the working folder
+- **WHEN** `git push origin feat/x` is judged
+- **THEN** it asks
+
 ### Requirement: The merge row covers every merge-class form
 The merge row (`permissions.merge`) SHALL match `gh pr merge`, `gh stack merge`; REST `PUT /pulls/{n}/merge`, `/merge-async` and `POST /repos/{o}/{r}/merges`; GraphQL `mergePullRequest`, `mergeBranch`, `enqueuePullRequest`; commit, contents or ref writes to the default branch; `calmer merge`; and, only in a repository that holds `openspec/pin.json`, `npm run merge` (alone, with `--` arguments or through `npm exec`), but never `npm run merge-ready`.
 
