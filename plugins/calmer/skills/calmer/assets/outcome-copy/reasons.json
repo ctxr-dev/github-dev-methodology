@@ -15,7 +15,7 @@
   "conflicts": "The branch has conflicts with its base.",
   "behind_base": "The branch is behind its base and must be updated.",
   "draft": "The pull request is still a draft.",
-  "queued": "In the merge queue, position {position}.",
+  "queued": "Queued, position {position}.",
   "left_queue": "The pull request left the merge queue without merging.",
   "round_cap_ci": "Checks failed on three different pushes, so this needs you.",
   "round_cap_review": "Reviews asked for changes on four different pushes, so this needs you.",
