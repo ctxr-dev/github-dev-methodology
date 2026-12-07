@@ -19,6 +19,11 @@ const WRAPPED_TEST = "tests/launcher/secret-push-wrapped.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const SESSION = `${SCRIPTS}/clients/session.mjs`;
+const SESSION_CAP_TEST = "tests/launcher/session-cap.test.mjs";
+const FULL_CONTEXT = killer(SESSION_CAP_TEST, "I5: a context that nearly fills the cap still holds the probe request and the drift notice whole");
+const PROBE_ALONE = killer(SESSION_CAP_TEST, "I5: the probe request alone stays inside the cap at every number of launch lines");
+const LINE_ORDER = killer(SESSION_CAP_TEST, "I5: a short context keeps the order of the lines");
 
 const STUB_NODE = killer(LAUNCHER_TEST, "the recorded node runs and a stub node first on PATH does not (M20)");
 const MISSING_RECORD = killer(LAUNCHER_TEST, "a missing or non-executable node record is a node-stage failure");
@@ -116,7 +121,27 @@ const UNREADABLE_FOLDER = killer(FOLDER_TEST, "a push whose folder cannot be rea
 const SCANS_IN_CD_FOLDER = killer(FOLDER_TEST, "a push after cd into another repository is scanned in that repository");
 const NOT_BUILT_IN_VERB = killer(FOLDER_TEST, "a push through a git verb that is not a built-in command is denied closed");
 
+const HOOKS_JSON = "plugins/calmer/hooks/hooks.json";
+const WRAPPER_TEST = "tests/launcher/wrapper.test.mjs";
+const WRAPPER_START = String.raw`C=$2; F=$3; S=$4;`;
+const WRAPPER_BYPASSED = String.raw`C=$2; F=$3; exec \"$L\" --client \"$C\" --event pre --deny-form \"$F\"; S=$4;`;
+const EXIT_TWO_ONLY_FOR_OWN_LINE = String.raw`2) case $o in \"calmer: \"*) cat >/dev/null;`;
+const EXIT_TWO_FOR_ANY_LINE = String.raw`2) case $o in *) cat >/dev/null;`;
+const PRE_HOOK_OPENING = '"type": "command",\n            "command": "sh -c';
+const PRE_HOOK_BLOCKS_ON_FAILURE = '"type": "command",\n            "onFailure": "block",\n            "command": "sh -c';
+const BROKEN_LAUNCHER_DENIES_THE_LIST = killer(WRAPPER_TEST, "a launcher that is missing denies only the fallback list");
+const SYNTAX_ERROR_IS_NOT_A_DECISION = killer(WRAPPER_TEST, "a launcher that is syntax-error denies only the fallback list");
+const NO_ENTRY_SETS_ON_FAILURE = killer(WIRING_TEST, "every hook command names its client and no entry sets onFailure");
+
+const SECRET_RESULT_HOOK = `${SCRIPTS}/clients/secrets/result.mjs`;
+const UNKNOWN_HOOK_TEST = "tests/launcher/secret-unknown-shape.test.mjs";
+const RECORDS_CLAUDE = killer(UNKNOWN_HOOK_TEST, "F038: a Claude result of an unknown shape is masked and recorded by tool name and key names only");
+const RECORDS_OMP = killer(UNKNOWN_HOOK_TEST, "F038: an OMP result whose details are of an unknown shape is recorded on the OMP file, and a known shape records nothing");
+const RECORD_FAILS_SOFT = killer(UNKNOWN_HOOK_TEST, "F038: a record that cannot be written does not stop the masking");
 export const rows = [
+  { id: "m5-the-hook-file-has-no-wrapper", mutant: "M5", defect: "the inline wrapper is gone from the pre entry of the Claude hook file, so a launcher that is missing or broken ends in the exit of the shell and the calls of the fallback list are not denied", killedBy: [BROKEN_LAUNCHER_DENIES_THE_LIST], edits: [swap(HOOKS_JSON, WRAPPER_START, WRAPPER_BYPASSED)] },
+  { id: "m5-the-hook-entry-blocks-on-failure", mutant: "M5", defect: "the pre entry of the Claude hook file sets onFailure to block, so the client stops every call when the hook fails and not only the calls of the fallback list", killedBy: [NO_ENTRY_SETS_ON_FAILURE], edits: [swap(HOOKS_JSON, PRE_HOOK_OPENING, PRE_HOOK_BLOCKS_ON_FAILURE)] },
+  { id: "m5-the-wrapper-takes-any-exit-2-as-a-decision", mutant: "M5", defect: "the wrapper reads an exit 2 that has no calmer line as the decision of the hook, so a launcher that fails with a syntax error ends the call with that exit and not with the fallback list", killedBy: [SYNTAX_ERROR_IS_NOT_A_DECISION], edits: [swap(HOOKS_JSON, EXIT_TWO_ONLY_FOR_OWN_LINE, EXIT_TWO_FOR_ANY_LINE)] },
   { id: "m20-launcher-runs-node-from-path", mutant: "M20", defect: "the launcher starts the hook with the node that PATH finds and not the node of the record", killedBy: [STUB_NODE], edits: [swap(LAUNCHER, NODE_RUN, NODE_RUN.replace('"$node"', "node"))] },
   { id: "m20-launcher-falls-back-to-path-node", mutant: "M20", defect: "the launcher falls back to the node that PATH finds when the record is missing or does not name an executable file", killedBy: [MISSING_RECORD], edits: [swap(LAUNCHER, NODE_RECORD_CHECKS, 'case $node in /*) ;; *) node=node ;; esac\n[ -f "$node" ] && [ -x "$node" ] || node=node')] },
   { id: "m31-record-proof-writes-nothing", mutant: "M31", defect: "recordProof writes no deny proof file, so a denied probe leaves no proof", killedBy: [PROOF, OBEYED], edits: [swap(PROBE, WRITE_PROOF, "")] },
@@ -209,4 +234,11 @@ export const rows = [
   { id: "m938-not-set-up-repo-gets-a-commit-lock", mutant: "M938", defect: "a repository that is not set up is judged by a global commit lock, which the spec does not give it", killedBy: [killer("tests/launcher/global-locks.test.mjs", NO_COMMIT)], edits: [swap(`${SCRIPTS}/clients/state.mjs`, "LOCKS.filter((lock) => lock !== \"commit\")", "LOCKS")] },
   { id: "m980-upstream-guard-reads-a-damaged-record-as-no-record", mutant: "M980", defect: "a record file of a contribution that holds text that is not JSON is read as no record, so the private-strings check of a text to the upstream does not stop on it and a lock that asks or allows lets the text go", killedBy: [BROKEN_RECORD_STOPS], edits: [swap(CONTRIB_RECORD, RECORD_PARSE_THROWS, RECORD_PARSE_THROWS.replace("throw new Error(UNREADABLE);", "return null;"))] },
   { id: "m827-an-attached-repo-flag-value-is-not-checked-for-mapping", mutant: "M827", defect: "the value of an attached -Rvalue flag is not collected, so an attached target that cannot be mapped is not counted as the upstream and the text goes unchecked from an own-repository working directory", killedBy: [ATTACHED_TARGET_STOPS], edits: [swap(UPSTREAM_GUARD, REPO_INPUT_READ, REPO_INPUT_READ_OLD)] },
+  { id: "m982-the-launcher-appends-its-lines-after-the-cap", mutant: "M982", defect: "the launcher gives the builder no added lines and appends them to the finished text, so the answer passes the 8,000 characters when the launch lines fill the context", killedBy: [FULL_CONTEXT, PROBE_ALONE], edits: [swap(SESSION, "    trailing,\n    now: ports.now(),\n  }).text;", "    now: ports.now(),\n  }).text + trailing.map((line) => \"\\n\" + line).join(\"\");")] },
+  { id: "m982-the-launcher-leaves-out-the-probe-request", mutant: "M982", defect: "the launcher leaves the request to run calmer probe out of the added lines, so a client that has no proof is never asked to prove its deny", killedBy: [PROBE_ALONE, LINE_ORDER], edits: [swap(SESSION, "...(proved ? [] : [PROBE_LINE]), ", "")] },
+  { id: "m982-the-launcher-leaves-out-the-drift-lines", mutant: "M982", defect: "the launcher leaves the drift notice and its answer line out of the added lines, so a changed tool is never shown to the user", killedBy: [FULL_CONTEXT, LINE_ORDER], edits: [swap(SESSION, ", ...(await driftLines({ ports, state, env }))]", "]")] },
+  { id: "m982-the-drift-lines-come-before-the-probe-request", mutant: "M982", defect: "the launcher puts the drift lines before the probe request, so the answer line of a notice is no longer the last line and the order of the context changes", killedBy: [FULL_CONTEXT, LINE_ORDER], edits: [swap(SESSION, "const trailing = [...(proved ? [] : [PROBE_LINE]), ...(await driftLines({ ports, state, env }))];", "const trailing = [...(await driftLines({ ports, state, env })), ...(proved ? [] : [PROBE_LINE])];")] },
+  { id: "m985-the-result-hook-records-no-unknown-shape", mutant: "M985", defect: "the result hook does not hand the walker a recorder, so a result of an unknown shape is masked but never counted and doctor never shows it", killedBy: [RECORDS_CLAUDE, RECORDS_OMP], edits: [swap(SECRET_RESULT_HOOK, "onUnknown: (record) => noteUnknownShape({ kit, client, record })", "onUnknown: null")] },
+  { id: "m985-an-omp-result-is-recorded-as-claude", mutant: "M985", defect: "an OMP result of an unknown shape is counted on the Claude file, so doctor shows it under the wrong client", killedBy: [RECORDS_OMP], edits: [swap(SECRET_RESULT_HOOK, 'options(kit, "omp")', 'options(kit, "claude")')] },
+  { id: "m985-a-failed-record-stops-the-masking", mutant: "M985", defect: "a state folder that cannot be written makes the result hook fail, so the masked result is lost for a diagnostic", killedBy: [RECORD_FAILS_SOFT], edits: [swap(SECRET_RESULT_HOOK, ".catch(() => undefined)", "")] },
 ];

@@ -25,6 +25,7 @@ test("the masker copy texts equal the approved fixture", () => {
     ["RV-244", TEXTS.pushTooLarge],
     ["RV-245", TEXTS.pushBinaryMerge],
     ["RV-246", TEXTS.pushUnreadable],
+    ["RV-260", fill(TEXTS.unknownShapes, { counts: "3 on claude, 1 on omp" })],
     ["SM-YES", fill(TEXTS.yes, { name: "POSTGRES_PASSWORD", length: 8, file: "docker-compose.dev.yml", repo: "acme/shop", days: 30 })],
   ];
   for (const [id, text] of checks) assert.equal(text, approved(id), id);
@@ -51,5 +52,5 @@ test("the texts of the copy review stand word for word in the approved fixture",
 });
 
 test("every copy text has an approved wording", () => {
-  assert.equal(Object.keys(TEXTS).length, 14 + APPROVED_IN_REVIEW.length + 3);
+  assert.equal(Object.keys(TEXTS).length, 15 + APPROVED_IN_REVIEW.length + 3);
 });

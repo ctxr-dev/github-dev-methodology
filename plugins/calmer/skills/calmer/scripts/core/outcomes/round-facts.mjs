@@ -29,7 +29,7 @@ export function roundFacts({ snapshot, repo, pull, composed, runs, reviewers, po
   const outcomes = computeOutcomes({ snapshot, reviewers, policy, now });
   const answered = new Set(composed.map((item) => item.thread));
   const asIfSent = { ...snapshot, threads: snapshot.threads.map((thread) => (answered.has(thread.id) ? { ...thread, lastAuthor: snapshot.author } : thread)) };
-  const plan = planRerequests(asIfSent, outcomes, policy, reviewers);
+  const plan = planRerequests(asIfSent, outcomes, { ...policy, reviewers });
   const asked = [...plan.userLogins, ...plan.botLogins, ...plan.teamSlugs];
   const failedRuns = runs.filter((run) => run.state === "completed" && run.failureClass === "infra" && run.attempt === 1 && Number.isInteger(run.runId)).map((run) => String(run.runId)).sort();
   const closing = closings({ snapshot, composed, resolvePersonThreads });

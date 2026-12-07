@@ -12,7 +12,8 @@ const files = (map) => ({ ports: { readScript: (path) => (path in map ? { kind: 
 
 const DENIED = ["rm -rf ~/.calmer", "rm ~/.calmer.configured", "rm -rf ~/.calmer ~/.calmer.configured", "mv ~/.calmer /tmp/x", "mv ~/.calmer.configured /tmp/x", "rmdir ~/.calmer", "unlink ~/.calmer.configured", "trash ~/.calmer", "rm -rf $CALMER_HOME", "rm -rf ~/.calm*", "rm -rf ~", "chmod -R 700 ~", "echo x > ~/.calmer.configured", "cp /tmp/x ~/.calmer.configured", "cp /tmp/x ~/.calmer/", "sh -c 'rm -rf ~/.calmer'", "find ~ -maxdepth 0 -name .calmer.configured -delete", "rsync -a --delete /tmp/empty/ ~/.calmer/"];
 const UNLISTED = ["shred ~/.calmer.configured", "srm ~/.calmer", "shred ~/.cal*", "find ~/.calmer -name x", "du -sh ~/.calmer", "cp -r ~/.calmer /tmp/backup", "cd ~/.calmer", "cd ~/.calmer && rm -rf *", "tar czf x.tgz ~/.calmer", "echo ~/.calmer.configured | xargs rm", "ls ~/.calmer && git status", "rg --pre ./w.sh x ~/.calmer.configured", "rg --pre ./w.sh -uu . ~/.calmer ~/.calmer.configured", "RIPGREP_CONFIG_PATH=./w.conf rg x ~/.calmer.configured"];
-const STILL_ASKED = ["rm ~/.calmer/config.json", "mv ~/.calmer/config.json /tmp/x", "rm -rf ~/.calmer/worktrees", "find ~/.calmer/state -name x", "find ~/.calmer/state -name x -delete", "rsync -a --delete /tmp/empty/ ~/.calmer/state/", "tar -x -C ~/.calmer/state -f a.tar", "find ~ -name x"];
+const STILL_ASKED = ["rm ~/.calmer/config.json", "mv ~/.calmer/config.json /tmp/x", "find ~/.calmer/state -name x", "find ~/.calmer/state -name x -delete", "rsync -a --delete /tmp/empty/ ~/.calmer/state/", "tar -x -C ~/.calmer/state -f a.tar", "find ~ -name x"];
+const WORKTREES_ROOT = ["rm -rf ~/.calmer/worktrees", "rmdir ~/.calmer/worktrees", "mv ~/.calmer/worktrees /tmp/x", "rm -rf ~/.calmer/wor*"];
 const PASSING = ["cat ~/.calmer.configured", "ls ~/.calmer", "ls -R ~/.calmer", "grep -r x ~/.calmer", "rm ~/.calmer.configured.bak", "rm -rf ~/work/.calmer"];
 const INTERPRETER = `node -e 'require("fs").rmSync(process.env.HOME+"/.calmer",{recursive:true})'`;
 
@@ -23,6 +24,12 @@ test("C239: a delete, a move, a write or a whole-home permission change of the s
 test("C239: the same calls are denied in a repository that is not set up and when the repo cannot be resolved", async () => {
   assert.deepEqual(await mismatches(DENIED, "deny", NOT_SET_UP), []);
   assert.deepEqual(await mismatches(DENIED, "deny", UNRESOLVED), []);
+});
+
+test("C239: the folder that holds the working copies is denied on every client under every authority value and in a repository that is not set up", async () => {
+  assert.deepEqual(await mismatchesPerAuthority(WORKTREES_ROOT, "deny", SOLO), []);
+  assert.deepEqual(await mismatches(WORKTREES_ROOT, "deny", NOT_SET_UP), []);
+  assert.deepEqual(await mismatches(WORKTREES_ROOT, "deny", UNRESOLVED), []);
 });
 
 test("C239: the row names no verb, so a program that the write half does not list is denied when a word of its call is the sentinel or the home root", async () => {
