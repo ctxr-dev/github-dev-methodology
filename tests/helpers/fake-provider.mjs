@@ -1,8 +1,7 @@
-import { CHANGE_HOST_METHODS, CHANGE_HOST_TOOLS, WORK_ITEM_METHODS } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
+import { CHANGE_HOST_METHODS, CHANGE_HOST_TOOLS, REF_KINDS, WORK_ITEM_METHODS } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 
 const BOTH = Object.freeze({ changeHost: true, workItems: true });
 const BUCKETS = Object.freeze(["userLogins", "botLogins", "teamSlugs"]);
-const REF_KINDS = Object.freeze(["commit", "file", "pr", "issue"]);
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const isText = (value) => typeof value === "string" && value !== "";

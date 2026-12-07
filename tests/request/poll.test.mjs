@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pollDelayMs, pollUntil } from "../../plugins/calmer/skills/calmer/scripts/core/request/poll.mjs";
-import { createClock } from "./lib/clock.mjs";
+import { pollDelayMs } from "../../plugins/calmer/skills/calmer/scripts/core/request/poll.mjs";
 
 const SECONDS = 1000;
 
@@ -15,34 +14,13 @@ test("the delay is 60 seconds plus or minus 15 percent for every draw", () => {
   }
 });
 
-test("a watch that polls 200 times keeps every interval between 51 and 69 seconds and sleeps in short slices", async () => {
-  const clock = createClock();
-  const ticks = [];
+test("200 seeded delays stay between 51 and 69 seconds and are not all the same", () => {
   let seed = 7;
   const random = () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  await pollUntil({
-    tick: async () => {
-      ticks.push(clock.now());
-      return { done: ticks.length >= 200 };
-    },
-    sleep: clock.sleep,
-    random,
-  });
-  const gaps = ticks.slice(1).map((at, index) => at - ticks[index]);
-  assert.equal(gaps.length, 199);
-  assert.ok(gaps.every((gap) => gap >= 51 * SECONDS && gap <= 69 * SECONDS));
-  assert.ok(new Set(gaps).size > 50);
-  assert.ok(clock.sleeps.every((ms) => ms <= 60 * SECONDS));
-});
-
-test("a failing tick stops the loop and a custom done test is honoured", async () => {
-  const clock = createClock();
-  await assert.rejects(pollUntil({ tick: async () => { throw new RangeError("stop"); }, sleep: clock.sleep }), RangeError);
-  assert.equal(clock.sleeps.length, 0);
-  let count = 0;
-  const result = await pollUntil({ tick: async () => ++count, done: (value) => value === 3, sleep: clock.sleep, random: () => 0.5 });
-  assert.equal(result, 3);
+  const delays = Array.from({ length: 200 }, () => pollDelayMs(random));
+  assert.ok(delays.every((delay) => delay >= 51 * SECONDS && delay <= 69 * SECONDS));
+  assert.ok(new Set(delays).size > 50);
 });

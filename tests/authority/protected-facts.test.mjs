@@ -106,3 +106,14 @@ test("the account database answers for the current user and for a user of the pa
   const root = homeOf("root");
   assert.ok(root === null || isAbsolute(root));
 });
+
+test("D837: the worktrees roots are the recorded root and the folder inside the home, and a broken record leaves the folder inside the home alone", (t) => {
+  const { root, account } = machine(t);
+  const inHome = join(account, ".calmer", "worktrees");
+  const recorded = join(root, "visible", "Calmer", "worktrees");
+  assert.deepEqual(loadProtectedFacts({ account, env: {} }).worktreeRoots, [inHome]);
+  writeFiles(root, { "acct/.calmer/config.json": JSON.stringify({ set: { "worktrees.root": recorded } }) });
+  assert.deepEqual(loadProtectedFacts({ account, env: {} }).worktreeRoots, [recorded, inHome]);
+  writeFiles(root, { "acct/.calmer/config.json": "{" });
+  assert.deepEqual(loadProtectedFacts({ account, env: {} }).worktreeRoots, [inHome]);
+});

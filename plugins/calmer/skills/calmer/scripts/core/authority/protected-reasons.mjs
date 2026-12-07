@@ -30,7 +30,12 @@ const ASKS = Object.freeze({
   },
 });
 
-export const DENY_RULES = Object.freeze(["sentinel-home-write", "sentinel-file-tool"]);
+const WORKTREES_ROOT_REMOVAL =
+  "Calmer does not let an agent remove or move the folder that holds your working copies, because every checkout in it and every change that is not pushed would be lost. Work inside the folder is not blocked.";
+
+const DENY_BODIES = Object.freeze({ "sentinel-home-write": HOME_AS_A_WHOLE, "worktrees-root-removal": WORKTREES_ROOT_REMOVAL });
+
+export const DENY_RULES = Object.freeze(["sentinel-home-write", "sentinel-file-tool", "worktrees-root-removal"]);
 export const RULE_ORDER = Object.freeze([...DENY_RULES, "policy-files", "protected-any-verb", "write-argument-unresolved", "protected-interpreter", "protected-grouped", "directory-change"]);
 
 export function askHit(rule, unit, ids = []) {
@@ -40,7 +45,7 @@ export function askHit(rule, unit, ids = []) {
 
 const FILE_TOOL_DENY = denyReason("sentinel-file-tool", "This edit", "it would change the file that tells Calmer where its settings are, or the switch that turns the guard off");
 
-const denyText = (rule) => (rule === "sentinel-file-tool" ? FILE_TOOL_DENY : capReason(`${rule}: ${HOME_AS_A_WHOLE} ${TERMINAL_LINE}.`));
+const denyText = (rule) => (rule === "sentinel-file-tool" ? FILE_TOOL_DENY : capReason(`${rule}: ${DENY_BODIES[rule]} ${TERMINAL_LINE}.`));
 
 export function denyHit(rule, unit, ids = []) {
   return { rule, decision: "deny", reason: denyText(rule), mapped: true, unit, ids: [...new Set(ids)].sort() };

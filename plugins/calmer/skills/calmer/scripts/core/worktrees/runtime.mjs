@@ -26,11 +26,17 @@ function ompSession(env) {
   return parentId === null ? mainSession("omp", env.PI_SESSION_ID) : { client: "omp", id: env.PI_SESSION_ID, agentKind: "sub", parentId };
 }
 
-export function sessionFromEnvironment({ env, ancestor = () => null, ppid = process.ppid }) {
+const terminalSession = (ppid) => mainSession("unknown", `terminal-${ppid}`);
+
+function clientSessionFromEnvironment({ env, ancestor = () => null }) {
   const present = SESSION_VARIABLES.filter(({ name }) => filled(env[name]));
-  if (present.length === 0) return mainSession("unknown", `terminal-${ppid}`);
+  if (present.length === 0) return null;
   const nearest = present.length === 1 ? present[0] : (present.find(({ client }) => client === ancestor()) ?? present[0]);
   return nearest.client === "omp" ? ompSession(env) : mainSession(nearest.client, env[nearest.name]);
+}
+
+export function sessionFromEnvironment({ env, ancestor = () => null, ppid = process.ppid }) {
+  return clientSessionFromEnvironment({ env, ancestor }) ?? terminalSession(ppid);
 }
 
 function givenSession(value) {
@@ -73,11 +79,12 @@ export function runtimeOf(ctx = {}) {
   const env = ctx.env ?? process.env;
   const exec = ctx.exec ?? createExec({ home });
   const atomic = ctx.atomic ?? createFsAtomic({ sinks: loadSinks(SINKS_DIR), masker: ctx.masker });
-  const session = givenSession(ctx.session) ?? sessionFromEnvironment({ env, ancestor: () => exec.clientAncestor?.() ?? null });
+  const clientSession = givenSession(ctx.session) ?? clientSessionFromEnvironment({ env, ancestor: () => exec.clientAncestor?.() ?? null });
+  const session = clientSession ?? terminalSession(process.ppid);
   const config = configFeed(ctx, { home, cwd, exec, atomic, registry: ctx.registry, profiles: ctx.profiles, identity: ctx.identity });
   return {
     runtime: {
-      home, cwd, env, accountHome, exec, atomic, session, config,
+      home, cwd, env, accountHome, exec, atomic, session, clientSession, config,
       masker: ctx.masker,
       fsType: ctx.fsType,
       now: clockOf(ctx.now),

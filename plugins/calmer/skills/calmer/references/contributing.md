@@ -13,10 +13,19 @@
 
 - `calmer contribute [--from-drift <id>] [--distinct <n>]` starts from a drift report that Calmer already redacted. A report of a resolved change is refused.
 - A fix that has no drift report takes the failing command and the first line of its error as `--command <command> --error <first error line>` on the same entry command. Without them Calmer asks the user for both, and searches nothing. These two flags never go with `--from-drift`.
-- `calmer contribute start` makes a local clone and a worktree. Nothing is public yet.
-- `calmer contribute send [--issue-only] [--apply <id>]` prints a preview of the issue or the pull request. Show it exactly as printed. Run it with `--apply <id>` only after the user agrees.
+- `calmer contribute start [<key>]` makes a local clone and a worktree. Nothing is public yet. `<key>` is `FIX-<n>` or an issue number such as `42`.
+- `calmer contribute send [--issue-only] --text-file <file> [<key>]` prints a preview of the issue or the pull request from the text file. Show it exactly as printed. `<key>` names the started contribution and may be left out when only one is started.
+- `calmer contribute send --apply <id>` sends the preview with that id. Run it only after the user agrees.
 
-Only `--apply <id>` directly after `send` is accepted. Any other place of the flag is a usage error.
+Only `--apply <id>` directly after `send` is accepted. Any other place of the flag is a usage error, and Calmer prints the form to write.
+
+## The text file
+
+The text file is one JSON object that you write from what you did, in plain words. Every value is text, the file is at most 64 KiB, and a key that is not listed here is refused.
+
+- For a pull request: `area` and `summary` (one line each, at most 200 characters), `wrong` and `changed` (at most 1500 characters each).
+- For an issue: `summary` (one line), `happened`, `expected` and `steps` (at most 1500 characters each).
+- Optional for both: `assistant` (one line, the name of the AI that helped; the name of the client is used when it is left out), `command` (one line) and `output` (at most 4000 characters). `command` and `output` name the failing command and what it printed. Calmer uses them only when no failing command was recorded at the start, and it shows at most 20 lines of the output.
 
 ## The steps
 
@@ -32,7 +41,7 @@ Only `--apply <id>` directly after `send` is accepted. Any other place of the fl
 
 ## The evidence
 
-- The text holds only the Calmer version and commit, the client and its version, the operating system, and the versions of Node, gh and git. It also holds the drift row and the failing command with at most 40 lines of its output.
+- The text holds only the Calmer version, the client and its version, the operating system, and the versions of Node, gh and git. It also holds the drift row and the failing command with at most 40 lines of its output.
 - It never holds a repository name, an issue title, a config value, a branch or a path of the user. Calmer removes the home folder, the user name, e-mail addresses and tokens, then refuses to send when a secret is left. The check for private strings covers the title, the body, the diff, the commit messages and the branch name.
 - The body names three kinds of evidence: what anyone can verify, what the user's machine ran (for information only), and the maintainer's own check, which the merge needs anyway.
 - When the record of the check misses a step, the pull request is a draft and the body has a line that names the steps that were not run here.
@@ -50,7 +59,7 @@ Only `--apply <id>` directly after `send` is accepted. Any other place of the fl
 - Run `calmer pr watch <pr> --bounded 540`. `calmer status` shows the row as waiting on the maintainers.
 - When changes are requested, fix them in the same worktree and run `calmer pr round <pr>`. The check for private strings runs on every reply first. Push with `calmer contribute send --apply <id>`.
 - When the base moved, merge the project's default branch into the worktree. Never rebase or force-push.
-- When the maintainers close it, say the closing text once and stop. Do not reopen, reply or offer it again. The folder stays until the user runs `calmer cleanup`.
+- When the maintainers close it, say the closing text once and stop. Do not reopen, reply or offer it again. The folder stays, and `calmer cleanup` keeps it because the work was not merged.
 
 ## What never to do
 

@@ -6,6 +6,7 @@ const NEVER_WRITTEN = new Set(["sentinel", "switch-file"]);
 
 export const isExactMatch = (match) => NEVER_WRITTEN.has(match.id) || (match.id === "calmer-home" && match.how === "root");
 const isDeniedWrite = (match, item) => isExactMatch(match) || match.id === "home-ancestors" || (match.id === "state-folder" && item.removes);
+const isRootRemoval = (match, item) => match.id === "worktrees-root" && item.removes;
 export const matchIds = (matches) => matches.map((match) => match.id);
 
 export function writeHits(view, unit) {
@@ -20,6 +21,10 @@ export function writeHits(view, unit) {
       }
       for (const match of entry.matches) {
         if (match.how === "ancestor" && !item.whole) continue;
+        if (isRootRemoval(match, item)) {
+          hits.push(denyHit("worktrees-root-removal", unit.id, [match.id]));
+          continue;
+        }
         hits.push(isDeniedWrite(match, item) ? denyHit("sentinel-home-write", unit.id, [match.id]) : askHit("policy-files", unit.id, [match.id]));
       }
     }

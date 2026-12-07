@@ -10,15 +10,16 @@ const WORD = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const MAX_WORDS = 3;
 
 export const COMMANDS_DIR = join(HERE, "commands");
-export const GLOBAL_FLAGS = Object.freeze({ json: "--json", help: "--help" });
+export const GLOBAL_FLAGS = Object.freeze({ json: "--json", help: "--help", fast: "--fast" });
 const spelled = (name) => name.replace("-", " ");
 
 export function parseArgv(argv) {
-  const flags = { json: false, help: false };
+  const flags = { json: false, help: false, fast: false };
   const args = [];
   for (const arg of argv) {
     if (arg === GLOBAL_FLAGS.json) flags.json = true;
     else if (arg === GLOBAL_FLAGS.help || arg === "-h") flags.help = true;
+    else if (arg === GLOBAL_FLAGS.fast) flags.fast = true;
     else args.push(arg);
   }
   const words = [];

@@ -12,7 +12,7 @@ import { tmpDir } from "../seams/lib/tmp.mjs";
 const ASSETS = join(dirname(fileURLToPath(import.meta.url)), "../../plugins/calmer/skills/calmer/assets/contribute");
 const TREE = "f".repeat(64);
 const BUNDLE = Object.freeze({
-  v: 2, calmer: { version: "1.0.1", commit: "a34eead" }, client: { name: "claude", version: "2.1.3" }, os: { platform: "darwin", release: "27.2.0", arch: "arm64" },
+  v: 2, calmer: { version: "1.0.1" }, client: { name: "claude", version: "2.1.3" }, os: { platform: "darwin", release: "27.2.0", arch: "arm64" },
   node: "22.22.3", gh: "2.104.0", git: "2.50.1",
   drift: { what: "Calmer asked gh which version it is.", affects: "An old gh may not run.", changelog: "https://github.com/cli/cli/releases" },
   failing: { command: "gh --version", output: "gh version 2.110.0\nunexpected output" },
@@ -137,6 +137,7 @@ test("a text file with the allowed keys is read", (t) => {
 
 test("a text file with an unknown key, a wrong type, a long line or broken json is refused", (t) => {
   assert.match(readText(writeText(t, { ...PULL_TEXT, repo: "acme/x" })).problems.join(" "), /repo/);
+  assert.match(readText(writeText(t, { ...PULL_TEXT, error: "boom" })).problems.join(" "), /error is not a key of the text file/);
   assert.match(readText(writeText(t, { ...PULL_TEXT, area: 5 })).problems.join(" "), /area/);
   assert.match(readText(writeText(t, { ...PULL_TEXT, summary: "a\nb" })).problems.join(" "), /summary/);
   assert.match(readText(writeText(t, { ...PULL_TEXT, wrong: "x".repeat(2000) })).problems.join(" "), /wrong/);
