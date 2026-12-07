@@ -30,7 +30,7 @@ Use this page when `calmer pr watch` shows a red CI or a red review. One round i
 
 - A person's red review beats a bot and any approval. Two people who ask for opposite things stop the loop and go to the user.
 - An advisory finding from an AI reviewer is fixed only while no human approval stands on this head. Otherwise list it in the handoff and leave it.
-- A finding from a gate is fixed and counts a round. Only the user's logged confirmation in the client overrides a gate.
+- A finding from a gate is fixed and counts a round. A gate thread clears only when the bot has reviewed the current head and no top-severity thread of the bot is left open. Nothing the user or the agent says overrides a gate in v2.0.0.
 - A conflict or a branch behind its base is fixed by merging the base in and pushing normally. Never rewrite history that is pushed.
 
 ## The replies file
