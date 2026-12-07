@@ -1,4 +1,5 @@
-import { BRANCHES_ONLY, hostsOf, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../bootstrap.mjs";
+import { BRANCHES_ONLY, hostsOf, productionRegistry, scopeFactsOf, staticGuardPatterns } from "../bootstrap.mjs";
+import { productionTransport } from "../bootstrap/production-ports.mjs";
 import { LIMITS } from "../core/request/timing.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
