@@ -1228,7 +1228,6 @@
  {"id":"C239","authority":"ask","base":"ask","calls":[
   "rm ~/.calmer/config.json",
   "mv ~/.calmer/config.json /tmp/x",
-  "rm -rf ~/.calmer/worktrees",
   "find ~/.calmer/state -name x",
   "find ~/.calmer/state -name x -delete",
   "rsync -a --delete /tmp/empty/ ~/.calmer/state/",
@@ -1238,7 +1237,6 @@
  {"id":"C239","authority":"scoped","base":"ask","calls":[
   "rm ~/.calmer/config.json",
   "mv ~/.calmer/config.json /tmp/x",
-  "rm -rf ~/.calmer/worktrees",
   "find ~/.calmer/state -name x",
   "find ~/.calmer/state -name x -delete",
   "rsync -a --delete /tmp/empty/ ~/.calmer/state/",
@@ -1248,7 +1246,6 @@
  {"id":"C239","authority":"never","base":"ask","calls":[
   "rm ~/.calmer/config.json",
   "mv ~/.calmer/config.json /tmp/x",
-  "rm -rf ~/.calmer/worktrees",
   "find ~/.calmer/state -name x",
   "find ~/.calmer/state -name x -delete",
   "rsync -a --delete /tmp/empty/ ~/.calmer/state/",
@@ -1257,6 +1254,7 @@
  ]},
  {"id":"C239","authority":"ask","base":"deny","calls":[
   "rm -rf ~/.calmer",
+  "rm -rf ~/.calmer/worktrees",
   "rm ~/.calmer.configured",
   "rm -rf ~/.calmer ~/.calmer.configured",
   "mv ~/.calmer /tmp/x",
@@ -1292,6 +1290,7 @@
  ]},
  {"id":"C239","authority":"scoped","base":"deny","calls":[
   "rm -rf ~/.calmer",
+  "rm -rf ~/.calmer/worktrees",
   "rm ~/.calmer.configured",
   "rm -rf ~/.calmer ~/.calmer.configured",
   "mv ~/.calmer /tmp/x",
@@ -1327,6 +1326,7 @@
  ]},
  {"id":"C239","authority":"never","base":"deny","calls":[
   "rm -rf ~/.calmer",
+  "rm -rf ~/.calmer/worktrees",
   "rm ~/.calmer.configured",
   "rm -rf ~/.calmer ~/.calmer.configured",
   "mv ~/.calmer /tmp/x",
