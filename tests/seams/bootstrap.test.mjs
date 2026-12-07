@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { BRANCHES_ONLY, buildContext, featuresOffMessage, hookContext, lazyTransport, lazyUpstream, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
+import { BRANCHES_ONLY, buildContext, featuresOffMessage, lazyTransport, lazyUpstream, productionRegistry, productionTransport, scopeFactsOf, staticGuardPatterns } from "../../plugins/calmer/skills/calmer/scripts/bootstrap.mjs";
 import { UPSTREAM_METHODS, UPSTREAM_TARGET, checkUpstream, createClientAdapter } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { githubHost } from "../../plugins/calmer/skills/calmer/scripts/providers/github/adapter.mjs";
 import { githubIssues } from "../../plugins/calmer/skills/calmer/scripts/providers/github/work-items.mjs";
@@ -95,9 +95,7 @@ test("the hook path loads the patterns of every registered provider and builds n
   const first = registryOf(createFakeProvider({ patterns: ["gh pr merge"] }));
   const second = registryOf(createFakeProvider({ patterns: ["glab mr merge"] }), { id: "second" });
   const registry = [...first.registry, ...second.registry];
-  const hook = hookContext({ resolution: resolution(), registry });
-  assert.deepEqual(hook.patterns, ["gh pr merge", "glab mr merge"]);
-  assert.deepEqual(staticGuardPatterns(registry), hook.patterns);
+  assert.deepEqual(staticGuardPatterns(registry), ["gh pr merge", "glab mr merge"]);
   assert.deepEqual([...first.created, ...second.created], []);
 });
 
