@@ -89,15 +89,6 @@ export function errorText({ status, headers = {}, body = null }) {
 
 export const isMutation = (query) => /\bmutation\b/i.test(String(query));
 
-export function createGuardedExec({ exec, assertSendable = checkSendable }) {
-  return Object.freeze({
-    async run(tool, args = [], options = {}) {
-      await assertSendable(textOf(args, options.input));
-      return exec.run(tool, args, options);
-    },
-  });
-}
-
 function interpret(result) {
   const parsed = parseResponse(result.stdout);
   if (parsed.status !== 0) return { ...parsed, verdict: classify(parsed) };

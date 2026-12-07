@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path";
-import { accountFolder, defaultHome } from "../paths.mjs";
+import { accountFolder, defaultHome, legacyWorktreesRoot } from "../paths.mjs";
 import { shippedGuardData } from "./guard-shipped.mjs";
 import { splitComponents } from "./path-glob.mjs";
 import { accountHomeOf, loadProtectedFacts } from "./protected-facts.mjs";
@@ -11,15 +11,17 @@ const text = (value) => typeof value === "string" && value !== "";
 
 function normalized(given) {
   const account = text(given.account) ? given.account : accountFolder();
+  const calmerHome = text(given.calmerHome) && isAbsolute(given.calmerHome) ? given.calmerHome : defaultHome(account);
   return {
     account,
-    calmerHome: text(given.calmerHome) && isAbsolute(given.calmerHome) ? given.calmerHome : defaultHome(account),
+    calmerHome,
     env: given.env ?? {},
     recordedTools: given.recordedTools ?? [],
     gitConfigFiles: given.gitConfigFiles ?? [],
     ompCatalogs: given.ompCatalogs ?? [],
     ompSources: given.ompSources ?? [],
     gitDirs: given.gitDirs ?? [],
+    worktreeRoots: given.worktreeRoots ?? [legacyWorktreesRoot(calmerHome)],
     realpath: given.realpath ?? nativeRealpath,
   };
 }
