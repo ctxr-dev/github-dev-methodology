@@ -1,6 +1,132 @@
 {
   "handoff": [
     {
+      "path": "plugins/calmer/skills/calmer/scripts/core/init/reviewer-ids.mjs",
+      "from": "init-harness",
+      "to": "amend-request-layer-rl6",
+      "after": "init-harness"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/init/apply.mjs",
+      "from": "init-harness",
+      "to": "amend-request-layer-rl6",
+      "after": "init-harness"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/init/run.mjs",
+      "from": "init-harness",
+      "to": "amend-request-layer-rl6",
+      "after": "init-harness"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/reviewers/node-id.mjs",
+      "from": "reviewers-watch",
+      "to": "amend-request-layer-rl6",
+      "after": "reviewers-watch"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/doctor-checks/reviewers-watch.mjs",
+      "from": "reviewers-watch",
+      "to": "amend-request-layer-rl6",
+      "after": "reviewers-watch"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/merge/governance-rename.mjs",
+      "from": "change-host",
+      "to": "amend-request-layer-rl6",
+      "after": "change-host"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/core/doctor-checks/change-host.mjs",
+      "from": "change-host",
+      "to": "amend-request-layer-rl6",
+      "after": "change-host"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+      "from": "core-seams",
+      "to": "amend-request-layer-rl6",
+      "after": "core-seams"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+      "from": "request-layer",
+      "to": "amend-request-layer-rl6",
+      "after": "request-layer"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+      "from": "worktrees-leases",
+      "to": "amend-request-layer-rl6",
+      "after": "worktrees-leases"
+    },
+    {
+      "path": "plugins/calmer/skills/calmer/scripts/commands/validate-release/request-layer.mjs",
+      "from": "request-layer",
+      "to": "amend-request-layer-rl6",
+      "after": "request-layer"
+    },
+    {
+      "path": "tests/init/lib/gh-reads.mjs",
+      "from": "init-harness",
+      "to": "amend-request-layer-rl6",
+      "after": "init-harness"
+    },
+    {
+      "path": "tests/init/reviewer-answers.test.mjs",
+      "from": "init-harness",
+      "to": "amend-request-layer-rl6",
+      "after": "init-harness"
+    },
+    {
+      "path": "tests/init/reviewer-dispatch.test.mjs",
+      "from": "init-harness",
+      "to": "amend-request-layer-rl6",
+      "after": "init-harness"
+    },
+    {
+      "path": "tests/reviewers/doctor-check.test.mjs",
+      "from": "reviewers-watch",
+      "to": "amend-request-layer-rl6",
+      "after": "reviewers-watch"
+    },
+    {
+      "path": "tests/change-host/doctor-rename.test.mjs",
+      "from": "change-host",
+      "to": "amend-request-layer-rl6",
+      "after": "change-host"
+    },
+    {
+      "path": "tests/change-host/doctor-run.test.mjs",
+      "from": "change-host",
+      "to": "amend-request-layer-rl6",
+      "after": "change-host"
+    },
+    {
+      "path": "tests/seams/fingerprint-chain.test.mjs",
+      "from": "core-seams",
+      "to": "amend-request-layer-rl6",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/seams/context-transport.test.mjs",
+      "from": "core-seams",
+      "to": "amend-request-layer-rl6",
+      "after": "core-seams"
+    },
+    {
+      "path": "tests/request/direct-gh-api.test.mjs",
+      "from": "request-layer",
+      "to": "amend-request-layer-rl6",
+      "after": "request-layer"
+    },
+    {
+      "path": "tests/request/layering.test.mjs",
+      "from": "request-layer",
+      "to": "amend-request-layer-rl6",
+      "after": "request-layer"
+    },
+    {
       "path": "plugins/calmer/skills/calmer/SKILL.md",
       "from": "skill-surfaces",
       "to": "contribute-fix-back",

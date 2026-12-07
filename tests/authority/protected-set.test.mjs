@@ -10,7 +10,7 @@ import { createPhysical } from "../../plugins/calmer/skills/calmer/scripts/core/
 const { protectedPaths } = loadGuardData(join(SKILL_DIR, "assets/guard"));
 
 const baseFacts = (extra = {}) => ({
-  account: "/h", calmerHome: "/h/.calmer", env: {}, recordedTools: [], gitConfigFiles: [], ompCatalogs: [], ompSources: [], gitDirs: ["/h/work/repo/.git"], realpath: (path) => path, ...extra,
+  account: "/h", calmerHome: "/h/.calmer", env: {}, recordedTools: [], gitConfigFiles: [], ompCatalogs: [], ompSources: [], gitDirs: ["/h/work/repo/.git"], worktreeRoots: ["/h/Calmer/worktrees", "/h/.calmer/worktrees"], realpath: (path) => path, ...extra,
 });
 
 const setOf = (extra) => {
@@ -61,9 +61,21 @@ test("a worktree and a managed clone are working files and their fences stay pro
 
 test("the folders above a worktree stay protected", () => {
   const set = setOf();
-  for (const path of ["/h/.calmer/worktrees", "/h/.calmer/worktrees/github.com", "/h/.calmer/worktrees/github.com/o/r", "/h/.calmer/clones", "/h/.calmer/clones/github.com/o"]) {
+  for (const path of ["/h/.calmer/worktrees/github.com", "/h/.calmer/worktrees/github.com/o/r", "/h/.calmer/clones", "/h/.calmer/clones/github.com/o"]) {
     assert.deepEqual(at(set, path), ["calmer-home:below"], path);
   }
+});
+
+test("the folder that holds the working copies is matched as a whole at the recorded root and in the home, and nothing below it is", () => {
+  const set = setOf();
+  assert.deepEqual(at(set, "/h/.calmer/worktrees"), ["calmer-home:below", "worktrees-root:whole"]);
+  assert.deepEqual(at(set, "/h/Calmer/worktrees"), ["worktrees-root:whole"]);
+  assert.deepEqual(at(set, "/h/Calmer/worktrees/github.com"), []);
+  assert.deepEqual(at(set, "/h/Calmer/worktrees/github.com/o/r/f/.git"), []);
+  assert.deepEqual(glob(set, "/h/.calmer/wor*"), ["calmer-home:below", "worktrees-root:whole"]);
+  assert.deepEqual(glob(set, "/h/Calmer/wor*"), ["worktrees-root:whole"]);
+  assert.deepEqual(glob(set, "/h/Calmer/wrk*"), []);
+  assert.deepEqual(at(setOf({ worktreeRoots: ["/h/Other/worktrees"] }), "/h/.calmer/worktrees"), ["calmer-home:below"]);
 });
 
 test("project files match by the client's relative path below any folder and never by a bare name", () => {

@@ -1,5 +1,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ON_DISK_VERSION } from "../fs-atomic.mjs";
+import { stateFile } from "../paths.mjs";
 import { PEM_HOLD, WITHHELD, genericToken } from "./mask.mjs";
 import { fill, readCopy } from "./status.mjs";
 
@@ -18,6 +20,9 @@ const KNOWN_KEYS = new Set([
   "mcpMeta", "serverName", "toolName", "toolCallId",
 ]);
 const HIGH_SURROGATE = /[\ud800-\udbff]/;
+const UNKNOWN_CLIENTS = Object.freeze(["claude", "codex", "omp"]);
+const KEPT_RECORDS = 50;
+const KEPT_KEYS = 50;
 const BYTES_PER_MB = 1_048_576;
 
 const megabytes = (chars) => Math.max(0.1, chars / BYTES_PER_MB).toFixed(1);
@@ -117,4 +122,27 @@ export async function maskOmpResult({ event, masker, ...options }) {
   const content = await maskToolResult({ ...shared, response: event.content });
   const details = await maskToolResult({ ...shared, response: event.details ?? null });
   return { content: content.value, details: details.value, isError: event.isError === true, cut: content.cut || details.cut };
+}
+
+export const UNKNOWN_SHAPE_KIND = "mask-unknown";
+
+const unknownShapeFile = (home, client) => stateFile(home, `${UNKNOWN_SHAPE_KIND}.${client}`);
+
+function recordedShapes(atomic, path) {
+  const found = atomic.readKind(UNKNOWN_SHAPE_KIND, path);
+  const value = found.status === "ok" ? found.value : null;
+  const known = value !== null && typeof value === "object" && Number.isInteger(value.count) && Array.isArray(value.records);
+  return known ? value : { count: 0, records: [] };
+}
+
+export async function recordUnknownShape({ atomic, home, client, record, now }) {
+  const path = unknownShapeFile(home, client);
+  const before = recordedShapes(atomic, path);
+  const entry = { tool: String(record.tool), keys: JSON.stringify(record.keys.slice(0, KEPT_KEYS)), at: new Date(now()).toISOString() };
+  await atomic.writeKind(UNKNOWN_SHAPE_KIND, path, { v: ON_DISK_VERSION, count: before.count + 1, records: [...before.records, entry].slice(-KEPT_RECORDS) });
+}
+
+export function countUnknownShapes({ atomic, home }) {
+  const counted = UNKNOWN_CLIENTS.map((client) => ({ client, count: recordedShapes(atomic, unknownShapeFile(home, client)).count }));
+  return counted.filter(({ count }) => count > 0);
 }
