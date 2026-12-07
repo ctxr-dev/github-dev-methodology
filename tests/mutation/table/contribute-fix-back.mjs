@@ -148,6 +148,11 @@ const VERSIONS_TEST = "tests/contribute/versions.test.mjs";
 const ADAPTER_VERSION_STORED = killer(VERSIONS_TEST, "E7: start stores the client version that the client adapter reads from the environment");
 const NO_VERSION_STAYS_NULL = killer(VERSIONS_TEST, "E7: a client whose adapter states no version is stored with a null version and named unknown in the posted line");
 const NO_COMMIT_STORED = killer(VERSIONS_TEST, "E7: the bundle holds the Calmer version and no commit, because an installed copy carries none");
+const BOOTSTRAP = `${SCRIPTS}/bootstrap.mjs`;
+const UPSTREAM_SIGNATURE = "export function productionUpstream({ home, env = process.env, atomic, exec, assertSendable }) {";
+const UPSTREAM_ROOT_GUARD = "if (root === null) throw new Error(NOT_SET_UP);";
+const UPSTREAM_CALL = "const upstream = productionUpstream({ home, env, atomic: () => view().atomic, exec, assertSendable: seams.assertSendable });";
+const NO_ORIGIN_REACHES_UPSTREAM = killer("tests/seams/compose-contribute.test.mjs", "calmer contribute runs from a repository with no origin, and its first call that reaches GitHub targets ctxr-dev/calmer");
 const CLIENT_VERSION_READ = "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) : null);";
 const CALMER_FACT = "calmer: { version: matching(VERSION, calmer.version) },";
 const FACTS_CALL = "client: deps.client ?? null, env: deps.env });";
@@ -231,4 +236,5 @@ export const rows = [
   { id: "m842-the-evidence-drops-the-environment", mutant: "M842", defect: "the evidence collector is not handed the environment of the command, so the version of the client is never found", killedBy: [ADAPTER_VERSION_STORED], edits: [swap(EVIDENCE_FILE, FACTS_CALL, "client: deps.client ?? null });")] },
   { id: "m842-a-missing-version-is-a-word", mutant: "M842", defect: "a client whose adapter states no version is stored with the word unknown as its version and not with null", killedBy: [NO_VERSION_STAYS_NULL], edits: [swap(FACTS_FILE, CLIENT_VERSION_READ, "const clientVersionOf = (client, env) => (typeof client?.version === \"function\" ? client.version(env) ?? \"unknown\" : \"unknown\");")] },
   { id: "m842-the-bundle-keeps-a-commit-field", mutant: "M842", defect: "the bundle holds a commit field again, which an installed copy of Calmer cannot fill", killedBy: [NO_COMMIT_STORED], edits: [swap(BUNDLE_FILE, CALMER_FACT, "calmer: { version: matching(VERSION, calmer.version), commit: null },")] },
+  { id: "m1150-the-upstream-needs-a-repository-with-a-host", mutant: "M1150", defect: "the upstream port refuses to build when the working directory is a repository with no origin, which has the local host, so a calmer contribute run from it cannot reach the upstream", killedBy: [NO_ORIGIN_REACHES_UPSTREAM], edits: [swap(BOOTSTRAP, UPSTREAM_SIGNATURE, UPSTREAM_SIGNATURE.replace("assertSendable }", "assertSendable, identity }")), swap(BOOTSTRAP, UPSTREAM_ROOT_GUARD, "if (root === null || identity()?.host === \"local\") throw new Error(NOT_SET_UP);"), swap(BOOTSTRAP, UPSTREAM_CALL, UPSTREAM_CALL.replace("assertSendable: seams.assertSendable }", "assertSendable: seams.assertSendable, identity }"))] },
 ];
