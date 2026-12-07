@@ -7,56 +7,47 @@ import { forkUrlIds, recordRemote, urlIdentity } from "../../../plugins/calmer/s
 import { newEnv } from "./helpers.mjs";
 
 const FORK = "https://github.com/Alex/Calmer.git";
-const OTHER = "https://github.com/alex/other.git";
+const OWN_FORK = "https://github.com/alex/widgets.git";
 const UPSTREAM_REPO = "github.com/ctxr-dev/calmer";
+const OWN_REPO = "github.com/acme/widgets";
 const record = (env, key, repo, name, url) => recordRemote({ ...env, key, repo, name, urlId: urlIdentity(url) });
-const remotesFolder = (env) => join(env.home, "state", "scan", "remotes");
 
 test("one repository has one identity whatever the case of its owner and name", () => {
   const forms = [FORK, "https://github.com/alex/calmer", "https://GitHub.com/ALEX/CALMER.git", "git@github.com:Alex/Calmer.git"];
   assert.equal(new Set(forms.map(urlIdentity)).size, 1);
-  assert.notEqual(urlIdentity(FORK), urlIdentity(OTHER));
+  assert.notEqual(urlIdentity(FORK), urlIdentity("https://github.com/alex/other.git"));
   assert.notEqual(urlIdentity(FORK), urlIdentity("https://gitlab.com/alex/calmer.git"));
 });
 
-test("the fork identities are the identities of every remote named fork, across the repositories that have a record", async () => {
+test("the fork identities are those of the remote named fork in the record of the repository asked for, and of no other remote or repository", async () => {
   const env = newEnv();
   const key = await ensureKey(env);
   await record(env, key, UPSTREAM_REPO, "fork", FORK);
-  await record(env, key, "github.com/ctxr-dev/other", "fork", OTHER);
   await record(env, key, UPSTREAM_REPO, "origin", "https://github.com/ctxr-dev/calmer.git");
-  assert.deepEqual([...forkUrlIds({ ...env, key })].sort(), [urlIdentity(FORK), urlIdentity(OTHER)].sort());
+  await record(env, key, OWN_REPO, "fork", OWN_FORK);
+  assert.deepEqual([...forkUrlIds({ ...env, key, repo: UPSTREAM_REPO })], [urlIdentity(FORK)]);
+  assert.deepEqual([...forkUrlIds({ ...env, key, repo: OWN_REPO })], [urlIdentity(OWN_FORK)]);
 });
 
 test("a fresh install has no fork identities and no error", () => {
   const env = newEnv();
-  assert.deepEqual([...forkUrlIds({ ...env, key: Buffer.alloc(32, 1) })], []);
+  assert.deepEqual([...forkUrlIds({ ...env, key: Buffer.alloc(32, 1), repo: UPSTREAM_REPO })], []);
 });
 
 test("without a key no record can be trusted, so no identity is held", async () => {
   const env = newEnv();
   const key = await ensureKey(env);
   await record(env, key, UPSTREAM_REPO, "fork", FORK);
-  assert.equal(forkUrlIds({ ...env, key: null }).size, 0);
+  assert.equal(forkUrlIds({ ...env, key: null, repo: UPSTREAM_REPO }).size, 0);
 });
 
-test("an entry whose MAC does not hold is not trusted, and a file that is not a record is skipped", async () => {
+test("an entry whose MAC does not hold is not trusted", async () => {
   const env = newEnv();
   const key = await ensureKey(env);
   await record(env, key, UPSTREAM_REPO, "fork", FORK);
-  const path = join(remotesFolder(env), "github.com__ctxr-dev__calmer.json");
+  const path = join(env.home, "state", "scan", "remotes", "github.com__ctxr-dev__calmer.json");
   const file = JSON.parse(readFileSync(path, "utf8"));
-  file.remotes[0].urlId = urlIdentity(OTHER);
+  file.remotes[0].urlId = urlIdentity("https://github.com/alex/other.git");
   writeFileSync(path, JSON.stringify(file));
-  writeFileSync(join(remotesFolder(env), "notes.txt"), "not a record");
-  writeFileSync(join(remotesFolder(env), "broken.json"), "{");
-  assert.equal(forkUrlIds({ ...env, key }).size, 0);
-});
-
-test("an error other than a missing folder is raised, so a caller that cannot read the record denies", () => {
-  const env = newEnv();
-  const list = () => {
-    throw Object.assign(new Error("access denied"), { code: "EACCES" });
-  };
-  assert.throws(() => forkUrlIds({ ...env, key: Buffer.alloc(32, 1), list }), /access denied/);
+  assert.equal(forkUrlIds({ ...env, key, repo: UPSTREAM_REPO }).size, 0);
 });

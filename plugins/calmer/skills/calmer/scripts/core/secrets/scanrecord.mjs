@@ -107,25 +107,9 @@ export function remoteStatus({ home, atomic, key, repo, name, urlId }) {
   return entry.urlId === urlId ? "known" : "changed";
 }
 
-function remoteFiles(folder, list) {
-  try {
-    return list(folder).filter((name) => name.endsWith(".json"));
-  } catch (error) {
-    if (error?.code === "ENOENT") return [];
-    throw error;
-  }
-}
-
-export function forkUrlIds({ home, atomic, key, list = readdirSync }) {
-  const ids = new Set();
-  const folder = stateFile(home, "scan", "remotes");
-  for (const name of remoteFiles(folder, list)) {
-    const found = atomic.readKind(REMOTES_KIND, join(folder, name));
-    const repo = found.value?.repo;
-    if (found.status !== "ok" || typeof repo !== "string" || !Array.isArray(found.value.remotes)) continue;
-    for (const entry of found.value.remotes) if (entry?.name === FORK_REMOTE && entryTrusted(key, repo, entry)) ids.add(entry.urlId);
-  }
-  return ids;
+export function forkUrlIds({ home, atomic, key, repo }) {
+  const forks = readRemotes({ home, atomic, repo }).filter((entry) => entry?.name === FORK_REMOTE && entryTrusted(key, repo, entry));
+  return new Set(forks.map((entry) => entry.urlId));
 }
 
 export async function recordRemote({ home, atomic, key, repo, name, urlId }) {
