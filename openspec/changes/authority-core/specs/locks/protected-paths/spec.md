@@ -314,10 +314,20 @@ The exemption SHALL cover the whole protected-path rule (the any-verb half and t
 - **WHEN** the calls are judged
 - **THEN** the first passes and the second is denied
 
-### Requirement: What the guard cannot see is a stated limit
-A word of a call that names a protected path after resolution and that the guard misses SHALL be a defect. A path that reaches a program other than as a word of the call, a program named like a reader earlier on PATH, a program's own working-folder option (`make -C`), the `workdir` argument of a Codex shell call and a `CDPATH` set in an earlier call SHALL be stated limits.
+### Requirement: Protected paths are matched without regard to letter case
+Every path comparison of the protected set SHALL fold the spelled path and every pattern, root, exception and fence of the set to one spelling (canonical decomposition, then lower case, then upper case, then lower case), on every platform, because a case-insensitive file system, the default on macOS, opens a protected file through any spelling of its letters. The fold SHALL include the Kelvin sign and the long s, which that file system reads as `k` and `s`. The file-tool row SHALL compare the sentinel and the switch file folded in the same way.
 
-**Decisions**: D499, D498, D549
+**Decisions**: D995
+
+#### Scenario: Another spelling of a protected file is judged like the file
+- **GIVEN** `rm ~/.ZSHENV`, `echo x > ~/.CLAUDE/settings.json`, `echo x >> ~/.Codex/CONFIG.TOML` and a Write tool call on `~/.CALMER.CONFIGURED`
+- **WHEN** the calls are judged
+- **THEN** each gets the verdict of its lower-case spelling
+
+### Requirement: What the guard cannot see is a stated limit
+A word of a call that names a protected path after resolution and that the guard misses SHALL be a defect. A path that reaches a program other than as a word of the call, a program named like a reader earlier on PATH, a program's own working-folder option (`make -C`), the `workdir` argument of a Codex shell call and a `CDPATH` set in an earlier call SHALL be stated limits. The letter-case fold also reads a path whose letter the file system does not read as equal (the dotless i), so such a path is protected where it could have passed, and that over-match SHALL be a stated limit.
+
+**Decisions**: D499, D498, D549, D995
 
 #### Scenario: A defect and a limit are told apart
 - **GIVEN** a stuck option value that names `~/.calmer` and a path that a one-line program builds from pieces
