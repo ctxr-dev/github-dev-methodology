@@ -432,15 +432,23 @@ The git calls of the push scan SHALL set `GIT_NO_REPLACE_OBJECTS=1` and `GIT_NO_
 
 ### Requirement: Submodule, LFS and ref routes cannot hide a commit
 
-A push whose effective recurse mode (flag, else `push.recurseSubmodules`, else `submodule.recurse`) is `on-demand` or `only` and whose range changes a gitlink SHALL be denied with "push the submodule first, then use --recurse-submodules=check". An LFS pointer SHALL be scanned through its local object up to 10 MB; an unresolvable source SHALL be denied; `push.followTags` and `mirror` widen the range.
+A push whose effective recurse mode (flag, else `push.recurseSubmodules`, else `submodule.recurse`) is `on-demand` or `only` and whose range changes a gitlink SHALL be denied with "push the submodule first, then use --recurse-submodules=check". An LFS pointer SHALL be scanned through its local object in the git-lfs store (`lfs.storage` honoured) up to 10 MB; an unresolvable source SHALL be denied; `push.followTags` and `mirror` widen the range.
 
-**Decisions**: D457, D360
+**Decisions**: D457, D360, D965
 
 #### Scenario: An on-demand push
 
 - **GIVEN** a range that changes a gitlink and `--recurse-submodules=on-demand`
 - **WHEN** the hook runs
 - **THEN** it is denied, while `check` and `no` pass
+
+#### Scenario: An LFS pointer in the range
+
+- **GIVEN** a commit that adds or changes a file holding an LFS pointer (`version …/spec/v1`, `oid sha256:<64 hex>`, `size <n>`)
+- **WHEN** the push scan reads the commit
+- **THEN** it reads the object from `<git common dir>/lfs/objects/<oid[0:2]>/<oid[2:4]>/<oid>`, or from the store that `lfs.storage` names (a relative value is read from the git common dir), and scans it like an added file
+- **AND** it denies the push as "could not read the push" when that object is missing or unreadable, and as "too large to check here" when the object is over 10 MB
+- **AND** a text that only looks like a pointer (no version line, no size line, or more than 1024 bytes) needs no object
 
 ### Requirement: No installed scanner runs in 2.0.0
 
