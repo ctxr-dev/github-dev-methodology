@@ -86,7 +86,7 @@ The failed-call handler SHALL serve OMP `tool_result`, which replaces content, `
 
 On Codex the hooks SHALL mask no result: `updatedToolOutput` and `updatedMCPToolOutput` are ignored by Codex 0.134.0, so shell, patch and MCP results reach the model as they are, and the README and `doctor` say so. Locks and the push scan still work on Codex; the release does not wait for the masking.
 
-**Decisions**: D309, D450
+**Decisions**: D309, D450, D752
 
 #### Scenario: A shell result on Codex
 
