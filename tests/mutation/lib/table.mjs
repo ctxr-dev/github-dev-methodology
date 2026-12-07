@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { editProblems } from "./edits.mjs";
@@ -49,6 +49,38 @@ export const mutantCount = (rows) => new Set(rows.map((row) => row.mutant)).size
 
 export function fileProblems(row, dir) {
   return row.killedBy.filter((entry) => !existsSync(join(dir, entry.file))).map((entry) => `${entry.file} does not exist`);
+}
+
+const occurrences = (text, find) => text.split(find).length - 1;
+
+function settle(texts, edit, dir) {
+  const path = join(dir, edit.file);
+  const current = texts.has(edit.file) ? texts.get(edit.file) : existsSync(path) ? readFileSync(path, "utf8") : null;
+  if (typeof edit.create === "string") {
+    if (current !== null) return `${edit.file}: the file exists already, so it cannot be created`;
+    texts.set(edit.file, edit.create);
+    return null;
+  }
+  if (edit.remove === true) {
+    if (current === null) return `${edit.file}: the file does not exist, so it cannot be removed`;
+    texts.set(edit.file, null);
+    return null;
+  }
+  if (current === null) return `${edit.file}: the file does not exist`;
+  const count = occurrences(current, edit.find);
+  if (count !== 1) return `${edit.file}: the find text occurs ${count} times, and it must occur exactly once`;
+  if (edit.replace === edit.find) return `${edit.file}: the replacement equals the find text, so nothing changes`;
+  texts.set(edit.file, current.replace(edit.find, () => edit.replace));
+  return null;
+}
+
+export function editTargetProblems(row, dir) {
+  const texts = new Map();
+  for (const edit of row.edits) {
+    const problem = settle(texts, edit, dir);
+    if (problem !== null) return [problem];
+  }
+  return [];
 }
 
 async function readFamily(dir, name) {

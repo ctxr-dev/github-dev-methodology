@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileProblems, loadTable, mutantCount, rowProblems, tableProblems } from "./lib/table.mjs";
+import { editTargetProblems, fileProblems, loadTable, mutantCount, rowProblems, tableProblems } from "./lib/table.mjs";
 import { MUTATION_DIR, REPO_ROOT, tmpDir, writeTree } from "./helpers.mjs";
 
 const good = (extra = {}) => ({
@@ -100,4 +100,32 @@ test("every table file of the repository loads, its rows are well formed, and th
   const { rows, problems } = await loadTable(join(MUTATION_DIR, "table"));
   assert.deepEqual(problems, []);
   assert.deepEqual(rows.flatMap((row) => fileProblems(row, REPO_ROOT).map((problem) => `${row.id}: ${problem}`)), []);
+});
+
+test("a find text that is missing or repeated, a missing target and a no-op replacement are each named", (t) => {
+  const dir = writeTree(tmpDir(t), { "src/a.mjs": "one\ntwo\ntwo\n" });
+  const edit = (change) => good({ edits: [{ file: "src/a.mjs", find: "one", replace: "uno", ...change }] });
+  assert.deepEqual(editTargetProblems(edit({}), dir), []);
+  assert.deepEqual(editTargetProblems(edit({ find: "absent" }), dir), ["src/a.mjs: the find text occurs 0 times, and it must occur exactly once"]);
+  assert.deepEqual(editTargetProblems(edit({ find: "two" }), dir), ["src/a.mjs: the find text occurs 2 times, and it must occur exactly once"]);
+  assert.deepEqual(editTargetProblems(edit({ file: "src/gone.mjs" }), dir), ["src/gone.mjs: the file does not exist"]);
+  assert.deepEqual(editTargetProblems(edit({ replace: "one" }), dir), ["src/a.mjs: the replacement equals the find text, so nothing changes"]);
+});
+
+test("the edits of one row are read in order, so a later find may use the text that an earlier edit wrote", (t) => {
+  const dir = writeTree(tmpDir(t), { "src/a.mjs": "one\n" });
+  const chained = good({ edits: [{ file: "src/a.mjs", find: "one", replace: "uno" }, { file: "src/a.mjs", find: "uno", replace: "eins" }] });
+  assert.deepEqual(editTargetProblems(chained, dir), []);
+  const stale = good({ edits: [{ file: "src/a.mjs", find: "one", replace: "uno" }, { file: "src/a.mjs", find: "one", replace: "eins" }] });
+  assert.match(editTargetProblems(stale, dir)[0], /occurs 0 times/);
+  const created = good({ edits: [{ file: "src/new.mjs", create: "fresh\n" }, { file: "src/new.mjs", find: "fresh", replace: "stale" }] });
+  assert.deepEqual(editTargetProblems(created, dir), []);
+  const removed = good({ edits: [{ file: "src/a.mjs", remove: true }, { file: "src/a.mjs", find: "one", replace: "uno" }] });
+  assert.deepEqual(editTargetProblems(removed, dir), ["src/a.mjs: the file does not exist"]);
+});
+
+test("the find text of every edit of every row occurs exactly once in the tree, so no mutant is dead", async () => {
+  const { rows } = await loadTable(join(MUTATION_DIR, "table"));
+  assert.ok(rows.length > 0);
+  assert.deepEqual(rows.flatMap((row) => editTargetProblems(row, REPO_ROOT).map((problem) => `${row.id}: ${problem}`)), []);
 });
