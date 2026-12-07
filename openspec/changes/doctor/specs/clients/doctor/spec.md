@@ -298,3 +298,35 @@ The Token line SHALL print the class of the token that `gh` uses, read in memory
 - **GIVEN** a PATH entry below a worktree
 - **WHEN** `doctor` runs
 - **THEN** it warns that the entry was dropped
+
+### Requirement: Doctor: the dropped PATH entries include the worktrees roots
+
+For the dropped PATH entry check, a worktree SHALL be any folder below a worktrees root of the Calmer home: the folder recorded as `worktrees.root` and the `worktrees/` folder inside the home, which a worktree made before the root was recorded still uses. The line SHALL name each dropped entry.
+
+**Decisions**: D852
+
+#### Scenario: A bin folder below the recorded worktrees root is reported
+- **GIVEN** a home config that records `/Users/u/Calmer/worktrees` as the worktrees root and a PATH entry `/Users/u/Calmer/worktrees/github.com/o/r/fix-1/bin`
+- **WHEN** `doctor` runs
+- **THEN** it warns and the line names that entry
+
+#### Scenario: A bin folder below the legacy folder is still reported
+- **GIVEN** a home config that records a worktrees root elsewhere and a PATH entry below `worktrees/` inside the Calmer home
+- **WHEN** `doctor` runs
+- **THEN** it warns that the entry was dropped
+
+### Requirement: Doctor: the worktrees root in use and its overlap with the home
+
+`doctor` SHALL print one line that names the worktrees root in use and says whether it is the root recorded in the Calmer home config or the `worktrees/` folder inside the home because no root is recorded. It SHALL fail that line when the root is the Calmer home, lies inside it or holds it, naming the root, the home and the command that sets another folder, and SHALL never edit the config.
+
+**Decisions**: D852, D895
+
+#### Scenario: The root in use is named
+- **GIVEN** a home config that records `/Users/dev/Calmer/worktrees`
+- **WHEN** `doctor` runs in a repository with an origin
+- **THEN** the line says that worktrees live in that folder and that it is the recorded root
+
+#### Scenario: An overlapping root is red
+- **GIVEN** a home config that records a folder inside the Calmer home as the worktrees root
+- **WHEN** `doctor` runs in a repository with an origin
+- **THEN** the line is red and names that folder, the home and `calmer config set --scope global worktrees.root`
