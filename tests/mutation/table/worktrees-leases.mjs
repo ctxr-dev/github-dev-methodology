@@ -9,7 +9,6 @@ const START_READINESS = "plugins/calmer/skills/calmer/scripts/core/worktrees/sta
 const CLOSED_ALERTS = "plugins/calmer/skills/calmer/scripts/core/worktrees/closed-alerts.mjs";
 const ADOPT = "plugins/calmer/skills/calmer/scripts/core/worktrees/adopt.mjs";
 const WORKTREES_COMMAND = "plugins/calmer/skills/calmer/scripts/commands/worktrees.mjs";
-const CLEANUP = "plugins/calmer/skills/calmer/scripts/core/worktrees/cleanup.mjs";
 const WORK_COMMAND = "plugins/calmer/skills/calmer/scripts/commands/work.mjs";
 
 const ONE_BRANCH_TEST = "tests/worktrees/one-branch.test.mjs";
