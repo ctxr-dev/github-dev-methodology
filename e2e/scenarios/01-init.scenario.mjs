@@ -5,8 +5,10 @@ import { test } from "node:test";
 import { answers, explained, ok, previewId } from "./lib/cli.mjs";
 import { createWorld } from "./lib/world.mjs";
 
-const TEMPLATE = { value: '{"mode":"template"}', source: "org" };
+const BUILT_IN_BRANCH = "[<type>/][<key>-]<title:max40>";
+const TEMPLATE = { value: JSON.stringify({ mode: "template", template: BUILT_IN_BRANCH }), source: "org" };
 const OWN_AT_ORG = { value: '{"mode":"own"}', source: "org" };
+const OWN_AT_REPO_OVER_ORG_CARD = { value: JSON.stringify({ mode: "own", template: BUILT_IN_BRANCH }), source: "repo" };
 
 function repoLayer(world, slug) {
   const file = join(world.home, "repos", "github.com", ...slug.split("/"), "config.json");
@@ -37,7 +39,7 @@ test("an empty selection activates the repo and its effective value follows a la
 test("a repo override wins over the layers above and 'use the place above again' gives the value back", (t) => {
   const { world, widgets } = threeLayers(t);
   ok(world.calmer(["init", "--answers", answers(["Q3.4", "own"])], { cwd: widgets.dir }), "init repo override");
-  assert.deepEqual(explained(world, "naming.branch", widgets.dir), { value: '{"mode":"own"}', source: "repo" });
+  assert.deepEqual(explained(world, "naming.branch", widgets.dir), OWN_AT_REPO_OVER_ORG_CARD);
   ok(world.calmer(["init", "--answers", answers(["Q3.4", "inherit"])], { cwd: widgets.dir }), "init repo, use the place above again");
   assert.equal(Object.hasOwn(repoLayer(world, "acme/widgets").set, "naming.branch"), false);
   assert.deepEqual(explained(world, "naming.branch", widgets.dir), TEMPLATE);
