@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { userInfo } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import { accountFolder, defaultHome, readSentinel } from "../paths.mjs";
+import { accountFolder, defaultHome, readSentinel, worktreeRoots } from "../paths.mjs";
 import { shippedGuardData } from "./guard-shipped.mjs";
 import { rootBases } from "./protected-roots.mjs";
 import { nativeRealpath } from "./resolve-path.mjs";
@@ -110,6 +110,7 @@ export function loadProtectedFacts(ports = {}) {
     ompCatalogs: omp.catalogs,
     ompSources: omp.sources,
     gitDirs: gitDirsOf(ports.cwd),
+    worktreeRoots: worktreeRoots(calmerHome),
     realpath: ports.realpath ?? nativeRealpath,
     records: { sentinel: sentinel.state, nodePath: node.status, toolPaths: tools.status, gitConfigFiles: config.status, ompMarketplaces: omp.status },
   };

@@ -23,7 +23,8 @@ function due(outcome, decisive, snapshot) {
   return outcome.state === "timed_out" && outcome.reason === "review_pending" ? "retry" : null;
 }
 
-export function planRerequests(snapshot, outcomes, policy = {}, reviewers = {}) {
+export function planRerequests(snapshot, outcomes, policy) {
+  const reviewers = policy.reviewers ?? {};
   const plan = { userLogins: [], botLogins: [], teamSlugs: [] };
   if (redHeadCount(snapshot.history?.reviewRedHeads) > effectiveCaps(policy, reviewers).review) return plan;
   const pushed = Date.parse(snapshot.headPushedAt);
