@@ -23,7 +23,7 @@ Run `node <skill-dir>/scripts/calmer.mjs <command>`, where `<skill-dir>` is the 
 - `calmer pr check [<pr>]`: size, title and disclosure line of a pull request
 - `calmer pr request-reviews <pr>`: ask the reviewers that the settings name
 - `calmer pr watch <pr> --bounded 540`: wait for CI and reviews
-- `calmer pr read <n> --threads`: read review threads and failing logs, here and nowhere else
+- `calmer pr read <n> --threads`: read review threads and the output of failing checks, here and nowhere else
 - `calmer pr round <n>`: answer, resolve and re-request in one previewed round
 - `calmer merge <pr>`: merge one ready pull request
 - `calmer config set --scope <layer> <key> <value>`: change one setting after a preview
