@@ -193,12 +193,17 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 
 `doctor` SHALL be red when the record in `state/node-path` differs from the `realpath` of the node on PATH, and when an entry of `git`, `gh` or a `ps` entry that came from the PATH differs from the `realpath` that PATH finds, naming both. It writes a missing record only from a terminal when no client is among its ancestors.
 
-**Decisions**: D451, D455, D462
+**Decisions**: D451, D455, D462, D943
 
 #### Scenario: A swapped node is red
 - **GIVEN** a recorded node that differs from the node on PATH
 - **WHEN** `doctor` runs
 - **THEN** it is red and names both paths
+
+#### Scenario: The match line names only the recorded tools
+- **GIVEN** a record that holds node and `ps` and no git or gh entry, and no git or gh on PATH
+- **WHEN** `doctor` runs
+- **THEN** the ok line names node and `ps` as matching PATH, and a git or gh that PATH finds with no record is a yellow line that tells the user to run `calmer doctor` in a terminal
 
 ### Requirement: Doctor: the recorded ps and the account entry
 
@@ -215,12 +220,17 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 
 On every run `doctor` SHALL check that the sentinel exists whenever the default home holds a settings file and, when it is missing, be red and say that the user runs `calmer init` in a terminal; `doctor` writes no sentinel. It reports a vanished state and whether it ran in a terminal as information only, because an agent can fake a terminal.
 
-**Decisions**: D214, D244, D581, D738
+**Decisions**: D214, D244, D581, D738, D942
 
 #### Scenario: Settings without a sentinel are red
 - **GIVEN** a default home with a settings file and no sentinel
 - **WHEN** `doctor` runs
 - **THEN** it is red, names `calmer init` and writes no sentinel
+
+#### Scenario: A sentinel from an earlier release is only reported as old
+- **GIVEN** a sentinel holding `configured 2` and settings in `~/.calmer`
+- **WHEN** `doctor` runs
+- **THEN** it is yellow, says that the home file is from an earlier release and that `calmer init` in a terminal updates it, does not say that the settings are missing or lost, and writes nothing
 
 ### Requirement: Doctor: the active switch, the effective authority and the home
 

@@ -1,5 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { layered } from "../registry/resolve.mjs";
 
 const directories = (dir) => readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
 const NO_LAYER = Object.freeze({ set: Object.freeze({}), active: false, unreadable: false });
@@ -36,18 +38,25 @@ function lookup(path, label, unreadable) {
   return layer;
 }
 
-export function affectedBy({ home, scope, identity, key }) {
+const layerSets = ({ global, org, own }) => [{ scope: "global", set: global.set }, { scope: "org", set: org.set }, { scope: "repo", set: own.set }];
+const withValue = (layers, scope, key, value) => layers.map((layer) => (layer.scope === scope ? { ...layer, set: { ...layer.set, [key]: value } } : layer));
+
+export function affectedBy({ home, scope, identity, row, value }) {
   const repos = listRepoLayers(home);
   const inScope = scope === "org" ? repos.filter((repo) => repo.id.startsWith(`${identity.host}/${identity.owner}/`)) : repos;
   const affected = [];
   const unaffected = [];
   const unreadable = new Set();
+  const global = lookup(join(home, "config.json"), "global", unreadable);
   for (const repo of inScope) {
     const [host, owner] = repo.id.split("/");
     const own = lookup(repo.path, repo.id, unreadable);
-    if (own.unreadable) continue;
-    const org = scope === "global" && host !== "local" ? lookup(orgPath(home, host, owner), `org:${host}/${owner}`, unreadable) : NO_LAYER;
-    (Object.hasOwn(own.set, key) || Object.hasOwn(org.set, key) ? unaffected : affected).push(repo.id);
+    const org = host === "local" ? NO_LAYER : lookup(orgPath(home, host, owner), `org:${host}/${owner}`, unreadable);
+    if (own.unreadable || org.unreadable || global.unreadable) continue;
+    if (scope === "org" && !own.active) continue;
+    const before = layerSets({ global, org, own });
+    const after = withValue(before, scope, row.id, value);
+    (isDeepStrictEqual(layered(before, row).value, layered(after, row).value) ? unaffected : affected).push(repo.id);
   }
   return { affected, unaffected, unreadable: [...unreadable].sort() };
 }

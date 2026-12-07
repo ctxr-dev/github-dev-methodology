@@ -8,6 +8,7 @@ export const homeQuestion = (folder) => `Calmer will keep its settings in ${fold
 export const settingsRefusal = (folder) => `Calmer will not use ${folder} as its home: it already holds a config.json that this command did not write. Use a folder that is empty or does not exist, or run calmer init without CALMER_HOME to use ~/.calmer. If these are your own settings and you lost the pointer to them, move the folder aside, run calmer init with CALMER_HOME set to the same path, and copy config.json back. ${NOTHING_WRITTEN}`;
 export const occupiedRefusal = (folder) => `Calmer will not use ${folder} as its home: it is not empty. Use a folder that is empty or does not exist, or run calmer init without CALMER_HOME to use ~/.calmer. ${NOTHING_WRITTEN}`;
 export const relativeRefusal = `CALMER_HOME must be an absolute folder. ${NOTHING_WRITTEN}`;
+export const raceRefusal = `Another calmer init chose the home for Calmer while this one was waiting, so this run stopped. ${NOTHING_WRITTEN} Run calmer init again to use that home.`;
 
 export function folderVerdict(folder) {
   if (!existsSync(folder)) return "ok";
@@ -37,7 +38,8 @@ export async function establishHome({ account, env = {}, isTerminal, ancestor, a
     if (!(await confirmed(home, ask))) return { status: "declined", home, lines: [NOTHING_WRITTEN] };
   }
   const path = sentinelPath(account);
-  if (sentinel.state === "missing") atomic.createExclusive("sentinel", path, Buffer.from(`${home}\n`));
-  else await atomic.writeKind("sentinel", path, `${home}\n`);
+  if (sentinel.state === "missing") {
+    if (!atomic.createExclusive("sentinel", path, Buffer.from(`${home}\n`)).created) return refused(raceRefusal);
+  } else await atomic.writeKind("sentinel", path, `${home}\n`);
   return { status: sentinel.state === "legacy" ? "migrated" : "written", home, lines: [] };
 }
