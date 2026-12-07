@@ -11,6 +11,7 @@ import { DEADLINE_MARGIN_MS } from "../../plugins/calmer/skills/calmer/scripts/c
 import { recordingHost } from "./lib/scoped-home.mjs";
 import { ASK_ANSWER, CLIENTS, SESSION_A, SESSION_B, allLocks, countingExec, hookWorld, judge, sh, storePreview } from "./lib/hook-world.mjs";
 import { SEND_STORED_FIELDS } from "../authority/lib/preview-kit.mjs";
+import { tmpDir } from "../seams/lib/tmp.mjs";
 
 const ruleOf = (answer) => /^([a-z-]+):/.exec(answer.r ?? "")?.[1] ?? null;
 const OWN_PULL = Object.freeze({ kind: "pull-request", headBranch: "feat/x", headRepo: "acme/widgets", baseRepo: "acme/widgets", author: "me", viewer: "me", defaultBranch: "main", headSha: "abc1234def5678", update: null, waitMet: false, checksSucceeded: 1, reviews: [] });
@@ -134,6 +135,14 @@ for (const { client, session } of CLIENTS) {
       assert.equal(answer.d, "deny", answer.r);
       assert.ok(answer.r.startsWith(GATE_REASON), answer.r);
     }
+  });
+
+  test(`a stored preview that was made in another Calmer home is denied with the reason of the gate on ${client}`, async (t) => {
+    const world = await hookWorld(t, { session });
+    const preview = await storePreview(world, { session: session.id, boundHome: tmpDir(t, "other-home-") });
+    const answer = await judge(world, client, `calmer cleanup --apply ${preview.id}`);
+    assert.equal(answer.d, "deny", answer.r);
+    assert.ok(answer.r.startsWith(GATE_REASON), answer.r);
   });
 
   test(`a contribution preview is bound to the upstream repository and is asked, not refused, on ${client}`, async (t) => {

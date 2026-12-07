@@ -318,9 +318,9 @@ The leak test SHALL prove that no name, path or title of the user's own reposito
 
 ### Requirement: The six copy texts equal the approved fixture
 
-The six plain-language copy texts of the flow (after a report, duplicate, fix or issue, own copy, send and closed) SHALL equal the texts of the approved fixture `tests/fixtures/copy/approved.md` and avoid the jargon-ban words.
+The six plain-language copy texts of the flow (after a report, duplicate, fix or issue, own copy, send and closed) SHALL equal the texts of the approved fixture `tests/fixtures/copy/approved.md` and avoid the jargon-ban words. The text after a report also ends `calmer drift report <id>`, for every report that is written, because drift keeps no session state.
 
-**Decisions**: D299
+**Decisions**: D299, D863
 
 #### Scenario: A changed copy text fails
 

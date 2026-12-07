@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { EXIT, main } from "../../e2e/live/run.mjs";
 import { SANDBOX_SLUG } from "../../e2e/live/identity.mjs";
 import { restCall } from "../../e2e/live/rest.mjs";
-import { STANDING_RULESET, preflightOutcome, standingChecks } from "../../e2e/live/rulesets.mjs";
+import { STANDING_RULESET, preflightOutcome, readRulesets, standingChecks, targetsDefault } from "../../e2e/live/rulesets.mjs";
 import { checker } from "../../e2e/live/kit.mjs";
 import { ABORT_EXIT, FOREIGN_READ, SANDBOX_REPO } from "../helpers/live-guard.mjs";
 import { QUEUE_PARAMETERS, failed, httpError, names, ok, rule, ruleset, withoutRule } from "./live-fixtures.mjs";
@@ -92,7 +92,7 @@ test("the standing ruleset must be listed, hold a squash merge queue, and keep a
   assert.match(failed(run([quick]))[0].detail, /min_entries_to_merge_wait_minutes is 0/);
 });
 
-function rig({ gh, scenarioRuns }) {
+function rig({ gh, scenarioRuns, repository = { default_branch: "main" } }) {
   const out = [];
   const written = [];
   const deps = {
@@ -103,7 +103,7 @@ function rig({ gh, scenarioRuns }) {
     tokenProblems: () => [],
     defaultLoginNotice: () => null,
     openShim: () => ({
-      runGh: (args, options) => (args[1] === FOREIGN_READ[1] ? { status: ABORT_EXIT, stdout: "", stderr: "live-guard: abort" } : args[1] === `repos/${SANDBOX_REPO}` ? ok({ default_branch: "main" }) : gh(args, options)),
+      runGh: (args, options) => (args[1] === FOREIGN_READ[1] ? { status: ABORT_EXIT, stdout: "", stderr: "live-guard: abort" } : args[1] === `repos/${SANDBOX_REPO}` ? ok(repository) : gh(args, options)),
       decisions: () => [],
       close: () => {},
     }),
@@ -119,6 +119,7 @@ test("a wrong ruleset fails the run with exit 1 before any scenario, names the r
   assert.equal(await main([], world.deps), EXIT.failed);
   assert.deepEqual(scenarioRuns, []);
   assert.match(world.out(), /FAIL: the rulesets of the default branch have a non_fast_forward rule/);
+  assert.match(world.out(), /No scenario ran: the sandbox is not as the merge steps need it/);
   assert.deepEqual(calls.filter((call) => !call.startsWith("GET ")), [`POST ${REPO}/actions/runs/1/rerun-failed-jobs`]);
   assert.equal(world.written[0].failed, 1);
   assert.match(world.written[0].name, /rulesets/);
@@ -131,4 +132,64 @@ test("a ruleset as the merge steps need it lets the scenarios run and records th
   assert.deepEqual(scenarioRuns, ["pr loop"]);
   assert.equal(world.written[0].failed, 0);
   assert.ok(world.written[0].total >= 6);
+});
+
+test("a ruleset counts for the default branch when it targets branches, names that branch and does not exclude it", () => {
+  const targets = (target, include, exclude = []) => targetsDefault({ target, conditions: { ref_name: { include, exclude } } }, "trunk");
+  for (const include of [["~DEFAULT_BRANCH"], ["~ALL"], ["refs/heads/trunk"], ["refs/heads/release", "refs/heads/trunk"]]) assert.equal(targets("branch", include), true, include.join());
+  assert.equal(targets("tag", ["~DEFAULT_BRANCH"]), false);
+  assert.equal(targets("push", ["~ALL"]), false);
+  assert.equal(targets("branch", ["refs/heads/release"]), false);
+  assert.equal(targets("branch", []), false);
+  for (const exclude of ["~DEFAULT_BRANCH", "~ALL", "refs/heads/trunk"]) assert.equal(targets("branch", ["~ALL"], [exclude]), false, exclude);
+});
+
+test("a ruleset list that is no array, holds an entry without an id, or whose detail cannot be read is not a read", () => {
+  const read = (listed, detail = httpError(404, "Not Found")) => readRulesets(restCall((args) => (args.at(-1) === `${REPO}/rulesets?per_page=100` ? listed : detail)));
+  const notArray = read(ok({ id: 7 }));
+  assert.equal(notArray.ok, false);
+  assert.match(notArray.detail, /not a JSON array/);
+  const noId = read(ok([{ name: "no id" }]));
+  assert.equal(noId.ok, false);
+  assert.match(noId.detail, /no numeric id/);
+  const noDetail = read(ok([{ id: 7 }]), httpError(500, "Server Error"));
+  assert.equal(noDetail.ok, false);
+  assert.match(noDetail.detail, /ruleset 7: .*Server Error/);
+  const whole = read(ok([{ id: 7 }]), ok(ruleset({ id: 7 })));
+  assert.deepEqual([whole.ok, whole.rulesets.map((entry) => entry.id)], [true, [7]]);
+});
+
+test("every ruleset of the default branch is judged, and a rule counts only when a ruleset of that branch holds it", () => {
+  const second = (changes) => ruleset({ id: 43, name: "second", ...changes });
+  const bypass = failed(preflight({ rulesets: [ruleset(), second({ current_user_can_bypass: "always" })] }));
+  assert.match(names(bypass), /the ruleset second lets nobody bypass it/);
+  const release = second({ conditions: { ref_name: { include: ["refs/heads/release"], exclude: [] } }, rules: [rule("non_fast_forward")] });
+  const stripped = failed(preflight({ rulesets: [withoutRule("non_fast_forward"), release] }));
+  assert.equal(stripped.length, 1);
+  assert.match(stripped[0].name, /non_fast_forward/);
+});
+
+test("the default branch of the run is the one the sandbox names, and an unnamed one accepts no ruleset that names main", async () => {
+  const guarding = (branch) => sandboxGh({ rulesets: [ruleset({ conditions: { ref_name: { include: [`refs/heads/${branch}`], exclude: [] } } })] });
+  const named = rig({ gh: guarding("trunk"), scenarioRuns: [], repository: { default_branch: "trunk" } });
+  assert.equal(await main([], named.deps), EXIT.ok);
+  const unnamed = rig({ gh: guarding("main"), scenarioRuns: [], repository: {} });
+  assert.equal(await main([], unnamed.deps), EXIT.failed);
+});
+
+test("a plan-gated ruleset list is recorded unavailable, the scenarios still run and the exit is not-run", async () => {
+  const scenarioRuns = [];
+  const world = rig({ gh: () => httpError(403, "Upgrade to GitHub Pro or make this repository public to enable this feature."), scenarioRuns });
+  assert.equal(await main([], world.deps), EXIT.notRun);
+  assert.deepEqual(scenarioRuns, ["pr loop"]);
+  assert.match(world.written[0].notRun, /^unavailable: .*Upgrade to GitHub Pro/);
+  assert.match(world.out(), /: unavailable: .*Upgrade to GitHub Pro/);
+});
+
+test("a preflight verdict that holds neither checks nor an unavailable note stops the run before any scenario", async () => {
+  const scenarioRuns = [];
+  const world = rig({ gh: sandboxGh(), scenarioRuns });
+  await assert.rejects(main([], { ...world.deps, preflight: () => ({}) }));
+  assert.deepEqual(scenarioRuns, []);
+  assert.deepEqual(world.written, []);
 });
