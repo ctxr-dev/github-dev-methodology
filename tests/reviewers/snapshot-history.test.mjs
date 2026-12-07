@@ -15,7 +15,7 @@ const withThread = (...bodies) => rawOf({ reviewThreads: { pageInfo: { hasNextPa
 const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 
 test("OA-5: the query reads the commit that a force push replaced, with its rollup state", () => {
-  assert.match(SNAPSHOT_QUERY, /HeadRefForcePushedEvent \{ createdAt afterCommit \{ oid \} beforeCommit \{ oid statusCheckRollup \{ state \} \} \}/);
+  assert.match(SNAPSHOT_QUERY, /HeadRefForcePushedEvent \{ createdAt afterCommit \{ oid \} beforeCommit \{ oid statusCheckRollup \{ state contexts\(first: 100\)/);
 });
 
 test("OA-5: a red head that a force push replaced stays counted, a green or unreadable one does not", () => {
