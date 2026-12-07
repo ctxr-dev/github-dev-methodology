@@ -8,7 +8,7 @@ const LOCAL_HASH_LENGTH = 16;
 function ownerAndRepo(pathText) {
   const parts = pathText.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\.git$/, "").split("/");
   if (parts.length !== 2 || parts.some((part) => part === "" || part === "." || part === "..")) return null;
-  return { owner: parts[0], repo: parts[1] };
+  return { owner: parts[0].toLowerCase(), repo: parts[1].toLowerCase() };
 }
 
 export function parseRemote(url) {
