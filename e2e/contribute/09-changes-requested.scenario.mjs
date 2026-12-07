@@ -11,6 +11,7 @@ import { DEFAULT_REF, commitUpstreamFile } from "./lib/upstream-commit.mjs";
 import { BRANCH, KEY } from "./lib/world.mjs";
 
 const NEEDS_YOU = 4;
+const NOT_READY = 3;
 const REPLY_LINE = "the name now says what it holds";
 const HEADS = ["a1", "b2", "c3", "d4", "e5"].map(oidOf);
 const FIXES = { "src/answer.mjs": 'export const answer = 42;\nexport const unit = "none";\n' };
@@ -36,8 +37,10 @@ test("changes requested: the fix is pushed only through send --apply, and the re
   openOutsidePull(c.world, { number: 1, head: first });
   requestChanges(c.world, 1, { head: first });
   openThread(c.world, 1);
-  exits(watch(c), NEEDS_YOU, "pr watch with changes requested");
-  assert.match(watch(c).stdout, /#1 review: changes_requested \[needs you\]/);
+  const held = watch(c);
+  exits(held, NOT_READY, "pr watch with changes requested while this session holds the lease");
+  assert.match(held.stdout, /#1 review: changes_requested/);
+  assert.doesNotMatch(held.stdout, /\[needs you\]/, "the red went to the person although the lease is held");
 
   const second = commitFix(c, { files: FIXES, message: "fix(answer): name the unit" });
   const preview = ok(contribute(c, ["send", "--text-file", writeText(c, "pull", PULL_TEXT), KEY]), "the follow-up send preview");
@@ -84,8 +87,11 @@ for (const [reds, asksAgain] of [[3, true], [4, false]]) {
     pushHead(c.world, 1, newest);
 
     const watched = watch(c);
-    exits(watched, NEEDS_YOU, "pr watch at the round cap");
-    assert.match(watched.stdout, asksAgain ? /#1 review: changes_requested \[needs you\]/ : /#1 handoff: round_cap_review \[needs you\]/);
+    exits(watched, asksAgain ? NOT_READY : NEEDS_YOU, "pr watch at the round cap");
+    if (asksAgain) {
+      assert.match(watched.stdout, /#1 review: changes_requested/);
+      assert.doesNotMatch(watched.stdout, /\[needs you\]/, "the red went to the person although the lease is held");
+    } else assert.match(watched.stdout, /#1 handoff: round_cap_review \[needs you\]/);
 
     const planned = ok(round(c, "--replies", repliesFile(c)), "the round preview");
     assert.match(planned.stdout, /\*\*Replies \(1\)\*\*/);
