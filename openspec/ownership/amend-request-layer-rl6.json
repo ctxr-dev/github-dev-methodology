@@ -1,0 +1,34 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "plugins/calmer/skills/calmer/scripts/core/init/reviewer-ids.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/init/apply.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/init/run.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/reviewers/node-id.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/reviewers-watch.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/merge/governance-rename.mjs",
+    "plugins/calmer/skills/calmer/scripts/core/doctor-checks/change-host.mjs",
+    "plugins/calmer/skills/calmer/scripts/bootstrap.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/request-layer.mjs",
+    "tests/init/lib/gh-reads.mjs",
+    "tests/init/reviewer-answers.test.mjs",
+    "tests/init/reviewer-dispatch.test.mjs",
+    "tests/reviewers/doctor-check.test.mjs",
+    "tests/change-host/doctor-rename.test.mjs",
+    "tests/change-host/doctor-run.test.mjs",
+    "tests/seams/fingerprint-chain.test.mjs",
+    "tests/seams/context-transport.test.mjs",
+    "tests/request/direct-gh-api.test.mjs",
+    "tests/request/layering.test.mjs",
+    "tests/mutation/table/amend-request-layer-rl6.mjs"
+  ],
+  "wave": 6,
+  "needs": [
+    "init-harness",
+    "reviewers-watch",
+    "change-host",
+    "core-seams",
+    "request-layer",
+    "worktrees-leases"
+  ]
+}

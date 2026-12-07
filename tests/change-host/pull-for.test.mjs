@@ -48,6 +48,13 @@ test("an open pull request wins over an older merged one of the same branch name
   assert.equal(await fork.host.pullFor({ branch: "main", tip: SHA }), null);
 });
 
+test("L3: a pull request from a fork is the answer when the viewer wrote it, so a contribution shows its pull request, and it is not when someone else wrote it", async () => {
+  const fromFork = (viewer) => [/pullRequests\(headRefName/, { viewer: { login: viewer }, repository: { pullRequests: { nodes: [node(7, { isCrossRepository: true })] } } }];
+  const mine = await hostOver(fromFork("octo")).host.pullFor({ branch: "fix/fix-1", tip: SHA });
+  assert.deepEqual([mine.number, mine.state, mine.author], [7, "open", "octo"]);
+  assert.equal(await hostOver(fromFork("someone-else")).host.pullFor({ branch: "fix/fix-1", tip: SHA }), null);
+});
+
 test("with no open pull request the one whose head is the tip wins, else the most recent one", async () => {
   const nodes = [node(8, { state: "CLOSED", headRefOid: OTHER_SHA }), node(6, { state: "MERGED", headRefOid: SHA })];
   assert.equal((await hostOver(answer(...nodes)).host.pullFor({ branch: "feat/x", tip: SHA })).number, 6);

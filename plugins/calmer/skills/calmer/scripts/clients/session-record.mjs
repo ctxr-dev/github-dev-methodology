@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { collectGitConfigFiles, compareGitConfigRecord, loadGitConfigRecord, writeGitConfigRecord } from "../core/authority/git-config-record.mjs";
-import { FALLBACK_BUDGET_MS, boundedExec } from "./drift-session.mjs";
+import { boundedExec } from "../core/exec.mjs";
+import { FALLBACK_BUDGET_MS } from "./drift-session.mjs";
 import { scopeBudgetMs } from "./hook-providers.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 
