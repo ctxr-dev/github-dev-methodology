@@ -35,7 +35,7 @@ Run these in a plain worktree and never in your primary checkout. Read the chang
 
 ## When you decline
 
-Close it with a short, kind reason. `calmer contribute` stops when a pull request is closed: it does not reopen it, reply, or offer it again, and it leaves the working folder until the user runs `calmer cleanup`.
+Close it with a short, kind reason. `calmer contribute` stops when a pull request is closed: it does not reopen it, reply, or offer it again, and it leaves the working folder, which `calmer cleanup` keeps because the work was not merged.
 
 ## The owner steps
 

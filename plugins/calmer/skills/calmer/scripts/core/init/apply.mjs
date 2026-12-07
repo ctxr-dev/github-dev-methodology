@@ -57,7 +57,7 @@ export async function answersResult(text, env, state) {
   }
   const plan = planAnswers(state, document);
   if (plan.problems.length > 0) return refusal(EXIT.usage, [...plan.problems, NOTHING_WRITTEN]);
-  const { writes, notes: identified } = identify(env, plan);
+  const { writes, notes: identified } = await identify(env, plan);
   const notes = [...identified, ...namingLines(env, state, writes)];
   const rules = plan.rules === true ? planRules(env, state.scope, writes) : null;
   const fileWanted = rulesPending(rules);

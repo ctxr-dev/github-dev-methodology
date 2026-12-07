@@ -178,6 +178,18 @@ A drift report SHALL be filed upstream only through `calmer contribute --from-dr
 - **WHEN** no `contribute` step is run
 - **THEN** nothing is sent
 
+### Requirement: Drift: a written report is followed by the approved offer
+
+After `calmer drift report <id>` writes a report, its last line SHALL be the approved offer CT-REPORT from `plugins/calmer/skills/calmer/assets/contribute/copy.json`, and a group that offers no report SHALL print none. Drift keeps no session state, so the offer prints on every report, however often the report is run.
+
+**Decisions**: D863
+
+#### Scenario: The offer follows a written report
+
+- **GIVEN** a drift group that offers a report
+- **WHEN** `calmer drift report <id>` writes the report, once or a second time
+- **THEN** its last line is the approved offer each time, and a group that offers no report prints none
+
 ### Requirement: Drift: the stated limit is kept in assets/drift-copy and checked there
 
 The stated limit SHALL be kept in `plugins/calmer/skills/calmer/assets/drift-copy/limit.json`: that probes catch about 1 in 5 changes before harm and 1 in 5 after the first failure, that about 3 in 5 are invisible to probes, and that locks, the hooks' inline fallback check and the evals do the real protecting. The release check SHALL read that file. The README sentence that quotes it belongs to `docs-readme`.

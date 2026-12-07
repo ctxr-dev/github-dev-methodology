@@ -1,4 +1,4 @@
-const SHELL_NAMES = new Set(["sh", "bash", "zsh"]);
+const SHELL_NAMES = new Set(["sh", "bash", "zsh", "dash", "ash", "ksh", "mksh", "fish", "csh", "tcsh"]);
 
 const INTERPRETERS = [
   { kind: "node", match: /^node(js)?$/, evalShort: "ep", evalLong: ["eval", "print"], valueShort: "rC", valueLong: ["require", "import", "loader", "experimental-loader", "conditions", "env-file", "env-file-if-exists", "input-type", "title", "disable-warning"], moduleShort: "" },
@@ -9,6 +9,7 @@ const INTERPRETERS = [
 
 export const CALMER_SCRIPT = "calmer.mjs";
 export const isShellName = (name) => SHELL_NAMES.has(name);
+export const SHELL_TEXT_VIA = new RegExp(`^(${[...SHELL_NAMES].join("|")}) -c$`);
 export const interpreterSpec = (name) => INTERPRETERS.find((spec) => spec.match.test(name)) ?? null;
 
 const textOf = (word, text, inline) => ({ word, text, inline });

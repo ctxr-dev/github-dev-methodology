@@ -17,6 +17,7 @@ export function createKit(runtime) {
     git,
     chains,
     holder: holderOf(runtime.session),
+    clientSession: Object.hasOwn(runtime, "clientSession") ? runtime.clientSession : runtime.session,
     now: runtime.now ?? Date.now,
     repository: resolveRepository({ git, cwd: runtime.cwd }),
     creator: () => ({ pid: process.pid, start: processStart(runtime.exec, process.pid) ?? "unknown" }),

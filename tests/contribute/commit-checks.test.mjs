@@ -130,6 +130,14 @@ test("an Assisted-by trailer without a model is a disclosure failure and one wit
   assert.deepEqual(failuresOf(checkCommits(full.check())), [[]]);
 });
 
+test("E12: the Fix line for a missing Assisted-by trailer names the detected client as the tool and leaves the model to the agent", (t) => {
+  const c = contribution(t);
+  c.commit({ message: "fix: no trailer" });
+  const named = "Add the trailer Assisted-by: claude:<model> to its message, with your own model in place of <model>.";
+  assert.ok(checkCommits({ ...c.check(), client: { id: "claude" } }).lines.includes(named));
+  assert.ok(checkCommits(c.check()).lines.includes(named.replace("claude", "<tool>")));
+});
+
 test("only the commits of base..head are judged, and an empty range is a failure", (t) => {
   const c = contribution(t);
   assert.deepEqual(checkCommits(c.check()), { ok: false, commits: [], lines: ["There is no commit to send."] });

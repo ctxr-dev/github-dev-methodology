@@ -16,39 +16,80 @@
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "object",
-            "required": [
-              "id",
-              "category",
-              "text",
-              "options"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "minLength": 1
+            "oneOf": [
+              {
+                "$ref": "#/$defs/choice"
               },
-              "category": {
-                "$ref": "#/$defs/id"
-              },
-              "text": {
-                "type": "string",
-                "minLength": 1
-              },
-              "options": {
-                "type": "array",
-                "minItems": 2,
-                "items": {
-                  "$ref": "#/$defs/option"
-                }
+              {
+                "$ref": "#/$defs/typed"
               }
-            }
+            ]
           }
         }
       }
     }
   },
   "$defs": {
+    "choice": {
+      "type": "object",
+      "required": [
+        "id",
+        "category",
+        "text",
+        "options"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        }
+      }
+    },
+    "typed": {
+      "type": "object",
+      "required": [
+        "id",
+        "category",
+        "text",
+        "options",
+        "input"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "options": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "input": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_-]*$"

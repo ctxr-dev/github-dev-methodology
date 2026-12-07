@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 
 export const TEXT_FILE_LIMIT = 64 * 1024;
-const LINE_KEYS = Object.freeze(["area", "summary", "assistant", "command", "error"]);
+const LINE_KEYS = Object.freeze(["area", "summary", "assistant", "command"]);
 const BLOCK_KEYS = Object.freeze(["wrong", "changed", "happened", "expected", "steps", "output"]);
 const LINE_LIMIT = 200;
 const BLOCK_LIMIT = 1500;

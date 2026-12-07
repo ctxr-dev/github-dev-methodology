@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { REF_KINDS } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
-import { REF_SPECS, refUrlProblems, snapshotProblems } from "./lib/provider-contract.mjs";
+import { REF_SPECS, refUrlProblems, runProviderContract, snapshotProblems } from "./lib/provider-contract.mjs";
 import { REPO_ROOT } from "./lib/tmp.mjs";
 
 const read = JSON.parse(readFileSync(join(REPO_ROOT, "tests/fixtures/contracts/snapshot.json"), "utf8"));
@@ -67,4 +67,16 @@ test("a refUrl that refuses a kind with an error that is not a TypeError fails",
     return `https://fake.example/${spec.kind}/${spec.number ?? spec.sha}`;
   };
   assert.deepEqual(await refUrlProblems(withRefUrl(stubborn)), ["refUrl must refuse a kind that the port does not name with a TypeError"]);
+});
+
+const unregistered = () => assert.fail("a suite was registered for a caller without a usable reference");
+
+test("a caller that omits the reference is refused before any test is registered, and names the suite", () => {
+  assert.throws(() => runProviderContract("omitting suite", () => createFakeProvider(), { register: unregistered }), { name: "TypeError", message: /omitting suite: runProviderContract needs a ref/ });
+  assert.throws(() => runProviderContract("empty suite", () => createFakeProvider(), { register: unregistered }), TypeError);
+});
+
+test("a caller whose reference has no id is refused", () => {
+  assert.throws(() => runProviderContract("idless suite", () => createFakeProvider(), { ref: {}, register: unregistered }), TypeError);
+  assert.throws(() => runProviderContract("numeric suite", () => createFakeProvider(), { ref: { id: 7 }, register: unregistered }), TypeError);
 });
