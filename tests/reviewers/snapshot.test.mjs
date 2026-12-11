@@ -13,7 +13,7 @@ test("a built snapshot satisfies the frozen snapshot contract and carries the re
   const snapshot = build();
   assert.deepEqual(checkSnapshot(snapshot), []);
   assert.deepEqual([snapshot.id, snapshot.headSha, snapshot.viewerPermission, snapshot.draft, snapshot.mergeState, snapshot.decision, snapshot.queue], ["github.com/o/r#7", HEAD, "write", false, "clean", "none", null]);
-  assert.deepEqual(snapshot.review, { nodeId: "PR_1", readyAt: null, asked: [], assignees: [], requestedTeams: [], paths: ["src/a.js"], pathsComplete: true, codeowners: null, rules: [] });
+  assert.deepEqual(snapshot.review, { nodeId: "PR_1", readyAt: null, asked: [], assignees: [], requestedTeams: [], paths: ["src/a.js"], pathsComplete: true, codeowners: null, rules: [], pushRecordedAt: null });
 });
 
 test("the snapshot names the update a dependency pull request makes, from the head commit message first and the title second", () => {
@@ -25,7 +25,7 @@ test("the snapshot names the update a dependency pull request makes, from the he
 });
 
 test("the query is one string that names the fields the snapshot reads", () => {
-  for (const field of ["viewerPermission", "reviewThreads", "lastEditedAt", "editor", "isRequired", "requiredStatusCheckContexts", "READY_FOR_REVIEW_EVENT", "HEAD_REF_FORCE_PUSHED_EVENT", "mergeQueueEntry", "CODEOWNERS"]) assert.ok(SNAPSHOT_QUERY.includes(field), field);
+  for (const field of ["viewerPermission", "reviewThreads", "lastEditedAt", "editor", "isRequired", "requiredStatusCheckContexts", "READY_FOR_REVIEW_EVENT", "HEAD_REF_FORCE_PUSHED_EVENT", "mergeQueueEntry", "CODEOWNERS", "checkSuites", "nextSha"]) assert.ok(SNAPSHOT_QUERY.includes(field), field);
   assert.equal(SNAPSHOT_QUERY.includes("`"), false);
 });
 
@@ -53,6 +53,18 @@ test("C145: the push clock: a force push of this head wins, else the first sight
   assert.equal(build(old, { seen, nowIso: "2026-12-01T10:00:00.000Z" }).headPushedAt, NOW);
   const forced = rawOf({ timelineItems: { nodes: [{ __typename: "HeadRefForcePushedEvent", createdAt: "2026-12-01T09:00:00Z", afterCommit: { oid: HEAD } }, { __typename: "HeadRefForcePushedEvent", createdAt: "2026-12-01T09:20:00Z", afterCommit: { oid: "c".repeat(40) } }] } });
   assert.equal(build(forced).headPushedAt, "2026-12-01T09:00:00Z");
+});
+
+test("R2-RQ-3: the recorded push time is the latest force push or check suite of this head, null with none, and a commit date never counts", () => {
+  const suite = (nextSha, createdAt) => ({ createdAt, push: { nextSha } });
+  const dated = (suites, extra = {}) => rawOf({ head: { nodes: [{ commit: { oid: HEAD, committedDate: "2025-01-01T00:00:00Z", pushedDate: "2025-01-01T00:00:00Z", checkSuites: { nodes: suites }, statusCheckRollup: null } }] }, ...extra });
+  const recorded = (raw) => build(raw, { seen: new Map() }).review.pushRecordedAt;
+  assert.equal(recorded(dated([])), null);
+  assert.equal(recorded(dated([suite("c".repeat(40), "2026-11-01T00:00:00Z")])), null);
+  assert.equal(recorded(dated([suite(HEAD, "2026-11-10T08:00:00Z"), suite(HEAD, "2026-11-10T08:00:02Z")])), "2026-11-10T08:00:02Z");
+  const forced = { timelineItems: { nodes: [{ __typename: "HeadRefForcePushedEvent", createdAt: "2026-11-20T09:00:00Z", afterCommit: { oid: HEAD } }] } };
+  assert.equal(recorded(dated([suite(HEAD, "2026-11-10T08:00:00Z")], forced)), "2026-11-20T09:00:00Z");
+  assert.equal(build(dated([]), { seen: new Map() }).headPushedAt, NOW);
 });
 
 test("C171: a member with read access is not write, a member with write is, and an owner needs no read", () => {
