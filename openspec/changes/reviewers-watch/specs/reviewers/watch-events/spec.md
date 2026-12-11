@@ -20,15 +20,21 @@ The file snapshot.mjs SHALL hold the one GraphQL snapshot query and nothing else
 
 ### Requirement: Watch: the snapshot carries the review facts
 
-The snapshot SHALL carry `headPushedAt`, `viewerPermission` (write or read), `checks[]` with a `missing` row for each required name that never reported, `reviews[]`, `threads[]` with `commenters[]`, `severity` and `lastDigest`, `requested[]`, `decision` and `history`, every value in a neutral enum.
+The snapshot SHALL carry `headPushedAt`, `viewerPermission` (write or read), `checks[]` with a `missing` row for each required name that never reported, `reviews[]`, `threads[]` with `commenters[]`, `severity` and `lastDigest`, `requested[]`, `decision`, `history` and `update` (`major`, `minor`, `patch` or `unknown`), every value in a neutral enum. The provider SHALL set `update` through the one parser of the update type, from the head commit message first and the title second.
 
-**Decisions**: D240, D458
+**Decisions**: D240, D458, D983, D984
 
 #### Scenario: A required check that never reported
 
 - **GIVEN** a required check name with no run on the head
 - **WHEN** the snapshot is built
 - **THEN** `checks[]` holds a row for it with the state `missing`
+
+#### Scenario: A bump names its update type
+
+- **GIVEN** a pull request whose head commit message names the update type, or whose title names the versions
+- **WHEN** the snapshot is built
+- **THEN** `update` holds `major`, `minor` or `patch` from the message first and the title second, and `unknown` when neither names it
 
 #### Scenario: A force push replaces a red head
 
@@ -53,6 +59,18 @@ A null or empty status rollup SHALL be `no checks`, which is not green for a `sc
 - **GIVEN** a head whose commit date is two days old and whose push was a minute ago
 - **WHEN** the bot wait is counted
 - **THEN** the wait starts at the push
+
+### Requirement: Watch: the scoped wait reads the push GitHub recorded
+
+The snapshot SHALL carry `review.pushRecordedAt`, the latest time GitHub recorded for a push of the head (a force-push event whose after-commit is the head, or a check suite started by a push whose result is the head), or null when there is none. The `scoped` wait SHALL read only that time, so a head with no record has not waited and the first time Calmer saw the head never satisfies it.
+
+**Decisions**: D087, D225
+
+#### Scenario: A head with no recorded push
+
+- **GIVEN** a dependency pull request under `scoped` whose head Calmer first saw weeks ago and for which GitHub recorded no push
+- **WHEN** the `scoped` wait is counted
+- **THEN** the head has not waited and the pull request is not merged without the user
 
 ### Requirement: Watch: write access comes from a permission read
 

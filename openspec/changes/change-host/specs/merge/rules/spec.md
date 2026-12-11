@@ -72,9 +72,9 @@ A `scoped` merge SHALL hold only when the author login is in the allowlist (`dep
 
 ### Requirement: Merge rules: calmer merge merges one pull request and prints its evidence
 
-`calmer merge <n>` SHALL re-read the snapshot once, merge only the pull request it was given, and print the head sha, the checks and the reviewer verdicts. A pull request over the `block` size limit SHALL be refused.
+`calmer merge <n>` SHALL re-read the snapshot once, merge only the pull request it was given, and print the head sha, the checks, the reviewer verdicts and one `outcomes:` line with every outcome that is not green. A pull request over the `block` size limit SHALL be refused. Under every authority, `scoped` included, it SHALL refuse with exit 3 when the verdict of attention is not `ready`, and it SHALL stop with exit 1 when the configured reviewer map fails validation.
 
-**Decisions**: D136, D053
+**Decisions**: D136, D053, D980, D981, D982
 
 #### Scenario: The evidence line is printed
 
@@ -87,6 +87,12 @@ A `scoped` merge SHALL hold only when the author login is in the allowlist (`dep
 - **GIVEN** size mode `block` and a pull request of 450 lines
 - **WHEN** `calmer merge` runs
 - **THEN** it refuses with the size finding
+
+#### Scenario: A configured human's changes requested refuses a scoped merge
+
+- **GIVEN** a configured human with `changes_requested`, the host decision `none` and the merge permission `scoped`
+- **WHEN** `calmer merge` runs
+- **THEN** it prints `outcomes: <name> changes_requested`, refuses with exit 3 and does not merge
 
 ### Requirement: Merge rules: the merge queue is read and never written
 

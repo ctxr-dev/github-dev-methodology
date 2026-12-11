@@ -58,6 +58,22 @@ The hook SHALL find the pushes of a shell command with the unwrapping that the a
 - **WHEN** the hook judges it
 - **THEN** the hook denies with the reason that asks the owner to run a plain `git push`
 
+### Requirement: Secret hooks: the push scan covers send-pack and a repository with no work tree
+
+The hook SHALL scan `git send-pack` as a push. A push that runs in a bare repository or inside a git folder, where the repository has no work tree, SHALL be scanned in that repository, with its git folder as the root; only a folder that holds no repository SHALL be left to git.
+
+**Decisions**: D962, D963
+
+#### Scenario: A push from a bare repository or from a git folder
+- **GIVEN** a bare repository, or the `.git` folder of a repository, whose commits to push add a token
+- **WHEN** the hook judges `git push` run in that folder
+- **THEN** the hook denies with the secret reason, as for a push from a work tree
+
+#### Scenario: A send-pack with a token
+- **GIVEN** a set-up repository and a branch other than the current one that adds a token
+- **WHEN** the hook judges `git send-pack origin`
+- **THEN** the hook denies with the secret reason
+
 ### Requirement: Secret hooks: a secret deny outranks a lock that only asks, or whose ask the client cannot show
 
 When a lock asks, or denies only because the client cannot show its ask (Codex, Claude in `bypassPermissions` or `acceptEdits`, OMP with no UI), the hook SHALL still run the write guard and the push scan, unless the `secrets` switch is active, and a deny of theirs SHALL be the answer. A lock that denies for its own reason SHALL stand and no secret hook SHALL run after it; an ask of the secret hooks SHALL NOT replace the lock's ask.
