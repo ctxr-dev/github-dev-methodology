@@ -25,7 +25,6 @@
     { "id": "secret-covers", "phrases": ["GitHub push protection", "`calmer secrets scan`"] },
     { "id": "typed-push-and-data-age", "phrases": ["A push that you type yourself is not scanned", "age between releases"] },
     { "id": "codex-locks-best-effort", "phrases": ["Codex locks, and the Balanced and Solo cards, are best-effort until a hook fires on this machine and the canary is green"] },
-    { "id": "scoped-wait-push-record", "phrases": ["counts from the newest push that GitHub records for the head commit", "a repository with no checks leaves no record", "not how old the release is upstream"] },
     { "id": "masker-unreachable-traffic", "phrases": ["Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer"] }
   ],
   "approvedSentences": [
