@@ -52,14 +52,22 @@ function refspecOf(text, facts) {
   return target.replace(REMOTE_BRANCH, "") === "" ? null : target.replace(REMOTE_BRANCH, "");
 }
 
+const DELETE_SPEC = /^\+?:/;
+const DELETE_OPTIONS = new Set(["delete", "d", "D"]);
+
+function deletesBranches(command, specs) {
+  return command.options.some((option) => [...option.names, option.base].some((name) => DELETE_OPTIONS.has(name))) || specs.some((text) => DELETE_SPEC.test(text));
+}
+
 export function pushDestination(command, facts) {
-  const none = { resolved: false, isDefault: false };
+  const none = { resolved: false, isDefault: false, names: [], deletes: false };
   if (facts === null || typeof facts.defaultBranch !== "string") return none;
   const { operands, readable } = pushTargets(command);
   if (!readable || operands.length < 2) return none;
-  const destinations = operands.slice(1).map((text) => refspecOf(text, facts));
-  if (destinations.some((name) => name === null)) return none;
-  return { resolved: true, isDefault: destinations.some((name) => name === facts.defaultBranch) };
+  const specs = operands.slice(1);
+  const names = specs.map((text) => refspecOf(text, facts));
+  if (names.some((name) => name === null)) return none;
+  return { resolved: true, isDefault: names.some((name) => name === facts.defaultBranch), names, deletes: deletesBranches(command, specs) };
 }
 
 export async function pushesToDefault(hit, context) {

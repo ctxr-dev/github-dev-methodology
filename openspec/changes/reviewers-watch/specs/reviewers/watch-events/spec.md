@@ -50,7 +50,7 @@ The snapshot SHALL carry `headPushedAt`, `viewerPermission` (write or read), `ch
 
 ### Requirement: Watch: no checks and the bot clock
 
-A null or empty status rollup SHALL be `no checks`, which is not green for a `scoped` merge. The wait for a bot review SHALL count from the time the head was pushed (the push event, else the first time Calmer saw the head) and never from the committer date. The snapshot SHALL also carry `review.pushRecordedAt`, the latest time GitHub recorded for a push of the head (a force-push event whose after-commit is the head, or a check suite started by a push whose result is the head), or null when there is none. The `scoped` wait SHALL read only that time, so a head with no record has not waited and the first time Calmer saw the head never satisfies it.
+A null or empty status rollup SHALL be `no checks`, which is not green for a `scoped` merge. The wait for a bot review SHALL count from the time the head was pushed (the push event, else the first time Calmer saw the head) and never from the committer date.
 
 **Decisions**: D087, D225
 
@@ -59,6 +59,18 @@ A null or empty status rollup SHALL be `no checks`, which is not green for a `sc
 - **GIVEN** a head whose commit date is two days old and whose push was a minute ago
 - **WHEN** the bot wait is counted
 - **THEN** the wait starts at the push
+
+### Requirement: Watch: the scoped wait reads the push GitHub recorded
+
+The snapshot SHALL carry `review.pushRecordedAt`, the latest time GitHub recorded for a push of the head (a force-push event whose after-commit is the head, or a check suite started by a push whose result is the head), or null when there is none. The `scoped` wait SHALL read only that time, so a head with no record has not waited and the first time Calmer saw the head never satisfies it.
+
+**Decisions**: D087, D225
+
+#### Scenario: A head with no recorded push
+
+- **GIVEN** a dependency pull request under `scoped` whose head Calmer first saw weeks ago and for which GitHub recorded no push
+- **WHEN** the `scoped` wait is counted
+- **THEN** the head has not waited and the pull request is not merged without the user
 
 ### Requirement: Watch: write access comes from a permission read
 

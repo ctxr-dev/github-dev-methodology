@@ -86,10 +86,10 @@ test("a transport that redirects the remote program is denied like a redirected 
   }
 });
 
-test("from a leased worktree send-pack to a branch that is not the default branch is allowed and the default branch is not", async () => {
+test("from a leased worktree send-pack to the branch of the lease is allowed and any other branch is not", async () => {
   assert.equal(await verdictOf("git send-pack origin feat/x", SCOPED), "allow:lock-push");
-  assert.equal(await verdictOf("git send-pack origin feat/x:feat/y", SCOPED), "allow:lock-push");
-  for (const call of ["git send-pack origin main", "git send-pack origin HEAD:main", "git send-pack origin feat/x main"]) assert.equal((await verdictOf(call, SCOPED)).split(":")[0], "ask", call);
+  assert.equal(await verdictOf("git send-pack origin feat/y:feat/x", SCOPED), "allow:lock-push");
+  for (const call of ["git send-pack origin main", "git send-pack origin HEAD:main", "git send-pack origin feat/x main", "git send-pack origin feat/x:feat/y", "git send-pack origin :feat/x"]) assert.equal((await verdictOf(call, SCOPED)).split(":")[0], "ask", call);
 });
 
 test("from a leased worktree http-push and subtree push are never allowed without asking", async () => {

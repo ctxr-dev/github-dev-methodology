@@ -10,7 +10,10 @@ function commitScope(facts) {
 }
 
 function pushScope(facts) {
-  return facts?.destination?.resolved === true && facts.destination.isDefault === false ? yes("to a branch that is not the default branch") : NO;
+  const { destination, leasedBranch, leased } = facts ?? {};
+  if (destination?.resolved !== true || destination.isDefault !== false || destination.deletes !== false) return NO;
+  if (leased !== true || typeof leasedBranch !== "string" || !Array.isArray(destination.names) || destination.names.length === 0) return NO;
+  return destination.names.every((name) => name === leasedBranch) ? yes("to the branch Calmer made for this task") : NO;
 }
 
 const sameName = (left, right) => typeof left === "string" && left === right;
