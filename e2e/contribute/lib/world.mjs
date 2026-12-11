@@ -66,5 +66,5 @@ export async function createContribWorld(t, { token = "classic", policy = {}, pe
   const fork = world.sandbox.addOrigin(FORK_SLUG);
   installContribGh(world, { token: TOKENS[token] });
   ok(world.calmer(["init", "--answers", answers()], { cwd: user.dir }), "init in the user repository");
-  return { world, user, upstream, fork, tip, clone: join(world.home, "clones", "github.com", "ctxr-dev", "calmer"), worktree: join(world.home, "worktrees", "github.com", "ctxr-dev", "calmer", BRANCH.replace("/", "-")) };
+  return { world, user, upstream, fork, tip, clone: join(world.home, "clones", "github.com", "ctxr-dev", "calmer"), worktree: join(world.worktreesRoot, "github.com", "ctxr-dev", "calmer", BRANCH.replace("/", "-")) };
 }
