@@ -16,11 +16,19 @@ function identify(outcome, snapshot, reviewers) {
 
 const latestDecisive = (reviews) => reviews.filter((review) => review.state === "approved" || review.state === "changes_requested").sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] ?? null;
 
-function due(outcome, decisive, snapshot) {
+const sawHead = (reviews, snapshot) => reviews.some((review) => review.sha === snapshot.headSha && review.state !== "pending" && review.state !== "dismissed");
+const silentBlockingBot = (outcome, reviews, snapshot) => outcome.kind === "bot" && outcome.state === "red_blocking" && !sawHead(reviews, snapshot);
+
+function due(outcome, reviews, snapshot) {
   const red = outcome.state === "red_blocking" || outcome.state === "red_advisory";
-  if (red) return decisive?.state === "changes_requested" && decisive.sha !== snapshot.headSha ? "red" : null;
+  if (red) return redDue(outcome, reviews, snapshot) ? "red" : null;
   if (outcome.state === "stale") return "stale";
   return outcome.state === "timed_out" && outcome.reason === "review_pending" ? "retry" : null;
+}
+
+function redDue(outcome, reviews, snapshot) {
+  const decisive = latestDecisive(reviews);
+  return (decisive?.state === "changes_requested" && decisive.sha !== snapshot.headSha) || silentBlockingBot(outcome, reviews, snapshot);
 }
 
 export function planRerequests(snapshot, outcomes, policy) {
@@ -33,7 +41,7 @@ export function planRerequests(snapshot, outcomes, policy) {
     const who = bucket === undefined ? null : identify(outcome, snapshot, reviewers);
     if (who === null) continue;
     const reviews = (snapshot.reviews ?? []).filter((review) => review.author.id === who.id);
-    const why = due(outcome, latestDecisive(reviews), snapshot);
+    const why = due(outcome, reviews, snapshot);
     if (why === null) continue;
     const askedOnHead = (snapshot.requested ?? []).some((entry) => entry.who.id === who.id && Date.parse(entry.at) >= pushed);
     if (askedOnHead && why !== "retry") continue;

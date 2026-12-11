@@ -12,6 +12,7 @@ export const optionPresent = (command, name) => command.options.some((option) =>
 
 function holds(condition, command) {
   if (condition.optionAny !== undefined) return condition.optionAny.some((name) => optionPresent(command, name));
+  if (condition.argAny !== undefined) return condition.argAny.some((word) => command.args.some((arg) => arg.value === word));
   if (condition.apply === true) return command.apply !== null;
   return false;
 }
@@ -38,6 +39,8 @@ export function matchNpmForm(form, segment, markers = []) {
 }
 
 export const commandFormsOf = (command, data = gitPatterns()) => data.forms.filter((form) => form.tool !== "npm" && matchForm(form, command));
+
+export const pushTransport = (command, data = gitPatterns()) => commandFormsOf(command, data).some((form) => form.transport === true);
 
 export const npmFormsOf = (segment, markers = [], data = gitPatterns()) => data.forms.filter((form) => matchNpmForm(form, segment, markers));
 

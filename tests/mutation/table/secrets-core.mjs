@@ -43,7 +43,7 @@ const WINDOW_COVER = "  const covered = Math.min(reach, WINDOW_CAP);";
 const WINDOW_RESULT = "  return Object.freeze({ before: covered, after: covered + DEFAULT_WINDOW.after });";
 
 const NO_LEAK = killer(CANARY_TEST, "the output of a command with a fixture holds no secret in plain, base64, hex, URL or JSON form");
-const FIXTURE_FOR_EVERY_COMMAND = killer(CANARY_TEST, "every command that exists declares a canary fixture or is on the exempt list");
+const FIXTURE_FOR_EVERY_COMMAND = killer(CANARY_TEST, "every command that exists declares a canary fixture");
 const EXACT_LENGTH = killer(FORMAT_TEST, "a 40-character GitHub token is masked to its vendor prefix and its exact length");
 const NO_LENGTH = killer(FORMAT_TEST, "a fixed-length token shows its exact length and a variable one shows none");
 const LENGTH_CLASS = killer(FORMAT_TEST, "a generic match shows no prefix and a length class");

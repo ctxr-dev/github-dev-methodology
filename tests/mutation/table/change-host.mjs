@@ -12,6 +12,12 @@ const SEND_TEXT_HOOK_TEST = "tests/change-host/send-text-hook.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const MERGE_COMMAND = "plugins/calmer/skills/calmer/scripts/commands/merge.mjs";
+const OUTCOME_GATE = "plugins/calmer/skills/calmer/scripts/core/merge/outcome-gate.mjs";
+const MERGE_VERDICT_TEST = "tests/change-host/merge-verdict.test.mjs";
+const MERGE_REFUSED = killer(MERGE_VERDICT_TEST, "a configured reviewer's changes_requested, with GitHub's decision none, refuses the merge under ask and scoped and names the outcome");
+const MERGE_GATE_NAMED = killer(MERGE_VERDICT_TEST, "an open top-severity thread of a gate reviewer refuses the merge and the evidence lines name the gate");
+const MERGE_BAD_MAP = killer(MERGE_VERDICT_TEST, "a reviewer map that fails validation refuses the merge with exit 1 before anything is judged");
 
 const ADMIN_OTHER = killer(OPERATIONS_TEST, "an administration name classified other fails the generator");
 const RELEASE_RULES = killer(INTEGRITY_TEST, "C184: a ruleset that is not active, lists a bypass actor or can be bypassed by the caller is named");
@@ -120,4 +126,8 @@ export const rows = [
   { id: "m1016-the-snapshot-carries-the-check-result-word-of-the-host", mutant: "M1016", defect: "the GitHub snapshot gives the result of a check run in the words of the host, so a passed check is not read as success", killedBy: [CONTRACT_SNAPSHOT], edits: [swap(GITHUB_SNAPSHOT, 'mapped(ctx.mapping.checkResult, node.conclusion, "failure")', "node.conclusion")] },
   { id: "m1016-the-snapshot-carries-the-permission-word-of-the-host", mutant: "M1016", defect: "the GitHub snapshot gives the permission of the viewer in the words of the host, so a reader of the neutral shape never sees write or read", killedBy: [CONTRACT_SNAPSHOT], edits: [swap(GITHUB_SNAPSHOT, 'viewerPermission: mapped(mapping.viewerPermission, repository.viewerPermission, "read")', "viewerPermission: repository.viewerPermission")] },
   { id: "m1016-the-snapshot-carries-the-actor-type-of-the-host-as-the-kind-of-a-person", mutant: "M1016", defect: "the GitHub snapshot gives the kind of a person as the actor type of the host, so a human is User and a bot is Bot in a reader of the neutral shape", killedBy: [CONTRACT_SNAPSHOT], edits: [swap(GITHUB_SNAPSHOT, 'kind: mapped(ctx.mapping.personKind, actor.__typename, "unknown")', "kind: actor.__typename")] },
+  { id: "m1385-the-merge-ignores-the-attention-verdict", mutant: "M1385", defect: "calmer merge goes ahead when the attention verdict is not ready, so a human's changes requested or an open gate thread does not stop a merge under ask or scoped", killedBy: [MERGE_REFUSED, MERGE_GATE_NAMED], edits: [swap(MERGE_COMMAND, "if (!gate.ready) return stop(", "if (false) return stop(")] },
+  { id: "m1386-the-merge-evidence-hides-the-outcomes-that-block", mutant: "M1386", defect: "calmer merge prints no outcomes line, so the evidence of an ask never shows which reviewer or gate blocks the merge", killedBy: [MERGE_REFUSED, MERGE_GATE_NAMED], edits: [swap(OUTCOME_GATE, 'const shown = found.outcomes.filter((outcome) => outcome.state !== "green");', "const shown = [];")] },
+  { id: "m1387-the-merge-refusal-gives-no-reason", mutant: "M1387", defect: "calmer merge refuses on the attention verdict without saying why, so the user is not told who asked for changes", killedBy: [MERGE_REFUSED, MERGE_GATE_NAMED], edits: [swap(OUTCOME_GATE, 'reasons: found.verdict === "ready" ? [] : [reasonOf(found)]', "reasons: []")] },
+  { id: "m1388-the-merge-goes-ahead-on-a-reviewer-map-that-fails-validation", mutant: "M1388", defect: "calmer merge judges with an empty reviewer set when the configured reviewer map fails validation, so a bad entry hides the reviewers that owe a verdict", killedBy: [MERGE_BAD_MAP], edits: [swap(MERGE_COMMAND, "if (inputs.problems.length > 0) return stop(", "if (false) return stop(")] },
 ];

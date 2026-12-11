@@ -150,6 +150,15 @@ const LFS_STORAGE = killer(LFS_TEST, "R2-SE-5: lfs.storage moves the store and a
 const LFS_WORKTREE = killer(LFS_TEST, "R2-SE-5: the pointer works from a linked worktree because the store is in the common git folder");
 const LFS_LOOK_ALIKE = killer(LFS_TEST, "R2-SE-5: text that only looks like a pointer, or an oid line in prose, needs no object");
 
+const ENGINE = `${SECRETS}/engine.mjs`;
+const CHUNK_HOLD_TEST = "tests/secrets/controls/chunk-hold.test.mjs";
+const VALUE_FILTERS_TEST = "tests/secrets/core/value-filters.test.mjs";
+const PEM_PLACEHOLDER_CHUNK = killer(CHUNK_HOLD_TEST, "a PEM block whose body holds fake across a chunk boundary leaves nothing in clear");
+const PEM_PLACEHOLDER_HIT = killer(VALUE_FILTERS_TEST, "a PEM block whose body holds a placeholder word is a hit over the whole body");
+const FILTERED_RULES_KEPT = killer(VALUE_FILTERS_TEST, "a core rule that declares a filter, an anchored rule and a contextual rule still drop a placeholder");
+const PEM_BLOCK_CHUNK = killer(CHUNK_HOLD_TEST, "a PEM block across a chunk boundary leaves nothing in clear");
+const WIDE_TOKEN_CHUNK = killer(CHUNK_HOLD_TEST, "a 14035-character wide-window token across a chunk boundary leaves nothing in clear");
+
 export const rows = [
   { id: "m2-shard-byte-flipped", mutant: "M2", defect: "one byte of the shipped dataset is flipped", killedBy: [DATASET_LOADS, STATUS_PASSES], edits: [swap(SHARD, FIRST_ID, '"id":"github/pat-classiC"')] },
   { id: "m2-shard-deleted", mutant: "M2", defect: "the shipped shard file is deleted", killedBy: [DATASET_LOADS, DEFAULT_MASKS], edits: [{ file: SHARD, remove: true }] },
@@ -236,4 +245,9 @@ export const rows = [
   { id: "m1333-lfs-storage-is-ignored", mutant: "M1333", defect: "the store is always the lfs folder of the git directory, so a push with lfs.storage set reads the wrong place", killedBy: [LFS_STORAGE], edits: [swap(PUSHLFS, 'custom === "" ? "lfs" : custom', '"lfs"')] },
   { id: "m1334-the-store-is-the-worktree-git-folder", mutant: "M1334", defect: "the store is looked up in the git directory of the linked worktree, so the object that git-lfs keeps in the common folder is not found", killedBy: [LFS_WORKTREE], edits: [swap(PUSHLFS, '["rev-parse", "--git-common-dir"]', '["rev-parse", "--git-dir"]')] },
   { id: "m1335-any-oid-line-is-a-pointer", mutant: "M1335", defect: "a text with an oid line and no version line is taken for a pointer, so prose that quotes one needs an object and the push is refused", killedBy: [LFS_LOOK_ALIKE], edits: [swap(PUSHLFS, 'VERSION_LINE.test(rows[0] ?? "") && ', "")] },
+  { id: "m1213-a-core-rule-without-a-value-filter-drops-a-placeholder", mutant: "M1213", defect: "a core rule that declares no value filter is checked for placeholder words like any other rule, so a PEM key or a JWT whose characters spell a word such as fake is not masked and stays in clear text", killedBy: [PEM_PLACEHOLDER_CHUNK, PEM_PLACEHOLDER_HIT], edits: [swap(ENGINE, "  if (isUnconditional(rule)) return true;\n", "")] },
+  { id: "m1214-a-rule-of-any-kind-without-a-filter-is-unconditional", mutant: "M1214", defect: "an anchored or contextual rule that declares no value filter is exempt from the placeholder check, so a documented example value such as the AWS example key is a hit again", killedBy: [FILTERED_RULES_KEPT], edits: [swap(ENGINE, 'rule.kind === "core" && ', "")] },
+  { id: "m1215-a-core-rule-with-its-own-filter-is-unconditional", mutant: "M1215", defect: "a core rule that declares an entropy or length filter is exempt from every value filter, so a placeholder password in a URL, a netrc file or an assignment is masked", killedBy: [FILTERED_RULES_KEPT], edits: [swap(ENGINE, " && !(rule.minEntropy > 0) && !(rule.minLength > 0)", "")] },
+  { id: "m1216-a-chunk-is-masked-without-the-stream", mutant: "M1216", defect: "each chunk of a long tool result is masked on its own, so a key that crosses a chunk boundary is cut in two and half of it stays in clear text", killedBy: [PEM_BLOCK_CHUNK, WIDE_TOKEN_CHUNK], edits: [swap(TOOLRESULT, "{ stream, final: end >= text.length }", "{ final: end >= text.length }")] },
+  { id: "m1217-every-chunk-is-the-final-one", mutant: "M1217", defect: "every chunk of a long tool result is masked as the final one, so the tail that the stream holds back for a key that continues in the next chunk is released in clear text", killedBy: [PEM_BLOCK_CHUNK, WIDE_TOKEN_CHUNK], edits: [swap(TOOLRESULT, "final: end >= text.length", "final: true")] },
 ];
