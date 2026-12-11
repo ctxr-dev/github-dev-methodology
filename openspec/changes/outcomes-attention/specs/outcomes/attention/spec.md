@@ -120,15 +120,21 @@ When all blocking outcomes are green but the merge state is blocked, the verdict
 
 ### Requirement: Ready needs you unless a scoped merge holds
 
-With `viewerPermission` write, an all-green pull request SHALL be `ready` with the reason `all_green`, and `needs_you` true unless the merge is `scoped` and its facts hold. A `scoped` dependency pull request still inside its 14-day wait SHALL be `waiting` with `scoped_wait`.
+With `viewerPermission` write, an all-green pull request SHALL be `ready` with the reason `all_green`, and `needs_you` true unless the merge is `scoped` and its facts hold. A `scoped` dependency pull request still inside its 14-day wait SHALL be `waiting` with `scoped_wait`. The update type of a `scoped` merge SHALL be read from the key `update` of the snapshot, and a `major`, `unknown` or unreported update SHALL leave `needs_you` true.
 
-**Decisions**: D225, D228
+**Decisions**: D225, D228, D983
 
 #### Scenario: A scoped dependency PR inside the wait
 
 - **GIVEN** a `scoped` dependency PR, all green, 3 days old
 - **WHEN** the verdict is read
 - **THEN** it is `waiting` with `scoped_wait` and `needs_you` is false
+
+#### Scenario: A scoped small update after the wait
+
+- **GIVEN** a `scoped` dependency PR, all green, past the wait, with the snapshot `update` `patch`
+- **WHEN** the verdict is read
+- **THEN** it is `ready` with `all_green` and `needs_you` is false, and a snapshot `update` of `major`, `unknown` or none leaves `needs_you` true
 
 ### Requirement: An outside contribution waits on the maintainers
 

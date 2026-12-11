@@ -58,8 +58,20 @@ test("a neutral or skipped check is green and no success on an automatic path", 
   for (const result of ["neutral", "skipped"]) {
     const checks = [{ name: "test", required: true, state: "completed", result, attempt: 1, failureClass: null }];
     assert.equal(outcomesOf({ checks }, {})[0].state, "green");
-    const found = attention(inputOf({ patch: { author: "@dependabot", headPushedAt: "2026-11-10T09:00:00.000Z", checks }, authority: "scoped", policy: { scoped: { update: "patch" } } }));
+    const found = attention(inputOf({ patch: { author: "@dependabot", headPushedAt: "2026-11-10T09:00:00.000Z", update: "patch", checks }, authority: "scoped" }));
     assert.equal(found.needs_you, true);
+  }
+});
+
+test("a small update the provider reports is ready without needing you once the wait is over, under scoped authority", () => {
+  const found = attention(inputOf({ patch: { author: "@dependabot", headPushedAt: "2026-11-10T09:00:00.000Z", update: "patch" }, authority: "scoped" }));
+  assert.deepEqual([found.verdict, found.needs_you], ["ready", false]);
+});
+
+test("a major, unknown or unreported update under scoped authority still needs you", () => {
+  for (const update of ["major", "unknown", undefined]) {
+    const found = attention(inputOf({ patch: { author: "@dependabot", headPushedAt: "2026-11-10T09:00:00.000Z", update }, authority: "scoped" }));
+    assert.equal(found.needs_you, true, String(update));
   }
 });
 
