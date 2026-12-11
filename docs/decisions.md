@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 829 rows: 659 decisions (519 active, 128 history, 12 deferred) and 170 plan readings.
+The ledger holds 849 rows: 679 decisions (539 active, 128 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -49,7 +49,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 
 |Area|File|ID range|Rows|Active|History|Deferred|Readings|
 |---|---|---|---|---|---|---|---|
-|clients|[clients.md](decisions/clients.md)|D071 to D943|26|24|1|1|0|
+|clients|[clients.md](decisions/clients.md)|D071 to D943|29|27|1|1|0|
 |config|[config.md](decisions/config.md)|D001 to D947|20|20|0|0|0|
 |contribute|[contribute.md](decisions/contribute.md)|D291 to D911|32|29|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D951|26|24|1|0|1|
@@ -58,17 +58,17 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |leases|[leases.md](decisions/leases.md)|D005 to D891|27|25|1|1|0|
 |locks|[locks-1.md](decisions/locks-1.md)|D024 to D472|54|51|2|1|0|
 |locks|[locks-2.md](decisions/locks-2.md)|D479 to D701|87|45|0|0|42|
-|locks|[locks-3.md](decisions/locks-3.md)|D702 to D839|20|2|0|0|18|
-|merge|[merge.md](decisions/merge.md)|D022 to D744|9|6|1|2|0|
+|locks|[locks-3.md](decisions/locks-3.md)|D702 to D996|22|4|0|0|18|
+|merge|[merge.md](decisions/merge.md)|D022 to D984|18|15|1|2|0|
 |naming|[naming.md](decisions/naming.md)|D006 to D810|21|15|6|0|0|
 |outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D918|21|17|2|0|2|
 |posture|[posture.md](decisions/posture.md)|D026 to D576|10|7|0|1|2|
 |process|[process-1.md](decisions/process-1.md)|D055 to D409|85|43|42|0|0|
 |process|[process-2.md](decisions/process-2.md)|D415 to D740|125|21|49|0|55|
 |release|[release.md](decisions/release.md)|D007 to D787|15|11|1|0|3|
-|requests|[requests.md](decisions/requests.md)|D032 to D892|7|7|0|0|0|
+|requests|[requests.md](decisions/requests.md)|D032 to D934|8|8|0|0|0|
 |reviewers|[reviewers.md](decisions/reviewers.md)|D023 to D728|13|11|0|0|2|
-|secrets|[secrets.md](decisions/secrets.md)|D300 to D965|109|56|13|0|40|
+|secrets|[secrets.md](decisions/secrets.md)|D300 to D965|114|61|13|0|40|
 |selfheal|[selfheal.md](decisions/selfheal.md)|D179 to D849|8|8|0|0|0|
 |splitting|[splitting.md](decisions/splitting.md)|D021 to D151|2|2|0|0|0|
 |status|[status.md](decisions/status.md)|D035 to D116|7|1|1|5|0|
