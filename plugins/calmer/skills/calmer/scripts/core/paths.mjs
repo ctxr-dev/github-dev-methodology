@@ -64,7 +64,7 @@ export function realpathOf(path) {
     tail.unshift(basename(existing));
     existing = dirname(existing);
   }
-  return join(realpathSync(existing), ...tail);
+  return join(realpathSync.native(existing), ...tail);
 }
 
 function reaches(from, to) {

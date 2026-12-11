@@ -95,7 +95,7 @@ export function attention({ snapshot, reviewers = {}, policy = {}, authority = "
   const outcomes = computeOutcomes({ snapshot, reviewers, policy, now: clock, overrides: policy.overrides ?? [] });
   const drafted = snapshot.draft === true || snapshot.mergeState === "draft";
   const counted = drafted ? outcomes.filter((outcome) => outcome.domain === "ci") : outcomes;
-  const context = { snapshot, outcomes, counted, drafted, authority, lease, now: clock, pollState, policy, caps: effectiveCaps(policy, reviewers) };
+  const context = { snapshot, outcomes, counted, drafted, authority, lease, now: clock, pollState, policy, reviewers, caps: effectiveCaps(policy, reviewers) };
   const found = STEPS.reduce((hit, step) => hit ?? step(context), null);
   return {
     verdict: found.verdict,

@@ -38,6 +38,9 @@ const A_DELETE = [
   "git push origin :feat/y",
   "git push origin :refs/heads/feat/x",
   "git push origin feat/x :feat/y",
+  "git http-push -D origin feat/x",
+  "git http-push -d origin feat/x",
+  "git send-pack origin :feat/x",
 ];
 
 test("a scoped push to the branch that Calmer made for this task is allowed", async () => {

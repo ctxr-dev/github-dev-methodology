@@ -1,3 +1,5 @@
+import { pushTargets } from "./push-targets.mjs";
+
 const PULL_URL = /^https?:\/\/[^/]+\/([^/]+\/[^/]+)\/pull\/(\d+)/;
 const REST_PULL = /^repos\/([^/]+\/[^/]+)\/(?:pulls|issues)\/(\d+)/;
 const dirsOf = (command) => (command.tool === "git" ? command.global.dirs.map((word) => word.value) : []);
@@ -51,17 +53,17 @@ function refspecOf(text, facts) {
 }
 
 const DELETE_SPEC = /^\+?:/;
+const DELETE_OPTIONS = new Set(["delete", "d", "D"]);
 
 function deletesBranches(command, specs) {
-  return command.options.some((option) => option.names.includes("delete")) || specs.some((text) => DELETE_SPEC.test(text));
+  return command.options.some((option) => [...option.names, option.base].some((name) => DELETE_OPTIONS.has(name))) || specs.some((text) => DELETE_SPEC.test(text));
 }
 
 export function pushDestination(command, facts) {
   const none = { resolved: false, isDefault: false, names: [], deletes: false };
   if (facts === null || typeof facts.defaultBranch !== "string") return none;
-  const flagged = ["all", "mirror", "tags", "follow-tags", "prune"].some((name) => command.options.some((option) => option.names.includes(name) || option.base === name));
-  const operands = command.operands.map((word) => word.value);
-  if (flagged || operands.length < 2) return none;
+  const { operands, readable } = pushTargets(command);
+  if (!readable || operands.length < 2) return none;
   const specs = operands.slice(1);
   const names = specs.map((text) => refspecOf(text, facts));
   if (names.some((name) => name === null)) return none;

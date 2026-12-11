@@ -149,6 +149,21 @@ The push row (`permissions.push`) SHALL match `git push` to any ref, `push :bran
 - **WHEN** the row matches it
 - **THEN** it is a push step with a pull request step's scope facts
 
+### Requirement: A push transport is a push step
+`git send-pack`, `git http-push` and `git subtree push` SHALL be push steps like `git push`, and `git fast-import` SHALL be one like `git update-ref`. `git send-pack` SHALL be judged from the same destination facts as `git push`, and `git http-push` and `git subtree push` SHALL ask under `scoped`. A transport with `--all`, `--mirror`, `--stdin` or another flag that leaves the refs unreadable SHALL ask whatever `scoped` would allow.
+
+**Decisions**: D996
+
+#### Scenario: A push transport is a push step
+- **GIVEN** `git send-pack origin feat/x`, `git http-push https://example.test/r.git feat/x`, `git subtree push --prefix=lib origin feat/x` and `git fast-import`
+- **WHEN** they are judged with `permissions.push=never` and with `permissions.push=ask`
+- **THEN** each is denied (never) or asks (ask) like `git push origin feat/x` and `git update-ref refs/heads/x <commit>`, and `git send-pack --force origin feat/x` is denied as a forced push
+
+#### Scenario: Scoped allows a send-pack to a branch and asks for the rest
+- **GIVEN** `permissions.push=scoped` in a leased worktree
+- **WHEN** `git send-pack origin feat/x`, `git send-pack origin <default-branch>`, `git send-pack --all origin` and `git subtree push --prefix=lib origin feat/x` are judged
+- **THEN** only the first is allowed, as a `git push` to a branch that is not the default branch is, and the other three ask
+
 ### Requirement: A push target that cannot be judged asks
 For `git push` the hook SHALL resolve the destination branch from the refspec (`HEAD` and its alias `@` mean the checked-out branch) and the default branch from `refs/remotes/origin/HEAD`, with no network call. A push with no refspec, `--all` or `--mirror`, a refspec with a pattern (`*`), a detached `HEAD`, or a repo whose default branch is unknown SHALL ask whatever `scoped` would allow, also in a repo that is not set up when the global file holds a `permissions.push` entry.
 
