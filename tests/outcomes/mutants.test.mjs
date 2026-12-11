@@ -50,7 +50,7 @@ const MUTANTS = [
   {
     name: "counting neutral as success on an automatic path", file: "outcomes/scoped.mjs",
     from: 'row.state === "completed" && row.result === "success"', to: 'row.state === "completed" && ["success", "neutral", "skipped"].includes(row.result)',
-    scenario: async (load) => (await attentionOf(load, { patch: { author: "@dependabot", headPushedAt: "2026-11-10T09:00:00.000Z", checks: [{ name: "test", required: true, state: "completed", result: "neutral", attempt: 1, failureClass: null }] }, authority: "scoped", policy: { scoped: { update: "patch" } } })).needs_you,
+    scenario: async (load) => (await attentionOf(load, { patch: { author: "@dependabot", headPushedAt: "2026-11-10T09:00:00.000Z", update: "patch", checks: [{ name: "test", required: true, state: "completed", result: "neutral", attempt: 1, failureClass: null }] }, authority: "scoped" })).needs_you,
     expected: true,
   },
   {

@@ -83,7 +83,7 @@ A repository SHALL be activated by `calmer init` at the repository layer, and an
 
 ### Requirement: Locks the user wrote reach repositories that are not set up
 
-The merge, auto-merge, push-to-default-branch and pull-request locks that the user wrote in the global layer (`permissions.merge`, `permissions.auto_merge`, `permissions.push`, `permissions.pr`) SHALL be enforced by the hooks in a repository that is not set up. A key with no entry in the global file SHALL not count, and a `scoped` entry SHALL count as `ask`. Built-in defaults and the organization layer SHALL never reach such a repository. `config explain` of a lock key in such a repository SHALL show what the hooks enforce there and nothing else: the global entry, with `scoped` shown as `ask`, or no lock. `permissions.commit` SHALL show no lock there, because the hooks enforce none.
+The merge, auto-merge, push-to-default-branch and pull-request locks that the user wrote in the global layer (`permissions.merge`, `permissions.auto_merge`, `permissions.push`, `permissions.pr`) SHALL be enforced by the hooks in a repository that is not set up. A key with no entry in the global file SHALL not count, and a `scoped` entry SHALL count as `ask`. Built-in defaults and the organization layer SHALL never reach such a repository.
 
 **Decisions**: D208, D233, D229, D946
 
@@ -105,6 +105,18 @@ The merge, auto-merge, push-to-default-branch and pull-request locks that the us
 - **WHEN** `config explain permissions.push` runs
 - **THEN** it says there is no lock, and it shows the global entry with `scoped` read as `ask` when the global file holds one
 
+### Requirement: Explain shows only what the hooks enforce in a repository that is not set up
+
+`config explain` of a lock key in a repository that is not set up SHALL show what the hooks enforce there and nothing else: the global entry, with `scoped` shown as `ask`, or no lock. `permissions.commit` SHALL show no lock there, because the hooks enforce none.
+
+**Decisions**: D208, D233, D229, D946
+
+#### Scenario: A commit lock is never shown
+
+- **GIVEN** a repository that is not set up and a global `permissions.commit` of `ask`
+- **WHEN** `config explain permissions.commit` runs
+- **THEN** it says there is no lock
+
 ### Requirement: Declining or deactivating a repository is an authority change
 
 `init --decline` SHALL write `active: false` and keep the same rule. In an activated repository it lowers every repository lock, so the CLI SHALL write a preview whose `touches[]` holds `{type: config, ref: active}` and no settings file, and `--apply <id>` SHALL ask with the native confirmation. `config set --scope repo active false` and any other write that moves a repository from activated to not set up SHALL follow the same path; activating SHALL need no preview.
@@ -119,7 +131,7 @@ The merge, auto-merge, push-to-default-branch and pull-request locks that the us
 
 ### Requirement: A config write changes one key atomically
 
-`calmer config set --scope global|org|repo <key> <value>` SHALL change one key atomically. A global or organization write SHALL print a preview of the affected repositories and SHALL apply only with `--apply <preview-id>` after the agent asks the user. For each repository the preview SHALL compare the effective value before and after the write, with every layer that reaches the repository merged as `config explain` merges them, and SHALL list the repository as unaffected only when that value does not change. An object-valued key merges entry by entry, so a repository that overrides some entries is affected by a new entry. An organization write SHALL list only repositories that are set up, because the organization layer never reaches the others. A repository whose layer cannot be read SHALL be named in the preview as not listed, because nobody can tell whether it overrides the key. `--scope org` in a repository with no origin SHALL be refused before any preview is written, because that repository has no organization layer.
+`calmer config set --scope global|org|repo <key> <value>` SHALL change one key atomically. A global or organization write SHALL print a preview of the affected repositories and SHALL apply only with `--apply <preview-id>` after the agent asks the user. `--scope org` in a repository with no origin SHALL be refused before any preview is written, because that repository has no organization layer.
 
 **Decisions**: D004, D085, D128, D844, D945, D947
 
@@ -146,6 +158,18 @@ The merge, auto-merge, push-to-default-branch and pull-request locks that the us
 - **GIVEN** a repository with no origin
 - **WHEN** `config set --scope org` runs there
 - **THEN** it is refused with exit 2 and no preview is written
+
+### Requirement: A config write preview compares effective values
+
+For each repository the preview SHALL compare the effective value before and after the write, with every layer that reaches the repository merged as `config explain` merges them, and SHALL list the repository as unaffected only when that value does not change. An object-valued key merges entry by entry. An organization write SHALL list only repositories that are set up. A repository whose layer cannot be read SHALL be named in the preview as not listed.
+
+**Decisions**: D004, D085, D128, D844, D945, D947
+
+#### Scenario: An organization write lists only set-up repositories
+
+- **GIVEN** a repository that is not set up
+- **WHEN** `config set --scope org` runs
+- **THEN** the preview does not list that repository
 
 ### Requirement: Inheriting again is config unset
 

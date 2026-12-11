@@ -1,6 +1,7 @@
 import { contributionPush } from "./contribute-push.mjs";
 import { shippedGuardData } from "./guard-shipped.mjs";
 import { shippedTables } from "./option-tables.mjs";
+import { pushTransport } from "./patterns-git.mjs";
 import { deny } from "./reasons.mjs";
 import { envOptionsInFront, everyGitReading, exportedVars, gitReadings, hasNamed, valueOf, varsInFront } from "./rows-kit.mjs";
 
@@ -13,8 +14,10 @@ const SETTINGS_WORD = /^(?:GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY
 const GIT_ONLY_OPTIONS = ["-c", "--config-env", "--git-dir", "--work-tree", "--namespace", "--exec-path"];
 const PUSH_REDIRECTS = new Set(["repo", "receive-pack", "exec"]);
 const GIT_WORD = /^GIT_/;
+const FORCE_SPELLINGS = new Set([...FORCE_NAMES, "f"]);
 
-const isForce = (command) => hasNamed(command, ...FORCE_NAMES) || command.operands.some((word) => valueOf(word).startsWith("+"));
+const spelledForce = (command) => command.options.some((option) => FORCE_SPELLINGS.has(option.base));
+const isForce = (command) => hasNamed(command, ...FORCE_NAMES) || spelledForce(command) || command.operands.some((word) => valueOf(word).startsWith("+"));
 
 function writesHooksOff(config) {
   if (config === undefined || config === null) return false;
@@ -53,16 +56,17 @@ function startsWithOtherOption(command) {
   return others.some(isGitOnlyOption) && namesGitBuiltin(command);
 }
 
-const redirectsPush = (command) => command.options.some((option) => option.names.some((name) => PUSH_REDIRECTS.has(name)));
+const redirects = (option) => [...option.names, option.base].some((name) => PUSH_REDIRECTS.has(name));
+const redirectsPush = (command) => command.options.some(redirects);
 
 function carriesOwnGitSettings(unit, context) {
-  return gitReadings(unit).some(({ segment, command }) => command.verb === "push" && (redirectsPush(command) || varsInFront(unit, segment, context).some((variable) => GIT_WORD.test(variable.name))));
+  return gitReadings(unit).some(({ segment, command }) => pushTransport(command) && (redirectsPush(command) || varsInFront(unit, segment, context).some((variable) => GIT_WORD.test(variable.name))));
 }
 
 export const rows = [
   {
     id: "force-push",
-    match: (unit) => (gitReadings(unit).some(({ command }) => command.verb === "push" && isForce(command)) ? deny("force-push") : null),
+    match: (unit) => (gitReadings(unit).some(({ command }) => pushTransport(command) && isForce(command)) ? deny("force-push") : null),
   },
   {
     id: "skip-checks",
