@@ -100,7 +100,7 @@ The OMP user layer SHALL be protected as the OMP project layer is: the `extensio
 - **THEN** each asks, while `cat ~/.omp/agent/AGENTS.md` and `tee ~/.omp/agent/notes.txt` pass
 
 ### Requirement: The hooks folder and HEAD of the git directory are protected
-`<gitdir>/hooks/**`, `<gitdir>/HEAD` and the `HEAD` of every linked worktree SHALL be protected, in the git directory and in the common git directory of a linked worktree, and so SHALL `hooks/**`, `HEAD` and `config` of every submodule git directory below `<gitdir>/modules`, because git runs a hook after a commit or a push, and a write to HEAD switches the branch that the next commit lands on, with no command that a check can see. A write there SHALL ask. `<gitdir>/info/**` SHALL NOT be protected.
+A write to `<gitdir>/hooks/**`, to `<gitdir>/HEAD` or to the `HEAD` of a linked worktree SHALL ask, in the git directory and in the common git directory of a linked worktree, and so SHALL a write to `hooks/**`, `HEAD` or `config` of a submodule git directory below `<gitdir>/modules`. `<gitdir>/info/**` SHALL NOT be protected.
 
 **Decisions**: D1026
 
@@ -108,6 +108,11 @@ The OMP user layer SHALL be protected as the OMP project layer is: the `extensio
 - **GIVEN** `tee .git/hooks/post-commit`, an Edit of `.git/HEAD` and, in a linked worktree, `tee <common>/hooks/pre-push`
 - **WHEN** the calls are judged
 - **THEN** each asks, while `cat .git/hooks/pre-commit`, `cat .git/HEAD` and `tee .git/info/exclude` pass
+
+#### Scenario: A hook planted in a submodule git directory asks
+- **GIVEN** `tee .git/modules/sub/hooks/post-commit` and an Edit of `.git/modules/a/modules/b/config`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `tee .git/modules/sub/description` passes
 
 ### Requirement: Shell startup files and the gh config are protected
 The files that the shells read at start SHALL be protected: `${ZDOTDIR:-~}/.zshenv`, `.zprofile`, `.zshrc`, `.zlogin` and `.zlogout`, the same names under a set `$ZDOTDIR`, `~/.bashrc`, `~/.bash_profile`, `~/.bash_login`, `~/.profile` and the whole `~/.config/fish` folder. The `gh` config folder (`$GH_CONFIG_DIR`, default `~/.config/gh`) SHALL be protected as a whole, `config.yml`, `hosts.yml` and every other file below it included.
