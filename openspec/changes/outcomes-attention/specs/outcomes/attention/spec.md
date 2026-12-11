@@ -184,6 +184,18 @@ The snapshot SHALL add `headPushedAt`, `viewerPermission` (`write` or `read`), `
 - **WHEN** the snapshot is built
 - **THEN** `checks` holds a row for it with state `missing`
 
+### Requirement: The scoped wait counts from the recorded push
+
+The `scoped` wait SHALL count from `review.pushRecordedAt`, the latest push time the host recorded for the head, and a missing value SHALL read as not waited; `headPushedAt` is only the clock of the bot-review wait.
+
+**Decisions**: D225
+
+#### Scenario: A head seen long ago with no recorded push
+
+- **GIVEN** a dependency pull request under `scoped` whose `headPushedAt` is weeks old and whose `review.pushRecordedAt` is missing
+- **WHEN** attention is computed
+- **THEN** the verdict is waiting with reason `scoped_wait`
+
 ### Requirement: The reason enum is additive with 23 values
 
 The `reason` enum SHALL hold 23 values (`all_green` through `maintainers`) and be additive; consumers ignore unknown values. A wait over one business day, on server time, is not a reason: `status` and `pr watch` highlight a `review_pending` person with a `since` older than one business day.
