@@ -15,7 +15,7 @@ const byId = (id) => protectedPaths.entries.find((entry) => entry.id === id);
 test("the protected set names every part of the plan's data list", () => {
   const ids = protectedPaths.entries.map((entry) => entry.id);
   const expected = ["calmer-home", "home-ancestors", "sentinel", "switch-file", "state-folder", "worktrees-root", "claude-user-settings", "claude-project-settings", "codex-user-files", "codex-rules", "codex-project", "omp-user-config", "omp-user-tree", "omp-project",
-    "claude-plugin-root", "codex-plugin-root", "omp-plugin-root", "omp-marketplaces", "shell-startup", "fish-config", "gh-config", "gitdir-refs", "gitdir-config-files", "gitdir-hooks", "recorded-tools", "git-config-files-record", "omp-catalog", "omp-directory-marketplace"];
+    "claude-plugin-root", "codex-plugin-root", "omp-plugin-root", "omp-marketplaces", "shell-startup", "fish-config", "gh-config", "gitdir-refs", "gitdir-config-files", "gitdir-hooks", "gitdir-module-hooks", "recorded-tools", "git-config-files-record", "omp-catalog", "omp-directory-marketplace"];
   assert.deepEqual([...ids].sort(), [...expected].sort());
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -67,7 +67,8 @@ test("the shell startup files, the fish folder, the gh config and the git direct
   assert.deepEqual(byId("omp-user-config").paths, ["{ompAgent}/config.yml", "{ompAgent}/AGENTS.md"]);
   assert.deepEqual(byId("omp-user-tree").paths, ["{ompAgent}/extensions", "{ompAgent}/hooks", "{ompAgent}/rules"]);
   assert.deepEqual(byId("gitdir-hooks").paths, ["{gitdir}/hooks"]);
-  assert.deepEqual(byId("gitdir-config-files").paths, ["{gitdir}/config", "{gitdir}/packed-refs", "{gitdir}/HEAD", "{gitdir}/config.worktree", "{gitdir}/worktrees/*/config.worktree", "{gitdir}/worktrees/*/HEAD"]);
+  assert.deepEqual(byId("gitdir-module-hooks").paths, ["{gitdir}/modules/**/hooks", "{gitdir}/modules/**/hooks/**"]);
+  assert.deepEqual(byId("gitdir-config-files").paths, ["{gitdir}/config", "{gitdir}/packed-refs", "{gitdir}/HEAD", "{gitdir}/config.worktree", "{gitdir}/worktrees/*/config.worktree", "{gitdir}/worktrees/*/HEAD", "{gitdir}/modules/**/HEAD", "{gitdir}/modules/**/config"]);
   assert.deepEqual(byId("gitdir-refs").paths, ["{gitdir}/refs"]);
   assert.deepEqual(byId("home-ancestors").paths, ["{account}", "{accountParent}", "/"]);
 });

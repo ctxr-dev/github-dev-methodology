@@ -118,6 +118,8 @@ test("the git directory protects refs, hooks, HEAD and config files and nothing 
   assert.deepEqual(at(set, "/h/work/repo/.git/refs/heads/feature"), ["gitdir-refs:below"]);
   assert.deepEqual(at(set, "/h/work/repo/.git/hooks/post-commit"), ["gitdir-hooks:below"]);
   for (const path of ["config", "packed-refs", "HEAD", "worktrees/w1/config.worktree", "worktrees/w1/HEAD"]) assert.deepEqual(at(set, `/h/work/repo/.git/${path}`), ["gitdir-config-files:exact"], path);
+  for (const path of ["modules/sub/HEAD", "modules/sub/config", "modules/a/modules/b/config"]) assert.deepEqual(at(set, `/h/work/repo/.git/${path}`), ["gitdir-config-files:exact"], path);
+  for (const path of ["modules/sub/hooks/post-commit", "modules/a/modules/b/hooks/pre-push"]) assert.deepEqual(at(set, `/h/work/repo/.git/${path}`), ["gitdir-module-hooks:exact"], path);
   for (const path of ["description", "info/exclude", "info/attributes", "index"]) assert.deepEqual(at(set, `/h/work/repo/.git/${path}`), [], path);
 });
 

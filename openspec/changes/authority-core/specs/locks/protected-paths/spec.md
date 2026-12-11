@@ -100,7 +100,7 @@ The OMP user layer SHALL be protected as the OMP project layer is: the `extensio
 - **THEN** each asks, while `cat ~/.omp/agent/AGENTS.md` and `tee ~/.omp/agent/notes.txt` pass
 
 ### Requirement: The hooks folder and HEAD of the git directory are protected
-`<gitdir>/hooks/**`, `<gitdir>/HEAD` and the `HEAD` of every linked worktree SHALL be protected, in the git directory and in the common git directory of a linked worktree, because git runs a hook after a commit or a push, and a write to HEAD switches the branch that the next commit lands on, with no command that a check can see. A write there SHALL ask. `<gitdir>/info/**` SHALL NOT be protected.
+`<gitdir>/hooks/**`, `<gitdir>/HEAD` and the `HEAD` of every linked worktree SHALL be protected, in the git directory and in the common git directory of a linked worktree, and so SHALL `hooks/**`, `HEAD` and `config` of every submodule git directory below `<gitdir>/modules`, because git runs a hook after a commit or a push, and a write to HEAD switches the branch that the next commit lands on, with no command that a check can see. A write there SHALL ask. `<gitdir>/info/**` SHALL NOT be protected.
 
 **Decisions**: D1026
 

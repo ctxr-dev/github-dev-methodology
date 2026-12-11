@@ -255,7 +255,9 @@
         "{gitdir}/HEAD",
         "{gitdir}/config.worktree",
         "{gitdir}/worktrees/*/config.worktree",
-        "{gitdir}/worktrees/*/HEAD"
+        "{gitdir}/worktrees/*/HEAD",
+        "{gitdir}/modules/**/HEAD",
+        "{gitdir}/modules/**/config"
       ],
       "verdict": "ask",
       "writes": ["tee {gitdir}/config","tee {gitdir}/config.worktree","tee {gitdir}/HEAD","mv /tmp/x {gitdir}/packed-refs"],
@@ -268,6 +270,14 @@
       "verdict": "ask",
       "writes": ["tee {gitdir}/hooks/post-commit","rm {gitdir}/hooks/pre-push","cp /tmp/x {gitdir}/hooks/pre-commit"],
       "passes": ["tee {gitdir}/description","cat {gitdir}/hooks/pre-commit"]
+    },
+    {
+      "id": "gitdir-module-hooks",
+      "kind": "files",
+      "paths": ["{gitdir}/modules/**/hooks","{gitdir}/modules/**/hooks/**"],
+      "verdict": "ask",
+      "writes": ["tee {gitdir}/modules/sub/hooks/post-commit","rm {gitdir}/modules/a/modules/b/hooks/pre-push","cp /tmp/x {gitdir}/modules/sub/hooks"],
+      "passes": ["tee {gitdir}/modules/sub/description","cat {gitdir}/modules/sub/hooks/pre-commit"]
     },
     {
       "id": "recorded-tools",
