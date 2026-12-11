@@ -9,6 +9,10 @@ const TOOLRESULT = `${SECRETS}/toolresult.mjs`;
 const ALLOW = `${SECRETS}/allow.mjs`;
 const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 const ENGINES_TEST = "tests/secrets/controls/push-engines.test.mjs";
+const INVOCATION = `${SECRETS}/transfer-carriers.mjs`;
+const ENCODED = `${SECRETS}/carrier-forms.mjs`;
+const R2_FORMS_TEST = "tests/secrets/controls/outbound-r2-forms.test.mjs";
+const PROGRAM_NAME = String.raw`word.replace(/^.*[/\\]/, "").toLowerCase()`;
 
 const DATA_TEST = "tests/repo-rules/secrets-data.test.mjs";
 const REDOS_TEST = "tests/secrets/controls/dataset-redos.test.mjs";
@@ -34,6 +38,10 @@ const INDEX_TEST = "tests/secrets/core/index.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const PROGRAM_FORMS = killer(R2_FORMS_TEST, "R2-SE-1: a program written by its path or in another case is still scanned");
+const GH_FLAG_ORDER = killer(R2_FORMS_TEST, "R2-SE-2: a flag before the group or between the group and the verb does not hide the verb");
+const REPO_CREATE_PUSH = killer(R2_FORMS_TEST, "R2-SE-4: gh repo create --push is refused with the plain-push reason and the other forms are not");
+const ENCODED_CONTENT = killer(R2_FORMS_TEST, "R2-SE-6: base64 content fields are decoded after the file or the form value is read");
 const FORK_IDS_TEST = "tests/secrets/controls/fork-url-ids.test.mjs";
 const ONE_IDENTITY_PER_REPOSITORY = killer(FORK_IDS_TEST, "one repository has one identity whatever the case of its owner and name");
 const FORK_ENTRIES_ONLY = killer(FORK_IDS_TEST, "the fork identities are those of the remote named fork in the record of the repository asked for, and of no other remote or repository");
@@ -204,6 +212,20 @@ export const rows = [
 
   { id: "m86-unreadable-event-is-not-deciding", mutant: "M86", defect: "a gh api write whose event cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "enforcement"]);')] },
   { id: "m86-unreadable-enforcement-is-not-deciding", mutant: "M86", defect: "a gh api write whose enforcement cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "event"]);')] },
+  { id: "m1290-program-path-is-not-stripped", mutant: "M1290", defect: "a program given by its path is not matched by its name, so a send through /usr/bin/curl or /opt/homebrew/bin/gh skips the scan", killedBy: [PROGRAM_FORMS], edits: [swap(INVOCATION, PROGRAM_NAME, "word.toLowerCase()")] },
+  { id: "m1291-program-case-is-not-folded", mutant: "M1291", defect: "a program written in another case is not matched, so CURL or GH skips the scan on a case-insensitive disk", killedBy: [PROGRAM_FORMS], edits: [swap(INVOCATION, PROGRAM_NAME, String.raw`word.replace(/^.*[/\\]/, "")`)] },
+  { id: "m1292-a-gh-flag-keeps-its-value-as-the-group", mutant: "M1292", defect: "a gh flag before the group or the verb does not take its value, so the value is read as the group and the verb is never found", killedBy: [GH_FLAG_ORDER], edits: [swap(INVOCATION, "at += takesNext(given[at]) ? 1 : 0;", "at += 0;")] },
+  { id: "m1293-flags-after-the-verb-are-dropped", mutant: "M1293", defect: "the words that are not the group or the verb are dropped from a gh call, so no body flag is read", killedBy: [GH_FLAG_ORDER], edits: [swap(INVOCATION, "...named.map((at) => given[at]), ...rest]", "...named.map((at) => given[at])]")] },
+  { id: "m1294-repo-create-push-is-not-refused", mutant: "M1294", defect: "gh repo create with --push sends the local history to a new repository without a scan", killedBy: [REPO_CREATE_PUSH], edits: [swap(OUTBOUND, 'if (sub === "repo" && verb === "create" && pushesRepo(words)) out.deny ??= ctx.texts.hiddenPush;', "")] },
+  { id: "m1295-a-plain-push-flag-is-not-read", mutant: "M1295", defect: "the --push flag without a value is not read, so only the --push=true form is refused", killedBy: [REPO_CREATE_PUSH], edits: [swap(INVOCATION, 'word === "--push" || ', "")] },
+  { id: "m1296-a-false-push-flag-is-refused", mutant: "M1296", defect: "--push=false is refused like a push, so the repository cannot be created without one", killedBy: [REPO_CREATE_PUSH], edits: [swap(INVOCATION, "!NOT_PUSHING.test(word.slice(7))", "true")] },
+  { id: "m1297-an-input-file-is-not-decoded", mutant: "M1297", defect: "the base64 fields of the body that --input reads are not decoded, so a contents PUT or a createCommitOnBranch from a file carries a secret past the scan", killedBy: [ENCODED_CONTENT], edits: [swap(OUTBOUND, 'out.pieces.push(...decodedFields(addFile(out, expand(value ?? "-", ctx.env).text, ctx, true)));', 'addFile(out, expand(value ?? "-", ctx.env).text, ctx, true);')] },
+  { id: "m1298-a-content-field-is-not-decoded", mutant: "M1298", defect: "the value of a content field is not decoded from base64, so a secret in a file that a contents PUT sends passes", killedBy: [ENCODED_CONTENT], edits: [swap(ENCODED, 'key === "content" ? [decodeBase64(text ?? "")] : []', "[]")] },
+  { id: "m1299-nested-contents-are-not-walked", mutant: "M1299", defect: "a base64 field below the top level of a JSON body is not decoded, so the additions of a createCommitOnBranch pass", killedBy: [ENCODED_CONTENT], edits: [swap(ENCODED, "else walkEncoded(item, found);", 'else found.push("");')] },
+  { id: "m1300-the-contents-key-is-not-decoded", mutant: "M1300", defect: "the contents key of a createCommitOnBranch addition is not decoded, so only the content key of a contents PUT is", killedBy: [ENCODED_CONTENT], edits: [swap(ENCODED, 'new Set(["content", "contents"])', 'new Set(["content"])')] },
+  { id: "m1301-an-unreadable-content-file-is-not-deciding", mutant: "M1301", defect: "a content field whose file cannot be read only asks, so the commit that the file would make is not refused", killedBy: [ENCODED_CONTENT], edits: [swap(OUTBOUND, 'DECIDING.has(key) || key === "content"', "DECIDING.has(key)")] },
+  { id: "m1302-a-file-body-is-not-given-back-for-decoding", mutant: "M1302", defect: "the text of a file that a body names is scanned but not given back, so its base64 fields are never decoded", killedBy: [ENCODED_CONTENT], edits: [swap(OUTBOUND, "return found.text;", "")] },
+  { id: "m1303-the-program-name-is-not-normalised", mutant: "M1303", defect: "the extractor reads the program as it is typed, so a path or another case hides the command", killedBy: [PROGRAM_FORMS], edits: [swap(OUTBOUND, "[programName(words[start]), ...words.slice(start + 1)]", "words.slice(start)")] },
   { id: "m34-a-glob-operand-is-read-as-clean", mutant: "M34", defect: "a glob operand of gh release create is not an unresolved carrier", killedBy: [GLOB_AND_ARCHIVE], edits: [swap(OUTBOUND, 'if (/[*?[]/.test(path) || path === "-")', 'if (path === "-")')] },
   { id: "m17-the-scan-by-id-treats-a-shallow-boundary-as-clean", mutant: "M17", defect: "the scan by id clears a push record whose range holds a shallow boundary commit", killedBy: [SCAN_SHALLOW], edits: [swap(PUSHSCAN, "if (!listed.ok || listed.shallow) return", "if (!listed.ok) return")] },
   { id: "m17-tag-messages-are-not-read", mutant: "M265", defect: "the push scan reads no tag message, so a token in an annotated tag passes", killedBy: [TAG_MESSAGE_READ], edits: [swap(PUSHSCAN, "  return scanTags(ctx, tags, outcome);", "  return outcome;")] },
