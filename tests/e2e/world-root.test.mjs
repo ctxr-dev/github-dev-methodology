@@ -9,11 +9,13 @@ test("a configured world records the visible worktrees root the way a terminal i
   const world = createWorld(t);
   assert.equal(recordedWorktreesRoot(world.home), defaultWorktreesRoot(world.account));
   assert.notEqual(recordedWorktreesRoot(world.home), legacyWorktreesRoot(world.home));
+  assert.equal(world.worktreesRoot, defaultWorktreesRoot(world.account));
 });
 
 test("a world that is not set up records no root and has no home to record it in", (t) => {
   const world = createWorld(t, { configured: false });
   assert.equal(recordedWorktreesRoot(world.home), null);
+  assert.equal(world.worktreesRoot, legacyWorktreesRoot(world.home));
 });
 
 test("a working copy of a configured world lands under the recorded visible root, not in the home", (t) => {
