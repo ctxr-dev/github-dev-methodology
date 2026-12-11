@@ -15,6 +15,27 @@ The release candidate SHALL run `npm run check`, `npm run check:matrix` (macOS n
 - **WHEN** Main runs the checks of the release step
 - **THEN** each check writes its record section and no GitHub Actions run is started
 
+### Requirement: A Linux matrix leg needs git and ps and excuses a skipped test only by name
+
+A Linux leg of `npm run check:matrix` SHALL need `node`, `git` and `ps` in its image and no other program, and the node24 and node26 legs SHALL pin images that hold `git` and `ps`. A packed (container) leg SHALL count a skipped test as excused only when `tests/tools/gate/image-skips.json` names that test with its reason, its spec and its decision, and SHALL list each excused skip in the entry of the leg. A skipped test that no entry names SHALL stay a skip, which `verify` refuses. The native leg SHALL excuse no skipped test, and a leg whose report of skipped names cannot be read SHALL excuse none.
+
+**Decisions**: D1000, D1001
+
+#### Scenario: A listed image-only skip is reported and passes
+- **GIVEN** a Linux leg in which only tests named in `image-skips.json` are skipped
+- **WHEN** the leg is recorded and the record is verified
+- **THEN** the entry lists each excused skip with its spec and decision, and `verify` passes it
+
+#### Scenario: A skip that no entry names fails
+- **GIVEN** the same leg with one more skipped test that no entry names
+- **WHEN** the record is verified
+- **THEN** `verify` fails with `node22: 1 skipped`
+
+#### Scenario: An image with no gh is complete
+- **GIVEN** a pinned image that holds `node`, `git` and `ps` and no `gh`
+- **WHEN** the leg checks its tools
+- **THEN** it reports no missing tool
+
 ### Requirement: Every release check is green with no slip order
 
 Every check of the release step MUST be green, with no slip order: the guards G1 to G5 all block, and the Codex hook proof is green (plugin hooks trusted in `/hooks`, a hook fires, the canary is green).
