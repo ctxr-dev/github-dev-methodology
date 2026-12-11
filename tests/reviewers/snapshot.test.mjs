@@ -16,6 +16,14 @@ test("a built snapshot satisfies the frozen snapshot contract and carries the re
   assert.deepEqual(snapshot.review, { nodeId: "PR_1", readyAt: null, asked: [], assignees: [], requestedTeams: [], paths: ["src/a.js"], pathsComplete: true, codeowners: null, rules: [], pushRecordedAt: null });
 });
 
+test("the snapshot names the update a dependency pull request makes, from the head commit message first and the title second", () => {
+  const typed = { nodes: [{ commit: { oid: HEAD, message: "Bump x\n\nupdate-type: version-update:semver-minor" } }] };
+  assert.equal(build(rawOf({ title: "Bump x from 1.2.0 to 2.0.0", headMessage: typed })).update, "minor");
+  assert.equal(build(rawOf({ title: "Bump x from 1.2.0 to 2.0.0" })).update, "major");
+  assert.equal(build(rawOf({ title: "feat: add a thing" })).update, "unknown");
+  for (const field of ["title", "headMessage: commits(last: 1)"]) assert.ok(SNAPSHOT_QUERY.includes(field), field);
+});
+
 test("the query is one string that names the fields the snapshot reads", () => {
   for (const field of ["viewerPermission", "reviewThreads", "lastEditedAt", "editor", "isRequired", "requiredStatusCheckContexts", "READY_FOR_REVIEW_EVENT", "HEAD_REF_FORCE_PUSHED_EVENT", "mergeQueueEntry", "CODEOWNERS", "checkSuites", "nextSha"]) assert.ok(SNAPSHOT_QUERY.includes(field), field);
   assert.equal(SNAPSHOT_QUERY.includes("`"), false);

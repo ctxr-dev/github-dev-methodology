@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { protectedVerdict, loadProtectedFacts } from "../core/authority/protected.mjs";
 import { UPSTREAM_TARGET } from "../core/ports.mjs";
 import { loadKey } from "../core/secrets/allow.mjs";
@@ -18,6 +19,8 @@ const forkIdentitiesOf = (ports) => () => forkUrlIds({ home: ports.home, atomic:
 
 const forkHomeOf = (ports, protectedFacts) => (typeof ports.home === "string" ? ports.home : protectedFacts.calmerHome);
 
+const userHomeOf = (env) => (typeof env?.HOME === "string" && env.HOME !== "" ? env.HOME : homedir());
+
 export function buildDecideContext({ client, call, ports, env, secretsOn, state }) {
   const resolved = state ?? resolveState({ home: ports.home, cwd: call.cwd, ports });
   const protectedFacts = ports.protectedFacts ?? loadProtectedFacts({ account: ports.account, env, cwd: call.cwd ?? undefined, ...(ports.realpath === undefined ? {} : { realpath: ports.realpath }) });
@@ -30,6 +33,7 @@ export function buildDecideContext({ client, call, ports, env, secretsOn, state 
     markers: ports.markers ?? [],
     lease: ports.lease ?? null,
     cwd: call.cwd,
+    home: userHomeOf(env),
     calmerRepo: repositoryHoldsPin(call.cwd),
     readFile: readRegularFile,
     calmerScript: ports.script,
@@ -43,6 +47,7 @@ export function buildDecideContext({ client, call, ports, env, secretsOn, state 
     ...(scopeBudget === null ? {} : { maxWaitMs: scopeBudget }),
     ...(ports.gitFacts === undefined ? {} : { gitFacts: ports.gitFacts }),
     ...(ports.refFacts === undefined ? {} : { refFacts: ports.refFacts }),
+    ...(ports.worktreeRoots === undefined ? {} : { worktreeRoots: ports.worktreeRoots }),
     ...(ports.previewGate === undefined ? {} : { previewGate: ports.previewGate }),
     ...(secretsOn ? { outbound: createOutbound({ client, ports }) } : {}),
   };

@@ -314,6 +314,21 @@ The exemption SHALL cover the whole protected-path rule (the any-verb half and t
 - **WHEN** the calls are judged
 - **THEN** the first passes and the second is denied
 
+### Requirement: Protected paths are matched without regard to letter case
+Every path comparison of the protected set SHALL fold the spelled path and every pattern, root, exception and fence to one spelling (canonical decomposition, then lower, upper and lower case) on every platform, because a case-insensitive file system opens a protected file through any spelling of its letters. The fold SHALL include the Kelvin sign and the long s, which that file system reads as `k` and `s`.
+
+**Decisions**: D995
+
+#### Scenario: Another spelling of a protected file is judged like the file
+- **GIVEN** `rm ~/.ZSHENV`, `echo x > ~/.CLAUDE/settings.json`, `echo x >> ~/.Codex/CONFIG.TOML` and a Write tool call on `~/.CALMER.CONFIGURED`
+- **WHEN** the calls are judged
+- **THEN** each gets the verdict of its lower-case spelling
+
+#### Scenario: The fold over-matches the dotless i
+- **GIVEN** a call that names `~/.gıtconfig`, spelled with a dotless i, which the file system does not alias to `~/.gitconfig`
+- **WHEN** the call is judged
+- **THEN** it is judged as `~/.gitconfig` is, a stated limit of the fold that fails closed
+
 ### Requirement: What the guard cannot see is a stated limit
 A word of a call that names a protected path after resolution and that the guard misses SHALL be a defect. A path that reaches a program other than as a word of the call, a program named like a reader earlier on PATH, a program's own working-folder option (`make -C`), the `workdir` argument of a Codex shell call and a `CDPATH` set in an earlier call SHALL be stated limits.
 

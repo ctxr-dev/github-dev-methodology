@@ -23,7 +23,7 @@ const pullBody = (change = {}) => ({
         headRepository: { nameWithOwner: "o/r" },
         baseRepository: { nameWithOwner: "o/r" },
         author: { __typename: "Bot", login: "dependabot" },
-        commits: { nodes: [{ commit: { message: "Bump x\n\nupdate-type: version-update:semver-patch", committedDate: agoDays(20), pushedDate: agoDays(20), statusCheckRollup: { contexts: { nodes: [{ __typename: "CheckRun", name: "build", conclusion: "SUCCESS", isRequired: true }] } } } }] },
+        commits: { nodes: [{ commit: { message: "Bump x\n\nupdate-type: version-update:semver-patch", committedDate: agoDays(20), pushedDate: agoDays(20), checkSuites: { nodes: [{ createdAt: agoDays(20), push: { nextSha: "abc1234def5678" } }] }, statusCheckRollup: { contexts: { nodes: [{ __typename: "CheckRun", name: "build", conclusion: "SUCCESS", isRequired: true }] } } } }] },
         timelineItems: { nodes: [] },
         reviews: { nodes: [] },
         ...change,
