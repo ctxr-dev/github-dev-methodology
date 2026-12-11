@@ -188,7 +188,7 @@ The snapshot SHALL add `headPushedAt`, `viewerPermission` (`write` or `read`), `
 
 The `scoped` wait SHALL count from `review.pushRecordedAt`, the latest push time the host recorded for the head, and a missing value SHALL read as not waited; `headPushedAt` is only the clock of the bot-review wait.
 
-**Decisions**: D225
+**Decisions**: D225, D930, D931, D932, D933
 
 #### Scenario: A head seen long ago with no recorded push
 
