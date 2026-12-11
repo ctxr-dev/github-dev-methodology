@@ -15,6 +15,7 @@ const SHARED_HANDLERS = fileURLToPath(new URL("../../../tests/helpers/fake-gh/ha
 const LOCAL_HANDLERS = fileURLToPath(new URL("./handlers/", import.meta.url));
 const MAIN = fileURLToPath(new URL("./main.mjs", import.meta.url));
 const CLAIM = fileURLToPath(new URL("./claim.mjs", import.meta.url));
+const ROOT_SEED = fileURLToPath(new URL("./root-seed.mjs", import.meta.url));
 const quoted = (text) => `'${String(text).replace(/'/g, "'\\''")}'`;
 
 function writeScript(path, text) {
@@ -68,6 +69,10 @@ export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured
     if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed (${result.status}): ${result.stderr}`);
     return result.stdout.trim();
   };
+  if (configured) {
+    const seeded = run(process.execPath, [ROOT_SEED, product.scripts, sandbox.calmerHome, sandbox.account]);
+    if (seeded.status !== 0) throw new Error(`the visible worktrees root was not recorded (${seeded.status}): ${seeded.stderr}`);
+  }
 
   function repo(slug = slugs[0], { files = { "README.md": "hello\n" } } = {}) {
     const { path: bare, url } = sandbox.addOrigin(slug);
