@@ -1,3 +1,5 @@
+import { pushTargets } from "./push-targets.mjs";
+
 const PULL_URL = /^https?:\/\/[^/]+\/([^/]+\/[^/]+)\/pull\/(\d+)/;
 const REST_PULL = /^repos\/([^/]+\/[^/]+)\/(?:pulls|issues)\/(\d+)/;
 const dirsOf = (command) => (command.tool === "git" ? command.global.dirs.map((word) => word.value) : []);
@@ -53,9 +55,8 @@ function refspecOf(text, facts) {
 export function pushDestination(command, facts) {
   const none = { resolved: false, isDefault: false };
   if (facts === null || typeof facts.defaultBranch !== "string") return none;
-  const flagged = ["all", "mirror", "tags", "follow-tags", "prune"].some((name) => command.options.some((option) => option.names.includes(name) || option.base === name));
-  const operands = command.operands.map((word) => word.value);
-  if (flagged || operands.length < 2) return none;
+  const { operands, readable } = pushTargets(command);
+  if (!readable || operands.length < 2) return none;
   const destinations = operands.slice(1).map((text) => refspecOf(text, facts));
   if (destinations.some((name) => name === null)) return none;
   return { resolved: true, isDefault: destinations.some((name) => name === facts.defaultBranch) };

@@ -1,3 +1,4 @@
+import { pushTransport } from "./patterns-git.mjs";
 import { gitReadings, valueOf } from "./rows-kit.mjs";
 
 export const CONTRIBUTE_PUSH_REASON = "plain-push: a push from a clone that Calmer keeps for a contribution is not made with plain git, because only the preview shows what is sent. Run `calmer contribute send --apply <id>` yourself in a terminal.";
@@ -15,7 +16,7 @@ function pushesContribution(command, context) {
 export function contributionPush(unit, context) {
   if (typeof context.contributeFacts !== "function") return null;
   for (const { command } of gitReadings(unit)) {
-    if (command.verb !== "push") continue;
+    if (!pushTransport(command)) continue;
     let hit;
     try {
       hit = pushesContribution(command, context);
