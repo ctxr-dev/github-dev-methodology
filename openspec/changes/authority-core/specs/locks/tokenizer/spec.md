@@ -52,7 +52,7 @@ The unwrapper SHALL unwrap to depth 8: `env` (`-S` and `--split-string` like `sh
 ### Requirement: Further wrappers and shells unwrap like the first list
 The unwrapper SHALL also unwrap `doas`, `setsid`, `unbuffer`, `busybox <applet>`, `caffeinate`, `stdbuf`, `ionice`, `taskset` and `flock`, and SHALL read the `-c` text of `dash`, `ash`, `ksh`, `mksh`, `fish`, `csh` and `tcsh` like that of `sh`. A program that starts another program and is not on a list SHALL be read as that program, which is a stated limit in the README and in `doctor`.
 
-**Decisions**: D839
+**Decisions**: D839, D1028
 
 #### Scenario: A shell and a wrapper of the wider list are judged like the command they start
 - **GIVEN** `dash -c 'git push --force origin feat/x'`, `busybox sh -c 'git commit --no-verify -m x'`, `doas git push --force origin feat/x` and `flock /tmp/lock -c 'git commit --no-verify -m x'`

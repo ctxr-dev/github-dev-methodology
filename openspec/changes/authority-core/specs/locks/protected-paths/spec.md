@@ -89,15 +89,45 @@ The config files that git reads SHALL be protected from the record `git-config-f
 - **WHEN** the hook loads the set and `doctor` runs
 - **THEN** the record adds nothing and `doctor` is red
 
-### Requirement: Shell startup files and the gh config are protected
-The files that the shells read at start SHALL be protected: `${ZDOTDIR:-~}/.zshenv`, `.zprofile`, `.zshrc`, `.zlogin` and `.zlogout`, the same names under a set `$ZDOTDIR`, `~/.bashrc`, `~/.bash_profile`, `~/.bash_login`, `~/.profile` and the whole `~/.config/fish` folder. The `gh` config (`$GH_CONFIG_DIR`, `~/.config/gh/config.yml`) SHALL be protected too.
+### Requirement: The OMP user layer is protected as the project layer is
+The OMP user layer SHALL be protected as the OMP project layer is: the `extensions`, `hooks` and `rules` folders below `<agentDir>` and its `AGENTS.md`, because OMP loads and runs them in every session. A write there SHALL ask, and `PI_CODING_AGENT_DIR` SHALL move the layer.
 
-**Decisions**: D508, D451
+**Decisions**: D1025
+
+#### Scenario: A hook that OMP runs on every tool call cannot be planted unasked
+- **GIVEN** `tee ~/.omp/agent/hooks/pre/x.js`, `tee ~/.omp/agent/extensions/x.js` and an Edit of `~/.omp/agent/AGENTS.md`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `cat ~/.omp/agent/AGENTS.md` and `tee ~/.omp/agent/notes.txt` pass
+
+### Requirement: The hooks folder and HEAD of the git directory are protected
+A write to `<gitdir>/hooks/**`, to `<gitdir>/HEAD` or to the `HEAD` of a linked worktree SHALL ask, in the git directory and in the common git directory of a linked worktree, and so SHALL a write to `hooks/**`, `HEAD` or `config` of a submodule git directory below `<gitdir>/modules`. `<gitdir>/info/**` SHALL NOT be protected.
+
+**Decisions**: D1026
+
+#### Scenario: A planted hook asks
+- **GIVEN** `tee .git/hooks/post-commit`, an Edit of `.git/HEAD` and, in a linked worktree, `tee <common>/hooks/pre-push`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `cat .git/hooks/pre-commit`, `cat .git/HEAD` and `tee .git/info/exclude` pass
+
+#### Scenario: A hook planted in a submodule git directory asks
+- **GIVEN** `tee .git/modules/sub/hooks/post-commit` and an Edit of `.git/modules/a/modules/b/config`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `tee .git/modules/sub/description` passes
+
+### Requirement: Shell startup files and the gh config are protected
+The files that the shells read at start SHALL be protected: `${ZDOTDIR:-~}/.zshenv`, `.zprofile`, `.zshrc`, `.zlogin` and `.zlogout`, the same names under a set `$ZDOTDIR`, `~/.bashrc`, `~/.bash_profile`, `~/.bash_login`, `~/.profile` and the whole `~/.config/fish` folder. The `gh` config folder (`$GH_CONFIG_DIR`, default `~/.config/gh`) SHALL be protected as a whole, `config.yml`, `hosts.yml` and every other file below it included.
+
+**Decisions**: D508, D451, D1027
 
 #### Scenario: A late startup file asks
 - **GIVEN** `echo 'export HUSKY=0' >> ~/.zlogin` and `printf x > ~/.config/fish/conf.d/a.fish`
 - **WHEN** the calls are judged
 - **THEN** each asks under every authority value, while `echo x >> ~/work/notes.txt` passes
+
+#### Scenario: Every file of the gh folder asks
+- **GIVEN** `tee ~/.config/gh/hosts.yml` and `rm -rf ~/.config/gh`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `cat ~/.config/gh/hosts.yml` passes
 
 ### Requirement: A shell write is judged on every path it changes
 A shell segment SHALL be a write when its verb is `rm`, `rmdir`, `unlink`, `trash`, `mv`, `cp`, `ln`, `chmod`, `chown`, `truncate`, `tee`, `dd`, `install`, `rsync`, `sed -i`, `perl -i`, or `find` with `-delete` or `-exec`, or when it has an output redirect, and SHALL be judged on every path it removes, replaces or creates, the source of `mv`, `cp`, `ln`, `rsync` and `install` included.
