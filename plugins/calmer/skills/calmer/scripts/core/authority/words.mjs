@@ -186,7 +186,7 @@ function maskedPart(part) {
 
 export function programName(word) {
   const masked = word.parts.map(maskedPart).join("");
-  const tail = masked.slice(masked.lastIndexOf("/") + 1);
+  const tail = masked.slice(masked.lastIndexOf("/") + 1).toLowerCase();
   return { word, name: tail, dynamic: tail.includes(DYNAMIC_MARK) };
 }
 
