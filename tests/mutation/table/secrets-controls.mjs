@@ -29,11 +29,21 @@ const RESULT_KEY_SPAN_TEST = "tests/secrets/controls/result-key-span.test.mjs";
 const ROUTES_TEST = "tests/secrets/controls/outbound-routes.test.mjs";
 const SHALLOW_TEST = "tests/secrets/controls/push-unreadable-cases.test.mjs";
 const PUSH_FORMS_TEST = "tests/secrets/controls/push-forms.test.mjs";
+const MATCHING_TEST = "tests/secrets/controls/push-matching-refspec.test.mjs";
+const TARGETS_TEST = "tests/secrets/controls/push-targets.test.mjs";
+const SEND_PACK_TEST = "tests/secrets/controls/push-send-pack.test.mjs";
 const STATUS_TEST = "tests/secrets/status.test.mjs";
 const INDEX_TEST = "tests/secrets/core/index.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const MATCHING_COLON = killer(MATCHING_TEST, "the command-line matching refspec : reads the commits of every local branch");
+const MATCHING_PLUS_COLON = killer(MATCHING_TEST, "the command-line matching refspec +: reads the commits of every local branch");
+const MATCHING_TO_URL = killer(MATCHING_TEST, "a matching refspec reads the branches of a push to a URL and of a push in a detached state");
+const FOREIGN_TARGET = killer(TARGETS_TEST, "a target that is no configured remote is a URL and reads everything the pushed refs reach");
+const SEND_PACK_PARSED = killer(SEND_PACK_TEST, "send-pack names its destination and its refs after the verb, like a push");
+const SEND_PACK_MATCHING = killer(SEND_PACK_TEST, "send-pack with no refs sends the matching branches, never the push configuration");
+const SEND_PACK_DENIED = killer(SEND_PACK_TEST, "a send-pack of a branch that holds a secret is denied in every form");
 const FORK_IDS_TEST = "tests/secrets/controls/fork-url-ids.test.mjs";
 const ONE_IDENTITY_PER_REPOSITORY = killer(FORK_IDS_TEST, "one repository has one identity whatever the case of its owner and name");
 const FORK_ENTRIES_ONLY = killer(FORK_IDS_TEST, "the fork identities are those of the remote named fork in the record of the repository asked for, and of no other remote or repository");
@@ -224,6 +234,12 @@ export const rows = [
   { id: "m826-an-attached-close-comment-is-not-separated", mutant: "M826", defect: "a close or reopen comment attached to its flag, as -cTEXT, is left in one word and is not read", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, CLOSING_SPEC, "")] },
   { id: "m826-merge-short-flags-hide-an-attached-body", mutant: "M826", defect: "the short flags -s, -m and -r of gh pr merge are not bundling flags, so -sbTEXT or -sb TEXT leaves the body unread", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, MERGE_BOOLS, 'ghMerge: { carry: "bntF", bool: "dewc",')] },
   { id: "m1040-an-installed-scanner-is-started-by-the-push-scan", mutant: "M1040", defect: "core/exec allows a scanner binary and the push scan starts the installed Kingfisher, so an external engine runs in 2.0.0", killedBy: [killer(ENGINES_TEST, "no external scanner starts when gitleaks, Betterleaks, TruffleHog, Kingfisher and Titus are installed")], edits: [swap(EXEC, 'Object.freeze(["git", "gh", "ps"])', 'Object.freeze(["git", "gh", "ps", "kingfisher"])'), swap(PUSHSCAN, "  const resolved = resolvePush({ exec, cwd, words });\n", '  const resolved = resolvePush({ exec, cwd, words });\n  await exec.execStream("kingfisher", ["scan"], { cwd });\n')] },
+  { id: "m1310-a-matching-refspec-reads-no-branch", mutant: "M1310", defect: "a command-line refspec of a colon, or of a plus and a colon, names no source and reads no branch, so a secret on a branch that git sends as a matching branch is pushed unscanned", killedBy: [MATCHING_COLON, MATCHING_PLUS_COLON, MATCHING_TO_URL], edits: [swap(PUSHRANGE, "if (MATCHING.test(spec)) matched", "if (false) matched")] },
+  { id: "m1311-the-forced-matching-refspec-is-a-source", mutant: "M1311", defect: "a plus and a colon is read as a source named by the empty string, so the forced matching push reads no branch", killedBy: [MATCHING_PLUS_COLON], edits: [swap(PUSHRANGE, "const MATCHING = /^\\+?:$/;", "const MATCHING = /^:$/;")] },
+  { id: "m1312-the-matching-branches-are-read-from-nowhere", mutant: "M1312", defect: "the matching branches are listed under a prefix that holds no branch, so every matching push reads no commit", killedBy: [MATCHING_COLON, MATCHING_TO_URL], edits: [swap(PUSHRANGE, 'const localBranches = (exec, cwd) => refsUnder(exec, cwd, ["refs/heads"]);', 'const localBranches = (exec, cwd) => refsUnder(exec, cwd, ["refs/none"]);')] },
+  { id: "m1313-a-target-that-is-no-remote-is-unknown-unless-it-has-a-scheme", mutant: "M1313", defect: "only a target with a scheme is a URL, so a host:path or a folder target is unknown and the push scan reads only the commits that no tracking ref has, which leaves out a secret that was pushed to another remote", killedBy: [FOREIGN_TARGET], edits: [swap(PUSHRANGE, 'if (!remotes.includes(name)) return { kind: "url", name: null, url: name };', 'if (!remotes.includes(name)) return /^[a-z][a-z0-9+.-]*:\\/\\//i.test(name) ? { kind: "url", name: null, url: name } : { kind: "unknown", name: null, url: null };')] },
+  { id: "m1314-send-pack-is-not-a-push-verb-of-the-parser", mutant: "M1314", defect: "the push parser looks for the word push only, so git send-pack reads its verb as an operand and the destination as a refspec and the push scan cannot name what is sent", killedBy: [SEND_PACK_PARSED, SEND_PACK_DENIED], edits: [swap(PUSHRANGE, 'word === "push" || word === "send-pack"', 'word === "push"')] },
+  { id: "m1315-send-pack-with-no-refs-follows-the-push-configuration", mutant: "M1315", defect: "git send-pack with no refs reads the refs that push.default and remote.<name>.push choose, though send-pack always sends every matching branch, so a secret on a branch other than the current one is not scanned", killedBy: [SEND_PACK_MATCHING, SEND_PACK_DENIED], edits: [swap(PUSHRANGE, 'words[verbAt] === "send-pack" && refspecs.length === 0', "false")] },
   { id: "m983-a-record-replaces-the-earlier-records", mutant: "M983", defect: "each result of an unknown shape replaces the file, so the earlier records are lost and the file never holds the latest 50", killedBy: [KEEPS_RECORDS], edits: [swap(TOOLRESULT, "records: [...before.records, entry].slice(-KEPT_RECORDS)", "records: [entry]")] },
   { id: "m983-the-count-does-not-grow", mutant: "M983", defect: "the count of a client stays at one, so doctor reports one result of an unknown shape however many there were", killedBy: [KEEPS_RECORDS, LISTS_CLIENTS], edits: [swap(TOOLRESULT, "count: before.count + 1", "count: 1")] },
   { id: "m983-a-record-holds-every-key-name", mutant: "M983", defect: "a record keeps every key name of the result, so one result with many keys writes a file of any size inside the hook", killedBy: [KEEPS_KEYS], edits: [swap(TOOLRESULT, "record.keys.slice(0, KEPT_KEYS)", "record.keys")] },
