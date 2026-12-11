@@ -44,9 +44,9 @@ For a push the hook SHALL read the cleared record of exactly this push first and
 
 ### Requirement: Secret hooks: the push scan finds a push wherever the authority finds it
 
-The hook SHALL find the pushes of a shell command with the unwrapping that the authority layer uses for the locks, so a push under `env`, `timeout`, `command`, `sudo`, `nohup`, `xargs`, `eval`, `bash -c`, a `find -exec` clause, a path to git, a variable assignment, a git alias or `git -C <dir>` is scanned in its own repository. `git send-pack` is a push and SHALL be scanned as one. A push that runs in a bare repository or inside a git folder, where the repository has no work tree, SHALL be scanned in that repository, with its git folder as the root; only a folder that holds no repository SHALL be left to git. A command that names a push and cannot be unwrapped SHALL be denied with the reason that asks the owner to run a plain `git push`.
+The hook SHALL find the pushes of a shell command with the unwrapping that the authority layer uses for the locks, so a push under `env`, `timeout`, `command`, `sudo`, `nohup`, `xargs`, `eval`, `bash -c`, a `find -exec` clause, a path to git, a variable assignment, a git alias or `git -C <dir>` is scanned in its own repository. A command that names a push and cannot be unwrapped SHALL be denied with the reason that asks the owner to run a plain `git push`.
 
-**Decisions**: D416, D425, D457, D962, D963
+**Decisions**: D416, D425, D457
 
 #### Scenario: A wrapped push with a token
 - **GIVEN** a set-up repository, any lock at `ask` or `scoped`, and a commit to push that adds a token
@@ -57,6 +57,12 @@ The hook SHALL find the pushes of a shell command with the unwrapping that the a
 - **GIVEN** a command that names a push under more wrappers than the unwrapping reads
 - **WHEN** the hook judges it
 - **THEN** the hook denies with the reason that asks the owner to run a plain `git push`
+
+### Requirement: Secret hooks: the push scan covers send-pack and a repository with no work tree
+
+The hook SHALL scan `git send-pack` as a push. A push that runs in a bare repository or inside a git folder, where the repository has no work tree, SHALL be scanned in that repository, with its git folder as the root; only a folder that holds no repository SHALL be left to git.
+
+**Decisions**: D962, D963
 
 #### Scenario: A push from a bare repository or from a git folder
 - **GIVEN** a bare repository, or the `.git` folder of a repository, whose commits to push add a token
