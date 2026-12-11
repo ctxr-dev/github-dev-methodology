@@ -25,8 +25,8 @@ const NAMED_USER = /^[a-z_][a-z0-9_-]*$/i;
 const firstLine = (text) => String(text ?? "").split("\n").find((line) => line.trim() !== "")?.trim();
 const digestOf = (ref) => ref.slice(ref.indexOf("@") + 1);
 const sum = (steps, key) => steps.reduce((total, step) => total + (step[key] ?? 0), 0);
-const describe = ({ name, notRun, total, failed, skipped }) =>
-  (notRun === undefined ? `${name}: ${total} run, ${failed} failed, ${skipped} skipped` : `${name}: not run (${notRun})`);
+const describe = ({ name, notRun, total, failed, skipped, excused = [] }) =>
+  (notRun === undefined ? `${name}: ${total} run, ${failed} failed, ${skipped} skipped${excused.length === 0 ? "" : `, ${excused.length} excused`}` : `${name}: not run (${notRun})`);
 
 export function legEntry({ name, image, report }) {
   const head = image === undefined ? { name } : { name, image };
@@ -36,7 +36,11 @@ export function legEntry({ name, image, report }) {
     ...steps.filter((step) => step.notRun !== undefined).map((step) => `${step.name}: not run (${step.notRun})`),
   ];
   if (reasons.length > 0) return { ...head, notRun: reasons.join("; ") };
-  return { ...head, node: report.node, arch: report.arch, total: sum(steps, "total"), failed: sum(steps, "failed"), skipped: sum(steps, "skipped") };
+  const excused = steps.flatMap((step) => step.excused ?? []);
+  return {
+    ...head, node: report.node, arch: report.arch, total: sum(steps, "total"), failed: sum(steps, "failed"), skipped: sum(steps, "skipped"),
+    ...(excused.length === 0 ? {} : { excused }),
+  };
 }
 
 function parseReport(stdout) {
