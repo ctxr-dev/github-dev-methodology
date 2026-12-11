@@ -25,6 +25,8 @@ const FS_ATOMIC_TEST = "tests/seams/fs-atomic.test.mjs";
 const FS_ATOMIC_GAP = "tests/mutation/gaps/fs-atomic.test.mjs";
 const WORK_KEY_TEST = "tests/seams/work-key.test.mjs";
 const RELEASE_TEST = "tests/seams/release-workflow.test.mjs";
+const IDENTITY = "plugins/calmer/skills/calmer/scripts/core/identity.mjs";
+const IDENTITY_TEST = "tests/seams/identity.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -248,4 +250,6 @@ export const rows = [
   { id: "contract-accepts-a-ref-without-an-id", mutant: "M1122", defect: "the provider contract only checks that a reference is given, so a reference with no id passes and the snapshot read asks the host for nothing", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller whose reference has no id is refused")], edits: [swap(PROVIDER_CONTRACT, 'typeof ref?.id !== "string"', "ref === undefined")] },
   { id: "contract-refuses-a-missing-ref-with-a-plain-error", mutant: "M1123", defect: "the provider contract refuses a caller with a plain error where a wrong argument is a TypeError, so a caller cannot tell a misuse from a failed check", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller that omits the reference is refused before any test is registered, and names the suite")], edits: [swap(PROVIDER_CONTRACT, "throw new TypeError(`${name}: runProviderContract", "throw new Error(`${name}: runProviderContract")] },
   { id: "contract-refusal-names-no-suite", mutant: "M1124", defect: "the refusal of a caller without a reference does not name the suite, so a reader cannot tell which adapter suite lacks it", killedBy: [killer(PROVIDER_CONTRACT_TEST, "a caller that omits the reference is refused before any test is registered, and names the suite")], edits: [swap(PROVIDER_CONTRACT, "`${name}: runProviderContract needs a ref with a string id`", "`runProviderContract needs a ref with a string id`")] },
+  { id: "identity-keeps-the-case-of-the-owner", mutant: "M1280", defect: "the identity keeps the owner as it was typed in the remote, so two spellings of one remote name two repository layers, two lease chain folders and two worktrees folders, and on a case-insensitive file system the second clone reads the layer of the first and fails on its stamp", killedBy: [killer(IDENTITY_TEST, "owner and repository are lower case like the host, whatever the case of the remote")], edits: [swap(IDENTITY, "owner: parts[0].toLowerCase()", "owner: parts[0]")] },
+  { id: "identity-keeps-the-case-of-the-repository", mutant: "M1281", defect: "the identity keeps the repository as it was typed in the remote, so two spellings of one remote name two repository layers, two lease chain folders and two worktrees folders, and on a case-insensitive file system the second clone reads the layer of the first and fails on its stamp", killedBy: [killer(IDENTITY_TEST, "owner and repository are lower case like the host, whatever the case of the remote")], edits: [swap(IDENTITY, "repo: parts[1].toLowerCase()", "repo: parts[1]")] },
 ];
