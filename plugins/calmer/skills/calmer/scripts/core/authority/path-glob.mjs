@@ -10,6 +10,7 @@ export const startsWithComponents = (components, prefix) => prefix.length <= com
 export const sameComponents = (a, b) => a.length === b.length && startsWithComponents(a, b);
 export const hasWildcard = (text) => /[*?[\u0001]/.test(text);
 export const escapeLiteral = (text) => text.replace(/[*?[\\{}]/g, "\\$&");
+export const foldCase = (text) => text.normalize("NFD").toLowerCase().toUpperCase().toLowerCase();
 
 function bracketEnd(text, at) {
   let i = at + 1;

@@ -1,6 +1,7 @@
 import { ManifestError, readManifest } from "../core/acceptance/plan-manifest.mjs";
 import { configValue, parseFlags } from "../core/acceptance/args.mjs";
 import { EXIT } from "../core/output.mjs";
+import { repoLayerDir } from "../core/paths.mjs";
 import { runtimeOf } from "../core/worktrees/runtime.mjs";
 import { join } from "node:path";
 
@@ -11,7 +12,7 @@ export const meta = { description: "turn an approved plan into GitHub issues", s
 const refuse = (...lines) => ({ exit: EXIT.usage, lines, errors: lines.map((message) => ({ message })) });
 
 export function ledgerFor({ atomic, home, identity, planId }) {
-  const path = join(home, "plan-ledger", identity.host, identity.owner, identity.repo, `${planId}.json`);
+  const path = join(repoLayerDir(home, identity), "plan-ledger", `${planId}.json`);
   return {
     path,
     async read() {
@@ -38,7 +39,7 @@ export async function run(args, ctx = {}) {
     if (error instanceof ManifestError) return { exit: EXIT.error, lines: [`refused: ${error.message}`], errors: [{ message: error.message }] };
     throw error;
   }
-  if (`${ctx.identity.owner}/${ctx.identity.repo}` !== manifest.repo) return refuse(`calmer: the manifest is for ${manifest.repo}, and this repository is ${ctx.identity.owner}/${ctx.identity.repo}`);
+  if (`${ctx.identity.owner}/${ctx.identity.repo}` !== manifest.repo.toLowerCase()) return refuse(`calmer: the manifest is for ${manifest.repo}, and this repository is ${ctx.identity.owner}/${ctx.identity.repo}`);
   const built = runtimeOf(ctx);
   if (built.failure !== undefined) return built.failure;
   const answer = configValue(ctx, "plan.milestone", "never");

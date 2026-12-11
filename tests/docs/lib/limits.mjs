@@ -38,8 +38,8 @@ export function sentenceProblems(text, root, ids, list = loadLimitList(root)) {
 export function falseClaimProblems(text, root, list = loadLimitList(root)) {
   return list.falseClaims.flatMap((claim) => {
     const pattern = new RegExp(claim.pattern, "i");
-    const excuse = new RegExp(claim.unless, "i");
-    return sentences(text).filter((sentence) => pattern.test(sentence) && !excuse.test(sentence)).map((sentence) => `says something false (${claim.id}): ${preview(sentence)}`);
+    const excuse = claim.unless === undefined ? null : new RegExp(claim.unless, "i");
+    return sentences(text).filter((sentence) => pattern.test(sentence) && !excuse?.test(sentence)).map((sentence) => `says something false (${claim.id}): ${preview(sentence)}`);
   });
 }
 

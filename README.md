@@ -97,14 +97,15 @@ omp plugin marketplace remove calmer
 
 ### Before you uninstall, and what stays behind
 
-Run `calmer cleanup` first. It removes the locked worktrees, the leases and the pins under `refs/calmer/pruned` that Calmer made in your repositories. Then uninstall with the commands of your client, and remove the npm package if you installed it with `npm uninstall -g @ctxr/calmer`.
+Run `calmer cleanup` first. It removes the worktrees that Calmer made in your repositories once their branch is merged and they hold no unsaved work, and it removes a released lease 30 days after its worktree and branch are gone. It never removes the pins under `refs/calmer/pruned`, because each pin keeps commits that were not pushed. Then uninstall with the commands of your client, and remove the npm package if you installed it with `npm uninstall -g @ctxr/calmer`.
 
 Uninstalling the plugin or the npm package leaves these behind, for both install paths:
 
 - `~/.codex/rules/calmer.rules`, the rules file that `calmer init` wrote for Codex. Delete it by hand.
 - `~/.calmer`, your Calmer home, and its sentinel `~/.calmer.configured`. Delete both if you want to reset Calmer on purpose.
 - `~/Calmer/worktrees`, or the folder that you chose for your working copies, which a file manager shows. Run `calmer cleanup` first, then delete the folder if you want to reset Calmer on purpose. A Calmer home that records no such folder keeps its working copies in `~/.calmer/worktrees`, and they go with the home.
-- Locked worktrees, leases and pins under `refs/calmer/pruned` in your repositories, if you did not run `calmer cleanup` first.
+- The pins under `refs/calmer/pruned` in your repositories. `calmer cleanup` never removes them. Delete one by hand with `git update-ref -d <ref>` when you no longer need its commits.
+- Worktrees that `calmer cleanup` kept, because their branch is not merged or they hold unsaved work. Their leases are in `~/.calmer` and go with it.
 
 ## Check that it works
 
@@ -112,7 +113,7 @@ Ask your agent to run `calmer doctor` and show the output verbatim. Read the out
 
 ## First run
 
-Run `calmer init` once, in your own terminal and outside your client. It asks short questions and saves your answers in three places: your defaults, your organization and your project. The page of your client walks through them.
+Run `calmer init` once, in your own terminal and outside your client. In the terminal it sets up your Calmer home and the folder for your working copies, and it asks for your yes where it needs one. Your agent then asks the settings questions in your client, and Calmer saves your answers in three places: your defaults, your organization and your project. The page of your client walks through them.
 
 ## The two switches
 
@@ -184,6 +185,7 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - A file or a ref that was checked can change before the command reads it, through a background job or a second session on the same worktree; a later release closes this
 - A review bot that acts on comments can be told by anyone who can comment to review again or to approve, so for a gate the barrier is a ruleset that requires the approval of a person
 - A review bot that reviews only the new commits may not look at an old finding again after the flagged line is changed, so a clean review of the head is evidence and not proof
+- The scoped wait of 14 days for a dependency-bot merge counts from the newest push that GitHub records for the head commit, which is a force push that made it the head or a check suite that a push started. A repository with no checks leaves no record, so the wait does not end there and you merge by hand. A push that starts no new check suite is not seen, so a commit that GitHub already held counts from its earlier record: the wait measures how long the head has been on GitHub, not how old the release is upstream
 - A test file or a package script that writes a protected path is not read, because Calmer reads only the one program file that a command runs
 - A pull request rule on your default branch does not stop an agent whose token may merge
 - In the Calmer repository, the check that no admin login is within your agent's reach covers the agent's gh settings folder (GH_CONFIG_DIR) and the environment; the default gh folder and the keychain are only warned about, so an agent that leaves GH_CONFIG_DIR reaches the owner's login there, and no further: another settings folder, ~/.netrc, ~/.git-credentials or a project .env is not checked

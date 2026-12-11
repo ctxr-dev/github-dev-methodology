@@ -558,7 +558,7 @@ Any other option saves that choice here, even when it matches the first option. 
 
 **Question:** How should agents treat comments from AI reviewers?
 
-**Why this matters:** AI reviewers find real bugs but also raise false alarms. Choose whether their comments are advice, a blocker, or an approval. You can pick another choice for one session by telling the agent.
+**Why this matters:** AI reviewers find real bugs but also raise false alarms. Choose whether their comments are advice, a blocker, or an approval.
 
 **Options:**
 
@@ -645,7 +645,7 @@ Your merge and push-to-main locks also apply in repos where Calmer is not set up
 **Options:**
 
 - **Use Calmer's default: Careful team** — see "The first option of every question". With a place above: "Keep what <layer> uses: <Careful team, Balanced, Solo autopilot or Your own mix>".
-- **Careful team** [default] — You stay in charge of every step that leaves your computer or that other people see. Fills in: Commit, Push, Pull request steps, Merge and Auto-merge all "Ask every time". By itself the agent only reads, edits and tests in its own work copy, and writes replies for you to approve. It opens pull requests as drafts, so nobody gets a notice. Codex cannot ask, so it blocks the step and tells you what to run. Example: a check fails on a test-server timeout; the agent tells you why and asks "Run the failed jobs again?" first.
+- **Careful team** [default] — You stay in charge of every step that leaves your computer or that other people see. Fills in: Commit, Push, Pull request steps, Merge and Auto-merge all "Ask every time". By itself the agent only reads, edits and tests in its own work copy, and writes replies for you to approve. Codex cannot ask, so it blocks the step and tells you what to run. Example: a check fails on a test-server timeout; the agent tells you why and asks "Run the failed jobs again?" first.
 - **Balanced** — Fills in: Commit and Push "Narrow cases only"; Pull request steps, Merge and Auto-merge "Ask every time". By itself the agent saves and sends changes, only on the branch Calmer made for the task, so it can fix failing checks and review comments without stopping. It still asks before it opens a pull request, asks or re-asks reviewers, answers comments, runs checks again and merges. After a review round you see all replies together and say yes once. Example: a reviewer asks for two changes; the agent fixes and sends both, then asks "Post these two replies and ask Dana to look again?"
 - **Solo autopilot** — Fills in: all five answers "Narrow cases only". By itself the agent saves, sends, opens the pull request, answers comments, resolves bot threads, runs a failed check again once, and merges small dependency-bot updates that pass the safety rules and the 14-day wait, all on its own branch. It reports each step afterward with how to undo it. It still asks before merging your own pull requests. Only for projects where nobody else needs to review. For a work project, choose Careful team for that organization.
 - **Your own mix** — You answer the five questions yourself, one at a time, so each can differ. Choose this if no card fits.
@@ -3584,6 +3584,24 @@ warning: {id} is still open. The maintainers have not answered it yet, and a sec
 this shell gives no client session id, so a preview is bound to the repository, the home and the expiry only
 ```
 
+## RV-885 - The README and the install pages: what `calmer cleanup` removes before an uninstall
+
+```
+the uninstall line of the README and of the install pages: "It removes the worktrees that Calmer made in your repositories once their branch is merged and they hold no unsaved work, and it removes a released lease 30 days after its worktree and branch are gone. It never removes the pins under `refs/calmer/pruned`, because each pin keeps commits that were not pushed."
+```
+
+## RV-886 - The README and the install pages: what stays behind after an uninstall (pins and kept worktrees)
+
+```
+the left-behind lines of the README and of the install pages: "The pins under `refs/calmer/pruned` in your repositories. `calmer cleanup` never removes them. Delete one by hand with `git update-ref -d <ref>` when you no longer need its commits." and "Worktrees that `calmer cleanup` kept, because their branch is not merged or they hold unsaved work. Their leases are in `~/.calmer` and go with it."
+```
+
+## RV-887 - The README and the install pages: what `calmer init` does in the terminal
+
+```
+the init line of the README and of the install pages: "In the terminal it sets up your Calmer home and the folder for your working copies, and it asks for your yes where it needs one."
+```
+
 ## RV-835 - `calmer init`: another init chose the home while this one waited
 
 ```
@@ -3600,4 +3618,29 @@ Calmer's home file is from an earlier release. Run calmer init in your own termi
 
 ```
 Calmer has not recorded {tool} yet, although your PATH finds {path}, so it cannot tell whether that {tool} changed. Run calmer doctor in your own terminal to record it.
+```
+
+## RV-840 - `calmer doctor`: the locks that reach a repository that is not set up
+
+```
+What agents may do on their own: only the locks in your global layer reach this repository, because it is not set up here: {locks}.
+```
+
+## RV-841 - `calmer doctor`: no lock reaches a repository that is not set up
+
+```
+What agents may do on their own: no lock reaches this repository, because it is not set up here and your global layer holds none.
+```
+
+## RV-842 - `calmer config explain`: a lock of a repository that is not set up
+
+```
+{key}: no lock, because this repository is not set up and only an entry in your global layer reaches it
+{key} = {value} (source: global); this repository is not set up, so only your global layer counts and scoped reads as ask
+```
+
+## RV-843 - `calmer config set`: the repositories whose value does not change
+
+```
+unaffected, because their value does not change: {repositories}
 ```

@@ -18,7 +18,7 @@ const MUTANTS = [
   { name: "a read tool is a file tool", file: "file-tools.mjs", from: ', "apply_patch"])', to: ', "apply_patch", "read"])' },
   { name: "the physical path is not compared", file: ROW_FILE, from: "[resolve(absolute), joinComponents(physical(splitComponents(absolute)))]", to: "[resolve(absolute)]" },
   { name: "dot-dot is cut before the links are followed", file: ROW_FILE, from: "physical(splitComponents(absolute))", to: "physical(splitComponents(resolve(absolute)))" },
-  { name: "paths are compared with their case", file: ROW_FILE, from: ".map((path) => path.toLowerCase())", to: ".map((path) => path)" },
+  { name: "paths are compared with their case", file: ROW_FILE, from: "joinComponents(physical(splitComponents(absolute)))].map(foldCase)", to: "joinComponents(physical(splitComponents(absolute)))].map((path) => path)" },
   { name: "a relative path is read against the account", file: ROW_FILE, from: "isAbsolute(context.cwd) ? context.cwd : account", to: "false ? context.cwd : account" },
   { name: "a tilde is not expanded", file: "protected-roots.mjs", from: 'value.startsWith("~/") ? join(account, value.slice(2)) : value', to: "value" },
   { name: "the realpath of the context is ignored", file: ROW_FILE, from: "context.realpath ?? nativeRealpath", to: "nativeRealpath" },

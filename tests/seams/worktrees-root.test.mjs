@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, parse } from "node:path";
+import { basename, dirname, join, parse } from "node:path";
 import { test } from "node:test";
 import {
   WORKTREES_ROOT_KEY,
@@ -120,4 +120,13 @@ test("D895: a folder that reaches the home through a link overlaps it", (t) => {
   assert.equal(worktreesRootOverlap(home, join(link, "work")), "inside-home");
   assert.equal(worktreesRootOverlap(link, join(home, "work")), "inside-home");
   assert.equal(worktreesRootOverlap(home, link), "is-home");
+});
+
+test("D895: a folder typed in another letter case than the home overlaps it when the filesystem ignores case", (t) => {
+  const home = homeOf(t);
+  const retyped = join(dirname(home), basename(home).toUpperCase());
+  if (!existsSync(retyped)) return t.skip("not run: this filesystem keeps letter case");
+  assert.equal(worktreesRootOverlap(home, join(retyped, "work")), "inside-home");
+  assert.equal(worktreesRootOverlap(retyped, join(home, "work")), "inside-home");
+  assert.equal(worktreesRootOverlap(home, retyped), "is-home");
 });
