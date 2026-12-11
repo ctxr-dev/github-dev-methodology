@@ -54,13 +54,18 @@ test("command -v only looks a name up and runs nothing", () => {
   assert.equal(unwrap("launchctl list").units.length, 1);
 });
 
-test("env -S splits its string like sh -c", () => {
+test("env -S splits its string with the grammar of env and reaches the command that env runs", () => {
   for (const text of ["env -S 'git push --force'", "env --split-string='git push --force'", 'env -S"git push --force"', "env --split-string 'git push --force'"]) {
     const result = unwrap(text);
-    assert.equal(last(result).via, "env -S", text);
+    assert.equal(last(result).via, "env", text);
     assert.equal(last(result).text, "git push --force", text);
   }
   assert.equal(last(unwrap("env -S 'git push' --force")).text, "git push --force");
+  assert.equal(last(unwrap("env -S '-i FOO=1 git push'")).text, "FOO=1 git push");
+  assert.equal(last(unwrap("env -S '-u X' -i git push")).text, "git push");
+  assert.equal(last(unwrap("env -S 'env -S \"git push\"'")).text, "git push");
+  assert.deepEqual(codes(unwrap("env -S '${A} push'")), ["variable-command"]);
+  assert.deepEqual(codes(unwrap(`env ${"-S ".repeat(12)}'git push'`)), ["depth-exceeded"]);
 });
 
 test("sh -c, bash -c and eval judge their text as a call of its own", () => {
