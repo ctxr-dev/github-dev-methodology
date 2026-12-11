@@ -36,9 +36,9 @@ A GraphQL response that holds `errors` SHALL be a failure, even when the exit co
 
 ### Requirement: Transport: a GraphQL call is a write only when the operation it runs is not a query
 
-A GraphQL call SHALL be a write when its text holds a mutation and it names no operation. A call that names an operation SHALL be a read only when that name is a valid GraphQL name and the text defines exactly one operation with it and that operation is a query, even when the same text also defines mutations, because GitHub runs only the named operation. A name that is not a GraphQL name, a name defined twice or not at all, a named mutation or subscription, and a caller that asks for a write SHALL make the call a write. The request body SHALL carry the name as `operationName`.
+A GraphQL call SHALL be a write when its text holds a mutation and it names no operation. A call that names an operation SHALL be a read only when that name is a valid GraphQL name and the text defines exactly one operation with it and that operation is a query, even when the same text also defines mutations, because GitHub runs only the named operation. The request body SHALL carry the name as `operationName`.
 
-**Decisions**: D081
+**Decisions**: D081, D934
 
 #### Scenario: A named query in a text that also defines a mutation is a read
 
@@ -50,6 +50,18 @@ A GraphQL call SHALL be a write when its text holds a mutation and it names no o
 
 - **GIVEN** the same text
 - **WHEN** the call names `Change`, a name the text defines twice, a name the text does not define, or a string that is not a GraphQL name
+- **THEN** the call is a write
+
+### Requirement: Transport: a named GraphQL call that does not select one query is a write
+
+A name that is not a GraphQL name, a name defined twice or not at all, a named mutation or subscription, and a caller that asks for a write SHALL make the call a write.
+
+**Decisions**: D934
+
+#### Scenario: A caller that asks for a write
+
+- **GIVEN** a text that defines only `query Ping`
+- **WHEN** the call names `Ping` and the caller asks for a write
 - **THEN** the call is a write
 
 ### Requirement: Transport: the REST version header comes from one constant
