@@ -103,8 +103,8 @@ test("the reviewer map reaches the outcomes: a gate bot that did not answer in t
 
 test("pr watch prints events as frozen JSON lines, one per change, and exits with the attention exit", async () => {
   const answers = [
-    { verdict: "agent", event: "ci", reason: "ci_running", needs_you: false, exit: 3 },
-    { verdict: "agent", event: "ci", reason: "ci_running", needs_you: false, exit: 3 },
+    { verdict: "waiting", event: "ci", reason: "ci_running", needs_you: false, exit: 3 },
+    { verdict: "waiting", event: "ci", reason: "ci_running", needs_you: false, exit: 3 },
     { verdict: "you", event: "review", reason: "changes_requested", needs_you: true, exit: 4, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] },
   ];
   const world = ctxOf({ snapshots: [snapshotOf()], extra: { attention: () => answers.shift(), now: () => Date.parse("2026-12-01T10:00:00.000Z") } });
@@ -115,7 +115,7 @@ test("pr watch prints events as frozen JSON lines, one per change, and exits wit
 });
 
 test("pr watch in words shows the wait, and --bounded ends with exit 3 and the last state", async () => {
-  const waiting = { verdict: "agent", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] };
+  const waiting = { verdict: "waiting", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] };
   let time = Date.parse("2026-12-01T10:00:00.000Z");
   const world = ctxOf({ snapshots: [snapshotOf()], extra: { attention: () => waiting, now: () => time, sleep: async (ms) => { time += ms; } } });
   const result = await watch.run(["7", "--bounded", "120"], world.ctx);
@@ -136,15 +136,18 @@ test("pr watch without an injected attention runs the real attention: merged end
   assert.equal(JSON.parse(spent.output[0]).reason, "round_cap_ci");
 });
 
-test("a red check is the user's turn without a lease, and the agent's turn with one, which keeps the watch polling", async () => {
+test("a red check is the user's turn without a lease, and the agent's turn with the lease of this pull request, which ends the watch at once", async () => {
   const red = snapshotOf({ ...redCi, history: { ciRedHeads: ["h1"], reviewRedHeads: [] } });
   const alone = ctxOf({ snapshots: [red] });
   assert.deepEqual([(await watch.run(["7", "--events"], alone.ctx)).exit, JSON.parse(alone.output[0]).needs_you], [4, true]);
   let time = Date.parse("2026-12-01T10:00:00.000Z");
-  const leased = ctxOf({ snapshots: [red], extra: { lease: { key: "ENG-12" }, now: () => time, sleep: async (ms) => { time += ms; } } });
+  const leased = ctxOf({ snapshots: [red], extra: { lease: { key: "ENG-12", branch: "feat/eng-12" }, now: () => time, sleep: async (ms) => { time += ms; } } });
+  leased.provider.changeHost.pullFor = async (query) => ({ state: "open", number: 7, branch: query.branch });
   const result = await watch.run(["7", "--events", "--bounded", "120"], leased.ctx);
   assert.equal(result.exit, 3);
   assert.equal(JSON.parse(leased.output[0]).needs_you, false);
+  assert.equal(leased.output.length, 1);
+  assert.equal(time, Date.parse("2026-12-01T10:00:00.000Z"));
 });
 
 test("the merge permission of the config is the authority of attention: scoped takes a small bot update, ask and never hand it to the user", async () => {

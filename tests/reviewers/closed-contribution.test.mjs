@@ -13,7 +13,7 @@ import { person, snapshotOf } from "./lib/snapshots.mjs";
 const upstream = { host: UPSTREAM.host, owner: UPSTREAM.owner, repo: UPSTREAM.repo };
 const dana = { dana: { kind: "human", who: "dana", id: "id-dana", when: "always", rules: {} } };
 const FIX_SEVEN = [{ id: "fix-1", key: "FIX-1", pull: 7 }];
-const waiting = { verdict: "agent", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] };
+const waiting = { verdict: "waiting", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] };
 const closed = { verdict: "done", event: "closed", reason: "closed", needs_you: false, exit: 0, since: "2026-12-01T09:00:00.000Z", who: [], outcomes: [] };
 const attentionOf = (snapshot) => (snapshot.queue?.state === "closed" ? closed : waiting);
 
