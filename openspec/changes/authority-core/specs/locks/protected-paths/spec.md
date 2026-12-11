@@ -35,9 +35,9 @@ The Calmer home and everything below it (except the working files), every ancest
 - **THEN** the first is denied by the always-deny row for the state folder, because it removes the folder as a whole and the strictest row that a path matches wins, and the second asks, because the folder stays
 
 ### Requirement: Client hook settings, plugin roots and registries are protected
-The user-level client files SHALL be protected by full path (Claude `settings*.json`, Codex `config.toml`, hooks.json and `rules`, OMP config.yml), and so SHALL each client's whole plugin root, its plugin registry and blocklist and the catalog file that `catalogPath` of the OMP marketplaces file names. The OMP user layer SHALL be protected as the OMP project layer is: `extensions`, `hooks` and `rules` below `<agentDir>` and its `AGENTS.md`, because OMP loads and runs them in every session. Project files SHALL match by the client's own relative path below any folder, never by a bare file name.
+The user-level client files SHALL be protected by full path (Claude `settings*.json`, Codex `config.toml`, hooks.json and `rules`, OMP config.yml), and so SHALL each client's whole plugin root, its plugin registry and blocklist and the catalog file that `catalogPath` of the OMP marketplaces file names. Project files SHALL match by the client's own relative path below any folder, never by a bare file name.
 
-**Decisions**: D197, D451, D507, D517, D1025
+**Decisions**: D197, D451, D507, D517
 
 #### Scenario: Code and data below a plugin root are protected
 - **GIVEN** a write to a code file and to a data file below a client's plugin root
@@ -75,9 +75,9 @@ The files that `node-path` and `tool-paths` in the state folder record (the reco
 - **THEN** each asks, a read of each passes, and a record that names another path moves the protection with it
 
 ### Requirement: The config files that git reads are protected
-The config files that git reads SHALL be protected from the record `git-config-files`, which `init`, `doctor` and the session-start hook write from `git var GIT_CONFIG_SYSTEM`, `git var GIT_CONFIG_GLOBAL` and `git config --list --show-origin`, with the target of every `include.path` and `includeIf.*.path` added recursively whatever its condition. `<gitdir>/refs/**`, `<gitdir>/hooks/**`, `<gitdir>/HEAD` and every `config.worktree` and linked-worktree `HEAD` SHALL be protected as files, in the git directory and in the common git directory of a linked worktree, so that a hook that git runs after a commit or a push cannot be planted, and the branch that the next commit lands on cannot be switched, by a write that no command check sees.
+The config files that git reads SHALL be protected from the record `git-config-files`, which `init`, `doctor` and the session-start hook write from `git var GIT_CONFIG_SYSTEM`, `git var GIT_CONFIG_GLOBAL` and `git config --list --show-origin`, with the target of every `include.path` and `includeIf.*.path` added recursively whatever its condition. `<gitdir>/refs/**` and every `config.worktree` SHALL be protected as files.
 
-**Decisions**: D501, D502, D1026
+**Decisions**: D501, D502
 
 #### Scenario: A conditional include is protected
 - **GIVEN** a global config with an `includeIf` for a folder that is not the session's repository
@@ -89,6 +89,26 @@ The config files that git reads SHALL be protected from the record `git-config-f
 - **WHEN** the hook loads the set and `doctor` runs
 - **THEN** the record adds nothing and `doctor` is red
 
+### Requirement: The OMP user layer is protected as the project layer is
+The OMP user layer SHALL be protected as the OMP project layer is: the `extensions`, `hooks` and `rules` folders below `<agentDir>` and its `AGENTS.md`, because OMP loads and runs them in every session. A write there SHALL ask, and `PI_CODING_AGENT_DIR` SHALL move the layer.
+
+**Decisions**: D1025
+
+#### Scenario: A hook that OMP runs on every tool call cannot be planted unasked
+- **GIVEN** `tee ~/.omp/agent/hooks/pre/x.js`, `tee ~/.omp/agent/extensions/x.js` and an Edit of `~/.omp/agent/AGENTS.md`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `cat ~/.omp/agent/AGENTS.md` and `tee ~/.omp/agent/notes.txt` pass
+
+### Requirement: The hooks folder and HEAD of the git directory are protected
+`<gitdir>/hooks/**`, `<gitdir>/HEAD` and the `HEAD` of every linked worktree SHALL be protected, in the git directory and in the common git directory of a linked worktree, because git runs a hook after a commit or a push, and a write to HEAD switches the branch that the next commit lands on, with no command that a check can see. A write there SHALL ask. `<gitdir>/info/**` SHALL NOT be protected.
+
+**Decisions**: D1026
+
+#### Scenario: A planted hook asks
+- **GIVEN** `tee .git/hooks/post-commit`, an Edit of `.git/HEAD` and, in a linked worktree, `tee <common>/hooks/pre-push`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `cat .git/hooks/pre-commit`, `cat .git/HEAD` and `tee .git/info/exclude` pass
+
 ### Requirement: Shell startup files and the gh config are protected
 The files that the shells read at start SHALL be protected: `${ZDOTDIR:-~}/.zshenv`, `.zprofile`, `.zshrc`, `.zlogin` and `.zlogout`, the same names under a set `$ZDOTDIR`, `~/.bashrc`, `~/.bash_profile`, `~/.bash_login`, `~/.profile` and the whole `~/.config/fish` folder. The `gh` config folder (`$GH_CONFIG_DIR`, default `~/.config/gh`) SHALL be protected as a whole, `config.yml`, `hosts.yml` and every other file below it included.
 
@@ -98,6 +118,11 @@ The files that the shells read at start SHALL be protected: `${ZDOTDIR:-~}/.zshe
 - **GIVEN** `echo 'export HUSKY=0' >> ~/.zlogin` and `printf x > ~/.config/fish/conf.d/a.fish`
 - **WHEN** the calls are judged
 - **THEN** each asks under every authority value, while `echo x >> ~/work/notes.txt` passes
+
+#### Scenario: Every file of the gh folder asks
+- **GIVEN** `tee ~/.config/gh/hosts.yml` and `rm -rf ~/.config/gh`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `cat ~/.config/gh/hosts.yml` passes
 
 ### Requirement: A shell write is judged on every path it changes
 A shell segment SHALL be a write when its verb is `rm`, `rmdir`, `unlink`, `trash`, `mv`, `cp`, `ln`, `chmod`, `chown`, `truncate`, `tee`, `dd`, `install`, `rsync`, `sed -i`, `perl -i`, or `find` with `-delete` or `-exec`, or when it has an output redirect, and SHALL be judged on every path it removes, replaces or creates, the source of `mv`, `cp`, `ln`, `rsync` and `install` included.
