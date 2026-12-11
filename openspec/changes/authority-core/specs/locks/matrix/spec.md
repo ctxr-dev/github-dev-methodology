@@ -149,6 +149,21 @@ The push row (`permissions.push`) SHALL match `git push` to any ref, `push :bran
 - **WHEN** the row matches it
 - **THEN** it is a push step with a pull request step's scope facts
 
+### Requirement: A push transport is a push step
+`git send-pack`, `git http-push` and `git subtree push` SHALL be push steps like `git push`, and `git fast-import` SHALL be one like `git update-ref`. `git send-pack` SHALL be judged from the same destination facts as `git push`, and `git http-push` and `git subtree push` SHALL ask under `scoped`. A transport with `--all`, `--mirror`, `--stdin` or another flag that leaves the refs unreadable SHALL ask whatever `scoped` would allow.
+
+**Decisions**: D996
+
+#### Scenario: A push transport is a push step
+- **GIVEN** `git send-pack origin feat/x`, `git http-push https://example.test/r.git feat/x`, `git subtree push --prefix=lib origin feat/x` and `git fast-import`
+- **WHEN** they are judged with `permissions.push=never` and with `permissions.push=ask`
+- **THEN** each is denied (never) or asks (ask) like `git push origin feat/x` and `git update-ref refs/heads/x <commit>`, and `git send-pack --force origin feat/x` is denied as a forced push
+
+#### Scenario: Scoped allows a send-pack to a branch and asks for the rest
+- **GIVEN** `permissions.push=scoped` in a leased worktree
+- **WHEN** `git send-pack origin feat/x`, `git send-pack origin <default-branch>`, `git send-pack --all origin` and `git subtree push --prefix=lib origin feat/x` are judged
+- **THEN** only the first is allowed, as a `git push` to a branch that is not the default branch is, and the other three ask
+
 ### Requirement: A push target that cannot be judged asks
 For `git push` the hook SHALL resolve the destination branch from the refspec (`HEAD` and its alias `@` mean the checked-out branch) and the default branch from `refs/remotes/origin/HEAD`, with no network call. A push with no refspec, `--all` or `--mirror`, a refspec with a pattern (`*`), a detached `HEAD`, or a repo whose default branch is unknown SHALL ask whatever `scoped` would allow, also in a repo that is not set up when the global file holds a `permissions.push` entry.
 
@@ -168,6 +183,26 @@ For `git push` the hook SHALL resolve the destination branch from the refspec (`
 - **GIVEN** `permissions.push=scoped`
 - **WHEN** `git push origin 'refs/heads/*:refs/heads/*'` and `git push origin 'feat/*'` are judged
 - **THEN** each asks, because a pattern reaches every branch that it matches
+
+### Requirement: A scoped push holds only for the branch of the lease
+`permissions.push=scoped` SHALL let a `git push` pass without a question only when every destination that the hook resolves is the branch of this session's lease, the folder that git reads is that leased work copy and the call deletes nothing. A delete is `--delete`, `-d` or a refspec with an empty source. Any other push SHALL ask: the lease decides, never a branch name.
+
+**Decisions**: D158, D240, D985
+
+#### Scenario: Another branch asks and the leased branch passes
+- **GIVEN** `permissions.push=scoped` and a leased work copy on the leased branch `feat/x`
+- **WHEN** `git push origin feat/x` and `git push origin HEAD` are judged, then `git push origin feat/y`, `git push origin release/2.0`, `git push origin HEAD:release/2.0` and `git push origin feat/x feat/y`
+- **THEN** the first two are allowed and each of the others asks
+
+#### Scenario: A delete asks, the leased branch included
+- **GIVEN** `permissions.push=scoped` and a leased work copy on the leased branch `feat/x`
+- **WHEN** `git push --delete origin feat/x`, `git push -d origin feat/x` and `git push origin :feat/x` are judged
+- **THEN** each asks
+
+#### Scenario: A folder that the session does not lease asks
+- **GIVEN** `permissions.push=scoped`, a session whose lease is on `feat/x` and a call that reaches a checkout that this session does not lease, by `git -C` or by the working folder
+- **WHEN** `git push origin feat/x` is judged
+- **THEN** it asks
 
 ### Requirement: The merge row covers every merge-class form
 The merge row (`permissions.merge`) SHALL match `gh pr merge`, `gh stack merge`; REST `PUT /pulls/{n}/merge`, `/merge-async` and `POST /repos/{o}/{r}/merges`; GraphQL `mergePullRequest`, `mergeBranch`, `enqueuePullRequest`; commit, contents or ref writes to the default branch; `calmer merge`; and, only in a repository that holds `openspec/pin.json`, `npm run merge` (alone, with `--` arguments or through `npm exec`), but never `npm run merge-ready`.

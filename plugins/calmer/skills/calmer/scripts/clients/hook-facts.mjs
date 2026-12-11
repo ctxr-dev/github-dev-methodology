@@ -54,12 +54,23 @@ function refFactsOf(parts) {
   };
 }
 
+function once(read) {
+  let result = null;
+  return () => (result ??= read());
+}
+
+function worktreeRootsOf(parts) {
+  const roots = once(() => parts.leases.rootsAt(parts.cwd));
+  return Object.freeze({ get leased() { return roots().leased; }, get main() { return roots().main; } });
+}
+
 export function hookFactPorts({ client, call, ports, state }) {
   const parts = { reader: gitReader({ exec: ports.exec, ports }), leases: leaseBook({ ports, client, sessionId: call.sessionId, agentKind: call.agentKind, parentId: call.parentSessionId }), cwd: call.cwd };
   return {
     lease: ports.lease ?? leaseOf(parts),
     gitFacts: ports.gitFacts ?? gitFactsOf(parts),
     refFacts: ports.refFacts ?? refFactsOf(parts),
+    worktreeRoots: ports.worktreeRoots ?? worktreeRootsOf(parts),
     previewGate: ports.previewGate ?? previewGateOf({ client, call, ports, state }),
   };
 }

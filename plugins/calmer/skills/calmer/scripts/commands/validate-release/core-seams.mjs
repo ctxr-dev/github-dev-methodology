@@ -11,6 +11,8 @@ import { checkPreview, previewDigest } from "../../core/preview.mjs";
 const EMISSIONS = new URL("../../../../../../../tests/seams/lib/real-output/", import.meta.url);
 
 const SKILL = "plugins/calmer/skills/calmer";
+const EXIT_TABLE_PAGE = "tests/fixtures/live/exit-table.md";
+const EXIT_TABLE_FIXTURES = "tests/fixtures/live/clients";
 const FIXTURES = "tests/fixtures/contracts";
 const SCHEMAS = "schemas";
 const MASK_EXAMPLE = /^[A-Za-z0-9_-]{1,8}\*{4}\.\.\.\(\d+\)$/;
@@ -175,8 +177,17 @@ async function sinkProblems(root) {
 }
 
 async function factsProblems(root) {
+  const page = join(root, EXIT_TABLE_PAGE);
+  if (!existsSync(page)) return [`${EXIT_TABLE_PAGE} is missing`];
   const { compareFacts } = await import(pathToFileURL(join(root, "tests/repo-rules/lib/exit-table.mjs")).href);
-  return compareFacts(CLIENT_FACTS, readFileSync(join(root, "tests/fixtures/live/exit-table.md"), "utf8"));
+  return compareFacts(CLIENT_FACTS, readFileSync(page, "utf8"));
+}
+
+async function exitTablePageProblems(root) {
+  const { main: regenerate } = await import(pathToFileURL(join(root, "tests/tools/wave0/exit-table.mjs")).href);
+  const messages = [];
+  const exit = await regenerate(["--check", "--fixtures", join(root, EXIT_TABLE_FIXTURES), "--out", join(root, EXIT_TABLE_PAGE)], { out: () => {}, err: (text) => messages.push(text.trim()) });
+  return exit === 0 ? [] : [messages.join("; ").replaceAll(`${root}/`, "") || `the exit table generator exited ${exit}`];
 }
 
 async function generatedProblems(root) {
@@ -190,5 +201,6 @@ export const checks = Object.freeze([
   { name: "core-seams contract fixtures validate", run: async (root) => validateContracts(root) },
   { name: "core-seams real command output is an envelope", run: realOutputProblems },
   { name: "core-seams client facts equal the exit table", run: factsProblems },
+  { name: "core-seams exit table page is regenerated from the fixtures", run: exitTablePageProblems },
   { name: "core-seams generated files are current", run: generatedProblems },
 ]);

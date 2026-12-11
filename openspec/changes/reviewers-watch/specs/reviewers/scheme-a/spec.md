@@ -246,9 +246,9 @@ The registry topic `review-people` SHALL hold `review.enabled`, a boolean that i
 
 ### Requirement: Scheme A: AI review has three modes
 
-The AI review of a bot reviewer SHALL be advisory (never blocks), a gate (blocks on unresolved top-severity findings; an override needs the native confirmation and is logged) or approvals-count (pinned to the sha and dropped on a new commit). A missing verdict SHALL be unknown and never clean. An explicit session instruction SHALL override the mode.
+The AI review of a bot reviewer SHALL be advisory (never blocks), a gate (blocks on unresolved top-severity findings; a gate thread clears only when it is outdated and the bot has reviewed the current head, and v2.0.0 has no action that overrides it) or approvals-count (pinned to the sha and dropped on a new commit). A missing verdict SHALL be unknown and never clean. An explicit session instruction SHALL override the mode.
 
-**Decisions**: D030
+**Decisions**: D030, D918
 
 #### Scenario: An approval on an older head
 

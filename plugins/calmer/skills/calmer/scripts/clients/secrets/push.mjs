@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { readCommands } from "../../core/authority/commands.mjs";
 import { shippedTables } from "../../core/authority/option-tables.mjs";
 import { unwrap } from "../../core/authority/unwrap.mjs";
+import { identityOf, repoId } from "../../core/identity.mjs";
 import { checkPush } from "../../core/secrets/pushscan.mjs";
 import { createGit } from "../../core/worktrees/git.mjs";
 import { resolveRepository } from "../../core/worktrees/repository.mjs";
@@ -38,11 +39,20 @@ function wordsOf(command) {
   return [...command.global.words, ...verb, ...command.args];
 }
 
+const PUSH_VERBS = new Set(["push", "send-pack"]);
+
 function verbPush(verb, rest, context, found) {
-  if (verb === "push") return { words: ["git", "push", ...rest.map(valueOf)], ...found };
+  if (PUSH_VERBS.has(verb)) return { words: ["git", verb, ...rest.map(valueOf)], ...found };
   const { tables, text, strict } = context;
   const known = tables.git.verbs.has(verb) || tables.git.builtins.has(verb);
   return known || !strict || !NAMES_A_PUSH.test(text) ? null : { words: ["git", "push"], dirs: [], own: true };
+}
+
+function repositoryWithoutWorkTree(git, cwd) {
+  const gitDir = git.text(cwd, ["rev-parse", "--absolute-git-dir"]);
+  if (gitDir === null) return null;
+  const originUrl = git.text(cwd, ["config", "--get", "remote.origin.url"]);
+  return { root: gitDir, id: repoId(identityOf({ root: gitDir, originUrl })) };
 }
 
 function pushOf(entries, context) {
@@ -93,7 +103,7 @@ export async function judgePush({ call, kit, ports }) {
   const pushes = pushesIn(units, planFolders(units, where), where, call.text);
   if (pushes.some((push) => push.own)) return { d: "deny", r: kit.texts.hiddenPush };
   for (const push of pushes) {
-    const repo = resolveRepository({ git, cwd: push.cwd });
+    const repo = resolveRepository({ git, cwd: push.cwd }) ?? repositoryWithoutWorkTree(git, push.cwd);
     if (repo === null) continue;
     const result = await checkPush({
       exec: ports.exec, cwd: push.cwd, words: push.words, texts: kit.texts, masker: kit.masker, home: kit.home, atomic: kit.atomic,

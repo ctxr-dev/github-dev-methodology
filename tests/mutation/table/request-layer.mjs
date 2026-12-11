@@ -44,6 +44,8 @@ const NO_GUARDED_EXEC = killer(DEAD_TESTS, "RL-8: the transport exports no guard
 const D080_TEXT = killer("tests/request/decision-text.test.mjs", "RL-10: D080 names the exit code the store-unavailable path really returns and the command that prints the fix");
 const LOGIN_FILE = `${SCOPE_DIR}/providers/github/login.mjs`;
 
+const NAMED_OPERATION = killer("tests/request/transport.test.mjs", "a named operation decides whether a GraphQL call is a write, so a read-only ping that carries every shipped document is a read");
+
 export const rows = [
   { id: "m760-an-unreadable-store-is-no-repair-candidate", mutant: "M760", defect: "cleanup does not offer a store that cannot be read, such as one with a stray journal, so doctor tells the user to run a repair that skips it", killedBy: [CANDIDATES], edits: [swap(STORE, REPAIRABLE, 'const REPAIRABLE = new Set(["damaged", "format"]);')] },
   { id: "m760-a-foreign-format-store-is-no-repair-candidate", mutant: "M760", defect: "cleanup does not offer a store that another version of calmer made, so the repair that the error names does nothing for it", killedBy: [CANDIDATES], edits: [swap(STORE, REPAIRABLE, 'const REPAIRABLE = new Set(["damaged", "unreadable"]);')] },
@@ -72,4 +74,5 @@ export const rows = [
   { id: "m765-the-poll-helper-ignores-the-limits", mutant: "M765", defect: "the poll helper keeps its own interval instead of the one in the limits", killedBy: [ONE_POLL_HELPER], edits: [swap(`${SCOPE_DIR}/core/request/poll.mjs`, "intervalMs = LIMITS.pollMs", "intervalMs = 30_000")] },
   { id: "m765-the-guarded-exec-comes-back", mutant: "M765", defect: "the unused guarded exec returns to the transport, so dead code that only its own test calls is kept", killedBy: [NO_GUARDED_EXEC], edits: [swap(`${SCOPE_DIR}/providers/github/transport.mjs`, "export function createTransport(", "export const createGuardedExec = () => null;\nexport function createTransport(")] },
   { id: "m765-the-ledger-names-the-old-exit-code", mutant: "M765", defect: "decision D080 says exit 3 and rdm doctor again, so the ledger disagrees with the code and the spec", killedBy: [D080_TEXT], edits: [swap("docs/decisions/requests.md", "exit 7, `calmer doctor` prints the fix", "exit 3, `rdm doctor` prints the fix")] },
+  { id: "m1249-any-named-graphql-operation-is-a-read", mutant: "M1249", defect: "the transport treats every named GraphQL operation as a read, so a request that selects a mutation by name skips write pacing and may be retried", killedBy: [NAMED_OPERATION], edits: [swap(`${SCOPE_DIR}/providers/github/transport.mjs`, "return headers.length !== 1 || headers[0][1] !== \"query\";", "return false;")] },
 ];
