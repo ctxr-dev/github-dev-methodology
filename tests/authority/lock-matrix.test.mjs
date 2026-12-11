@@ -62,12 +62,16 @@ test("scoped commit holds only on a non-default branch of the leased worktree", 
   assert.equal(scoped({ leased: true, branchIsDefault: true }, "codex").decision, "deny");
 });
 
-test("scoped push needs a destination that was resolved and is not the default branch", () => {
-  const scoped = (destination) => decideLock({ action: "push", authority: "scoped", scopeFacts: { destination }, client: "claude" });
-  assert.equal(scoped({ resolved: true, isDefault: false }).decision, "allow");
-  assert.equal(scoped({ resolved: true, isDefault: true }).decision, "ask");
-  assert.equal(scoped({ resolved: false, isDefault: false }).decision, "ask");
-  assert.equal(scoped(undefined).decision, "ask");
+test("scoped push needs a resolved destination that is the leased branch, with no delete, in a leased work copy", () => {
+  const facts = (destination = {}, extra = {}) => ({ destination: { resolved: true, isDefault: false, names: ["feat/x"], deletes: false, ...destination }, leasedBranch: "feat/x", leased: true, ...extra });
+  const scoped = (scopeFacts) => decideLock({ action: "push", authority: "scoped", scopeFacts, client: "claude" });
+  const written = (change) => JSON.stringify(change, (_key, value) => (value === undefined ? "undefined" : value));
+  assert.equal(scoped(facts()).decision, "allow");
+  assert.equal(scoped(facts({ names: ["feat/x", "feat/x"] })).decision, "allow");
+  for (const change of [{ isDefault: true }, { resolved: false }, { names: ["feat/y"] }, { names: ["feat/x", "feat/y"] }, { names: [] }, { names: undefined }, { deletes: true }, { deletes: undefined }]) assert.equal(scoped(facts(change)).decision, "ask", written(change));
+  for (const extra of [{ leasedBranch: null }, { leasedBranch: "feat/y" }, { leased: false }, { leased: undefined }]) assert.equal(scoped(facts({}, extra)).decision, "ask", written(extra));
+  assert.equal(scoped({ destination: undefined }).decision, "ask");
+  assert.equal(scoped(null).decision, "ask");
 });
 
 test("scoped merge needs a bot, a patch or minor update, the wait, a green check and one command per judged sha", () => {

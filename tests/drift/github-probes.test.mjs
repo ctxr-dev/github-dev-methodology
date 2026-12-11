@@ -19,9 +19,9 @@ function fakeTransport({ rest = () => ({ status: 200, body: {} }), graphql = () 
       calls.push({ via: "rest", method, path, options });
       return rest(method, path, options);
     },
-    async graphql(query, variables) {
-      calls.push({ via: "graphql", query, variables });
-      return graphql(query, variables);
+    async graphql(query, variables, spec) {
+      calls.push({ via: "graphql", query, variables, ...(spec === undefined ? {} : { spec }) });
+      return graphql(query, variables, spec);
     },
   };
 }
@@ -90,13 +90,14 @@ test("the rate limit row needs the core and graphql counters", async () => {
   assert.equal((await probe(lost, "github.rest-rate-limit").run()).status, "broken");
 });
 
-test("the document check sends Ping first, every shipped document after it, and names Ping as the one to run", async () => {
-  const transport = fakeTransport({ rest: () => ({ status: 200, body: { data: { __typename: "Query" } } }) });
+test("the document check sends Ping first, every shipped document after it, and names Ping as the one to run through the read path", async () => {
+  const transport = fakeTransport({ graphql: () => ({ status: 200, body: { data: { __typename: "Query" } } }) });
   assert.deepEqual(await probe(transport, "github.graphql-documents").run(), { status: "ok" });
-  const { method, path, options } = transport.calls[0];
-  assert.deepEqual([method, path, options.body.operationName], ["POST", "graphql", "Ping"]);
-  assert.ok(options.body.query.startsWith(PING));
-  for (const document of readDocuments(join(SKILL_DIR, "assets/documents"))) assert.ok(options.body.query.includes(document.text), document.file);
+  const { via, query, spec } = transport.calls[0];
+  assert.deepEqual([via, spec], ["graphql", { operationName: "Ping" }]);
+  assert.ok(query.startsWith(PING));
+  for (const document of readDocuments(join(SKILL_DIR, "assets/documents"))) assert.ok(query.includes(document.text), document.file);
+  assert.equal(transport.calls.some((call) => call.via === "rest"), false);
 });
 
 test("every shipped GraphQL document is covered by the document check", () => {
@@ -123,7 +124,7 @@ test("the shipped documents share no operation name and no fragment name", () =>
 });
 
 test("a question that GitHub no longer understands is a change, and the first error is kept", async () => {
-  const transport = fakeTransport({ rest: () => { throw failure("200: Field 'oldField' doesn't exist on type 'PullRequest'", { status: 200, verdict: "graphql" }); } });
+  const transport = fakeTransport({ graphql: () => { throw failure("200: Field 'oldField' doesn't exist on type 'PullRequest'", { status: 200, verdict: "graphql" }); } });
   const result = await probe(transport, "github.graphql-documents").run();
   assert.equal(result.status, "broken");
   assert.match(result.detail, /oldField/);
@@ -193,7 +194,8 @@ test("a field that is being retired is a heads-up only when a shipped document r
 test("no probe sends a mutation, whatever documents ship", async () => {
   const transport = fakeTransport({ rest: () => ({ status: 200, body: { data: { __typename: "Query" }, resources: { core: { remaining: 1 }, graphql: { remaining: 1 } } } }), graphql: () => mutationReply([]) });
   for (const found of probesOf(transport)) await found.run();
-  for (const call of transport.calls.filter((entry) => entry.via === "graphql")) assert.ok(!/\bmutation\b/i.test(call.query));
-  for (const call of transport.calls.filter((entry) => entry.via === "rest" && entry.options?.body === undefined)) assert.equal(call.method, "GET");
-  for (const call of transport.calls.filter((entry) => entry.options?.body !== undefined)) assert.equal(call.options.body.operationName, "Ping");
+  const asked = transport.calls.filter((entry) => entry.via === "graphql");
+  for (const call of asked) assert.ok(call.spec?.operationName === "Ping" || !/\bmutation\b/i.test(call.query));
+  for (const call of asked.filter((entry) => entry.spec?.operationName !== undefined)) assert.equal(call.spec.operationName, "Ping");
+  for (const call of transport.calls.filter((entry) => entry.via === "rest")) assert.equal(call.method, "GET");
 });

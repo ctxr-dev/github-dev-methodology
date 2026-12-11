@@ -54,16 +54,16 @@ test("a subtree push with an option, a count or a terminator that cannot be read
 
 test("a transport is a destination: the default branch is named by any spelling of the ref and a feature branch is not", () => {
   for (const text of ["git send-pack origin main", "git send-pack origin feat/x:main", "git send-pack origin +main", "git send-pack origin refs/heads/main", "git send-pack --receive-pack /bin/true origin main", "git http-push https://example.test/r.git main", "git subtree push --prefix=lib origin main", "git subtree push --prefix lib origin lib-rev:main", "git subtree push -P lib origin refs/heads/main"]) {
-    assert.deepEqual(destinationOf(text), { resolved: true, isDefault: true }, text);
+    assert.deepEqual([destinationOf(text).resolved, destinationOf(text).isDefault], [true, true], text);
   }
   for (const text of ["git send-pack origin feat/x", "git send-pack origin feat/x:feat/y", "git http-push https://example.test/r.git feat/x", "git subtree push --prefix=lib origin feat/x", "git subtree push -P lib origin lib-rev:feat/y"]) {
-    assert.deepEqual(destinationOf(text), { resolved: true, isDefault: false }, text);
+    assert.deepEqual([destinationOf(text).resolved, destinationOf(text).isDefault], [true, false], text);
   }
 });
 
 test("a transport with no ref, a whole-repository flag or a ref that cannot be judged has no resolved destination", () => {
   for (const text of ["git send-pack origin", "git send-pack --all origin", "git send-pack --mirror origin", "git send-pack origin refs/tags/v1", "git subtree push --prefix=lib origin", "git subtree push --prefix=lib --unknown origin main"]) {
-    assert.deepEqual(destinationOf(text), { resolved: false, isDefault: false }, text);
+    assert.deepEqual(destinationOf(text), { resolved: false, isDefault: false, names: [], deletes: false }, text);
   }
 });
 

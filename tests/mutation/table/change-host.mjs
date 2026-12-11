@@ -12,6 +12,19 @@ const SEND_TEXT_HOOK_TEST = "tests/change-host/send-text-hook.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const MERGE_COMMAND = "plugins/calmer/skills/calmer/scripts/commands/merge.mjs";
+const OUTCOME_GATE = "plugins/calmer/skills/calmer/scripts/core/merge/outcome-gate.mjs";
+const MERGE_VERDICT_TEST = "tests/change-host/merge-verdict.test.mjs";
+const MERGE_REFUSED = killer(MERGE_VERDICT_TEST, "a configured reviewer's changes_requested, with GitHub's decision none, refuses the merge under ask and scoped and names the outcome");
+const MERGE_GATE_NAMED = killer(MERGE_VERDICT_TEST, "an open top-severity thread of a gate reviewer refuses the merge and the evidence lines name the gate");
+const MERGE_BAD_MAP = killer(MERGE_VERDICT_TEST, "a reviewer map that fails validation refuses the merge with exit 1 before anything is judged");
+const PUSH_SCOPE_FACTS = "plugins/calmer/skills/calmer/scripts/providers/github/guard/scope-facts.mjs";
+const PUSH_TESTS = "tests/change-host/scope-facts.test.mjs";
+const PUSH_FIRST_READ = killer(PUSH_TESTS, "a pull request reads as the facts the merge scope needs, in one call");
+const PUSH_BOUNDARY = killer(PUSH_TESTS, "the wait is 14 days from the last push GitHub recorded for this head: the boundary counts, a day less does not, a later force push of it resets it");
+const PUSH_FORGED_DATE = killer(PUSH_TESTS, "the wait never counts from a date a committer sets: an old commit date, push date or author date proves nothing");
+const PUSH_STRANGERS = killer(PUSH_TESTS, "a check suite no push of this head started, a force push of another commit and an unreadable time are no record of a push of this head");
+const PUSH_LATEST = killer(PUSH_TESTS, "the latest push record of this head sets the wait, so a push-started suite after an older one restarts it");
 
 const ADMIN_OTHER = killer(OPERATIONS_TEST, "an administration name classified other fails the generator");
 const RELEASE_RULES = killer(INTEGRITY_TEST, "C184: a ruleset that is not active, lists a bypass actor or can be bypassed by the caller is named");
@@ -120,4 +133,14 @@ export const rows = [
   { id: "m1016-the-snapshot-carries-the-check-result-word-of-the-host", mutant: "M1016", defect: "the GitHub snapshot gives the result of a check run in the words of the host, so a passed check is not read as success", killedBy: [CONTRACT_SNAPSHOT], edits: [swap(GITHUB_SNAPSHOT, 'mapped(ctx.mapping.checkResult, node.conclusion, "failure")', "node.conclusion")] },
   { id: "m1016-the-snapshot-carries-the-permission-word-of-the-host", mutant: "M1016", defect: "the GitHub snapshot gives the permission of the viewer in the words of the host, so a reader of the neutral shape never sees write or read", killedBy: [CONTRACT_SNAPSHOT], edits: [swap(GITHUB_SNAPSHOT, 'viewerPermission: mapped(mapping.viewerPermission, repository.viewerPermission, "read")', "viewerPermission: repository.viewerPermission")] },
   { id: "m1016-the-snapshot-carries-the-actor-type-of-the-host-as-the-kind-of-a-person", mutant: "M1016", defect: "the GitHub snapshot gives the kind of a person as the actor type of the host, so a human is User and a bot is Bot in a reader of the neutral shape", killedBy: [CONTRACT_SNAPSHOT], edits: [swap(GITHUB_SNAPSHOT, 'kind: mapped(ctx.mapping.personKind, actor.__typename, "unknown")', "kind: actor.__typename")] },
+  { id: "m1385-the-merge-ignores-the-attention-verdict", mutant: "M1385", defect: "calmer merge goes ahead when the attention verdict is not ready, so a human's changes requested or an open gate thread does not stop a merge under ask or scoped", killedBy: [MERGE_REFUSED, MERGE_GATE_NAMED], edits: [swap(MERGE_COMMAND, "if (!gate.ready) return stop(", "if (false) return stop(")] },
+  { id: "m1386-the-merge-evidence-hides-the-outcomes-that-block", mutant: "M1386", defect: "calmer merge prints no outcomes line, so the evidence of an ask never shows which reviewer or gate blocks the merge", killedBy: [MERGE_REFUSED, MERGE_GATE_NAMED], edits: [swap(OUTCOME_GATE, 'const shown = found.outcomes.filter((outcome) => outcome.state !== "green");', "const shown = [];")] },
+  { id: "m1387-the-merge-refusal-gives-no-reason", mutant: "M1387", defect: "calmer merge refuses on the attention verdict without saying why, so the user is not told who asked for changes", killedBy: [MERGE_REFUSED, MERGE_GATE_NAMED], edits: [swap(OUTCOME_GATE, 'reasons: found.verdict === "ready" ? [] : [reasonOf(found)]', "reasons: []")] },
+  { id: "m1388-the-merge-goes-ahead-on-a-reviewer-map-that-fails-validation", mutant: "M1388", defect: "calmer merge judges with an empty reviewer set when the configured reviewer map fails validation, so a bad entry hides the reviewers that owe a verdict", killedBy: [MERGE_BAD_MAP], edits: [swap(MERGE_COMMAND, "if (inputs.problems.length > 0) return stop(", "if (false) return stop(")] },
+  { id: "m1240-no-push-record-counts-as-waited", mutant: "M1240", defect: "a pull request with no push record from the host counts as having waited 14 days, so a forged commit date or a repository without checks passes the scoped wait", killedBy: [PUSH_FORGED_DATE], edits: [swap(PUSH_SCOPE_FACTS, "waitMet: pushed !== null && now()", "waitMet: pushed === null || now()")] },
+  { id: "m1241-a-check-suite-of-another-commit-counts-as-a-push", mutant: "M1241", defect: "a check suite for another commit counts as a push of this head, so a commit pushed earlier to another branch passes the wait", killedBy: [PUSH_STRANGERS], edits: [swap(PUSH_SCOPE_FACTS, "suite.nextSha === headSha", "suite.nextSha !== undefined")] },
+  { id: "m1241-a-force-push-of-another-commit-counts-as-a-push", mutant: "M1241", defect: "a force push of another commit counts as a push of this head, so any force push of the branch counts", killedBy: [PUSH_STRANGERS], edits: [swap(PUSH_SCOPE_FACTS, "event.oid === headSha", "event.oid !== undefined")] },
+  { id: "m1242-the-earliest-push-record-sets-the-wait", mutant: "M1242", defect: "the earliest push record of the head sets the wait instead of the latest, so a later push of the same commit does not restart it", killedBy: [PUSH_LATEST], edits: [swap(PUSH_SCOPE_FACTS, "record.ms > best.ms", "record.ms < best.ms")] },
+  { id: "m1243-the-scope-read-asks-for-the-commit-date-again", mutant: "M1243", defect: "the scope read asks for the commit date again, so the date a committer sets is back in the answer the wait is read from", killedBy: [PUSH_FIRST_READ], edits: [swap(PUSH_SCOPE_FACTS, "commit{message statusCheckRollup", "commit{message committedDate statusCheckRollup")] },
+  { id: "m1244-the-wait-boundary-is-open", mutant: "M1244", defect: "a head pushed exactly 14 days ago has not waited long enough, so the boundary day is lost", killedBy: [PUSH_BOUNDARY], edits: [swap(PUSH_SCOPE_FACTS, ">= WAIT_DAYS * DAY_MS", "> WAIT_DAYS * DAY_MS")] },
 ];

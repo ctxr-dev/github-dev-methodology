@@ -87,7 +87,15 @@ export function errorText({ status, headers = {}, body = null }) {
   return `calmer: github answered ${status === 0 ? "no response" : status}${first === "" ? "" : `: ${first}`}${id ? ` (request ${oneLine(id)})` : ""}`;
 }
 
-export const isMutation = (query) => /\bmutation\b/i.test(String(query));
+const OPERATION_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
+
+export function isMutation(query, operationName) {
+  const text = String(query);
+  if (operationName === undefined) return /\bmutation\b/i.test(text);
+  if (!OPERATION_NAME.test(operationName)) return true;
+  const headers = [...text.matchAll(new RegExp(`(?:^|[\\s}])(query|mutation|subscription)\\s+${operationName}(?![_0-9A-Za-z])`, "g"))];
+  return headers.length !== 1 || headers[0][1] !== "query";
+}
 
 function interpret(result) {
   const parsed = parseResponse(result.stdout);
@@ -107,7 +115,7 @@ export function createTransport({ exec, scheduler, assertSendable = checkSendabl
     return Object.freeze({ status: outcome.status, body: outcome.body, requestId, attempts: outcome.attempts });
   }
 
-  const graphql = (query, variables = {}, spec = {}) => send(["api", "graphql", "-i", ...hostArgs, "--input", "-"], { resource: "graphql", ...spec, write: isMutation(query) || spec.write === true, input: JSON.stringify({ query, variables }) });
+  const graphql = (query, variables = {}, { operationName, ...spec } = {}) => send(["api", "graphql", "-i", ...hostArgs, "--input", "-"], { resource: "graphql", ...spec, write: isMutation(query, operationName) || spec.write === true, input: JSON.stringify({ query, variables, ...(operationName === undefined ? {} : { operationName }) }) });
 
   function rest(method, path, { fields = {}, body, ...spec } = {}) {
     const verb = String(method).toUpperCase();

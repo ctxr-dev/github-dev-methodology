@@ -1,5 +1,7 @@
 import { judgeMerge } from "../core/merge/judge.mjs";
+import { outcomeGate } from "../core/merge/outcome-gate.mjs";
 import { EXIT } from "../core/output.mjs";
+import { configOf, reviewInputsOf } from "../core/reviewers/context.mjs";
 import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
 import { prSettings } from "../core/size/settings.mjs";
 import { sizeFor } from "../core/size/verdict.mjs";
@@ -62,6 +64,12 @@ export async function run(args, ctx) {
   const verdict = judgeMerge({ snapshot, automatic: settings.mergePermission === "scoped" });
   for (const line of verdict.evidence) await print(line);
   if (!verdict.ready) return stop(EXIT.notReady, [...printed, ...verdict.reasons.map((reason) => `not ready: ${reason}`)], { merged: false, reasons: verdict.reasons });
+  const inputs = reviewInputsOf(configOf(ctx).read, ctx);
+  if (inputs.problems.length > 0) return stop(EXIT.error, inputs.problems, { merged: false });
+  const clock = typeof runtime.now === "function" ? runtime.now : Date.now;
+  const gate = outcomeGate({ snapshot, inputs, ref, lease: ctx.lease ?? null, now: clock() });
+  for (const line of gate.lines) await print(line);
+  if (!gate.ready) return stop(EXIT.notReady, [...printed, ...gate.reasons.map((reason) => `not ready: ${reason}`)], { merged: false, reasons: gate.reasons, verdict: gate.verdict });
   const { verdict: size } = sizeFor(settings, { files: snapshot.pull.files, complete: snapshot.pull.filesComplete });
   if (size.exit !== EXIT.ok) return stop(size.exit, [...printed, ...size.lines, "refused: the pull request is over the size limit"], { merged: false, size: size.level });
   try {
@@ -70,7 +78,6 @@ export async function run(args, ctx) {
     if (error?.name === "MergeRefused") return stop(EXIT.notReady, [...printed, `refused: ${error.reason}`], { merged: false, reason: error.reason });
     throw error;
   }
-  const clock = typeof runtime.now === "function" ? runtime.now : Date.now;
   const sleep = ctx.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
   const result = await followMerge({ host, ref, print, clock, sleep });
   return { ...result, lines: [...printed, ...result.lines], data: { ...result.data, sha: snapshot.headSha, method: settings.mergeStyle } };

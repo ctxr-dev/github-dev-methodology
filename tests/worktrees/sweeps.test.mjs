@@ -7,7 +7,6 @@ import { work } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/
 import { git as sh, makeEnv } from "./lib/env.mjs";
 
 const LAYOUT = (env) => join(env.home, "worktrees/github.com/acme/widgets");
-const NO_ENTRY_POINT = "not run: this client has no runnable cleanup entry point in the repository";
 
 const gitRun = (repo, ...args) => spawnSync("git", ["-C", repo, ...args], { encoding: "utf8" });
 
@@ -28,7 +27,3 @@ test("a calmer-locked worktree survives an immediate prune of every worktree rec
   assert.equal(gitRun(env.repo, "worktree", "prune", "--expire=now").status, 0);
   assert.match(sh(env.repo, "worktree", "list", "--porcelain"), /locked calmer key=ABC-7/);
 });
-
-for (const client of ["claude", "codex", "omp"]) {
-  test(`${client} own cleanup run on a calmer-locked worktree`, { skip: NO_ENTRY_POINT }, () => {});
-}

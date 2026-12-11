@@ -4,7 +4,6 @@ import { urlIdentity } from "./scanrecord.mjs";
 
 export const GIT_ENV = Object.freeze({ GIT_NO_REPLACE_OBJECTS: "1", GIT_NO_LAZY_FETCH: "1", GIT_TERMINAL_PROMPT: "0" });
 const PIN_PREFIX = "refs/calmer/";
-const BARE_URL = /^[a-z][a-z0-9+.-]*:\/\/|^[^\s/@]+@[^\s/:]+:|^\.{0,2}\//i;
 const sorted = (list) => [...new Set(list)].sort();
 const lines = (text) => String(text).split("\n").filter((line) => line !== "");
 
@@ -39,7 +38,8 @@ function shortCluster(word, flags) {
 }
 
 export function parsePush(words) {
-  const rest = words.slice(words.indexOf("push") + 1);
+  const verbAt = words.findIndex((word) => word === "push" || word === "send-pack");
+  const rest = words.slice(verbAt + 1);
   const operands = [];
   const flags = { mirror: false, all: false, tags: false, followTags: null, recurse: null, unknown: null };
   let repo = null;
@@ -64,7 +64,9 @@ export function parsePush(words) {
     else if (word.startsWith("--")) flags.unknown ??= KNOWN_LONG.has(name) ? null : word;
     else operands.push(word);
   }
-  return { remoteArg: operands[0] ?? repo, refspecs: tagShorthand(operands.slice(1)), flags };
+  const refspecs = tagShorthand(operands.slice(1));
+  const matching = words[verbAt] === "send-pack" && refspecs.length === 0;
+  return { remoteArg: operands[0] ?? repo, refspecs: matching ? [":"] : refspecs, flags };
 }
 
 const GIT_VALUE_OPTIONS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env", "--attr-source"]);
@@ -109,11 +111,11 @@ function refsUnder(exec, cwd, prefixes) {
 }
 
 function resolveTarget(exec, cwd, remoteArg) {
-  if (remoteArg !== null && BARE_URL.test(remoteArg)) return { kind: "url", name: null, url: remoteArg };
   const remotes = lines(git(exec, cwd, ["remote"]).stdout);
   const branch = git(exec, cwd, ["symbolic-ref", "--quiet", "--short", "HEAD"]).stdout.trim();
   const name = remoteArg ?? config(exec, cwd, `branch.${branch}.pushRemote`) ?? config(exec, cwd, "remote.pushDefault") ?? config(exec, cwd, `branch.${branch}.remote`) ?? (remotes.includes("origin") ? "origin" : null);
-  if (name === null || !remotes.includes(name)) return { kind: "unknown", name: remoteArg, url: null };
+  if (name === null) return { kind: "unknown", name: null, url: null };
+  if (!remotes.includes(name)) return { kind: "url", name: null, url: name };
   return { kind: "named", name, url: git(exec, cwd, ["remote", "get-url", "--push", name]).stdout.trim() };
 }
 
@@ -168,11 +170,16 @@ const configAll = (exec, cwd, key) => {
 
 const mirrors = (exec, cwd, name) => git(exec, cwd, ["config", "--type=bool", "--get", `remote.${name}.mirror`]).stdout.trim() === "true";
 
+const MATCHING = /^\+?:$/;
+const localBranches = (exec, cwd) => refsUnder(exec, cwd, ["refs/heads"]);
+
 function sourcesOf(exec, cwd, specs) {
   const refs = [];
   for (const spec of specs) {
     const source = spec.replace(/^\+/, "").split(":")[0];
-    const matched = source.includes("*") ? refsMatching(exec, cwd, source) : [source];
+    let matched = [source];
+    if (MATCHING.test(spec)) matched = localBranches(exec, cwd);
+    else if (source.includes("*")) matched = refsMatching(exec, cwd, source);
     if (matched === null) return null;
     refs.push(...matched.filter((ref) => ref !== ""));
   }
@@ -183,9 +190,8 @@ function configuredRefs(exec, cwd, target) {
   const name = target.kind === "named" ? target.name : null;
   if (name !== null && mirrors(exec, cwd, name)) return refsUnder(exec, cwd, []);
   const specs = name === null ? [] : configAll(exec, cwd, `remote.${name}.push`);
-  const matching = specs.length === 0 ? config(exec, cwd, "push.default") === "matching" : specs.some((spec) => /^\+?:$/.test(spec));
-  if (matching) return refsUnder(exec, cwd, ["refs/heads"]);
-  return specs.length === 0 ? ["HEAD"] : sourcesOf(exec, cwd, specs);
+  if (specs.length > 0) return sourcesOf(exec, cwd, specs);
+  return config(exec, cwd, "push.default") === "matching" ? localBranches(exec, cwd) : ["HEAD"];
 }
 
 function pushedRefs(exec, cwd, parsed, target) {
