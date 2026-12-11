@@ -17,7 +17,7 @@ The release candidate SHALL run `npm run check`, `npm run check:matrix` (macOS n
 
 ### Requirement: A Linux matrix leg needs git and ps and excuses a skipped test only by name
 
-A Linux leg of `npm run check:matrix` SHALL need `node`, `git` and `ps` in its image and no other program, and the node24 and node26 legs SHALL pin images that hold `git` and `ps`. A packed (container) leg SHALL count a skipped test as excused only when `tests/tools/gate/image-skips.json` names that test with its reason, its spec and its decision, and SHALL list each excused skip in the entry of the leg. A skipped test that no entry names SHALL stay a skip, which `verify` refuses. The native leg SHALL excuse no skipped test, and a leg whose report of skipped names cannot be read SHALL excuse none.
+A Linux leg of `npm run check:matrix` SHALL need `node`, `git` and `ps` in its image and no `gh`, and its node24 and node26 images SHALL hold `git` and `ps`. A packed leg SHALL excuse a skipped test only when `tests/tools/gate/image-skips.json` names it, and SHALL list each excused skip in its entry. Any other skip stays a skip that `verify` refuses.
 
 **Decisions**: D1000, D1001
 
@@ -35,6 +35,16 @@ A Linux leg of `npm run check:matrix` SHALL need `node`, `git` and `ps` in its i
 - **GIVEN** a pinned image that holds `node`, `git` and `ps` and no `gh`
 - **WHEN** the leg checks its tools
 - **THEN** it reports no missing tool
+
+#### Scenario: The native leg excuses no skip
+- **GIVEN** the native leg with one skipped test that `image-skips.json` names
+- **WHEN** the leg is recorded
+- **THEN** the skip is counted and `verify` refuses it
+
+#### Scenario: An unreadable report of skipped names excuses none
+- **GIVEN** a packed leg whose report of skipped test names cannot be read
+- **WHEN** the leg is recorded
+- **THEN** every skip is counted and `verify` refuses the leg
 
 ### Requirement: Every release check is green with no slip order
 
