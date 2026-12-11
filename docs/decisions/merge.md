@@ -36,3 +36,11 @@
 ## Untrusted forge titles (2026-12-02)
 
 - **D744** `active` Untrusted forge titles in Calmer's own lines: a pull request, issue or hit title appears only inside the untrusted block, never in a line Calmer writes itself. The pull request title, work item and contribute hit-title requirements cite this row.
+
+## Review round 2 (outcomes-attention and change-host)
+
+- **D980** `active` `calmer merge` asks attention before it merges (R2-OU-3, review round 2). The command builds the inputs of `pr watch` and refuses with exit 3 under every authority, `scoped` included, when the verdict is not `ready`. `judgeMerge` keeps the facts of the host (head, required checks, host decision, merge state), and attention answers for the outcomes of the configured reviewers: an open top-severity thread of a gate, a configured human's changes requested while the host decision is none, and a spent round budget.
+- **D981** `active` The evidence lines of `calmer merge` carry one `outcomes:` line with every outcome that is not green, written as `<reviewer> <reason or state>`, so an ask shows who blocks the merge. A refusal prints `not ready: <reason>` with the sentence of the approved outcome copy (R2-OU-3).
+- **D982** `active` A reviewer map that fails validation stops `calmer merge` with exit 1 and the problems, the same stop as `pr watch`. Judging with an empty reviewer set would hide the reviewers that owe a verdict (R2-OU-3).
+- **D983** `active` The update type of a pull request is a key of the neutral snapshot, `update` (`major`, `minor`, `patch` or `unknown`). The GitHub provider sets it through `updateOf` of the scope facts, the one parser of the type. The `scoped` outcome reads `snapshot.update`, no `policy.scoped` exists, and `core/` never imports `providers/` (R2-OU-4, review round 2).
+- **D984** `active` The snapshot query reads the title and the message of the head commit (`commits(last: 1)`). The provider takes the message of the commit whose oid is the head first and the title second, in the order `updateOf` reads them. The raw title and message are not keys of the neutral snapshot, only the derived `update` (R2-OU-4).

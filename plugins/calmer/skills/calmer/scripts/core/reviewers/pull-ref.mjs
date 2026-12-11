@@ -3,7 +3,11 @@ const URL_FORM = new RegExp(`^https?://([A-Za-z0-9.-]+)/(${NAME})/(${NAME})/pull
 const SHORT_FORM = new RegExp(`^(${NAME})/(${NAME})#(\\d+)$`);
 const PLAIN_NUMBER = /^\d+$/;
 
-const refOf = (host, owner, repo, number) => (Number(number) >= 1 ? { id: `${host}/${owner}/${repo}#${Number(number)}`, host, owner, repo, number: Number(number) } : null);
+function refOf(host, owner, repo, number) {
+  if (!(Number(number) >= 1)) return null;
+  const ref = { host, owner: owner.toLowerCase(), repo: repo.toLowerCase(), number: Number(number) };
+  return { id: `${ref.host}/${ref.owner}/${ref.repo}#${ref.number}`, ...ref };
+}
 
 export function parsePullArgument(text, identity) {
   const value = String(text ?? "").trim();

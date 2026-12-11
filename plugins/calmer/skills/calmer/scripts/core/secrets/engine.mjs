@@ -93,7 +93,10 @@ export function isPlaceholder(value) {
   return PLACEHOLDER_WORDS.some((word) => lower.includes(word));
 }
 
+const isUnconditional = (rule) => rule.kind === "core" && !(rule.minEntropy > 0) && !(rule.minLength > 0);
+
 export function passesFilters(rule, value) {
+  if (isUnconditional(rule)) return true;
   if (value.length < rule.minLength || isPlaceholder(value)) return false;
   if (rule.minEntropy > 0 && (entropy(value) < rule.minEntropy || !hasMix(value))) return false;
   return true;
