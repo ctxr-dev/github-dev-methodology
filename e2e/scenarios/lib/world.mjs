@@ -1,6 +1,7 @@
 import { chmodSync, mkdirSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { worktreesRoot } from "../../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
 import { createFakeGh } from "../../../tests/helpers/fake-gh/install.mjs";
 import { seedWorld } from "../../../tests/helpers/fake-gh/seed.mjs";
 import { createSandbox } from "../../../tests/helpers/sandbox-env.mjs";
@@ -94,7 +95,7 @@ export function createWorld(t, { slugs = ["acme/widgets"], seed = {}, configured
   const calmerArgs = (args) => [product.calmer, ...args];
   const mainArgs = (args) => [MAIN, product.scripts, ...args];
   return {
-    sandbox, gh, product, env, tools, account: sandbox.account, home: sandbox.calmerHome,
+    sandbox, gh, product, env, tools, account: sandbox.account, home: sandbox.calmerHome, worktreesRoot: worktreesRoot(sandbox.calmerHome),
     run, runAsync, git, gitOk, repo,
     calmer: (args, options) => run(process.execPath, calmerArgs(args), options),
     calmerAsync: (args, options) => runAsync(process.execPath, calmerArgs(args), options),
