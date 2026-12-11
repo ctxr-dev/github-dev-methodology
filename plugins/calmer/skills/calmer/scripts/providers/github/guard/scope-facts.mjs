@@ -7,7 +7,7 @@ const TYPE_LINE = /update-type:\s*version-update:semver-(patch|minor|major)/i;
 const TITLE_VERSIONS = /\bfrom v?(\d+)\.(\d+)(?:\.(\d+))?\S* to v?(\d+)\.(\d+)(?:\.(\d+))?/i;
 const UNREADABLE = /could not resolve to an? (?:issue|pullrequest|node)/i;
 
-const QUERY = "query ChangeHostScope($owner: String!, $name: String!, $number: Int!){viewer{login} repository(owner: $owner, name: $name){defaultBranchRef{name} issueOrPullRequest(number: $number){__typename ... on PullRequest{headRefName headRefOid title headRepository{nameWithOwner} baseRepository{nameWithOwner} author{__typename login} commits(last: 1){nodes{commit{message committedDate pushedDate statusCheckRollup{contexts(first: 100){nodes{__typename ... on CheckRun{name conclusion isRequired(pullRequestNumber: $number)} ... on StatusContext{context state isRequired(pullRequestNumber: $number)}}}}}}} timelineItems(last: 1, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]){nodes{... on HeadRefForcePushedEvent{createdAt}}} reviews(last: 30){nodes{author{login} state}}}}}}";
+const QUERY = "query ChangeHostScope($owner: String!, $name: String!, $number: Int!){viewer{login} repository(owner: $owner, name: $name){defaultBranchRef{name} issueOrPullRequest(number: $number){__typename ... on PullRequest{headRefName headRefOid title headRepository{nameWithOwner} baseRepository{nameWithOwner} author{__typename login} commits(last: 1){nodes{commit{message statusCheckRollup{contexts(first: 100){nodes{__typename ... on CheckRun{name conclusion isRequired(pullRequestNumber: $number)} ... on StatusContext{context state isRequired(pullRequestNumber: $number)}}}} checkSuites(last: 100){nodes{createdAt push{nextSha}}}}}} timelineItems(last: 100, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]){nodes{... on HeadRefForcePushedEvent{createdAt afterCommit{oid}}}} reviews(last: 30){nodes{author{login} state}}}}}}";
 
 export function updateOf(message, title) {
   const typed = TYPE_LINE.exec(String(message ?? ""));
@@ -21,7 +21,19 @@ export function updateOf(message, title) {
 }
 
 const loginOf = (actor) => (actor === null || actor === undefined ? null : actor.__typename === "Bot" && !actor.login.endsWith("[bot]") ? `${actor.login}[bot]` : actor.login);
-const latest = (dates) => dates.filter((value) => typeof value === "string").map(Date.parse).filter(Number.isFinite).reduce((best, value) => Math.max(best, value), Number.NEGATIVE_INFINITY);
+const stamped = (at) => ({ at, ms: typeof at === "string" ? Date.parse(at) : Number.NaN });
+const nodesOf = (connection) => (Array.isArray(connection?.nodes) ? connection.nodes : []);
+const forcePushesOf = (connection) => nodesOf(connection).map((node) => ({ oid: node?.afterCommit?.oid, at: node?.createdAt }));
+const suitesOf = (connection) => nodesOf(connection).map((node) => ({ nextSha: node?.push?.nextSha, at: node?.createdAt }));
+
+export function recordedPush({ headSha, forcePushes = [], suites = [] }) {
+  if (typeof headSha !== "string" || headSha === "") return null;
+  const records = [
+    ...forcePushes.filter((event) => event.oid === headSha).map((event) => stamped(event.at)),
+    ...suites.filter((suite) => suite.nextSha === headSha).map((suite) => stamped(suite.at)),
+  ].filter((record) => Number.isFinite(record.ms));
+  return records.length === 0 ? null : records.reduce((best, record) => (record.ms > best.ms ? record : best)).at;
+}
 
 function requiredSuccesses(commit) {
   const nodes = commit?.statusCheckRollup?.contexts?.nodes ?? [];
@@ -30,7 +42,7 @@ function requiredSuccesses(commit) {
 
 function pullFacts(node, { repository, viewer, now }) {
   const commit = node.commits?.nodes?.[0]?.commit ?? null;
-  const pushed = latest([commit?.pushedDate, commit?.committedDate, node.timelineItems?.nodes?.[0]?.createdAt]);
+  const pushed = recordedPush({ headSha: node.headRefOid, forcePushes: forcePushesOf(node.timelineItems), suites: suitesOf(commit?.checkSuites) });
   return {
     kind: "pull-request",
     headBranch: node.headRefName,
@@ -40,7 +52,7 @@ function pullFacts(node, { repository, viewer, now }) {
     author: loginOf(node.author),
     viewer: viewer.login,
     update: updateOf(commit?.message, node.title),
-    waitMet: Number.isFinite(pushed) && now() - pushed >= WAIT_DAYS * DAY_MS,
+    waitMet: pushed !== null && now() - Date.parse(pushed) >= WAIT_DAYS * DAY_MS,
     checksSucceeded: requiredSuccesses(commit),
     headSha: node.headRefOid,
     reviews: (node.reviews?.nodes ?? []).map((review) => ({ login: loginOf(review.author), state: String(review.state).toLowerCase() })),
