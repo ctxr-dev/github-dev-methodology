@@ -141,10 +141,15 @@ test("the package contents rule refuses tests, fixtures, evals and credential fi
   assert.deepEqual(tarballFindings(files), []);
   for (const [path, say] of [
     ["tests/seams/data.test.mjs", "tests"], ["plugins/calmer/x.test.mjs", "tests"],
+    ["plugins/calmer/skills/calmer/scripts/tests/helper.mjs", "tests"], ["plugins/calmer/tests/helper.mjs", "tests"],
     ["plugins/calmer/fixtures/a.json", "fixtures"], ["evals/BARS.md", "the evals folder"], ["evals/raw/run.jsonl", "the evals folder"],
+    ["plugins/calmer/evals/raw/run.jsonl", "the evals folder"], ["plugins/calmer/skills/calmer/references/evals/BARS.md", "the evals folder"],
     [".env", "credential files"], [".npmrc", "credential files"], ["deploy/id_ed25519", "credential files"], ["certs/server.pem", "credential files"], ["secrets.key", "credential files"],
   ]) {
     assert.deepEqual(tarballFindings([...files, path]), [`the tarball holds ${say}: ${path}`], path);
+  }
+  for (const path of ["plugins/calmer/references/evals-guide.md", "plugins/calmer/assets/latests/a.json", "plugins/calmer/attests/a.json", "plugins/calmer/skills/calmer/references/contests.md"]) {
+    assert.deepEqual(tarballFindings([...files, path]), [], path);
   }
 });
 
