@@ -151,7 +151,7 @@ test("a red check is the user's turn without a lease, and the agent's turn with 
 });
 
 test("the merge permission of the config is the authority of attention: scoped takes a small bot update, ask and never hand it to the user", async () => {
-  const bump = snapshotOf({ author: bot("dependabot"), headPushedAt: "2026-11-10T09:00:00.000Z", update: "patch", checks: [{ ...redCheck, result: "success" }] });
+  const bump = snapshotOf({ author: bot("dependabot"), headPushedAt: "2026-11-10T09:00:00.000Z", review: { pushRecordedAt: "2026-11-10T09:00:00.000Z" }, update: "patch", checks: [{ ...redCheck, result: "success" }] });
   const policy = { timeout_min: 15, round_cap: { ci: 2, review: 3 }, scoped: { update: "patch" } };
   for (const [merge, exit] of [["scoped", 0], ["ask", 4], ["never", 4]]) {
     const world = ctxOf({ snapshots: [bump], config: { "permissions.merge": merge }, extra: { policy, now: () => Date.parse("2026-12-01T10:00:00.000Z") } });
