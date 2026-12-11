@@ -214,6 +214,18 @@ The composed fields SHALL be non-enumerable. `identity`, `profile`, `resolution`
 - **WHEN** a command reads `ctx.cwd`, `ctx.identity` and then `ctx.changeHost`
 - **THEN** the first two answer and the file is not touched, and the third fails with "is not valid JSON" and the path of the moved file
 
+### Requirement: A local identity names its folder as the file system stores it
+
+The local identity of a repository with no origin SHALL hash the real path of the folder it identifies in the letter case that the file system stores, so one folder reached under two spellings is one local identity where the file system ignores letter case. Where the file system keeps letter case, two spellings are two folders and have two local identities.
+
+**Decisions**: D951
+
+#### Scenario: One folder in two spellings is one local identity
+
+- **GIVEN** a folder `Work` that holds a repository with no origin, on a file system that ignores letter case
+- **WHEN** the local identity is resolved from the path `Work` and from the path `work`
+- **THEN** the two identities are the same
+
 ### Requirement: The identity and the provider come from the working directory
 
 `identity` SHALL come from the git remote of `cwd` and SHALL be `null`, never an error, when it cannot be read. A folder that is no repository and a repository that is not set up, with no repository layer or `active` false, SHALL compose as `branches-only` with no change host, no work-item store and no call to the host. The tracker kind SHALL be the one a layer names, else the tracker of the profile.

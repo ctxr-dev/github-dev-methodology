@@ -20,7 +20,7 @@ export function parseRemote(url) {
 }
 
 export function localIdentity(root) {
-  const hash = createHash("sha256").update(realpathSync(root)).digest("hex");
+  const hash = createHash("sha256").update(realpathSync.native(root)).digest("hex");
   return { host: "local", owner: null, repo: hash.slice(0, LOCAL_HASH_LENGTH) };
 }
 
