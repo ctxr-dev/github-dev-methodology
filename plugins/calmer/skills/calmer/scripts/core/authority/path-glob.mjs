@@ -1,5 +1,6 @@
 export const DYNAMIC_STAR = "\u0001";
 export const MAX_ALTERNATIVES = 256;
+export const MAX_BRACE_TEXT = 4096;
 
 const REGEXP_SPECIALS = /[.*+?^${}()|[\]\\/]/g;
 const escapeRegExp = (text) => text.replace(REGEXP_SPECIALS, "\\$&");
@@ -98,13 +99,19 @@ function braceGroup(text) {
 }
 
 export function expandBraces(text, limit = MAX_ALTERNATIVES) {
+  if (text.length > MAX_BRACE_TEXT) return null;
+  const found = expandAll(text, limit);
+  return found.length > limit ? null : found;
+}
+
+function expandAll(text, limit) {
   const group = braceGroup(text);
   if (group === null) return [text];
   const results = [];
   for (const option of group.options) {
-    for (const rest of expandBraces(`${text.slice(0, group.start)}${option}${text.slice(group.end + 1)}`, limit)) {
+    for (const rest of expandAll(`${text.slice(0, group.start)}${option}${text.slice(group.end + 1)}`, limit)) {
       results.push(rest);
-      if (results.length >= limit) return results;
+      if (results.length > limit) return results;
     }
   }
   return results;

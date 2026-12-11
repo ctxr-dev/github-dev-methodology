@@ -61,7 +61,7 @@ test("a brace group with no comma stays literal and a range becomes a wildcard",
   assert.deepEqual(expandBraces("a\\{b,c}"), ["a\\{b,c}"]);
 });
 
-test("the number of alternatives is bounded", () => {
-  const text = "{a,b}".repeat(12);
-  assert.equal(expandBraces(text).length, 256);
+test("the number of alternatives is bounded and an expansion over it gives no list", () => {
+  assert.equal(expandBraces("{a,b}".repeat(12)), null);
+  assert.equal(expandBraces("{a,b}".repeat(8)).length, 256);
 });
