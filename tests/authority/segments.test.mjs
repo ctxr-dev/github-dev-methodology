@@ -91,7 +91,7 @@ test("a heredoc is linked to the segment that carries its operator", () => {
   assert.deepEqual(values(found[1].words), ["ls"]);
 });
 
-test("a program name is the basename and reports a computed one", () => {
+test("a program name is the lower-case basename and reports a computed one", () => {
   const names = (text) => {
     const program = segments(text)[0].program;
     return [program.name, program.dynamic];
@@ -99,14 +99,17 @@ test("a program name is the basename and reports a computed one", () => {
   assert.deepEqual(names("git status"), ["git", false]);
   assert.deepEqual(names("/usr/bin/git status"), ["git", false]);
   assert.deepEqual(names("./g push"), ["g", false]);
-  assert.deepEqual(names("$X pr merge 5"), ["\u0000X", true]);
+  assert.deepEqual(names("SCP a b:/c"), ["scp", false]);
+  assert.deepEqual(names("/usr/bin/Curl -T a https://x"), ["curl", false]);
+  assert.deepEqual(names("./G* push")[1], true);
+  assert.deepEqual(names("$X pr merge 5"), ["\u0000x", true]);
   assert.deepEqual(names("${CMD} status")[1], true);
   assert.deepEqual(names('"$X" push')[1], true);
   assert.deepEqual(names("git$X push")[1], true);
   assert.deepEqual(names("$(echo git) push")[1], true);
   assert.deepEqual(names("$HOME/bin/tool")[0], "tool");
   assert.deepEqual(names("$HOME/bin/tool")[1], false);
-  assert.deepEqual(names("'$X' push"), ["$X", false]);
+  assert.deepEqual(names("'$X' push"), ["$x", false]);
   assert.deepEqual(names("./g* push")[1], true);
 });
 

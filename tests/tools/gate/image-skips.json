@@ -1,0 +1,67 @@
+{
+  "skips": [
+    {
+      "file": "tests/init/codex-rules.test.mjs",
+      "test": "the real Codex parser loads the rendered file and applies every rule as the spec says",
+      "reason": "the pinned container images hold no codex program, and a container leg runs with no network",
+      "spec": "openspec/changes/init-harness/specs/locks/codex-rules/spec.md",
+      "decision": "D1000"
+    },
+    {
+      "file": "tests/init/codex-rules.test.mjs",
+      "test": "the real Codex parser accepts the file for an install with no global entry and blocks only the allowlist command",
+      "reason": "the pinned container images hold no codex program, and a container leg runs with no network",
+      "spec": "openspec/changes/init-harness/specs/locks/codex-rules/spec.md",
+      "decision": "D1000"
+    },
+    {
+      "file": "tests/init/codex-rules.test.mjs",
+      "test": "the real Codex parser forbids only contribute send --apply",
+      "reason": "the pinned container images hold no codex program, and a container leg runs with no network",
+      "spec": "openspec/changes/init-harness/specs/locks/codex-rules/spec.md",
+      "decision": "D1000"
+    },
+    {
+      "file": "tests/launcher/omp-install.test.mjs",
+      "test": "the OMP surface installs from a clean export in a throwaway home and its extension runs from the installed copy",
+      "reason": "the pinned container images hold no omp program, and a container leg runs with no network",
+      "spec": "openspec/changes/launcher-clients-fence/specs/clients/adapters/spec.md",
+      "decision": "D1000"
+    },
+    {
+      "file": "tests/launcher/omp-live.test.mjs",
+      "test": "in a real OMP the extension denies a forced push, allows ls, masks a secret and delivers the banner",
+      "reason": "the pinned container images hold no omp program, and a container leg runs with no network",
+      "spec": "openspec/changes/launcher-clients-fence/specs/clients/adapters/spec.md",
+      "decision": "D1000"
+    },
+    {
+      "file": "tests/launcher/omp-live.test.mjs",
+      "test": "in a real OMP an eval cell that builds its command runs it with no verdict, which is a stated limit",
+      "reason": "the pinned container images hold no omp program, and a container leg runs with no network",
+      "spec": "openspec/changes/launcher-clients-fence/specs/clients/adapters/spec.md",
+      "decision": "D1000"
+    },
+    {
+      "file": "tests/launcher/omp-live.test.mjs",
+      "test": "in a real OMP a later extension that rewrites an allowed call changes what runs, which is a stated limit",
+      "reason": "the pinned container images hold no omp program, and a container leg runs with no network",
+      "spec": "openspec/changes/launcher-clients-fence/specs/clients/adapters/spec.md",
+      "decision": "D1000"
+    },
+    {
+      "file": "tests/launcher/omp-live.test.mjs",
+      "test": "in a real OMP an unparsable stage 2 leaves a forced push denied, ls allowed and the failure recorded",
+      "reason": "the pinned container images hold no omp program, and a container leg runs with no network",
+      "spec": "openspec/changes/launcher-clients-fence/specs/clients/adapters/spec.md",
+      "decision": "D1000"
+    },
+    {
+      "file": "tests/authority/git-options.test.mjs",
+      "test": "the generator reproduces the committed table with the pinned git and otherwise returns it unchanged",
+      "reason": "the table is generated with the pinned git, and the pinned node22 image carries an older git",
+      "spec": "openspec/changes/authority-core/specs/locks/leased-refs/spec.md",
+      "decision": "D1000"
+    }
+  ]
+}
