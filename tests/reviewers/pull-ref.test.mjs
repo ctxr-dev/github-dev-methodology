@@ -12,6 +12,12 @@ test("a number, owner/repo#n and a pull request URL all give the same reference"
   assert.deepEqual(parsePullArgument("https://github.com/o/r/pull/7", undefined), want);
 });
 
+test("owner and repository are lower case in every form, so one pull request has one id", () => {
+  const want = { id: "github.com/acme/shop#7", host: "github.com", owner: "acme", repo: "shop", number: 7 };
+  assert.deepEqual(parsePullArgument("Acme/Shop#7", identity), want);
+  assert.deepEqual(parsePullArgument("https://GitHub.com/ACME/Shop/pull/7", undefined), want);
+});
+
 test("hostile or incomplete input gives null and never a guessed reference", () => {
   for (const text of ["", "0", "#7", "o/r#0", "o/r", "7 && rm -rf /", "../r#7", "https://github.com/o/r/issues/7", undefined, null]) assert.equal(parsePullArgument(text, identity), null, String(text));
   assert.equal(parsePullArgument("7", undefined), null);

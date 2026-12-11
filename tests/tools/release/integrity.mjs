@@ -112,11 +112,12 @@ export function readTarballFiles(run, options = {}) {
 }
 
 const underPatternData = (path) => path.includes(PATTERN_DATA);
+const hasSegment = (path, name) => path.split("/").includes(name);
 
 const FORBIDDEN = Object.freeze([
-  { say: "the evals folder", test: (path) => path.startsWith("evals/") },
-  { say: "tests", test: (path) => path.startsWith("tests/") || /\.test\.[cm]?js$/.test(path) },
-  { say: "fixtures", test: (path) => path.split("/").includes("fixtures") },
+  { say: "the evals folder", test: (path) => hasSegment(path, "evals") },
+  { say: "tests", test: (path) => hasSegment(path, "tests") || /\.test\.[cm]?js$/.test(path) },
+  { say: "fixtures", test: (path) => hasSegment(path, "fixtures") },
   { say: "credential files", test: (path) => CREDENTIAL_NAME.test(basename(path)) },
 ]);
 

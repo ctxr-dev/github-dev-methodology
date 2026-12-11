@@ -89,6 +89,14 @@ const ONLY_CHECK = "  if (parsed.only !== null && chosen.length !== parsed.only.
 const EXIT_MAP = "  return result.status === 0 ? EXIT.ok : EXIT.failed;";
 const CONTEXT_FILTER = "  return Object.fromEntries(Object.entries(env).filter(([key]) => key !== \"NODE_TEST_CONTEXT\"));";
 const ARGUMENT = '    else if (argv[index] === "--only" && value !== undefined) parsed.only = value.split(",").map(Number);';
+const HOLLOW_FILE = killer(RUN_TEST, "a scenario file that runs no passing test fails the run and is named, and the passing one beside it is not");
+const HOLLOW_PINNED = killer(RUN_TEST, "with no argument a scenario of either folder that ran no test fails the run and is named");
+const NO_COUNTS_PASS = killer(RUN_TEST, "a run that leaves no test counts is no pass");
+const CONTRIBUTE_PINNED = killer(RUN_TEST, "with no argument the contribute folder holds exactly the pinned scenario numbers");
+const HOLLOW_FILTER = "    .filter(({ path }) => (passed.get(realpathSync(path)) ?? 0) < 1)\n";
+const NO_COUNTS = 'passed === null ? ["the run left no test counts"] : hollowProblems(chosen, passed)';
+const CONTRIBUTE_PIN = "completenessProblems(found, EXPECTED_CONTRIBUTE_SCENARIOS)";
+const PASSED_COUNT = "passed[event.data.file] = event.data.counts.passed;";
 
 export const rows = [
   { id: "m230-a-missing-scenario-is-no-problem", mutant: "M230", defect: "the completeness check lets a scenario number with no file pass", killedBy: [NUMBERS], edits: [swap(RUN, NO_FILE, "")] },
@@ -101,6 +109,10 @@ export const rows = [
   { id: "m232-only-is-ignored", mutant: "M232", defect: "--only no longer parses its list of numbers", killedBy: [ONLY_MISSING], edits: [swap(RUN, ARGUMENT, '    else if (argv[index] === "--only" && value !== undefined) parsed.only = [];')] },
   { id: "m233-the-contribute-folder-is-not-run", mutant: "M233", defect: "npm run e2e leaves the scenarios of e2e/contribute out of the run", killedBy: [CONTRIBUTE_RAN], edits: [swap(RUN, CONTRIBUTE_RUN, "  return { chosen, problems };")] },
   { id: "m233-an-empty-contribute-folder-passes", mutant: "M233", defect: "npm run e2e passes when e2e/contribute is missing or holds no scenario", killedBy: [CONTRIBUTE_REFUSED], edits: [swap(RUN, CONTRIBUTE_EMPTY, "]")] },
+  { id: "m1460-a-scenario-file-that-ran-no-test-passes", mutant: "M1460", defect: "the runner passes a scenario file that ran no passing test, so an emptied scenario or a test moved into an uncalled function counts", killedBy: [HOLLOW_FILE, HOLLOW_PINNED], edits: [swap(RUN, HOLLOW_FILTER, "    .filter(() => false)\n")] },
+  { id: "m1461-a-run-with-no-test-counts-passes", mutant: "M1461", defect: "the runner passes a run that left no test counts, so a reporter that did not run checks nothing", killedBy: [NO_COUNTS_PASS], edits: [swap(RUN, NO_COUNTS, "passed === null ? [] : hollowProblems(chosen, passed)")] },
+  { id: "m1462-the-contribute-count-is-not-pinned", mutant: "M1462", defect: "the runner accepts any number of contribute scenario files, so deleted contribute scenarios leave the run green", killedBy: [CONTRIBUTE_PINNED], edits: [swap(RUN, CONTRIBUTE_PIN, "[]")] },
+  { id: "m1463-a-skipped-test-counts-as-run", mutant: "M1463", defect: "the reporter counts every registered test and not the passing ones, so a scenario file whose tests are all skipped counts as run", killedBy: [HOLLOW_FILE], edits: [swap(RUN, PASSED_COUNT, "passed[event.data.file] = event.data.counts.tests;")] },
 
   { id: "m148-clients-run-under-a-client", mutant: "M148", defect: "npm run e2e:clients starts clients when a client is a process ancestor", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written")], edits: [swap(CLIENTS_RUN, "  if (found !== null) {", "  if (false) {")] },
   { id: "m148-clients-refuses-in-a-plain-terminal", mutant: "M148", defect: "npm run e2e:clients refuses in a plain terminal and runs under a client", killedBy: [killer(CLIENTS_TEST, "a client among the ancestors is refused with the line of copy item 71 and the typed command, and nothing starts or is written"), killer(CLIENTS_TEST, "with no client above it the run goes on, proves each client once in order and writes one section")], edits: [swap(CLIENTS_RUN, "  if (found !== null) {", "  if (found === null) {")] },
