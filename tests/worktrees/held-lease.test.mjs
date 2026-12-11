@@ -31,6 +31,7 @@ const redHost = () => ({
   create: () => {
     const provider = createFakeProvider();
     provider.changeHost.snapshot = async () => snapshotOf(REDS);
+    provider.changeHost.pullFor = async ({ branch }) => ({ state: "open", number: 7, branch });
     return provider;
   },
 });
