@@ -60,6 +60,18 @@ A null or empty status rollup SHALL be `no checks`, which is not green for a `sc
 - **WHEN** the bot wait is counted
 - **THEN** the wait starts at the push
 
+### Requirement: Watch: the scoped wait reads the push GitHub recorded
+
+The snapshot SHALL carry `review.pushRecordedAt`, the latest time GitHub recorded for a push of the head (a force-push event whose after-commit is the head, or a check suite started by a push whose result is the head), or null when there is none. The `scoped` wait SHALL read only that time, so a head with no record has not waited and the first time Calmer saw the head never satisfies it.
+
+**Decisions**: D087, D225
+
+#### Scenario: A head with no recorded push
+
+- **GIVEN** a dependency pull request under `scoped` whose head Calmer first saw weeks ago and for which GitHub recorded no push
+- **WHEN** the `scoped` wait is counted
+- **THEN** the head has not waited and the pull request is not merged without the user
+
 ### Requirement: Watch: write access comes from a permission read
 
 A person SHALL carry `association` from `authorAssociation`, `id` and `writeAccess`. For `MEMBER` and `COLLABORATOR` the snapshot SHALL read the collaborator permission once per login and snapshot, with no cache file, and count only write, maintain and admin; an `OWNER` has write access. A read that fails SHALL make the thread `unavailable` and the verdict `you`, never outsider text.
