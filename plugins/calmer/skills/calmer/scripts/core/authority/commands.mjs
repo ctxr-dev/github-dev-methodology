@@ -7,6 +7,7 @@ import { WRAPPERS } from "./wrappers.mjs";
 
 const GIT_ALLOWED = new Set(["--no-pager", "-P", "--no-optional-locks"]);
 const GIT_VERB_FLAGS = new Map([["--version", "version"], ["--help", "help"]]);
+const GIT_EXTERNAL_VERBS = ["http-push", "subtree"];
 const flagOption = (long, short, value) => ({ long, short, value, negatable: false });
 const GH_ROOT = compileCommand([flagOption("repo", "R", "required"), flagOption("help", null, "optional"), flagOption("version", null, "optional")]);
 const CALMER_TABLE = compileCommand([flagOption("apply", null, "required"), flagOption("cwd", null, "required"), flagOption("json", null, "none"), flagOption("help", null, "none")]);
@@ -167,6 +168,6 @@ export function candidateVerbs(command, tables) {
   const word = command.tool === "git" ? command.verbWord : command.tool === "gh" ? command.unknownVerb ?? command.verbWord : null;
   if (word === null || !(word.unreadable || word.quotedVariable)) return [];
   const regex = new RegExp(`^${[...maskedValue(word)].map((char) => (char === DYNAMIC ? ".*" : escaped(char))).join("")}$`);
-  const pool = command.tool === "git" ? [...tables.git.verbs.keys(), ...tables.git.builtins] : childrenOf(command.unknownVerb === null ? command.path.slice(0, -1).join(" ") : command.canonical, tables.gh);
+  const pool = command.tool === "git" ? [...tables.git.verbs.keys(), ...tables.git.builtins, ...GIT_EXTERNAL_VERBS] : childrenOf(command.unknownVerb === null ? command.path.slice(0, -1).join(" ") : command.canonical, tables.gh);
   return [...new Set(pool)].filter((name) => regex.test(name));
 }

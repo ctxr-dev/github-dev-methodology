@@ -9,6 +9,10 @@ const TOOLRESULT = `${SECRETS}/toolresult.mjs`;
 const ALLOW = `${SECRETS}/allow.mjs`;
 const EXEC = "plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 const ENGINES_TEST = "tests/secrets/controls/push-engines.test.mjs";
+const INVOCATION = `${SECRETS}/transfer-carriers.mjs`;
+const ENCODED = `${SECRETS}/carrier-forms.mjs`;
+const R2_FORMS_TEST = "tests/secrets/controls/outbound-r2-forms.test.mjs";
+const PROGRAM_NAME = String.raw`word.replace(/^.*[/\\]/, "").toLowerCase()`;
 
 const DATA_TEST = "tests/repo-rules/secrets-data.test.mjs";
 const REDOS_TEST = "tests/secrets/controls/dataset-redos.test.mjs";
@@ -29,11 +33,25 @@ const RESULT_KEY_SPAN_TEST = "tests/secrets/controls/result-key-span.test.mjs";
 const ROUTES_TEST = "tests/secrets/controls/outbound-routes.test.mjs";
 const SHALLOW_TEST = "tests/secrets/controls/push-unreadable-cases.test.mjs";
 const PUSH_FORMS_TEST = "tests/secrets/controls/push-forms.test.mjs";
+const MATCHING_TEST = "tests/secrets/controls/push-matching-refspec.test.mjs";
+const TARGETS_TEST = "tests/secrets/controls/push-targets.test.mjs";
+const SEND_PACK_TEST = "tests/secrets/controls/push-send-pack.test.mjs";
 const STATUS_TEST = "tests/secrets/status.test.mjs";
 const INDEX_TEST = "tests/secrets/core/index.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const PROGRAM_FORMS = killer(R2_FORMS_TEST, "R2-SE-1: a program written by its path or in another case is still scanned");
+const GH_FLAG_ORDER = killer(R2_FORMS_TEST, "R2-SE-2: a flag before the group or between the group and the verb does not hide the verb");
+const REPO_CREATE_PUSH = killer(R2_FORMS_TEST, "R2-SE-4: gh repo create --push is refused with the plain-push reason and the other forms are not");
+const ENCODED_CONTENT = killer(R2_FORMS_TEST, "R2-SE-6: base64 content fields are decoded after the file or the form value is read");
+const MATCHING_COLON = killer(MATCHING_TEST, "the command-line matching refspec : reads the commits of every local branch");
+const MATCHING_PLUS_COLON = killer(MATCHING_TEST, "the command-line matching refspec +: reads the commits of every local branch");
+const MATCHING_TO_URL = killer(MATCHING_TEST, "a matching refspec reads the branches of a push to a URL and of a push in a detached state");
+const FOREIGN_TARGET = killer(TARGETS_TEST, "a target that is no configured remote is a URL and reads everything the pushed refs reach");
+const SEND_PACK_PARSED = killer(SEND_PACK_TEST, "send-pack names its destination and its refs after the verb, like a push");
+const SEND_PACK_MATCHING = killer(SEND_PACK_TEST, "send-pack with no refs sends the matching branches, never the push configuration");
+const SEND_PACK_DENIED = killer(SEND_PACK_TEST, "a send-pack of a branch that holds a secret is denied in every form");
 const FORK_IDS_TEST = "tests/secrets/controls/fork-url-ids.test.mjs";
 const ONE_IDENTITY_PER_REPOSITORY = killer(FORK_IDS_TEST, "one repository has one identity whatever the case of its owner and name");
 const FORK_ENTRIES_ONLY = killer(FORK_IDS_TEST, "the fork identities are those of the remote named fork in the record of the repository asked for, and of no other remote or repository");
@@ -150,6 +168,15 @@ const LFS_STORAGE = killer(LFS_TEST, "R2-SE-5: lfs.storage moves the store and a
 const LFS_WORKTREE = killer(LFS_TEST, "R2-SE-5: the pointer works from a linked worktree because the store is in the common git folder");
 const LFS_LOOK_ALIKE = killer(LFS_TEST, "R2-SE-5: text that only looks like a pointer, or an oid line in prose, needs no object");
 
+const ENGINE = `${SECRETS}/engine.mjs`;
+const CHUNK_HOLD_TEST = "tests/secrets/controls/chunk-hold.test.mjs";
+const VALUE_FILTERS_TEST = "tests/secrets/core/value-filters.test.mjs";
+const PEM_PLACEHOLDER_CHUNK = killer(CHUNK_HOLD_TEST, "a PEM block whose body holds fake across a chunk boundary leaves nothing in clear");
+const PEM_PLACEHOLDER_HIT = killer(VALUE_FILTERS_TEST, "a PEM block whose body holds a placeholder word is a hit over the whole body");
+const FILTERED_RULES_KEPT = killer(VALUE_FILTERS_TEST, "a core rule that declares a filter, an anchored rule and a contextual rule still drop a placeholder");
+const PEM_BLOCK_CHUNK = killer(CHUNK_HOLD_TEST, "a PEM block across a chunk boundary leaves nothing in clear");
+const WIDE_TOKEN_CHUNK = killer(CHUNK_HOLD_TEST, "a 14035-character wide-window token across a chunk boundary leaves nothing in clear");
+
 export const rows = [
   { id: "m2-shard-byte-flipped", mutant: "M2", defect: "one byte of the shipped dataset is flipped", killedBy: [DATASET_LOADS, STATUS_PASSES], edits: [swap(SHARD, FIRST_ID, '"id":"github/pat-classiC"')] },
   { id: "m2-shard-deleted", mutant: "M2", defect: "the shipped shard file is deleted", killedBy: [DATASET_LOADS, DEFAULT_MASKS], edits: [{ file: SHARD, remove: true }] },
@@ -195,6 +222,20 @@ export const rows = [
 
   { id: "m86-unreadable-event-is-not-deciding", mutant: "M86", defect: "a gh api write whose event cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "enforcement"]);')] },
   { id: "m86-unreadable-enforcement-is-not-deciding", mutant: "M86", defect: "a gh api write whose enforcement cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "event"]);')] },
+  { id: "m1290-program-path-is-not-stripped", mutant: "M1290", defect: "a program given by its path is not matched by its name, so a send through /usr/bin/curl or /opt/homebrew/bin/gh skips the scan", killedBy: [PROGRAM_FORMS], edits: [swap(INVOCATION, PROGRAM_NAME, "word.toLowerCase()")] },
+  { id: "m1291-program-case-is-not-folded", mutant: "M1291", defect: "a program written in another case is not matched, so CURL or GH skips the scan on a case-insensitive disk", killedBy: [PROGRAM_FORMS], edits: [swap(INVOCATION, PROGRAM_NAME, String.raw`word.replace(/^.*[/\\]/, "")`)] },
+  { id: "m1292-a-gh-flag-keeps-its-value-as-the-group", mutant: "M1292", defect: "a gh flag before the group or the verb does not take its value, so the value is read as the group and the verb is never found", killedBy: [GH_FLAG_ORDER], edits: [swap(INVOCATION, "at += takesNext(given[at]) ? 1 : 0;", "at += 0;")] },
+  { id: "m1293-flags-after-the-verb-are-dropped", mutant: "M1293", defect: "the words that are not the group or the verb are dropped from a gh call, so no body flag is read", killedBy: [GH_FLAG_ORDER], edits: [swap(INVOCATION, "...named.map((at) => given[at]), ...rest]", "...named.map((at) => given[at])]")] },
+  { id: "m1294-repo-create-push-is-not-refused", mutant: "M1294", defect: "gh repo create with --push sends the local history to a new repository without a scan", killedBy: [REPO_CREATE_PUSH], edits: [swap(OUTBOUND, 'if (sub === "repo" && verb === "create" && pushesRepo(words)) out.deny ??= ctx.texts.hiddenPush;', "")] },
+  { id: "m1295-a-plain-push-flag-is-not-read", mutant: "M1295", defect: "the --push flag without a value is not read, so only the --push=true form is refused", killedBy: [REPO_CREATE_PUSH], edits: [swap(INVOCATION, 'word === "--push" || ', "")] },
+  { id: "m1296-a-false-push-flag-is-refused", mutant: "M1296", defect: "--push=false is refused like a push, so the repository cannot be created without one", killedBy: [REPO_CREATE_PUSH], edits: [swap(INVOCATION, "!NOT_PUSHING.test(word.slice(7))", "true")] },
+  { id: "m1297-an-input-file-is-not-decoded", mutant: "M1297", defect: "the base64 fields of the body that --input reads are not decoded, so a contents PUT or a createCommitOnBranch from a file carries a secret past the scan", killedBy: [ENCODED_CONTENT], edits: [swap(OUTBOUND, 'out.pieces.push(...decodedFields(addFile(out, expand(value ?? "-", ctx.env).text, ctx, true)));', 'addFile(out, expand(value ?? "-", ctx.env).text, ctx, true);')] },
+  { id: "m1298-a-content-field-is-not-decoded", mutant: "M1298", defect: "the value of a content field is not decoded from base64, so a secret in a file that a contents PUT sends passes", killedBy: [ENCODED_CONTENT], edits: [swap(ENCODED, 'key === "content" ? [decodeBase64(text ?? "")] : []', "[]")] },
+  { id: "m1299-nested-contents-are-not-walked", mutant: "M1299", defect: "a base64 field below the top level of a JSON body is not decoded, so the additions of a createCommitOnBranch pass", killedBy: [ENCODED_CONTENT], edits: [swap(ENCODED, "else walkEncoded(item, found);", 'else found.push("");')] },
+  { id: "m1300-the-contents-key-is-not-decoded", mutant: "M1300", defect: "the contents key of a createCommitOnBranch addition is not decoded, so only the content key of a contents PUT is", killedBy: [ENCODED_CONTENT], edits: [swap(ENCODED, 'new Set(["content", "contents"])', 'new Set(["content"])')] },
+  { id: "m1301-an-unreadable-content-file-is-not-deciding", mutant: "M1301", defect: "a content field whose file cannot be read only asks, so the commit that the file would make is not refused", killedBy: [ENCODED_CONTENT], edits: [swap(OUTBOUND, 'DECIDING.has(key) || key === "content"', "DECIDING.has(key)")] },
+  { id: "m1302-a-file-body-is-not-given-back-for-decoding", mutant: "M1302", defect: "the text of a file that a body names is scanned but not given back, so its base64 fields are never decoded", killedBy: [ENCODED_CONTENT], edits: [swap(OUTBOUND, "return found.text;", "")] },
+  { id: "m1303-the-program-name-is-not-normalised", mutant: "M1303", defect: "the extractor reads the program as it is typed, so a path or another case hides the command", killedBy: [PROGRAM_FORMS], edits: [swap(OUTBOUND, "[programName(words[start]), ...words.slice(start + 1)]", "words.slice(start)")] },
   { id: "m34-a-glob-operand-is-read-as-clean", mutant: "M34", defect: "a glob operand of gh release create is not an unresolved carrier", killedBy: [GLOB_AND_ARCHIVE], edits: [swap(OUTBOUND, 'if (/[*?[]/.test(path) || path === "-")', 'if (path === "-")')] },
   { id: "m17-the-scan-by-id-treats-a-shallow-boundary-as-clean", mutant: "M17", defect: "the scan by id clears a push record whose range holds a shallow boundary commit", killedBy: [SCAN_SHALLOW], edits: [swap(PUSHSCAN, "if (!listed.ok || listed.shallow) return", "if (!listed.ok) return")] },
   { id: "m17-tag-messages-are-not-read", mutant: "M265", defect: "the push scan reads no tag message, so a token in an annotated tag passes", killedBy: [TAG_MESSAGE_READ], edits: [swap(PUSHSCAN, "  return scanTags(ctx, tags, outcome);", "  return outcome;")] },
@@ -224,6 +265,12 @@ export const rows = [
   { id: "m826-an-attached-close-comment-is-not-separated", mutant: "M826", defect: "a close or reopen comment attached to its flag, as -cTEXT, is left in one word and is not read", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, CLOSING_SPEC, "")] },
   { id: "m826-merge-short-flags-hide-an-attached-body", mutant: "M826", defect: "the short flags -s, -m and -r of gh pr merge are not bundling flags, so -sbTEXT or -sb TEXT leaves the body unread", killedBy: [CLOSING_TEXT], edits: [swap(CARRIER_FORMS, MERGE_BOOLS, 'ghMerge: { carry: "bntF", bool: "dewc",')] },
   { id: "m1040-an-installed-scanner-is-started-by-the-push-scan", mutant: "M1040", defect: "core/exec allows a scanner binary and the push scan starts the installed Kingfisher, so an external engine runs in 2.0.0", killedBy: [killer(ENGINES_TEST, "no external scanner starts when gitleaks, Betterleaks, TruffleHog, Kingfisher and Titus are installed")], edits: [swap(EXEC, 'Object.freeze(["git", "gh", "ps"])', 'Object.freeze(["git", "gh", "ps", "kingfisher"])'), swap(PUSHSCAN, "  const resolved = resolvePush({ exec, cwd, words });\n", '  const resolved = resolvePush({ exec, cwd, words });\n  await exec.execStream("kingfisher", ["scan"], { cwd });\n')] },
+  { id: "m1310-a-matching-refspec-reads-no-branch", mutant: "M1310", defect: "a command-line refspec of a colon, or of a plus and a colon, names no source and reads no branch, so a secret on a branch that git sends as a matching branch is pushed unscanned", killedBy: [MATCHING_COLON, MATCHING_PLUS_COLON, MATCHING_TO_URL], edits: [swap(PUSHRANGE, "if (MATCHING.test(spec)) matched", "if (false) matched")] },
+  { id: "m1311-the-forced-matching-refspec-is-a-source", mutant: "M1311", defect: "a plus and a colon is read as a source named by the empty string, so the forced matching push reads no branch", killedBy: [MATCHING_PLUS_COLON], edits: [swap(PUSHRANGE, "const MATCHING = /^\\+?:$/;", "const MATCHING = /^:$/;")] },
+  { id: "m1312-the-matching-branches-are-read-from-nowhere", mutant: "M1312", defect: "the matching branches are listed under a prefix that holds no branch, so every matching push reads no commit", killedBy: [MATCHING_COLON, MATCHING_TO_URL], edits: [swap(PUSHRANGE, 'const localBranches = (exec, cwd) => refsUnder(exec, cwd, ["refs/heads"]);', 'const localBranches = (exec, cwd) => refsUnder(exec, cwd, ["refs/none"]);')] },
+  { id: "m1313-a-target-that-is-no-remote-is-unknown-unless-it-has-a-scheme", mutant: "M1313", defect: "only a target with a scheme is a URL, so a host:path or a folder target is unknown and the push scan reads only the commits that no tracking ref has, which leaves out a secret that was pushed to another remote", killedBy: [FOREIGN_TARGET], edits: [swap(PUSHRANGE, 'if (!remotes.includes(name)) return { kind: "url", name: null, url: name };', 'if (!remotes.includes(name)) return /^[a-z][a-z0-9+.-]*:\\/\\//i.test(name) ? { kind: "url", name: null, url: name } : { kind: "unknown", name: null, url: null };')] },
+  { id: "m1314-send-pack-is-not-a-push-verb-of-the-parser", mutant: "M1314", defect: "the push parser looks for the word push only, so git send-pack reads its verb as an operand and the destination as a refspec and the push scan cannot name what is sent", killedBy: [SEND_PACK_PARSED, SEND_PACK_DENIED], edits: [swap(PUSHRANGE, 'word === "push" || word === "send-pack"', 'word === "push"')] },
+  { id: "m1315-send-pack-with-no-refs-follows-the-push-configuration", mutant: "M1315", defect: "git send-pack with no refs reads the refs that push.default and remote.<name>.push choose, though send-pack always sends every matching branch, so a secret on a branch other than the current one is not scanned", killedBy: [SEND_PACK_MATCHING, SEND_PACK_DENIED], edits: [swap(PUSHRANGE, 'words[verbAt] === "send-pack" && refspecs.length === 0', "false")] },
   { id: "m983-a-record-replaces-the-earlier-records", mutant: "M983", defect: "each result of an unknown shape replaces the file, so the earlier records are lost and the file never holds the latest 50", killedBy: [KEEPS_RECORDS], edits: [swap(TOOLRESULT, "records: [...before.records, entry].slice(-KEPT_RECORDS)", "records: [entry]")] },
   { id: "m983-the-count-does-not-grow", mutant: "M983", defect: "the count of a client stays at one, so doctor reports one result of an unknown shape however many there were", killedBy: [KEEPS_RECORDS, LISTS_CLIENTS], edits: [swap(TOOLRESULT, "count: before.count + 1", "count: 1")] },
   { id: "m983-a-record-holds-every-key-name", mutant: "M983", defect: "a record keeps every key name of the result, so one result with many keys writes a file of any size inside the hook", killedBy: [KEEPS_KEYS], edits: [swap(TOOLRESULT, "record.keys.slice(0, KEPT_KEYS)", "record.keys")] },
@@ -236,4 +283,9 @@ export const rows = [
   { id: "m1333-lfs-storage-is-ignored", mutant: "M1333", defect: "the store is always the lfs folder of the git directory, so a push with lfs.storage set reads the wrong place", killedBy: [LFS_STORAGE], edits: [swap(PUSHLFS, 'custom === "" ? "lfs" : custom', '"lfs"')] },
   { id: "m1334-the-store-is-the-worktree-git-folder", mutant: "M1334", defect: "the store is looked up in the git directory of the linked worktree, so the object that git-lfs keeps in the common folder is not found", killedBy: [LFS_WORKTREE], edits: [swap(PUSHLFS, '["rev-parse", "--git-common-dir"]', '["rev-parse", "--git-dir"]')] },
   { id: "m1335-any-oid-line-is-a-pointer", mutant: "M1335", defect: "a text with an oid line and no version line is taken for a pointer, so prose that quotes one needs an object and the push is refused", killedBy: [LFS_LOOK_ALIKE], edits: [swap(PUSHLFS, 'VERSION_LINE.test(rows[0] ?? "") && ', "")] },
+  { id: "m1213-a-core-rule-without-a-value-filter-drops-a-placeholder", mutant: "M1213", defect: "a core rule that declares no value filter is checked for placeholder words like any other rule, so a PEM key or a JWT whose characters spell a word such as fake is not masked and stays in clear text", killedBy: [PEM_PLACEHOLDER_CHUNK, PEM_PLACEHOLDER_HIT], edits: [swap(ENGINE, "  if (isUnconditional(rule)) return true;\n", "")] },
+  { id: "m1214-a-rule-of-any-kind-without-a-filter-is-unconditional", mutant: "M1214", defect: "an anchored or contextual rule that declares no value filter is exempt from the placeholder check, so a documented example value such as the AWS example key is a hit again", killedBy: [FILTERED_RULES_KEPT], edits: [swap(ENGINE, 'rule.kind === "core" && ', "")] },
+  { id: "m1215-a-core-rule-with-its-own-filter-is-unconditional", mutant: "M1215", defect: "a core rule that declares an entropy or length filter is exempt from every value filter, so a placeholder password in a URL, a netrc file or an assignment is masked", killedBy: [FILTERED_RULES_KEPT], edits: [swap(ENGINE, " && !(rule.minEntropy > 0) && !(rule.minLength > 0)", "")] },
+  { id: "m1216-a-chunk-is-masked-without-the-stream", mutant: "M1216", defect: "each chunk of a long tool result is masked on its own, so a key that crosses a chunk boundary is cut in two and half of it stays in clear text", killedBy: [PEM_BLOCK_CHUNK, WIDE_TOKEN_CHUNK], edits: [swap(TOOLRESULT, "{ stream, final: end >= text.length }", "{ final: end >= text.length }")] },
+  { id: "m1217-every-chunk-is-the-final-one", mutant: "M1217", defect: "every chunk of a long tool result is masked as the final one, so the tail that the stream holds back for a key that continues in the next chunk is released in clear text", killedBy: [PEM_BLOCK_CHUNK, WIDE_TOKEN_CHUNK], edits: [swap(TOOLRESULT, "final: end >= text.length", "final: true")] },
 ];

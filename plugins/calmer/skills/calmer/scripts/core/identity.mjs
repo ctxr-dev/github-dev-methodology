@@ -8,7 +8,7 @@ const LOCAL_HASH_LENGTH = 16;
 function ownerAndRepo(pathText) {
   const parts = pathText.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\.git$/, "").split("/");
   if (parts.length !== 2 || parts.some((part) => part === "" || part === "." || part === "..")) return null;
-  return { owner: parts[0], repo: parts[1] };
+  return { owner: parts[0].toLowerCase(), repo: parts[1].toLowerCase() };
 }
 
 export function parseRemote(url) {
@@ -20,7 +20,7 @@ export function parseRemote(url) {
 }
 
 export function localIdentity(root) {
-  const hash = createHash("sha256").update(realpathSync(root)).digest("hex");
+  const hash = createHash("sha256").update(realpathSync.native(root)).digest("hex");
   return { host: "local", owner: null, repo: hash.slice(0, LOCAL_HASH_LENGTH) };
 }
 
