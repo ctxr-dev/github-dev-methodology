@@ -48,6 +48,8 @@ const commandOf = (words) => {
   return start < 0 ? [] : words.slice(start);
 };
 
+const programNormalised = (words) => (words.length === 0 ? words : [words[0].slice(words[0].lastIndexOf("/") + 1).toLowerCase(), ...words.slice(1)]);
+
 const inlineRepos = (command) => splitCommand(command).flatMap((words) => words.map((word) => GH_REPO.exec(word)?.[1]).filter((value) => value !== undefined));
 
 function repoInputs(words, env) {
@@ -128,7 +130,7 @@ export function createUpstreamGuard({ kit, ports, cwd }) {
   async function heredocCheck(request) {
     if (request.class === "mcp" || typeof request.text !== "string") return null;
     const bodies = lex(request.text).heredocs.map((doc) => doc.body).filter((body) => body !== "");
-    const senders = splitCommand(request.text).map(commandOf).filter((words) => SENDERS.has(words[0]));
+    const senders = splitCommand(request.text).map(commandOf).map(programNormalised).filter((words) => SENDERS.has(words[0]));
     const call = { kind: "bash", command: request.text };
     for (const words of senders) {
       for (const body of bodies) {
