@@ -84,3 +84,35 @@ export function decodeCarrier(bytes) {
   if (nulCount(bytes) * NUL_SHARE >= bytes.length && bytes.length > 0 && bytes.includes(0)) return { unresolved: UNREADABLE };
   return { text: withoutNuls(bytes.toString("utf8")) };
 }
+
+const ENCODED_KEYS = new Set(["content", "contents"]);
+const ENCODED_IN_TEXT = /\bcontents?"?\s*:\s*"([A-Za-z0-9+/=\\\s]{4,}?)"/g;
+
+const decodeBase64 = (text) => Buffer.from(text.replaceAll(/\\[nr]|\s/g, ""), "base64").toString("utf8");
+
+export function fieldParts(field) {
+  const at = field.indexOf("=");
+  return at < 0 ? { key: "", body: field } : { key: field.slice(0, at), body: field.slice(at + 1) };
+}
+
+function walkEncoded(value, found) {
+  if (Array.isArray(value)) value.forEach((item) => walkEncoded(item, found));
+  else if (value !== null && typeof value === "object") {
+    for (const [key, item] of Object.entries(value)) {
+      if (ENCODED_KEYS.has(key) && typeof item === "string") found.push(decodeBase64(item));
+      else walkEncoded(item, found);
+    }
+  }
+  return found;
+}
+
+export function decodedFields(text, key = "") {
+  const own = key === "content" ? [decodeBase64(text ?? "")] : [];
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return [...own, ...[...String(text ?? "").matchAll(ENCODED_IN_TEXT)].map((match) => decodeBase64(match[1]))];
+  }
+  return [...own, ...walkEncoded(parsed, [])];
+}

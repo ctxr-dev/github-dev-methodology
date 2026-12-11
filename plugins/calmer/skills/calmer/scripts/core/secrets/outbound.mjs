@@ -1,8 +1,8 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { recordBlock } from "./allow.mjs";
-import { SPECS, decodeCarrier, ghSpec, separateAttached } from "./carrier-forms.mjs";
-import { GH_SENDS, ghFileOperands, ghFlagKinds, ghVerb, transferFiles } from "./transfer-carriers.mjs";
+import { SPECS, decodeCarrier, decodedFields, fieldParts, ghSpec, separateAttached } from "./carrier-forms.mjs";
+import { GH_SENDS, ghFileOperands, ghFlagKinds, ghRoute, ghVerb, programName, pushesRepo, transferFiles } from "./transfer-carriers.mjs";
 import { genericToken } from "./mask.mjs";
 import { checkoutRoots, gitVerb, messageOperands } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
@@ -16,9 +16,7 @@ const PUBLISH = [["npm", "publish"], ["pnpm", "publish"], ["yarn", "publish"], [
 const FIELD_FLAGS = new Set(["-f", "-F", "--field", "--raw-field"]);
 const DECIDING = new Set(["query", "event", "enforcement"]);
 const HIDDEN_PUSH = /^(?:-c|--git-dir|--work-tree|--namespace|--repo|--receive-pack|--exec)(?:=|$)|^GIT_[A-Z0-9_]+=/;
-const CONTENTS_FIELD = /\bcontents"?\s*:\s*"([A-Za-z0-9+/=]{4,})"/g;
 
-const decodedContents = (text) => [...text.matchAll(CONTENTS_FIELD)].map((match) => Buffer.from(match[1], "base64").toString("utf8"));
 const SIGNATURES = [[0x1f, 0x8b], [0x50, 0x4b, 3, 4], [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0], [0x28, 0xb5, 0x2f, 0xfd], [0x42, 0x5a, 0x68], [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]];
 const TARGETS = { "gh pr comment": "GitHub pull request comment", "gh issue comment": "GitHub issue comment", "git commit": "git commit message", "git tag": "git tag message" };
 const UNSET = Symbol("unset");
@@ -129,6 +127,7 @@ function addFile(out, path, ctx, deciding = false, confined = true) {
     out.unresolved.push(found.unresolved);
     out.deciding ||= deciding;
   }
+  return found.text;
 }
 
 function addValue(out, value, ctx, deciding = false) {
@@ -137,29 +136,29 @@ function addValue(out, value, ctx, deciding = false) {
     out.unresolved.push(given.unresolved);
     out.deciding ||= deciding;
   }
-  if (given.text.startsWith("@")) addFile(out, given.text.slice(1), ctx, deciding);
-  else out.pieces.push(given.text);
+  if (given.text.startsWith("@")) return addFile(out, given.text.slice(1), ctx, deciding);
+  out.pieces.push(given.text);
+  return given.text;
 }
 
 function extractGh(given, ctx, out) {
-  const [, sub, verbWord] = given;
-  const verb = ghVerb(verbWord);
-  const words = separateAttached(given, sub === "api" ? 2 : 3, ghSpec(sub, verb));
+  const route = ghRoute(given);
+  const { sub } = route;
+  const verb = ghVerb(route.verb);
+  const words = separateAttached(route.words, sub === "api" ? 2 : 3, ghSpec(sub, verb));
   if (sub === "api") {
     for (let at = 2; at < words.length; at += 1) {
       const { name, value, used } = flagValue(words, at);
-      if (name === "--input") addFile(out, expand(value ?? "-", ctx.env).text, ctx, true);
+      if (name === "--input") out.pieces.push(...decodedFields(addFile(out, expand(value ?? "-", ctx.env).text, ctx, true)));
       else if (FIELD_FLAGS.has(name)) {
-        const field = String(value ?? "");
-        const key = field.slice(0, field.indexOf("="));
-        addValue(out, field.slice(field.indexOf("=") + 1), ctx, DECIDING.has(key));
-        if (key === "content") out.pieces.push(Buffer.from(field.slice(field.indexOf("=") + 1), "base64").toString("utf8"));
-        out.pieces.push(...decodedContents(field));
+        const { key, body } = fieldParts(String(value ?? ""));
+        out.pieces.push(...decodedFields(addValue(out, body, ctx, DECIDING.has(key) || key === "content"), key));
       } else continue;
       at += used;
     }
     return;
   }
+  if (sub === "repo" && verb === "create" && pushesRepo(words)) out.deny ??= ctx.texts.hiddenPush;
   if (!GH_SENDS[sub]?.includes(verb)) return;
   const kinds = ghFlagKinds(sub, verb);
   const operands = [];
@@ -203,7 +202,7 @@ function extractWords(given, ctx, out) {
 function extract(words, ctx) {
   const out = empty();
   const start = words.findIndex((word) => !/^[A-Za-z_]\w*=/.test(word));
-  const rest = start < 0 ? [] : words.slice(start);
+  const rest = start < 0 ? [] : [programName(words[start]), ...words.slice(start + 1)];
   const prefixed = start < 0 ? words : words.slice(0, start);
   const command = rest[0] ?? "";
   if (command === "gh") extractGh(rest, ctx, out);
