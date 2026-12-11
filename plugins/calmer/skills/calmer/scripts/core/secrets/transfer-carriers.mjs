@@ -76,3 +76,26 @@ export function transferFiles(words) {
   });
   return paths;
 }
+
+const BARE_FLAGS = new Set(["-h", "--help", "--version"]);
+const NOT_PUSHING = /^(?:0|f|false)$/i;
+
+export const programName = (word) => word.replace(/^.*[/\\]/, "").toLowerCase();
+
+const isFlag = (word) => word.length > 1 && word.startsWith("-");
+const takesNext = (word) => !BARE_FLAGS.has(word) && !word.includes("=") && (word.startsWith("--") || word.length === 2);
+
+export function ghRoute(given) {
+  const named = [];
+  for (let at = 1; at < given.length && named.length < 2 && given[at] !== "--"; at += 1) {
+    if (isFlag(given[at])) at += takesNext(given[at]) ? 1 : 0;
+    else named.push(at);
+    if (given[named[0]] === "api") break;
+  }
+  const [sub, verb] = named.map((at) => given[at]);
+  if (sub === undefined || (verb === undefined && sub !== "api")) return { sub, verb, words: given };
+  const rest = given.filter((word, at) => at > 0 && !named.includes(at));
+  return { sub, verb, words: [given[0], ...named.map((at) => given[at]), ...rest] };
+}
+
+export const pushesRepo = (words) => words.some((word) => word === "--push" || (word.startsWith("--push=") && !NOT_PUSHING.test(word.slice(7))));

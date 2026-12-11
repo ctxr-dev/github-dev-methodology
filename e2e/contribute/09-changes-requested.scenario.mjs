@@ -77,6 +77,8 @@ for (const [reds, asksAgain] of [[3, true], [4, false]]) {
     const userRepo = watchRepo(c.user.dir);
     ok(enter(c, "no"), "the entry with the answer no");
     startFix(c);
+    commitFix(c);
+    ok(applyPreview(c, previewPull(c).id), "the first send --apply");
     openOutsidePull(c.world, { number: 1, head: HEADS[0] });
     openThread(c.world, 1);
     HEADS.slice(0, reds).forEach((head, at) => {

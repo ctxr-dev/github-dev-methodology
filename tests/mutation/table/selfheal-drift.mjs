@@ -107,6 +107,8 @@ const GROUP_ID_REFUSES = killer("group-id", "the group id pattern refuses a path
 const OFFER_AFTER_REPORT = killer("report-offer", "a written report ends with the approved offer to send a fix, once, after the line that names the report");
 const NO_OFFER_WITHOUT_REPORT = killer("report-offer", "no report written means no offer: a client below its floor, a list and a dismissal print none");
 
+const PING_AS_READ = killer("github-probes", "the document check sends Ping first, every shipped document after it, and names Ping as the one to run through the read path");
+
 export const rows = [
   { id: "m201-cap-lowers-to-a-higher-level", mutant: "M201", defect: "the cap lowers scoped to a level above ask, so a broken lock raises the cap's result", killedBy: [LOWERS], edits: [swap(CAP, 'const LOWERED = "ask";', 'const LOWERED = "allow";')] },
   { id: "m201-cap-raises-never-to-ask", mutant: "M201", defect: "the cap touches never, so it raises never to ask when the file is unusable", killedBy: [LOWERS, UNUSABLE], edits: [swap(CAP, 'if (authority !== "scoped") return authority;', 'if (authority === "ask") return authority;')] },
@@ -214,4 +216,5 @@ export const rows = [
   { id: "m1047-the-offer-is-printed-before-the-report-line", mutant: "M1047", defect: "the offer comes before the line that names the report", killedBy: [OFFER_AFTER_REPORT], edits: [swap(COMMAND, "[fill(copy.reported, { path: written.path }), offer]", "[offer, fill(copy.reported, { path: written.path })]")] },
   { id: "m1048-the-offer-is-another-approved-text", mutant: "M1048", defect: "the offer is read from a different approved text than CT-REPORT", killedBy: [OFFER_AFTER_REPORT], edits: [swap(`${DRIFT}/copy.mjs`, '.texts["CT-REPORT"]', '.texts["CT-SEND"]')] },
   { id: "m1049-the-offer-follows-a-group-with-no-report", mutant: "M1049", defect: "a group that offers no report is followed by the offer", killedBy: [NO_OFFER_WITHOUT_REPORT], edits: [swap(COMMAND, "lines: [shown.text], data: { id: group.id, written: false } };", "lines: [shown.text, reportOffer()], data: { id: group.id, written: false } };")] },
+  { id: "m1249-the-ping-goes-out-as-a-write", mutant: "M1249", defect: "the document check sends its read-only ping as a REST POST, so every session-start probe takes a write slot and is never retried", killedBy: [PING_AS_READ], edits: [swap(`${SCRIPTS}/providers/github/contracts/probes.mjs`, "transport.graphql(body.query, {}, { operationName: body.operationName })", "transport.rest(\"POST\", \"graphql\", { body })")] },
 ];

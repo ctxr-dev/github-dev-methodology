@@ -15,6 +15,37 @@ The release candidate SHALL run `npm run check`, `npm run check:matrix` (macOS n
 - **WHEN** Main runs the checks of the release step
 - **THEN** each check writes its record section and no GitHub Actions run is started
 
+### Requirement: A Linux matrix leg needs git and ps and excuses a skipped test only by name
+
+A Linux leg of `npm run check:matrix` SHALL need `node`, `git` and `ps` in its image and no `gh`, and its node24 and node26 images SHALL hold `git` and `ps`. A packed leg SHALL excuse a skipped test only when `tests/tools/gate/image-skips.json` names it, and SHALL list each excused skip in its entry. Any other skip stays a skip that `verify` refuses.
+
+**Decisions**: D1000, D1001
+
+#### Scenario: A listed image-only skip is reported and passes
+- **GIVEN** a Linux leg in which only tests named in `image-skips.json` are skipped
+- **WHEN** the leg is recorded and the record is verified
+- **THEN** the entry lists each excused skip with its spec and decision, and `verify` passes it
+
+#### Scenario: A skip that no entry names fails
+- **GIVEN** the same leg with one more skipped test that no entry names
+- **WHEN** the record is verified
+- **THEN** `verify` fails with `node22: 1 skipped`
+
+#### Scenario: An image with no gh is complete
+- **GIVEN** a pinned image that holds `node`, `git` and `ps` and no `gh`
+- **WHEN** the leg checks its tools
+- **THEN** it reports no missing tool
+
+#### Scenario: The native leg excuses no skip
+- **GIVEN** the native leg with one skipped test that `image-skips.json` names
+- **WHEN** the leg is recorded
+- **THEN** the skip is counted and `verify` refuses it
+
+#### Scenario: An unreadable report of skipped names excuses none
+- **GIVEN** a packed leg whose report of skipped test names cannot be read
+- **WHEN** the leg is recorded
+- **THEN** every skip is counted and `verify` refuses the leg
+
 ### Requirement: Every release check is green with no slip order
 
 Every check of the release step MUST be green, with no slip order: the guards G1 to G5 all block, and the Codex hook proof is green (plugin hooks trusted in `/hooks`, a hook fires, the canary is green).

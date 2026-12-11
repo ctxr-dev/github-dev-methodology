@@ -1,12 +1,12 @@
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve, sep } from "node:path";
 import { isFileTool } from "./file-tools.mjs";
-import { joinComponents, splitComponents } from "./path-glob.mjs";
+import { foldCase, joinComponents, splitComponents } from "./path-glob.mjs";
 import { expandHome } from "./protected-roots.mjs";
 import { denyReason } from "./reason-text.mjs";
 import { createPhysical, nativeRealpath } from "./resolve-path.mjs";
 
-const spellings = (absolute, physical) => [resolve(absolute), joinComponents(physical(splitComponents(absolute)))].map((path) => path.toLowerCase());
+const spellings = (absolute, physical) => [resolve(absolute), joinComponents(physical(splitComponents(absolute)))].map(foldCase);
 
 function protectedFiles(context, account, physical) {
   const files = [join(account, ".calmer.configured")];

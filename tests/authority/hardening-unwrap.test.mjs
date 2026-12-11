@@ -46,7 +46,7 @@ test("C102: a chain that outruns the scan is denied before any scan runs, and th
   }
   assert.deepEqual(requests, []);
   for (const client of ALL_CLIENTS) {
-    const alone = await judge("git push origin feature", { ...SOLO, outbound, client });
+    const alone = await judge("git push origin feat/x", { ...SOLO, outbound, client });
     assert.deepEqual([alone.decision, alone.rule], ["deny", "send-secret"], client.name);
   }
   assert.deepEqual([...new Set(requests)], ["push"]);

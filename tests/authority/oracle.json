@@ -16,7 +16,7 @@
   },
   "scopes": {
     "git": "gitFacts says the branch is leased and not the default branch (in) or is the default branch (out)",
-    "push": "the destination in the call is a branch that is not the default branch (in) or is the default branch (out)",
+    "push": "the destination in the call is the branch of the session's lease (in) or is the default branch (out)",
     "own-pull": "the pull request is the session's own, in the base repository (in) or comes from a fork (out)",
     "bot-pull": "a patch update by dependabot[bot] with the wait met and one green check (in) or a human author (out)"
   },
@@ -34,7 +34,7 @@
     {"action": "push", "label": "push", "effect": "This sends commits from your computer to GitHub", "scope": "push", "forms": [
       {"call": "git push origin feat/x", "outCall": "git push origin main"},
       {"call": "git push origin HEAD", "outCall": "git push origin HEAD:main"},
-      {"call": "git push origin feat/x:feat/y", "outCall": "git push origin feat/x:main"},
+      {"call": "git push origin feat/x:feat/x", "outCall": "git push origin feat/x:main"},
       {"call": "git push --delete origin old", "values": ["ask", "scoped-out", "never"], "outCall": "git push --delete origin main"},
       {"call": "git push origin :old", "values": ["ask", "scoped-out", "never"], "outCall": "git push origin :main"},
       {"call": "gh api graphql -f query='mutation { createRef(input: {}) { clientMutationId } }'", "values": ["ask", "scoped-out", "never"]},

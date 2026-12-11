@@ -1,7 +1,9 @@
-import { accessSync, constants, existsSync, readFileSync, statSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { guarded, runMain } from "./cli.mjs";
 import { EXIT } from "./errors.mjs";
+import { excuseSkips, loadImageSkips, skippedTests } from "./image-skips.mjs";
 import { packedTree } from "./matrix-pack.mjs";
 import { accountHome } from "./state.mjs";
 import { runScriptStep, tailOf } from "./steps.mjs";
@@ -13,7 +15,7 @@ export const LEG_STEPS = [
   { name: "e2e", script: "e2e", report: "junit", required: true },
 ];
 export const PACKED_STEP = { name: "packed-e2e", script: "e2e", report: "junit", required: true };
-export const REQUIRED_TOOLS = ["node", "git", "gh", "ps"];
+export const REQUIRED_TOOLS = ["node", "git", "ps"];
 
 const isExecutable = (path) => {
   try {
@@ -47,6 +49,26 @@ const stderrLog = (text) => process.stderr.write(text);
 const withConcurrency = (step, testConcurrency) =>
   (step.script === "test" && testConcurrency !== undefined ? { ...step, args: [`--test-concurrency=${testConcurrency}`] } : step);
 
+const withSkipReport = (env, path) => ({
+  ...env,
+  NODE_OPTIONS: [env.NODE_OPTIONS, "--test-reporter=junit", `--test-reporter-destination=${path}`].filter(Boolean).join(" "),
+});
+
+const readSkipped = (path) => (existsSync(path) ? skippedTests(readFileSync(path, "utf8")) : []);
+
+function excusing(run, imageSkips) {
+  return (request) => {
+    const work = mkdtempSync(join(tmpdir(), "leg-skips-"));
+    const path = join(work, "skips.xml");
+    try {
+      const { entry, output } = run({ ...request, env: withSkipReport(request.env, path) });
+      return { entry: excuseSkips(entry, readSkipped(path), imageSkips), output };
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  };
+}
+
 function execute(run, log, request) {
   const { entry, output } = run(request);
   if (entry.failed > 0 && output !== "") log(`${tailOf(output)}\n`);
@@ -68,7 +90,7 @@ function packedEntry({ run, log, dir, env, pack }) {
 
 export function runLeg({
   dir, env, packed, testConcurrency, run = defaultRun, pack = packedTree, log = stderrLog,
-  requiredTools = REQUIRED_TOOLS, info = () => ({ homedir: accountHome(env) }),
+  requiredTools = REQUIRED_TOOLS, info = () => ({ homedir: accountHome(env) }), imageSkips = loadImageSkips(),
 }) {
   const problems = [
     ...missingTools(requiredTools, env.PATH ?? "").map((tool) => `${tool} is missing from the image`),
@@ -76,8 +98,9 @@ export function runLeg({
   ];
   const home = problems.length === 0 ? info().homedir : undefined;
   const stepEnv = home === undefined ? env : { ...env, GATE_ACCOUNT_HOME: home };
-  const steps = LEG_STEPS.map((step) => execute(run, log, { step: withConcurrency(step, testConcurrency), dir, env: stepEnv }));
-  if (packed) steps.push(packedEntry({ run, log, dir, env: stepEnv, pack }));
+  const runStep = packed ? excusing(run, imageSkips) : run;
+  const steps = LEG_STEPS.map((step) => execute(runStep, log, { step: withConcurrency(step, testConcurrency), dir, env: stepEnv }));
+  if (packed) steps.push(packedEntry({ run: runStep, log, dir, env: stepEnv, pack }));
   return { node: process.versions.node, arch: process.arch, problems, steps };
 }
 

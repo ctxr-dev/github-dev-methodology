@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { RequestFailed } from "../../plugins/calmer/skills/calmer/scripts/core/request/errors.mjs";
-import { SCOPE_READ_MS, WAIT_DAYS, createScopeFacts, updateOf } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/scope-facts.mjs";
+import { SCOPE_READ_MS, WAIT_DAYS, createScopeFacts, recordedPush, updateOf } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/scope-facts.mjs";
 
 const IDENTITY = { host: "github.com", owner: "acme", repo: "widgets" };
 const NOW = Date.parse("2026-12-01T12:00:00Z");
 const DAY = 86_400_000;
 const ago = (ms) => new Date(NOW - ms).toISOString();
+const HEAD = "abc1234def5678";
+const suite = (age, nextSha = HEAD) => ({ createdAt: ago(age), push: { nextSha } });
 
 const checks = [
   { __typename: "CheckRun", name: "build", conclusion: "SUCCESS", isRequired: true },
@@ -23,12 +25,12 @@ const pull = (change = {}) => ({
     issueOrPullRequest: {
       __typename: "PullRequest",
       headRefName: "dependabot/npm/x",
-      headRefOid: "abc1234def5678",
+      headRefOid: HEAD,
       title: "Bump x from 1.2.3 to 1.3.0",
       headRepository: { nameWithOwner: "acme/widgets" },
       baseRepository: { nameWithOwner: "acme/widgets" },
       author: { __typename: "Bot", login: "dependabot" },
-      commits: { nodes: [{ commit: { message: "Bump x\n\nupdate-type: version-update:semver-minor", committedDate: ago(20 * DAY), pushedDate: ago(WAIT_DAYS * DAY), statusCheckRollup: { contexts: { nodes: checks } } } }] },
+      commits: { nodes: [{ commit: { message: "Bump x\n\nupdate-type: version-update:semver-minor", committedDate: ago(400 * DAY), pushedDate: ago(400 * DAY), checkSuites: { nodes: [suite(WAIT_DAYS * DAY)] }, statusCheckRollup: { contexts: { nodes: checks } } } }] },
       timelineItems: { nodes: [] },
       reviews: { nodes: [{ author: { login: "octo" }, state: "APPROVED" }, { author: null, state: "COMMENTED" }] },
       ...change,
@@ -47,6 +49,9 @@ const withCommit = (change) => {
   return pull({ commits: { nodes: [{ commit: { ...base, ...change } }] } });
 };
 
+const waitMetOf = async (answer) => (await factsOf(answer).scopeFacts({ number: 7 })).waitMet;
+const bare = (nodes) => pull({ timelineItems: { nodes }, commits: { nodes: [{ commit: { message: "x", statusCheckRollup: null } }] } });
+
 test("a pull request reads as the facts the merge scope needs, in one call", async () => {
   const { calls, scopeFacts } = factsOf(pull());
   const facts = await scopeFacts({ repo: null, number: 7 });
@@ -59,17 +64,46 @@ test("a pull request reads as the facts the merge scope needs, in one call", asy
   assert.deepEqual(calls[0].variables, { owner: "acme", name: "widgets", number: 7 });
   assert.match(calls[0].query, /isRequired\(pullRequestNumber: \$number\)/);
   assert.doesNotMatch(calls[0].query, /mutation/i);
+  assert.match(calls[0].query, /checkSuites\(last: 100\)\{nodes\{createdAt push\{nextSha\}\}\}/);
+  assert.match(calls[0].query, /HeadRefForcePushedEvent\{createdAt afterCommit\{oid\}\}/);
+  assert.doesNotMatch(calls[0].query, /committedDate|pushedDate|authoredDate/);
 });
 
-test("the wait is 14 days from the last push: the boundary counts, a day less does not, a later force push resets it", async () => {
+test("the wait is 14 days from the last push GitHub recorded for this head: the boundary counts, a day less does not, a later force push of it resets it", async () => {
   assert.equal(WAIT_DAYS, 14);
-  assert.equal((await factsOf(withCommit({ pushedDate: ago(WAIT_DAYS * DAY) })).scopeFacts({ number: 7 })).waitMet, true);
-  assert.equal((await factsOf(withCommit({ pushedDate: ago(WAIT_DAYS * DAY - 1) })).scopeFacts({ number: 7 })).waitMet, false);
-  const forced = pull({ timelineItems: { nodes: [{ createdAt: ago(DAY) }] }, commits: { nodes: [{ commit: { message: "x", committedDate: ago(30 * DAY), pushedDate: ago(20 * DAY), statusCheckRollup: null } }] } });
-  assert.equal((await factsOf(forced).scopeFacts({ number: 7 })).waitMet, false);
-  assert.equal((await factsOf(withCommit({ pushedDate: null, committedDate: ago(40 * DAY) })).scopeFacts({ number: 7 })).waitMet, true);
-  assert.equal((await factsOf(withCommit({ pushedDate: null, committedDate: null })).scopeFacts({ number: 7 })).waitMet, false);
-  assert.equal((await factsOf(withCommit({ pushedDate: "not a date", committedDate: undefined })).scopeFacts({ number: 7 })).waitMet, false);
+  assert.equal(await waitMetOf(withCommit({ checkSuites: { nodes: [suite(WAIT_DAYS * DAY)] } })), true);
+  assert.equal(await waitMetOf(withCommit({ checkSuites: { nodes: [suite(WAIT_DAYS * DAY - 1)] } })), false);
+  assert.equal(await waitMetOf(bare([{ createdAt: ago(WAIT_DAYS * DAY), afterCommit: { oid: HEAD } }])), true);
+  assert.equal(await waitMetOf(bare([{ createdAt: ago(WAIT_DAYS * DAY - 1), afterCommit: { oid: HEAD } }])), false);
+  assert.equal(await waitMetOf(pull({ timelineItems: { nodes: [{ createdAt: ago(DAY), afterCommit: { oid: HEAD } }] } })), false);
+});
+
+test("the wait never counts from a date a committer sets: an old commit date, push date or author date proves nothing", async () => {
+  const forged = { committedDate: ago(400 * DAY), pushedDate: ago(400 * DAY), authoredDate: ago(400 * DAY) };
+  assert.equal(await waitMetOf(withCommit({ ...forged, checkSuites: { nodes: [suite(DAY)] } })), false);
+  for (const checkSuites of [{ nodes: [] }, { nodes: null }, null, undefined]) assert.equal(await waitMetOf(withCommit({ ...forged, checkSuites })), false);
+  assert.equal(await waitMetOf(bare([])), false);
+});
+
+test("a check suite no push of this head started, a force push of another commit and an unreadable time are no record of a push of this head", async () => {
+  const strangers = [suite(30 * DAY, "elsewhere"), { createdAt: ago(30 * DAY), push: null }, { createdAt: ago(30 * DAY) }, { createdAt: "not a date", push: { nextSha: HEAD } }, { push: { nextSha: HEAD } }];
+  assert.equal(await waitMetOf(withCommit({ checkSuites: { nodes: strangers } })), false);
+  assert.equal(await waitMetOf(pull({ timelineItems: { nodes: [{ createdAt: ago(DAY), afterCommit: { oid: "elsewhere" } }, { createdAt: ago(DAY), afterCommit: null }] } })), true);
+});
+
+test("the latest push record of this head sets the wait, so a push-started suite after an older one restarts it", async () => {
+  assert.equal(await waitMetOf(withCommit({ checkSuites: { nodes: [suite(20 * DAY), suite(DAY)] } })), false);
+  assert.equal(await waitMetOf(withCommit({ checkSuites: { nodes: [suite(DAY), suite(20 * DAY)] } })), false);
+});
+
+test("recordedPush answers the text of the latest push record of the head and null when there is none, even for a head with no name", () => {
+  const at = (day) => `2026-11-${day}T00:00:00Z`;
+  assert.equal(recordedPush({ headSha: "h" }), null);
+  assert.equal(recordedPush({ headSha: "h", forcePushes: [{ oid: "x", at: at(20) }], suites: [{ nextSha: "x", at: at(20) }] }), null);
+  assert.equal(recordedPush({ headSha: "h", forcePushes: [{ oid: "h", at: at(10) }], suites: [{ nextSha: "h", at: at(12) }, { nextSha: "h", at: at(11) }] }), at(12));
+  assert.equal(recordedPush({ headSha: "h", forcePushes: [{ oid: "h", at: at(14) }], suites: [{ nextSha: "h", at: at(12) }] }), at(14));
+  assert.equal(recordedPush({ headSha: undefined, forcePushes: [{ oid: undefined, at: at(10) }], suites: [{ nextSha: undefined, at: at(10) }] }), null);
+  assert.equal(recordedPush({ headSha: "", forcePushes: [{ oid: "", at: at(10) }] }), null);
 });
 
 test("C145: only required checks that succeeded count, and a pull request without any check counts none", async () => {
