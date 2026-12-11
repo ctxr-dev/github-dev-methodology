@@ -39,7 +39,7 @@ export async function run(args, ctx = {}) {
     if (error instanceof ManifestError) return { exit: EXIT.error, lines: [`refused: ${error.message}`], errors: [{ message: error.message }] };
     throw error;
   }
-  if (`${ctx.identity.owner}/${ctx.identity.repo}` !== manifest.repo) return refuse(`calmer: the manifest is for ${manifest.repo}, and this repository is ${ctx.identity.owner}/${ctx.identity.repo}`);
+  if (`${ctx.identity.owner}/${ctx.identity.repo}` !== manifest.repo.toLowerCase()) return refuse(`calmer: the manifest is for ${manifest.repo}, and this repository is ${ctx.identity.owner}/${ctx.identity.repo}`);
   const built = runtimeOf(ctx);
   if (built.failure !== undefined) return built.failure;
   const answer = configValue(ctx, "plan.milestone", "never");
