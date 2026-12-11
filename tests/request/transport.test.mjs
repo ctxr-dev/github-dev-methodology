@@ -209,6 +209,24 @@ test("a mutation and a non-GET call are writes, and a caller cannot downgrade th
   assert.equal(isMutation("query { viewer { login } }"), false);
 });
 
+test("a named operation decides whether a GraphQL call is a write, so a read-only ping that carries every shipped document is a read", async () => {
+  const scheduler = recordingScheduler();
+  const exec = fakeExec(ok());
+  const transport = createTransport({ exec, scheduler, assertSendable: allow });
+  const ping = "query Ping { __typename }\nquery Read { viewer { login } }\nmutation Change { a }\nfragment F on User { login }";
+  await transport.graphql(ping, {}, { operationName: "Ping" });
+  await transport.graphql(ping, {}, { operationName: "Change" });
+  await transport.graphql(ping, {}, { operationName: "Missing" });
+  await transport.graphql(ping, {}, { operationName: "Ping", write: true });
+  await transport.graphql(ping, {}, { operationName: "not a name" });
+  await transport.graphql(`${ping}\nmutation Ping { b }`, {}, { operationName: "Ping" });
+  await transport.graphql(ping);
+  assert.deepEqual(scheduler.specs.map((spec) => spec.write), [false, true, true, true, true, true, true]);
+  assert.equal(JSON.parse(exec.calls[0].options.input).operationName, "Ping");
+  assert.equal("operationName" in JSON.parse(exec.calls[6].options.input), false);
+  assert.equal("operationName" in scheduler.specs[0], false);
+});
+
 test("a path, a method or a field name that could become a gh flag is refused before anything runs", () => {
   const cases = [["GET", "--hostname=evil.example", {}], ["GET", "", {}], ["GET; rm", "user", {}], ["", "user", {}], ["GET", "user", { "a=b": "x" }], ["GET", "user", { "-x": "y" }], ["GET", "user", { "": "y" }]];
   for (const [method, path, fields] of cases) {
