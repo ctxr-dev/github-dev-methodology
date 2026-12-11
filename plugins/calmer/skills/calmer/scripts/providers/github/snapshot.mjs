@@ -4,6 +4,8 @@ import { ownersOfPaths, parseCodeowners } from "../../core/reviewers/codeowners.
 import { accessOf, needsPermissionRead, pushedAt, requiredRows, threadSeverity } from "../../core/reviewers/facts.mjs";
 import { recordedPush } from "./guard/scope-facts.mjs";
 
+const PAST_ROLLUP = "statusCheckRollup { state contexts(first: 100) { pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion isRequired(pullRequestNumber: $number) } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } }";
+
 export const SNAPSHOT_QUERY = String.raw`query Snapshot($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     viewerPermission
@@ -28,11 +30,11 @@ export const SNAPSHOT_QUERY = String.raw`query Snapshot($owner: String!, $name: 
           ... on ReadyForReviewEvent { createdAt }
           ... on ReviewRequestedEvent { createdAt requestedReviewer { ...Asked } }
           ... on ReviewRequestRemovedEvent { createdAt requestedReviewer { ...Asked } }
-          ... on HeadRefForcePushedEvent { createdAt afterCommit { oid } beforeCommit { oid statusCheckRollup { state } } }
+          ... on HeadRefForcePushedEvent { createdAt afterCommit { oid } beforeCommit { oid ${PAST_ROLLUP} } }
         }
       }
       head: commits(last: 1) { nodes { commit { oid checkSuites(last: 100) { nodes { createdAt push { nextSha } } } statusCheckRollup { state contexts(first: 100) { pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion isRequired(pullRequestNumber: $number) checkSuite { workflowRun { runAttempt } } } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } }
-      recent: commits(last: 20) { nodes { commit { oid statusCheckRollup { state } } } }
+      recent: commits(last: 20) { nodes { commit { oid ${PAST_ROLLUP} } } }
       headMessage: commits(last: 1) { nodes { commit { oid message } } }
       mergeQueueEntry { position state }
       baseRef {
@@ -129,14 +131,24 @@ function codeownersOf(base, paths) {
   return found === undefined ? null : ownersOfPaths(parseCodeowners(found), paths);
 }
 
-function historyOf(pull, ctx, reviews, timeline) {
+function requiredCheckFailed(commit, ctx, required) {
+  const contexts = commit.statusCheckRollup.contexts;
+  if (nodes(contexts).length === 0 || contexts.pageInfo?.hasNextPage === true) return true;
+  return checkRows(commit, ctx, required).checks.some((row) => row.required && row.result === "failure");
+}
+
+function historyOf(pull, ctx, reviews, timeline, required) {
   const head = pull.headRefOid;
   const red = (state) => mapped(ctx.mapping.rollup, state, {}).result === "failure";
   const replaced = timeline.forcePushes.map((push) => push.replaced);
-  const seen = [...nodes(pull.recent).map((node) => node.commit), ...replaced].filter((commit) => commit?.oid && commit.oid !== head && red(commit.statusCheckRollup?.state));
+  const seen = [...nodes(pull.recent).map((node) => node.commit), ...replaced].filter((commit) => commit?.oid && commit.oid !== head && red(commit.statusCheckRollup?.state) && requiredCheckFailed(commit, ctx, required));
+  const drivesFixLoop = (review) => {
+    const { person, unreadable } = readPerson(review.author, review.authorAssociation, ctx);
+    return person.kind === "bot" || person.writeAccess === true || unreadable;
+  };
   return {
     ciRedHeads: distinct(seen.map((commit) => commit.oid), (oid) => oid),
-    reviewRedHeads: distinct(reviews.filter((review) => mapped(ctx.mapping.reviewState, review.state, "pending") === "changes_requested" && review.commit?.oid && review.commit.oid !== head).map((review) => review.commit.oid), (oid) => oid),
+    reviewRedHeads: distinct(reviews.filter((review) => mapped(ctx.mapping.reviewState, review.state, "pending") === "changes_requested" && review.commit?.oid && review.commit.oid !== head && drivesFixLoop(review)).map((review) => review.commit.oid), (oid) => oid),
   };
 }
 
@@ -172,7 +184,7 @@ export function buildSnapshot(repository, { ref, mapping, permissions = new Map(
     requested: pending.requested,
     decision: mapped(mapping.decision, pull.reviewDecision, "none"), mergeState: mapped(mapping.mergeState, pull.mergeStateStatus, "unknown"),
     queue: queue ? { position: queue.position, state: mapped(mapping.queueState, queue.state, String(queue.state).toLowerCase()) } : null,
-    history: historyOf(pull, ctx, reviews, timeline), author: personOf(pull.author, pull.authorAssociation, ctx), updatedAt: pull.updatedAt,
+    history: historyOf(pull, ctx, reviews, timeline, required), author: personOf(pull.author, pull.authorAssociation, ctx), updatedAt: pull.updatedAt,
     update: updateOf(nodes(pull.headMessage).map((node) => node.commit).find((commit) => commit.oid === pull.headRefOid)?.message, pull.title),
     review: {
       nodeId: pull.id, readyAt: timeline.readyAt, asked: timeline.asked, assignees: nodes(pull.assignees).map((actor) => personOf(actor, "NONE", ctx)),

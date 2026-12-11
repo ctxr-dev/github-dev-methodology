@@ -246,15 +246,21 @@ A `git push` that carries `-c`, `--git-dir`, `--work-tree`, `--namespace`, `--re
 
 ### Requirement: The push range is computed against the target remote only
 
-The push scan SHALL read `git rev-list --parents <pushed refs> --not --remotes=<target>`, the target being the named remote or the branch's push remote (`pushInsteadOf` honoured); a bare URL scans everything the refs reach. When the target cannot be resolved it SHALL use the superset: commits of `refs/heads/**` and `refs/tags/**` that the tracking refs lack, every ref for `--mirror`, never the pins.
+The push scan SHALL read `git rev-list --parents <pushed refs> --not --remotes=<target>`, the target being the named remote or the branch's push remote (`pushInsteadOf` honoured). A target that no remote names is a URL and SHALL scan everything the refs reach. Only a push with no target and no default remote SHALL use the superset: commits of `refs/heads/**` and `refs/tags/**` that the tracking refs lack, every ref for `--mirror`, never the pins.
 
-**Decisions**: D360, D378, D366
+**Decisions**: D360, D378, D366, D961
 
 #### Scenario: A secret in a pin ref
 
 - **GIVEN** a secret in a `refs/calmer/pruned` pin
 - **WHEN** `git push origin feature` runs
 - **THEN** the push is not blocked by the pin
+
+#### Scenario: A target that no remote names
+
+- **GIVEN** a secret in a commit that the tracking refs of the remote `upstream` already hold
+- **WHEN** `git push github.com:acme/public.git feature` or `git push ../public.git feature` runs
+- **THEN** it is denied with "seems to contain a secret"
 
 ### Requirement: A value that a push option takes is never read as the remote or a refspec
 
@@ -291,6 +297,24 @@ A `git push` without a refspec SHALL scan the refs that git would push for its c
 - **GIVEN** `push.default` of `simple`, `current` or `upstream` and a secret on a branch other than the current one
 - **WHEN** a bare `git push` runs
 - **THEN** only the current branch is scanned
+
+### Requirement: A matching refspec and a send-pack scan every local branch
+
+A refspec of `:` or `+:` on the command line is the matching push and SHALL scan every local branch, as `push.default=matching` does. `git send-pack` reads its destination and its refs after the verb as a push does; with no refs it sends every matching branch whatever the configuration says, and SHALL scan every local branch.
+
+**Decisions**: D960, D962
+
+#### Scenario: A matching refspec on the command line
+
+- **GIVEN** a secret on a branch other than the current one
+- **WHEN** `git push origin :` or `git push origin +:` runs
+- **THEN** it is denied with "seems to contain a secret"
+
+#### Scenario: A send-pack with no refs
+
+- **GIVEN** `push.default` of `simple` and a secret on a branch other than the current one
+- **WHEN** `git send-pack origin` runs
+- **THEN** it is denied with "seems to contain a secret"
 
 ### Requirement: A commit or tag message is read behind every global option and in every written form
 
