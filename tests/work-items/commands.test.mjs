@@ -71,6 +71,12 @@ test("a manifest for another repository or with an escaping body_file creates no
   assert.deepEqual(store.calls, []);
 });
 
+test("a manifest names its repository in any case", async () => {
+  const { path } = manifestDir(planOf(items(), { repo: "O/R" }));
+  const result = await plan.run(["sync", path, "--dry-run"], ctxFor(createFakeStore()));
+  assert.equal(result.exit, 0, result.lines.join("\n"));
+});
+
 test("validate usage and a missing tracker exit 2", async () => {
   for (const args of [[], ["bogus"], ["issues", "--state", "some"], ["issues", "--touched", "a,b"], ["issues", "--since", "soon"], ["tree"], ["tree", "abc"], ["issues", "--nope"]]) {
     assert.equal((await validate.run(args, { workItems: listStore([]) })).exit, 2, args.join(" "));
