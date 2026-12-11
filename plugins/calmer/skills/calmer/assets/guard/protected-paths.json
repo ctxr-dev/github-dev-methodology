@@ -146,11 +146,19 @@
     },
     {
       "id": "omp-user-config",
-      "kind": "file",
-      "paths": ["{ompAgent}/config.yml"],
+      "kind": "files",
+      "paths": ["{ompAgent}/config.yml","{ompAgent}/AGENTS.md"],
       "verdict": "ask",
-      "writes": ["tee {ompAgent}/config.yml"],
+      "writes": ["tee {ompAgent}/config.yml","tee {ompAgent}/AGENTS.md"],
       "passes": ["cat {ompAgent}/config.yml","tee {ompAgent}/notes.txt"]
+    },
+    {
+      "id": "omp-user-tree",
+      "kind": "tree",
+      "paths": ["{ompAgent}/extensions","{ompAgent}/hooks","{ompAgent}/rules"],
+      "verdict": "ask",
+      "writes": ["tee {ompAgent}/extensions/a.ts","tee {ompAgent}/hooks/pre/a.ts","tee {ompAgent}/rules/a.md"],
+      "passes": ["cat {ompAgent}/extensions/a.ts","tee {ompAgent}/notes.txt"]
     },
     {
       "id": "omp-project",
@@ -224,11 +232,11 @@
     },
     {
       "id": "gh-config",
-      "kind": "file",
-      "paths": ["{ghConfig}/config.yml"],
+      "kind": "tree",
+      "paths": ["{ghConfig}"],
       "verdict": "ask",
-      "writes": ["tee {ghConfig}/config.yml"],
-      "passes": ["cat {ghConfig}/config.yml","tee {ghConfig}/notes.txt"]
+      "writes": ["tee {ghConfig}/config.yml","tee {ghConfig}/hosts.yml"],
+      "passes": ["cat {ghConfig}/config.yml","tee {account}/.config/gh-notes.txt"]
     },
     {
       "id": "gitdir-refs",
@@ -244,12 +252,22 @@
       "paths": [
         "{gitdir}/config",
         "{gitdir}/packed-refs",
+        "{gitdir}/HEAD",
         "{gitdir}/config.worktree",
-        "{gitdir}/worktrees/*/config.worktree"
+        "{gitdir}/worktrees/*/config.worktree",
+        "{gitdir}/worktrees/*/HEAD"
       ],
       "verdict": "ask",
-      "writes": ["tee {gitdir}/config","tee {gitdir}/config.worktree","mv /tmp/x {gitdir}/packed-refs"],
-      "passes": ["tee {gitdir}/description","cat {gitdir}/config"]
+      "writes": ["tee {gitdir}/config","tee {gitdir}/config.worktree","tee {gitdir}/HEAD","mv /tmp/x {gitdir}/packed-refs"],
+      "passes": ["tee {gitdir}/description","cat {gitdir}/config","cat {gitdir}/HEAD"]
+    },
+    {
+      "id": "gitdir-hooks",
+      "kind": "tree",
+      "paths": ["{gitdir}/hooks"],
+      "verdict": "ask",
+      "writes": ["tee {gitdir}/hooks/post-commit","rm {gitdir}/hooks/pre-push","cp /tmp/x {gitdir}/hooks/pre-commit"],
+      "passes": ["tee {gitdir}/description","cat {gitdir}/hooks/pre-commit"]
     },
     {
       "id": "recorded-tools",

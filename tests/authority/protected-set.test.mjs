@@ -98,6 +98,8 @@ test("the user files of each client are protected by full path", () => {
   assert.deepEqual(at(set, "/h/.codex/rules/default.rules"), ["codex-project:exact", "codex-rules:below"]);
   assert.deepEqual(at(set, "/h/.codex/.tmp/marketplaces/m/marketplace.json"), ["codex-plugin-root:below"]);
   assert.deepEqual(at(set, "/h/.omp/agent/config.yml"), ["omp-user-config:exact"]);
+  assert.deepEqual(at(set, "/h/.omp/agent/AGENTS.md"), ["omp-user-config:exact"]);
+  for (const path of ["/h/.omp/agent/extensions/a/b.ts", "/h/.omp/agent/hooks/pre/x.js", "/h/.omp/agent/rules/x.md"]) assert.deepEqual(at(set, path), ["omp-user-tree:below"], path);
   assert.deepEqual(at(set, "/h/.omp/plugins/cache/plugins/a/hooks/pre/x.js"), ["omp-plugin-root:below"]);
   assert.deepEqual(at(set, "/h/.omp/marketplaces.json"), ["omp-catalog:exact", "omp-directory-marketplace:exact", "omp-marketplaces:exact"]);
   for (const path of ["/h/.claude/history.jsonl", "/h/.claude/projects/x.json", "/h/.codex/history.jsonl", "/h/.omp/agent/notes.txt", "/h/.omp/logs/x.log"]) assert.deepEqual(at(set, path), [], path);
@@ -107,17 +109,16 @@ test("shell startup files, the fish folder and the gh config are protected", () 
   const set = setOf();
   for (const name of [".zshenv", ".zprofile", ".zshrc", ".zlogin", ".zlogout", ".bashrc", ".bash_profile", ".bash_login", ".profile"]) assert.deepEqual(at(set, `/h/${name}`), ["shell-startup:exact"], name);
   assert.deepEqual(at(set, "/h/.config/fish/conf.d/a.fish"), ["fish-config:below"]);
-  assert.deepEqual(at(set, "/h/.config/gh/config.yml"), ["gh-config:exact"]);
-  for (const path of ["/h/work/notes.txt", "/h/.config/other/a.fish", "/h/.config/gh/notes.txt"]) assert.deepEqual(at(set, path), [], path);
+  for (const name of ["config.yml", "hosts.yml", "state.yml"]) assert.deepEqual(at(set, `/h/.config/gh/${name}`), ["gh-config:below"], name);
+  for (const path of ["/h/work/notes.txt", "/h/.config/other/a.fish", "/h/.config/gh-notes.txt"]) assert.deepEqual(at(set, path), [], path);
 });
 
-test("the git directory protects refs and config files and nothing else", () => {
+test("the git directory protects refs, hooks, HEAD and config files and nothing else", () => {
   const set = setOf();
   assert.deepEqual(at(set, "/h/work/repo/.git/refs/heads/feature"), ["gitdir-refs:below"]);
-  assert.deepEqual(at(set, "/h/work/repo/.git/config"), ["gitdir-config-files:exact"]);
-  assert.deepEqual(at(set, "/h/work/repo/.git/packed-refs"), ["gitdir-config-files:exact"]);
-  assert.deepEqual(at(set, "/h/work/repo/.git/worktrees/w1/config.worktree"), ["gitdir-config-files:exact"]);
-  assert.deepEqual(at(set, "/h/work/repo/.git/description"), []);
+  assert.deepEqual(at(set, "/h/work/repo/.git/hooks/post-commit"), ["gitdir-hooks:below"]);
+  for (const path of ["config", "packed-refs", "HEAD", "worktrees/w1/config.worktree", "worktrees/w1/HEAD"]) assert.deepEqual(at(set, `/h/work/repo/.git/${path}`), ["gitdir-config-files:exact"], path);
+  for (const path of ["description", "info/exclude", "info/attributes", "index"]) assert.deepEqual(at(set, `/h/work/repo/.git/${path}`), [], path);
 });
 
 test("a home variable of a client adds its folder and leaves the default in place", () => {
@@ -129,7 +130,7 @@ test("a home variable of a client adds its folder and leaves the default in plac
   assert.deepEqual(at(moved, "/tmp/x/config.toml"), ["codex-user-files:exact"]);
   assert.deepEqual(at(moved, "/tmp/a/config.yml"), ["omp-user-config:exact"]);
   assert.deepEqual(at(moved, "/tmp/z/.zshrc"), ["shell-startup:exact"]);
-  assert.deepEqual(at(moved, "/tmp/g/config.yml"), ["gh-config:exact"]);
+  assert.deepEqual(at(moved, "/tmp/g/config.yml"), ["gh-config:below"]);
   assert.deepEqual(at(moved, "/tmp/c/history.jsonl"), []);
 });
 

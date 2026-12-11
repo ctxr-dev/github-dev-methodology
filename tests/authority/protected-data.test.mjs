@@ -14,8 +14,8 @@ const byId = (id) => protectedPaths.entries.find((entry) => entry.id === id);
 
 test("the protected set names every part of the plan's data list", () => {
   const ids = protectedPaths.entries.map((entry) => entry.id);
-  const expected = ["calmer-home", "home-ancestors", "sentinel", "switch-file", "state-folder", "worktrees-root", "claude-user-settings", "claude-project-settings", "codex-user-files", "codex-rules", "codex-project", "omp-user-config", "omp-project",
-    "claude-plugin-root", "codex-plugin-root", "omp-plugin-root", "omp-marketplaces", "shell-startup", "fish-config", "gh-config", "gitdir-refs", "gitdir-config-files", "recorded-tools", "git-config-files-record", "omp-catalog", "omp-directory-marketplace"];
+  const expected = ["calmer-home", "home-ancestors", "sentinel", "switch-file", "state-folder", "worktrees-root", "claude-user-settings", "claude-project-settings", "codex-user-files", "codex-rules", "codex-project", "omp-user-config", "omp-user-tree", "omp-project",
+    "claude-plugin-root", "codex-plugin-root", "omp-plugin-root", "omp-marketplaces", "shell-startup", "fish-config", "gh-config", "gitdir-refs", "gitdir-config-files", "gitdir-hooks", "recorded-tools", "git-config-files-record", "omp-catalog", "omp-directory-marketplace"];
   assert.deepEqual([...ids].sort(), [...expected].sort());
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -63,8 +63,11 @@ test("the shell startup files, the fish folder, the gh config and the git direct
   const names = byId("shell-startup").paths.join(" ");
   for (const name of [".zshenv", ".zprofile", ".zshrc", ".zlogin", ".zlogout", ".bashrc", ".bash_profile", ".bash_login", ".profile"]) assert.ok(names.includes(name), name);
   assert.deepEqual(byId("fish-config").paths, ["{account}/.config/fish"]);
-  assert.deepEqual(byId("gh-config").paths, ["{ghConfig}/config.yml"]);
-  assert.deepEqual(byId("gitdir-config-files").paths, ["{gitdir}/config", "{gitdir}/packed-refs", "{gitdir}/config.worktree", "{gitdir}/worktrees/*/config.worktree"]);
+  assert.deepEqual(byId("gh-config").paths, ["{ghConfig}"]);
+  assert.deepEqual(byId("omp-user-config").paths, ["{ompAgent}/config.yml", "{ompAgent}/AGENTS.md"]);
+  assert.deepEqual(byId("omp-user-tree").paths, ["{ompAgent}/extensions", "{ompAgent}/hooks", "{ompAgent}/rules"]);
+  assert.deepEqual(byId("gitdir-hooks").paths, ["{gitdir}/hooks"]);
+  assert.deepEqual(byId("gitdir-config-files").paths, ["{gitdir}/config", "{gitdir}/packed-refs", "{gitdir}/HEAD", "{gitdir}/config.worktree", "{gitdir}/worktrees/*/config.worktree", "{gitdir}/worktrees/*/HEAD"]);
   assert.deepEqual(byId("gitdir-refs").paths, ["{gitdir}/refs"]);
   assert.deepEqual(byId("home-ancestors").paths, ["{account}", "{accountParent}", "/"]);
 });
