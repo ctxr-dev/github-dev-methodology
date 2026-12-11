@@ -19,7 +19,7 @@ function pullNode(pull) {
     headRefName: pull.headRef, headRefOid: pull.headSha, title: pull.title,
     headRepository: { nameWithOwner: pull.headSlug ?? pull.slug }, baseRepository: { nameWithOwner: pull.slug },
     author: { __typename: pull.authorType ?? "Bot", login: pull.authorLogin },
-    commits: { nodes: [{ commit: { message: pull.commitMessage, committedDate: pushed, pushedDate: pushed, statusCheckRollup: { contexts: { nodes: pull.checks.map((check) => ({ __typename: "CheckRun", name: check.name, conclusion: check.conclusion, isRequired: check.required })) } } } }] },
+    commits: { nodes: [{ commit: { message: pull.commitMessage, committedDate: pushed, pushedDate: pushed, checkSuites: { nodes: [{ createdAt: pushed, push: { nextSha: pull.headSha } }] }, statusCheckRollup: { contexts: { nodes: pull.checks.map((check) => ({ __typename: "CheckRun", name: check.name, conclusion: check.conclusion, isRequired: check.required })) } } } }] },
     timelineItems: { nodes: [] },
     reviews: { nodes: pull.reviews.map((review) => ({ author: { login: review.login }, state: review.state })) },
   };

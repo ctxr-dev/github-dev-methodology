@@ -37,6 +37,8 @@ function parseId(text) {
   return parts.length === 3 ? { host, owner: parts[1], repo: parts[2] } : null;
 }
 
+const lowerCaseId = (id) => (id === null || id.owner === null ? id : { ...id, owner: id.owner.toLowerCase(), repo: id.repo.toLowerCase() });
+
 const withScope = (layer, to) => ({ ...layer, scope: stampOf("repo", to) });
 
 function movableLayer(env, from, to, { resume = false } = {}) {
@@ -82,7 +84,7 @@ async function applyMove({ env, from, to, id }) {
 export async function runMove(args, env) {
   const { names, apply } = parseArgs(args);
   if (names.length !== 2 || apply === "") return usageResult(MOVE_USAGE);
-  const [from, to] = [parseId(names[0]), parseId(names[1])];
+  const [from, to] = [parseId(names[0]), lowerCaseId(parseId(names[1]))];
   if (from === null || to === null) return usageResult("calmer: give each repository as host/owner/repo");
   if (repoId(from) === repoId(to)) return usageResult("calmer: the old and the new name are the same");
   if (apply !== undefined) return applyMove({ env, from, to, id: apply });

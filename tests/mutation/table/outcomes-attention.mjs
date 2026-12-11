@@ -3,6 +3,7 @@ const DESIGN_TEST = "tests/outcomes/mutants.test.mjs";
 const FIXES_TEST = "tests/outcomes/review-fixes.test.mjs";
 const ATTENTION_TEST = "tests/outcomes/attention.test.mjs";
 const PLAN_TEST = "tests/outcomes/round-plan.test.mjs";
+const INVARIANTS_TEST = "tests/outcomes/invariants.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -21,6 +22,11 @@ const ROUND_OVERRIDE_FACTS = killer(ROUND_OVERRIDES_TEST, "roundFacts reads the 
 const ROUND_OVERRIDE_PREVIEW = killer(ROUND_OVERRIDES_TEST, "pr round: a gate thread the user overrode counts as cleared in the preview, so the silent bot is asked again");
 const ROUND_OVERRIDE_APPLY = killer(ROUND_OVERRIDES_TEST, "pr round --apply reads the log again, so an override logged after the preview changes the facts and the apply asks for a new preview");
 const ROUND_OVERRIDE_JOIN = killer(ROUND_OVERRIDES_TEST, "withLoggedOverrides joins the logged overrides of one pull request to the ones a policy names, sorted and without a repeat");
+const GATE_REREQUEST_TEST = "tests/outcomes/round-gate-rerequest.test.mjs";
+const GATE_REREQUEST_COMMENTED = killer(GATE_REREQUEST_TEST, "a gate bot that only commented on an older head, whose thread is outdated and answered, is asked again");
+const GATE_CAP_TEST = "tests/outcomes/round-gate-cap.test.mjs";
+const GATE_CAP_SPENT = killer(GATE_CAP_TEST, "a gate bot that left findings on three older heads and on this head has spent the review cap");
+const GATE_CAP_ADVISORY = killer(GATE_CAP_TEST, "comment rounds of an advisory bot do not spend the review cap of the gate bot");
 
 const SCOPED_WAIT_RECORDED = killer(FIXES_TEST, "R2-RQ-3: the scoped wait counts from the push GitHub recorded, and a missing record or the first sighting never satisfies it");
 
@@ -63,4 +69,9 @@ export const rows = [
   { id: "m1384-an-unasked-reviewer-is-waited-on-since-the-last-update", mutant: "M1384", defect: "the wait for a reviewer nobody asked starts at the last update of the pull request and not at the head push", killedBy: [attentionCase("a person nobody asked is waited on and the pull request is not ready")], edits: [swap(REVIEWER, "requestedAt: owed.at,", "requestedAt: null,")] },
   { id: "m1247-the-scoped-wait-counts-from-the-first-sighting", mutant: "M1247", defect: "the scoped wait reads the push time that falls back to the first time Calmer saw the head, so a head pushed weeks ago reads as new, or a restarted watch reads an old record as recent", killedBy: [SCOPED_WAIT_RECORDED], edits: [swap(`${CORE}/outcomes/scoped.mjs`, "Date.parse(snapshot.review?.pushRecordedAt ?? \"\")", "Date.parse(snapshot.headPushedAt)")] },
   { id: "m1248-a-head-with-no-recorded-push-counts-as-waited", mutant: "M1248", defect: "a head with no recorded push counts as having waited, so a scoped merge goes ahead on no evidence", killedBy: [SCOPED_WAIT_RECORDED], edits: [swap(`${CORE}/outcomes/scoped.mjs`, "Number.isFinite(pushed) && now - pushed >= scope.waitDays * DAY ?", "!Number.isFinite(pushed) || now - pushed >= scope.waitDays * DAY ?")] },
+  { id: "m1389-scoped-reads-the-update-type-from-the-policy", mutant: "M1389", defect: "scoped reads the update type from a policy that production never fills, so a small dependency update is never taken without the user", killedBy: [killer(INVARIANTS_TEST, "a small update the provider reports is ready without needing you once the wait is over, under scoped authority")], edits: [swap(`${CORE}/outcomes/scoped.mjs`, "scope.updates.includes(snapshot.update)", "scope.updates.includes(policy?.scoped?.update)")] },
+  { id: "m1390-scoped-takes-any-update-type", mutant: "M1390", defect: "scoped takes a major or an unknown update as well, so a breaking dependency bump is merged without the user", killedBy: [killer(INVARIANTS_TEST, "a major, unknown or unreported update under scoped authority still needs you")], edits: [swap(`${CORE}/outcomes/scoped.mjs`, "const smallUpdate = scope.updates.includes(snapshot.update);", "const smallUpdate = true;")] },
+  { id: "m1360-a-silent-gate-bot-is-not-asked-for-the-fix-push", mutant: "M1360", defect: "a gate bot whose last review is comment-only on an older head is never asked again after the fix push, so its gate thread can never clear and the watch stays not-ready until the limit", killedBy: [GATE_REREQUEST_COMMENTED], edits: [swap(`${CORE}/round.mjs`, " || silentBlockingBot(outcome, reviews, snapshot);", ";")] },
+  { id: "m1361-gate-bot-comment-rounds-are-not-counted", mutant: "M1361", defect: "a gate bot that comments on every head without ever requesting changes never spends the review cap, so a gate loop that cannot converge has no limit", killedBy: [GATE_CAP_SPENT], edits: [swap(`${CORE}/outcomes/rounds.mjs`, 'const ROUND_STATES = Object.freeze(["changes_requested", "commented"]);', 'const ROUND_STATES = Object.freeze(["changes_requested"]);')] },
+  { id: "m1362-every-bot-comment-round-spends-the-review-cap", mutant: "M1362", defect: "the comment rounds of any bot spend the review cap, so an advisory bot that never blocks hands the pull request over at the first human red", killedBy: [GATE_CAP_ADVISORY], edits: [swap(`${CORE}/outcomes/rounds.mjs`, "gates.some((gate) => personMatches(gate, review.author))", "review.author.kind === \"bot\"")] },
 ];

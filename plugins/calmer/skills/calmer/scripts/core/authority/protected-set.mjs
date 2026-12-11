@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { componentMatches, escapeLiteral, hasWildcard, patternMatchesComponents, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
+import { componentMatches, escapeLiteral, foldCase, hasWildcard, patternMatchesComponents, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
 import { rootBases } from "./protected-roots.mjs";
 
 const TEMPLATE = /^\{(\w+)\}/;
@@ -31,6 +31,22 @@ const compileCarve = (exceptions) => ({
   still: exceptions.stillProtected.map((path) => withoutGlobstar(splitComponents(path))),
 });
 
+const foldedParts = (parts) => parts.map(foldCase);
+const foldedPaths = (paths) => paths.map(foldedParts);
+
+function folded(compiled) {
+  const { carve } = compiled;
+  return {
+    ...compiled,
+    specs: foldedPaths(compiled.specs),
+    trees: foldedPaths(compiled.trees),
+    wholes: foldedPaths(compiled.wholes),
+    ancestors: foldedPaths(compiled.ancestors),
+    projects: foldedPaths(compiled.projects),
+    carve: carve === null ? null : { working: foldedPaths(carve.working), still: foldedPaths(carve.still) },
+  };
+}
+
 function compileEntry(entry, data, facts, physical) {
   const compiled = { id: entry.id, kind: entry.kind, verdict: entry.verdict, specs: [], trees: [], wholes: [], ancestors: [], projects: [], carve: null };
   const paths = entry.kind === "project" ? [] : expandPaths(entry.paths, data, facts, physical);
@@ -48,7 +64,7 @@ function compileEntry(entry, data, facts, physical) {
     }
   }
   if (entry.exceptions !== undefined) compiled.carve = compileCarve(entry.exceptions);
-  return compiled;
+  return folded(compiled);
 }
 
 export function compileProtectedSet(data, facts, physical) {
@@ -124,8 +140,9 @@ function patternHow(entry, pattern) {
 
 export function literalMatches(set, components) {
   const found = [];
+  const spelled = foldedParts(components);
   for (const entry of set.entries) {
-    const how = literalHow(entry, components);
+    const how = literalHow(entry, spelled);
     if (how !== null) found.push({ id: entry.id, how, verdict: entry.verdict });
   }
   return found;
@@ -133,7 +150,7 @@ export function literalMatches(set, components) {
 
 export function patternMatches(set, alternatives) {
   const found = new Map();
-  for (const pattern of alternatives) {
+  for (const pattern of foldedPaths(alternatives)) {
     for (const entry of set.entries) {
       const how = patternHow(entry, pattern);
       if (how !== null) found.set(`${entry.id}:${how}`, { id: entry.id, how, verdict: entry.verdict });

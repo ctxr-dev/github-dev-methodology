@@ -56,18 +56,30 @@
       "id": "git-push",
       "action": "push",
       "tool": "git",
-      "verbs": ["push"],
-      "pairs": [["git", "push"]],
-      "positives": [["git", "push", "origin", "feature"], ["git", "push", "origin", ":old"], ["git", "push", "--delete", "origin", "old"], ["git", "-C", "../x", "push"]],
-      "nearMisses": [["git", "pull"], ["git", "fetch", "origin"], ["git", "remote", "-v"]]
+      "verbs": ["push", "send-pack", "http-push"],
+      "transport": true,
+      "pairs": [["git", "push"], ["git", "send-pack"], ["git", "http-push"]],
+      "positives": [["git", "push", "origin", "feature"], ["git", "push", "origin", ":old"], ["git", "push", "--delete", "origin", "old"], ["git", "-C", "../x", "push"], ["git", "send-pack", "origin", "feature"], ["git", "http-push", "https://example.test/r.git", "feature"]],
+      "nearMisses": [["git", "pull"], ["git", "fetch", "origin"], ["git", "remote", "-v"], ["git", "fetch-pack", "origin"], ["git", "receive-pack", "/srv/r.git"], ["git", "http-fetch", "https://example.test/r.git", "abc1234"]]
+    },
+    {
+      "id": "git-subtree-push",
+      "action": "push",
+      "tool": "git",
+      "verbs": ["subtree"],
+      "transport": true,
+      "when": [{"argAny": ["push"]}],
+      "pairs": [["git", "subtree", "push"]],
+      "positives": [["git", "subtree", "push", "--prefix=lib", "origin", "feature"], ["git", "subtree", "push", "-P", "lib", "origin", "feature"]],
+      "nearMisses": [["git", "subtree", "pull", "--prefix=lib", "origin", "main"], ["git", "subtree", "split", "--prefix=lib"], ["git", "subtree"]]
     },
     {
       "id": "git-update-ref",
       "action": "push",
       "tool": "git",
-      "verbs": ["update-ref"],
-      "pairs": [["git", "update-ref"]],
-      "positives": [["git", "update-ref", "refs/heads/x", "abc1234"], ["git", "update-ref", "-d", "refs/heads/x"]],
+      "verbs": ["update-ref", "fast-import"],
+      "pairs": [["git", "update-ref"], ["git", "fast-import"]],
+      "positives": [["git", "update-ref", "refs/heads/x", "abc1234"], ["git", "update-ref", "-d", "refs/heads/x"], ["git", "fast-import"], ["git", "fast-import", "--quiet"]],
       "nearMisses": [["git", "show-ref"], ["git", "rev-parse", "HEAD"]]
     },
     {

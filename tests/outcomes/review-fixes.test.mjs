@@ -144,7 +144,7 @@ test("a pull request that left the merge queue without merging exits 1", () => {
 
 test("R2-RQ-3: the scoped wait counts from the push GitHub recorded, and a missing record or the first sighting never satisfies it", () => {
   const now = Date.parse("2026-12-01T09:00:00.000Z");
-  const facts = (patch) => scopedFacts({ snapshot: { author: { kind: "bot", login: "dependabot[bot]" }, checks: [{ name: "test", required: true, state: "completed", result: "success", attempt: 1, failureClass: null }], headPushedAt: "2026-11-01T09:00:00.000Z", ...patch }, authority: "scoped", policy: { scoped: { update: "patch" } }, now });
+  const facts = (patch) => scopedFacts({ snapshot: { author: { kind: "bot", login: "dependabot[bot]" }, checks: [{ name: "test", required: true, state: "completed", result: "success", attempt: 1, failureClass: null }], headPushedAt: "2026-11-01T09:00:00.000Z", update: "patch", ...patch }, authority: "scoped", now });
   assert.deepEqual(facts({ review: { pushRecordedAt: "2026-11-10T09:00:00.000Z" } }), { holds: true, waiting: false });
   assert.deepEqual(facts({ review: { pushRecordedAt: "2026-11-17T09:00:00.000Z" } }), { holds: true, waiting: false });
   assert.deepEqual(facts({ review: { pushRecordedAt: "2026-11-17T09:00:01.000Z" } }), { holds: false, waiting: true });

@@ -1,15 +1,31 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { CLIENT_FACTS, createClientAdapter } from "../../plugins/calmer/skills/calmer/scripts/core/ports.mjs";
 import { createFakeClient } from "../helpers/fake-client.mjs";
 import { compareFacts, parseTable, tableFacts } from "./lib/exit-table.mjs";
-import { REPO_ROOT, SCRIPTS_DIR, tmpDir } from "../seams/lib/tmp.mjs";
+import { REPO_ROOT, SCRIPTS_DIR } from "../seams/lib/tmp.mjs";
 
 const markdown = readFileSync(join(REPO_ROOT, "tests/fixtures/live/exit-table.md"), "utf8");
 const clone = () => JSON.parse(JSON.stringify(CLIENT_FACTS));
+const CLIENTS_DIR = join(SCRIPTS_DIR, "clients");
+const adapterFile = (id) => join(CLIENTS_DIR, id, "adapter.mjs");
+
+function adapterProblems(id, adapter) {
+  const frozen = CLIENT_FACTS[id];
+  const seen = { denyForm: adapter.denyForm, shellKeepsCwd: adapter.shellKeepsCwd, payloadCwdFollows: adapter.payloadCwdFollows, askTextMax: adapter.questionLimits?.textMax, askLinesMax: adapter.questionLimits?.linesMax };
+  const problems = Object.entries(seen).filter(([field, value]) => value !== frozen[field]).map(([field, value]) => `${id}: adapter ${field} is ${JSON.stringify(value)} but the frozen facts say ${JSON.stringify(frozen[field])}`);
+  if (adapter.id !== id) problems.unshift(`${id}: the adapter calls itself ${JSON.stringify(adapter.id)}`);
+  if (JSON.stringify(adapter.facts) !== JSON.stringify(frozen)) problems.push(`${id}: adapter facts differ from the frozen facts`);
+  return problems;
+}
+
+function adapterLike(id, overrides = {}) {
+  const facts = CLIENT_FACTS[id];
+  return { id, denyForm: facts.denyForm, shellKeepsCwd: facts.shellKeepsCwd, payloadCwdFollows: facts.payloadCwdFollows, questionLimits: { textMax: facts.askTextMax, linesMax: facts.askLinesMax }, facts, ...overrides };
+}
 
 test("every adapter equals its row of the signed wave-0 exit table", () => {
   assert.deepEqual(compareFacts(CLIENT_FACTS, markdown), []);
@@ -58,15 +74,29 @@ test("Codex keeps no working folder and a FakeClient reads the same two fields t
   for (const adapter of [codex, fake]) assert.deepEqual([adapter.shellKeepsCwd, adapter.payloadCwdFollows], [false, false]);
 });
 
-test("an adapter file under clients/ must carry the frozen facts of its client", async (t) => {
-  const present = ["claude", "codex", "omp"].filter((id) => existsSync(join(SCRIPTS_DIR, "clients", `${id}.mjs`)));
-  for (const id of present) {
-    const loaded = await import(pathToFileURL(join(SCRIPTS_DIR, "clients", `${id}.mjs`)).href);
-    assert.deepEqual(loaded.adapter?.facts, CLIENT_FACTS[id], `${id} adapter`);
+test("every clients/<id>/adapter.mjs is the adapter of a frozen client and carries its frozen facts", async () => {
+  const withAdapter = readdirSync(CLIENTS_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory() && existsSync(adapterFile(entry.name))).map((entry) => entry.name).sort();
+  assert.deepEqual(withAdapter, Object.keys(CLIENT_FACTS).sort());
+  for (const id of withAdapter) {
+    const { adapter } = await import(pathToFileURL(adapterFile(id)).href);
+    assert.deepEqual(adapterProblems(id, adapter), [], `${id} adapter`);
   }
-  const folder = tmpDir(t);
-  mkdirSync(join(folder, "clients"));
-  writeFileSync(join(folder, "clients/codex.mjs"), `export const adapter = { facts: { denyForm: "exit2" } };\n`);
-  const loaded = await import(pathToFileURL(join(folder, "clients/codex.mjs")).href);
-  assert.notDeepEqual(loaded.adapter.facts, CLIENT_FACTS.codex);
+});
+
+test("an adapter written by hand with other facts than the frozen ones is reported field by field", () => {
+  assert.deepEqual(adapterProblems("codex", adapterLike("codex")), []);
+  const handWritten = adapterLike("codex", { denyForm: "exit2", questionLimits: { textMax: 10, linesMax: null }, facts: { ...CLIENT_FACTS.codex, denyForm: "exit2" } });
+  assert.deepEqual(adapterProblems("codex", handWritten), [
+    'codex: adapter denyForm is "exit2" but the frozen facts say "json"',
+    "codex: adapter askTextMax is 10 but the frozen facts say null",
+    "codex: adapter facts differ from the frozen facts",
+  ]);
+  assert.deepEqual(adapterProblems("claude", adapterLike("codex")), [
+    'claude: the adapter calls itself "codex"',
+    "claude: adapter shellKeepsCwd is false but the frozen facts say true",
+    "claude: adapter payloadCwdFollows is false but the frozen facts say true",
+    "claude: adapter askTextMax is null but the frozen facts say 1099",
+    "claude: adapter askLinesMax is null but the frozen facts say 14",
+    "claude: adapter facts differ from the frozen facts",
+  ]);
 });
