@@ -61,8 +61,8 @@ test("a git facts call happens only after a match and receives the -C directorie
 
 test("a push is judged by its target and a push that cannot be judged asks whatever scoped says", async () => {
   const scoped = (extra = {}) => contextOf({ permissions: only("push", "scoped"), gitFacts: gitFacts(extra) });
-  for (const text of ["git push origin feat/x", "git push origin HEAD", "git push origin HEAD:feat/y", "git push origin feat/x:feat/y", "git push origin refs/heads/feat/y", "git push --force-with-lease=x origin feat/x"]) assert.equal(await decide(text, scoped()), "allow", text);
-  for (const text of ["git push", "git push origin", "git push --all", "git push --all origin", "git push --mirror origin", "git push origin main", "git push origin HEAD:main", "git push origin :main", "git push origin feat/x main", "git push origin --tags", "git push origin refs/tags/v1"]) assert.equal(await decide(text, scoped()), "ask", text);
+  for (const text of ["git push origin feat/x", "git push origin HEAD", "git push origin HEAD:feat/x", "git push origin feat/x:feat/x", "git push origin refs/heads/feat/x", "git push --force-with-lease=x origin feat/x"]) assert.equal(await decide(text, scoped()), "allow", text);
+  for (const text of ["git push", "git push origin", "git push --all", "git push --all origin", "git push --mirror origin", "git push origin main", "git push origin HEAD:main", "git push origin :main", "git push origin feat/x main", "git push origin --tags", "git push origin refs/tags/v1", "git push origin feat/y", "git push origin HEAD:feat/y", "git push origin feat/x:feat/y", "git push origin refs/heads/feat/y", "git push --delete origin feat/x", "git push origin :feat/x"]) assert.equal(await decide(text, scoped()), "ask", text);
   assert.equal(await decide("git push origin HEAD", scoped({ detached: true, branch: null })), "ask");
   assert.equal(await decide("git push origin HEAD", scoped({ branch: "main" })), "ask");
   assert.equal(await decide("git push origin feat/x", scoped({ defaultBranch: null })), "ask");
@@ -72,7 +72,7 @@ test("a push is judged by its target and a push that cannot be judged asks whate
 
 test("the alias @ names the checked-out branch like HEAD, so a push of @ from the default branch asks", async () => {
   const scoped = (extra = {}) => contextOf({ permissions: only("push", "scoped"), gitFacts: gitFacts(extra) });
-  for (const text of ["git push origin @", "git push origin @:feat/y", "git push -u origin @", "git push --dry-run origin @"]) assert.equal(await decide(text, scoped()), "allow", text);
+  for (const text of ["git push origin @", "git push origin @:feat/x", "git push -u origin @", "git push --dry-run origin @"]) assert.equal(await decide(text, scoped()), "allow", text);
   for (const text of ["git push origin @", "git push origin @:", "git push -u origin @", "git push origin feat/x @"]) assert.equal(await decide(text, scoped({ branch: "main" })), "ask", text);
   for (const text of ["git push origin @", "git push origin @:"]) assert.equal(await decide(text, scoped({ detached: true, branch: null })), "ask", text);
   for (const text of ["git push origin @:main", "git push origin @:refs/heads/main"]) assert.equal(await decide(text, scoped()), "ask", text);
@@ -82,7 +82,7 @@ test("the alias @ names the checked-out branch like HEAD, so a push of @ from th
 test("a pattern refspec can reach the default branch, so a scoped push of one asks", async () => {
   const scoped = (extra = {}) => contextOf({ permissions: only("push", "scoped"), gitFacts: gitFacts(extra) });
   for (const text of ["git push origin 'refs/heads/*:refs/heads/*'", "git push origin 'feat/*'", "git push origin 'refs/heads/feat/*:refs/heads/feat/*'", "git push origin HEAD:'refs/heads/*'", "git push origin 'refs/heads/*:refs/remotes/o/*'"]) assert.equal(await decide(text, scoped()), "ask", text);
-  for (const text of ["git push origin refs/heads/feat/x:refs/heads/feat/x", "git push origin 'feat/x'", "git push origin HEAD:refs/heads/feat/y"]) assert.equal(await decide(text, scoped()), "allow", text);
+  for (const text of ["git push origin refs/heads/feat/x:refs/heads/feat/x", "git push origin 'feat/x'", "git push origin HEAD:refs/heads/feat/x"]) assert.equal(await decide(text, scoped()), "allow", text);
   assert.equal(await decide("git push origin 'refs/heads/*:refs/heads/*'", contextOf({ permissions: only("push", "never") })), "deny");
 });
 
@@ -90,13 +90,13 @@ test("a short ref name that git completes to a branch can be the default branch,
   const scoped = (extra = {}) => contextOf({ permissions: only("push", "scoped"), gitFacts: gitFacts(extra) });
   for (const text of ["git push origin HEAD:heads/main", "git push origin feat/x:heads/main", "git push origin +HEAD:heads/main", "git push origin heads/main", "git push origin HEAD:heads/feat/y", "git push origin heads/feat/y"]) assert.equal(await decide(text, scoped()), "ask", text);
   for (const text of ["git push origin HEAD:refs/heads/main", "git push origin refs/heads/main"]) assert.equal(await decide(text, scoped()), "ask", text);
-  for (const text of ["git push origin HEAD:refs/heads/feat/y", "git push origin refs/heads/feat/y"]) assert.equal(await decide(text, scoped()), "allow", text);
+  for (const text of ["git push origin HEAD:refs/heads/feat/x", "git push origin refs/heads/feat/x"]) assert.equal(await decide(text, scoped()), "allow", text);
   assert.equal(await decide("git push origin HEAD:heads/main", contextOf({ permissions: only("push", "never") })), "deny");
 });
 
 test("find -exec runs a push, so a scoped push inside it is judged by its target", async () => {
   const scoped = () => contextOf({ permissions: only("push", "scoped"), gitFacts: gitFacts() });
-  for (const text of ["find . -maxdepth 0 -exec git push origin HEAD:feat/y \\;", "find . -execdir git push origin feat/y ';'", "find . -ok git push origin feat/y \\;", "find . -name '*.js' -print"]) assert.equal(await decide(text, scoped()), "allow", text);
+  for (const text of ["find . -maxdepth 0 -exec git push origin HEAD:feat/x \\;", "find . -execdir git push origin feat/x ';'", "find . -ok git push origin feat/x \\;", "find . -name '*.js' -print"]) assert.equal(await decide(text, scoped()), "allow", text);
   for (const text of ["find . -maxdepth 0 -exec git push origin HEAD:main \\;", "find . -execdir git push origin main \\;", "find . -exec git status \\; -exec git push origin main \\;", "find . -okdir git push origin main \\;"]) assert.equal(await decide(text, scoped()), "ask", text);
   assert.equal(await decide("find . -exec git push origin {} +", scoped()), "deny");
   assert.equal(await decide("find . -maxdepth 0 -exec git push origin HEAD:feat/y \\;", contextOf({ permissions: only("push", "never") })), "deny");
