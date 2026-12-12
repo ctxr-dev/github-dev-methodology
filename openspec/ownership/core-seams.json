@@ -44,6 +44,7 @@
     "tests/fixtures/state/v2",
     "plugins/calmer/skills/calmer/scripts/core/switch.mjs",
     "tests/seams",
+    "tests/mutation/table/core-seams-2.mjs",
     "tests/repo-rules/imports.test.mjs",
     "tests/repo-rules/size.test.mjs",
     "tests/repo-rules/comments.test.mjs",
