@@ -128,8 +128,8 @@ test("RV-1080 and D1143: the text filter passes lookalike letters and some invis
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
 
-test("RV-1081 and D910: a private name of five or fewer characters is not found on its own, a limit line on every client as the README says", (t) => {
-  const lines = ["The private-strings check for a contribution finds a name from your machine (your user name, a git value, an owner, a repository, a login, a team, the tracker hint, a config key or a lease key) only as a whole token of six or more characters, so a private name of five or fewer characters is not found on its own. A home path, a host, an owner and repository pair and an address are found at any length."];
+test("RV-1170 and D1220: a private name is found as a token that no letter touches, a name with a letter glued to it is not found, a limit line on every client as the README says", (t) => {
+  const lines = ["The private-strings check for a contribution finds a name from your machine (your user name, a git value, an owner, a repository, a login, a team, the tracker hint, a config key or a lease key) only as a token of six or more characters that no letter touches, so a private name of five or fewer characters is not found on its own, and a longer name with a letter glued to it, such as ACMECORPs or xACMECORP, is not found. The failing output of a contribution hides your user name and the name of your repository by the same rule, and a name of five or fewer characters only where no letter, digit or underscore touches it. A home path, a host, an owner and repository pair and an address are found at any length."];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
 

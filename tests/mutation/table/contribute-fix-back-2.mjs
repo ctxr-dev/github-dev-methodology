@@ -34,6 +34,21 @@ const TRAILER_TEST = "tests/contribute/commit-trailer-address.test.mjs";
 const CO_ADDRESS = killer(TRAILER_TEST, "R5-OU-14: a Co-authored-by address that is not a full mail address with a dotted domain is refused, whatever its shape");
 const ASSISTED_VERSION = killer(TRAILER_TEST, "R5-OU-14: an Assisted-by value that carries an address without a dotted domain is refused and a Vertex model version is not");
 
+const PRIVATE_STRINGS = "plugins/calmer/skills/calmer/scripts/core/contribute/private-strings.mjs";
+const GLUE_TEST = "tests/contribute/private-strings-glue.test.mjs";
+const NAMES_TEST = "tests/contribute/bundle-names.test.mjs";
+const DIGIT_GLUE_FOUND = killer(GLUE_TEST, "a name of six or more characters is found when a digit, an underscore, a dot or a hyphen is glued to it");
+const LETTER_GLUE_UNFOUND = killer(GLUE_TEST, "a name glued to a letter stays unfound, which the stated limit says");
+const FORMER_NAME_PUBLIC = killer(GLUE_TEST, "the old name of the upstream project is public, glued or not, while the upstream owner stays public too");
+const BUNDLE_DIGIT_HIDDEN = killer(NAMES_TEST, "a name of six or more characters is hidden when a digit, an underscore, a dot or a hyphen is glued to it");
+const BUNDLE_SHORT_KEPT = killer(NAMES_TEST, "a name of three to five characters keeps the whole token rule, so a digit glued to it is not a name");
+const BUNDLE_SIX_EDGE = killer(NAMES_TEST, "a name of exactly six characters is held to the letter rule and one of five is not");
+const BUNDLE_PREVIEW = killer(NAMES_TEST, "an issue preview stores the output with the glued names hidden");
+const LETTER_CLASS = String.raw`const LETTER = "\\p{L}";`;
+const LOOSE_MATCH = "loose: matcherOf(loose, LETTER)";
+const PAIR_EXEMPT = ", ...RENAMED_FROM.map((name) => `${upstream.owner}/${name}`)";
+const FLOOR_CHOICE = "name.length >= MIN_TOKEN ? letterOnlyName(name)";
+
 export const rows = [
   { id: "m2057-a-file-url-is-kept-before-the-path-scrub", mutant: "M2057", defect: "the bundle keeps the file:// part of a Node stack frame before the scrub, so the path that follows it is not read as a path and the folders of the user stay in the failing output", killedBy: [FILE_URL_ONE_PATH, FILE_URL_PERCENT_PATH], edits: [swap(BUNDLE_FILE, "unescapeSlashes(text).replace(FILE_URL, \"\")", "unescapeSlashes(text)")] },
   { id: "m2058-a-quoted-path-with-a-space-is-cut-at-the-space", mutant: "M2058", defect: "a quoted path with a space is not read as one token, so the part after the space stays in the failing output", killedBy: [QUOTED_PATH_ONE_TOKEN], edits: [swap(PATHS_FILE, "text.split(\"\\n\").map(scrubQuotedLine).join(\"\\n\")", "text")] },
@@ -73,4 +88,12 @@ export const rows = [
   { id: "m2587-a-third-party-address-after-the-first-is-let-through", mutant: "M2587", defect: "the addresses of a Co-authored-by value are not all read for a name before the angle bracket, so a mail address without a dotted domain is let through", killedBy: [CO_ADDRESS], edits: [swap(CHECKS_FILE, "|| !atTokensAllowed(value, noreply, false) ||", "||")] },
   { id: "m2588-a-bracket-without-an-address-is-let-through", mutant: "M2588", defect: "the angle brackets of a Co-authored-by value are not read, so a name in brackets that holds no address is let through", killedBy: [CO_ADDRESS], edits: [swap(CHECKS_FILE, " || !bracketsAllowed(value, noreply);", ";")] },
   { id: "m2589-an-assisted-by-model-version-is-an-address", mutant: "M2589", defect: "a model version such as claude-opus-4@20250514 in an Assisted-by value is read as a mail address, so a true trailer is refused", killedBy: [ASSISTED_VERSION], edits: [swap(CHECKS_FILE, "atTokensAllowed(value, noreply, true)", "atTokensAllowed(value, noreply, false)")] },
+  { id: "m2592-a-name-with-a-digit-glued-to-it-is-not-found", mutant: "M2592", defect: "the private-strings check treats a digit as part of a word again, so a user name, an owner or a repository name with a digit glued to it, such as a name followed by 2, goes into a public text", killedBy: [DIGIT_GLUE_FOUND], edits: [swap(PRIVATE_STRINGS, LOOSE_MATCH, "loose: matcherOf(loose)")] },
+  { id: "m2593-the-boundary-of-a-name-is-a-digit-and-not-a-letter", mutant: "M2593", defect: "the private-strings check lets a digit and not a letter close a name, so a name with a letter glued to it is found and a name with a digit glued to it is not", killedBy: [DIGIT_GLUE_FOUND, LETTER_GLUE_UNFOUND], edits: [swap(PRIVATE_STRINGS, LETTER_CLASS, String.raw`const LETTER = "\\p{N}";`)] },
+  { id: "m2594-the-former-name-of-the-upstream-is-private", mutant: "M2594", defect: "the private-strings check counts the former name of the upstream repository as a private repository name, so a contribution that names the project by its old name is stopped", killedBy: [FORMER_NAME_PUBLIC], edits: [swap(PRIVATE_STRINGS, 'Object.freeze(["github-dev-methodology"])', "Object.freeze([])")] },
+  { id: "m2595-the-pair-of-the-upstream-owner-and-its-former-name-is-private", mutant: "M2595", defect: "the private-strings check counts the upstream owner and the former name of the upstream repository as a private pair, so a contribution that holds the old slug of the project is stopped", killedBy: [FORMER_NAME_PUBLIC], edits: [swap(PRIVATE_STRINGS, PAIR_EXEMPT, "")] },
+  { id: "m2596-the-letter-rule-holds-for-every-hidden-name", mutant: "M2596", defect: "the failing output hides a name of three to five characters only where no letter touches it, so a digit glued to a short common word such as api2 is read as a name and over-hidden, and the floor of six characters no longer separates the two rules", killedBy: [BUNDLE_SHORT_KEPT, BUNDLE_SIX_EDGE], edits: [swap(BUNDLE_FILE, FLOOR_CHOICE, "true ? letterOnlyName(name)")] },
+  { id: "m2597-the-letter-rule-holds-for-no-hidden-name", mutant: "M2597", defect: "the failing output hides every name only where no letter, digit, underscore or hyphen touches it, so a repository name with a digit or an underscore glued to it stays in the output", killedBy: [BUNDLE_DIGIT_HIDDEN, BUNDLE_PREVIEW, BUNDLE_SIX_EDGE], edits: [swap(BUNDLE_FILE, FLOOR_CHOICE, "false ? letterOnlyName(name)")] },
+  { id: "m2598-a-name-of-exactly-six-characters-takes-the-short-rule", mutant: "M2598", defect: "the failing output treats a name of exactly six characters by the rule of the short names, so a six-character repository name with a digit glued to it stays in the output", killedBy: [BUNDLE_SIX_EDGE], edits: [swap(BUNDLE_FILE, FLOOR_CHOICE, "name.length > MIN_TOKEN ? letterOnlyName(name)")] },
+  { id: "m2599-the-letter-rule-of-the-output-reads-capitals-as-another-name", mutant: "M2599", defect: "the failing output hides a name with a letter boundary only in the case it was told in, so a name in capitals with a digit glued to it stays in the output", killedBy: [BUNDLE_DIGIT_HIDDEN], edits: [swap(BUNDLE_FILE, "(?![A-Za-z])`, \"gi\")", "(?![A-Za-z])`, \"g\")")] },
 ];
