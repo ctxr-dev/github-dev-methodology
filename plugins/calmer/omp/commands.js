@@ -2,8 +2,9 @@ const CALL_START = /\bsh\s*(?:\(|`)/g;
 const ARGUMENT_END = /^\s*[,)]/;
 const QUOTES = ["\"\"\"", "'''", "\"", "'", "`"];
 const ESCAPES = Object.freeze({ n: "\n", t: "\t", r: "\r", "0": "\0" });
-const GITHUB_READ_OPS = Object.freeze(["repo_view", "file_read", "run_watch"]);
-const GITHUB_SEARCH_PREFIX = "search_";
+const GITHUB_READ_OPS = Object.freeze(["repo_view", "file_read", "search_issues", "search_prs", "search_code", "search_commits", "search_repos", "run_watch"]);
+const UNREADABLE_GITHUB_CALL = "$(unreadable github call)";
+const PULL_REQUEST_STATES = Object.freeze(["open", "closed"]);
 
 const unescapeLiteral = (body) => body.replace(/\\([\s\S])/g, (_, char) => ESCAPES[char] ?? char);
 
@@ -68,16 +69,32 @@ function pullRequestPush(input) {
   return ["git", "push", ...flags, "origin", branch === null ? "HEAD" : quoted(branch)].join(" ");
 }
 
-const GITHUB_COMMANDS = Object.freeze({ pr_create: pullRequestCreate, pr_checkout: pullRequestCheckout, pr_push: pullRequestPush });
+function pullRequestUpdate(input) {
+  if (input.state !== undefined && !PULL_REQUEST_STATES.includes(input.state)) return UNREADABLE_GITHUB_CALL;
+  const targets = strings(Array.isArray(input.pr) ? input.pr : [input.pr]).map(quoted);
+  const verb = (name, ...flags) => ["gh", "pr", name, ...targets, ...flags, ...option("--repo", input.repo)].join(" ");
+  const edits = [input.title, input.body, input.base, input.reviewer, input.assignee, input.label];
+  const commands = [];
+  if (input.state === "open") commands.push(verb("reopen"));
+  if (edits.some((value) => value !== undefined)) {
+    commands.push(verb("edit", ...option("--title", input.title), ...option("--base", input.base), ...option("--body", input.body), ...repeated("--add-reviewer", input.reviewer), ...repeated("--add-assignee", input.assignee), ...repeated("--add-label", input.label)));
+  }
+  if (input.draft !== undefined) commands.push(verb("ready", ...(input.draft === false ? [] : ["--undo"])));
+  if (input.state === "closed") commands.push(verb("close"));
+  return (commands.length === 0 ? [verb("edit")] : commands).join("\n");
+}
+
+const GITHUB_COMMANDS = Object.freeze({ pr_create: pullRequestCreate, pr_update: pullRequestUpdate, pr_checkout: pullRequestCheckout, pr_push: pullRequestPush });
 
 function unknownOperation(op, input) {
-  return ["gh", ...op.split("_").filter((word) => word !== ""), ...option("--repo", input.repo)].join(" ");
+  const verb = ["gh", ...op.split("_").filter((word) => word !== ""), ...option("--repo", input.repo)].join(" ");
+  return `${verb}\n${UNREADABLE_GITHUB_CALL}`;
 }
 
 export function githubCommand(input) {
   const op = text(input?.op);
-  if (op === null || GITHUB_READ_OPS.includes(op) || op.startsWith(GITHUB_SEARCH_PREFIX)) return null;
-  return (GITHUB_COMMANDS[op] ?? ((fields) => unknownOperation(op, fields)))(input);
+  if (op === null || GITHUB_READ_OPS.includes(op)) return null;
+  return Object.hasOwn(GITHUB_COMMANDS, op) ? GITHUB_COMMANDS[op](input) : unknownOperation(op, input);
 }
 
 const GITLAB_COMMANDS = Object.freeze({ mr_push: pullRequestPush });

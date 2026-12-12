@@ -345,3 +345,15 @@ At a cap the agent SHALL exit 4, print the PR, the head, the reason, what each r
 - **GIVEN** `commit` and `push` set to `never` and a red review
 - **WHEN** the agent reads the review
 - **THEN** it proposes the fix and hands off without committing
+
+### Requirement: A handoff record with no pull request covers every pull request
+
+A record in the state `handoff` whose `pull` is null SHALL be read as naming every pull request of the upstream, so the private-strings check runs on each reply. A record in any other state with a null `pull` SHALL name none.
+
+**Decisions**: D1214
+
+#### Scenario: A pull request opened by hand
+
+- **GIVEN** a handoff record with a null `pull` and a reply that holds a private name
+- **WHEN** `pr round 7` runs in the upstream
+- **THEN** it stops on the private string and sends nothing
