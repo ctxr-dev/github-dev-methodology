@@ -86,7 +86,7 @@ omp plugin uninstall calmer@calmer
 omp plugin marketplace remove calmer
 ```
 
-Run `calmer cleanup` first. It removes the worktrees that Calmer made in your repositories once their branch is merged and they hold no unsaved work, and it removes a released lease 30 days after its worktree and branch are gone. It never removes the pins under `refs/calmer/pruned`, because each pin keeps commits that were not pushed. Then uninstall with the commands of your client, and remove the npm package if you installed it with `npm uninstall -g @ctxr/calmer`.
+Run `calmer cleanup` first. It removes the worktrees that Calmer made in your repositories once their branch is merged and they hold no unsaved work, and it removes a released lease 30 days after its worktree and branch are gone. It never removes the pins under `refs/calmer/pruned`, because each pin keeps commits that were not pushed. The 30 days count from the first `calmer cleanup` preview that saw the worktree and branch gone. When Calmer pruned and pinned a branch, it keeps the last record of its lease, so the same key is not started again on that branch. Then uninstall with the commands of your client, and remove the npm package if you installed it with `npm uninstall -g @ctxr/calmer`.
 
 Uninstalling the plugin or the npm package leaves these behind, for both install paths:
 

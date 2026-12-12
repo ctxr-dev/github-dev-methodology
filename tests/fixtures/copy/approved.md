@@ -3590,6 +3590,12 @@ this shell gives no client session id, so a preview is bound to the repository, 
 the uninstall line of the README and of the install pages: "It removes the worktrees that Calmer made in your repositories once their branch is merged and they hold no unsaved work, and it removes a released lease 30 days after its worktree and branch are gone. It never removes the pins under `refs/calmer/pruned`, because each pin keeps commits that were not pushed."
 ```
 
+## RV-942 - The README and the install pages: when `calmer cleanup` removes a lease and what it keeps for a pruned branch
+
+```
+the two sentences after the uninstall line of RV-885, in the README and in the install pages: "The 30 days count from the first `calmer cleanup` preview that saw the worktree and branch gone. When Calmer pruned and pinned a branch, it keeps the last record of its lease, so the same key is not started again on that branch."
+```
+
 ## RV-886 - The README and the install pages: what stays behind after an uninstall (pins and kept worktrees)
 
 ```
