@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { LAYER_KIND, emptyLayer, layerPath } from "../config/layers.mjs";
-import { parseRemote } from "../identity.mjs";
+import { isUpstream, parseRemote } from "../identity.mjs";
 import { UPSTREAM, UPSTREAM_SLUG, UPSTREAM_URL, cloneDir } from "./record.mjs";
 
 export const NO_PUSH_URL = "calmer-never-pushes-to-the-upstream";
@@ -18,16 +18,13 @@ export function assertNoreply(address) {
 
 export const contributionBranch = (key) => (DIGITS.test(key) ? `fix/issue-${key}` : `fix/${key.toLowerCase()}`);
 
-function isUpstream(url) {
-  const found = parseRemote(url);
-  return found !== null && found.host === UPSTREAM.host && found.owner.toLowerCase() === UPSTREAM.owner && found.repo.toLowerCase() === UPSTREAM.repo;
-}
+const isUpstreamUrl = (url) => isUpstream(parseRemote(url));
 
 function cloneProblem(git, path) {
   if (!existsSync(path)) return `${path} does not exist`;
   const top = git.text(path, ["rev-parse", "--show-toplevel"]);
   if (top === null || realpathSync(top) !== realpathSync(path)) return `${path} is not the top folder of a git clone`;
-  return isUpstream(git.text(path, ["config", "--get", "remote.origin.url"])) ? null : `the origin of ${path} is not ${UPSTREAM_SLUG}`;
+  return isUpstreamUrl(git.text(path, ["config", "--get", "remote.origin.url"])) ? null : `the origin of ${path} is not ${UPSTREAM_SLUG}`;
 }
 
 function configure(git, path, noreply) {

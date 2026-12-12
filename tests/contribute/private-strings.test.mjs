@@ -8,6 +8,7 @@ import { git, layerAt, put, repoAt, sandbox, switchesOn, world } from "./lib/che
 const diff = (text) => [{ place: "diff", text }];
 const kinds = (ports, text) => checkPrivateStrings(ports, diff(text)).hits.map((hit) => hit.kind);
 const seedRepository = (home, owner, repo) => put(join(home, "repos", "github.com", owner, repo, "marker"), "");
+const FORMER_NAME = ["github", "dev", "methodology"].join("-");
 
 test("the kinds and the least length are the ones of the design", () => {
   assert.deepEqual([...PRIVATE_KINDS], ["home-path", "user-name", "git-setting", "owner", "repository", "login", "team", "host", "tracker", "config-key", "work-key"]);
@@ -135,6 +136,22 @@ test("the keys of the leases are checked, number keys and the upstream's own are
   for (const [owner, repo, key] of [["acme-corp", "payroll-service", "PAYROLL-77"], ["acme-corp", "payroll-service", "123"], ["ctxr-dev", "calmer", "FIX-12345"]]) put(join(w.home, "leases", "github.com", owner, repo, key, "1.json"), "{}");
   assert.deepEqual(kinds(w.ports, "branch PAYROLL-77"), ["work-key"]);
   assert.deepEqual(kinds(w.ports, "closes 123 and FIX-12345"), []);
+});
+
+test("the former name of the upstream is a name of the upstream, so it is no private repository", (t) => {
+  const w = world(t);
+  seedRepository(w.home, "ctxr-dev", FORMER_NAME);
+  seedRepository(w.home, "ctxr-dev", "sibling-tool");
+  assert.deepEqual(kinds(w.ports, `ctxr-dev/${FORMER_NAME} and ${FORMER_NAME}`), []);
+  assert.deepEqual(kinds(w.ports, "ctxr-dev/sibling-tool"), ["repository"]);
+});
+
+test("a lease key under the former name of the upstream is no private work key", (t) => {
+  const w = world(t);
+  put(join(w.home, "leases", "github.com", "ctxr-dev", FORMER_NAME, "FIX-12345", "1.json"), "{}");
+  put(join(w.home, "leases", "github.com", "acme-corp", FORMER_NAME, "ACME-99", "1.json"), "{}");
+  assert.deepEqual(kinds(w.ports, "closes FIX-12345"), []);
+  assert.deepEqual(kinds(w.ports, "closes ACME-99"), ["work-key"]);
 });
 
 test("a hit is reported once for each kind and place across every part", (t) => {
