@@ -101,9 +101,9 @@ function redirected(segment) {
   return here === undefined ? [] : [here.target.value];
 }
 
-function produced(segment, strict) {
+function produced(segment) {
   const name = segment.program?.name ?? "";
-  if (!PRODUCERS.has(name)) return strict ? [hold(`${name || "text"} piped into source`)] : [];
+  if (!PRODUCERS.has(name)) return [];
   const args = segment.words.slice(1);
   const lines = name === "echo" ? [valuesOf(args.filter((word, at) => at > 0 || !ECHO_FLAG.test(word.value)))] : name === "printf" ? [...args.map((word) => word.value), valuesOf(args.slice(1))] : [];
   return [...redirected(segment), ...lines].filter((body) => body !== "").map((body) => text("source stdin", body));
@@ -112,7 +112,7 @@ function produced(segment, strict) {
 function fed({ stdin, previous }) {
   const found = [];
   if (stdin !== null) found.push(text("source stdin", stdin.text));
-  if (previous !== null) found.push(...produced(previous, true));
+  if (previous !== null) found.push(...produced(previous));
   return found.length > 0 ? found : [hold("source of standard input")];
 }
 
@@ -122,7 +122,7 @@ function substituted(target) {
   const found = [];
   for (const sub of target.subs.filter((item) => item.kind === "<(")) {
     tokenize(sub.text).segments.forEach((segment, at) => {
-      const texts = produced(segment, false);
+      const texts = produced(segment);
       found.push(...texts);
       if (texts.length === 0 && fedText(segment, at)) found.push(hold("source of generated text"));
     });

@@ -114,7 +114,7 @@ export function skipDouble(text, at) {
         const end = dollarParen(text, i, paren).end;
         if (end < 0) return text.length;
         i = end;
-      } else i = funsubAt(text, i)?.stop ?? i;
+      }
     } else if (text[i] === "`") i = skipBacktick(text, i);
   }
   return text.length;
