@@ -4,6 +4,7 @@ import { runMain } from "./cli.mjs";
 import { EXIT, GateError } from "./errors.mjs";
 import { RELEASE_RECORD, describeCommit } from "./fingerprint.mjs";
 import { dirtyPaths, repoRoot, resolveCommit } from "./git.mjs";
+import { LOCK_WAIT_MS, withRecordLock } from "./record-lock.mjs";
 import { accountHome, repoStateDir } from "./state.mjs";
 import { RECORD_VERSION, SECTION_NAMES, entryShapeProblems, verify } from "./verify.mjs";
 
@@ -56,7 +57,7 @@ function writeAtomically(path, text) {
 
 export function writeSection({
   cwd, commit, state, section, entries, env = process.env, now = new Date(),
-  runtime = { node: process.versions.node, os: process.platform, arch: process.arch },
+  runtime = { node: process.versions.node, os: process.platform, arch: process.arch }, lockWaitMs = LOCK_WAIT_MS,
 }) {
   refuseRunner(env);
   refuseInsideTest(env);
@@ -64,11 +65,14 @@ export function writeSection({
   refuseBadEntries(section, entries);
   refuseDirtyTree(cwd);
   const { fingerprint, gateDigest } = describeCommit(cwd, commit);
-  const sections = Object.fromEntries(SECTION_NAMES.map((name) => [name, readRecord(state, fingerprint)?.[name]]));
-  sections[section] = entries;
   const fields = { v: RECORD_VERSION, fingerprint, gateDigest, at: now.toISOString(), ...runtime };
   const path = recordPath(state, fingerprint);
-  writeAtomically(path, `${JSON.stringify(orderedRecord(fields, sections), null, 2)}\n`);
+  withRecordLock(`${path}.lock`, () => {
+    const current = readRecord(state, fingerprint);
+    const sections = Object.fromEntries(SECTION_NAMES.map((name) => [name, current?.[name]]));
+    sections[section] = entries;
+    writeAtomically(path, `${JSON.stringify(orderedRecord(fields, sections), null, 2)}\n`);
+  }, lockWaitMs);
   return { path, fingerprint };
 }
 

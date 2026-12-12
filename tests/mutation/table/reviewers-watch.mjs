@@ -152,6 +152,19 @@ const PEOPLE_COPY = killer("tests/reviewers/people-wait-copy.test.mjs", "the lin
 const PEOPLE_TEXT = "plugins/calmer/skills/calmer/assets/documents/reviewers-watch/people-wait.json";
 const PEOPLE_WAIT = `${SCRIPTS}/core/watch/people-wait.mjs`;
 const WATCH_LOOP = `${SCRIPTS}/core/watch/loop.mjs`;
+const WIRING_TEST = "tests/reviewers/first-seen-wrap.test.mjs";
+const WATCH_JSON_TEST = "tests/reviewers/watch-json.test.mjs";
+const UNASKED_TEST = "tests/reviewers/people-wait-unasked.test.mjs";
+const INFRA_TEST = "tests/reviewers/snapshot-failure-class.test.mjs";
+const WRAP_ONCE = killer(WIRING_TEST, "a second wrap of the same host returns that host, so pr watch does not stack clocks");
+const NULL_HOST = killer(WIRING_TEST, "a context without a change host keeps it null");
+const JSON_ONLY = killer(WATCH_JSON_TEST, "pr watch with the global --json prints only JSON on stdout, one envelope at the end");
+const EVENTS_ONLY = killer(WATCH_JSON_TEST, "pr watch with --events prints one JSON object per change and no text");
+const UNASKED_IS_AGENT = killer(UNASKED_TEST, "a configured person nobody asked is the agent's turn: exit 3, the lease is kept, no nothing-for-you line");
+const ASKED_IS_PEOPLE = killer(UNASKED_TEST, "a person who was asked is still the people-only wait: exit 0 and the lease is released");
+const INFRA_CLASSES = killer(INFRA_TEST, "a timed out or cancelled run is an infrastructure class and carries its attempt");
+const FAILURES_STAY_PLAIN = killer(INFRA_TEST, "a failed run is a test class, a green and a running run have none");
+const JSON_RELEASE = killer(WATCH_JSON_TEST, "a lease release that fails under --json is told on stderr and leaves stdout as JSON only");
 export const rows = [
   { id: "m60-an-entry-with-no-id-counts-as-available", mutant: "M60", defect: "a reviewer entry with no id counts as available", killedBy: [NO_ID], edits: [swap(PEOPLE, "available: filled(entry.id)", "available: true")] },
   { id: "m57-a-failed-permission-read-is-no-write-access", mutant: "M57", defect: "a failed permission read counts as no write access, so that the thread becomes outsider text", killedBy: FAILED_READ, edits: [swap(FACTS, ACCESS_FAILED, ACCESS_FAILED.replace("unreadable: true", "unreadable: false"))] },
@@ -234,8 +247,19 @@ export const rows = [
   { id: "m2093-the-lease-is-never-released", mutant: "M2093", defect: "the watch stops on people without releasing the lease it holds", killedBy: [PEOPLE_STOPS, PEOPLE_JSON], edits: [swap(PR_WATCH, "held === null ? { exit: EXIT.ok, lines: [] } :", "true ? { exit: EXIT.ok, lines: [] } :")] },
   { id: "m2094-a-lease-of-another-pull-is-released", mutant: "M2094", defect: "the lease is released without asking whether it carries this pull request", killedBy: [PEOPLE_OTHER_PULL], edits: [swap(PR_WATCH, "const held = await leaseOfPull(ctx.lease ?? null);", "const held = ctx.lease ?? null;")] },
   { id: "m2095-no-lease-fails-the-stop", mutant: "M2095", defect: "a watch with no lease crashes or stays silent instead of printing the line", killedBy: [PEOPLE_NO_LEASE], edits: [swap(PR_WATCH, "held === null ? { exit: EXIT.ok, lines: [] } :", "held === null ? { exit: EXIT.error, lines: [] } :")] },
-  { id: "m2096-a-failed-release-is-hidden", mutant: "M2096", defect: "a release that failed is not shown and the exit code stays 0", killedBy: [PEOPLE_FAILED], edits: [swap(PR_WATCH, "if (released.exit !== EXIT.ok) for (const text of released.lines) await print(text);", "")] },
+  { id: "m2096-a-failed-release-is-hidden", mutant: "M2096", defect: "a release that failed is not shown and the exit code stays 0", killedBy: [PEOPLE_FAILED], edits: [swap(PR_WATCH, "if (released.exit !== EXIT.ok) for (const text of released.lines) await printText(text);", "")] },
   { id: "m2097-the-words-are-printed-in-json-mode", mutant: "M2097", defect: "the waiting words are mixed into the json event stream", killedBy: [PEOPLE_JSON], edits: [swap(PR_WATCH, "if (!json) await print(peopleWaitWords(", "if (true) await print(peopleWaitWords(")] },
   { id: "m2098-the-words-name-no-time", mutant: "M2098", defect: "the waiting words lose the time since which the person was asked", killedBy: [PEOPLE_STOPS], edits: [swap(PEOPLE_WAIT, "time: clockOf(result.since)", 'time: "an unknown time"')] },
   { id: "m2099-the-people-wait-line-is-reworded", mutant: "M2099", defect: "the line of the people-only wait is reworded and no longer equals the approved copy", killedBy: [PEOPLE_COPY], edits: [swap(PEOPLE_TEXT, "nothing for you yet.", "nothing needed from you.")] },
+  { id: "m2531-a-wrapped-host-is-wrapped-again", mutant: "M2531", defect: "the head clock wrapper does not recognise its own host, so every consumer stacks a clock on a clock", killedBy: [WRAP_ONCE], edits: [swap(FIRST_SEEN, "changeHost === undefined || WRAPPED.has(changeHost)) return changeHost;", "changeHost === undefined) return changeHost;")] },
+  { id: "m2532-a-null-host-is-wrapped", mutant: "M2532", defect: "the head clock wrapper builds a host out of a null change host", killedBy: [NULL_HOST], edits: [swap(FIRST_SEEN, "if (changeHost === null || changeHost === undefined || WRAPPED.has(changeHost)) return changeHost;", "if (WRAPPED.has(changeHost)) return changeHost;")] },
+  { id: "m2533-a-wrapped-host-is-not-remembered", mutant: "M2533", defect: "the head clock wrapper never marks what it built, so a second wrap stacks another clock", killedBy: [WRAP_ONCE], edits: [swap(FIRST_SEEN, "WRAPPED.add(wrapped);", "")] },
+  { id: "m2534-the-global-json-flag-is-ignored", mutant: "M2534", defect: "pr watch ignores the global --json flag, so text lines are mixed into the JSON on stdout", killedBy: [JSON_ONLY], edits: [swap(PR_WATCH, "ctx.flags?.json === true || parsed.options.json === true", "parsed.options.json === true")] },
+  { id: "m2535-events-mode-prints-text", mutant: "M2535", defect: "pr watch with --events does not switch to json mode, so text lines reach stdout between the events", killedBy: [EVENTS_ONLY], edits: [swap(PR_WATCH, "|| parsed.options.events === true;", ";")] },
+  { id: "m2536-an-unasked-person-counts-as-asked", mutant: "M2536", defect: "the people-only exit never asks whether the pending person was requested, so a person who only commented ends the watch", killedBy: [UNASKED_IS_AGENT], edits: [swap(PEOPLE_WAIT, ".some(unasked);", ".some(() => false);")] },
+  { id: "m2537-the-loop-skips-the-asked-check", mutant: "M2537", defect: "the watch loop stops on people without asking whether every pending person was requested", killedBy: [UNASKED_IS_AGENT], edits: [swap(WATCH_LOOP, "askedEveryone(result, { snapshot, reviewers }) ?", "true ?")] },
+  { id: "m2538-an-asked-person-is-unasked", mutant: "M2538", defect: "the asked check is inverted, so a person who was requested no longer ends the watch", killedBy: [ASKED_IS_PEOPLE], edits: [swap(PEOPLE_WAIT, "!requested.some((entry) => personMatches(", "requested.some((entry) => personMatches(")] },
+  { id: "m2539-a-timed-out-run-is-not-infra", mutant: "M2539", defect: "the snapshot reads no conclusion as an infrastructure failure, so the cap never grants the free rerun", killedBy: [INFRA_CLASSES], edits: [swap(PROVIDER_SNAPSHOT, 'Object.freeze(["timed_out", "cancelled"])', "Object.freeze([])")] },
+  { id: "m2540-every-failure-is-infra", mutant: "M2540", defect: "the snapshot marks every failed run as an infrastructure failure, so a real red run gets a free rerun", killedBy: [FAILURES_STAY_PLAIN], edits: [swap(PROVIDER_SNAPSHOT, 'result === "failure" ? "test" : null)', 'result === "failure" ? "infra" : null)')] },
+  { id: "m2541-json-mode-prints-release-text-to-stdout", mutant: "M2541", defect: "pr watch writes the text of a failed lease release to stdout in json mode, so a machine reader gets text between the events", killedBy: [JSON_RELEASE], edits: [swap(PR_WATCH, "const printText = async (text) => (json ? ctx.output?.errorLine?.(text) : print(text));", "const printText = async (text) => print(text);")] },
 ];

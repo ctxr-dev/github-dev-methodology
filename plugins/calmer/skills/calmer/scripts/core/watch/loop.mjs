@@ -1,7 +1,7 @@
 import { EXIT } from "../output.mjs";
 import { pollDelayMs } from "../request/poll.mjs";
 import { lineOf, tupleOf } from "./line.mjs";
-import { waitsOnPeople } from "./people-wait.mjs";
+import { askedEveryone, waitsOnPeople } from "./people-wait.mjs";
 import { queueExitOf } from "./queue-exit.mjs";
 import { placeOf, pullReader } from "./stack.mjs";
 
@@ -9,7 +9,7 @@ export const MAX_ERRORS = 3;
 
 const finished = (result) => result.verdict === "agent" || (result.exit !== null && result.exit !== undefined && result.exit !== EXIT.notReady);
 
-export async function watchPull({ changeHost, ref, attention, now = Date.now, sleep, random = Math.random, boundedSeconds = null, maxErrors = MAX_ERRORS, emit = () => {}, emitStack = () => {}, emitStackLost = () => {} }) {
+export async function watchPull({ changeHost, ref, attention, reviewers = {}, now = Date.now, sleep, random = Math.random, boundedSeconds = null, maxErrors = MAX_ERRORS, emit = () => {}, emitStack = () => {}, emitStackLost = () => {} }) {
   const pollState = { unknownReads: 0 };
   const readPull = pullReader(changeHost, ref);
   const exitOfQueue = queueExitOf();
@@ -45,7 +45,7 @@ export async function watchPull({ changeHost, ref, attention, now = Date.now, sl
         previous = tupleOf(result);
         emit(lineOf(snapshot, result, new Date(now()).toISOString()), last);
       }
-      if (waitsOnPeople(result)) return { exit: EXIT.ok, last, peopleOnly: true };
+      if (waitsOnPeople(result)) return askedEveryone(result, { snapshot, reviewers }) ? { exit: EXIT.ok, last, peopleOnly: true } : { exit: EXIT.notReady, last };
       if (finished(result)) return { exit: result.exit, last };
     }
     const left = boundedSeconds === null ? Infinity : boundedSeconds * 1000 - (now() - started);

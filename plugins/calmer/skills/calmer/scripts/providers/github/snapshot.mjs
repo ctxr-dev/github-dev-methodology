@@ -97,11 +97,20 @@ function threadOf(thread, ctx) {
   };
 }
 
+const INFRA_RESULTS = Object.freeze(["timed_out", "cancelled"]);
+
+const failureClassOf = (result) => (INFRA_RESULTS.includes(result) ? "infra" : result === "failure" ? "test" : null);
+
+function checkRunRow(node, ctx) {
+  const result = node.status === "COMPLETED" ? mapped(ctx.mapping.checkResult, node.conclusion, "failure") : null;
+  return { name: node.name, required: node.isRequired === true, state: mapped(ctx.mapping.checkState, node.status, "running"), result, attempt: node.checkSuite?.workflowRun?.runAttempt ?? null, failureClass: failureClassOf(result) };
+}
+
 function checkRows(commit, ctx, required) {
   const rollup = commit?.statusCheckRollup ?? null;
   const contexts = rollup === null ? [] : whole(rollup.contexts, "checks");
   const rows = contexts.map((node) => (node.__typename === "CheckRun"
-    ? { name: node.name, required: node.isRequired === true, state: mapped(ctx.mapping.checkState, node.status, "running"), result: node.status === "COMPLETED" ? mapped(ctx.mapping.checkResult, node.conclusion, "failure") : null, attempt: node.checkSuite?.workflowRun?.runAttempt ?? null, failureClass: null }
+    ? checkRunRow(node, ctx)
     : { name: node.context, required: node.isRequired === true, ...mapped(ctx.mapping.statusContext, node.state, { state: "running", result: null }), attempt: null, failureClass: null }));
   const ci = contexts.length === 0 ? { state: "missing", result: null } : mapped(ctx.mapping.rollup, rollup.state, { state: "running", result: null });
   return { ci, checks: [...rows, ...requiredRows({ reported: rows.map((row) => row.name), required })] };
