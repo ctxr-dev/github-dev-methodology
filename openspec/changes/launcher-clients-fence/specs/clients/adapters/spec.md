@@ -98,7 +98,7 @@ Where the hook payload carries the permission mode, a Claude `ask` under `bypass
 
 ### Requirement: OMP: one extension judges every tool
 
-OMP SHALL have one extension that handles `session_start`, `tool_call`, `tool_result` and `input`. Its `tool_call` handler SHALL judge every tool name except the three read tools that clients.json lists, so that a tool that OMP or an MCP server adds is judged from its first day, and SHALL extract command strings from `eval`, `github` and `gitlab` calls. It fails closed: a thrown error blocks the call.
+OMP SHALL have one extension that handles `session_start`, `tool_call`, `tool_result` and `input`. Its `tool_call` handler SHALL judge every tool name except the three read tools that clients.json lists, so that a tool that OMP or an MCP server adds is judged from its first day, and SHALL extract command strings from `eval`, `github`, `gitlab` and `debug` calls. It fails closed: a thrown error blocks the call.
 
 **Decisions**: D069, D196, D451
 
@@ -174,7 +174,7 @@ A switch that turns a client's hooks off from a file or from managed policy is n
 
 ### Requirement: Adapters: every tool that runs a command is a shell call under one engine
 
-A tool call SHALL be a shell call when the adapter lists its name (Claude `Bash` and `PowerShell`, Codex `Bash`, OMP `bash`, `eval`, `github` and `gitlab`) or when it is no file, read or MCP tool and its input has a `command` field, so that Claude `Monitor` with a command and a tool added later are judged like Bash. A `command` that is not a string SHALL be denied; a `Monitor` call with a `ws` input and no `command` is not a shell call.
+A tool call SHALL be a shell call when the adapter lists its name (Claude `Bash` and `PowerShell`, Codex `Bash`, OMP `bash`, `eval`, `github`, `gitlab` and `debug`) or when it is no file, read or MCP tool and its input has a `command` field, so that Claude `Monitor` with a command and a tool added later are judged like Bash. A `command` that is not a string SHALL be denied; a `Monitor` call with a `ws` input and no `command` is not a shell call.
 
 **Decisions**: D1057, D1059
 
@@ -203,3 +203,29 @@ The text of a `PowerShell` or `Monitor` call SHALL be read by the same POSIX she
 - **GIVEN** the push lock set to Never
 - **WHEN** a `PowerShell` call has the text `Write-Output 'unclosed; git push origin feat/x`
 - **THEN** the hook does not allow the call
+
+### Requirement: Adapters: an OMP debug launch is judged as the command that it starts
+
+An OMP `debug` launch SHALL be judged as one simple shell command made of `program` and `args`, each a quoted word. A launch whose `program` or `args` is not text, a `custom_request`, and an `evaluate` in the `repl` context (the default) SHALL take the unresolved rule, because they start a program or run a debugger command that the call does not show. Every other action stays allowed.
+
+**Decisions**: D1162, D1163
+
+#### Scenario: A debug launch of git push is judged like the push in Bash
+- **GIVEN** the push lock set to Never
+- **WHEN** OMP calls `debug` with the action `launch`, the program `/usr/bin/git` and the arguments `push origin feat/x`
+- **THEN** the hook answers with the deny that Bash gets for `git push origin feat/x`
+
+#### Scenario: An argument is one word and a plain launch is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** OMP calls `debug` to launch `/bin/echo` with the argument `a; git push origin feat/x`
+- **THEN** the hook allows the call, and a real shell runs one echo and no push
+
+#### Scenario: A form that cannot be read exactly is asked about
+- **GIVEN** any lock settings
+- **WHEN** OMP calls `debug` with `custom_request`, with `evaluate` in the `repl` context, or with a launch whose `args` is not a list of text
+- **THEN** the hook asks, and denies when the call has no UI, and never allows
+
+#### Scenario: Passive debug actions stay allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** OMP calls `debug` with `stack_trace`, `set_breakpoint`, `continue`, or `evaluate` in the `watch` context
+- **THEN** the hook allows the call

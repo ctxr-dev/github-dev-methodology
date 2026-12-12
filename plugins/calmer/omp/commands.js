@@ -86,3 +86,23 @@ export function gitlabCommand(input) {
   const op = text(input?.op);
   return op !== null && Object.hasOwn(GITLAB_COMMANDS, op) ? GITLAB_COMMANDS[op](input) : null;
 }
+
+const UNREADABLE_DEBUG_CALL = "$(unreadable debug call)";
+const EXPRESSION_CONTEXTS = Object.freeze(["watch", "hover", "variables", "clipboard"]);
+const PLAIN_WORD = /^[A-Za-z0-9_@%+:,./-]+$/;
+const shellWord = (value) => (PLAIN_WORD.test(value) ? value : quoted(value));
+
+function launchCommand(input) {
+  const program = text(input.program);
+  const args = input.args ?? [];
+  if (program === null || !Array.isArray(args) || !args.every((arg) => typeof arg === "string")) return UNREADABLE_DEBUG_CALL;
+  return [program, ...args].map(shellWord).join(" ");
+}
+
+export function debugCommand(input) {
+  const action = typeof input?.action === "string" ? input.action.toLowerCase() : null;
+  if (action === "launch") return launchCommand(input);
+  if (action === "custom_request") return UNREADABLE_DEBUG_CALL;
+  if (action === "evaluate") return EXPRESSION_CONTEXTS.includes(input.context) ? null : UNREADABLE_DEBUG_CALL;
+  return null;
+}
