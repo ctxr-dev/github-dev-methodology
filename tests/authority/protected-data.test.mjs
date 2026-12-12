@@ -16,7 +16,7 @@ test("the protected set names every part of the plan's data list", () => {
   const ids = protectedPaths.entries.map((entry) => entry.id);
   const expected = ["calmer-home", "home-ancestors", "sentinel", "switch-file", "state-folder", "worktrees-root", "claude-user-settings", "claude-project-settings", "codex-user-files", "codex-rules", "codex-project", "omp-user-config", "omp-user-tree", "omp-project",
     "omp-mcp-files", "omp-foreign-mcp-files", "omp-lsp-files", "omp-user-settings", "omp-user-prompt", "omp-user-tools-agents", "omp-user-models", "omp-watchdog-files", "omp-user-memories", "omp-profiles", "omp-project-surfaces",
-    "claude-plugin-root", "codex-plugin-root", "omp-plugin-root", "omp-marketplaces", "shell-startup", "fish-config", "gh-config", "gitdir-refs", "gitdir-config-files", "gitdir-hooks", "gitdir-module-hooks", "recorded-tools", "git-config-files-record", "omp-catalog", "omp-directory-marketplace"];
+    "claude-plugin-root", "codex-plugin-root", "omp-plugin-root", "omp-marketplaces", "shell-startup", "fish-config", "gh-config", "git-xdg-config", "gitdir-refs", "gitdir-config-files", "gitdir-hooks", "gitdir-module-hooks", "recorded-tools", "git-config-files-record", "omp-catalog", "omp-directory-marketplace"];
   assert.deepEqual([...ids].sort(), [...expected].sort());
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -63,8 +63,8 @@ test("the working files of a worktree and a clone are carved out and the setting
 test("the shell startup files, the fish folder, the gh config and the git directory files are listed", () => {
   const names = byId("shell-startup").paths.join(" ");
   for (const name of [".zshenv", ".zprofile", ".zshrc", ".zlogin", ".zlogout", ".bashrc", ".bash_profile", ".bash_login", ".profile"]) assert.ok(names.includes(name), name);
-  assert.deepEqual(byId("fish-config").paths, ["{account}/.config/fish"]);
-  assert.deepEqual(byId("gh-config").paths, ["{ghConfig}"]);
+  assert.deepEqual(byId("fish-config").paths, ["{xdgConfig}/fish"]);
+  assert.deepEqual(byId("gh-config").paths, ["{ghConfig}", "{xdgConfig}/gh"]);
   assert.deepEqual(byId("omp-user-config").paths, ["{ompAgent}/config.yml", "{ompAgent}/AGENTS.md"]);
   assert.deepEqual(byId("omp-user-tree").paths, ["{ompAgent}/extensions", "{ompAgent}/hooks", "{ompAgent}/rules"]);
   assert.deepEqual(byId("gitdir-hooks").paths, ["{gitdir}/hooks"]);
@@ -85,7 +85,7 @@ test("the OMP surfaces of D1029 are listed: server files by exact name below any
   assert.deepEqual(byId("omp-user-tools-agents").paths, ["{ompAgent}/tools", "{ompAgent}/agents"]);
   assert.deepEqual(byId("omp-user-models").paths, ["{ompAgent}/models.yml", "{ompAgent}/models.yaml", "{ompAgent}/models.json"]);
   assert.deepEqual(byId("omp-watchdog-files").paths, ["**/WATCHDOG.md", "**/WATCHDOG.yml", "**/WATCHDOG.yaml"]);
-  assert.deepEqual(byId("omp-user-memories").paths, ["{ompAgent}/memories"]);
+  assert.deepEqual(byId("omp-user-memories").paths, ["{ompAgent}/memories", "{ompState}/memories"]);
   assert.deepEqual(byId("omp-profiles").paths, ["{ompRoot}/profiles"]);
   const projectNames = { ".omp": [...appendable, "RULES"], ".agent": ["SYSTEM", "SYSTEM_TEMPLATE"], ".agents": ["SYSTEM", "SYSTEM_TEMPLATE"], ".claude": appendable, ".codex": appendable, ".gemini": appendable };
   const promptPaths = Object.entries(projectNames).flatMap(([base, names]) => names.map((name) => `${base}/${name}.md`));
