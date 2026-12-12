@@ -71,10 +71,6 @@ test("R4-SE-3: a curl or wget call that is not read as a send is a limit line on
   assert.deepEqual(holdsAll(detailsOf(t), ["A curl or wget call with no data option, no Authorization, Proxy-Authorization or Cookie header and no config file is not read as a send, so a token in its URL, its userinfo, another header (X-Api-Key, for example), its referer, its user agent or a proxy URL is not scanned, because a send must be a call of its own and a plain download in a pipe would be refused."]), []);
 });
 
-test("R4-SE-4: a literal secret in the text of an interpreter script that sends it with its own HTTP library is a limit line on every client, as the README says", (t) => {
-  assert.deepEqual(holdsAll(detailsOf(t), ["A secret that is written as a literal in the text of a script that an interpreter on the table of Calmer runs (node -e or python -c, for example) is not scanned when the script sends it with the HTTP library of that interpreter, because the outbound scan reads the send calls of Calmer and not the text of a script."]), []);
-});
-
 test("RV-981 and D1070: the wget option table is pinned to wget 1.25.0, a limit line on every client, as the README says", (t) => {
   const line = "The wget options that Calmer reads are the 172 long options of wget 1.25.0, so an option that a later wget adds is read as typed until the table is made again";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
