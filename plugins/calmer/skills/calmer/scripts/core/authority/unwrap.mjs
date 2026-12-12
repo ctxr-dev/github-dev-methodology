@@ -1,7 +1,7 @@
 import { isShellName, readInterpreter, readShell } from "./interpreters.mjs";
 import { shippedTables } from "./option-tables.mjs";
 import { computedCarrierSites, looksLikePowerShellScript, powerShellActions, powerShellKind, scriptBlocks, withoutPlainVariable } from "./powershell.mjs";
-import { nestedSubstitutions } from "./scan.mjs";
+import { arithmeticSubstitutions } from "./scan.mjs";
 import { wordsOf } from "./segments.mjs";
 import { aliasValues, subscriptSubstitutions, trapActions, zshFlagEvaluates } from "./shell-hidden.mjs";
 import { tokenize } from "./tokenize.mjs";
@@ -63,6 +63,7 @@ function visit(state, entry) {
   const unit = record(state, entry, call);
   if (call === null) return;
   for (const heredoc of call.heredocs) for (const sub of heredoc.subs) visitSub(state, unit, sub);
+  for (const sub of call.arithmetic) visitSub(state, unit, sub);
   if (call.unbalanced) unresolved(state, unit, "unparsable", entry.text, true);
   const blocks = scriptBlocks(call);
   for (const segment of call.segments) visitSegment(state, unit, withoutPlainVariable(unit, segment, blocks), entry.stdin ?? null);
@@ -71,8 +72,9 @@ function visit(state, entry) {
 }
 
 function visitSub(state, unit, sub) {
+  if (sub.unsure) unresolved(state, unit, "unparsable", unit.text, true);
   if (sub.kind === "arith") {
-    for (const nested of nestedSubstitutions(sub.text)) visitSub(state, unit, nested);
+    for (const nested of arithmeticSubstitutions(sub.text)) visitSub(state, unit, nested);
     return;
   }
   visit(state, child(unit, "inner", sub.kind, sub.text));

@@ -48,19 +48,41 @@ function skipBodies(text, from, pending) {
   return at;
 }
 
-export function matchClose(text, from, open, close, arithmetic = open === "[") {
+const COMMENT_BREAKS = new Set([" ", "\t", "\n", ";", "&", "|", "(", ")", "<", ">"]);
+
+function lineEnd(text, from) {
+  const newline = text.indexOf("\n", from);
+  return newline < 0 ? text.length : newline;
+}
+
+function plainClose(text, from, open = "(", close = ")") {
   let depth = 1;
+  for (let i = from; i < text.length; i += 1) {
+    if (text[i] === open) depth += 1;
+    else if (text[i] === close && (depth -= 1) === 0) return i;
+  }
+  return -1;
+}
+
+export function matchClose(text, from, open, close, arithmetic = open === "[", trace = null) {
+  const comments = open === "(" && !arithmetic;
+  let depth = 1;
+  let boundary = true;
   const pending = [];
   for (let i = from; i < text.length; i += 1) {
     const c = text[i];
+    const wordStart = boundary;
+    boundary = c === "\\" && text[i + 1] === "\n" ? wordStart : COMMENT_BREAKS.has(c);
+    const span = c === "(" && comments ? arithmeticCommandEnd(text, i) : -1;
     if (c === "\\") i += 1;
+    else if (c === "#" && comments && wordStart) i = lineEnd(text, i) - 1;
     else if (c === "'") i = skipSingle(text, i);
     else if (c === '"') i = skipDouble(text, i);
     else if (c === "`" && open !== "`") i = skipBacktick(text, i);
     else if (c === "$" && text[i + 1] === "[" && !arithmetic) {
       const end = matchClose(text, i + 2, "[", "]");
       if (end >= 0) i = end;
-    } else if (c === "(" && open === "(" && !arithmetic && arithmeticCommandEnd(text, i) > 0) i = arithmeticCommandEnd(text, i) - 1;
+    } else if (span > 0) i = span - 1;
     else if (c === "<" && text[i + 1] === "<" && !arithmetic) {
       if (text[i + 2] === "<") i += 2;
       else {
@@ -72,6 +94,7 @@ export function matchClose(text, from, open, close, arithmetic = open === "[") {
       i = skipBodies(text, i + 1, pending.splice(0)) - 1;
     } else if (c === open && open !== close) depth += 1;
     else if (c === close && (depth -= 1) === 0) return i;
+    else if (trace !== null && c === "c" && wordStart && text.startsWith("case", i) && /\s/.test(text[i + 4] ?? "")) trace.unsure = true;
   }
   return -1;
 }
@@ -85,10 +108,13 @@ export function skipDouble(text, at) {
   for (let i = at + 1; i < text.length; i += 1) {
     if (text[i] === "\\") i += 1;
     else if (text[i] === '"') return i;
-    else if (text[i] === "$" && text[i + 1] === "(") {
-      const end = dollarParen(text, i).end;
-      if (end < 0) return text.length;
-      i = end;
+    else if (text[i] === "$") {
+      const paren = parenAfterDollar(text, i);
+      if (paren >= 0) {
+        const end = dollarParen(text, i, paren).end;
+        if (end < 0) return text.length;
+        i = end;
+      }
     } else if (text[i] === "`") i = skipBacktick(text, i);
   }
   return text.length;
@@ -143,21 +169,42 @@ export function skipAnsi(text, at) {
   return text.length;
 }
 
+export function bracketArithmetic(text, at) {
+  const open = bracketAfterDollar(text, at);
+  const end = matchClose(text, open + 1, "[", "]");
+  const stop = end < 0 ? text.length : end;
+  const body = { kind: "arith", text: text.slice(open + 1, stop) };
+  const exact = open === at + 1 && (end < 0 || plainClose(text, open + 1, "[", "]") === end);
+  return { end, stop, sub: exact ? body : { ...body, unsure: true } };
+}
+
+function dollarSubstitution(text, at, found) {
+  if (parenAfterDollar(text, at) >= 0) {
+    const read = dollarParen(text, at);
+    found.push(...read.subs);
+    return read.stop;
+  }
+  if (bracketAfterDollar(text, at) < 0) return at;
+  const read = bracketArithmetic(text, at);
+  found.push(read.sub);
+  return read.stop;
+}
+
 function substitutionsIn(text, singleQuotes) {
   const found = [];
   for (let i = 0; i < text.length; i += 1) {
     const c = text[i];
     if (c === "\\") i += 1;
     else if (c === "'" && singleQuotes) i = skipSingle(text, i);
-    else if (c === "`") {
+    else if (c === '"' && singleQuotes) {
+      const end = skipDouble(text, i);
+      found.push(...substitutionsIn(text.slice(i + 1, end), false));
+      i = end;
+    } else if (c === "`") {
       const end = skipBacktick(text, i);
       found.push({ kind: "`", text: backtickText(text.slice(i + 1, end)) });
       i = end;
-    } else if (c === "$" && text[i + 1] === "(") {
-      const read = dollarParen(text, i);
-      found.push({ kind: read.kind, text: read.text });
-      i = read.stop;
-    }
+    } else if (c === "$") i = dollarSubstitution(text, i, found);
   }
   return found;
 }
@@ -170,22 +217,60 @@ export function bodySubstitutions(text) {
   return substitutionsIn(text, false);
 }
 
+export function arithmeticSubstitutions(text) {
+  return substitutionsIn(text, false);
+}
+
 export function backtickText(raw) {
   return raw.replace(/\\([$`\\])/g, "$1");
 }
 
+export function afterContinuations(text, from) {
+  let i = from;
+  while (text[i] === "\\" && text[i + 1] === "\n") i += 2;
+  return i;
+}
+
+export function parenAfterDollar(text, at) {
+  const i = afterContinuations(text, at + 1);
+  return text[i] === "(" ? i : -1;
+}
+
+export function bracketAfterDollar(text, at) {
+  const i = afterContinuations(text, at + 1);
+  return text[i] === "[" ? i : -1;
+}
+
+export function commandClose(text, from) {
+  const trace = { unsure: false };
+  const end = matchClose(text, from, "(", ")", false, trace);
+  return { end, unsure: trace.unsure };
+}
+
 export function dollarParen(text, at) {
-  const inner = text[at + 2] === "(" ? matchClose(text, at + 3, "(", ")", true) : -1;
-  const arith = inner >= 0 && text[inner + 1] === ")";
-  const end = arith ? inner + 1 : matchClose(text, at + 2, "(", ")", false);
+  const paren = parenAfterDollar(text, at);
+  const inner = text[paren + 1] === "(" ? matchClose(text, paren + 2, "(", ")", true) : -1;
+  const exact = inner >= 0 && text[inner + 1] === ")";
+  const agreed = exact && plainClose(text, paren + 2) === inner;
+  const command = agreed ? null : commandClose(text, paren + 1);
+  const end = agreed ? inner + 1 : command.end;
   const stop = end < 0 ? text.length : end;
-  return { kind: arith ? "arith" : "$(", text: text.slice(at + 2, stop), end, stop };
+  const first = { kind: agreed ? "arith" : "$(", text: text.slice(paren + 1, stop) };
+  const readings = exact && !agreed ? [first, { kind: "arith", text: text.slice(paren + 1, inner + 1) }] : [first];
+  const unsure = (exact && !agreed) || paren > at + 1 || (command?.unsure ?? false);
+  return { end, stop, subs: unsure ? [{ ...first, unsure: true }, ...readings.slice(1)] : readings };
+}
+
+export function arithmeticCommand(text, at) {
+  if (text[at] !== "(" || text[at + 1] !== "(") return { end: -1, split: false };
+  const inner = matchClose(text, at + 2, "(", ")", true);
+  if (inner < 0 || text[inner + 1] !== ")") return { end: -1, split: false };
+  return { end: inner + 2, split: plainClose(text, at + 2) !== inner };
 }
 
 export function arithmeticCommandEnd(text, at) {
-  if (text[at] !== "(" || text[at + 1] !== "(") return -1;
-  const inner = matchClose(text, at + 2, "(", ")", true);
-  return inner >= 0 && text[inner + 1] === ")" ? inner + 2 : -1;
+  const span = arithmeticCommand(text, at);
+  return span.split ? -1 : span.end;
 }
 
 export function compoundAssignmentEnd(text, at) {

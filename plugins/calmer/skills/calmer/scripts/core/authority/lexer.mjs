@@ -1,5 +1,5 @@
 import { readBody } from "./heredoc-body.mjs";
-import { arithmeticCommandEnd, bodySubstitutions, compoundAssignmentEnd } from "./scan.mjs";
+import { arithmeticCommand, bodySubstitutions, compoundAssignmentEnd } from "./scan.mjs";
 import { readProcessSubstitution, readWord, Word } from "./words.mjs";
 
 const BLANKS = new Set([" ", "\t", "\r"]);
@@ -52,6 +52,14 @@ function operatorToken(text, at, tokens) {
   return token;
 }
 
+function quotedArithmetic(text, tokens, span) {
+  if (span.split) return [{ kind: "arith", text: text.slice(span.from, span.to), unsure: true }];
+  return tokens
+    .filter((token) => token.type === "word" && token.start >= span.from && token.end <= span.to)
+    .flatMap((word) => word.parts.filter((part) => part.kind === "single" || part.kind === "ansi"))
+    .map((part) => ({ kind: "arith", text: text.slice(part.from, part.to) }));
+}
+
 export function lex(text) {
   const tokens = [];
   const heredocs = [];
@@ -60,6 +68,7 @@ export function lex(text) {
   let unbalanced = false;
   let i = 0;
   let plainUntil = 0;
+  const spans = [];
   while (i < text.length) {
     const c = text[i];
     if (BLANKS.has(c)) {
@@ -84,7 +93,11 @@ export function lex(text) {
       unbalanced = unbalanced || !done.closed;
       i = done.next;
     } else if (c === "|" || c === "&" || c === ";" || c === "(" || c === ")" || c === "<" || c === ">") {
-      if (c === "(") plainUntil = Math.max(plainUntil, arithmeticCommandEnd(text, i));
+      if (c === "(") {
+        const span = arithmeticCommand(text, i);
+        if (span.end > 0) spans.push({ from: i + 2, to: span.end - 2, split: span.split });
+        if (!span.split) plainUntil = Math.max(plainUntil, span.end);
+      }
       const token = operatorToken(text, i, tokens);
       const shift = (token.op === "<<" || token.op === "<<-") && token.start < plainUntil;
       tokens.push(shift ? literalWord(text, token.start, token.end) : token);
@@ -108,5 +121,5 @@ export function lex(text) {
     }
   }
   for (const doc of pending) heredocs.push({ ...doc, body: "", closed: false, from: text.length, to: text.length, end: text.length, subs: [] });
-  return { tokens, heredocs, markers, unbalanced };
+  return { tokens, heredocs, markers, unbalanced, arithmetic: spans.flatMap((span) => quotedArithmetic(text, tokens, span)) };
 }

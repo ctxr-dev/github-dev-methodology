@@ -3760,6 +3760,24 @@ the stated-limit line of the README and `doctor`: "A folder that XDG_CONFIG_HOME
 the stated-limit line of the README and `doctor`: "Below XDG_CONFIG_HOME only the gh, fish and git folders are protected, so the folder of any other program there (for example anthropic) is not."
 ```
 
+## RV-1023 - The README and `calmer doctor`: a form in arithmetic text that bash and zsh end in different places is unresolved
+
+```
+the stated-limit line of the README and `doctor`: "Text inside `$(( ))`, `(( ))` or `$[ ]` is searched for substitutions whatever its quotes, and a form that bash and zsh end in different places (a quoted `)` or `]` in it, as in `$(( ')' ; cmd ; ': ' ))`) is unresolved: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word"
+```
+
+## RV-1024 - The README and `calmer doctor`: a case statement inside a substitution is unresolved
+
+```
+the stated-limit line of the README and `doctor`: "A `case` statement inside `$( )`, `<( )` or `>( )` is unresolved, because the `)` of a pattern cannot be told from the end of the substitution: the call asks or is denied when it holds a word that one of your locks covers, also when the branch that holds that word would not run"
+```
+
+## RV-1025 - The README and `calmer doctor`: a line continuation between a dollar sign and an opening bracket is unresolved
+
+```
+the stated-limit line of the README and `doctor`: "A backslash and a newline between `$` and `(` or `[` are joined, and a form that holds such a continuation is unresolved, because the shells do not all read it the same way: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word"
+```
+
 ## RV-980 - The README and `calmer doctor`: a curl older than 8.6.0 reads an abbreviated option that Calmer does not
 
 ```
