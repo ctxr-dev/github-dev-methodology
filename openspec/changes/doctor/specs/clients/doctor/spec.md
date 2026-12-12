@@ -189,6 +189,17 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **WHEN** `doctor` runs
 - **THEN** it prints the quiet-machine limit and the unmasked-copy limit
 
+### Requirement: Doctor: the text filter and the private-name floor
+
+`doctor` SHALL state, in the words of the README, that the text filter does not catch lookalike letters or the invisible letters and marks of its approved sentence, that only a reply refuses the blank Braille cell, and that a private name of five or fewer characters is not found on its own.
+
+**Decisions**: D910, D1143
+
+#### Scenario: The two limits are printed
+- **GIVEN** any client
+- **WHEN** `doctor` runs
+- **THEN** it prints the text filter limit and the private-name floor limit
+
 ### Requirement: Doctor: the recorded node, git and gh match the PATH
 
 `doctor` SHALL be red when the record in `state/node-path` differs from the `realpath` of the node on PATH, and when an entry of `git`, `gh` or a `ps` entry that came from the PATH differs from the `realpath` that PATH finds, naming both. It writes a missing record only from a terminal when no client is among its ancestors.
