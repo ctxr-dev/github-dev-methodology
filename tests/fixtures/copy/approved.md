@@ -3915,3 +3915,9 @@ the stated-limit line of the README and `doctor`: "Calmer asks before a leased w
 ```
 the stated-limit line of the README and `doctor`: "A scoped push passes only to the remote of the lease, and the address of that remote is read from git before the call runs, so a change of that address that another program makes between the read and the push is not seen."
 ```
+
+## RV-1136 - The README and `calmer doctor`: a path outside the home with a space in its last name that nothing closes
+
+```
+the stated-limit line of the README and `doctor`: "The failing output of a contribution hides a path outside your home whole when it is in quotes, when a line number or a closing bracket follows it, or when its last name ends in a file extension at the end of a line or before a colon, a comma or a semicolon. A path outside your home with a space in its last name that none of these closes can keep the part of the name after the space, so read the preview before you send."
+```

@@ -214,6 +214,18 @@ The README SHALL state that the private-strings check finds a name from the mach
 - **WHEN** the secret-masking limits are read
 - **THEN** the floor of six characters and the names that are found at any length are stated
 
+### Requirement: The README states the limit of the path scrub of a contribution
+
+The README SHALL state that the failing output of a contribution hides a path outside the home of the user whole only when it is in quotes, when a line number or a closing bracket follows it, or when its last name ends in a file extension at the end of a line or before a colon, a comma or a semicolon, and that a path outside the home with a space in its last name that none of these closes can keep the part of the name after the space, in the words of its approved sentence.
+
+**Decisions**: D1166
+
+#### Scenario: The unclosed path
+
+- **GIVEN** the README
+- **WHEN** the secret-masking limits are read
+- **THEN** the three closers and the part of the last name that can stay are stated in the words of RV-1136
+
 ### Requirement: The README states that typed pushes and data age are not covered
 
 The README SHALL state that a push typed by the user is not scanned, and that the secret and pattern data age between releases.
