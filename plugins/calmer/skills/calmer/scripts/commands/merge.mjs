@@ -63,6 +63,8 @@ export async function run(args, ctx) {
   }
   const verdict = judgeMerge({ snapshot, automatic: settings.mergePermission === "scoped" });
   for (const line of verdict.evidence) await print(line);
+  if (verdict.ended === "merged") return stop(EXIT.ok, [...printed, verdict.reasons[0]], { merged: true });
+  if (verdict.ended === "closed") return stop(EXIT.error, [`calmer: ${verdict.reasons[0]}`], { merged: false });
   if (!verdict.ready) return stop(EXIT.notReady, [...printed, ...verdict.reasons.map((reason) => `not ready: ${reason}`)], { merged: false, reasons: verdict.reasons });
   const inputs = reviewInputsOf(configOf(ctx).read, ctx);
   if (inputs.problems.length > 0) return stop(EXIT.error, inputs.problems, { merged: false });
