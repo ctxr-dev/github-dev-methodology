@@ -8,6 +8,7 @@ const DECLARERS = new Set(["declare", "typeset", "local", "readonly", "export", 
 const NAME_TAKERS = new Set(["read", "unset", "mapfile", "readarray"]);
 const TESTERS = new Set(["test", "[", "[["]);
 const COMPARATORS = new Set(["-eq", "-ne", "-lt", "-le", "-gt", "-ge"]);
+const ARITHMETIC = /\$\(\(|\$\[|\(\(|\blet\b|-(?:eq|ne|lt|le|gt|ge)\b/;
 
 const nameOf = (segment) => segment.program?.name ?? "";
 const argsOf = (segment) => (segment.program === null ? [] : segment.words.slice(1));
@@ -55,13 +56,14 @@ export function residueOf(call) {
   const holds = [];
   const subs = [];
   const integers = new Set();
+  const arithmetic = ARITHMETIC.test(call.text);
   if (arithmeticCommandHolds(call.text)) holds.push("arithmetic command");
   for (const segment of call.segments) {
     if (wordsOf(segment).some((word) => word.parts.some(carriesGroup))) holds.push(rawOf(segment));
     if (letHolds(segment) || comparisonHolds(segment) || targetsOf(segment).some(lvalueHolds) || setsPromptFromText(segment)) holds.push(rawOf(segment));
     for (const name of integerNames(segment)) integers.add(name);
     for (const assignment of assignmentsOf(segment)) {
-      if (integers.has(assignment.name) && holdsSubscriptVariable(assignment.value)) holds.push(assignment.raw);
+      if ((arithmetic || integers.has(assignment.name)) && holdsSubscriptVariable(assignment.value)) holds.push(assignment.raw);
       if (!PROMPT.test(assignment.name)) continue;
       const reading = readPrompt(assignment);
       subs.push(...reading.subs);

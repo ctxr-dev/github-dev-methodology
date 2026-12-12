@@ -440,7 +440,7 @@ The unwrapper SHALL judge as commands the text that a shell runs without `-c`: a
 - **THEN** the answer is an allow
 
 ### Requirement: A subscript variable, an @P expansion and a prompt assignment are never run unjudged
-The unwrapper SHALL hold a `$` expansion inside the `[ ]` of a subscript in `let`, `(( ))`, `$(( ))`, `read`, `printf -v`, `declare -i`, `[[ -v ]]` and `test -v`, and every `${x@P}`. It SHALL read the value of an assignment to `PS0`, `PS1`, `PS2` or `PS4` like `sh -c` and hold a value that it cannot read exactly.
+The unwrapper SHALL hold a `$` expansion inside the `[ ]` of a subscript in `let`, `(( ))`, `$(( ))`, `read`, `printf -v`, `declare -i`, `[[ -v ]]` and `test -v`, in a value assigned by a call that evaluates arithmetic, and every `${x@P}`. It SHALL read the value of an assignment to `PS0`, `PS1`, `PS2` or `PS4` like `sh -c` and hold a value that it cannot read exactly.
 
 **Decisions**: D1109, D1110, D1111
 

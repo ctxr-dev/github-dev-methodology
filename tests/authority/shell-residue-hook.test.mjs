@@ -165,7 +165,19 @@ const STAYS_ALLOWED = {
   "a trace prompt that names the line": ["PS4='+ ${BASH_SOURCE}:${LINENO}: '", null],
   "a trace prompt with a harmless substitution": ["PS4='+ $(date +%s) '", null],
   "the select prompt": ["PS3='Pick one: '", null],
+  "a bracketed value with a variable and no arithmetic": ['re="[$chars]+"; grep "$re" f.txt', null],
+  "a bracketed value with a variable that is only printed": ['p="b[$q]"; echo "$p"', null],
   "a plain push is still a push": [PUSH, LOCK],
+};
+
+const BRIDGES = {
+  "a value with a variable in a subscript that arithmetic reads by name": [`q='$(${PUSH})'; p="b[$q]"; echo $(( p ))`, HIDDEN],
+  "a value with a variable in a subscript that an arithmetic command reads": [`q='$(${PUSH})'; p="b[$q]"; (( p ))`, HIDDEN],
+  "a value with a variable in a subscript that let reads": [`q='$(${PUSH})'; p="b[$q]"; let p`, HIDDEN],
+  "an exported value with a variable in a subscript": [`q='$(${PUSH})'; export p="b[$q]"; echo $(( p + 1 ))`, HIDDEN],
+  "a declared value with a variable in a subscript": [`q='$(${PUSH})'; declare p="b[$q]"; echo $(( p ))`, HIDDEN],
+  "an env prefix value with a variable in a subscript": [`q='$(${PUSH})'; p="b[$q]" true; echo $(( 1 + 1 ))`, HIDDEN],
+  "a value with a variable from outside the call": ['p="b[$q]"; echo $(( p ))', CARRIER],
 };
 
 const ARITHMETIC_COMMANDS = ["an arithmetic command", "an arithmetic command with an assignment", "an arithmetic command with an increment", "an arithmetic command in a condition"];
@@ -199,4 +211,8 @@ test("a held call is held the same way when the push setting is scoped", async (
     "a subscript without a push, scoped": [SUBSCRIPTS["an arithmetic expansion"], CARRIER],
   };
   assert.deepEqual(await mismatches(t, table, "scoped"), []);
+});
+
+test("a value with a variable in a subscript is held when the call evaluates arithmetic on every client", async (t) => {
+  assert.deepEqual(await mismatches(t, BRIDGES), []);
 });
