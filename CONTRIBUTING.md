@@ -4,7 +4,7 @@ Thank you for wanting to help. This page says how to send a fix or an issue, and
 
 ## The easy way
 
-If you use Calmer with an AI agent, ask the agent to send a fix back. `calmer contribute` guides it from the problem to one pull request or one issue. It works in a separate copy under `~/.calmer`, it never touches your own repositories, and it sends nothing until you have read the exact text and said yes. The user guide is [docs/contribute.md](docs/contribute.md).
+If you use Calmer with an AI agent, ask the agent to send a fix back. `calmer contribute` guides it from the problem to one pull request or one issue. It works in a separate copy in the folder for your working copies, it never touches your own repositories, and it sends nothing until you have read the exact text and said yes. The user guide is [docs/contribute.md](docs/contribute.md).
 
 ## By hand
 
