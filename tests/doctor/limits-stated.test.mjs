@@ -37,3 +37,8 @@ test("RV-921: a brace word over the limits is a limit line with the numbers of t
 test("RV-926: the files that add text to the context and start no program are a limit line", (t) => {
   assert.deepEqual(holdsAll(detailsOf(t), ["A write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program"]), []);
 });
+
+test("RV-950 and D457 S2: another plugin's hook that shows the model the unmasked result is a limit line on every client, as the README says", (t) => {
+  const line = "Another plugin's hook for the same event can show the model the unmasked result of a tool.";
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
+});
