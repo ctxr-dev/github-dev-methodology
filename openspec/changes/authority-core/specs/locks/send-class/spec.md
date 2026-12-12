@@ -94,6 +94,16 @@ A heredoc SHALL sit inside the command, so that the whole command, heredoc body 
 - **WHEN** the class data is matched
 - **THEN** the whole command is one send segment, heredoc body included
 
+### Requirement: The program text of an interpreter is scanned for token-shaped literals
+The text that the interpreter reader reads (the `-c` and `-e` text of an interpreter on the table, its program text from standard input and its script operands) SHALL be asked about through the scan function of the context, by the route of the fields of an MCP call and with no import from the secrets core. An anchored hit SHALL be a deny with the rule `send-secret`, a contextual hit the usual ask, and a failed scan a deny. A shell script SHALL NOT be scanned as interpreter text.
+
+**Decisions**: D1128
+
+#### Scenario: A token in the text of an interpreter that sends it with its own library is stopped
+- **GIVEN** `python3 -c`, `node -e`, `ruby -e` and `perl -e` text that posts a token-shaped literal with the HTTP library of the interpreter, a script file operand with the same text, and the same calls with no token
+- **WHEN** the call is judged on Claude Code, Codex and OMP
+- **THEN** each call that holds the token is denied as a send that carries a secret, with the token masked in the reason, and each call with no token is allowed
+
 ### Requirement: Two limits of the send class are stated
 The files that a publish verb uploads SHALL NOT be read, and a client's own network tools SHALL be beyond the classification. Both are stated limits. The local files that `scp` and `rsync` send and the config file that `curl` reads are read by the outbound decision (`secrets/outbound`) and not by the classification.
 
