@@ -3735,3 +3735,21 @@ the stated-limit line of the README and `doctor`: "A token in a tool result is m
 ```
 the stated-limit line of the README and `doctor`: "A gh call that no send row names and that is not on the read-only list of Calmer (assets/guard/send-forms.json) is scanned for the words and files that it names only: a body that gh reads from standard input or from a glob is asked about and not read, and `gh api` keeps its own rules."
 ```
+
+## RV-970 - The README and `calmer doctor`: a repository named with a variable is judged by the session folder and the defaults
+
+```
+the stated-limit line of the README and `doctor`: "a call that names its repository or folder with a variable or a command substitution (gh -R $REPO, GH_REPO=$REPO, git -C $DIR) is judged by the stricter of the locks of the session folder and the built-in defaults, not by the locks that you set for the repository that it reaches"
+```
+
+## RV-1020 - The README and `calmer doctor`: a moved config or state folder is protected only from the environment of the client
+
+```
+the stated-limit line of the README and `doctor`: "A folder that XDG_CONFIG_HOME, XDG_STATE_HOME or GH_CONFIG_DIR moves is protected only when the variable is set in the environment of your client; a value that your shell start-up file or an earlier call sets later is not seen."
+```
+
+## RV-1021 - The README and `calmer doctor`: only the gh, fish and git folders below XDG_CONFIG_HOME are protected
+
+```
+the stated-limit line of the README and `doctor`: "Below XDG_CONFIG_HOME only the gh, fish and git folders are protected, so the folder of any other program there (for example anthropic) is not."
+```

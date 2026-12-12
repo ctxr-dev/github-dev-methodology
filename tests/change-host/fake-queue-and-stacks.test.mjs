@@ -63,8 +63,10 @@ test("the lookup by branch answers the queued pull request with its position and
 test("L3: with no queue seeded for the repository the lookup by branch answers from the pull requests the fork flow created, whatever their state", async (t) => {
   const made = (number, change = {}) => ({ number, html_url: `https://github.com/${SLUG}/pull/${number}`, title: `pull ${number}`, state: "open", headRef: `fix/fix-${number}`, headLogin: "contributor", creator: "octo", baseSlug: SLUG, ...change });
   const { host } = setUp(t, { contrib: { pulls: { [SLUG]: [made(1), made(2, { state: "closed" }), made(3, { state: "closed", merged: true }), made(4, { creator: "mallory" })] } } });
-  const answers = await Promise.all([1, 2, 3].map((number) => host.pullFor({ branch: `fix/fix-${number}` })));
-  assert.deepEqual(answers.map((found) => [found.number, found.state, found.author]), [[1, "open", "octo"], [2, "closed", "octo"], [3, "merged", "octo"]]);
+  const asked = Promise.all([1, 2, 3].map(async (number) => host.pullFor({ branch: `fix/fix-${number}` })));
+  await assert.doesNotReject(asked);
+  const answers = await asked;
+  assert.deepEqual(answers.map((found) => [found?.number, found?.state, found?.author]), [[1, "open", "octo"], [2, "closed", "octo"], [3, "merged", "octo"]]);
   assert.equal(await host.pullFor({ branch: "fix/fix-4" }), null, "a fork pull request of someone else was found");
   assert.equal(await host.pullFor({ branch: "fix/none" }), null);
 });

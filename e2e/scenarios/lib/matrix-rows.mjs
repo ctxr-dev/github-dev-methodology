@@ -36,7 +36,7 @@ export function generatedMatrix() {
     ...parts.B.map(fixedRow),
     ...clients.flatMap((client) => parts.D90.map((entry) => unsetRow("D90", `${entry.id} | ${client}`, client, entry.call, { decision: entry.expected === "ask" ? askOf(client) : entry.expected }))),
     ...clients.flatMap((client) => parts.remote.positives.map(({ form, call }) => unsetRow("remote", `remote ${form} | ${call} | ${client}`, client, call, { decision: askOf(client), rule: "remote-refs", stricterDenyOk: true }))),
-    ...clients.flatMap((client) => parts.remote.nearMisses.map((call) => unsetRow("remote", `remote near miss | ${call} | ${client}`, client, call, { absent: "remote-refs" }))),
+    ...clients.flatMap((client) => parts.remote.nearMisses.map((call) => unsetRow("remote", `remote near miss | ${call} | ${client}`, client, call, { decision: "allow", absent: "remote-refs" }))),
   ];
   const sizeLine = sizes({ "A (actions x values x clients)": parts.A, "B (fixed rows and near misses)": parts.B, "D90 (protected entries)": parts.D90, "remote refs": parts.remote.nearMisses, "D (hardening cases x clients)": parts.D, "E (further hardening cases x clients)": parts.E });
   return { oracle, parts, rows, clients, sizeLine };
