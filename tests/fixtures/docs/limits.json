@@ -10,6 +10,8 @@
     { "id": "leased-branch-history-rewrite", "approved": "RV-535", "quotes": [0] },
     { "id": "publish-files-and-client-network-tools", "approved": "RV-536", "quotes": [0] },
     { "id": "wrapper-programs-outside-the-list", "approved": "RV-925", "quotes": [0] },
+    { "id": "call-too-large-to-check", "approved": "RV-920", "quotes": [0] },
+    { "id": "brace-word-over-the-limits", "approved": "RV-921", "quotes": [0] },
     { "id": "codex-untrusted-hook", "phrases": ["skips a hook that has no trust record without a message", "fails open on a hook error"] },
     { "id": "codex-tools-without-hook", "approved": "RV-537", "quotes": [0], "phrases": ["run no hook", "`workdir` of a shell call"] },
     { "id": "codex-masks-no-result", "approved": "RV-802", "quotes": [0] },

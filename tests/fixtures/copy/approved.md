@@ -3650,3 +3650,15 @@ unaffected, because their value does not change: {repositories}
 ```
 the stated-limit line of the README and `doctor`: "a program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make, script, arch, xcrun, chronic) is read as that program, so the command that it starts is not checked"
 ```
+
+## RV-920 - The README and `calmer doctor`: a call that is too large to check is not read
+
+```
+the stated-limit line of the README and `doctor`: "a call with more than 65,536 characters of shell text or more than 512 files is too large for Calmer to check and is not read: you are asked, and Codex refuses it"
+```
+
+## RV-921 - The README and `calmer doctor`: a brace word over the limits is not expanded
+
+```
+the stated-limit line of the README and `doctor`: "a brace word with more than 4,096 characters or more than 256 alternatives is not expanded, so a call that writes to one asks"
+```
