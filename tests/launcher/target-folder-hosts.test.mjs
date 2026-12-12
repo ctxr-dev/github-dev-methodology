@@ -47,7 +47,7 @@ test("a gh default that names another repository or another host is not the upst
   const world = await targetWorld(t, { permissions: allLocks("ask"), siblings: STRICT_UPSTREAM });
   for (const [name, value] of NOT_UPSTREAM) {
     const cwd = cloneOf(t, { origin: FORK_URL }, { resolved: { origin: value } });
-    for (const caller of CALLERS) assert.notEqual((await judgeFrom(world, caller, WRITE, cwd)).d, "deny", `${caller.client}: ${name}`);
+    for (const caller of CALLERS) assert.doesNotMatch((await judgeFrom(world, caller, WRITE, cwd)).r ?? "", NEVER, `${caller.client}: ${name}`);
   }
 });
 
