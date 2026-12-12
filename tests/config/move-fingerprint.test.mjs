@@ -33,6 +33,7 @@ test("config move carries the stored fingerprint with the layer, byte for byte, 
   const before = readFileSync(oldFile(env));
   const result = await move(env);
   assert.equal(result.exit, EXIT.ok, text(result));
+  assert.equal(existsSync(newFile(env)), true);
   assert.equal(readFileSync(newFile(env)).equals(before), true);
   assert.equal(read(newFile(env)).rootCommit, ROOT_COMMIT);
   assert.equal(existsSync(oldFile(env)), false);
