@@ -54,7 +54,26 @@ test("every field of a row is checked and each wrong one is named", () => {
 
 test("two rows with one id are refused and the id is named", () => {
   assert.deepEqual(tableProblems([good(), good({ mutant: "M2" })]), ['the id "m1-identity" is used by two rows']);
-  assert.deepEqual(tableProblems([good(), good({ id: "m1-other" })]), []);
+  assert.deepEqual(tableProblems([good(), good({ id: "m1-other", edits: [{ file: "src/a.mjs", find: "return x;", replace: "return z;" }] })]), []);
+});
+
+test("two rows that make the same edits and name the same killers are one mutant counted twice, and the second is named", () => {
+  const named = ['the row "m2-twin" makes the same edits and names the same killers as "m1-identity"'];
+  assert.deepEqual(tableProblems([good(), good({ id: "m2-twin", mutant: "M2" })]), named);
+  const reordered = good({ id: "m2-twin", mutant: "M2", edits: [{ replace: "return y;", find: "return x;", file: "src/a.mjs" }] });
+  assert.deepEqual(tableProblems([good(), reordered]), named);
+  const killers = [{ file: "tests/a.test.mjs", test: "masks" }, { file: "tests/b.test.mjs", test: "also" }];
+  const swapped = good({ id: "m2-twin", mutant: "M2", killedBy: [...killers].reverse() });
+  assert.deepEqual(tableProblems([good({ killedBy: killers }), swapped]), named);
+});
+
+test("rows with other edits, other killers or a declared timeout are different mutants", () => {
+  const other = (extra) => tableProblems([good(), good({ id: "m2-other", mutant: "M2", ...extra })]);
+  assert.deepEqual(other({ edits: [{ file: "src/a.mjs", find: "return x;", replace: "return z;" }] }), []);
+  assert.deepEqual(other({ edits: [{ file: "src/b.mjs", find: "return x;", replace: "return y;" }] }), []);
+  assert.deepEqual(other({ killedBy: [{ file: "tests/b.test.mjs", test: "masks" }] }), []);
+  assert.deepEqual(other({ killedBy: [{ file: "tests/a.test.mjs", test: "masks", timeout: true }] }), []);
+  assert.deepEqual(other({ killedBy: [{ file: "tests/a.test.mjs", test: "masks" }, { file: "tests/b.test.mjs", test: "also" }] }), []);
 });
 
 test("a table that holds no row is refused", () => {
@@ -69,8 +88,9 @@ test("the count of plan mutants is the number of different ids, not of rows", ()
 test("the table files are loaded in name order, each row knows its family, and a file that is wrong is named", async (t) => {
   const dir = tmpDir(t);
   mkdirSync(join(dir, "nested"));
-  writeFileSync(join(dir, "b-family.mjs"), asModule([good({ id: "b-one" })]));
-  writeFileSync(join(dir, "a-family.mjs"), asModule([good({ id: "a-one" }), good({ id: "a-two", mutant: "M2" })]));
+  const own = (id, mutant) => good({ id, mutant, edits: [{ file: "src/a.mjs", find: "return x;", replace: `return ${id};` }] });
+  writeFileSync(join(dir, "b-family.mjs"), asModule([own("b-one", "M1")]));
+  writeFileSync(join(dir, "a-family.mjs"), asModule([own("a-one", "M1"), own("a-two", "M2")]));
   writeFileSync(join(dir, "notes.txt"), "not a table");
   const { rows, problems } = await loadTable(dir);
   assert.deepEqual(problems, []);

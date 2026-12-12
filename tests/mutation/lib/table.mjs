@@ -37,15 +37,31 @@ export function rowProblems(row, where = "row") {
   return found.map((problem) => `${where}: ${problem}`);
 }
 
+const canonical = (value) => {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]));
+};
+
+const shapeOf = (row) => JSON.stringify(canonical({ edits: row.edits, killedBy: row.killedBy.map((entry) => JSON.stringify(canonical(entry))).sort() }));
+
 export function tableProblems(rows) {
   if (rows.length === 0) return [NO_ROWS];
-  const seen = new Set();
+  const firstOfId = new Map();
+  const firstOfShape = new Map();
   const twice = new Set();
+  const twins = [];
   for (const row of rows) {
-    if (seen.has(row.id)) twice.add(row.id);
-    seen.add(row.id);
+    if (firstOfId.has(row.id)) {
+      twice.add(row.id);
+      continue;
+    }
+    firstOfId.set(row.id, row);
+    const shape = shapeOf(row);
+    if (firstOfShape.has(shape)) twins.push(`the row "${row.id}" makes the same edits and names the same killers as "${firstOfShape.get(shape).id}"`);
+    else firstOfShape.set(shape, row);
   }
-  return [...twice].map((id) => `the id "${id}" is used by two rows`);
+  return [...[...twice].map((id) => `the id "${id}" is used by two rows`), ...twins];
 }
 
 export const mutantCount = (rows) => new Set(rows.map((row) => row.mutant)).size;
