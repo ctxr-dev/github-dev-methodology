@@ -1,6 +1,7 @@
 import { askFinding } from "./decide-unresolved.mjs";
 import { guard } from "./guard-store.mjs";
 import { mcpTierOf, mcpTiers } from "./hook-data.mjs";
+import { holdsProgramText } from "./interpreters.mjs";
 import { hostSendRows } from "./lock-classify.mjs";
 import { TERMINAL_LINE, denyReason, framed } from "./reason-text.mjs";
 import { matchSendForm } from "./send-forms.mjs";
@@ -73,6 +74,10 @@ export async function sendFindings(units, context) {
       const request = { class: send.form.class, id: send.form.id, text: unit.call.text, tiers: SCAN_TIERS, unit: unit.id };
       const verdict = await scan(context, request);
       if (verdict !== null) found.push(...mapVerdict(verdict, { class: send.form.class, unit: unit.id }));
+    }
+    if (holdsProgramText(unit) && typeof unit.text === "string") {
+      const verdict = await scan(context, { class: "mcp", id: "mcp", name: "interpreter-text", fields: { text: unit.text }, tiers: SCAN_TIERS, unit: unit.id });
+      if (verdict !== null) found.push(...mapVerdict(verdict, { class: "mcp", unit: unit.id }));
     }
   }
   return found;
