@@ -160,9 +160,9 @@ Every operator that holds `>`, and `<>`, with or without a descriptor number (`>
 - **THEN** they pass
 
 ### Requirement: A write argument that cannot be resolved asks
-A write argument that holds a variable other than the expanded ones, a glob, a backtick or a `cd` target that the hook cannot resolve SHALL ask. A glob that matches a protected entry SHALL be judged as that entry, and the strictest row that it matches wins.
+A write argument that holds a variable other than the expanded ones, a glob, a backtick or a `cd` target that the hook cannot resolve SHALL ask. A glob that matches a protected entry SHALL be judged as that entry, and the strictest row that it matches wins. A brace word of more than 4,096 characters, or one that expands to more than 256 alternatives, cannot be resolved and SHALL ask; it is never cut.
 
-**Decisions**: D214
+**Decisions**: D214, D1022
 
 #### Scenario: An unresolvable folder asks
 - **GIVEN** `cd $X && rm -rf *` and `rm -rf $X`
@@ -173,6 +173,11 @@ A write argument that holds a variable other than the expanded ones, a glob, a b
 - **GIVEN** `rm -rf ~/.calmer/st*`
 - **WHEN** the call is judged
 - **THEN** it is denied, because the glob matches the state folder and the strictest row wins
+
+#### Scenario: A brace word over the limits asks and is not cut
+- **GIVEN** `echo x >> $HOME/{o0,o1,…,o299,.zshenv}` written out with 300 names before `.zshenv`, and a brace word of 5,000 characters
+- **WHEN** each call is judged
+- **THEN** each asks by `write-argument-unresolved`, while the same word with 256 alternatives is expanded and judged
 
 ### Requirement: One resolver serves every protected-path rule
 One function, `resolveTargets` in protected.mjs, SHALL turn the text of a call into the paths its words can name, and the write half, the any-verb half, the value of a leading `VAR=` word and the interpreter rule SHALL all call it. A test SHALL hand each of them a resolver that records its calls and fails when one judges a word that it did not resolve. A path that matches several protected entries SHALL list every id in the verdict.
