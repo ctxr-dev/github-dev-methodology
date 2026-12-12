@@ -75,17 +75,32 @@ A `gh` call that is not `gh api`, that no operations.json row marks as a send an
 - **THEN** each is a send segment, while `npm test`, `docker build .` and `aws s3 ls` are not
 
 ### Requirement: The senders whose text is on the command line are send classes
-`socat`, `telnet`, `http`, `https`, `httpie`, `aria2c`, `mail`, `mailx`, `sendmail`, `openssl s_client`, `rclone copy|copyto|sync|move|moveto|rcat`, `gsutil cp|mv|rsync`, `aws s3api put-object` and `aws ssm put-parameter` SHALL be send segments, and a segment with a redirect to `/dev/tcp/` or `/dev/udp/` SHALL be a send segment of the class network. The words `http`, `https` and `mail` SHALL be matched as the program of a call only and SHALL NOT be searched in the text of a script, because every URL holds them.
+`socat`, `telnet`, `http`, `https`, `httpie`, `aria2c`, `mail`, `mailx`, `sendmail`, `openssl s_client`, `rclone`, `gsutil`, `aws s3api put-object` and `aws ssm put-parameter` SHALL be send segments, and a segment with a redirect to `/dev/tcp/` or `/dev/udp/` SHALL be a send segment of the class network. `http`, `https` and `mail` SHALL be matched as the program of a call only, never searched in script text.
 
 **Decisions**: D1188
 
 #### Scenario: The senders and the redirects are matched and the neighbours are not
-- **GIVEN** `socat - TCP:h:80`, `http POST https://h/x k=v`, `openssl s_client -connect h:443`, `rclone copy a r:b`, `gsutil cp a gs://b`, `aws ssm put-parameter --name n --value v`, `mail -s s a@b.c`, `echo x > /dev/tcp/h/80` and `exec 3<>/dev/tcp/h/80`
+- **GIVEN** `socat - TCP:h:80`, `http POST https://h/x k=v`, `openssl s_client -connect h:443`, `rclone copy a r:b`, `rclone sync a r:b`, `gsutil cp a gs://b`, `aws ssm put-parameter --name n --value v`, `mail -s s a@b.c`, `echo x > /dev/tcp/h/80` and `exec 3<>/dev/tcp/h/80`
 - **WHEN** the class data is matched
 - **THEN** each is a send segment, while `openssl x509 -in c.pem`, `rclone ls r:b`, `gsutil ls gs://b`, `aws ssm get-parameter --name n`, `mailq` and `httpd -v` are not
 
+#### Scenario: The words http, https and mail are not searched in script text
+- **GIVEN** a python script that opens `https://host.example/x` with urllib and holds no token
+- **WHEN** the hook judges the call on Claude, Codex or OMP
+- **THEN** it is allowed
+
+### Requirement: Every spelling of a publish verb is a send of the class publish
+The abbreviations `pu`, `pub`, `publ`, `publi` and `publis` of `npm`, `pnpm` and `yarn` publish, `gem pu` and `gem pus`, `docker image push`, `podman push`, `podman image push` and `cargo +toolchain publish` SHALL be send segments of the class publish, also behind a global option before the verb.
+
+**Decisions**: D1187
+
+#### Scenario: The spellings are matched and the neighbours are not
+- **GIVEN** `npm pub`, `npm -w a pub`, `pnpm --filter a publish`, `gem pus x.gem`, `docker image push img`, `podman push img` and `cargo +nightly publish`
+- **WHEN** the class data is matched
+- **THEN** each is a send segment of the class publish, while `npm test`, `docker build .` and `cargo build` are not
+
 ### Requirement: A publish call whose verb the table cannot place is scanned as a send
-The abbreviations `pu`, `pub`, `publ`, `publi` and `publis` of `npm`, `gem pu` and `gem pus`, `pnpm` publish with a global option in front of the verb, `docker image push`, `podman push` and `podman image push` and `cargo +toolchain publish` SHALL be send segments of the class publish. When the program of a call is on a row with the probe flag, no sequence of the table matches, and an option in front of the verb is one that the row does not know or the value of an option is a verb of the row, the lock layer SHALL scan the text of the whole call as a send of the class publish with the scan function of the context. An anchored hit SHALL be a deny with the rule `send-secret`. A call whose verb the table places SHALL NOT be scanned by this rule.
+A call of a publish or remote program whose verb the send table cannot place SHALL be scanned as a whole as a send of the class publish, and an anchored hit SHALL be a deny with the rule `send-secret`. The verb is unplaced when no sequence of the table matches and an option before the verb is one that the row does not know, or the value of an option is a verb of the row. A call whose verb the table places SHALL NOT be scanned by this rule.
 
 **Decisions**: D1187
 
