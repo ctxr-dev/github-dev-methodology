@@ -310,6 +310,55 @@
       "nearMisses": [["ssh-keygen","-t","ed25519"],["ssh-add","-l"],["ncdu","/tmp"],["scpx","a","b"]]
     },
     {
+      "id": "socket-senders",
+      "class": "network",
+      "programs": ["socat","telnet","httpie","aria2c","mailx","sendmail"],
+      "when": [{"always":true}],
+      "valueOptions": [],
+      "pairs": [["socat",null],["telnet",null],["httpie",null],["aria2c",null],["mailx",null],["sendmail",null]],
+      "positives": [
+        ["socat","-","TCP:host:80"],
+        ["telnet","host","23"],
+        ["httpie","POST","https://host/x"],
+        ["aria2c","--header","X: v","https://host/f"],
+        ["mailx","a@b.c"],
+        ["sendmail","-f","a@b.c","d@e.f"]
+      ],
+      "nearMisses": [["socatx","-"],["telnetd"],["mailq"],["mailcap"],["aria2","x"],["httpied"]]
+    },
+    {
+      "id": "common-word-senders",
+      "class": "network",
+      "programs": ["http","https","mail"],
+      "rawText": false,
+      "when": [{"always":true}],
+      "valueOptions": [],
+      "pairs": [["http",null],["https",null],["mail",null]],
+      "positives": [
+        ["http","POST","https://host/x","k=v"],
+        ["https","host/x"],
+        ["mail","-s","s","a@b.c"]
+      ],
+      "nearMisses": [["httpd","-v"],["httpx","x"],["mailq"],["mailcap"]]
+    },
+    {
+      "id": "named-verb-senders",
+      "class": "network",
+      "programs": ["openssl","rclone","gsutil"],
+      "probe": true,
+      "when": [{"sequences":[["openssl","s_client"],["rclone","copy"],["rclone","copyto"],["rclone","sync"],["rclone","move"],["rclone","moveto"],["rclone","rcat"],["gsutil","cp"],["gsutil","mv"],["gsutil","rsync"]]}],
+      "valueOptions": ["config","header","transfers","checkers","bwlimit","log-file","log-level","exclude","include","filter","h","o"],
+      "pairs": [["openssl","s_client"],["rclone",null],["gsutil",null]],
+      "positives": [
+        ["openssl","s_client","-connect","h:443"],
+        ["rclone","copy","f","remote:b"],
+        ["rclone","--config","c","sync","f","remote:b"],
+        ["gsutil","cp","f","gs://b/f"],
+        ["gsutil","-h","X: v","cp","f","gs://b/f"]
+      ],
+      "nearMisses": [["openssl","enc","-aes-256-cbc"],["openssl","x509","-in","c"],["rclone","ls","remote:"],["rclone","config"],["gsutil","ls","gs://b"],["gsutil","cat","gs://b/f"]]
+    },
+    {
       "id": "rsync-remote",
       "class": "network",
       "programs": ["rsync"],
@@ -340,9 +389,27 @@
       "nearMisses": [["rsync","-a","a/","b/"],["rsync","--dry-run","a","/tmp/b"],["rsync","-e","ssh","a/","./b/"]]
     },
     {
+      "id": "publish-pnpm",
+      "class": "publish",
+      "programs": ["pnpm"],
+      "probe": true,
+      "when": [{"sequences":[["pnpm","publish"]]}],
+      "valueOptions": ["registry","tag","otp","access","userconfig","filter","F","dir","C","config","log-level","loglevel","reporter","workspace-concurrency","publish-branch","filter-prod","fetch-timeout"],
+      "pairs": [["pnpm",null]],
+      "positives": [
+        ["pnpm","publish"],
+        ["pnpm","-w","publish"],
+        ["pnpm","-r","publish"],
+        ["pnpm","--filter","a","publish"],
+        ["pnpm","-C","dir","publish"]
+      ],
+      "nearMisses": [["pnpm","install"],["pnpm","run","publish"],["pnpm","--filter","a","test"]]
+    },
+    {
       "id": "publish-verbs",
       "class": "publish",
-      "programs": ["npm","pnpm","yarn","docker","podman","twine","cargo","gem","aws"],
+      "programs": ["npm","yarn","docker","podman","twine","cargo","gem"],
+      "probe": true,
       "when": [
         {
           "sequences": [
@@ -352,7 +419,6 @@
             ["npm","publ"],
             ["npm","pub"],
             ["npm","pu"],
-            ["pnpm","publish"],
             ["yarn","publish"],
             ["yarn","npm","publish"],
             ["docker","push"],
@@ -363,21 +429,19 @@
             ["cargo","publish"],
             ["gem","push"],
             ["gem","pus"],
-            ["gem","pu"],
-            ["aws","s3","cp"],
-            ["aws","s3","sync"]
+            ["gem","pu"]
           ]
         }
       ],
-      "valueOptions": ["registry","tag","otp","access","profile","region","endpoint-url","repository","r","u","p","workspace","w","prefix","userconfig","filter","F","dir","C","context","c","host","H","config","log-level","l"],
-      "pairs": [["npm",null],["pnpm",null],["yarn",null],["docker",null],["podman",null],["twine",null],["cargo",null],["gem",null],["aws",null]],
+      "valueOptions": ["registry","tag","otp","access","repository","r","u","p","workspace","w","prefix","userconfig","filter","F","dir","C","context","c","host","H","config","log-level","l","cwd"],
+      "pairs": [["npm",null],["yarn",null],["docker",null],["podman",null],["twine",null],["cargo",null],["gem",null]],
       "positives": [
         ["npm","publish"],
         ["npm","pub"],
         ["npm","-w","pkg","publish"],
-        ["pnpm","publish"],
         ["yarn","publish"],
         ["yarn","npm","publish"],
+        ["yarn","--cwd","x","publish"],
         ["docker","push","img"],
         ["docker","image","push","img"],
         ["podman","push","img"],
@@ -385,10 +449,7 @@
         ["cargo","publish"],
         ["cargo","+nightly","publish"],
         ["gem","push","a.gem"],
-        ["gem","pu","a.gem"],
-        ["aws","s3","sync",".","s3://b"],
-        ["aws","s3","cp","a","s3://b/a"],
-        ["aws","--profile","x","s3","cp","a","s3://b/a"]
+        ["gem","pu","a.gem"]
       ],
       "nearMisses": [
         ["npm","test"],
@@ -397,7 +458,6 @@
         ["docker","build","."],
         ["docker","image","ls"],
         ["podman","pull","img"],
-        ["aws","s3","ls"],
         ["cargo","build"],
         ["cargo","+nightly","build"],
         ["pnpm","install"],
@@ -406,6 +466,36 @@
         ["docker","pull","img"],
         ["twine","check","dist/*"]
       ]
+    },
+    {
+      "id": "aws-payload-verbs",
+      "class": "publish",
+      "programs": ["aws"],
+      "probe": true,
+      "when": [{"sequences":[["aws","s3api","put-object"],["aws","ssm","put-parameter"]]}],
+      "valueOptions": ["profile","region","endpoint-url","output","query","color","ca-bundle","cli-read-timeout","cli-connect-timeout","cli-binary-format"],
+      "pairs": [["aws",null]],
+      "positives": [
+        ["aws","s3api","put-object","--bucket","b","--key","k"],
+        ["aws","ssm","put-parameter","--name","n","--value","v"],
+        ["aws","--profile","p","ssm","put-parameter","--name","n","--value","v"]
+      ],
+      "nearMisses": [["aws","ssm","get-parameter","--name","n"],["aws","s3api","get-object","--bucket","b"],["aws","s3","ls"]]
+    },
+    {
+      "id": "aws-s3-copy",
+      "class": "publish",
+      "programs": ["aws"],
+      "unread": true,
+      "when": [{"sequences":[["aws","s3","cp"],["aws","s3","sync"]]}],
+      "valueOptions": ["profile","region","endpoint-url","output","query","color","ca-bundle","cli-read-timeout","cli-connect-timeout","cli-binary-format"],
+      "pairs": [["aws",null]],
+      "positives": [
+        ["aws","s3","sync",".","s3://b"],
+        ["aws","s3","cp","a","s3://b/a"],
+        ["aws","--profile","x","s3","cp","a","s3://b/a"]
+      ],
+      "nearMisses": [["aws","s3","ls"],["aws","s3","mb","s3://b"]]
     }
   ]
 }

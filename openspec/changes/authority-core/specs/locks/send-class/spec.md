@@ -74,6 +74,41 @@ A `gh` call that is not `gh api`, that no operations.json row marks as a send an
 - **WHEN** the class data is matched
 - **THEN** each is a send segment, while `npm test`, `docker build .` and `aws s3 ls` are not
 
+### Requirement: The senders whose text is on the command line are send classes
+`socat`, `telnet`, `http`, `https`, `httpie`, `aria2c`, `mail`, `mailx`, `sendmail`, `openssl s_client`, `rclone`, `gsutil`, `aws s3api put-object` and `aws ssm put-parameter` SHALL be send segments, and a segment with a redirect to `/dev/tcp/` or `/dev/udp/` SHALL be a send segment of the class network. `http`, `https` and `mail` SHALL be matched as the program of a call only, never searched in script text.
+
+**Decisions**: D1188
+
+#### Scenario: The senders and the redirects are matched and the neighbours are not
+- **GIVEN** `socat - TCP:h:80`, `http POST https://h/x k=v`, `openssl s_client -connect h:443`, `rclone copy a r:b`, `rclone sync a r:b`, `gsutil cp a gs://b`, `aws ssm put-parameter --name n --value v`, `mail -s s a@b.c`, `echo x > /dev/tcp/h/80` and `exec 3<>/dev/tcp/h/80`
+- **WHEN** the class data is matched
+- **THEN** each is a send segment, while `openssl x509 -in c.pem`, `rclone ls r:b`, `gsutil ls gs://b`, `aws ssm get-parameter --name n`, `mailq` and `httpd -v` are not
+
+#### Scenario: The words http, https and mail are not searched in script text
+- **GIVEN** a python script that opens `https://host.example/x` with urllib and holds no token
+- **WHEN** the hook judges the call on Claude, Codex or OMP
+- **THEN** it is allowed
+
+### Requirement: Every spelling of a publish verb is a send of the class publish
+The abbreviations `pu`, `pub`, `publ`, `publi` and `publis` of `npm`, `pnpm` and `yarn` publish, `gem pu` and `gem pus`, `docker image push`, `podman push`, `podman image push` and `cargo +toolchain publish` SHALL be send segments of the class publish, also behind a global option before the verb.
+
+**Decisions**: D1187
+
+#### Scenario: The spellings are matched and the neighbours are not
+- **GIVEN** `npm pub`, `npm -w a pub`, `pnpm --filter a publish`, `gem pus x.gem`, `docker image push img`, `podman push img` and `cargo +nightly publish`
+- **WHEN** the class data is matched
+- **THEN** each is a send segment of the class publish, while `npm test`, `docker build .` and `cargo build` are not
+
+### Requirement: A publish call whose verb the table cannot place is scanned as a send
+A call of a publish or remote program whose verb the send table cannot place SHALL be scanned as a whole as a send of the class publish, and an anchored hit SHALL be a deny with the rule `send-secret`. The verb is unplaced when no sequence of the table matches and an option before the verb is one that the row does not know, or the value of an option is a verb of the row. A call whose verb the table places SHALL NOT be scanned by this rule.
+
+**Decisions**: D1187
+
+#### Scenario: An option that the table does not know hides the verb
+- **GIVEN** `npm --some-new-flag value pub` with an npm auth option that holds a seeded token, and `npm pub`, `pnpm -r publish`, `gem pus x.gem`, `docker image push img` and `podman push img` with no token
+- **WHEN** the class data is matched and the text is scanned
+- **THEN** the first is a deny with the send-secret reason that does not hold the token, and the others are send segments of the class publish that are allowed
+
 ### Requirement: Every MCP tool is a send class
 Every MCP tool SHALL be a send-class call whatever its name, with all its string fields in scope, tier 1 on a read name and tiers 1 and 2 on a write-verb name.
 
