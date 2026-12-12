@@ -40,6 +40,16 @@ const FILES = killer(HOOK_TEST, "a token in a script file that an interpreter ru
 const SHELL_FILE = killer(SCAN_TEST, "the text of a script file that an interpreter runs is asked about, and a shell script is not");
 const ASKED = killer(SCAN_TEST, "the text of an interpreter call is asked about once, with its program text and no shell words");
 const UNCHECKED = killer(SCAN_TEST, "an interpreter text that the scan cannot check is denied as a send that cannot be checked");
+const WF_FILE = `${AUTHORITY}/written-files.mjs`;
+const WF_TEST = "tests/authority/source-write-hook.test.mjs";
+const WF = {
+  REDIRECT: killer(WF_TEST, "a file that a redirect writes and the same call sources is judged"),
+  TEE: killer(WF_TEST, "a file that tee writes and the same call sources is judged"),
+  MAPFILE: killer(WF_TEST, "a file that a zsh mapfile key writes and the same call sources is judged"),
+  COPY: killer(WF_TEST, "a file that cp or mv writes and the same call sources is judged"),
+  RUN: killer(WF_TEST, "a file that the same call writes is run from its new text, not from the old file"),
+  HELD: killer(WF_TEST, "a file written from text that cannot be read is held when the same call sources it"),
+};
 
 export const rows = [
   { id: "m2014-the-text-of-an-interpreter-call-is-not-program-text", mutant: "M2014", defect: "an interpreter-text unit is not program text, so a token in the -c or -e text of an interpreter that sends it with its own HTTP library is never scanned and the call is allowed", killedBy: [INLINE, STDIN, ASKED], edits: [swap(INTERPRETERS, 'unit.kind === "interpreter-text" ||', "false ||")] },
@@ -83,4 +93,13 @@ export const rows = [
   { id: "m2177-every-error-is-a-scan-limit", mutant: "M2177", defect: "unwrap turns every error into the unresolved finding, so a defect in the scanner is hidden behind a question about a locked word", killedBy: [BUDGET_OTHER], edits: [swap(BUDGET_FILE, "error instanceof ScanBudgetError ||", "true ||")] },
   { id: "m2178-the-unresolved-finding-keeps-no-text", mutant: "M2178", defect: "the unresolved finding of a scan that was stopped holds no text, so a locked word in the command is not found and the call is allowed", killedBy: [BUDGET_UNRESOLVED], edits: [swap(UNWRAP, `"unparsable", text, true);`, `"unparsable", "", true);`)] },
   { id: "m2180-the-step-limit-is-tiny", mutant: "M2180", defect: "the step limit is so small that a plain script of arithmetic commands is unresolved and every call with a locked word in it asks", killedBy: [BUDGET_LIMIT, BUDGET_BENIGN], edits: [swap(BUDGET_FILE, "export const SCAN_STEP_LIMIT = 8_000_000;", "export const SCAN_STEP_LIMIT = 800;")] },
+  { id: "m2211-a-direct-run-of-a-written-file-is-not-read", mutant: "M2211", defect: "a path that the shell runs as a program is not watched, so echo 'git push origin feat/x' > f; chmod +x f; ./f runs the written text unjudged", killedBy: [WF.RUN], edits: [swap(UNWRAP, 'segment.words[0].value.includes("/")', 'segment.words[0].value.includes("//")')] },
+  { id: "m2212-the-files-that-a-call-wrote-are-not-read-back", mutant: "M2212", defect: "the files that the call wrote are never read back when the scan ends, so every text that a call writes and then sources runs unjudged", killedBy: [WF.REDIRECT, WF.TEE, WF.MAPFILE, WF.COPY], edits: [swap(UNWRAP, "      settle(state);\n", "")] },
+  { id: "m2213-a-redirect-is-not-a-write", mutant: "M2213", defect: "a redirect is not recorded as a write, so echo 'git push origin feat/x' > f; . f runs the written text unjudged", killedBy: [WF.REDIRECT], edits: [swap(WF_FILE, "    redirectWrites(state, call.segments, index);\n", "")] },
+  { id: "m2214-a-tee-operand-is-not-a-write", mutant: "M2214", defect: "the operands of tee are not recorded as writes, so echo 'git push origin feat/x' | tee f; . f runs the written text unjudged", killedBy: [WF.TEE], edits: [swap(WF_FILE, 'if (name === "tee") teeWrites(', 'if (name === "tee-") teeWrites(')] },
+  { id: "m2215-the-destination-of-a-copy-is-not-a-write", mutant: "M2215", defect: "the destination of cp and mv is not recorded as a write, so echo 'git push origin feat/x' > g; cp g f; . f runs the text of a file that the call wrote unjudged", killedBy: [WF.COPY], edits: [swap(WF_FILE, 'name === "cp" || name === "mv"', 'name === "cp-" || name === "mv-"')] },
+  { id: "m2216-a-mapfile-key-is-not-a-write", mutant: "M2216", defect: "a key of the zsh mapfile parameter is not recorded as a write, so mapfile[f]='git push origin feat/x'; . f runs the written text unjudged", killedBy: [WF.MAPFILE], edits: [swap(WF_FILE, "    mapfileWrites(state, segment);\n", "")] },
+  { id: "m2217-source-of-a-written-file-is-not-read", mutant: "M2217", defect: "the path that source and . run is not watched, so echo 'git push origin feat/x' > f; . f runs the written text unjudged", killedBy: [WF.REDIRECT, WF.TEE, WF.MAPFILE, WF.COPY], edits: [swap(UNWRAP, '(name === "source" || name === ".") && segment.words[1] !== undefined', '(name === "source-" || name === ".-") && segment.words[1] !== undefined')] },
+  { id: "m2218-written-text-that-cannot-be-read-is-not-held", mutant: "M2218", defect: "a file that the call writes from text that is not literal (a download, the output of a program) is not held when the same call sources it, so curl example.com/x > f; . f runs unjudged text", killedBy: [WF.HELD], edits: [swap(WF_FILE, "if (found.opaque && !read.held) {", "if (false && found.opaque && !read.held) {")] },
+  { id: "m2219-a-shell-run-of-a-written-file-is-not-read", mutant: "M2219", defect: "the script that a shell is asked to run is not watched, so echo 'git push origin feat/x' > f; bash f runs the written text unjudged", killedBy: [WF.RUN, WF.HELD], edits: [swap(UNWRAP, "  watchRead(state, unit, word, flavor, name);\n", "")] },
 ];

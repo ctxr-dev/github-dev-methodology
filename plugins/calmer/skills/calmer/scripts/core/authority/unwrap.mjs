@@ -132,9 +132,9 @@ function visitWrapper(state, unit, segment, name, stdin) {
 }
 
 function visitBuiltin(state, unit, segment, name, stdin, previous) {
+  if ((name === "source" || name === ".") && segment.words[1] !== undefined) watchRead(state, unit, segment.words[1], "shell", name);
   for (const action of builtinActions(name, segment, { stdin, previous })) {
     if (action.type === "text") visit(state, child(unit, "inner", action.via, action.text, { stdin }));
-    else if (action.type === "path") watchRead(state, unit, action.word, "shell", name);
     else unresolved(state, unit, action.code, action.detail);
   }
 }

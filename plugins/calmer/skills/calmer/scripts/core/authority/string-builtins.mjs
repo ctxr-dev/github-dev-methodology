@@ -134,7 +134,7 @@ function source(args, context) {
   const target = parse(args, "p").operands[0];
   if (target === undefined) return [];
   if (STDIN_PATH.test(target.value)) return fed(context);
-  return target.value.startsWith("<(") ? substituted(target) : [{ type: "path", word: target }];
+  return target.value.startsWith("<(") ? substituted(target) : [];
 }
 
 const READERS = new Map([
