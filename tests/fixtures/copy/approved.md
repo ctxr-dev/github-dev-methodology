@@ -1247,7 +1247,7 @@ Calmer's settings are missing, so the locks and answers you had are lost. This r
 ## CT-REPORT - Contribute: After a report
 
 ```
-I can also send a fix to the Calmer project. I would work in a separate copy under ~/.calmer, so your own projects stay untouched. Nothing is sent until you have read it and said yes. Start? 1 Yes, check first 2 Not now 3 No
+I can also send a fix to the Calmer project. I would work in a separate copy in the folder for your working copies, and I write nothing else outside ~/.calmer, so your own projects stay untouched. Nothing is sent until you have read it and said yes. Start? 1 Yes, check first 2 Not now 3 No
 ```
 
 ## CT-DUPLICATE - Contribute: Duplicate
@@ -3667,4 +3667,41 @@ the stated-limit line of the README and `doctor`: "a brace word with more than 4
 
 ```
 the stated-limit line of the README and `doctor`: "a write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program"
+```
+
+## RV-945 - `calmer doctor`: no client worktree root points at the Calmer root, with the values read and the limit of the reading
+
+```
+no client worktree root points at the Calmer root (read: OMP worktree.base {folder or "not set"}, Codex worktree root {folder or "not known"}; the OMP project settings are not read)
+```
+
+## RV-950 - The README and `calmer doctor`: another plugin's hook can show the model a result that Calmer masked
+
+```
+the stated-limit line of the README and `doctor`: "Another plugin's hook for the same event can show the model the unmasked result of a tool"
+```
+
+## RV-951 - `calmer drift report` and the README: the offer to send a fix names the folder for working copies
+
+```
+the offer line CT-REPORT, which `calmer drift report` prints and the README quotes: "I would work in a separate copy in the folder for your working copies, and I write nothing else outside ~/.calmer, so your own projects stay untouched." It replaces "I would work in a separate copy under ~/.calmer", because the separate copy lives in the folder for working copies (D852), which is outside ~/.calmer by default
+```
+
+## RV-952 - The contribute guide: where the separate copy lives and what Calmer writes outside `~/.calmer`
+
+```
+step 5 of the guide: "For a fix, Calmer works in a separate copy in the folder for your working copies. Your own projects stay untouched. Nothing is public yet." and the line under "What Calmer will not do": "Touch your own repositories, or write anywhere except `~/.calmer` and the folder for your working copies."
+```
+
+## RV-960 - `calmer config guard on`: the confirmation line
+
+```
+Calmer's locks and secret checks are on.
+```
+
+## RV-961 - The README and the install pages: what `calmer config guard on` and `calmer secrets off` do
+
+```
+- `calmer config guard off` switches the locks off. `calmer config guard on` switches the locks and the secret checks on again.
+- `calmer secrets off` switches the secret checks off. They switch on again when the time ends, or when you type `calmer config guard on`.
 ```

@@ -203,14 +203,29 @@ A new worktree SHALL receive the files of `worktrees.copy_list` and of a read-on
 
 ### Requirement: Doctor warns when a client root points at the Calmer root
 
-`doctor` SHALL warn when `OMP_WORKTREE_DIR`, `worktree.base` or the Codex worktree root points at the Calmer root, because OMP `clear` deletes unknown directories as orphans.
+`doctor` SHALL warn when `OMP_WORKTREE_DIR`, the `base` of the `worktree:` block in the `config.yml` of the OMP agent folder, or the Codex worktree root (`worktrees` in `CODEX_HOME`, else in `.codex` of the account folder) is the Calmer root, lies inside it or holds it, because OMP `clear` deletes unknown directories as orphans. The ok line SHALL name the two values read and say that the OMP project settings are not read.
 
-**Decisions**: D076
+**Decisions**: D076, D1048, D1049
 
 #### Scenario: An OMP base inside the Calmer root is reported
 - **GIVEN** `OMP_WORKTREE_DIR` set to the Calmer worktrees folder
 - **WHEN** `doctor` runs
 - **THEN** it warns and names the variable
+
+#### Scenario: The OMP base in config.yml is reported
+- **GIVEN** a `config.yml` in the OMP agent folder whose `worktree:` block has `base` set to the Calmer worktrees folder
+- **WHEN** `doctor` runs
+- **THEN** it warns and names `worktree.base`
+
+#### Scenario: A CODEX_HOME that holds the Calmer root is reported
+- **GIVEN** `CODEX_HOME` set to the Calmer home
+- **WHEN** `doctor` runs
+- **THEN** it warns and names the Codex worktree root
+
+#### Scenario: A clean result says what was not read
+- **GIVEN** no client root that points at the Calmer root
+- **WHEN** `doctor` runs
+- **THEN** the ok line names the OMP base and the Codex root that it read and says that the OMP project settings are not read
 
 ### Requirement: Doctor prints exact per-repo client snippets and never edits client config
 

@@ -18,6 +18,6 @@ On macOS the Finder hides folders whose names start with a dot, so the owner can
 ## Impact
 
 - A machine that ran `calmer init` before this change behaves as before.
-- A machine that runs `calmer init` after it gets `~/Calmer/worktrees`, or the folder the user types, unless `<home>/worktrees` already holds a worktree.
-- `calmer doctor` shows which root is in use.
-- The ledger guard needs the rows D852 and D895 of the two process-tooling pull requests: the pull requests land together.
+- A machine that runs `calmer init` after it gets `~/Calmer/worktrees`, or the folder the user types, unless `<home>/worktrees` already holds work. Work is a file or link that is not operating system junk, at any depth, or a folder that init cannot list (D1047): the empty folders that `git worktree remove` leaves and a `.DS_Store` do not count.
+- `calmer doctor` shows which root is in use, and warns when the OMP `worktree.base` in `config.yml` or the Codex worktree root (`CODEX_HOME`) is that root, lies inside it or holds it (D1048); its ok line says that the OMP project settings are not read (D1049).
+- The ledger guard needs the rows D852 and D895 of the two process-tooling pull requests, and D1047 to D1049 of `docs/process-tooling-d1047-1049`: the pull requests land together.

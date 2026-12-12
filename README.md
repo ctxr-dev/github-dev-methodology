@@ -119,8 +119,8 @@ Run `calmer init` once, in your own terminal and outside your client. In the ter
 
 You can switch Calmer's locks and its secret checks off for a short time. You type both commands in your own terminal, because Calmer refuses them when Claude Code, Codex or OMP runs them.
 
-- `calmer config guard off` switches the locks off. `calmer config guard on` switches them on again.
-- `calmer secrets off` switches the secret checks off. They switch on again when the time ends.
+- `calmer config guard off` switches the locks off. `calmer config guard on` switches the locks and the secret checks on again.
+- `calmer secrets off` switches the secret checks off. They switch on again when the time ends, or when you type `calmer config guard on`.
 
 Each switch lasts one hour by default and 24 hours at most. Add `--for 2h` to choose another length, from 1m to 24h.
 
@@ -157,7 +157,7 @@ Uninstalling leaves plain git and home files.
 
 Calmer can help you report a problem in Calmer itself, or send a fix. It asks you before every step, shows you the exact text, and sends nothing without your yes. It writes only to your own copy of the Calmer project (a fork) and to the Calmer project itself, never to your own repositories. You start it with `calmer contribute start`, and the one command that sends anything is `calmer contribute send --apply`. This is what you will see:
 
-- I can also send a fix to the Calmer project. I would work in a separate copy under ~/.calmer, so your own projects stay untouched. Nothing is sent until you have read it and said yes. Start? 1 Yes, check first 2 Not now 3 No
+- I can also send a fix to the Calmer project. I would work in a separate copy in the folder for your working copies, and I write nothing else outside ~/.calmer, so your own projects stay untouched. Nothing is sent until you have read it and said yes. Start? 1 Yes, check first 2 Not now 3 No
 - This may already be reported: {title} ({state}, {date}) {link}. Same problem? 1 Yes, stop and follow it 2 No, mine is different 3 Show me the next one
 - I can write an issue that describes it, or fix it and send a pull request. I only suggest the fix if I can show a test that fails now and passes after. 1 Issue only 2 Fix and send 3 Not now
 - To send a fix I need your own copy of Calmer on GitHub (a fork). It is public, under {login}. I push only there, never to the Calmer project. Create it? 1 Yes 2 No, give me the files instead
