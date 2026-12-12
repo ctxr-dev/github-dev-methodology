@@ -603,6 +603,16 @@ The outbound scan SHALL take the assignments, words and input redirects of each 
 - **WHEN** the hook judges it
 - **THEN** Claude asks and Codex and OMP without a UI deny, with the reason that Calmer could not read part of the text before it is sent
 
+### Requirement: The outbound scan reads the assignments in front of a send or publish call
+For a send or publish call, the outbound scan SHALL read the value of each assignment in front of the program (`X=value`, `X+=value` and those of `env`, `env -i`, `env -u NAME` and `env -S '...'`) as text, with the rules of the payload. A value that holds a secret SHALL be denied with the send-secret reason, and the reason SHALL NOT hold the token. An assignment in front of a call that is neither a send nor a publish SHALL NOT be read.
+
+**Decisions**: D1186
+
+#### Scenario: A seeded token in NODE_AUTH_TOKEN, TWINE_PASSWORD, CARGO_REGISTRY_TOKEN, ALL_PROXY or an env assignment is denied
+- **GIVEN** `NODE_AUTH_TOKEN=<seeded token> npm publish`, `TWINE_PASSWORD=<seeded token> twine upload dist/*`, `CARGO_REGISTRY_TOKEN=<seeded token> cargo publish`, `ALL_PROXY=http://u:<seeded token>@p.example:1 curl -d x url`, `env X=<seeded token> curl -d x url` or `env -S 'X=<seeded token> curl -d x url'`
+- **WHEN** the hook judges it on Claude, Codex or OMP
+- **THEN** it is denied with the send-secret reason, and the reason does not hold the token
+
 ### Requirement: The outbound scan states the calls that it does not read
 The outbound scan SHALL run for the send segments of the lock layer only. A `curl` or `wget` call that is not a send SHALL NOT be scanned, and the README and the doctor SHALL state that limit in the same words. The text of a script that an interpreter on the table runs is no limit of this scan: the authority core scans it (`locks/send-class`).
 
