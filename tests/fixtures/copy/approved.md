@@ -4023,3 +4023,15 @@ the stated-limit line of the README and `doctor`: "The text that a program print
 ```
 the stated-limit line of the README and `doctor`: "A call that takes the scanner more than 8,000,000 steps to read, such as a long run of `(` that never close, or that nests deeper than the stack of the check allows, or a nest of arithmetic expansions (`$[ ]` and `$(( ))`) deeper than nine levels, is unresolved: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word"
 ```
+
+## RV-1150 - `calmer contribute` when `--command` or `--error` is too long
+
+```
+Calmer did not read the failing command because --command or --error is longer than 4,096 characters. Nothing was sent. Give the command name with its main arguments, and only the first line of the error.
+```
+
+## RV-1157 - The README and `calmer doctor`: the text that a program prints when it runs is not read, also with zsh `=(prog)` and `print`
+
+```
+the stated-limit line of the README and `doctor`: "The text that a program prints when it runs is not read, because the call does not show it: `source <(prog)` and `. <(prog)`, and in zsh `source =(prog)` and `. =(prog)`, run it with no question, whatever `prog` prints, also when `prog` is the zsh builtin `print` or a `cat` of another substitution; `eval` and `bash -c` with a command substitution as their text (`$(prog)`) are asked about whatever `prog` prints, and Codex and OMP refuse them; a zle widget is not read, because it runs only in an interactive editor and not in a call of your agent"
+```
