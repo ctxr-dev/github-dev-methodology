@@ -49,8 +49,9 @@ test("the table of a profile with GitHub gains the rows of its probes and runs t
 
 test("a probe that throws is NOT CHECKED and the others still run", async () => {
   const exploding = fakeProbe(restRow, () => { throw new Error("boom"); });
-  const results = await runChecks({ rows: tableOf([ghVersion], [exploding]), probes: [exploding], vars: {}, exec: exec(), tier: "session", now: NOW });
-  assert.deepEqual(results.map((result) => result.status), ["ok", "unknown"]);
+  const statuses = await runChecks({ rows: tableOf([ghVersion], [exploding]), probes: [exploding], vars: {}, exec: exec(), tier: "session", now: NOW })
+    .then((results) => results.map((result) => result.status), (error) => [`rejected: ${error.message}`]);
+  assert.deepEqual(statuses, ["ok", "unknown"]);
 });
 
 test("every row of the doctor tier is checked and the date is recorded", async () => {
