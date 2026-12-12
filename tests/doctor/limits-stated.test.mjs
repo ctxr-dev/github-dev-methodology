@@ -33,3 +33,7 @@ test("RV-920: a call that is too large to check is a limit line with the numbers
 test("RV-921: a brace word over the limits is a limit line with the numbers of the guard", (t) => {
   assert.deepEqual(holdsAll(detailsOf(t), ["A brace word with more than 4,096 characters or more than 256 alternatives is not expanded, so a call that writes to one asks"]), []);
 });
+
+test("RV-926: the files that add text to the context and start no program are a limit line", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t), ["A write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program"]), []);
+});
