@@ -450,7 +450,7 @@ The unwrapper SHALL judge as commands the text that a shell runs without `-c`: a
 - **THEN** the answer is an allow
 
 ### Requirement: A subscript variable, an @P expansion and a prompt assignment are never run unjudged
-The unwrapper SHALL hold a `$` expansion inside the `[ ]` of a subscript in `let`, `(( ))`, `$(( ))`, `read`, `printf -v`, `declare -i`, `[[ -v ]]` and `test -v`, in a value assigned by a call that evaluates arithmetic, and every `${x@P}`. It SHALL read the value of an assignment to `PS0`, `PS1`, `PS2`, `PS4`, `PROMPT`, `PROMPT2`, `PROMPT4`, `RPROMPT`, `RPROMPT2`, `RPS1`, `RPS2` or `SPROMPT` like `sh -c` and hold a value that it cannot read exactly. It SHALL hold `print -P` when any of its words holds a `$` or a backtick, and every zsh `${(%%)x}` expansion with two percent flags, because zsh with `prompt_subst` runs a substitution in that text.
+The unwrapper SHALL hold a `$` expansion inside a `[ ]` subscript that arithmetic evaluates, a value that holds one when the same call evaluates arithmetic, and every `${x@P}`. It SHALL read an assignment to a bash or zsh prompt variable like `sh -c` and hold a value that it cannot read exactly. It SHALL hold `print -P` when a word holds a `$` or a backtick, and every zsh `${(%%)x}` with two percent flags.
 
 **Decisions**: D1109, D1110, D1111
 
@@ -472,4 +472,14 @@ The unwrapper SHALL hold a `$` expansion inside the `[ ]` of a subscript in `let
 #### Scenario: Plain zsh prompt text is allowed
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `print -P '%F{red}hi%f'`, `echo ${(%)x}` or `PROMPT='%~ %# '`
+- **THEN** the answer is an allow
+
+#### Scenario: A bracketed value that arithmetic evaluates by name is held
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `q='$(git push origin feat/x)'; p="b[$q]"; echo $(( p ))`, with `let`, `(( ))`, `$[ ]` or the `-eq` family in place of `$(( ))`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: The same value without arithmetic is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `p="b[$q]"; echo "$p"`
 - **THEN** the answer is an allow
