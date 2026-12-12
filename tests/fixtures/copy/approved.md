@@ -3871,10 +3871,10 @@ the stated-limit line of the README and `doctor`: "The private-strings check for
 ## RV-1082 - `calmer contribute`: the line when a search failed
 
 ```
-calmer: a search failed, so nothing is known and Calmer stops: {}
+calmer: a search failed, so nothing is known and Calmer stops: {reason}
 ```
 
-## RV-1083 - `calmer contribute send`: the private-strings line for a code host that only the user uses
+## RV-1083 - `calmer contribute send`: the private-strings line for the address of a code service that only the user uses
 
 ```
 the address of a code service that only you use
@@ -3884,4 +3884,10 @@ the address of a code service that only you use
 
 ```
 Calmer could not check the commits because its secret-pattern list is missing or damaged. Nothing was sent. Run `calmer doctor` to repair it.
+```
+
+## RV-1085 - `calmer contribute send` when not every commit could be checked
+
+```
+Calmer could not check every commit, so nothing was sent. Make the change smaller, then try again.
 ```
