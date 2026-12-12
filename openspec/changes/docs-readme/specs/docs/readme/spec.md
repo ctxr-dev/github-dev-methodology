@@ -216,15 +216,15 @@ The README SHALL state that the text filter does not catch lookalike letters or 
 
 ### Requirement: The README states the floor of a private name
 
-The README SHALL state that the private-strings check finds a name from the machine of the user only as a whole token of six or more characters, so a private name of five or fewer characters is not found on its own, and that a home path, a host, an owner and repository pair and an address are found at any length.
+The README SHALL state that the private-strings check finds a name from the machine of the user only as a token of six or more characters that no letter touches, so a private name of five or fewer characters and a longer name with a letter glued to it, such as `ACMECORPs`, are not found, how the failing output hides a name, and that a home path, a host, an owner and repository pair and an address are found at any length.
 
-**Decisions**: D910
+**Decisions**: D910, D1220
 
 #### Scenario: The floor
 
 - **GIVEN** the README
 - **WHEN** the secret-masking limits are read
-- **THEN** the floor of six characters and the names that are found at any length are stated
+- **THEN** the floor of six characters, the rule that no letter touches a name and the names that are found at any length are stated in the words of the approved sentence RV-1170
 
 ### Requirement: The README states the limit of the path scrub of a contribution
 
