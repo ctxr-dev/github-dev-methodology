@@ -117,20 +117,24 @@ function visitSegment(state, unit, segment, inherited, previous = null) {
   else if (segment.words[0].value.includes("/")) watchRead(state, unit, segment.words[0], "shell", name);
 }
 
+function visitEvalText(state, unit, name, words, stdin) {
+  const text = words.map((word) => word.value).join(" ");
+  if (text !== "") visit(state, child(unit, "inner", "eval", text, { wrapper: { name, options: [] }, stdin }));
+}
+
 function visitWrapper(state, unit, segment, name, stdin) {
   if (name === "eval") {
     const operands = segment.words.slice(1);
-    const words = operands[0]?.value === "--" ? operands.slice(1) : operands;
-    const text = words.map((word) => word.value).join(" ");
-    if (text !== "") visit(state, child(unit, "inner", "eval", text, { wrapper: { name, options: [] }, stdin }));
-    return;
+    return visitEvalText(state, unit, name, operands[0]?.value === "--" ? operands.slice(1) : operands, stdin);
   }
   const out = unwrapWords(name, segment.words);
+  if (name === "zpty") return visitEvalText(state, unit, name, out.inner, stdin);
   const wrapper = { name, options: out.options };
   if (out.deep) unresolved(state, unit, "depth-exceeded", rawOf(segment.words));
   if (out.unknownOption) unresolved(state, unit, "unparsable", rawOf(segment.words), true);
   if (out.split !== null) visit(state, child(unit, "inner", `${name} -S`, joined(out.split.text, rawOf(out.inner)), { wrapper, stdin }));
   else if (out.inner.length > 0) visit(state, child(unit, "inner", name, rawOf(out.inner), { wrapper, stdin }));
+  for (const alternative of out.alternatives ?? []) visit(state, child(unit, "inner", name, rawOf(alternative), { wrapper, stdin }));
 }
 
 function visitBuiltin(state, unit, segment, name, stdin, previous) {

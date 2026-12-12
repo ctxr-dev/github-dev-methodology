@@ -1,7 +1,7 @@
 import { holdsProgramText } from "./interpreters.mjs";
 import { TERMINAL_LINE, framed } from "./reason-text.mjs";
 import { spellings } from "./literal-lists.mjs";
-import { holdsLockedToken } from "./raw-tokens.mjs";
+import { holdsHiddenWord, holdsLockedToken } from "./raw-tokens.mjs";
 
 const CARRIER = "this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user";
 
@@ -11,10 +11,14 @@ const question = (rule, action, what, why, unit) => askFinding(rule, action, `${
 
 const unreadable = (entry) => question("unreadable-call", "run a command that Calmer cannot read", "Run this call", "Calmer cannot read all of it, and it holds a command that Calmer locks", entry.unit);
 
+const holdsAnyLocked = (text, patterns) => holdsLockedToken(text, patterns) || holdsHiddenWord(text, patterns);
+
+const unread = (holds) => (entry, context) => (holds(String(entry.detail), context.patterns) ? [unreadable(entry)] : []);
+
 const RULES = {
   "variable-command": (entry) => [question("variable-command", "run a command from a variable", "Run a command whose name comes from a variable", "Calmer cannot tell which command it is", entry.unit)],
-  unparsable: (entry, context) => (holdsLockedToken(String(entry.detail), context.patterns) ? [unreadable(entry)] : []),
-  "depth-exceeded": (entry, context) => (holdsLockedToken(String(entry.detail), context.patterns) ? [unreadable(entry)] : []),
+  unparsable: unread(holdsLockedToken),
+  "depth-exceeded": unread(holdsAnyLocked),
   "unresolved-carrier": (entry) => [askFinding("unresolved-carrier", "send text from an unreadable place", `${CARRIER}.`, entry.unit, { codexReason: `unresolved-carrier: ${CARRIER}. ${TERMINAL_LINE}.` })],
   "unresolved-alias": (entry) => [question("unresolved-alias", "run an alias that Calmer cannot read", "Run a command that may be an alias", "Calmer cannot read the alias list, so it cannot tell what the command does", entry.unit)],
   "gh-extension": (entry) => [question("gh-extension", "run a gh extension", "Run a gh extension", "Calmer cannot read what an extension does", entry.unit)],
