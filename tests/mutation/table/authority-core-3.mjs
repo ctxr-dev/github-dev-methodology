@@ -38,6 +38,12 @@ const HD_UNIT_KINDS = killer(HD_UNIT_TEST, "every substitution kind in an unquot
 const HD_UNIT_APOSTROPHE = killer(HD_UNIT_TEST, "a single quote in a body is a plain character, so it hides no substitution");
 const HD_UNIT_UNITS = killer(HD_UNIT_TEST, "a substitution in an unquoted body becomes a unit and one in a quoted body does not");
 const HD_UNIT_PARAM = killer(HD_UNIT_TEST, "a substitution inside a parameter expansion of a word is recorded as a unit of its own");
+const SCOPE_SET = `${AUTHORITY}/protected-set.mjs`;
+const SCOPE_VERDICT = `${AUTHORITY}/protected.mjs`;
+const SCOPE_TEST = "tests/authority/protected-verdict-scope.test.mjs";
+const SC_FOLDER = killer(SCOPE_TEST, "a folder scope that holds protected files is asked about, as the protected files are");
+const SC_GLOB = killer(SCOPE_TEST, "a glob scope that may match a protected file is asked about, and a star may match a hidden folder");
+const SC_SINGLE = killer(SCOPE_TEST, "a file tool that names one path is still judged on that path alone");
 
 const TABLE = `${AUTHORITY}/interpreters.mjs`;
 const TEST = "tests/authority/interpreters-extended.test.mjs";
@@ -93,4 +99,12 @@ export const rows = [
   { id: "m1692-interpreter-text-lists-are-not-joined", mutant: "M1692", defect: "interpreter text is checked as written only, so a list that spells a locked command in -c text is allowed", killedBy: [LISTS], edits: [swap(`${AUTHORITY}/decide-unresolved.mjs`, "spellings(unit.text).some(", "[unit.text].some(")] },
   { id: "m1693-osascript-is-not-in-the-table", mutant: "M1693", defect: "osascript is not an interpreter, so its -e text with a protected path is allowed", killedBy: [WRITERS], edits: [swap(TABLE, "match: /^osascript$/", "match: /^osascripts$/")] },
   { id: "m1694-lua-with-a-version-is-not-read", mutant: "M1694", defect: "only lua with no version suffix is an interpreter, so lua5.4 -e with a locked command in its text is allowed", killedBy: [LOCKED], edits: [swap(TABLE, "match: /^lua(jit)?[0-9.-]*$/", "match: /^lua$/")] },
+  { id: "m1859-a-scope-is-judged-as-a-single-path", mutant: "M1859", defect: "a file call that carries a scope is judged as one path, so a folder above protected files is passed", killedBy: [SC_FOLDER], edits: [swap(SCOPE_VERDICT, "const scope = call.scope === true;", "const scope = false;")] },
+  { id: "m1859-a-scope-never-reaches-a-protected-file", mutant: "M1859", defect: "the files that a scope can reach are never asked about, so a folder above protected files is passed", killedBy: [SC_FOLDER], edits: [swap(SCOPE_VERDICT, "...(scope ? kit.reach(target) : [])", "...[]")] },
+  { id: "m1859-a-scope-glob-is-read-as-a-literal-name", mutant: "M1859", defect: "the stars of a scope are read as letters, so a glob above protected files is passed", killedBy: [SC_GLOB], edits: [swap(SCOPE_VERDICT, "kit.resolveWhole(scope ? { raw: call.path } : { raw: call.path, plain: true })", "kit.resolveWhole({ raw: call.path, plain: true })")] },
+  { id: "m1860-a-star-never-matches-a-hidden-folder", mutant: "M1860", defect: "a star in a scope never matches a hidden folder, so a glob that reaches the settings folder of a client is passed", killedBy: [SC_GLOB], edits: [swap(SCOPE_SET, "const wide = alternative.pattern ? hiddenTolerant(alternative.components) : alternative.components;", "const wide = alternative.components;")] },
+  { id: "m1860-a-scope-must-equal-a-protected-folder", mutant: "M1860", defect: "a scope reaches a protected folder only when it is that folder, so a parent folder of the settings is passed", killedBy: [SC_FOLDER], edits: [swap(SCOPE_SET, "patternMatchesComponents(pattern, list.slice(0, length))", "patternMatchesComponents(pattern, list)")] },
+  { id: "m1861-a-scope-in-a-project-folder-skips-its-settings", mutant: "M1861", defect: "a scope that is the settings or hooks folder of a project, or a folder inside one, does not reach the settings that it holds", killedBy: [SC_FOLDER], edits: [swap(SCOPE_SET, "if (holds || (!alternative.pattern && entry.projects.some((project) => tailReaches(project, components)))) found.set", "if (holds) found.set")] },
+  { id: "m1861-a-glob-inside-a-protected-folder-is-passed", mutant: "M1861", defect: "a glob that lies inside a protected folder is not matched against the folder, so its files are passed", killedBy: [SC_GLOB], edits: [swap(SCOPE_SET, "if (alternative.pattern) for (const match of patternMatches(set, [wide])) found.set(match.id, match);", "")] },
+  { id: "m1862-a-plain-path-is-judged-as-a-scope", mutant: "M1862", defect: "a file call with one path reaches every protected file under it, so a folder that is not a file to write is asked about", killedBy: [SC_SINGLE], edits: [swap(SCOPE_VERDICT, "...(scope ? kit.reach(target) : [])", "...kit.reach(target)")] },
 ];
