@@ -81,6 +81,8 @@ const ALLOWED = [
   "gh release create v1 clean.txt#Label",
   "gh gist new clean.txt",
   "gh pr new -F clean.txt",
+  "gh pr new -t t.txt",
+  "gh issue new --title t.txt",
   "gh release edit v1 --tag v2 --discussion-category general",
 ];
 

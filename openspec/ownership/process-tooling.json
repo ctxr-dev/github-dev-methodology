@@ -20,7 +20,6 @@
     "AGENTS.md",
     "package.json",
     ".githooks",
-    ".github/workflows/ci.yml",
     "tests/tools/openspec",
     "tests/openspec",
     "tests/tools/gate",
@@ -38,7 +37,14 @@
     ".claude/commands/opsx",
     ".agents/skills",
     ".omp/skills",
-    ".omp/commands"
+    ".omp/commands",
+    "e2e/clients/record-port.mjs",
+    "e2e/clients/run.mjs",
+    "e2e/live/run.mjs",
+    "evals/run.mjs",
+    "tests/mutation/run.mjs",
+    "tests/mutation/lib",
+    "tests/tools/release"
   ],
   "wave": -1,
   "needs": []

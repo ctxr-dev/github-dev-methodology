@@ -18,6 +18,12 @@ const COPY_TEST = "tests/e2e/clients-sandbox-copy.test.mjs";
 const SANDBOX_WIRING = "plugin: world.product.plugin, shimDir";
 const REPOSITORY_WIRING = 'plugin: new URL("../../plugins/calmer", import.meta.url).pathname, shimDir';
 
+const PORT_SRC = "e2e/clients/record-port.mjs";
+const PORT_TEST = "tests/e2e/record-port.test.mjs";
+const WRITES_CLEARED = "the record port writes the section of the commit that its guard cleared";
+const MOVED_REFUSED = "the record port refuses to write once HEAD has moved past the commit that its guard cleared, and writes no record";
+const BEFORE_GUARD = "the record port refuses to write before its guard has cleared a commit, and writes no record";
+const GUARD_AGAIN = "a guard run again after HEAD moved clears the new commit, and the section binds to that one";
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 const SEED_SRC = "e2e/clients/seed.mjs";
@@ -71,6 +77,15 @@ const FLAG_JUDGED = killer(LOCK_CALL_TEST, "the -R calls of C143 get the decisio
 const FLAG_STAYS = killer(LOCK_CALL_TEST, "a name that is not the -R flag of the oracle repository stays as written");
 const FLAG_RENAME = '    .replace(ORACLE_REPO_FLAG, (_, flag) => `${flag}${SLUG}`)\n';
 const FLAG_TARGET = "(_, flag) => `${flag}${SLUG}`";
+
+const TWIN_SRC = "e2e/scenarios/lib/matrix-twin.mjs";
+const TWIN_TEST = "tests/e2e/matrix-twin.test.mjs";
+const TWIN_HOLDS = killer(TWIN_TEST, "the twin of the set-up repository holds the same permissions and the same active flag on the enterprise host");
+const TWIN_REPLACED = killer(TWIN_TEST, "a second mirror makes the twin follow the repository");
+const TWIN_ONLY = killer(TWIN_TEST, "the mirror writes the twin only");
+const TWIN_NEEDS_SOURCE = killer(TWIN_TEST, "a repository with no layer has no twin, and the mirror says so and fails");
+const TWIN_RUNS = killer(TWIN_TEST, "mirrorTwin runs the mirror script on the product scripts and the home of the world");
+const TWIN_FOLLOWS = killer(TWIN_TEST, "a change of permissions is mirrored to the twin after the last set");
 
 const REVIEWERS_RUN = "plugins/calmer/skills/calmer/scripts/core/reviewers/run.mjs";
 const SCHEME_A = "e2e/scenarios/12-reviewer-scheme-a.scenario.mjs";
@@ -214,4 +229,16 @@ export const rows = [
   { id: "m1944-lock-world-call-renames-only-o-r-in-a-repo-flag", mutant: "M1944", defect: "the call of a lock row renames o/r in a -R flag and keeps a/b, so the second call of C143 names a repository that the world never set up", killedBy: [FLAG_MAPPED, FLAG_JUDGED], edits: [swap(LOCK_WORLD_SRC, "(?:o\\/r|a\\/b)", "(?:o\\/r)")] },
   { id: "m1945-lock-world-call-renames-a-name-that-only-starts-like-the-oracle", mutant: "M1945", defect: "the call of a lock row renames a name that only starts with o/r or a/b in a -R flag, so a call that names another repository is rewritten to the repository of the world and judged by its locks", killedBy: [FLAG_STAYS], edits: [swap(LOCK_WORLD_SRC, "(?:o\\/r|a\\/b)(?=\\s|$)/g;", "(?:o\\/r|a\\/b)/g;")] },
   { id: "m1946-lock-world-call-renames-the-repo-flag-to-the-other-repository", mutant: "M1946", defect: "the call of a lock row renames the repository of a -R flag to the second repository of the world, which holds no locks, so the rows that name the locked repository are judged by a repository without a lock", killedBy: [FLAG_MAPPED, FLAG_JUDGED], edits: [swap(LOCK_WORLD_SRC, FLAG_TARGET, "(_, flag) => `${flag}${OTHER}`")] },
+  { id: "m1959-record-port-writes-after-head-moved", mutant: "M1959", defect: "the record port writes the section of the commit that it cleared although HEAD has moved since, so a proof that ran on one tree is recorded after the tree changed", killedBy: [killer(PORT_TEST, MOVED_REFUSED)], edits: [swap(PORT_SRC, "head !== proven", "false")] },
+  { id: "m1960-record-port-records-the-moved-head", mutant: "M1960", defect: "the record port takes the commit at write time and never compares it with the cleared one, as before this change, so a section is recorded against a commit that the guard never cleared", killedBy: [killer(PORT_TEST, MOVED_REFUSED)], edits: [swap(PORT_SRC, "head !== proven", "false"), swap(PORT_SRC, "commit: proven", "commit: head")] },
+  { id: "m1961-record-port-guard-keeps-no-commit", mutant: "M1961", defect: "the guard of the record port clears the tree and keeps no commit, so a write has no cleared commit to bind to", killedBy: [killer(PORT_TEST, WRITES_CLEARED), killer(PORT_TEST, GUARD_AGAIN)], edits: [swap(PORT_SRC, 'proven = resolveCommit(root, "HEAD");', "proven = null;")] },
+  { id: "m1962-record-port-writes-before-its-guard", mutant: "M1962", defect: "the record port writes a section before its guard has run, so a run that skipped the guard records a commit that nothing cleared", killedBy: [killer(PORT_TEST, BEFORE_GUARD)], edits: [swap(PORT_SRC, "proven === null", "false")] },
+  { id: "m2146-lock-world-skips-the-twin-after-a-permission-change", mutant: "M2146", defect: "the lock world sets a permission on the set-up repository and never copies it to the enterprise twin, so the twin keeps an older lock and a call that names the enterprise host is judged by a lock that the row never asked for", killedBy: [TWIN_FOLLOWS], edits: [swap(LOCK_WORLD_SRC, "  if (changed.length > 0) await mirrorTwin(state);\n", "")] },
+  { id: "m2146-lock-world-mirrors-to-another-repository", mutant: "M2146", defect: "the lock world copies the locks to a repository that the calls never name, so the enterprise twin of the set-up repository has no layer and gets only the global locks", killedBy: [TWIN_RUNS], edits: [swap(LOCK_WORLD_SRC, 'const TWIN_REPO = "ghe.example.com/acme/widgets";', 'const TWIN_REPO = "ghe.example.com/acme/other";')] },
+  { id: "m2147-lock-twin-loses-the-active-flag", mutant: "M2147", defect: "the twin layer is written inactive, so a repository on the enterprise host that the world set up is judged as one that was never set up", killedBy: [TWIN_HOLDS], edits: [swap(TWIN_SRC, "active: source.active }", "active: false }")] },
+  { id: "m2147-lock-twin-keeps-the-stamp-of-the-source", mutant: "M2147", defect: "the twin layer carries the scope stamp of the set-up repository, so the product refuses the file and the enterprise host has no layer", killedBy: [TWIN_HOLDS], edits: [swap(TWIN_SRC, 'scope: stampOf("repo", twin)', "scope: source.scope")] },
+  { id: "m2148-lock-twin-keeps-a-lock-that-the-source-dropped", mutant: "M2148", defect: "the twin layer is merged into the old twin and not replaced, so a lock that the set-up repository no longer holds stays on the twin", killedBy: [TWIN_REPLACED], edits: [swap(TWIN_SRC, "set: { ...source.set, ...source.unknown }", 'set: { ...(readLayer({ home, scope: "repo", identity: twin, atomic, registry })?.set ?? {}), ...source.set, ...source.unknown }')] },
+  { id: "m2148-lock-twin-source-without-layer-is-silent", mutant: "M2148", defect: "a set-up repository with no layer stops the mirror without saying which repository has no layer", killedBy: [TWIN_NEEDS_SOURCE], edits: [swap(TWIN_SRC, "the repository ${from} has no layer to mirror", "no layer")] },
+  { id: "m2149-lock-world-mirrors-an-unchanged-world", mutant: "M2149", defect: "the lock world copies the locks to the twin on every group, so a matrix of hundreds of groups starts one process per group where nothing changed", killedBy: [TWIN_FOLLOWS], edits: [swap(LOCK_WORLD_SRC, "if (changed.length > 0) await mirrorTwin(state);", "await mirrorTwin(state);")] },
+  { id: "m2149-lock-twin-writes-over-the-source", mutant: "M2149", defect: "the mirror writes the twin layer onto the set-up repository and leaves the enterprise host with no layer", killedBy: [TWIN_HOLDS, TWIN_ONLY], edits: [swap(TWIN_SRC, "identity: twin, atomic, layer", "identity: identityOf(from), atomic, layer")] },
 ];

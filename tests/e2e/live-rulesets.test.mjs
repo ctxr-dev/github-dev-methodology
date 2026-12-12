@@ -57,8 +57,9 @@ test("a ruleset that is not active, that an actor can bypass, or that targets an
 
 test("a ruleset list that cannot be read fails with the words of the server, and a plan-gated list is recorded unavailable", () => {
   const refused = preflightOutcome({ call: restCall(() => httpError(500, "Server Error")), defaultBranch: "main" });
-  const read = failed(refused.checks).find((check) => /rulesets of the sandbox were read/.test(check.name));
-  assert.match(read.detail, /Server Error/);
+  const reads = failed(refused.checks).filter((check) => /rulesets of the sandbox were read/.test(check.name));
+  assert.equal(reads.length, 1);
+  assert.match(reads[0].detail, /Server Error/);
   const gated = preflightOutcome({ call: restCall(() => httpError(403, "Upgrade to GitHub Pro or make this repository public to enable this feature.")), defaultBranch: "main" });
   assert.match(gated.unavailable, /Upgrade to GitHub Pro/);
   assert.equal(gated.checks, undefined);
@@ -145,7 +146,14 @@ test("a ruleset counts for the default branch when it targets branches, names th
 });
 
 test("a ruleset list that is no array, holds an entry without an id, or whose detail cannot be read is not a read", () => {
-  const read = (listed, detail = httpError(404, "Not Found")) => readRulesets(restCall((args) => (args.at(-1) === `${REPO}/rulesets?per_page=100` ? listed : detail)));
+  const attempt = (run) => {
+    try {
+      return run();
+    } catch (error) {
+      return { ok: "threw", detail: error.message };
+    }
+  };
+  const read = (listed, detail = httpError(404, "Not Found")) => attempt(() => readRulesets(restCall((args) => (args.at(-1) === `${REPO}/rulesets?per_page=100` ? listed : detail))));
   const notArray = read(ok({ id: 7 }));
   assert.equal(notArray.ok, false);
   assert.match(notArray.detail, /not a JSON array/);

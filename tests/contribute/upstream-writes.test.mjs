@@ -12,11 +12,11 @@ const callsTo = (fake, pattern) => fake.calls().filter((entry) => pattern.test(e
 
 test("a pull request is posted with the head owner, the draft flag and maintainer edits, and no label", async (t) => {
   const { upstream, fake } = forked(t);
-  const made = await upstream.createPull(PULL);
-  assert.deepEqual(made, { kind: "pull", number: 1, url: `https://github.com/${UPSTREAM}/pull/1`, state: "open", draft: true, created: true });
+  const made = await upstream.createPull(PULL).catch((error) => error);
   const [post] = writesOf(fake);
   assert.deepEqual([post.method, post.path], ["POST", `/repos/${UPSTREAM}/pulls`]);
   assert.deepEqual(post.body, { title: PULL.title, body: PULL.body, head: `alice:${BRANCH}`, base: "main", draft: true, maintainer_can_modify: true });
+  assert.deepEqual(made, { kind: "pull", number: 1, url: `https://github.com/${UPSTREAM}/pull/1`, state: "open", draft: true, created: true });
 });
 
 test("the number is handed over right after the post and before any other call", async (t) => {

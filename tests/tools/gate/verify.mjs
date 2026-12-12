@@ -15,7 +15,9 @@ export const CLIENT_SECTIONS = ["e2e-clients", "evals"];
 const images = JSON.parse(readFileSync(new URL("./images.json", import.meta.url), "utf8"));
 export const MATRIX_LEGS = ["macos", ...Object.keys(images.images)];
 
-const REQUIRED_NAMES = { check: CHECK_STEPS, matrix: MATRIX_LEGS };
+export const MATRIX_ENTRIES = [...MATRIX_LEGS, "tarball", "skills-exclusion"];
+
+const REQUIRED_NAMES = { check: CHECK_STEPS, matrix: MATRIX_ENTRIES };
 const HEX64 = /^[0-9a-f]{64}$/;
 const isCount = (value) => Number.isInteger(value) && value >= 0;
 const isReason = (value) => typeof value === "string" && value !== "";

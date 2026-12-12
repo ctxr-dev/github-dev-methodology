@@ -51,7 +51,7 @@ test("an open pull request wins over an older merged one of the same branch name
 test("L3: a pull request from a fork is the answer when the viewer wrote it, so a contribution shows its pull request, and it is not when someone else wrote it", async () => {
   const fromFork = (viewer) => [/pullRequests\(headRefName/, { viewer: { login: viewer }, repository: { pullRequests: { nodes: [node(7, { isCrossRepository: true })] } } }];
   const mine = await hostOver(fromFork("octo")).host.pullFor({ branch: "fix/fix-1", tip: SHA });
-  assert.deepEqual([mine.number, mine.state, mine.author], [7, "open", "octo"]);
+  assert.deepEqual([mine?.number, mine?.state, mine?.author], [7, "open", "octo"]);
   assert.equal(await hostOver(fromFork("someone-else")).host.pullFor({ branch: "fix/fix-1", tip: SHA }), null);
 });
 

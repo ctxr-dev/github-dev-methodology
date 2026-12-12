@@ -66,7 +66,7 @@ test("R2-SE-2: a flag before the group or between the group and the verb does no
     `gh pr -R acme/widgets comment 5 -F t.txt`,
   ];
   for (const command of forms) assert.equal((await decide(command, dir)).decision, "deny", command);
-  for (const command of ["gh -R acme/widgets issue comment 5 -b clean", "gh gist -d x create clean.txt", "gh pr -R acme/widgets list --label comment", "gh issue comment 5 -b constructor", "gh issue list -R acme/widgets"]) {
+  for (const command of ["gh -R acme/widgets issue comment 5 -b clean", "gh -R acme/widgets issue comment 5 -b t.txt", "gh issue -R acme/widgets comment 5 -b t.txt", "gh gist -d x create clean.txt", "gh pr -R acme/widgets list --label comment", "gh issue comment 5 -b constructor", "gh issue list -R acme/widgets"]) {
     assert.equal((await decide(command, dir)).decision, "allow", command);
   }
 });
