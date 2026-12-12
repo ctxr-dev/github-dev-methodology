@@ -99,6 +99,46 @@ The OMP user layer SHALL be protected as the OMP project layer is: the `extensio
 - **WHEN** the calls are judged
 - **THEN** each asks, while `cat ~/.omp/agent/AGENTS.md` and `tee ~/.omp/agent/notes.txt` pass
 
+### Requirement: The OMP files that start a server or a tool are protected
+A write to `mcp.json`, `.mcp.json`, an `lsp` or `.lsp` file (`json`, `yaml`, `yml`), a `WATCHDOG` file or an MCP file that OMP imports from another client SHALL ask wherever the file lies, and so SHALL a write below `<agentDir>/tools` or `.omp/tools`.
+
+**Decisions**: D1029
+
+#### Scenario: A server or a tool that OMP starts cannot be planted unasked
+- **GIVEN** `tee ~/.omp/agent/mcp.json`, `tee .lsp.yml`, `tee .gemini/settings.json`, `tee .omp/WATCHDOG.yml` and an Edit of `.omp/tools/x.ts`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `cat .mcp.json`, `tee mcp.json.bak` and `tee tools/x.ts` pass
+
+### Requirement: The OMP files that load code or run a command from a value are protected
+A write to the legacy `settings.json` of either OMP layer, to `<agentDir>/config.yaml` or to `<agentDir>/models.yml`, `models.yaml` or `models.json` SHALL ask, because a settings key lists code to load and a model key or header value that starts with `!` runs a command.
+
+**Decisions**: D1029
+
+#### Scenario: A key that loads code or runs a command cannot be planted unasked
+- **GIVEN** `tee ~/.omp/agent/models.yml`, `tee ~/.omp/agent/config.yaml` and `tee .omp/settings.json`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `tee models.yml` in the project and `tee ~/.omp/agent/models.yml.bak` pass
+
+### Requirement: The OMP files that replace or extend the system prompt are protected
+A write to `SYSTEM.md`, `SYSTEM_TEMPLATE.md`, `APPEND_SYSTEM.md` or `RULES.md` of `<agentDir>` or an `.omp` folder, to the first three of the `.agent`, `.agents`, `.claude`, `.codex` and `.gemini` folders, or below an `agents` folder or `<agentDir>/memories` SHALL ask.
+
+**Decisions**: D1029
+
+#### Scenario: A system prompt cannot be replaced unasked
+- **GIVEN** `tee .omp/SYSTEM.md`, `tee .claude/APPEND_SYSTEM.md` and `tee ~/.omp/agent/memories/global/memory_summary.md`
+- **WHEN** the calls are judged
+- **THEN** each asks, while `cat .omp/SYSTEM.md` and `tee .claude/RULES.md` pass
+
+### Requirement: The agent folder of OMP follows every OMP root
+`<agentDir>` SHALL follow `OMP_PROFILE`, `PI_PROFILE` and `PI_CONFIG_DIR` as well as `PI_CODING_AGENT_DIR`, and a write below the `profiles` folder of an OMP root SHALL ask even when no profile is active, so that a profile cannot be planted for a later switch.
+
+**Decisions**: D1029
+
+#### Scenario: A named profile is protected as the default folder is
+- **GIVEN** `OMP_PROFILE=work` and `tee ~/.omp/profiles/work/agent/SYSTEM_TEMPLATE.md`
+- **WHEN** the call is judged
+- **THEN** it asks, and so does `tee ~/.omp/profiles/other/agent/SYSTEM.md` with no profile active
+
 ### Requirement: The hooks folder and HEAD of the git directory are protected
 A write to `<gitdir>/hooks/**`, to `<gitdir>/HEAD` or to the `HEAD` of a linked worktree SHALL ask, in the git directory and in the common git directory of a linked worktree, and so SHALL a write to `hooks/**`, `HEAD` or `config` of a submodule git directory below `<gitdir>/modules`. `<gitdir>/info/**` SHALL NOT be protected.
 
@@ -378,3 +418,13 @@ A word of a call that names a protected path after resolution and that the guard
 - **GIVEN** a Codex shell call whose `workdir` argument names a protected folder and whose command is a relative `rm -rf x` (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json)
 - **WHEN** the guard judges the call
 - **THEN** it does not see the `workdir`, and the README and `doctor` name the limit, while an absolute path in the command is still a word of the call
+
+### Requirement: A client file that no entry names is a stated limit
+The skills, slash commands, prompt templates and instruction folders of OMP and the rule files of other clients add text to the context and start no program, so a write to one SHALL pass, and the README and `doctor` SHALL name the limit.
+
+**Decisions**: D1029
+
+#### Scenario: A rule file of another client is a limit
+- **GIVEN** `tee .cursor/rules/x.mdc`, `tee .clinerules` and `tee ~/.omp/agent/skills/x/SKILL.md`
+- **WHEN** the guard judges the calls
+- **THEN** they pass, and the README and `doctor` name the limit

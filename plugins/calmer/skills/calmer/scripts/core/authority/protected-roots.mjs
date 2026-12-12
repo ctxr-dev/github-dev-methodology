@@ -50,6 +50,8 @@ export function rootBases(name, data, facts) {
       return facts.gitDirs;
     case "ompRoot":
       return ompRoots(data.roots.ompRoot, facts);
+    case "ompAgent":
+      return [...new Set([...fromVariables(data.roots.ompAgent, facts), ...ompRoots(data.roots.ompRoot, facts).map((base) => join(base, "agent"))])];
     default: {
       const root = data.roots[name];
       if (root === undefined) throw new Error(`protected-paths.json names the unknown variable {${name}}`);

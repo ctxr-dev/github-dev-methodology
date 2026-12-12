@@ -15,6 +15,7 @@ const byId = (id) => protectedPaths.entries.find((entry) => entry.id === id);
 test("the protected set names every part of the plan's data list", () => {
   const ids = protectedPaths.entries.map((entry) => entry.id);
   const expected = ["calmer-home", "home-ancestors", "sentinel", "switch-file", "state-folder", "worktrees-root", "claude-user-settings", "claude-project-settings", "codex-user-files", "codex-rules", "codex-project", "omp-user-config", "omp-user-tree", "omp-project",
+    "omp-mcp-files", "omp-foreign-mcp-files", "omp-lsp-files", "omp-user-settings", "omp-user-prompt", "omp-user-tools-agents", "omp-user-models", "omp-watchdog-files", "omp-user-memories", "omp-profiles", "omp-project-surfaces",
     "claude-plugin-root", "codex-plugin-root", "omp-plugin-root", "omp-marketplaces", "shell-startup", "fish-config", "gh-config", "gitdir-refs", "gitdir-config-files", "gitdir-hooks", "gitdir-module-hooks", "recorded-tools", "git-config-files-record", "omp-catalog", "omp-directory-marketplace"];
   assert.deepEqual([...ids].sort(), [...expected].sort());
   assert.equal(new Set(ids).size, ids.length);
@@ -48,7 +49,7 @@ test("the client home variables move the entries of each client", () => {
 });
 
 test("project files match by the client's relative path below any folder and never by a bare file name", () => {
-  for (const id of ["claude-project-settings", "codex-project", "omp-project"]) for (const path of byId(id).paths) assert.ok(!path.startsWith("/") && path.includes("/"), path);
+  for (const id of ["claude-project-settings", "codex-project", "omp-project", "omp-project-surfaces"]) for (const path of byId(id).paths) assert.ok(!path.startsWith("/") && path.includes("/"), path);
   assert.deepEqual(byId("claude-project-settings").paths, [".claude/settings*.json"]);
   assert.ok(byId("claude-project-settings").passes.includes("tee {project}/.circleci/config.yml"));
 });
@@ -71,6 +72,24 @@ test("the shell startup files, the fish folder, the gh config and the git direct
   assert.deepEqual(byId("gitdir-config-files").paths, ["{gitdir}/config", "{gitdir}/packed-refs", "{gitdir}/HEAD", "{gitdir}/config.worktree", "{gitdir}/worktrees/*/config.worktree", "{gitdir}/worktrees/*/HEAD", "{gitdir}/modules/**/HEAD", "{gitdir}/modules/**/config"]);
   assert.deepEqual(byId("gitdir-refs").paths, ["{gitdir}/refs"]);
   assert.deepEqual(byId("home-ancestors").paths, ["{account}", "{accountParent}", "/"]);
+});
+
+test("the OMP surfaces of D1029 are listed: server files by exact name below any folder, the user layer by the agent folder and the project layer by the .omp path", () => {
+  assert.deepEqual(byId("omp-mcp-files").paths, ["**/mcp.json", "**/.mcp.json"]);
+  assert.deepEqual(byId("omp-foreign-mcp-files").paths, ["{account}/.claude.json", "**/.gemini/settings.json", "**/.windsurf/mcp_config.json", "**/windsurf/mcp_config.json", "**/opencode.json", "**/opencode.jsonc"]);
+  assert.deepEqual(byId("omp-lsp-files").paths, ["**/lsp.json", "**/.lsp.json", "**/lsp.yaml", "**/.lsp.yaml", "**/lsp.yml", "**/.lsp.yml"]);
+  assert.deepEqual(byId("omp-user-settings").paths, ["{ompAgent}/settings.json", "{ompAgent}/config.yaml"]);
+  const appendable = ["SYSTEM", "SYSTEM_TEMPLATE", "APPEND_SYSTEM"];
+  const userNames = { "{ompAgent}": [...appendable, "RULES"], "{claudeHome}": appendable, "{codexHome}": appendable };
+  assert.deepEqual(byId("omp-user-prompt").paths, Object.entries(userNames).flatMap(([base, names]) => names.map((name) => `${base}/${name}.md`)));
+  assert.deepEqual(byId("omp-user-tools-agents").paths, ["{ompAgent}/tools", "{ompAgent}/agents"]);
+  assert.deepEqual(byId("omp-user-models").paths, ["{ompAgent}/models.yml", "{ompAgent}/models.yaml", "{ompAgent}/models.json"]);
+  assert.deepEqual(byId("omp-watchdog-files").paths, ["**/WATCHDOG.md", "**/WATCHDOG.yml", "**/WATCHDOG.yaml"]);
+  assert.deepEqual(byId("omp-user-memories").paths, ["{ompAgent}/memories"]);
+  assert.deepEqual(byId("omp-profiles").paths, ["{ompRoot}/profiles"]);
+  const projectNames = { ".omp": [...appendable, "RULES"], ".agent": ["SYSTEM", "SYSTEM_TEMPLATE"], ".agents": ["SYSTEM", "SYSTEM_TEMPLATE"], ".claude": appendable, ".codex": appendable, ".gemini": appendable };
+  const promptPaths = Object.entries(projectNames).flatMap(([base, names]) => names.map((name) => `${base}/${name}.md`));
+  assert.deepEqual(byId("omp-project-surfaces").paths, [".omp/tools/**", ".omp/agents/**", ".omp/settings.json", ...promptPaths]);
 });
 
 test("the plugin roots, the registries and the directory marketplace source are protected", () => {
