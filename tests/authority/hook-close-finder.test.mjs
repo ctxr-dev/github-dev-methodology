@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
 import { allLocks, hookWorld } from "../launcher/lib/hook-world.mjs";
 import { masker } from "../launcher/lib/secret-env.mjs";
@@ -17,15 +18,20 @@ function answerOf(world, client, command) {
   return runHook({ client, event: "PreToolUse", payload, env: {}, ports });
 }
 
-async function onEveryClient(t, cases, check) {
+async function onEveryClient(t, cases, expectation) {
   const world = await hookWorld(t, { permissions: allLocks("never") });
+  const offenders = [];
   for (const [name, command] of Object.entries(cases)) {
-    for (const client of CLIENTS) check(await answerOf(world, client, command), `${client}: ${name}`);
+    for (const client of CLIENTS) {
+      const answer = await answerOf(world, client, command);
+      if (!expectation(answer)) offenders.push(`${client}: ${name} -> ${JSON.stringify(answer)}`);
+    }
   }
+  assert.deepEqual(offenders, []);
 }
 
-const refused = (answer, label) => assert.notEqual(answer.d, "allow", label);
-const allowed = (answer, label) => assert.deepEqual(answer, { d: "allow" }, label);
+const refused = (answer) => answer.d !== "allow";
+const allowed = (answer) => isDeepStrictEqual(answer, { d: "allow" });
 
 const SINGLE_QUOTES_IN_ARITHMETIC = {
   "an arithmetic expansion": `echo $(( '$(${PUSH})' ))`,
