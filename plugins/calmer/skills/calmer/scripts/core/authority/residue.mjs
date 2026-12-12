@@ -1,3 +1,4 @@
+import { indirectHolds } from "./indirect-forms.mjs";
 import { arithmeticCommandHolds, groupsHold, holdsSubscriptVariable, lvalueHolds } from "./arith-subscript.mjs";
 import { readPrompt } from "./prompt-value.mjs";
 import { assignmentOf, wordsOf } from "./segments.mjs";
@@ -72,5 +73,6 @@ export function residueOf(call) {
     }
   }
   for (const heredoc of call.heredocs) if (groupsHold(String(heredoc.body ?? ""))) holds.push("here-document");
+  holds.push(...indirectHolds(call));
   return { holds, subs };
 }
