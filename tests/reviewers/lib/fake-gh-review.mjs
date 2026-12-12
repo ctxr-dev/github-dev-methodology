@@ -34,7 +34,7 @@ export function graphqlOver(fake) {
 
 const nodeOf = (row) => (row.kind === "Team"
   ? { __typename: "Team", id: row.id, slug: row.slug ?? row.login, organization: row.organization === undefined ? null : { login: row.organization } }
-  : { __typename: row.kind, id: row.id, login: row.login });
+  : { __typename: row.kind, id: row.id, login: row.nodeLogin ?? row.login });
 const grantedRule = (name) => ({ type: Object.keys(MAPPING.rules).find((key) => MAPPING.rules[key] === name), parameters: {} });
 const codeownersFile = (owners) => ({ dotGithub: { object: { text: `* ${owners.map((owner) => `@${owner}`).join(" ")}`.trim() } }, root: null, docs: null });
 

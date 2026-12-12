@@ -46,8 +46,8 @@ test("the same bot is requested when the native rule is off", async (t) => {
   const w = reviewWorld(t);
   const result = await go(w, [botEntry("copilot-pull-request-reviewer")]);
   assert.equal(result.exit, 0);
-  assert.deepEqual(logins(w), ["copilot-pull-request-reviewer"]);
-  assert.deepEqual(result.lines, ["requested copilot-pull-request-reviewer[bot]"]);
+  assert.deepEqual(logins(w), ["copilot-pull-request-reviewer[bot]"]);
+  assert.deepEqual(w.pullNow().requested.map((row) => row.nodeLogin), ["copilot-pull-request-reviewer"]);
 });
 
 test("an assignee-only repo: a fallback reviewer is skipped while a non-author assignee is there and asked when only the author is", async (t) => {

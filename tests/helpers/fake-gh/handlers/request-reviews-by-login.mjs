@@ -7,7 +7,7 @@ const NOT_FOUND = { type: "NOT_FOUND", message: "Could not resolve to a PullRequ
 
 const BOT_SUFFIX = "[bot]";
 const graphqlLogin = (kind, login) => (kind === "Bot" && login.endsWith(BOT_SUFFIX) ? login.slice(0, -BOT_SUFFIX.length) : login);
-const personRow = (directory, login) => (directory.users?.[login] === undefined ? null : { kind: directory.users[login].kind, id: directory.users[login].id, login: graphqlLogin(directory.users[login].kind, login) });
+const personRow = (directory, login) => (directory.users?.[login] === undefined ? null : { kind: directory.users[login].kind, id: directory.users[login].id, login, nodeLogin: graphqlLogin(directory.users[login].kind, login) });
 const teamRow = (slug, team) => ({ kind: "Team", id: team.id, login: slug, slug: slug.split("/").at(-1), organization: slug.includes("/") ? slug.split("/")[0] : undefined });
 
 function reviewersOf(input, directory) {
