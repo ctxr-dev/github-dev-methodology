@@ -121,7 +121,7 @@ test("a user named like a bot is a human, and a bot is read from its type", () =
 
 test("requests since ready: a team, a person, a removed request and the time of each come from the timeline", () => {
   const dana = { __typename: "User", id: "u-dana", login: "dana" };
-  const team = { __typename: "Team", id: "t-web", slug: "acme/web" };
+  const team = { __typename: "Team", id: "t-web", slug: "web", organization: { login: "acme" } };
   const raw = rawOf({
     isDraft: false,
     reviewRequests: { nodes: [{ requestedReviewer: dana }, { requestedReviewer: team }] },
@@ -139,6 +139,29 @@ test("requests since ready: a team, a person, a removed request and the time of 
   assert.deepEqual(snapshot.review.asked.map((row) => [row.kind, row.login]), [["team", "acme/web"], ["human", "dana"]]);
   assert.deepEqual(snapshot.review.requestedTeams, [{ id: "t-web", slug: "acme/web" }]);
   assert.deepEqual(snapshot.requested.map((row) => [row.who.login, row.at]), [["dana", "2026-12-01T09:05:00Z"]]);
+  assert.deepEqual(checkSnapshot(snapshot), []);
+});
+
+test("a bot is named login[bot] and a team org/slug in every part of the snapshot, although GitHub sends the bare login and the bare slug", () => {
+  const copilot = actor("copilot-pull-request-reviewer", "Bot");
+  const leads = { __typename: "Team", id: "t-leads", slug: "leads", organization: { login: "acme" } };
+  const raw = rawOf({
+    author: actor("dependabot", "Bot"),
+    assignees: { nodes: [actor("renovate", "Bot"), actor("dana")] },
+    reviewRequests: { nodes: [{ requestedReviewer: copilot }, { requestedReviewer: leads }] },
+    reviews: { nodes: [{ state: "COMMENTED", submittedAt: NOW, authorAssociation: "NONE", author: copilot, commit: { oid: HEAD } }] },
+    reviewThreads: { pageInfo: { hasNextPage: false }, nodes: [threadOf([botComment("Nit: rename")])] },
+    timelineItems: { nodes: [
+      { __typename: "ReviewRequestedEvent", createdAt: NOW, requestedReviewer: copilot },
+      { __typename: "ReviewRequestedEvent", createdAt: NOW, requestedReviewer: leads },
+    ] },
+  });
+  const snapshot = build(raw);
+  assert.deepEqual(snapshot.requested.map((row) => [row.who.id, row.who.login]), [["id-copilot-pull-request-reviewer", "copilot-pull-request-reviewer[bot]"]]);
+  assert.deepEqual(snapshot.review.requestedTeams, [{ id: "t-leads", slug: "acme/leads" }]);
+  assert.deepEqual(snapshot.review.asked.map((row) => [row.kind, row.login]), [["bot", "copilot-pull-request-reviewer[bot]"], ["team", "acme/leads"]]);
+  assert.deepEqual([snapshot.author.login, snapshot.reviews[0].author.login, snapshot.threads[0].author.login], ["dependabot[bot]", "copilot-pull-request-reviewer[bot]", "review-bot[bot]"]);
+  assert.deepEqual(snapshot.review.assignees.map((person) => person.login), ["renovate[bot]", "dana"]);
   assert.deepEqual(checkSnapshot(snapshot), []);
 });
 
