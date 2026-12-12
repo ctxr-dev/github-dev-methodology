@@ -27,6 +27,8 @@ const GIT_NAMES = Object.freeze(["GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "G
 const GIT_INDEXED = /^GIT_CONFIG_(?:KEY|VALUE)_\d+$/;
 const GIT_KEYS = Object.freeze(["user.name", "user.email"]);
 const WORD = "[\\p{L}\\p{N}]";
+const LETTER = "\\p{L}";
+const RENAMED_FROM = Object.freeze(["github-dev-methodology"]);
 const STARTS_WORD = new RegExp(`^${WORD}`, "u");
 const ENDS_WORD = new RegExp(`${WORD}$`, "u");
 const JOINER = "[-_.]";
@@ -152,7 +154,7 @@ function candidates(ports, upstreams) {
 function sourcesOf(ports) {
   const upstream = ports.upstream ?? parseRemote(`https://${UPSTREAM_TARGET}`);
   const upstreams = [upstream, ...UPSTREAM_ALIASES.map((alias) => parseRemote(`https://${alias}`))];
-  const left = new Set(upstreams.flatMap((own) => [own.host, own.owner, own.repo, `${own.owner}/${own.repo}`]).map(normalize));
+  const left = new Set([upstream.host, upstream.owner, upstream.repo, `${upstream.owner}/${upstream.repo}`, ...RENAMED_FROM, ...RENAMED_FROM.map((name) => `${upstream.owner}/${name}`)].map(normalize));
   const sources = new Map(PRIVATE_KINDS.map((kind) => [kind, { exact: new Set(), loose: new Set() }]));
   for (const { kind, value, exact } of candidates(ports, upstreams)) {
     const text = normalize(value);
@@ -163,9 +165,9 @@ function sourcesOf(ports) {
 }
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const alternative = (value) => `${STARTS_WORD.test(value) ? `(?<!${WORD})` : ""}${escaped(value)}${ENDS_WORD.test(value) ? `(?!${WORD})` : ""}`;
+const alternative = (value, word = WORD) => `${STARTS_WORD.test(value) ? `(?<!${word})` : ""}${escaped(value)}${ENDS_WORD.test(value) ? `(?!${word})` : ""}`;
 const wholeName = (value) => `${STARTS_WORD.test(value) ? `(?<!${WORD})(?<!${WORD}${JOINER})` : ""}${escaped(value)}${ENDS_WORD.test(value) ? `(?!${WORD})(?!${JOINER}${WORD})` : ""}`;
-const matcherOf = (values) => (values.size === 0 ? null : new RegExp([...values].map(alternative).join("|"), "u"));
+const matcherOf = (values, word) => (values.size === 0 ? null : new RegExp([...values].map((value) => alternative(value, word)).join("|"), "u"));
 
 function publicRemover(values) {
   if (values.length === 0) return (text) => text;
@@ -175,7 +177,7 @@ function publicRemover(values) {
 
 export function checkPrivateStrings(ports, parts) {
   const full = { ...ports, who: ports.who ?? accountOf() };
-  const matchers = [...sourcesOf(full)].map(([kind, { exact, loose }]) => ({ kind, exact: matcherOf(exact), loose: matcherOf(loose) }));
+  const matchers = [...sourcesOf(full)].map(([kind, { exact, loose }]) => ({ kind, exact: matcherOf(exact), loose: matcherOf(loose, LETTER) }));
   const withoutPublic = publicRemover((ports.public ?? []).map(normalize).filter((value) => value !== ""));
   const hits = [];
   for (const { place, text } of parts) {

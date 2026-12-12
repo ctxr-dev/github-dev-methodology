@@ -93,12 +93,13 @@ test("the identity of a managed clone and of its worktrees is never taken for th
   assert.deepEqual(kinds({ ...w.ports, sessionRoot: plain }, "session.local@acme.test"), ["git-setting"]);
 });
 
-test("the user name counts as a whole token of at least six characters", (t) => {
+test("the user name counts as a token of at least six characters that no letter touches", (t) => {
   assert.deepEqual(kinds(world(t, { user: "pat" }).ports, "pat wrote this, and pat again"), []);
   const long = world(t, { user: "patricia" });
   assert.deepEqual(kinds(long.ports, "author: patricia."), ["user-name"]);
   assert.deepEqual(kinds(long.ports, "Patricia"), ["user-name"]);
-  assert.deepEqual(kinds(long.ports, "patriciaville and xpatricia and patricia9"), []);
+  assert.deepEqual(kinds(long.ports, "patriciaville and xpatricia"), []);
+  assert.deepEqual(kinds(long.ports, "patricia9"), ["user-name"]);
 });
 
 test("owners and repository names come from the home, the upstream's own are left out", (t) => {
