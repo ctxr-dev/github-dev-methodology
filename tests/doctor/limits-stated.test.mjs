@@ -106,3 +106,13 @@ test("RV-1026 to RV-1028 and D1109 to D1111: the forms that a call builds out of
   ];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
+
+test("RV-1080 and D1143: the text filter passes lookalike letters and some invisible letters and marks, and only a reply refuses the blank Braille cell, a limit line on every client as the README says", (t) => {
+  const lines = ["The text filter does not catch lookalike letters of another script or these invisible letters and marks: U+034F, U+115F, U+1160, U+17B4, U+17B5, U+180B to U+180D, U+180F, U+3164, U+FE00 to U+FE0F, U+FFA0 and U+E0100 to U+E01EF. Only a reply refuses the blank Braille cell (U+2800 to U+28FF). A character that a newer Unicode version assigns is refused as unassigned on every Node until the table is generated again at a release."];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
+
+test("RV-1081 and D910: a private name of five or fewer characters is not found on its own, a limit line on every client as the README says", (t) => {
+  const lines = ["The private-strings check for a contribution finds a name from your machine (your user name, a git value, an owner, a repository, a login, a team, the tracker hint, a config key or a lease key) only as a whole token of six or more characters, so a private name of five or fewer characters is not found on its own. A home path, a host, an owner and repository pair and an address are found at any length."];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
