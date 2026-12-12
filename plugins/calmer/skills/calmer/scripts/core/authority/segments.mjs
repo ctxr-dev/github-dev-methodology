@@ -78,6 +78,10 @@ function leading(words) {
     vars.push(assignmentOf(words[i], "leading"));
     i += 1;
   }
+  while (i < words.length && textOf(words[i]) === "-") {
+    prefix.push(words[i].value);
+    i += 1;
+  }
   return { prefix, vars, rest: words.slice(i) };
 }
 
