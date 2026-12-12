@@ -42,6 +42,10 @@ const RUNS = {
   "a run of nested quoted substitutions": [(n) => `echo ${lines(n, '"$(')}`, allowed],
   "a run of nested quoted substitutions before a push": [(n) => `echo ${lines(n, '"$(')}; ${PUSH}`, refused],
   "a run of backslashes before a push": [(n) => `echo ${lines(n, "\\")}; ${PUSH}`, refused],
+  "a run of command substitutions in braces": [(n) => `echo ${lines(n, "${ ")}`, refused],
+  "a run of command substitutions in braces before a push": [(n) => `echo ${lines(n, "${ ")}; ${PUSH}`, refused],
+  "a run of value substitutions in braces": [(n) => `echo ${lines(n, "${|")}`, refused],
+  "a run of value substitutions in braces before a push": [(n) => `echo ${lines(n, "${|")}; ${PUSH}`, refused],
 };
 
 const CONTROLS = {
@@ -51,6 +55,9 @@ const CONTROLS = {
   "escaped groups in a row": [(n) => `echo ${lines(n, "\\(1\\)\\(2\\)")}`, allowed],
   "a nested arithmetic expansion": [(n) => `echo $(( ${run(Math.min(n, 1000))}1${")".repeat(Math.min(n, 1000))} ))`, allowed],
   "a push after balanced arithmetic": [(n) => `${lines(n - 30, "(( x = 1 ));\n")}${PUSH}`, refused],
+  "command substitutions in braces in a row": [(n) => lines(n, "echo ${ echo hi; };\n"), allowed],
+  "value substitutions in braces in a row": [(n) => lines(n, "echo ${| REPLY=hi; };\n"), allowed],
+  "a push after balanced command substitutions in braces": [(n) => `${lines(n - 30, "echo ${ echo hi; };\n")}${PUSH}`, refused],
 };
 
 function answerOf(world, client, command) {
