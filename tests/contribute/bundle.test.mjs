@@ -100,7 +100,7 @@ test("M7: a quoted path with a space is one path, under the home or not", () => 
 });
 
 test("M7: an unquoted path under the home may hold spaces in any segment", () => {
-  const text = outputOf(["cwd=/Users/pat/Documents/My Clients/acme/src", "wrote /Users/pat/Documents/Q3 Payroll.xlsx", "at x (/Users/pat/My Clients/acme/y.mjs:4:2)", "then /opt/My Tools/acme/bin ran"].join("\n"));
+  const text = outputOf(["cwd=/Users/pat/Documents/My Clients/acme/src", "wrote /Users/pat/Documents/Q3 Payroll v2", "at x (/Users/pat/My Clients/acme/y.mjs:4:2)", "then /opt/My Tools/acme/bin ran"].join("\n"));
   noneOf(text, ["Clients", "acme", "Payroll", "Documents", "Tools"]);
   assert.equal(text, ["cwd=<path>", "wrote <path>", "at x (<path>:4:2)", "then <path> ran"].join("\n"));
 });
@@ -108,4 +108,17 @@ test("M7: an unquoted path under the home may hold spaces in any segment", () =>
 test("M7: words around a path stay readable and a plain path still gives one marker", () => {
   assert.equal(outputOf("see /opt/acme/a and /opt/acme/b now"), "see <path> and <path> now");
   assert.equal(outputOf("code 1 at /Users/pat/code/x.mjs: failed"), "code 1 at <path>: failed");
+});
+
+test("R4: an unquoted path outside the home whose last segment holds a space is one path when a line number, a bracket or a file extension closes it", () => {
+  const text = outputOf(["ENOENT /opt/app/Q3 payroll.xlsx", "at f (/srv/a b/c.mjs:3:4)", "error /opt/my app/x.js:1:2 done", "at g (/opt/app/Q3 payroll.mjs:3:4)", "open /opt/app/Q3 payroll v2.xlsx:7", "wrote (/opt/app/Q3 payroll)", "cannot read /opt/app/Q3 payroll.xlsx: denied"].join("\n"));
+  noneOf(text, ["payroll", "xlsx", "mjs", "Q3", "app"]);
+  assert.equal(text, ["ENOENT <path>", "at f (<path>:3:4)", "error <path>:1:2 done", "at g (<path>:3:4)", "open <path>:7", "wrote (<path>)", "cannot read <path>: denied"].join("\n"));
+});
+
+test("R4: words after an unquoted path outside the home stay readable when nothing closes the path", () => {
+  assert.equal(outputOf("then /opt/acme/bin ran"), "then <path> ran");
+  assert.equal(outputOf("see /opt/acme/a and then: b"), "see <path> and then: b");
+  assert.equal(outputOf("see /opt/acme/a and (b) now"), "see <path> and (b) now");
+  assert.equal(outputOf("code 1 at /opt/acme/x.mjs: failed"), "code 1 at <path>: failed");
 });
