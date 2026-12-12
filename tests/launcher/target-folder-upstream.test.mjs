@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { ExecRefused } from "../../plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 import { tmpDir } from "../seams/lib/tmp.mjs";
 import { git } from "../worktrees/lib/env.mjs";
 import { CALLERS, allLocks, judgeFrom, targetWorld } from "./lib/target-world.mjs";
@@ -147,6 +148,14 @@ test("a folder whose remotes cannot be read is judged by the defaults", async (t
   const exec = { ...world.env.exec, run: (tool, args, options) => { if (args.includes("remote")) throw new Error("no remotes today"); return world.env.exec.run(tool, args, options); } };
   for (const [name, text] of BARE_WRITES) {
     for (const caller of CALLERS) assert.equal((await judgeFrom(world, caller, text, world.other, { exec })).d, ASK_ANSWERS[caller.client], `${caller.client}: ${name}`);
+  }
+});
+
+test("a folder read that the exec port refuses is judged like the read of the identity, by the session folder", async (t) => {
+  const world = await targetWorld(t, { permissions: allLocks("ask") });
+  const exec = { ...world.env.exec, run: () => { throw new ExecRefused("there is no recorded git: run calmer doctor"); } };
+  for (const [name, text] of BARE_WRITES) {
+    for (const caller of CALLERS) assert.equal((await judgeFrom(world, caller, text, world.other, { exec })).d, "allow", `${caller.client}: ${name}`);
   }
 });
 

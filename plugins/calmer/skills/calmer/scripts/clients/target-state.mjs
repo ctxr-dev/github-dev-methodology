@@ -1,5 +1,6 @@
 import { resolve as resolvePath } from "node:path";
 import { UPSTREAM_TARGET } from "../core/ports.mjs";
+import { ExecRefused } from "../core/exec.mjs";
 import { repositoriesOfFolder } from "./folder-target.mjs";
 import { defaultState, identityOfDir, resolveState } from "./state.mjs";
 
@@ -127,13 +128,13 @@ export function targetConfigsOf({ home, cwd, ports, base }) {
   const folderHints = () => {
     try {
       return repositoriesOfFolder({ home, ports, dir: origin }).filter(namesUpstream).map((identity) => ({ key: `folder:${identity.host}/${identity.owner}/${identity.repo}`, identity }));
-    } catch {
-      return [{ key: `folder:${origin}`, identity: null }];
+    } catch (error) {
+      return error instanceof ExecRefused ? [] : [{ key: `folder:${origin}`, identity: null }];
     }
   };
   return (hit) => {
     const hints = hintsOf(hit, origin);
     if (hints.length > 0) return configsOfHints(hints);
-    return hit.command?.tool === "gh" ? [base, ...configsOfHints(folderHints())] : [base];
+    return hit.command?.tool === "gh" ? [...new Set([base, ...configsOfHints(folderHints())])] : [base];
   };
 }
