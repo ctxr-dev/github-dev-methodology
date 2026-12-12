@@ -2,6 +2,7 @@ import { STALE_EXIT, staleMessage } from "../leases/chain.mjs";
 import { newRecord } from "../leases/record.mjs";
 import { EXIT } from "../output.mjs";
 import { findKey } from "../naming/parse.mjs";
+import { nativeOwnerOf } from "./foreign.mjs";
 import { defaultRefOf, listWorktrees } from "./git.mjs";
 import { lockReasonOf } from "./names.mjs";
 import { ownKeyPath } from "./own-rules.mjs";
@@ -73,6 +74,8 @@ export async function adopt(kit, { key, epoch = null, confirm = false, path = nu
   if (found.unclear !== undefined) return fail(EXIT.needsUser, `calmer: ${found.unclear}`);
   const { tree } = found;
   if (tree === null) return fail(EXIT.error, `nothing to adopt for ${key}: no worktree of it is registered`);
+  const owner = nativeOwnerOf(kit, tree.path);
+  if (owner !== null) return fail(EXIT.error, `a client-native worktree is never leased: ${owner} made ${tree.path} itself and keeps it`);
   const pull = typeof kit.evidence?.pullFor === "function" ? await kit.evidence.pullFor({ branch: tree.branch }) : null;
   const assignee = typeof kit.claims?.assignee === "function" ? await kit.claims.assignee({ key }) : null;
   const decision = decide({ head, holder: kit.holder, tracked: head !== null, pull, login: loginOf(kit), assignee });

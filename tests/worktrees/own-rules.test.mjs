@@ -11,7 +11,7 @@ import { release, work } from "../../plugins/calmer/skills/calmer/scripts/core/w
 import { newRecord } from "../../plugins/calmer/skills/calmer/scripts/core/leases/record.mjs";
 import { stateRecord } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/kit.mjs";
 import { SEED } from "../seams/lib/masker.mjs";
-import { git as sh, makeEnv, publish, SESSION_B } from "./lib/env.mjs";
+import { git as sh, GONE_PROCESS, makeEnv, publish, SESSION_B } from "./lib/env.mjs";
 
 const OWN = { "naming.branch": { mode: "own" }, "worktrees.copy_list": [] };
 const ownKit = (env, session, extra) => env.kit(session, { config: (key) => OWN[key], ...extra });
@@ -228,7 +228,7 @@ test("repair of a pruning head with no branch alerts that the worktree vanished 
   const kit = ownKit(env);
   const dir = kit.chains.dirOf(kit.repository.identity, "ABC-13");
   const head = kit.chains.read(dir).head;
-  await kit.chains.append(dir, { head, record: newRecord(stateRecord(kit, head, { state: "pruning" })) });
+  await kit.chains.append(dir, { head, record: newRecord(stateRecord(kit, head, { state: "pruning", creator: GONE_PROCESS })) });
   const result = await repairKey(ownKit(env), "ABC-13");
   assert.equal(result.alerts.length, 1);
   assert.match(result.alerts[0], /worktree vanished while the lease was held/);

@@ -1,3 +1,4 @@
+import { ownRemote } from "./push-remote.mjs";
 import { pushTargets } from "./push-targets.mjs";
 
 const PULL_URL = /^https?:\/\/[^/]+\/([^/]+\/[^/]+)\/pull\/(\d+)/;
@@ -67,7 +68,7 @@ export function pushDestination(command, facts) {
   const specs = operands.slice(1);
   const names = specs.map((text) => refspecOf(text, facts));
   if (names.some((name) => name === null)) return none;
-  return { resolved: true, isDefault: names.some((name) => name === facts.defaultBranch), names, deletes: deletesBranches(command, specs) };
+  return { resolved: true, isDefault: names.some((name) => name === facts.defaultBranch), names, deletes: deletesBranches(command, specs), get remoteIsOwn() { return ownRemote(operands[0], facts); } };
 }
 
 export async function pushesToDefault(hit, context) {

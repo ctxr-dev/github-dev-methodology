@@ -129,8 +129,9 @@ function timelineOf(pull, ctx) {
 
 function pendingRequests(pull, ctx, timeline) {
   const reviewers = nodes(pull.reviewRequests).map((node) => node.requestedReviewer).filter(Boolean);
+  const teamPerson = (team) => ({ id: team.id, login: teamNamed(team.organization?.login, team.slug), kind: "unknown", association: "none", writeAccess: false });
   return {
-    requested: reviewers.filter((reviewer) => reviewer.__typename !== "Team").map((reviewer) => ({ who: personOf(reviewer, "NONE", ctx), at: timeline.requestedAt(reviewer.id) })),
+    requested: reviewers.map((reviewer) => ({ who: reviewer.__typename === "Team" ? teamPerson(reviewer) : personOf(reviewer, "NONE", ctx), at: timeline.requestedAt(reviewer.id) })),
     requestedTeams: reviewers.filter((reviewer) => reviewer.__typename === "Team").map((team) => ({ id: team.id, slug: teamNamed(team.organization?.login, team.slug) })),
   };
 }

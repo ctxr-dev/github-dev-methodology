@@ -1,0 +1,5 @@
+{
+  "texts": {
+    "PW-WAITS": "PR {pr} waits on {who} since {time}, nothing for you yet."
+  }
+}

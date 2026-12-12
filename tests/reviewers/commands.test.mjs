@@ -159,12 +159,12 @@ test("the merge permission of the config is the authority of attention: scoped t
   }
 });
 
-test("the configured reviewers reach attention: a requested reviewer who has not answered keeps the watch waiting", async () => {
+test("the configured reviewers reach attention: a requested reviewer who has not answered is waited on and the watch stops with exit 0", async () => {
   const asked = snapshotOf({ requested: [requestedRow(person("dana"))], decision: "review_required", mergeState: "blocked" });
   let time = Date.parse("2026-12-01T10:00:00.000Z");
   const world = ctxOf({ snapshots: [asked], extra: { now: () => time, sleep: async (ms) => { time += ms; } } });
   const result = await watch.run(["7", "--events", "--bounded", "120"], world.ctx);
-  assert.equal(result.exit, 3);
+  assert.equal(result.exit, 0);
   assert.equal(JSON.parse(world.output[0]).reason, "review_pending");
 });
 

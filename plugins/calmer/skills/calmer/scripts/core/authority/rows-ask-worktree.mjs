@@ -8,14 +8,28 @@ const UNRESOLVABLE = /[$`*?[\]{}\\]/;
 const RECURSIVE_CLUSTER = /^-[A-Za-z]*[rR][A-Za-z]*$/;
 const FIND_SKIPPED = /^-[HLPEXdsx]+$/;
 const FIND_EXPRESSION_START = /^(?:-|\(|\)|!|,)/;
-const REMOVING_PROGRAMS = ["rm", "rmdir", "find", "mv"];
+const REMOVING_PROGRAMS = ["rm", "rmdir", "find", "mv", "unlink", "trash", "trash-put", "shred", "rsync", "chmod", "chown", "chgrp"];
+const DELETING_ALONE = new Set(["rmdir", "unlink", "trash", "trash-put", "shred"]);
+const RECURSIVE_OWNERSHIP = new Set(["chmod", "chown", "chgrp"]);
+const OWNERSHIP_RECURSIVE = /^(?:-[A-Za-z]*R[A-Za-z]*|--recursive)$/;
+const RSYNC_DELETING = /^--(?:del|delete(?:-[a-z]+)?)(?:=.*)?$/;
+const RSYNC_SOURCE_REMOVAL = /^--remove-(?:source|sent)-files$/;
+const WORKTREE_VERBS = new Set(["remove", "move"]);
 
 const foldedParts = (parts) => parts.map(foldCase);
 const foldedRoot = (root) => foldedParts(splitComponents(resolve(root)));
 const isAbove = (target, root) => target.length < root.length && startsWithComponents(root, target);
+const endsWithComponents = (root, parts) => parts.length > 0 && parts.length <= root.length && parts.every((part, at) => part === root[root.length - parts.length + at]);
+
+function suffixPartsOf(word) {
+  if (word === "" || word.startsWith("/") || word.startsWith("~") || UNRESOLVABLE.test(word)) return null;
+  const parts = splitComponents(word);
+  return parts.some((part) => part === "." || part === "..") ? null : foldedParts(parts);
+}
 
 const VERDICTS = {
-  lease: (target, { leased }) => leased.some((root) => sameComponents(root, target)),
+  lease: (target, { leased }) => leased.some((root) => sameComponents(root, target) || isAbove(target, root)),
+  into: (target, { leased }) => leased.some((root) => sameComponents(root, target) || startsWithComponents(target, root)),
   removal: (target, { leased, main }) => leased.some((root) => sameComponents(root, target) || isAbove(target, root)) || main.some((root) => sameComponents(root, target)),
   cleaning: (target, { leased }) => leased.some((root) => isAbove(target, root)),
 };
@@ -43,6 +57,13 @@ function createFence(context) {
         return absolute !== null && spellingsOf(absolute).some((target) => verdict(target, rootsOf()));
       });
     },
+    namesSuffix(words) {
+      if (leased.length === 0) return false;
+      return words.some((word) => {
+        const parts = suffixPartsOf(word);
+        return parts !== null && rootsOf().leased.some((root) => endsWithComponents(root, parts));
+      });
+    },
   };
 }
 
@@ -58,11 +79,15 @@ function baseOf(command, context) {
   return command.global.dirs.map(valueOf).reduce((base, dir) => resolve(base, dir), context.cwd ?? "/");
 }
 
-function removesWorktree(unit, context, fence) {
+function changesWorktree(unit, context, fence) {
   return gitReadings(unit).some(({ command }) => {
-    if (command.verb !== "worktree" || valueOf(command.operands[0] ?? "") !== "remove") return false;
+    const verb = command.verb === "worktree" ? valueOf(command.operands[0] ?? "") : "";
+    if (!WORKTREE_VERBS.has(verb)) return false;
     if (forceCount(command) >= 2) return true;
-    return fence.hits("lease", command.operands.slice(1).map(valueOf), baseOf(command, context));
+    const [source, destination] = command.operands.slice(1).map(valueOf);
+    const base = baseOf(command, context);
+    const named = source === undefined ? [] : [source];
+    return fence.hits("lease", named, base) || fence.namesSuffix(named) || (verb === "move" && destination !== undefined && fence.hits("into", [destination], base));
   });
 }
 
@@ -121,13 +146,23 @@ function moveSources(words) {
   return targetDirectory ? operands : operands.slice(0, -1);
 }
 
+function rsyncTargets(words) {
+  const operands = operandsOf(words);
+  const sources = words.some((word) => RSYNC_SOURCE_REMOVAL.test(word)) ? operands.slice(0, -1) : [];
+  const destination = words.some((word) => RSYNC_DELETING.test(word)) ? operands.slice(-1) : [];
+  return [...sources, ...destination];
+}
+
 function removedTargets(segment) {
   const words = wordsOf(segment);
   const rest = words.slice(1);
-  if (segment.program.name === "rm") return recursiveRemoval(rest) ? operandsOf(rest) : [];
-  if (segment.program.name === "rmdir") return operandsOf(rest);
-  if (segment.program.name === "mv") return moveSources(rest);
-  return words.includes("-delete") ? findTargets(words) : [];
+  const name = segment.program.name;
+  if (name === "rm") return recursiveRemoval(rest) ? operandsOf(rest) : [];
+  if (DELETING_ALONE.has(name)) return operandsOf(rest);
+  if (name === "mv") return moveSources(rest);
+  if (name === "rsync") return rsyncTargets(rest);
+  if (RECURSIVE_OWNERSHIP.has(name)) return rest.some((word) => OWNERSHIP_RECURSIVE.test(word)) ? operandsOf(rest) : [];
+  return name === "find" && words.includes("-delete") ? findTargets(words) : [];
 }
 
 function removesRoot(unit, context, fence) {
@@ -140,7 +175,7 @@ export const rows = [
     id: "worktree-removal",
     match(unit, context) {
       const fence = createFence(context);
-      return removesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) ? ask("worktree-removal") : null;
+      return changesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) ? ask("worktree-removal") : null;
     },
   },
 ];
