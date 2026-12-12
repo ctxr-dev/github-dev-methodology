@@ -305,7 +305,7 @@ Under `scoped`, `gh pr create` SHALL hold only when the call runs in the leased 
 - **THEN** the first passes, because it only writes a preview, and the second asks (Codex: denies) with each key, its old value and its new value
 
 ### Requirement: The generic asks cover writes that no row names
-These SHALL ask: `gh alias set` and `import`; `git config alias.*`; any non-GET `gh api` call and any `graphql` call with a non-inline body; `gh repo fork`, `gh issue create`; `gh auth token` and a raw `GH_TOKEN`; `curl`, `wget`, `http`, `python` or `node` naming a GitHub API host with a non-GET method, `-d`, `--data` or `-X`; MCP write tools; and `gh release` and `gh workflow run` whatever `scoped` says. A Bash-like call with no string command asks or denies.
+These SHALL ask: `gh alias set` and `import`; `git config alias.*`; any non-GET `gh api` call and any `graphql` call with a non-inline body; `gh repo fork`, `gh issue create`; `gh auth token` and a raw `GH_TOKEN`; `curl`, `wget`, `http`, `python` or `node` naming a GitHub API host with a non-GET method, `-d`, `--data` or `-X`; MCP write tools; and `gh release` and `gh workflow run` whatever `scoped` says.
 
 **Decisions**: D240, D451
 
@@ -313,6 +313,16 @@ These SHALL ask: `gh alias set` and `import`; `git config alias.*`; any non-GET 
 - **GIVEN** a global file with `permissions.merge=never` and a repo that is not set up
 - **WHEN** `gh api graphql -F query=@f` is judged
 - **THEN** it asks, as evidence for the lock
+
+### Requirement: A shell call with no string command is denied, not asked
+A shell call whose command is not a non-empty string SHALL be denied by the hook on every client, before the judge runs, with the payload canary reason. The judge itself, handed such a call, SHALL ask by the rule `no-command`, so the call is never allowed by either.
+
+**Decisions**: D1023, D240
+
+#### Scenario: A command that is an array is not allowed
+- **GIVEN** a shell call whose command is an array, a number or missing
+- **WHEN** the hook of any client and the judge each handle it
+- **THEN** the hook denies it with the canary reason, and the judge asks by `no-command`
 
 ### Requirement: A gh command that changes the repository itself asks under every authority value
 A `gh` command that the data names `admin` (a repository delete, edit, archive, unarchive or rename; a deploy key add or delete; a secret or variable set or delete) SHALL ask by the row `ask-gh-admin` under every authority value, in a repo that is not set up as well. The row SHALL read no setting. On Codex the ask is a denial that names the same row.
