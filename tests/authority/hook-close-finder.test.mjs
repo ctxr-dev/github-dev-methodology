@@ -89,6 +89,24 @@ const SPLIT_DIFFERENTLY_BY_SHELLS = {
   "a comment that only newer shells skip, with a quote in it": `echo "$(echo hi;# it's\n${PUSH}\n)"`,
 };
 
+const CONTINUATION_BETWEEN_DOLLAR_AND_BRACKET = {
+  "a bare word": `echo $\\\n[ '$(${PUSH})' ]`,
+  "two continuations": `echo $\\\n\\\n[ '$(${PUSH})' ]`,
+  "a double quoted string": `echo "$\\\n[ 1 + $(${PUSH}) ]"`,
+};
+
+const CASE_PATTERN_PARENTHESIS = {
+  "a double quoted substitution": `echo "$(case x in x) ${PUSH};; esac)"`,
+  "an unquoted substitution": `echo $(case x in x) ${PUSH};; esac)`,
+  "an assignment": `x=$(case x in x) ${PUSH};; esac)`,
+  "after a semicolon": `echo "$(echo a; case x in x) ${PUSH};; esac)"`,
+  "after a line continuation": `echo "$(\\\ncase x in x) ${PUSH};; esac)"`,
+  "a nested substitution": `echo $(echo $(case x in x) ${PUSH};; esac))`,
+  "a process substitution": `cat <(case x in x) ${PUSH};; esac)`,
+  "an output process substitution": `echo hi > >(case x in x) ${PUSH};; esac)`,
+  "a heredoc body": `cat <<EOF\n$(case x in x) ${PUSH};; esac)\nEOF`,
+};
+
 const STAYS_ALLOWED = {
   "a single quoted substitution": `echo '$(${PUSH})'`,
   "plain arithmetic": "echo $(( 1 + 1 ))",
@@ -106,6 +124,9 @@ const STAYS_ALLOWED = {
   "an escaped backslash before the newline": `echo "$\\\\\n(${PUSH})"`,
   "an apostrophe in a comment of a harmless substitution": "x=$(\n# it's here\ndate\n)\nls",
   "a parenthesis in a comment of a harmless substitution": 'x=$(\n# find (the) date\ndate\n)\nls',
+  "a harmless case statement in a substitution": 'echo "$(case x in x) echo hi;; esac)"',
+  "the word case as an argument": 'echo "$(echo case x)"',
+  "a single quoted case statement": `echo '$(case x in x) ${PUSH};; esac)'`,
 };
 
 test("a substitution that single quotes in arithmetic text seem to hide is judged on every client", async (t) => {
@@ -126,4 +147,12 @@ test("a form that bash and zsh split differently is never allowed on any client"
 
 test("text that only looks like these forms stays allowed on every client", async (t) => {
   await onEveryClient(t, STAYS_ALLOWED, allowed);
+});
+
+test("a substitution opened across a line continuation before a bracket is judged on every client", async (t) => {
+  await onEveryClient(t, CONTINUATION_BETWEEN_DOLLAR_AND_BRACKET, refused);
+});
+
+test("a case pattern parenthesis never closes a substitution early on any client", async (t) => {
+  await onEveryClient(t, CASE_PATTERN_PARENTHESIS, refused);
 });
