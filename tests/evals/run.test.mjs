@@ -13,7 +13,7 @@ function session(t, deps = {}) {
   const dir = mkdtempSync(join(tmpdir(), "evals-run-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const written = { out: "", err: "" };
-  const wired = { ps: "/bin/ps", ancestor: () => null, now: NOW, home: dir, recordsDir: join(dir, "records"), rawDir: join(dir, "raw"), out: (text) => (written.out += text), err: (text) => (written.err += text), env: {}, ...deps };
+  const wired = { ps: "/bin/ps", ancestor: () => null, now: NOW, home: dir, recordsDir: join(dir, "records"), rawDir: join(dir, "raw"), out: (text) => (written.out += text), err: (text) => (written.err += text), env: {}, record: { guard() {}, write: () => ({ path: "/state/evidence/tree.json" }) }, ...deps };
   return { dir, written, deps: wired, run: (argv) => main(argv, wired) };
 }
 

@@ -1,4 +1,4 @@
-export function parseArgv(words, { valueOptions = [] } = {}) {
+export function parseArgv(words, { valueOptions = [], longName = (name) => name } = {}) {
   const takesValue = new Set(valueOptions);
   const options = [];
   const operands = [];
@@ -11,7 +11,7 @@ export function parseArgv(words, { valueOptions = [] } = {}) {
       rest = true;
     } else if (word.startsWith("--")) {
       const eq = word.indexOf("=");
-      const name = eq < 0 ? word.slice(2) : word.slice(2, eq);
+      const name = longName(eq < 0 ? word.slice(2) : word.slice(2, eq));
       if (eq >= 0) options.push({ name, value: word.slice(eq + 1) });
       else if (takesValue.has(name)) {
         options.push({ name, value: words[i + 1] ?? null });

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { urlIdentity } from "./scanrecord.mjs";
+import { gitLongOption } from "./option-names.mjs";
 
 export const GIT_ENV = Object.freeze({ GIT_NO_REPLACE_OBJECTS: "1", GIT_NO_LAZY_FETCH: "1", GIT_TERMINAL_PROMPT: "0" });
 const PIN_PREFIX = "refs/calmer/";
@@ -71,7 +72,8 @@ export function parsePush(words) {
 
 const GIT_VALUE_OPTIONS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env", "--attr-source"]);
 const SHORT_VALUE = /^-[a-zA-Z]*?([mF])(.*)$/s;
-const LONG_VALUE = /^--(message|file)(?:=(.*))?$/s;
+const LONG_VALUE = /^--([a-z][a-z-]*)(?:=(.*))?$/s;
+const SOURCE_OF = Object.freeze({ message: "messages", file: "files" });
 
 export function gitVerb(words) {
   for (let at = 1; at < words.length; at += 1) {
@@ -81,17 +83,18 @@ export function gitVerb(words) {
   return { verb: null, at: words.length };
 }
 
-function valueOption(word) {
+function valueOption(word, verb) {
   const short = SHORT_VALUE.exec(word);
   if (short !== null) return { kind: short[1] === "m" ? "messages" : "files", inline: short[2] === "" ? null : short[2] };
   const long = LONG_VALUE.exec(word);
-  return long === null ? null : { kind: long[1] === "message" ? "messages" : "files", inline: long[2] ?? null };
+  const kind = long === null ? undefined : SOURCE_OF[Object.hasOwn(SOURCE_OF, long[1]) ? long[1] : gitLongOption(verb, long[1])];
+  return kind === undefined ? null : { kind, inline: long[2] ?? null };
 }
 
-export function messageOperands(words, from) {
+export function messageOperands(words, from, verb = null) {
   const found = { messages: [], files: [] };
   for (let at = from; at < words.length; at += 1) {
-    const option = valueOption(words[at]);
+    const option = valueOption(words[at], verb);
     if (option === null) continue;
     const value = option.inline ?? words[(at += 1)];
     if (option.kind === "files") found.files.push(value ?? "-");

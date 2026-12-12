@@ -3,7 +3,7 @@ import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { writeSection } from "../tools/gate/record.mjs";
-import { CHECK_STEPS, MATRIX_LEGS, SECTION_NAMES } from "../tools/gate/verify.mjs";
+import { CHECK_STEPS, CLIENTS, MATRIX_LEGS, SECTION_NAMES } from "../tools/gate/verify.mjs";
 import { git, makeRepo, put, run, weaken } from "./helpers.mjs";
 
 const passing = (name) => ({ name, total: 3, failed: 0, skipped: 0 });
@@ -11,8 +11,8 @@ const SECTIONS = {
   check: CHECK_STEPS.map(passing),
   matrix: MATRIX_LEGS.map(passing),
   "e2e-live": [passing("live")],
-  "e2e-clients": [passing("clients")],
-  evals: [passing("evals")],
+  "e2e-clients": CLIENTS.map(passing),
+  evals: CLIENTS.map(passing),
 };
 
 function seededRepo() {
