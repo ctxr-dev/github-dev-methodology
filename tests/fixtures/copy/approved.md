@@ -3903,3 +3903,21 @@ Calmer could not check every commit, so nothing was sent. Make the change smalle
 ```
 Calmer does not understand its switch file, so no switch is on and the locks and secret checks stay on. Type calmer config guard on in your terminal to write the file again; if Calmer says that the file is from a newer release, update Calmer.
 ```
+
+## RV-1035 - The README and `calmer doctor`: a leased worktree that is moved, removed, emptied or locked
+
+```
+the stated-limit line of the README and `doctor`: "Calmer asks before a leased worktree is moved, removed, emptied or locked (git worktree move or remove, rm -rf, rsync with --delete or --remove-source-files, trash, shred, unlink, and chmod, chown or chgrp with -R), and it reads the words of the call. A path that a variable or a command substitution builds, a link that the same call makes, and a worktree that git registered under another path than the lease record names are not judged, and when the lease records cannot be read there is no leased worktree to protect."
+```
+
+## RV-1036 - The README and `calmer doctor`: a scoped push passes only to the remote of the lease
+
+```
+the stated-limit line of the README and `doctor`: "A scoped push passes only to the remote of the lease, and the address of that remote is read from git before the call runs, so a change of that address that another program makes between the read and the push is not seen."
+```
+
+## RV-1136 - The README and `calmer doctor`: a path outside the home with a space in its last name that nothing closes
+
+```
+the stated-limit line of the README and `doctor`: "The failing output of a contribution hides a path outside your home whole when it is in quotes, when a line number or a closing bracket follows it, or when its last name ends in a file extension at the end of a line or before a colon, a comma or a semicolon. A path outside your home with a space in its last name that none of these closes can keep the part of the name after the space, so read the preview before you send."
+```

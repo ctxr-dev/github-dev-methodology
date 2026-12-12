@@ -43,13 +43,16 @@
     { "id": "timing-budgets", "phrases": ["timing budgets hold on a quiet machine", "loaded machine can exceed them"] },
     { "id": "text-filter-invisible-code-points-and-lookalikes", "approved": "RV-1080", "quotes": [0] },
     { "id": "private-name-of-five-or-fewer-characters", "approved": "RV-1081", "quotes": [0] },
+    { "id": "unquoted-path-with-a-space-in-its-last-name", "approved": "RV-1136", "quotes": [0] },
     { "id": "push-scan-trust", "phrases": ["trusts the local remote-tracking refs and the cleared records", "exists only in the environment"] },
     { "id": "secret-covers", "phrases": ["GitHub push protection", "`calmer secrets scan`"] },
     { "id": "typed-push-and-data-age", "phrases": ["A push that you type yourself is not scanned", "age between releases"] },
     { "id": "codex-locks-best-effort", "phrases": ["Codex locks, and the Balanced and Solo cards, are best-effort until a hook fires on this machine and the canary is green"] },
     { "id": "scoped-wait-push-record", "phrases": ["counts from the newest push that GitHub records for the head commit", "a repository with no checks leaves no record", "not how old the release is upstream"] },
     { "id": "masker-unreachable-traffic", "phrases": ["Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer"] },
-    { "id": "plain-fetch-not-scanned", "phrases": ["A curl or wget call with no data option, no Authorization, Proxy-Authorization or Cookie header and no config file is not read as a send", "is not scanned, because a send must be a call of its own and a plain download in a pipe would be refused"] }
+    { "id": "plain-fetch-not-scanned", "phrases": ["A curl or wget call with no data option, no Authorization, Proxy-Authorization or Cookie header and no config file is not read as a send", "is not scanned, because a send must be a call of its own and a plain download in a pipe would be refused"] },
+    { "id": "leased-worktree-fence", "approved": "RV-1035", "quotes": [0] },
+    { "id": "scoped-push-remote-of-the-lease", "approved": "RV-1036", "quotes": [0] }
   ],
   "approvedSentences": [
     { "id": "integrity-tripwire", "approved": "34", "quotes": [0] },

@@ -200,6 +200,17 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **WHEN** `doctor` runs
 - **THEN** it prints the text filter limit and the private-name floor limit
 
+### Requirement: Doctor: the limit of the path scrub of a contribution
+
+`doctor` SHALL state, in the words of the README, that the failing output of a contribution hides a path outside the home whole only when it is in quotes, when a line number or a closing bracket follows it, or when its last name ends in a file extension at the end of a line or before a colon, a comma or a semicolon, and that a path outside the home with a space in its last name that none of these closes can keep the part of the name after the space.
+
+**Decisions**: D1166
+
+#### Scenario: The limit is printed
+- **GIVEN** any client
+- **WHEN** `doctor` runs
+- **THEN** it prints the approved sentence RV-1136
+
 ### Requirement: Doctor: the recorded node, git and gh match the PATH
 
 `doctor` SHALL be red when the record in `state/node-path` differs from the `realpath` of the node on PATH, and when an entry of `git`, `gh` or a `ps` entry that came from the PATH differs from the `realpath` that PATH finds, naming both. It writes a missing record only from a terminal when no client is among its ancestors.
