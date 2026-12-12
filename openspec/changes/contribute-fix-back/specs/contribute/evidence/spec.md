@@ -130,17 +130,47 @@ A contribution's own check needs only the offline steps. An `e2e:clients` or `e2
 - **WHEN** the private-strings check runs
 - **THEN** the send stops and names the kind and the place and never the string
 
-### Requirement: A private name is found as a whole token of at least six characters
+### Requirement: A private name is found as a token of at least six characters that no letter touches
 
-The private-strings check SHALL find the user name, a git value, an owner, a repository name, a login, a team slug, the tracker hint, a config key and a lease key only as a whole token of at least 6 characters, so a private name of 5 or fewer characters is not found on its own. A home path, a host, a pair of an owner and a repository and an address SHALL be found at any length.
+The private-strings check SHALL find the user name, a git value, an owner, a repository name, a login, a team slug, the tracker hint, a config key and a lease key only as a token of at least 6 characters that no letter touches, so a digit, an underscore, a hyphen or a dot next to it does not hide it, and a name of 5 or fewer characters or with a letter glued to it is not found. A home path, a host, an owner and repository pair and an address SHALL be found at any length.
 
-**Decisions**: D318, D910
+**Decisions**: D318, D910, D1218
 
 #### Scenario: A short name is not found on its own
 
 - **GIVEN** an owner, a repository name, a login, a team slug and a task key of five characters each, and the same of six characters, in Calmer's home
 - **WHEN** a seeded diff holds one of them alone
 - **THEN** the check passes the five-character name and stops the six-character name, and it stops a pair of an owner and a repository of any length
+
+#### Scenario: A digit or an underscore does not hide a name
+
+- **GIVEN** a user name of eight characters and a repository name of six or more
+- **WHEN** a seeded diff holds the name with a digit, an underscore or a hyphen next to it, and another with a letter next to it
+- **THEN** the check stops the first and passes the second, which the stated limit names
+
+### Requirement: The failing output hides a name by the same rule
+
+The failing output of a contribution SHALL hide a name of 6 or more characters that it was told to hide wherever no letter touches it, and a name of 3 to 5 characters only where no letter, digit, underscore or hyphen touches it.
+
+**Decisions**: D1218
+
+#### Scenario: A glued digit does not keep a name
+
+- **GIVEN** a repository name of eleven characters in a failing line as `name2`, `name_old` and `FIX-3-name`
+- **WHEN** the failing output is built
+- **THEN** the name is replaced in each and a name of four characters with a digit next to it is kept
+
+### Requirement: The former name of the upstream repository is public
+
+The private-strings check SHALL leave out the former name of the upstream repository, `github-dev-methodology`, alone and as a pair with the upstream owner, as it leaves out the upstream's own owner and repository.
+
+**Decisions**: D1218
+
+#### Scenario: The former name passes
+
+- **GIVEN** a repository named `github-dev-methodology` under the upstream owner in Calmer's home
+- **WHEN** a seeded diff holds the name alone or with the owner
+- **THEN** the check passes it
 
 ### Requirement: The private-strings inputs come from the account and the session repository
 
