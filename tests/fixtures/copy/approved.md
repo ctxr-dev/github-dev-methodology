@@ -3724,6 +3724,12 @@ the stated-limit line of the README and `doctor`: "a program that runs the text 
 the stated-limit line of the README and `doctor`: "a command that PowerShell runs inside a script block (ForEach-Object { }), through Invoke-Expression or iex, through Start-Process, or through pwsh -c or cmd /c is not read as a command, because Calmer reads PowerShell text as shell text, so a lock does not stop it; text that Calmer cannot read and that names a locked command is asked about or refused"
 ```
 
+## RV-966 - The README and `calmer doctor`: a PowerShell wrapper is read, and a cmdlet that Calmer does not read is not
+
+```
+the stated-limit line of the README and `doctor`: "a PowerShell cmdlet that starts a program or a script from text and that Calmer does not read (Invoke-WmiMethod and Invoke-Item, for example) is not read as a command, so a lock does not stop it; Calmer reads the commands inside pwsh and powershell with -c, -Command, -File or -EncodedCommand, inside cmd /c and /k, inside Invoke-Expression or iex, in Start-Process and in the script blocks of ForEach-Object, Invoke-Command and & { }, and text that it cannot read there (a variable, a value that PowerShell computes, a value that it cannot decode) that names a locked command is asked about or refused"
+```
+
 ## RV-990 - The README and `calmer doctor`: a token that another byte than a terminal escape sequence splits is not masked
 
 ```
@@ -3752,4 +3758,16 @@ the stated-limit line of the README and `doctor`: "A folder that XDG_CONFIG_HOME
 
 ```
 the stated-limit line of the README and `doctor`: "Below XDG_CONFIG_HOME only the gh, fish and git folders are protected, so the folder of any other program there (for example anthropic) is not."
+```
+
+## RV-980 - The README and `calmer doctor`: a curl older than 8.6.0 reads an abbreviated option that Calmer does not
+
+```
+the stated-limit line of the README and `doctor`: "A curl older than 8.6.0 accepts a unique prefix of an option name (--user-ag for --user-agent), and Calmer reads curl option names as spelled, so an abbreviated option that carries a credential or a body is not scanned on such a curl"
+```
+
+## RV-981 - The README and `calmer doctor`: the wget option table is pinned to wget 1.25.0
+
+```
+the stated-limit line of the README and `doctor`: "The wget options that Calmer reads are the 172 long options of wget 1.25.0, so an option that a later wget adds is read as typed until the table is made again"
 ```

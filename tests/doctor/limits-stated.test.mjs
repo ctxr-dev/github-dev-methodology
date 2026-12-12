@@ -60,3 +60,13 @@ test("RV-995 and D1079: a gh call that no send row names is scanned for its word
   const line = "A gh call that no send row names and that is not on the read-only list of Calmer (assets/guard/send-forms.json) is scanned for the words and files that it names only: a body that gh reads from standard input or from a glob is asked about and not read, and `gh api` keeps its own rules.";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
 });
+
+test("RV-980 and D1069: a curl older than 8.6.0 reads a prefix that Calmer does not, a limit line on every client, as the README says", (t) => {
+  const line = "A curl older than 8.6.0 accepts a unique prefix of an option name (--user-ag for --user-agent), and Calmer reads curl option names as spelled, so an abbreviated option that carries a credential or a body is not scanned on such a curl";
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
+});
+
+test("RV-981 and D1070: the wget option table is pinned to wget 1.25.0, a limit line on every client, as the README says", (t) => {
+  const line = "The wget options that Calmer reads are the 172 long options of wget 1.25.0, so an option that a later wget adds is read as typed until the table is made again";
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
+});

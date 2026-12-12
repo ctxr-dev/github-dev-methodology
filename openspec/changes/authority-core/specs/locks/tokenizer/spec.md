@@ -363,3 +363,23 @@ A call that matches no pattern SHALL spawn no git process. After a match, `git -
 - **GIVEN** `gh -Ra/b pr merge 5`, `GH_REPO=a/b gh pr merge 5` and a pull request URL, with a session folder in another repository
 - **WHEN** the calls are judged
 - **THEN** each resolves the repo that the command names, and an unresolvable repo asks, never allows
+
+### Requirement: PowerShell wrappers are read as the commands inside them
+The unwrapper SHALL read as commands the text of `pwsh` and `powershell` (`-c`, `-Command`, `-EncodedCommand` decoded from base64 UTF-16LE, `-File` or a script operand read as a file), `cmd /c` and `/k`, `Invoke-Expression` and `iex`, `Start-Process` (program and `-ArgumentList`) and every `{ }` script block. A computed operand (`( )`, `+`), a variable or an undecodable value SHALL take the unresolved rule.
+
+**Decisions**: D1058, D1106, D1107
+
+#### Scenario: A locked command inside a wrapper is judged on every client
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `1..3 | ForEach-Object { git push origin feat/x }`, `pwsh -c "git push origin feat/x"`, `pwsh -EncodedCommand <base64 of git push origin feat/x>`, `cmd /c git push origin feat/x`, `iex "git push origin feat/x"` or `Start-Process git -ArgumentList 'push','origin','feat/x'`
+- **THEN** the answer is a deny on Claude (Bash and PowerShell), Codex and OMP
+
+#### Scenario: A wrapper that the reader cannot resolve is never allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `pwsh -EncodedCommand $blob`, `iex ("gi" + "t push")`, `Get-Content run.ps1 | iex` or `& $tool push origin feat/x`
+- **THEN** the answer is never an allow
+
+#### Scenario: A wrapper around a command that no lock names is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `Get-Process | ForEach-Object { $_.Name }` or `pwsh -c "Get-ChildItem"`
+- **THEN** the answer is an allow
