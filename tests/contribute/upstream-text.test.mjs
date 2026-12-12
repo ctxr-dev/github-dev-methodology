@@ -198,3 +198,63 @@ test("an own repository named by a repos path is still not an upstream text, and
   ];
   for (const command of commands) assert.equal((await decide(command, { extra: guard({ cwd: UPSTREAM }) })).decision, "allow", command);
 });
+
+const DECOY_COMMANDS = [
+  `gh issue create --label kind/bug --title t --body "${PRIVATE_NAME}"`,
+  `gh pr create --head fix/x --base main --title t --body "${PRIVATE_NAME}"`,
+  `gh pr create --base release/1.2 --title t --body "${PRIVATE_NAME}"`,
+  `gh pr edit 7 --add-reviewer acme-org/review-team --body "${PRIVATE_NAME}"`,
+  `gh issue close 7 -c "acme-org/${PRIVATE_NAME}"`,
+  `gh issue close 7 --comment "acme-org/${PRIVATE_NAME}"`,
+  `gh pr close 7 -c "acme-org/${PRIVATE_NAME}"`,
+  `gh issue create --label repos/acme-org/review-team --title t --body "${PRIVATE_NAME}"`,
+  `gh issue create --label https://github.com/acme-org/review-team --title t --body "${PRIVATE_NAME}"`,
+];
+
+test("H1: a word shaped like owner/repo that does not name the target never hides the working directory", async () => {
+  for (const command of DECOY_COMMANDS) {
+    for (const cwd of [UPSTREAM, null]) {
+      const result = await decide(command, { extra: guard({ cwd }) });
+      assert.equal(result.decision, "deny", `${cwd}: ${command}`);
+      assert.equal(result.reason, STOP, `${cwd}: ${command}`);
+    }
+    assert.equal((await decide(command, { extra: guard({ cwd: "alex/own-project" }) })).decision, "allow", command);
+  }
+});
+
+test("H1: an explicit repository flag or variable still replaces the working directory, whatever the other words look like", async () => {
+  const commands = [
+    `gh issue create -R alex/own-project --label kind/bug --title t --body "${PRIVATE_NAME}"`,
+    `gh pr create --repo=alex/own-project --head fix/x --base release/1.2 --title t --body "${PRIVATE_NAME}"`,
+    `gh repo edit alex/own-project --homepage acme-org/review-team --description "${PRIVATE_NAME}"`,
+  ];
+  for (const command of commands) assert.equal((await decide(command, { extra: guard({ cwd: UPSTREAM }) })).decision, "allow", command);
+});
+
+test("H1: a decoy next to the upstream as the real target still denies, from any working directory", async () => {
+  const commands = [
+    `gh issue create -R ${UPSTREAM} --label kind/bug --title t --body "${PRIVATE_NAME}"`,
+    `gh issue comment https://github.com/${UPSTREAM}/issues/7 --body "${PRIVATE_NAME}" --add-reviewer acme-org/review-team`,
+    `gh repo edit ${UPSTREAM} --homepage acme-org/review-team --description "${PRIVATE_NAME}"`,
+    `gh repo edit --homepage docs/site --description "${PRIVATE_NAME}" ${UPSTREAM}`,
+  ];
+  for (const command of commands) assert.equal((await decide(command, { extra: guard({ cwd: "alex/own-project" }) })).decision, "deny", command);
+});
+
+test("H1: only the repository commands read a bare owner/repo word, and none of them lets it hide the working directory", () => {
+  const read = (words) => targetsOf({ words, env: {} });
+  assert.deepEqual(read(["gh", "repo", "view", "alex/own-project"]), ["alex/own-project"]);
+  assert.deepEqual(read(["gh", "issue", "create", "--label", "kind/bug"]), []);
+  assert.deepEqual(read(["gh", "pr", "create", "--head", "fix/x", "--base", "release/1.2"]), []);
+  assert.deepEqual(read(["gh", "pr", "edit", "7", "--add-reviewer", "acme-org/review-team"]), []);
+  assert.deepEqual(read(["gh", "issue", "close", "7", "-c", "acme-org/acme-secret-repo"]), []);
+  assert.deepEqual(read(["gh", "issue", "create", "--label", "repos/acme-org/review-team"]), []);
+  assert.deepEqual(read(["gh", "api", "repos/ctxr-dev/calmer/issues", "--jq", "repos/alex/own-project"]), [UPSTREAM, "alex/own-project"]);
+});
+
+test("H1: an address that cannot be mapped is never hidden by one that can", () => {
+  const read = (words) => targetsOf({ words, env: {} });
+  assert.deepEqual(read(["gh", "api", "repos/{owner}/{repo}/issues/7/comments", "--jq", "repos/alex/own-project"]), [null, "alex/own-project"]);
+  assert.deepEqual(read(["gh", "api", "repositories/123/issues/7/comments", "--jq", "repos/alex/own-project"]), [null, "alex/own-project"]);
+  assert.deepEqual(read(["curl", "https://api.github.com/repos/$OWNER/$REPO/issues", "-X", "POST", "https://github.com/alex/own-project"]), [null, "alex/own-project"]);
+});
