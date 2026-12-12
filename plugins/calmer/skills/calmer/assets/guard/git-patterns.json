@@ -177,6 +177,105 @@
       "pairs": [["gh", "auth"]],
       "positives": [["gh", "auth", "token"]],
       "nearMisses": [["gh", "auth", "status"]]
+    },
+    {
+      "id": "ask-gh-autolink",
+      "label": "change a repository autolink",
+      "effect": "This changes how references in issues and pull requests turn into links",
+      "paths": ["repo autolink create", "repo autolink delete"],
+      "pairs": [["gh", "repo"]],
+      "positives": [["gh", "repo", "autolink", "create", "FOO-", "https://x/<num>"], ["gh", "repo", "autolink", "delete", "1"]],
+      "nearMisses": [["gh", "repo", "autolink", "list"], ["gh", "repo", "autolink", "view", "1"]]
+    },
+    {
+      "id": "ask-gh-workflow-toggle",
+      "label": "turn a workflow on or off",
+      "effect": "This changes whether a workflow runs in the repository",
+      "paths": ["workflow enable", "workflow disable"],
+      "pairs": [["gh", "workflow"]],
+      "positives": [["gh", "workflow", "enable", "ci.yml"], ["gh", "workflow", "disable", "ci.yml"]],
+      "nearMisses": [["gh", "workflow", "list"], ["gh", "workflow", "view", "ci.yml"]]
+    },
+    {
+      "id": "ask-gh-ssh-key",
+      "label": "change an SSH key of your account",
+      "effect": "This adds or removes a key that can sign in as your GitHub account",
+      "paths": ["ssh-key add", "ssh-key delete"],
+      "pairs": [["gh", "ssh-key", "add"], ["gh", "ssh-key", "delete"]],
+      "positives": [["gh", "ssh-key", "add", "k.pub"], ["gh", "ssh-key", "delete", "12"]],
+      "nearMisses": [["gh", "ssh-key", "list"]]
+    },
+    {
+      "id": "ask-gh-gpg-key",
+      "label": "change a GPG key of your account",
+      "effect": "This adds or removes a key that vouches for commits made as your GitHub account",
+      "paths": ["gpg-key add", "gpg-key delete"],
+      "pairs": [["gh", "gpg-key", "add"], ["gh", "gpg-key", "delete"]],
+      "positives": [["gh", "gpg-key", "add", "k.asc"], ["gh", "gpg-key", "delete", "ABCD"]],
+      "nearMisses": [["gh", "gpg-key", "list"]]
+    },
+    {
+      "id": "ask-gh-auth-account",
+      "label": "change the GitHub login of gh",
+      "effect": "This changes the account or the permissions that gh uses",
+      "paths": ["auth refresh", "auth switch", "auth logout"],
+      "pairs": [["gh", "auth"]],
+      "positives": [["gh", "auth", "refresh", "-s", "admin:org"], ["gh", "auth", "switch"], ["gh", "auth", "logout"]],
+      "nearMisses": [["gh", "auth", "status"], ["gh", "auth", "setup-git"]]
+    },
+    {
+      "id": "ask-gh-run-change",
+      "label": "cancel or delete a workflow run",
+      "effect": "This stops a run or removes its logs and results",
+      "paths": ["run cancel", "run delete"],
+      "pairs": [["gh", "run", "cancel"], ["gh", "run", "delete"]],
+      "positives": [["gh", "run", "cancel", "1"], ["gh", "run", "delete", "1"]],
+      "nearMisses": [["gh", "run", "list"], ["gh", "run", "view", "1"], ["gh", "run", "watch", "1"], ["gh", "run", "download", "1"]]
+    },
+    {
+      "id": "ask-gh-cache-delete",
+      "label": "delete a workflow cache",
+      "effect": "This removes cached files that workflow runs use",
+      "paths": ["cache delete"],
+      "pairs": [["gh", "cache", "delete"]],
+      "positives": [["gh", "cache", "delete", "--all"], ["gh", "cache", "delete", "7"]],
+      "nearMisses": [["gh", "cache", "list"]]
+    },
+    {
+      "id": "ask-gh-label-delete",
+      "label": "delete a label",
+      "effect": "This removes a label from every issue and pull request of the repository",
+      "paths": ["label delete"],
+      "pairs": [["gh", "label", "delete"]],
+      "positives": [["gh", "label", "delete", "x", "--yes"]],
+      "nearMisses": [["gh", "label", "list"]]
+    },
+    {
+      "id": "ask-gh-project-delete",
+      "label": "delete a project",
+      "effect": "This removes a GitHub project and all its items",
+      "paths": ["project delete"],
+      "pairs": [["gh", "project", "delete"]],
+      "positives": [["gh", "project", "delete", "1", "--owner", "o"]],
+      "nearMisses": [["gh", "project", "list"], ["gh", "project", "view", "1"]]
+    },
+    {
+      "id": "ask-gh-repo-create",
+      "label": "create a repository",
+      "effect": "This creates a new repository under your name or an organization",
+      "paths": ["repo create"],
+      "pairs": [["gh", "repo"]],
+      "positives": [["gh", "repo", "create", "x", "--private"], ["gh", "repo", "new", "x"]],
+      "nearMisses": [["gh", "repo", "view", "o/r"], ["gh", "repo", "list", "o"]]
+    },
+    {
+      "id": "ask-gh-gist-delete",
+      "label": "delete a gist",
+      "effect": "This removes a gist that other people may link to",
+      "paths": ["gist delete"],
+      "pairs": [["gh", "gist", "delete"]],
+      "positives": [["gh", "gist", "delete", "abc123"]],
+      "nearMisses": [["gh", "gist", "list"], ["gh", "gist", "view", "abc123"]]
     }
   ],
   "apiHosts": ["api.github.com", "uploads.github.com"],
