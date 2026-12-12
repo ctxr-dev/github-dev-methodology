@@ -40,6 +40,18 @@ Each client page SHALL hold the exact commands of that client, the init walk-thr
 - **WHEN** it is checked
 - **THEN** it holds the walk-through, the home tree, the NFS line and the `ps` line
 
+### Requirement: Doctor proves the ps lookup, not the presence of a file named ps
+
+The doctor check `docs-readme.ps` SHALL run the same client-ancestor lookup as `calmer init`, starting at the doctor's own process with the `ps` that init would record, and SHALL report a warning that names BusyBox and procps when that lookup cannot answer, and not report the `ps` program as met because a file of that name is on the PATH.
+
+**Decisions**: D536, D1170
+
+#### Scenario: BusyBox ps on a machine with no process table
+
+- **GIVEN** a `ps` that exits 1 when it is given `-p` and no readable `/proc`
+- **WHEN** `calmer doctor` runs
+- **THEN** the `ps` line is a warning that names BusyBox and procps, and with a readable `/proc` the line is ok
+
 ### Requirement: Install and update use the tag and each client's own commands
 
 The README SHALL list each client's own install and uninstall commands, installing the plugin from the GitHub tag `v<package version>` so that npm and GitHub-source installs run identical code (Codex with `auto_update=false` and a pinned `ref`, OMP with the object-form pin naming the tag and not `main`), the npm path for the command line (`npm i -g @ctxr/calmer` or `npx @ctxr/calmer`) beside each client's command, and updating with a pinned ref.
