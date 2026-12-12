@@ -6,7 +6,7 @@ import { RateLimited, RequestFailed } from "../../plugins/calmer/skills/calmer/s
 import { createMemoryKv } from "../../plugins/calmer/skills/calmer/scripts/core/request/kv.mjs";
 import { createScheduler } from "../../plugins/calmer/skills/calmer/scripts/core/request/scheduler.mjs";
 import { createMasker } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/mask.mjs";
-import { API_VERSION, CALL_TIMEOUT_MS, createTransport, errorText, isMutation, parseResponse } from "../../plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs";
+import { API_VERSION, CALL_TIMEOUT_MS, createTransport, errorText, ghEnvironment, isMutation, parseResponse } from "../../plugins/calmer/skills/calmer/scripts/providers/github/transport.mjs";
 import { LIMITS } from "../../plugins/calmer/skills/calmer/scripts/core/request/timing.mjs";
 import { MINUTE, SECOND, T0, createClock } from "./lib/clock.mjs";
 import { DATA_DIR, TRANSPORT_FILE } from "./lib/paths.mjs";
@@ -50,12 +50,12 @@ test("a failing call is still parsed: exit 1 with a 404 on stdout gives the stat
   await assert.rejects(transportOf(exec).rest("GET", "repos/o/r"), (error) => error instanceof RequestFailed && error.status === 404 && error.requestId === "ABCD:1234" && error.exitCode === EXIT.error && error.message === "calmer: github answered 404: Not Found (request ABCD:1234)");
 });
 
-test("a good call returns the status, the body and the request id, and runs plain gh with a timeout and no environment overlay", async () => {
+test("a good call returns the status, the body and the request id, and runs plain gh with a timeout and the fixed gh environment", async () => {
   const exec = fakeExec(reply(http(200, { "x-github-request-id": "R1" }, { login: "alice" })));
   const result = await transportOf(exec).rest("GET", "user");
   assert.deepEqual({ status: result.status, body: result.body, requestId: result.requestId, attempts: result.attempts }, { status: 200, body: { login: "alice" }, requestId: "R1", attempts: 1 });
   assert.equal(exec.calls[0].tool, "gh");
-  assert.deepEqual(exec.calls[0].options, { timeout: CALL_TIMEOUT_MS });
+  assert.deepEqual(exec.calls[0].options, { timeout: CALL_TIMEOUT_MS, env: ghEnvironment() });
 });
 
 test("a GraphQL response with errors is a failure even with data and exit 0, and only the first error is printed", async () => {
@@ -258,7 +258,7 @@ test("calls run under the gh login: no authorization header, no token, no App cr
   await transportOf(exec).rest("GET", "user");
   await transportOf(exec).graphql("query { viewer { login } }");
   for (const call of exec.calls) {
-    assert.equal(call.options.env, undefined);
+    assert.deepEqual(Object.keys(call.options.env).filter((name) => /token|auth|app/i.test(name)), []);
     assert.ok(!call.args.some((arg) => /authorization|token/i.test(arg)));
   }
   assert.doesNotMatch(readFileSync(TRANSPORT_FILE, "utf8"), /GITHUB_APP|GH_APP|APP_ID|PRIVATE_KEY|GH_TOKEN|GITHUB_TOKEN|Authorization|process\.env/);
