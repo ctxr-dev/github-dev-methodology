@@ -29,7 +29,7 @@ async function goneChain(env, key, branch) {
   env.clock.now += 31 * DAY;
 }
 
-test("apply skips a worktree that got an ignored file after the preview", async (t) => {
+test("D1043: apply skips a worktree that got an ignored file after the preview", async (t) => {
   const env = makeEnv(t);
   const path = await mergedTree(env, "ABC-1", "a1");
   const id = (await previewCleanup(env.kit(), { only: null })).data.previewId;
@@ -40,7 +40,7 @@ test("apply skips a worktree that got an ignored file after the preview", async 
   assert.equal(readFileSync(join(path, ".env"), "utf8"), "SECRET=unsaved\n");
 });
 
-test("apply skips a worktree whose listed ignored file grew after the preview", async (t) => {
+test("D1043: apply skips a worktree whose listed ignored file grew after the preview", async (t) => {
   const env = makeEnv(t);
   const path = await mergedTree(env, "ABC-2", "a2");
   writeFileSync(join(path, ".env"), "A=1\n");
@@ -53,7 +53,7 @@ test("apply skips a worktree whose listed ignored file grew after the preview", 
   assert.equal(existsSync(join(path, ".env")), true);
 });
 
-test("apply removes a worktree whose ignored files did not change", async (t) => {
+test("D1043: apply removes a worktree whose ignored files did not change", async (t) => {
   const env = makeEnv(t);
   const path = await mergedTree(env, "ABC-3", "a3");
   writeFileSync(join(path, ".env"), "A=1\n");
@@ -63,7 +63,7 @@ test("apply removes a worktree whose ignored files did not change", async (t) =>
   assert.equal(existsSync(path), false);
 });
 
-test("apply keeps a lease chain that was taken again after the preview", async (t) => {
+test("D1043: apply keeps a lease chain that was taken again after the preview", async (t) => {
   const env = makeEnv(t);
   await goneChain(env, "ABC-4", "a4");
   const preview = await previewCleanup(env.kit(), { only: "state" });
@@ -77,7 +77,7 @@ test("apply keeps a lease chain that was taken again after the preview", async (
   assert.deepEqual(readdirSync(dir), before);
 });
 
-test("apply removes a lease chain that did not change after the preview", async (t) => {
+test("D1043: apply removes a lease chain that did not change after the preview", async (t) => {
   const env = makeEnv(t);
   await goneChain(env, "ABC-5", "a5");
   const preview = await previewCleanup(env.kit(), { only: "state" });

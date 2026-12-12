@@ -63,7 +63,7 @@ export function stateCandidates(kit) {
     if (head === null || head.state !== "released" || kit.now() - Date.parse(head.created_at) < STATE_AGE_MS) return false;
     const branchGone = head.branch === null || !git.ok(repo.root, ["show-ref", "--verify", "--quiet", `refs/heads/${head.branch}`]);
     return branchGone && !existsSync(head.path) && !registered.includes(real(head.path));
-  }).map((summary) => ({ key: summary.key, dir: summary.dir, headEpoch: summary.head.epoch, epochs: summary.records.map((record) => record.epoch) }));
+  }).map((summary) => ({ key: summary.key, dir: summary.dir, epochs: summary.records.map((record) => record.epoch) }));
 }
 
 const table = (rows) => rows.map((row) => `  ${row.repo} ${row.branch} ${row.path} ${row.evidence} ${row.size} bytes dirty ${row.dirty} unpushed ${row.unpushed} lease ${row.lease}${row.ignored.length ? ` ignored ${row.ignored.map((item) => `${item.path} ${item.size} bytes`).join(", ")}` : ""}`);
@@ -117,8 +117,7 @@ export async function pruneOne(kit, row) {
 }
 
 function removeChain(kit, chain, current) {
-  const now = current.find((item) => item.dir === chain.dir);
-  if (now === undefined || now.headEpoch !== chain.headEpoch || now.epochs.join() !== chain.epochs.join()) return { status: "skipped", reason: "it changed after the preview" };
+  if (!current.some((item) => item.dir === chain.dir)) return { status: "skipped", reason: "it changed after the preview" };
   for (const epoch of chain.epochs) kit.atomic.removeKind("lease", `${chain.dir}/${epoch}.json`);
   return { status: "removed" };
 }
