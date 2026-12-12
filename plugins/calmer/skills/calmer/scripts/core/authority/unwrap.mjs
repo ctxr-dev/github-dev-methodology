@@ -3,6 +3,7 @@ import { shippedTables } from "./option-tables.mjs";
 import { computedCarrierSites, looksLikePowerShellScript, powerShellActions, powerShellKind, scriptBlocks, withoutPlainVariable } from "./powershell.mjs";
 import { nestedSubstitutions } from "./scan.mjs";
 import { wordsOf } from "./segments.mjs";
+import { aliasValues, subscriptSubstitutions, trapActions, zshFlagEvaluates } from "./shell-hidden.mjs";
 import { tokenize } from "./tokenize.mjs";
 import { WRAPPERS, unwrapWords } from "./wrappers.mjs";
 
@@ -79,12 +80,18 @@ function visitSub(state, unit, sub) {
 
 function visitSegment(state, unit, segment, inherited) {
   if (segment.variableCommand) unresolved(state, unit, "variable-command", segment.program.word.raw);
-  for (const word of wordsOf(segment)) for (const sub of word.subs) visitSub(state, unit, sub);
+  if (segment.evaluates) unresolved(state, unit, "unparsable", unit.text, true);
+  for (const word of wordsOf(segment)) {
+    for (const sub of [...word.subs, ...subscriptSubstitutions(word)]) visitSub(state, unit, sub);
+    if (zshFlagEvaluates(word)) unresolved(state, unit, "unparsable", unit.text, true);
+  }
   if (segment.program === null || segment.program.dynamic) return;
   const name = segment.program.name;
   const stdin = stdinOf(segment, inherited);
   for (const command of segment.commands) resolveAlias(state, unit, command);
   if (WRAPPERS.has(name)) visitWrapper(state, unit, segment, name, stdin);
+  else if (name === "trap") visitStrings(state, unit, name, trapActions(segment), stdin);
+  else if (name === "alias") visitStrings(state, unit, name, aliasValues(segment), stdin);
   else if (isShellName(name)) visitShell(state, unit, segment, name, stdin);
   else if (name === "find") visitFind(state, unit, segment, stdin);
   else if (powerShellKind(name) !== null) visitPowerShell(state, unit, segment, name, stdin);
@@ -102,6 +109,10 @@ function visitWrapper(state, unit, segment, name, stdin) {
   if (out.deep) unresolved(state, unit, "depth-exceeded", rawOf(segment.words));
   if (out.split !== null) visit(state, child(unit, "inner", `${name} -S`, joined(out.split.text, rawOf(out.inner)), { wrapper, stdin }));
   else if (out.inner.length > 0) visit(state, child(unit, "inner", name, rawOf(out.inner), { wrapper, stdin }));
+}
+
+function visitStrings(state, unit, name, texts, stdin) {
+  for (const text of texts) visit(state, child(unit, "inner", name, text, { stdin }));
 }
 
 const FIND_EXEC = new Set(["-exec", "-execdir", "-ok", "-okdir"]);

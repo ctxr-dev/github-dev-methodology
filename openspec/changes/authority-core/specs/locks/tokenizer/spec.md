@@ -418,3 +418,23 @@ The unwrapper SHALL read as commands the text of `pwsh` and `powershell` (`-c`, 
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `Get-Process | ForEach-Object { $_.Name }` or `pwsh -c "Get-ChildItem"`
 - **THEN** the answer is an allow
+
+### Requirement: A shell construct that runs text is read as the commands in it
+The unwrapper SHALL judge as commands the text that a shell runs without `-c`: a `trap` action, the value of an `alias` made in the call, and a `$(` or backtick inside a `[ ]` subscript of a word. It SHALL read `coproc`, `noglob`, `nocorrect` and `repeat N` as prefix words. A zsh `e` expansion flag or `e` glob qualifier SHALL take the unresolved rule; a plain qualifier such as `*(N.om[1])` stays a word.
+
+**Decisions**: D1097, D1098, D1099, D1100
+
+#### Scenario: A locked command in a trap, an alias or a subscript is judged on every client
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `trap 'git push origin feat/x' EXIT`, `alias p='git push origin feat/x'; p`, `coproc git push origin feat/x`, `noglob git push origin feat/x`, `repeat 1 git push origin feat/x` or `let 'a[$(git push origin feat/x)]=1'`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: A zsh evaluation never hides a command
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo /tmp(e:'git push origin feat/x':)` or `x='$(git push origin feat/x)'; echo ${(e)x}`
+- **THEN** the answer is never an allow
+
+#### Scenario: Harmless text around the same words is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `trap 'echo bye' EXIT`, `alias ll='ls -l'` or `ls *(N.om[1])`
+- **THEN** the answer is an allow

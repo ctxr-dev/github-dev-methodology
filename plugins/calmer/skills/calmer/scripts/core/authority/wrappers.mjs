@@ -20,6 +20,10 @@ const SPECS = {
   ionice: { values: "cnpPu", longValues: ["class", "classdata", "pid", "pgid", "uid"], numeric: false },
   taskset: { values: "c", longValues: ["cpu-list"], numeric: false, operands: 1, operandsUnless: /^(-[a-zA-Z]*c|--cpu-list)/ },
   flock: { values: "wEc", longValues: ["timeout", "conflict-exit-code", "command"], numeric: false, operands: 1, splitShort: "c", splitLong: ["command"], textAfterOperand: ["-c", "--command"] },
+  noglob: { values: "", longValues: [], numeric: false },
+  nocorrect: { values: "", longValues: [], numeric: false },
+  coproc: { values: "", longValues: [], numeric: false },
+  repeat: { values: "", longValues: [], numeric: false, operands: 1 },
 };
 
 export const WRAPPERS = new Set([...Object.keys(SPECS), "eval", "launchctl"]);
