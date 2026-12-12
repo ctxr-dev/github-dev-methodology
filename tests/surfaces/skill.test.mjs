@@ -87,3 +87,9 @@ test("the skill merge step says that never is denied by the hook and refused by 
   assert.deepEqual(mentions(line, "Under `never` the hook denies it", "merging is switched off here", "exits 1", "out of scope the hook asks", "merges on a yes"), []);
   assert.ok(!line.includes("says the pull request is ready"), "the merge line promises a hand-off that Calmer never prints");
 });
+
+test("the maintenance reference says that guard on switches both the locks and the secret checks back on (D739, D1054)", () => {
+  const line = read("references/maintenance.md").split("\n").find((entry) => entry.includes("calmer config guard on"));
+  assert.ok(line, "no guard line in the maintenance reference");
+  assert.deepEqual(mentions(line, "`calmer config guard on` switches both the locks and the secret checks back on", "refuse under a client"), []);
+});
