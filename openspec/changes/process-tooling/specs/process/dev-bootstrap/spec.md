@@ -6,10 +6,10 @@ The second read of `bootstrap:check` SHALL NOT fail the check, by the owner's de
 
 **Decisions**: D468, D472, D730
 
-#### Scenario: A login token in the second read does not fail
-- **GIVEN** the first read passes and `gh` without `GH_CONFIG_DIR` finds a `gho_` or `ghp_` token
+#### Scenario: A second read that finds a login does not change the exit code
+- **GIVEN** the first read passes and the second read finds a classic, login or admin token, or cannot be completed
 - **WHEN** `bootstrap:check` runs
-- **THEN** it does not fail: it exits 0 and prints one `warning:` line that names the default settings folder and the keychain, states the limit and names no owner step
+- **THEN** it exits 0 and the only problems it lists are those of the first read
 
 ### Requirement: The second token read warns once and states the limit
 
@@ -33,7 +33,7 @@ A second read that finds no login, or a token refused the deploy keys list, SHAL
 
 **Decisions**: D468, D472, D730
 
-#### Scenario: A second read that finds no login passes
+#### Scenario: A second read that finds no login prints nothing
 - **GIVEN** the first read finds a refused fine-grained token and `gh` without `GH_CONFIG_DIR` has no login
 - **WHEN** `bootstrap:check` runs
 - **THEN** it reports no token problem and prints no warning
