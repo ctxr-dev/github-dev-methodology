@@ -44,7 +44,7 @@ Each client page SHALL hold the exact commands of that client, the init walk-thr
 
 The doctor check `docs-readme.ps` SHALL run the same client-ancestor lookup as `calmer init`, starting at the doctor's own process with the `ps` that init would record, and SHALL report a warning that names BusyBox and procps when that lookup cannot answer, and not report the `ps` program as met because a file of that name is on the PATH.
 
-**Decisions**: D536, D1170
+**Decisions**: D536, D1171
 
 #### Scenario: BusyBox ps on a machine with no process table
 
