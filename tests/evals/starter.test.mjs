@@ -119,7 +119,7 @@ test("--dry says which world a client cannot be driven on and exits 3", async (t
 test("without --dry and without the owner's login the starter refuses and exits 3", async (t) => {
   const home = scratch(t);
   let err = "";
-  const code = await main(["--model", "claude=m", "--clients", "claude"], { ps: "", ancestor: () => null, home, env: { PATH: process.env.PATH }, out: () => {}, err: (text) => (err += text), root: home });
+  const code = await main(["--model", "claude=m", "--clients", "claude"], { ps: "", ancestor: () => null, home, env: { PATH: process.env.PATH }, out: () => {}, err: (text) => (err += text), root: home, record: { guard() {}, write: () => ({ path: "/state/evidence/tree.json" }) } });
   assert.equal(code, 3);
   assert.match(err, /skipped claude: .*owner step: .*claude setup-token/);
 });
