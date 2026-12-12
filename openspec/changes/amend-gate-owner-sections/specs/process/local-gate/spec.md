@@ -100,7 +100,7 @@ For a release, `verify` SHALL require the `matrix` section to hold, besides ever
 
 ### Requirement: The owner-merge list and the gate digest cover every writer and judge of a release record
 
-The `ownerMerge` list SHALL name every file that writes a section of the release record or judges it (the record port, `e2e:clients`, `e2e:live`, `evals`, the mutation runner and its library, the release tools and the validate-release code) and every file outside `plugins/` that one of them loads. The gate prefixes of `process-tooling` SHALL name the same files except the validate-release code and what only it loads, so that a change to one of them is merged by the owner and moves the `gateDigest`.
+The `ownerMerge` list SHALL name every file that writes a section of the release record or judges it (the record port, `e2e:clients`, `e2e:live`, `evals`, the mutation runner and its library, the release tools and the validate-release code) and every file outside `plugins/` that one of them loads. The gate prefixes of `process-tooling` SHALL name the same files except the validate-release code and what only it loads, so that a change to one is merged by the owner and moves the `gateDigest`.
 
 **Decisions**: D1116, D1117, D1183, D1184
 
