@@ -2,11 +2,11 @@ import { requestReviews } from "../../../plugins/calmer/skills/calmer/scripts/pr
 import { createFakeGh } from "../../helpers/fake-gh/install.mjs";
 import { materialize } from "../../helpers/fake-gh/handlers/mark-ready.mjs";
 import { seedWorld } from "../../helpers/fake-gh/seed.mjs";
-import { askedRow, bot, person, requestedRow, snapshotOf, teamOf } from "./snapshots.mjs";
+import { buildSnapshot } from "../../../plugins/calmer/skills/calmer/scripts/providers/github/snapshot.mjs";
+import { MAPPING, actor, contextOf, rawOf } from "./raw.mjs";
 
 export const PR = "PR_kwDO7";
 export const REF = { id: "github.com/o/r#7" };
-const KINDS = { User: "human", Bot: "bot", Team: "team" };
 
 export const USERS = Object.freeze({
   dana: { kind: "User", id: "id-dana" }, kim: { kind: "User", id: "id-kim" }, owen: { kind: "User", id: "id-owen" }, asa: { kind: "User", id: "id-asa" },
@@ -32,22 +32,27 @@ export function graphqlOver(fake) {
   };
 }
 
-const personOf = (row) => (row.kind === "Bot" ? bot(row.login.replace("[bot]", ""), { id: row.id }) : person(row.login, { id: row.id }));
+const nodeOf = (row) => (row.kind === "Team"
+  ? { __typename: "Team", id: row.id, slug: row.slug ?? row.login, organization: row.organization === undefined ? null : { login: row.organization } }
+  : { __typename: row.kind, id: row.id, login: row.nodeLogin ?? row.login });
+const grantedRule = (name) => ({ type: Object.keys(MAPPING.rules).find((key) => MAPPING.rules[key] === name), parameters: {} });
+const codeownersFile = (owners) => ({ dotGithub: { object: { text: `* ${owners.map((owner) => `@${owner}`).join(" ")}`.trim() } }, root: null, docs: null });
 
 export function snapshotOver(fake, { viewerPermission = "write", assignees = [], codeowners = null, rules = [] } = {}) {
   return async () => {
     const world = fake.world();
     const pull = world.reviewRequests[PR];
     materialize(world, pull);
-    return snapshotOf({
-      viewerPermission, draft: pull.draft,
-      requested: pull.requested.filter((row) => row.kind !== "Team").map((row) => requestedRow(personOf(row), row.at)),
-      review: {
-        nodeId: PR, readyAt: pull.readyAt, assignees, codeowners, rules,
-        requestedTeams: pull.requested.filter((row) => row.kind === "Team").map((row) => teamOf(row.login)),
-        asked: pull.asked.map((row) => askedRow(KINDS[row.kind], row.id, row.login, row.at)),
-      },
+    const events = pull.asked.map((row) => ({ __typename: "ReviewRequestedEvent", createdAt: row.at, requestedReviewer: nodeOf(row) }));
+    const ready = pull.readyAt === null || pull.readyAt === undefined ? [] : [{ __typename: "ReadyForReviewEvent", createdAt: pull.readyAt }];
+    const raw = rawOf({
+      id: PR, isDraft: pull.draft,
+      assignees: { nodes: assignees.map((person) => ({ ...actor(person.login, person.kind === "bot" ? "Bot" : "User"), id: person.id })) },
+      reviewRequests: { nodes: pull.requested.map((row) => ({ requestedReviewer: nodeOf(row) })) },
+      timelineItems: { nodes: [...ready, ...events] },
+      baseRef: { branchProtectionRule: null, rules: { nodes: rules.map(grantedRule) }, target: codeowners === null ? { dotGithub: null, root: null, docs: null } : codeownersFile(codeowners) },
     });
+    return buildSnapshot({ ...raw, viewerPermission: viewerPermission.toUpperCase() }, contextOf({ ref: REF, nowIso: world.clock.now }));
   };
 }
 

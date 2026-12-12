@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { assertLeaseWriteAllowed } from "../doctor-checks/core-seams.mjs";
+import { ON_DISK_VERSION } from "../fs-atomic.mjs";
 import { leaseChainDir } from "../paths.mjs";
 import { LeaseError, checkRecord, encodeRecord, epochFileName, epochOfFileName, refuseTokenShaped } from "./record.mjs";
 
@@ -15,6 +16,19 @@ function epochFiles(dir) {
     return [];
   }
   return names.map((name) => ({ name, epoch: epochOfFileName(name) })).filter((item) => item.epoch !== null).sort((a, b) => a.epoch - b.epoch);
+}
+
+const GONE_FILE = /^gone-[1-9]\d{0,8}\.json$/;
+const goneFileName = (epoch) => `gone-${epoch}.json`;
+
+export function removeGoneMarkers(atomic, dir) {
+  let names;
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return;
+  }
+  for (const name of names.filter((item) => GONE_FILE.test(item))) atomic.removeKind("lease", join(dir, name));
 }
 
 export function createChains({ atomic, home, fsType, masker }) {
@@ -66,7 +80,23 @@ export function createChains({ atomic, home, fsType, masker }) {
   const dirOf = (identity, key) => leaseChainDir(home, identity, key);
   const summary = (identity) => keys(identity).map((key) => ({ key, ...read(dirOf(identity, key)) }));
 
-  return Object.freeze({ read, append, keys, dirOf, summary });
+  function goneAt(dir, epoch) {
+    const stored = atomic.readKind("lease", join(dir, goneFileName(epoch)));
+    const at = stored.status === "ok" ? Date.parse(stored.value?.gone_at) : Number.NaN;
+    return Number.isNaN(at) ? null : at;
+  }
+
+  function markGone(dir, epoch, now) {
+    const seen = goneAt(dir, epoch);
+    if (seen !== null) return seen;
+    assertLeaseWriteAllowed(home, { fsType });
+    const file = join(dir, goneFileName(epoch));
+    atomic.removeKind("lease", file);
+    atomic.createExclusive("lease", file, `${JSON.stringify({ v: ON_DISK_VERSION, epoch, gone_at: new Date(now).toISOString() }, null, 2)}\n`);
+    return goneAt(dir, epoch);
+  }
+
+  return Object.freeze({ read, append, keys, dirOf, summary, goneAt, markGone });
 }
 
 export const STALE_EXIT = 5;

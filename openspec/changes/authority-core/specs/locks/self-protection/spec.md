@@ -160,7 +160,7 @@ A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `pu
 - **THEN** the first two ask and the last two pass, because `status` runs no hook; the editor variables stay a stated limit
 
 ### Requirement: Removing a worktree itself always asks
-`git worktree remove -f -f`, `git worktree remove` of a leased path, and `rm -rf`, `rmdir` or `find -delete` aimed at a leased worktree's root or the main checkout's root SHALL always ask. `reset --hard` and `clean -f` in the agent's own tree follow the commit answer, and `rm -rf node_modules` passes.
+`git worktree remove -f -f`, `git worktree remove` of a leased path, and `rm -rf`, `rmdir`, `find -delete` or `mv` aimed at a leased worktree's root or the main checkout's root SHALL always ask. `reset --hard` and `clean -f` in the agent's own tree follow the commit answer, and `rm -rf node_modules` passes.
 
 **Decisions**: D216
 
@@ -168,6 +168,16 @@ A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `pu
 - **GIVEN** a leased worktree
 - **WHEN** `rm -rf <worktree root>` and `rm -rf node_modules` are judged
 - **THEN** the first asks and the second passes
+
+### Requirement: A folder that holds a leased worktree asks like the worktree does
+`rm -r`, `rmdir`, `find -delete` and `mv` aimed at a strict ancestor of a leased worktree's root (the repo, owner and host folders, the worktrees root, the legacy root), and `git clean` that forces twice in such a folder, SHALL ask as the removal of the worktree does, for a trailing slash, `.`, `..`, a symlink or another letter case.
+
+**Decisions**: D216, D925, D927, D995, D1040, D1041, D1042
+
+#### Scenario: The repo folder and a spelled form ask and a sibling passes
+- **GIVEN** a leased worktree at `<root>/github.com/acme/widgets/feat-x`
+- **WHEN** `rm -rf <root>/github.com/acme/widgets`, `mv <root>/github.com/ /x`, `rm -rf <root>/GITHUB.com/acme/../acme` and `rm -rf <root>/github.com/acme/gadgets` are judged
+- **THEN** the first three ask (Codex: deny; OMP: ask with a UI, deny without one) and the last passes
 
 ### Requirement: Changing what Calmer takes a remote to have always asks
 `git update-ref` of a ref under `refs/remotes` (with or without `-d`), `git fetch`, `pull` and `push` with a refspec destination under `refs/remotes` (`.` as remote too), `git config` writes to `remote.*` (legacy and subcommand forms; a `rename-section` counts by old or new name), `git remote add`, `set-url`, `rename` and `remove`, and an Edit or Write of `<gitdir>/refs/remotes/**`, `packed-refs` or `<gitdir>/config` SHALL always ask (Codex: deny).

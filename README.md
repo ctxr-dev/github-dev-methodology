@@ -97,7 +97,7 @@ omp plugin marketplace remove calmer
 
 ### Before you uninstall, and what stays behind
 
-Run `calmer cleanup` first. It removes the worktrees that Calmer made in your repositories once their branch is merged and they hold no unsaved work, and it removes a released lease 30 days after its worktree and branch are gone. It never removes the pins under `refs/calmer/pruned`, because each pin keeps commits that were not pushed. Then uninstall with the commands of your client, and remove the npm package if you installed it with `npm uninstall -g @ctxr/calmer`.
+Run `calmer cleanup` first. It removes the worktrees that Calmer made in your repositories once their branch is merged and they hold no unsaved work, and it removes a released lease 30 days after its worktree and branch are gone. It never removes the pins under `refs/calmer/pruned`, because each pin keeps commits that were not pushed. The 30 days count from the first `calmer cleanup` preview that saw the worktree and branch gone. When Calmer pruned and pinned a branch, it keeps the last record of its lease, so the same key is not started again on that branch. Then uninstall with the commands of your client, and remove the npm package if you installed it with `npm uninstall -g @ctxr/calmer`.
 
 Uninstalling the plugin or the npm package leaves these behind, for both install paths:
 
@@ -195,6 +195,7 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - The files that a publish verb uploads (npm publish, docker push, twine upload, cargo publish, gem push, aws s3 cp and aws s3 sync) are not read, and the network tools of a client itself (WebFetch and WebSearch) are not scanned
 - A program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make, script, arch, xcrun, chronic) is read as that program, so the command that it starts is not checked
 - A program that runs the text that it is given and is not on the interpreter table of Calmer (core/authority/interpreters.mjs: node, python, ruby, perl, bun, deno, php, awk, sed, osascript, Rscript, lua, tclsh) is not read, so a command or a protected path inside that text is not seen
+- A gh call that no send row names and that is not on the read-only list of Calmer (assets/guard/send-forms.json) is scanned for the words and files that it names only: a body that gh reads from standard input or from a glob is asked about and not read, and `gh api` keeps its own rules.
 - A call with more than 65,536 characters of shell text or more than 512 files is too large for Calmer to check and is not read: you are asked, and Codex refuses it
 - A brace word with more than 4,096 characters or more than 256 alternatives is not expanded, so a call that writes to one asks
 - A write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program
