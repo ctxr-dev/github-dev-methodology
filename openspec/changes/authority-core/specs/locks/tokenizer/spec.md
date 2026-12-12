@@ -688,3 +688,28 @@ A run of `(`, `$[`, `[`, `{`, quotes or backslashes of 64 KiB SHALL get the righ
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `echo ` and 21,760 `$[`, then `1`, then 21,760 `]`, alone or followed by `; git push origin feat/x`
 - **THEN** the answer is an allow when alone and an ask or a deny before the push, on Claude, Codex and OMP, and the scan spends fewer steps than the budget and at most 1.25 times the steps of a 4 KiB nest per unit of length
+
+### Requirement: The decision phase charges its scans and reads each unresolved reading once
+The decision phase SHALL charge each scan of the call text to the step budget by the length of the text, SHALL list a reading that the text repeats once for each unit, and SHALL answer an unresolved entry that has no steps left as an unreadable call. A run of `*(e:x:)`, `case` commands, aliases or traps of 64 KiB SHALL get the right verdict in at most 1.25 times the steps per character of a run of 4 KiB, or stop at the budget with a refusal.
+
+**Decisions**: D1198
+
+#### Scenario: A long run of evaluating glob qualifiers is refused
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ` and 6,000 `*(e:x:) `, with or without the space, alone or followed by `; git push origin feat/z`
+- **THEN** the answer is an ask or a deny on Claude, Codex and OMP, and the scan stays within the steps above or stops at the budget
+
+#### Scenario: A long run of aliases or traps that hold a push is refused
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is 3,000 `alias a='git push';` or 3,000 `trap 'git push' EXIT;`
+- **THEN** the answer is an ask or a deny on Claude, Codex and OMP, and the scan stays within the steps above or stops at the budget
+
+#### Scenario: A long run of case commands, traps or qualifier groups is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is 3,000 `case x in a) :;; esac;`, 4,500 `trap 'x' EXIT;`, or `echo *` and 10,000 `(e:x:)`
+- **THEN** the answer is an allow on Claude, Codex and OMP, within the steps above
+
+#### Scenario: An entry that has no steps left is refused
+- **GIVEN** an unresolved entry whose text holds `git push` and a decision phase that has spent its step budget
+- **WHEN** the entry is read
+- **THEN** the entry is answered as an unreadable call, and an entry whose text holds no locked word is not

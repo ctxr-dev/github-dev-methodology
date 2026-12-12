@@ -36,16 +36,18 @@ test("D1198: unwrap lists a reading that the text repeats once, and a reading of
 });
 
 test("D1198: a scan of text in the decision phase is charged by the length of the text and stops at the limit", () => {
-  const spent = (length) => {
+  const spent = (length, group) => {
     const before = scanStepsSpent();
-    assert.equal(holdsSegment("x".repeat(length), { rows: [/never-found/], words: ["nothing"] }), false);
+    assert.equal(holdsSegment("x".repeat(length), group), false);
     return scanStepsSpent() - before;
   };
-  const short = spent(2500);
-  const long = spent(10_000);
-  assert.ok(short > 2, `${short} steps for 2500 chars`);
-  assert.ok(long >= 3 * short, `${long} steps for 10000 chars, ${short} steps for 2500 chars`);
-  assert.throws(() => withScanBudget(short, () => holdsSegment("x".repeat(10_000), { rows: [/y/] })), ScanBudgetError);
+  for (const group of [{ rows: [/never-found/] }, { words: ["nothing"] }]) {
+    const short = spent(2500, group);
+    const long = spent(10_000, group);
+    assert.ok(short > 2, `${short} steps for 2500 chars`);
+    assert.ok(long >= 3 * short, `${long} steps for 10000 chars, ${short} steps for 2500 chars`);
+    assert.throws(() => withScanBudget(short, () => holdsSegment("x".repeat(10_000), group)), ScanBudgetError);
+  }
 });
 
 test("D1198: the budget counts one trip for each scan that passes its limit and none for a scan inside it", () => {
@@ -65,11 +67,27 @@ test("D1198: an unresolved entry that the decision phase has no steps left to sc
   assert.ok(findings.every((finding) => finding.rule === "unreadable-call" && finding.decision === "ask"));
 });
 
+test("D1198: an error that is not a scan limit still reaches the caller from the reading of an unresolved entry", () => {
+  const detail = { toString() { throw new TypeError("a detail that cannot be read"); } };
+  const entry = { code: "unparsable", unit: 0, depth: 0, via: "call", detail, conditional: true };
+  assert.throws(() => unresolvedFindings([entry], contextOf()), TypeError);
+});
+
+test("D1198: the search for the close of a qualifier group is charged for each token that it reads", () => {
+  const { tokens } = lex(`echo *(e:x: ${"word ".repeat(3000)}`);
+  const open = tokens.findIndex((token) => token.type === "op" && token.op === "(");
+  const before = scanStepsSpent();
+  assert.equal(globQualifier(tokens, open), null);
+  assert.ok(scanStepsSpent() - before >= 3000, `${scanStepsSpent() - before} steps for ${tokens.length} tokens`);
+  assert.throws(() => withScanBudget(100, () => globQualifier(tokens, open)), ScanBudgetError);
+});
+
 test("D1198: a qualifier group is closed by the first parenthesis after it, without reading the tokens before it", () => {
   const { tokens } = lex(`echo ${"*(e:x:) ".repeat(3000)}`);
   const last = tokens.findLastIndex((token) => token.type === "op" && token.op === "(");
   const tally = { reads: 0 };
   const found = globQualifier(countingReads(tokens, /^\d+$/, tally), last);
+  assert.notEqual(found, null);
   assert.equal(found.evaluates, true);
   assert.ok(tally.reads < 50, `${tally.reads} token reads for one group among ${tokens.length} tokens`);
 });
