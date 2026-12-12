@@ -3724,6 +3724,12 @@ the stated-limit line of the README and `doctor`: "a program that runs the text 
 the stated-limit line of the README and `doctor`: "a command that PowerShell runs inside a script block (ForEach-Object { }), through Invoke-Expression or iex, through Start-Process, or through pwsh -c or cmd /c is not read as a command, because Calmer reads PowerShell text as shell text, so a lock does not stop it; text that Calmer cannot read and that names a locked command is asked about or refused"
 ```
 
+## RV-966 - The README and `calmer doctor`: a PowerShell wrapper is read, and a cmdlet that Calmer does not read is not
+
+```
+the stated-limit line of the README and `doctor`: "a PowerShell cmdlet that starts a program or a script from text and that Calmer does not read (Invoke-WmiMethod and Invoke-Item, for example) is not read as a command, so a lock does not stop it; Calmer reads the commands inside pwsh and powershell with -c, -Command, -File or -EncodedCommand, inside cmd /c and /k, inside Invoke-Expression or iex, in Start-Process and in the script blocks of ForEach-Object, Invoke-Command and & { }, and text that it cannot read there (a variable, a value that PowerShell computes, a value that it cannot decode) that names a locked command is asked about or refused"
+```
+
 ## RV-990 - The README and `calmer doctor`: a token that another byte than a terminal escape sequence splits is not masked
 
 ```
