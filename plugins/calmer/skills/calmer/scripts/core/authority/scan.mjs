@@ -183,10 +183,12 @@ const FUNSUB_OPEN = /[ \t\n|]/;
 const FUNSUB_CLOSED = /[;&\n][ \t\n]*$|^[ \t\n]*$/;
 
 export function funsubAt(text, at) {
-  if (text[at] !== "$" || text[at + 1] !== "{" || !FUNSUB_OPEN.test(text[at + 2] ?? "")) return null;
-  const end = matchClose(text, at + 2, "{", "}");
+  const open = text[at] === "$" ? braceAfterDollar(text, at) : -1;
+  const marker = open < 0 ? -1 : afterContinuations(text, open + 1);
+  if (marker < 0 || !FUNSUB_OPEN.test(text[marker] ?? "")) return null;
+  const end = matchClose(text, marker, "{", "}");
   const stop = end < 0 ? text.length : end;
-  const body = text.slice(text[at + 2] === "|" ? at + 3 : at + 2, stop);
+  const body = text.slice(text[marker] === "|" ? marker + 1 : marker, stop);
   const sub = { kind: "${", text: body };
   return { end, stop, sub: end >= 0 && FUNSUB_CLOSED.test(body) ? sub : { ...sub, unsure: true } };
 }
@@ -249,15 +251,14 @@ export function afterContinuations(text, from) {
   return i;
 }
 
-export function parenAfterDollar(text, at) {
+const openerAfterDollar = (opener) => (text, at) => {
   const i = afterContinuations(text, at + 1);
-  return text[i] === "(" ? i : -1;
-}
+  return text[i] === opener ? i : -1;
+};
 
-export function bracketAfterDollar(text, at) {
-  const i = afterContinuations(text, at + 1);
-  return text[i] === "[" ? i : -1;
-}
+export const parenAfterDollar = openerAfterDollar("(");
+const braceAfterDollar = openerAfterDollar("{");
+export const bracketAfterDollar = openerAfterDollar("[");
 
 export function commandClose(text, from) {
   const trace = { unsure: false };
