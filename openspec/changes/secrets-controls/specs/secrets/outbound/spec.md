@@ -70,6 +70,24 @@ The file named by `-F f=@file`, `-F f=<file`, `-T`, `--upload-file`, `--data-url
 - **WHEN** the hook judges it
 - **THEN** the call is denied, and a config file whose real path is outside the checkout is denied with the outside-path reason
 
+### Requirement: The files behind curl's query, variable and header options and wget's abbreviated file options are carriers
+
+The file named by `--url-query name@file`, `--variable name@file`, `-H @file`, `-H@file`, `--post-file` or `--body-file`, or by a unique prefix of the wget options such as `--post-f=file`, SHALL be read before the scan, with the size limit and the unreadable-file rule of `-d @file`. A `git commit` or `git tag` message or file given by a unique prefix of `--message` or `--file` SHALL be scanned as the full option is.
+
+**Decisions**: D1071, D1072
+
+#### Scenario: A token behind an option file
+
+- **GIVEN** `curl <url> --variable t@file`, `curl <url> -H @file` or `wget <url> --post-f=file`, and a file that holds a token
+- **WHEN** the hook judges it on Claude Code, Codex or OMP
+- **THEN** the call is denied, and a missing, oversize or unreadable file is judged as the file behind `-d @file` is
+
+#### Scenario: A token in a message given by a prefix
+
+- **GIVEN** `git commit --mes=<token>`
+- **WHEN** the hook judges it
+- **THEN** the call is denied as `git commit --message=<token>` is
+
 ### Requirement: The local sources of scp and rsync are carriers
 
 Every local source operand that `scp` or `rsync` sends to a remote destination SHALL be read before the scan, under the same outside-path rule as `--body-file`, and a source that is a directory or a glob SHALL give the one contextual result with the unresolved-carrier reason.
@@ -523,6 +541,30 @@ A push whose effective recurse mode (flag, else `push.recurseSubmodules`, else `
 - **THEN** it reads the object from `<git common dir>/lfs/objects/<oid[0:2]>/<oid[2:4]>/<oid>`, or from the store that `lfs.storage` names (a relative value is read from the git common dir), and scans it like an added file
 - **AND** it denies the push as "could not read the push" when that object is missing or unreadable, and as "too large to check here" when the object is over 10 MB
 - **AND** a text that only looks like a pointer (no version line, no size line, or more than 1024 bytes) needs no object
+
+### Requirement: The push scan names a changed file by the NUL list of git and never by a header
+
+The push scan SHALL take the path of every file it reads from `git diff-tree -z --raw` and pair each entry with the patch block of the same call by position; a header line SHALL never name a file. A list that does not pair with the patch (count, mode, object id or status unsound) SHALL be denied as "could not read the push". A path shown to the owner SHALL escape control characters.
+
+**Decisions**: D1073, D1074
+
+#### Scenario: A path that holds " b/"
+
+- **GIVEN** a commit that adds an LFS pointer at `dir b/model.bin` whose local object holds a secret, and an ordinary file `model.bin` in the same commit
+- **WHEN** the push scan reads the commit
+- **THEN** it reads the pointer that the NUL list names for `dir b/model.bin`, scans its object and denies the push
+
+#### Scenario: A clean pointer at a path that git quotes
+
+- **GIVEN** a commit that adds a clean LFS pointer at `assets/modèle.bin`, whose header git writes with quotes and octal escapes
+- **WHEN** the push scan runs
+- **THEN** the push is allowed, and when the object is missing the refusal and `calmer secrets scan <id>` both say that the push could not be read
+
+#### Scenario: A list that does not pair with the patch
+
+- **GIVEN** a NUL list with one entry more, one entry less or a malformed entry than the patch has blocks
+- **WHEN** the push scan reads the commit
+- **THEN** the push is denied as "could not read the push" and no entry is read as clean
 
 ### Requirement: No installed scanner runs in 2.0.0
 

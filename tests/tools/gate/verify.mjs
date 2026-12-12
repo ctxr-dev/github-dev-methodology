@@ -7,6 +7,10 @@ export const CHECK_STEPS = ["unit", "e2e", "openspec", "mutate", "e2e:clients", 
 export const ABSENT_ALLOWED = ["e2e", "mutate"];
 export const UNAVAILABLE_PREFIX = "unavailable: ";
 export const UNAVAILABLE_ALLOWED = [];
+export const OWNER_RUN_SECTIONS = { "e2e:live": "e2e-live", "e2e:clients": "e2e-clients" };
+export const CLIENTS = ["claude", "codex", "omp"];
+export const CLIENTS_EXEMPT = [];
+export const CLIENT_SECTIONS = ["e2e-clients", "evals"];
 
 const images = JSON.parse(readFileSync(new URL("./images.json", import.meta.url), "utf8"));
 export const MATRIX_LEGS = ["macos", ...Object.keys(images.images)];
@@ -58,16 +62,30 @@ export function entryProblems(entry, { section = "check", release = false, unava
   ];
 }
 
+export function clientProblems(entries, section, exempt = CLIENTS_EXEMPT) {
+  const names = entries.map((entry) => entry?.name);
+  return CLIENTS.filter((client) => !names.includes(client) && !exempt.includes(client)).map((client) => `${section}: ${client} is missing`);
+}
+
+function coveredSteps(record, section) {
+  if (section !== "check") return UNAVAILABLE_ALLOWED;
+  return Object.entries(OWNER_RUN_SECTIONS)
+    .filter(([, owner]) => sectionProblems(record, owner, true).length === 0)
+    .map(([step]) => step);
+}
+
 export function sectionProblems(record, section, release) {
   const entries = record[section];
   if (!Array.isArray(entries) || entries.length === 0) return [`${section}: no section in the record`];
   const names = entries.map((entry) => entry?.name);
   const duplicated = names.filter((name, index) => names.indexOf(name) !== index);
   const missing = (REQUIRED_NAMES[section] ?? []).filter((name) => !names.includes(name));
+  const unavailableAllowed = release ? coveredSteps(record, section) : UNAVAILABLE_ALLOWED;
   return [
     ...duplicated.map((name) => `${section}: ${name} is listed twice`),
     ...missing.map((name) => `${section}: ${name} is missing`),
-    ...entries.flatMap((entry) => entryProblems(entry, { section, release }).map((problem) => `${section}: ${problem}`)),
+    ...(release && CLIENT_SECTIONS.includes(section) ? clientProblems(entries, section) : []),
+    ...entries.flatMap((entry) => entryProblems(entry, { section, release, unavailableAllowed }).map((problem) => `${section}: ${problem}`)),
   ];
 }
 

@@ -101,3 +101,20 @@ test("a script that no longer parses and a JSON file that is no longer valid are
   assert.match(problems[0], /^bad\.mjs no longer parses: /);
   assert.match(problems[1], /^bad\.json is no longer valid JSON: /);
 });
+
+test("a shell script that no longer parses and a YAML file that is no longer valid are named", (t) => {
+  const dir = writeTree(tmpDir(t), {
+    "ok.sh": "#!/bin/sh\nif true; then\n  echo ok\nfi\n",
+    "bad.sh": "#!/bin/sh\nif true; then\n  echo bad\n",
+    "ok.yml": "name: ci\njobs:\n  build:\n    steps:\n      - run: make\n",
+    "bad.yml": "name: ci\njobs:\n\tbuild: x\n",
+    "ok.yaml": "key: value\n",
+    "bad.yaml": 'name: "open\n',
+    "note.txt": "if then",
+  });
+  const problems = syntaxProblems(dir, ["ok.sh", "bad.sh", "ok.yml", "bad.yml", "ok.yaml", "bad.yaml", "note.txt"]);
+  assert.equal(problems.length, 3);
+  assert.match(problems[0], /^bad\.sh no longer parses: .*syntax error/);
+  assert.match(problems[1], /^bad\.yml is no longer valid YAML: line 3: a tab cannot indent a line/);
+  assert.match(problems[2], /^bad\.yaml is no longer valid YAML: /);
+});

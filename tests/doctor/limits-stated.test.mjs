@@ -42,6 +42,10 @@ test("RV-975: an interpreter outside the table is a limit line that names the ta
   assert.deepEqual(holdsAll(detailsOf(t), ["A program that runs the text that it is given and is not on the interpreter table of Calmer (core/authority/interpreters.mjs: node, python, ruby, perl, bun, deno, php, awk, sed, osascript, Rscript, lua, tclsh) is not read, so a command or a protected path inside that text is not seen"]), []);
 });
 
+test("RV-966 and D1106: a PowerShell cmdlet that Calmer does not read is a limit line that names the wrappers that it reads, as the README says", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t), ["A PowerShell cmdlet that starts a program or a script from text and that Calmer does not read (Invoke-WmiMethod and Invoke-Item, for example) is not read as a command, so a lock does not stop it; Calmer reads the commands inside pwsh and powershell with -c, -Command, -File or -EncodedCommand, inside cmd /c and /k, inside Invoke-Expression or iex, in Start-Process and in the script blocks of ForEach-Object, Invoke-Command and & { }, and text that it cannot read there (a variable, a value that PowerShell computes, a value that it cannot decode) that names a locked command is asked about or refused"]), []);
+});
+
 test("RV-950 and D457 S2: another plugin's hook that shows the model the unmasked result is a limit line on every client, as the README says", (t) => {
   const line = "Another plugin's hook for the same event can show the model the unmasked result of a tool.";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
@@ -54,5 +58,15 @@ test("RV-990 and D1076: a token that another byte than a terminal escape sequenc
 
 test("RV-995 and D1079: a gh call that no send row names is scanned for its words and files only, a limit line on every client, as the README says", (t) => {
   const line = "A gh call that no send row names and that is not on the read-only list of Calmer (assets/guard/send-forms.json) is scanned for the words and files that it names only: a body that gh reads from standard input or from a glob is asked about and not read, and `gh api` keeps its own rules.";
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
+});
+
+test("RV-980 and D1069: a curl older than 8.6.0 reads a prefix that Calmer does not, a limit line on every client, as the README says", (t) => {
+  const line = "A curl older than 8.6.0 accepts a unique prefix of an option name (--user-ag for --user-agent), and Calmer reads curl option names as spelled, so an abbreviated option that carries a credential or a body is not scanned on such a curl";
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
+});
+
+test("RV-981 and D1070: the wget option table is pinned to wget 1.25.0, a limit line on every client, as the README says", (t) => {
+  const line = "The wget options that Calmer reads are the 172 long options of wget 1.25.0, so an option that a later wget adds is read as typed until the table is made again";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
 });

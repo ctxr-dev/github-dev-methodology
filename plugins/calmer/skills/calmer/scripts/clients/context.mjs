@@ -8,6 +8,7 @@ import { scopeBudgetMs } from "./hook-providers.mjs";
 import { repositoryHoldsPin } from "./hook-repo.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
 import { createOutbound } from "./secret-hooks.mjs";
+import { targetConfigsOf } from "./target-state.mjs";
 import { resolveState } from "./state.mjs";
 
 function patternsOf(ports) {
@@ -24,11 +25,13 @@ const userHomeOf = (env) => (typeof env?.HOME === "string" && env.HOME !== "" ? 
 export function buildDecideContext({ client, call, ports, env, secretsOn, state }) {
   const resolved = state ?? resolveState({ home: ports.home, cwd: call.cwd, ports });
   const protectedFacts = ports.protectedFacts ?? loadProtectedFacts({ account: ports.account, env, cwd: call.cwd ?? undefined, ...(ports.realpath === undefined ? {} : { realpath: ports.realpath }) });
+  const config = { setUp: resolved.setUp, permissions: resolved.permissions };
   const scopeBudget = scopeBudgetMs(ports);
   return {
     client,
     cap: { mode: call.mode, hasUI: call.hasUI },
-    config: { setUp: resolved.setUp, permissions: resolved.permissions },
+    config,
+    targetConfigs: targetConfigsOf({ home: ports.home, cwd: call.cwd, ports, base: config }),
     patterns: patternsOf(ports),
     markers: ports.markers ?? [],
     lease: ports.lease ?? null,

@@ -26,6 +26,7 @@ const LIMIT_LINES = [
   ["typed-push-and-data-age", "A push that you type yourself is not scanned"],
   ["codex-locks-best-effort", "best-effort until a hook fires"],
   ["masker-unreachable-traffic", "Model-provider traffic outside tool results"],
+  ["powershell-wrappers-read-and-cmdlets-outside", "Calmer reads the commands inside pwsh and powershell"],
 ];
 
 test("the README raises no problem", () => {

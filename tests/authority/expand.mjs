@@ -90,7 +90,7 @@ export function expandRemoteRefs(oracle = loadOracle(), data = loadGuard("remote
 
 const FACT_PATHS = Object.freeze({
   account: "/h", accountParent: "/", calmerHome: "/h/.calmer", state: "/h/.calmer/state", claudeHome: "/h/.claude", codexHome: "/h/.codex",
-  ompAgent: "/h/.omp/agent", ompRoot: "/h/.omp", zdotdir: "/h", ghConfig: "/h/.config/gh", gitdir: "/h/work/repo/.git", project: "/h/work/repo",
+  ompAgent: "/h/.omp/agent", ompRoot: "/h/.omp", ompState: "/h/.omp/agent", xdgConfig: "/h/.config", zdotdir: "/h", ghConfig: "/h/.config/gh", gitdir: "/h/work/repo/.git", project: "/h/work/repo",
   worktree: "/h/.calmer/worktrees/github.com/o/r/f", recordedNode: "/opt/node/bin/node", recordedGh: "/opt/homebrew/bin/gh", gitConfigFile: "/h/.gitconfig",
   ompCatalog: "/h/.omp/plugins/cache/marketplaces/m/marketplace.json", ompMarketplaceSource: "/src/market", worktreesRoot: "/h/Calmer/worktrees",
 });

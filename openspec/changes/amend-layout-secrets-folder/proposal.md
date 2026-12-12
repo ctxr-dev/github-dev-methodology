@@ -6,7 +6,7 @@ The requirement "The skill folder holds references and assets by kind" in `relea
 
 ## What changes
 
-- MODIFIED `release/layout`, requirement "The skill folder holds references and assets by kind": the dataset is named under data (`data/secrets`), the subfolder `secrets` of assets is removed from the list, and the requirement states that assets has none. D418 is added to the decisions line.
+- MODIFIED `release/layout`, requirement "The skill folder holds references and assets by kind": the dataset is named under data (`data/secrets`), the subfolder `secrets` of assets is removed from the list, and D418 is added to the decisions line. The clause that assets has no subfolder `secrets` of its own is an ADDED requirement of this change in the same capability, "The assets folder has no secrets folder of its own", because each requirement has at most 500 characters (D1087) and an amend change may add beside a MODIFIED requirement (D1093).
 - The pull request `fix/rename-skeleton-drop-secrets-folder` removes the `.gitkeep`, the ownership line and the skeleton test entry, and adds a test that pins the single dataset folder.
 
 ## Capabilities

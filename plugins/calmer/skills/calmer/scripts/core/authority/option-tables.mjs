@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 const GUARD_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "assets", "guard");
 export const GIT_TABLE_FILE = join(GUARD_DIR, "git-options.json");
 export const GH_TABLE_FILE = join(GUARD_DIR, "gh-options.json");
+export const WGET_TABLE_FILE = join(GUARD_DIR, "wget-options.json");
 
 const prefixes = (path) => path.split(" ").map((_, index, parts) => parts.slice(0, index + 1).join(" "));
 
@@ -28,6 +29,8 @@ export function compileGit(json) {
   return { tool: "git", version: json.git, verbs, builtins: new Set(json.builtins) };
 }
 
+export const compileWget = (json) => compileCommand(json.options);
+
 export function compileGh(json) {
   const commands = new Map();
   const aliasPaths = new Map();
@@ -44,8 +47,9 @@ export function compileGh(json) {
 
 let shipped = null;
 
-export function loadTables({ gitFile = GIT_TABLE_FILE, ghFile = GH_TABLE_FILE } = {}) {
-  return { git: compileGit(JSON.parse(readFileSync(gitFile, "utf8"))), gh: compileGh(JSON.parse(readFileSync(ghFile, "utf8"))) };
+export function loadTables({ gitFile = GIT_TABLE_FILE, ghFile = GH_TABLE_FILE, wgetFile = WGET_TABLE_FILE } = {}) {
+  const load = (file) => JSON.parse(readFileSync(file, "utf8"));
+  return { git: compileGit(load(gitFile)), gh: compileGh(load(ghFile)), wget: compileWget(load(wgetFile)) };
 }
 
 export function shippedTables() {

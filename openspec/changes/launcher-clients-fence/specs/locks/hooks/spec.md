@@ -451,3 +451,19 @@ The hook SHALL give the decision context the roots that the row `worktree-remova
 - **GIVEN** a held lease for a work copy
 - **WHEN** the hook judges `rm -rf node_modules` or `ls`
 - **THEN** the answer is an allow
+
+### Requirement: Hook: a lock is judged by the repository the call names
+
+The hook SHALL judge a lock action by the repository that the call names (`git -C`, `-R`, a PR URL, `GH_REPO`, `/repos/{o}/{r}`), not by the folder of the payload: a set-up target uses its own layer, a target that is not set up the global locks, and a call that names two the stricter. A target that cannot be read SHALL be judged by the stricter of the folder of the payload and the defaults.
+
+**Decisions**: D147, D208, D1063, D1064, D1065
+
+#### Scenario: A call that names a set-up repository is judged by its locks from any folder
+- **GIVEN** a set-up repository whose commit, push, merge and auto-merge locks are Never, and a session folder that is a plain folder or another repository
+- **WHEN** the hook judges `gh pr merge 5 -R acme/widgets`, a PR URL, `GH_REPO=acme/widgets gh pr merge 5` or `git -C <the repository> commit -m x`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: A target that cannot be read is never judged looser than the session folder
+- **GIVEN** a session folder whose merge lock is Never
+- **WHEN** the hook judges `gh pr merge 5 -R "$REPO"`
+- **THEN** the answer is a deny

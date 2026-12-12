@@ -1,3 +1,5 @@
+import { readBody } from "./heredoc-body.mjs";
+
 const ANSI_SIMPLE = { n: "\n", t: "\t", r: "\r", a: "\x07", b: "\b", e: "\x1b", E: "\x1b", f: "\f", v: "\v", "\\": "\\", "'": "'", '"': '"', "?": "?" };
 
 const DELIMITER_STOP = new Set([" ", "\t", "\r", "\n", "|", "&", ";", "(", ")", "<", ">"]);
@@ -5,21 +7,26 @@ const DELIMITER_STOP = new Set([" ", "\t", "\r", "\n", "|", "&", ";", "(", ")", 
 function readDelimiter(text, from) {
   let at = from;
   let value = "";
+  let quoted = false;
   while (at < text.length && !DELIMITER_STOP.has(text[at])) {
     const c = text[at];
     if (c === "'" || c === '"') {
       const end = c === "'" ? skipSingle(text, at) : skipDouble(text, at);
       value += text.slice(at + 1, end);
       at = end + 1;
+      quoted = true;
+    } else if (c === "$" && (text[at + 1] === "'" || text[at + 1] === '"')) {
+      at += 1;
     } else if (c === "\\" && at + 1 < text.length) {
       value += text[at + 1];
       at += 2;
+      quoted = true;
     } else {
       value += c;
       at += 1;
     }
   }
-  return { value, next: at };
+  return { value, quoted, next: at };
 }
 
 function heredocStart(text, at) {
@@ -27,35 +34,33 @@ function heredocStart(text, at) {
   const strip = text[from] === "-";
   if (strip) from += 1;
   while (text[from] === " " || text[from] === "\t") from += 1;
-  const { value, next } = readDelimiter(text, from);
-  return { delimiter: value, strip, next };
+  const { value, quoted, next } = readDelimiter(text, from);
+  return { delimiter: value, strip, quoted, next };
 }
 
 function skipBodies(text, from, pending) {
   let at = from;
   for (const doc of pending) {
-    let found = false;
-    while (at < text.length && !found) {
-      const nl = text.indexOf("\n", at);
-      const line = text.slice(at, nl < 0 ? text.length : nl);
-      at = nl < 0 ? text.length : nl + 1;
-      found = (doc.strip ? line.replace(/^\t+/, "") : line) === doc.delimiter;
-    }
-    if (!found) return text.length;
+    const body = readBody(text, at, doc);
+    if (!body.found) return text.length;
+    at = Math.min(body.next, text.length);
   }
   return at;
 }
 
-export function matchClose(text, from, open, close) {
+export function matchClose(text, from, open, close, arithmetic = open === "[") {
   let depth = 1;
   const pending = [];
-  const arithmetic = open === "(" && text[from] === "(";
   for (let i = from; i < text.length; i += 1) {
     const c = text[i];
     if (c === "\\") i += 1;
     else if (c === "'") i = skipSingle(text, i);
     else if (c === '"') i = skipDouble(text, i);
     else if (c === "`" && open !== "`") i = skipBacktick(text, i);
+    else if (c === "$" && text[i + 1] === "[" && !arithmetic) {
+      const end = matchClose(text, i + 2, "[", "]");
+      if (end >= 0) i = end;
+    } else if (c === "(" && open === "(" && !arithmetic && arithmeticCommandEnd(text, i) > 0) i = arithmeticCommandEnd(text, i) - 1;
     else if (c === "<" && text[i + 1] === "<" && !arithmetic) {
       if (text[i + 2] === "<") i += 2;
       else {
@@ -81,7 +86,7 @@ export function skipDouble(text, at) {
     if (text[i] === "\\") i += 1;
     else if (text[i] === '"') return i;
     else if (text[i] === "$" && text[i + 1] === "(") {
-      const end = matchClose(text, i + 2, "(", ")");
+      const end = dollarParen(text, i).end;
       if (end < 0) return text.length;
       i = end;
     } else if (text[i] === "`") i = skipBacktick(text, i);
@@ -138,22 +143,52 @@ export function skipAnsi(text, at) {
   return text.length;
 }
 
-export function nestedSubstitutions(text) {
+function substitutionsIn(text, singleQuotes) {
   const found = [];
   for (let i = 0; i < text.length; i += 1) {
     const c = text[i];
     if (c === "\\") i += 1;
-    else if (c === "'") i = skipSingle(text, i);
+    else if (c === "'" && singleQuotes) i = skipSingle(text, i);
     else if (c === "`") {
       const end = skipBacktick(text, i);
-      found.push({ kind: "`", text: text.slice(i + 1, end) });
+      found.push({ kind: "`", text: backtickText(text.slice(i + 1, end)) });
       i = end;
     } else if (c === "$" && text[i + 1] === "(") {
-      const end = matchClose(text, i + 2, "(", ")");
-      const stop = end < 0 ? text.length : end;
-      found.push({ kind: text[i + 2] === "(" ? "arith" : "$(", text: text.slice(i + 2, stop) });
-      i = stop;
+      const read = dollarParen(text, i);
+      found.push({ kind: read.kind, text: read.text });
+      i = read.stop;
     }
   }
   return found;
+}
+
+export function nestedSubstitutions(text) {
+  return substitutionsIn(text, true);
+}
+
+export function bodySubstitutions(text) {
+  return substitutionsIn(text, false);
+}
+
+export function backtickText(raw) {
+  return raw.replace(/\\([$`\\])/g, "$1");
+}
+
+export function dollarParen(text, at) {
+  const inner = text[at + 2] === "(" ? matchClose(text, at + 3, "(", ")", true) : -1;
+  const arith = inner >= 0 && text[inner + 1] === ")";
+  const end = arith ? inner + 1 : matchClose(text, at + 2, "(", ")", false);
+  const stop = end < 0 ? text.length : end;
+  return { kind: arith ? "arith" : "$(", text: text.slice(at + 2, stop), end, stop };
+}
+
+export function arithmeticCommandEnd(text, at) {
+  if (text[at] !== "(" || text[at + 1] !== "(") return -1;
+  const inner = matchClose(text, at + 2, "(", ")", true);
+  return inner >= 0 && text[inner + 1] === ")" ? inner + 2 : -1;
+}
+
+export function compoundAssignmentEnd(text, at) {
+  const close = matchClose(text, at + 1, "(", ")", true);
+  return close < 0 ? -1 : close + 1;
 }

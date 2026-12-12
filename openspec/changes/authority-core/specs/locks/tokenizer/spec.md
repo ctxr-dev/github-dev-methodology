@@ -60,9 +60,9 @@ The unwrapper SHALL also unwrap `doas`, `setsid`, `unbuffer`, `busybox <applet>`
 - **THEN** each is denied like the same command typed alone, and `flock /tmp/lock -c 'git status'` passes
 
 ### Requirement: A heredoc body is data unless its consumer runs it
-A heredoc body SHALL unwrap only when its consumer is a shell, `sh -s` or an interpreter (`node -`, `python -`), and SHALL be data for every other command.
+A heredoc body SHALL unwrap only when its consumer is a shell, `sh -s` or an interpreter (`node -`, `python -`), and SHALL be data for every other command, except that a substitution in the body of a heredoc whose delimiter is not quoted SHALL be judged as a command (next requirement).
 
-**Decisions**: D240, D731
+**Decisions**: D240, D731, D1060
 
 #### Scenario: A heredoc to a shell is read
 - **GIVEN** a heredoc that feeds `bash` and holds `git push --force`
@@ -71,6 +71,41 @@ A heredoc body SHALL unwrap only when its consumer is a shell, `sh -s` or an int
 
 #### Scenario: A heredoc to cat is data
 - **GIVEN** `cat <<EOF > notes.md` whose body holds `git branch -f x`
+- **WHEN** the call is judged
+- **THEN** it passes, because the body is data
+
+### Requirement: A substitution in an unquoted heredoc body is judged as a command
+The shell expands the body of a heredoc whose delimiter has no quoted part, so each `$(…)`, backtick, `$((…))`, `$[…]` and `${…}` form in it SHALL be read as it is in a double-quoted string and its commands judged. A body whose delimiter has a quoted part (`'EOF'`, `"EOF"`, `\EOF`, `E"O"F`) SHALL stay data. In an unquoted body a line continuation SHALL join its lines before the terminator test.
+
+**Decisions**: D1060, D1062
+
+#### Scenario: A push in a substitution of an unquoted body is denied
+- **GIVEN** `cat <<EOF`, a body line `$(git push origin feat/x)` or the same push in backticks, and `EOF`, with the push lock set to never
+- **WHEN** the call is judged on Claude, Codex and OMP
+- **THEN** each is denied by the one-simple-command rule, as `echo "$(git push origin feat/x)"` is
+
+#### Scenario: A quoted delimiter keeps the body data
+- **GIVEN** `cat <<'EOF'`, `cat <<"EOF"` and `cat <<\EOF`, each with the body line `$(git push origin feat/x)`
+- **WHEN** the calls are judged
+- **THEN** each passes, because the shell does not expand the body
+
+#### Scenario: A continuation joins the terminator
+- **GIVEN** an unquoted body whose first line is `EO\` and whose second is `F`, followed by `git push origin feat/x`
+- **WHEN** the call is judged
+- **THEN** the push is judged as a command, because the shell ends the body at the joined line
+
+### Requirement: A shift in arithmetic is not a heredoc start
+A `<<` inside `((…))`, `$((…))`, `$[…]` or a `name=(…)` array literal SHALL be read as a shift or a word and open no heredoc, and `<<<` SHALL never open one, so the lines after such a command are judged. A `$((` that does not close with `))` SHALL be read as a command substitution that starts with a subshell.
+
+**Decisions**: D1061, D1062
+
+#### Scenario: A shift in an arithmetic command hides nothing
+- **GIVEN** `(( x = 1 << 2 ))` and then the line `git push origin feat/y`, and the same after `echo $[1<<2]`, `x=(1<<2)` and `cat <<< word`, with the push lock set to never
+- **WHEN** the call is judged on Claude, Codex and OMP
+- **THEN** each is denied by the one-simple-command rule, because the second line runs
+
+#### Scenario: A real heredoc after arithmetic still hides its text
+- **GIVEN** `(( x = 1 + 2 ))` and then `cat <<EOF`, the body line `run git push later` and `EOF`
 - **WHEN** the call is judged
 - **THEN** it passes, because the body is data
 
@@ -363,3 +398,23 @@ A call that matches no pattern SHALL spawn no git process. After a match, `git -
 - **GIVEN** `gh -Ra/b pr merge 5`, `GH_REPO=a/b gh pr merge 5` and a pull request URL, with a session folder in another repository
 - **WHEN** the calls are judged
 - **THEN** each resolves the repo that the command names, and an unresolvable repo asks, never allows
+
+### Requirement: PowerShell wrappers are read as the commands inside them
+The unwrapper SHALL read as commands the text of `pwsh` and `powershell` (`-c`, `-Command`, `-EncodedCommand` decoded from base64 UTF-16LE, `-File` or a script operand read as a file), `cmd /c` and `/k`, `Invoke-Expression` and `iex`, `Start-Process` (program and `-ArgumentList`) and every `{ }` script block. A computed operand (`( )`, `+`), a variable or an undecodable value SHALL take the unresolved rule.
+
+**Decisions**: D1058, D1106, D1107
+
+#### Scenario: A locked command inside a wrapper is judged on every client
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `1..3 | ForEach-Object { git push origin feat/x }`, `pwsh -c "git push origin feat/x"`, `pwsh -EncodedCommand <base64 of git push origin feat/x>`, `cmd /c git push origin feat/x`, `iex "git push origin feat/x"` or `Start-Process git -ArgumentList 'push','origin','feat/x'`
+- **THEN** the answer is a deny on Claude (Bash and PowerShell), Codex and OMP
+
+#### Scenario: A wrapper that the reader cannot resolve is never allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `pwsh -EncodedCommand $blob`, `iex ("gi" + "t push")`, `Get-Content run.ps1 | iex` or `& $tool push origin feat/x`
+- **THEN** the answer is never an allow
+
+#### Scenario: A wrapper around a command that no lock names is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `Get-Process | ForEach-Object { $_.Name }` or `pwsh -c "Get-ChildItem"`
+- **THEN** the answer is an allow
