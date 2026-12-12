@@ -14,6 +14,7 @@ const SYNTAX_TIMEOUT_MS = 10_000;
 const SYNTAX_FALLBACK = "the shell found a syntax error";
 const NODE_TEST_TIMEOUT_MS = 10 * 60 * 1000;
 const CONTRIB_FOLDER = "contrib";
+const PROC_STAT_ROW = /^\d+ \((.*)\) \S+ (\d+)(?: |$)/s;
 
 export class ExecRefused extends Error {
   constructor(message) {
@@ -87,7 +88,7 @@ function checkedTestFolder(home, dir) {
   return folder;
 }
 
-export function createExec({ home, roots = [], env = process.env, read = readFileSync, spawnSyncImpl = spawnSync, spawnImpl = spawn } = {}) {
+export function createExec({ home, roots = [], env = process.env, read = readFileSync, procRoot = "/proc", spawnSyncImpl = spawnSync, spawnImpl = spawn } = {}) {
   const binary = (tool) => recordedBinary(home, tool, read);
   const childEnv = (overlay = {}) => ({ ...env, ...overlay, PATH: cleanPath(overlay.PATH ?? env.PATH, { roots: [...roots, tmpdir()] }) });
 
@@ -148,12 +149,25 @@ export function createExec({ home, roots = [], env = process.env, read = readFil
     return { ok, message: result.error?.message ?? (String(result.stderr ?? "").trim() || SYNTAX_FALLBACK) };
   }
 
-  function processRow(pid) {
+  function psRow(pid) {
     const result = run("ps", ["-o", "ppid=,comm=", "-p", String(pid)]);
     if (result.status !== 0) return null;
     const match = /^\s*(\d+)\s+(.+?)\s*$/m.exec(result.stdout);
     return match === null ? null : { ppid: Number(match[1]), comm: match[2] };
   }
+
+  function kernelRow(pid) {
+    let text;
+    try {
+      text = readFileSync(join(procRoot, String(pid), "stat"), "utf8");
+    } catch {
+      return null;
+    }
+    const match = PROC_STAT_ROW.exec(text);
+    return match === null ? null : { ppid: Number(match[2]), comm: match[1] };
+  }
+
+  const processRow = (pid) => psRow(pid) ?? kernelRow(pid);
 
   function clientAncestor({ start = process.ppid } = {}) {
     let pid = start;

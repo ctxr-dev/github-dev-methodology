@@ -3,7 +3,12 @@ import { rootSessionOf } from "../skills/calmer/scripts/core/leases/holder.mjs";
 
 export const READ_TOOLS = Object.freeze(["read", "grep", "glob"]);
 
+export const FILE_TOOLS = Object.freeze(["edit", "write"]);
+const MCP_PREFIX = "mcp__";
+
 export const isReadTool = (name) => READ_TOOLS.includes(name);
+
+const isUnjudgedByName = (name) => typeof name !== "string" || isReadTool(name) || FILE_TOOLS.includes(name) || name.startsWith(MCP_PREFIX);
 
 const stringOrNull = (value) => (typeof value === "string" ? value : null);
 
@@ -14,7 +19,7 @@ export function stageOneText(event) {
   if (event?.toolName === "github") return githubCommand(input);
   if (event?.toolName === "gitlab") return gitlabCommand(input);
   if (event?.toolName === "debug") return debugCommand(input);
-  return null;
+  return isUnjudgedByName(event?.toolName) ? null : stringOrNull(input?.command);
 }
 
 function commandTextOf(event) {
