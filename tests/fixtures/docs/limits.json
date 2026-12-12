@@ -23,6 +23,7 @@
     { "id": "arithmetic-text-the-shells-end-differently", "approved": "RV-1023", "quotes": [0] },
     { "id": "case-statement-in-a-substitution", "approved": "RV-1024", "quotes": [0] },
     { "id": "continuation-between-dollar-and-bracket", "approved": "RV-1025", "quotes": [0] },
+    { "id": "scan-takes-more-steps-than-its-budget", "approved": "RV-1155", "quotes": [0] },
     { "id": "value-built-out-of-sight-then-evaluated", "approved": "RV-1026", "quotes": [0] },
     { "id": "prompt-variable-set-outside-the-call", "approved": "RV-1027", "quotes": [0] },
     { "id": "prompt-expansion-held-whatever-its-value", "approved": "RV-1028", "quotes": [0] },

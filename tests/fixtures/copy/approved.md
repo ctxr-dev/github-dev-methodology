@@ -3921,3 +3921,9 @@ the stated-limit line of the README and `doctor`: "A scoped push passes only to 
 ```
 the stated-limit line of the README and `doctor`: "The failing output of a contribution hides a path outside your home whole when it is in quotes, when a line number or a closing bracket follows it, or when its last name ends in a file extension at the end of a line or before a colon, a comma or a semicolon. A path outside your home with a space in its last name that none of these closes can keep the part of the name after the space, so read the preview before you send."
 ```
+
+## RV-1155 - The README and `calmer doctor`: a call that the scanner cannot read within its step budget is unresolved
+
+```
+the stated-limit line of the README and `doctor`: "A call that takes the scanner more than 8,000,000 steps to read, such as a long run of `(` that never close, or that nests deeper than the stack of the check allows, is unresolved: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word"
+```
