@@ -1,4 +1,4 @@
-import { backtickText, decodeAnsi, dollarParen, matchClose, nestedSubstitutions, skipAnsi, skipBacktick, skipSingle } from "./scan.mjs";
+import { backtickText, bracketAfterDollar, bracketArithmetic, commandClose, decodeAnsi, dollarParen, matchClose, nestedSubstitutions, parenAfterDollar, skipAnsi, skipBacktick, skipSingle } from "./scan.mjs";
 
 export const WORD_ENDS = new Set([" ", "\t", "\r", "\n", "|", "&", ";", "(", ")", "<", ">"]);
 const ESCAPES_IN_DOUBLE = new Set(['"', "\\", "$", "`"]);
@@ -54,9 +54,9 @@ function readDouble(text, at, word) {
       const next = text[i + 1];
       raw += ESCAPES_IN_DOUBLE.has(next) ? next : next === "\n" ? "" : `\\${next}`;
       i += 2;
-    } else if (c === "$" && text[i + 1] === "(") {
+    } else if (c === "$" && parenAfterDollar(text, i) >= 0) {
       const read = dollarParen(text, i);
-      word.subs.push({ kind: read.kind, text: read.text });
+      word.subs.push(...read.subs);
       raw += text.slice(i, read.stop + 1);
       hasDollar = true;
       i = read.stop + 1;
@@ -81,19 +81,18 @@ function readDouble(text, at, word) {
 
 function readSubstitution(text, at, word) {
   const read = dollarParen(text, at);
-  word.subs.push({ kind: read.kind, text: read.text });
+  word.subs.push(...read.subs);
   word.parts.push({ kind: "bare", text: text.slice(at, read.stop + 1), live: true, from: at, to: read.stop + 1 });
   word.flags.dollar = true;
   return { next: read.stop + 1, closed: read.end >= 0 };
 }
 
 function readBracket(text, at, word) {
-  const end = matchClose(text, at + 2, "[", "]");
-  const stop = end < 0 ? text.length : end;
-  word.subs.push({ kind: "arith", text: text.slice(at + 2, stop) });
-  word.parts.push({ kind: "bare", text: text.slice(at, stop + 1), live: true, from: at, to: stop + 1 });
+  const read = bracketArithmetic(text, at);
+  word.subs.push(read.sub);
+  word.parts.push({ kind: "bare", text: text.slice(at, read.stop + 1), live: true, from: at, to: read.stop + 1 });
   word.flags.dollar = true;
-  return { next: stop + 1, closed: end >= 0 };
+  return { next: read.stop + 1, closed: read.end >= 0 };
 }
 
 function readParam(text, at, word) {
@@ -150,9 +149,9 @@ export function readWord(text, at) {
       word.parts.push({ kind: "ansi", text: decodeAnsi(text.slice(i + 2, end)), from: i + 2, to: end });
       i = end + 1;
     } else if (c === "$" && text[i + 1] === '"') take(readDouble(text, i + 1, word));
-    else if (c === "$" && text[i + 1] === "(") take(readSubstitution(text, i, word));
+    else if (c === "$" && parenAfterDollar(text, i) >= 0) take(readSubstitution(text, i, word));
     else if (c === "$" && text[i + 1] === "{") take(readParam(text, i, word));
-    else if (c === "$" && text[i + 1] === "[") take(readBracket(text, i, word));
+    else if (c === "$" && bracketAfterDollar(text, i) >= 0) take(readBracket(text, i, word));
     else if (c === "`") take(readBacktick(text, i, word));
     else {
       if (c === "$") word.flags.dollar = true;
@@ -169,11 +168,12 @@ export function readWord(text, at) {
 }
 
 export function readProcessSubstitution(text, at) {
-  const end = matchClose(text, at + 2, "(", ")");
+  const { end, unsure } = commandClose(text, at + 2);
   const stop = end < 0 ? text.length : end;
   const word = new Word();
   word.parts.push({ kind: "bare", text: text.slice(at, stop + 1), live: true, from: at, to: stop + 1 });
-  word.subs.push({ kind: text[at] === "<" ? "<(" : ">(", text: text.slice(at + 2, stop) });
+  const sub = { kind: text[at] === "<" ? "<(" : ">(", text: text.slice(at + 2, stop) };
+  word.subs.push(unsure ? { ...sub, unsure: true } : sub);
   word.flags.dollar = true;
   word.start = at;
   word.end = stop + 1;
