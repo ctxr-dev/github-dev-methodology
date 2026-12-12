@@ -184,6 +184,10 @@ test("worktree-removal: a read, a copy, a creation and a move into an ancestor p
     `mv -T /dst/x ${REPO}`,
     `mv ${REPO}`,
     `mv -S .bak /dst/x ${REPO}`,
+    `mv -S ${REPO} /dst/x /dst/y`,
+    `mv --suffix ${REPO} /dst/x /dst/y`,
+    `find ${REPO}`,
+    `find ${REPO} -name x`,
   ], CONTEXT);
 });
 
