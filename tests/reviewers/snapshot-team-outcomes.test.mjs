@@ -24,7 +24,7 @@ test("a team that was asked and has not answered keeps the pull request waiting,
   const snapshot = pendingTeamSnapshot();
   const found = attention({ snapshot, reviewers: REVIEWERS, policy: POLICY, authority: "ask", lease: { key: "ENG-12" }, now: NOW });
   assert.deepEqual([found.verdict, found.reason, found.needs_you], ["waiting", "review_pending", false]);
-  assert.deepEqual(found.who, ["acme/core"]);
+  assert.deepEqual(found.who.map((person) => person.login), ["acme/core"]);
 });
 
 test("a stale team approval is not asked again while the team is already asked on this head", () => {
