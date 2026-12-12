@@ -28,7 +28,9 @@ const resurrectionMessage = (key, branch) => `${key} was already merged on ${bra
 function prunedBranchOf(kit, chain) {
   const cwd = kit.repository.root;
   const gone = (name) => kit.git.text(cwd, ["rev-parse", "--verify", "--quiet", `refs/heads/${name}`]) === null && listPins(kit.git, cwd, name).length > 0;
-  return chain.records.filter((record) => record.state === "pruning" && record.branch !== null).map((record) => record.branch).find(gone) ?? null;
+  const head = chain.head;
+  const names = chain.records.filter((record) => record.state === "pruning" || record === head && record.state === "released").map((record) => record.branch).filter((name) => name !== null);
+  return names.find(gone) ?? null;
 }
 
 async function refuseResurrection(kit, chain, wanted) {
