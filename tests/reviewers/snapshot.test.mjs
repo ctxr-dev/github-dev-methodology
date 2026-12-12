@@ -27,6 +27,7 @@ test("the snapshot names the update a dependency pull request makes, from the he
 test("the query is one string that names the fields the snapshot reads", () => {
   for (const field of ["viewerPermission", "reviewThreads", "lastEditedAt", "editor", "isRequired", "requiredStatusCheckContexts", "READY_FOR_REVIEW_EVENT", "HEAD_REF_FORCE_PUSHED_EVENT", "mergeQueueEntry", "CODEOWNERS", "checkSuites", "nextSha"]) assert.ok(SNAPSHOT_QUERY.includes(field), field);
   assert.equal(SNAPSHOT_QUERY.includes("`"), false);
+  assert.ok(SNAPSHOT_QUERY.includes("... on Team { slug organization { login } }"));
 });
 
 test("a required check name with no run on the head gets a missing row, and a status context is a check too", () => {
