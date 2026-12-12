@@ -99,11 +99,13 @@ export function loadProtectedFacts(ports = {}) {
   const node = nodeRecord(state);
   const tools = toolRecord(state);
   const config = gitConfigRecord(state);
-  const ompBases = rootBases("ompRoot", (ports.guardData ?? shippedGuardData()).protectedPaths, { account, env, calmerHome });
+  const cwd = absolute(ports.cwd) ? ports.cwd : null;
+  const ompBases = rootBases("ompRoot", (ports.guardData ?? shippedGuardData()).protectedPaths, { account, env, calmerHome, cwd });
   const omp = marketplaces(ompBases);
   return {
     account,
     calmerHome,
+    cwd,
     env,
     recordedTools: [...node.paths, ...tools.paths],
     gitConfigFiles: config.paths,
