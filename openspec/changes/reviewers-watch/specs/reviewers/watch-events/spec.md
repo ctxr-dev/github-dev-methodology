@@ -210,6 +210,24 @@ The watch SHALL keep `pollState.unknownReads`, the number of consecutive polls w
 - **WHEN** the loop passes each to `attention`
 - **THEN** `unknownReads` is 1, 2 and 3
 
+### Requirement: Watch: a wait on people only ends the watch and frees the lease
+
+`pr watch` SHALL end with exit 0 when the verdict is `review_pending` and every pending outcome is a person or a team. It SHALL print "PR {pr} waits on {who} since {time}, nothing for you yet." (approved copy RV-1065, no extra line with `--events`) and release the lease of the watched pull request. A running check, a queue entry or a bot inside its window SHALL keep the watch polling.
+
+**Decisions**: D1137, D1138, D1139
+
+#### Scenario: Only dana is asked
+
+- **GIVEN** a lease on a pull request whose only open request is dana
+- **WHEN** `pr watch` reads the first snapshot
+- **THEN** it prints the line, releases the lease once and exits 0
+
+#### Scenario: A bot inside its window is also asked
+
+- **GIVEN** dana and a gate bot that was asked 1 minute ago
+- **WHEN** `pr watch` reads the snapshot
+- **THEN** it keeps polling and releases nothing
+
 ### Requirement: Watch: waits are shown in plain words
 
 `pr watch` SHALL print "waiting 1.4 days on dana" and highlight a wait over one business day. The rule SHALL not be configurable, SHALL use server time and SHALL derive from `since` and not from a reason.
