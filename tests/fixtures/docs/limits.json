@@ -45,7 +45,7 @@
     { "id": "client-switches-in-files", "approved": "RV-1100", "quotes": [0], "phrases": ["`disabledExtensions`", "managed policy", "not visible to the guard"] },
     { "id": "timing-budgets", "approved": "RV-1101", "quotes": [0], "phrases": ["timing budgets hold on a quiet machine", "loaded machine can exceed them"] },
     { "id": "text-filter-invisible-code-points-and-lookalikes", "approved": "RV-1080", "quotes": [0] },
-    { "id": "private-name-of-five-or-fewer-characters", "approved": "RV-1081", "quotes": [0] },
+    { "id": "private-name-of-five-or-fewer-characters", "approved": "RV-1170", "quotes": [0] },
     { "id": "unquoted-path-with-a-space-in-its-last-name", "approved": "RV-1136", "quotes": [0] },
     { "id": "single-slash-word-is-not-a-path", "approved": "RV-1166", "quotes": [0] },
     { "id": "push-scan-trust", "approved": "RV-1102", "quotes": [0], "phrases": ["trusts the local remote-tracking refs and the cleared records", "exists only in the environment"] },

@@ -659,6 +659,36 @@ The tokenizer SHALL read `${` followed by a space, a tab, a newline or `|` as a 
 - **WHEN** a call is `echo ${x} ${#x} ${x:-y}`, `x=y; echo ${!x}` or `echo ${ date; }`
 - **THEN** the answer is an allow
 
+### Requirement: A subscript is read to its own close and a substitution in it is judged
+The unwrapper SHALL track nested brackets, single and double quotes, a backslash before a bracket and `${ }` groups inside a subscript, so a closing bracket that is nested, quoted or escaped does not end it, and SHALL judge every command substitution, backtick and `${ cmd; }` in it, also inside single quotes of the word.
+
+**Decisions**: D1196
+
+#### Scenario: A substitution after a nested, quoted or escaped bracket is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `let 'a[b[1]$(git push origin feat/x)]'`, `read 'a["]"$(git push origin feat/x)]' <<< x` or `test -v 'a[\]$(git push origin feat/x)]'`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: A balanced subscript with no substitution is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `let 'a[b[1]]=2'` or `read 'a[1]' <<< x`
+- **THEN** the answer is an allow
+
+### Requirement: A backslash-newline inside the opener of a substitution in braces is skipped
+The tokenizer SHALL skip every backslash-newline pair between `$` and `{` and between `{` and the marker, in a word, in double quotes, in a heredoc body and inside another expansion, and read `${` and a marker as a command substitution.
+
+**Decisions**: D1197
+
+#### Scenario: A split opener is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ${`, a backslash-newline and ` git push origin feat/x; }`, or `echo "$`, a backslash-newline and `{ git push origin feat/x; }"`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: A split parameter expansion is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ${`, a backslash-newline and `HOME}`
+- **THEN** the answer is an allow
+
 ### Requirement: A scan has a step budget and a call over it is unresolved
 The unwrapper SHALL read a call within a step budget of 8,000,000 scan steps, and SHALL answer a call that spends it, that nests deeper than the stack allows, or that nests arithmetic expansions deeper than nine levels, as unresolved with the whole text, so a locked token in it asks or denies and a call without one passes.
 
@@ -688,6 +718,31 @@ A run of `(`, `$[`, `[`, `{`, quotes or backslashes of 64 KiB SHALL get the righ
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `echo ` and 21,760 `$[`, then `1`, then 21,760 `]`, alone or followed by `; git push origin feat/x`
 - **THEN** the answer is an allow when alone and an ask or a deny before the push, on Claude, Codex and OMP, and the scan spends fewer steps than the budget and at most 1.25 times the steps of a 4 KiB nest per unit of length
+
+### Requirement: The decision phase charges its scans and reads each unresolved reading once
+The decision phase SHALL charge each scan of the call text to the step budget by the length of the text, SHALL list a reading that the text repeats once for each unit, and SHALL answer an unresolved entry that has no steps left as an unreadable call. A run of `*(e:x:)`, `case` commands, aliases or traps of 64 KiB SHALL get the right verdict in at most 1.25 times the steps per character of a run of 4 KiB, or stop at the budget with a refusal.
+
+**Decisions**: D1198
+
+#### Scenario: A long run of evaluating glob qualifiers is refused
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ` and 6,000 `*(e:x:) `, with or without the space, alone or followed by `; git push origin feat/z`
+- **THEN** the answer is an ask or a deny on Claude, Codex and OMP, and the scan stays within the steps above or stops at the budget
+
+#### Scenario: A long run of aliases or traps that hold a push is refused
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is 3,000 `alias a='git push';` or 3,000 `trap 'git push' EXIT;`
+- **THEN** the answer is an ask or a deny on Claude, Codex and OMP, and the scan stays within the steps above or stops at the budget
+
+#### Scenario: A long run of case commands, traps or qualifier groups is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is 3,000 `case x in a) :;; esac;`, 4,500 `trap 'x' EXIT;`, or `echo *` and 10,000 `(e:x:)`
+- **THEN** the answer is an allow on Claude, Codex and OMP, within the steps above
+
+#### Scenario: An entry that has no steps left is refused
+- **GIVEN** an unresolved entry whose text holds `git push` and a decision phase that has spent its step budget
+- **WHEN** the entry is read
+- **THEN** the entry is answered as an unreadable call, and an entry whose text holds no locked word is not
 
 ### Requirement: A lone dash after a command position or a wrapper is skipped
 A lone `-` word that follows a command position, a prefix word (`exec`, `noglob`, `nocorrect`, `builtin`, `command`, `time`, `repeat N`, `coproc`) or `eval` SHALL be skipped, so the command behind it is judged like the same command without the dash, on Claude, Codex and OMP. A `-` anywhere else stays an ordinary word.
