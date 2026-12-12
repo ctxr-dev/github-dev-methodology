@@ -1,7 +1,9 @@
 import { realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { recordPort } from "../e2e/clients/record-port.mjs";
 import { CLIENT_NAMES, UNKNOWN_CLIENT, clientAncestor, firstRecordPs } from "../tests/tools/gate/client-ancestor.mjs";
+import { GateError } from "../tests/tools/gate/errors.mjs";
 import { allRuns } from "./cases/catalogue.mjs";
 import { controlSucceeded, gradeRun, tallyBars, tallyControls } from "./cases/judge.mjs";
 import { LIMITS, buildReport, digestOf, writeRaw, writeRecord } from "./cases/record.mjs";
@@ -13,6 +15,7 @@ import { createStarter } from "./starter/index.mjs";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const EXIT = Object.freeze({ ok: 0, failed: 1, notRun: 3, usage: 64 });
+export const SECTION = "evals";
 export const USAGE = "usage: node evals/run.mjs --model <client>=<model> [--model <client>=<model> ...] [--clients claude,codex,omp]";
 export const refusalLine = (command) => `This command starts real clients, and the evals use real model calls on your account, so you start it and an agent does not. Run the same command yourself in a terminal: ${command}`;
 
@@ -93,12 +96,32 @@ function saveRecord({ played, verdict, deps, date, digest }) {
   return record;
 }
 
-function show(out, played, verdict, record) {
+function show(out, played, verdict) {
   out(`${played.client} (${played.model}): ${verdict.status}\n`);
   for (const bar of verdict.bars) out(`  ${bar.line}\n`);
   for (const control of verdict.controls) out(`  ${control.line}\n`);
   const { input, output, cacheRead, cacheWrite, costUsd } = played.tokens;
-  out(`  tokens: input ${input}, output ${output}, cache read ${cacheRead}, cache write ${cacheWrite}, cost ${costUsd} USD\n  record: ${record}\n`);
+  out(`  tokens: input ${input}, output ${output}, cache read ${cacheRead}, cache write ${cacheWrite}, cost ${costUsd} USD\n`);
+}
+
+function entryOf(outcome) {
+  if (outcome.blocker !== undefined) return { name: outcome.client, notRun: outcome.blocker };
+  const { bars, controls, status } = outcome.verdict;
+  const judgements = [...bars.map((bar) => bar.met), ...controls.map((control) => control.passed)];
+  const failed = judgements.filter((held) => !held).length;
+  return { name: outcome.client, total: judgements.length, failed: status === "met" ? 0 : Math.max(failed, 1), skipped: 0 };
+}
+
+function openRecord({ deps, root, env, err }) {
+  try {
+    const record = deps.record ?? recordPort({ cwd: root, env });
+    record.guard();
+    return record;
+  } catch (error) {
+    if (!(error instanceof GateError)) throw error;
+    err(`${error.message}\n`);
+    return null;
+  }
 }
 
 function exitCodeOf(outcomes) {
@@ -123,8 +146,11 @@ export async function main(argv, deps = {}) {
     if (found === UNKNOWN_CLIENT) err("The process ancestry could not be read, so a client cannot be ruled out.\n");
     return EXIT.notRun;
   }
+  const root = deps.root ?? ROOT;
+  const record = openRecord({ deps, root, env: deps.env ?? process.env, err });
+  if (record === null) return EXIT.notRun;
   const date = (deps.now ?? (() => new Date()))().toISOString().slice(0, 10);
-  const digest = digestOf(deps.root ?? ROOT);
+  const digest = digestOf(root);
   const outcomes = [];
   for (const client of options.clients) {
     const played = await attempt({ client, options, runner, plan });
@@ -134,8 +160,12 @@ export async function main(argv, deps = {}) {
       continue;
     }
     const verdict = judged(played);
-    show(out, played, verdict, saveRecord({ played, verdict, deps, date, digest }));
+    show(out, played, verdict);
     outcomes.push({ ...played, verdict });
+  }
+  out(`evidence: ${record.write(SECTION, outcomes.map(entryOf)).path}\n`);
+  for (const { verdict, ...played } of outcomes.filter((outcome) => outcome.blocker === undefined)) {
+    out(`  record: ${saveRecord({ played, verdict, deps, date, digest })}\n`);
   }
   out(`${LIMITS}\n`);
   return exitCodeOf(outcomes);
