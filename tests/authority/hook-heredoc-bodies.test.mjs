@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
-import { allLocks, hookWorld } from "./lib/hook-world.mjs";
-import { masker } from "./lib/secret-env.mjs";
+import { allLocks, hookWorld } from "../launcher/lib/hook-world.mjs";
+import { masker } from "../launcher/lib/secret-env.mjs";
 
 const CLIENTS = ["claude", "codex", "omp"];
 const SHELL_TOOL = { claude: "Bash", codex: "Bash", omp: "bash" };
@@ -93,6 +93,7 @@ const SHIFT_THEN_PUSH = {
   "a shift in the header of a for loop": `for ((i = 1 << 2; i < 9; i++)); do :; done\n${PUSH}`,
   "a shift in a legacy arithmetic expansion": `echo $[1<<2]\n${PUSH}`,
   "a shift in a legacy expansion with spaces": `echo $[ 1 << 2 ]\n${PUSH}`,
+  "a shift in an array literal": `x=(1<<2)\n${PUSH}`,
   "a shift after a pipe": `true | (( x = 1 << 2 ))\n${PUSH}`,
   "a shift after then": `if true; then (( x = 1 << 2 )); fi\n${PUSH}`,
   "a shift after and": `true && (( 1 << 2 ))\n${PUSH}`,
@@ -131,4 +132,28 @@ test("a plain push is denied and a plain list is allowed on every client", async
     assert.equal(ruleOf(await answerOf(world, client, PUSH)), "lock-push", client);
     assert.deepEqual(await answerOf(world, client, "ls"), { d: "allow" }, client);
   }
+});
+
+const SUBSTITUTION_IN_ARITHMETIC = {
+  "a substitution in a legacy arithmetic expansion": `echo $[ $(${PUSH}; echo 1) + 1 ]`,
+  "a substitution in an arithmetic expansion": `echo $(( $(${PUSH}; echo 1) + 1 ))`,
+  "a substitution in an arithmetic command": `(( x = $(${PUSH}; echo 1) ))`,
+  "a subshell at the start of a substitution": `echo $((${PUSH}) )`,
+  "a substitution with a quoted letter in a legacy arithmetic expansion": `echo $[ $(g'i't push origin feat/x; echo 1) + 1 ]`,
+};
+
+test("a substitution in arithmetic is judged as a command on every client", async (t) => {
+  const world = await hookWorld(t, { permissions: allLocks("never") });
+  for (const [name, command] of Object.entries(SUBSTITUTION_IN_ARITHMETIC)) {
+    for (const client of CLIENTS) assert.notEqual((await answerOf(world, client, command)).d, "allow", `${client}: ${name}`);
+  }
+});
+
+const ONE_COMMAND_WITH_BODY = {
+  "a push with a quoted body that holds a substitution and a list": `${PUSH} <<'EOF'\n$(date); ls\nEOF`,
+  "a push with an unquoted body that holds list and pipe characters": `${PUSH} <<EOF\nplain; text | here && more\nEOF`,
+};
+
+test("a heredoc body with grouping characters does not make a push more than one command", async (t) => {
+  await judgedEverywhere(t, ONE_COMMAND_WITH_BODY, "lock-push");
 });
