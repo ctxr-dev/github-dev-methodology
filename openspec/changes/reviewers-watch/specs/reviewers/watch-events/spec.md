@@ -245,3 +245,39 @@ The per-client wake wrappers SHALL be documented and not built: a Claude backgro
 - **GIVEN** the command list of the CLI
 - **WHEN** it is read
 - **THEN** it holds no wake-wrapper command
+
+### Requirement: Watch: the end of a pull request comes from the snapshot
+
+The snapshot SHALL carry `merged` and `closed`, and the watch SHALL end on them with exit 0. It SHALL report `left_queue` with exit 1 only when a pull request that held a queue entry shows none on two reads in a row. A watch that starts after the dequeue never saw the entry and reports the open pull request as it is.
+
+**Decisions**: D970
+
+#### Scenario: One empty read between a queued and a merged read
+
+- **GIVEN** a queued pull request whose next read has no queue entry and whose read after that is merged
+- **WHEN** the watch runs
+- **THEN** it ends with exit 0 and never says `left_queue`
+
+### Requirement: Watch: the lease is the lease of the watched pull request
+
+The watch SHALL look up once per watch which pull request the branch of the lease carries and SHALL keep the lease only when it is the watched one. A failed or empty lookup SHALL mean no lease, so a red goes to the user.
+
+**Decisions**: D971
+
+#### Scenario: A lease whose lookup fails
+
+- **GIVEN** a lease whose branch lookup fails, and a red head
+- **WHEN** the watch runs
+- **THEN** it ends with exit 4 and the line needs the user
+
+### Requirement: Watch: the agent's turn ends the watch at once
+
+An `agent` verdict SHALL end the watch with exit 3 on the first read and SHALL print no `(waiting ...)` text and no `still waiting` line. The last line names the cause: a red, a conflict or a stale approval.
+
+**Decisions**: D972
+
+#### Scenario: A red on the pull request of the lease
+
+- **GIVEN** a red check on the pull request of the lease
+- **WHEN** the watch reads it
+- **THEN** it ends at once with exit 3, names the red and names nobody to wait for

@@ -1,5 +1,7 @@
+import { assignmentWord, splitEnvString, splitWord } from "./env-split.mjs";
+
 const SPECS = {
-  env: { values: "uCSP", longValues: ["unset", "chdir", "split-string", "argv0", "block-signal", "default-signal", "ignore-signal"], numeric: false, dirShort: "C", dirLong: ["chdir"], splitShort: "S", splitLong: ["split-string"] },
+  env: { values: "uCSPa", longValues: ["unset", "chdir", "split-string", "argv0"], longFlags: ["ignore-environment", "null", "debug", "block-signal", "default-signal", "ignore-signal", "list-signal-handling", "version", "help"], numeric: false, dirShort: "C", dirLong: ["chdir"], splitShort: "S", splitLong: ["split-string"], dashIsOption: true },
   command: { values: "", longValues: [], numeric: false },
   builtin: { values: "", longValues: [], numeric: false },
   exec: { values: "a", longValues: [], numeric: false },
@@ -24,11 +26,19 @@ export const WRAPPERS = new Set([...Object.keys(SPECS), "eval", "launchctl"]);
 
 const asSplit = (word, text) => ({ text, dynamic: word.expands || word.quotedVariable });
 
+function canonicalLong(name, spec) {
+  if (spec.longFlags === undefined) return name;
+  const names = [...spec.longValues, ...spec.longFlags];
+  if (names.includes(name)) return name;
+  const matches = names.filter((candidate) => candidate.startsWith(name));
+  return matches.length === 1 ? matches[0] : name;
+}
+
 function readLong(args, i, spec, found) {
   const word = args[i];
   const text = word.value;
   const attached = text.includes("=");
-  const name = text.slice(2).split("=")[0];
+  const name = canonicalLong(text.slice(2).split("=")[0], spec);
   const takesNext = !attached && spec.longValues.includes(name);
   if (spec.splitLong?.includes(name)) {
     const valueWord = attached ? word : args[i + 1] ?? null;
@@ -69,6 +79,11 @@ function scan(args, spec) {
       i += 1;
       break;
     }
+    if (text === "-" && spec.dashIsOption) {
+      found.options.push(text);
+      i += 1;
+      continue;
+    }
     if (!text.startsWith("-") || text === "-") break;
     found.options.push(text);
     if (text.startsWith("--")) i += readLong(args, i, spec, found);
@@ -78,7 +93,46 @@ function scan(args, spec) {
   return { index: Math.min(i, args.length), ...found };
 }
 
+const MAX_ENV_SPLITS = 8;
+const PLAIN_ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+const NAMED_ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/;
+const envText = (word) => word.envText ?? word.value;
+const isDynamic = (word) => word.expands || word.quotedVariable;
+
+function asAssignment(word) {
+  if (PLAIN_ASSIGNMENT.test(word.raw)) return word;
+  const named = NAMED_ASSIGNMENT.exec(envText(word));
+  return named === null ? null : assignmentWord(named[1], named[2], isDynamic(word));
+}
+
+function settleEnv(rest, options, dirs) {
+  const assignments = [];
+  let index = 0;
+  while (index < rest.length && envText(rest[index]).includes("=")) {
+    const assignment = asAssignment(rest[index]);
+    if (assignment !== null) assignments.push(assignment);
+    index += 1;
+  }
+  return { inner: [...assignments, ...rest.slice(index)], options, split: null, dirs, deep: false };
+}
+
+function unwrapEnv(words) {
+  const options = [];
+  const dirs = [];
+  let args = words.slice(1);
+  for (let round = 0; round <= MAX_ENV_SPLITS; round += 1) {
+    const found = scan(args, SPECS.env);
+    options.push(...found.options);
+    dirs.push(...found.dirs);
+    const rest = args.slice(found.index);
+    if (found.split === null) return settleEnv(rest, options, dirs);
+    args = [...splitEnvString(found.split.text, found.split.dynamic).map(splitWord), ...rest];
+  }
+  return { inner: [], options, split: null, dirs, deep: true };
+}
+
 export function unwrapWords(name, words) {
+  if (name === "env") return unwrapEnv(words);
   const args = words.slice(1);
   if (name === "launchctl") return { inner: args[0]?.value === "asuser" ? args.slice(2) : [], options: [], split: null, dirs: [] };
   const spec = SPECS[name];

@@ -56,7 +56,9 @@ function expand(atoms, env) {
   if (text === "") return null;
   if (!text.startsWith("/") && !present(env.cwd)) return { why: "relative" };
   const absolute = text.startsWith("/") ? text : `${escapeLiteral(env.cwd)}/${text}`;
-  const found = expandBraces(absolute).map((alternative) => components(alternative, env));
+  const expanded = expandBraces(absolute);
+  if (expanded === null) return { why: "braces" };
+  const found = expanded.map((alternative) => components(alternative, env));
   return found.includes(null) ? { why: "dotdot" } : { alternatives: found };
 }
 

@@ -20,7 +20,7 @@ Use this page when `calmer pr watch` shows a red CI or a red review. One round i
 
 ## Waiting between polls
 
-`calmer pr watch <pr> --bounded 540` returns after the bound and exits 3 while the pull request is not ready. Calmer builds no wake-up command. The client's own tool does the waiting, and you call the watch again when it returns.
+`calmer pr watch <pr> --bounded 540` returns after the bound and exits 3 while the pull request is not ready. It also returns at once with exit 3 when the next move is yours: the last line names a red, a conflict or a stale approval and has no `(waiting ...)`. Act on it, then call the watch again. Calmer builds no wake-up command. The client's own tool does the waiting, and you call the watch again when it returns.
 
 - Claude Code: run the watch as a background command, or end the turn and call `ScheduleWakeup` for the next call.
 - OMP: run the watch through the `bash` tool with `async` and `notify`, and act on the notification.

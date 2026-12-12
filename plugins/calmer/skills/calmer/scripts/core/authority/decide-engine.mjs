@@ -8,6 +8,7 @@ import { terminalReason } from "./lock-reasons.mjs";
 import { capReason, denyReason, withClosing } from "./reason-text.mjs";
 import { mcpFindings, sendFindings, sendSegments } from "./send-class.mjs";
 import { strictest } from "./severity.mjs";
+import { childIndex } from "./unit-tree.mjs";
 import { unwrap } from "./unwrap.mjs";
 
 const CLIENTS = new Set(["claude", "codex", "omp"]);
@@ -84,7 +85,7 @@ function holdsOf(unit, context) {
 
 function holdsTree(units, exempt, context) {
   const own = new Map(units.map((unit) => [unit.id, exempt.has(unit.id) ? { holds: false, commit: false } : holdsOf(unit, context)]));
-  const children = new Map(units.map((unit) => [unit.id, units.filter((other) => other.parent === unit.id && other.id !== unit.id).map((other) => other.id)]));
+  const children = childIndex(units);
   const reach = (id) => {
     const { holds, commit } = own.get(id);
     return children.get(id).map(reach).reduce((all, next) => ({ holds: all.holds || next.holds, commit: all.commit || next.commit }), { holds, commit });
