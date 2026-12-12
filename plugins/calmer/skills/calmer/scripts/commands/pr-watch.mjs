@@ -2,6 +2,7 @@ import { attention as judge } from "../core/attention.mjs";
 import { EXIT } from "../core/output.mjs";
 import { contributionWatchOf } from "../core/reviewers/closed-contribution.mjs";
 import { configOf, reviewInputsOf } from "../core/reviewers/context.mjs";
+import { withFirstSeen } from "../core/reviewers/first-seen.mjs";
 import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
 import { NO_REVIEWS } from "../core/reviewers/run.mjs";
 import { watchPull } from "../core/watch/loop.mjs";
@@ -45,7 +46,7 @@ export async function run(args, ctx) {
   const print = async (text) => (ctx.output?.line ? ctx.output.line(text) : printed.push(text));
   const pending = [];
   const result = await watchPull({
-    changeHost: ctx.changeHost, ref, attention, now, boundedSeconds: bounded, random: ctx.random ?? Math.random,
+    changeHost: withFirstSeen({ ctx, changeHost: ctx.changeHost }), ref, attention, now, boundedSeconds: bounded, random: ctx.random ?? Math.random,
     sleep: ctx.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))),
     emit: (line, { result: found }) => pending.push(print(json ? JSON.stringify(line) : textOf(line, found, now()))),
     emitStack: (read) => { if (!json) pending.push(print(`${stampOf(now())} ${placeText(read, ref.number)}`)); },
