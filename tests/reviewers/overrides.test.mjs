@@ -6,7 +6,7 @@ import { test } from "node:test";
 import * as request from "../../plugins/calmer/skills/calmer/scripts/commands/pr-request-reviews.mjs";
 import * as watch from "../../plugins/calmer/skills/calmer/scripts/commands/pr-watch.mjs";
 import { createFsAtomic, loadSinks } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
-import { logOverride } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes/override.mjs";
+import { seedOverride } from "../outcomes/lib/seed-override.mjs";
 import { reviewInputsOf } from "../../plugins/calmer/skills/calmer/scripts/core/reviewers/context.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
 import { bot, person, requestedRow, reviewRow, snapshotOf } from "./lib/snapshots.mjs";
@@ -25,7 +25,7 @@ function homeOf(t) {
   return { home: dir, atomic: createFsAtomic({ sinks, masker }) };
 }
 
-const logged = (store, pr, thread) => logOverride({ ...store, pr, thread, who: "octo", at: AT });
+const logged = (store, pr, thread) => seedOverride({ ...store, pr, thread, who: "octo", at: AT });
 
 const topThread = (id) => ({ id, author: bot("reviewer"), resolved: false, outdated: false, lastAuthor: person("octo", { association: "owner" }), commenters: [bot("reviewer")], severity: "top" });
 
