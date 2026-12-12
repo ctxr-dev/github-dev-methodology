@@ -7,6 +7,7 @@ const UPSTREAM = "ctxr-dev/calmer";
 const FORMER = `ctxr-dev/${["github", "dev", "methodology"].join("-")}`;
 const NEVER = /setting for it is Never/;
 const FORK_URL = "https://github.com/alex/calmer.git";
+const UPSTREAM_URL = `https://github.com/${UPSTREAM}.git`;
 const WRITE = "gh pr create --title x --body y --head alex:fix/x";
 
 const SPELLINGS = Object.freeze([
@@ -18,6 +19,7 @@ const SPELLINGS = Object.freeze([
   ["a trailing slash", `github.com/${UPSTREAM}/`],
   ["upper case", `GITHUB.com/CTXR-dev/Calmer`],
   ["a suffix", `github.com/${UPSTREAM}.git`],
+  ["an escaped path", "github.com/ctxr-dev%2F%63almer"],
 ]);
 
 const NOT_UPSTREAM = Object.freeze([
@@ -26,6 +28,14 @@ const NOT_UPSTREAM = Object.freeze([
   ["a host that ends with the letters of github.com", `evilgithub.com/${UPSTREAM}`],
   ["a host of another site", `ghe.example.com/${UPSTREAM}`],
   ["a path with a fourth part", `github.com/${UPSTREAM}/extra`],
+]);
+
+const UNREADABLE = Object.freeze([
+  ["a dot owner", "github.com/../calmer"],
+  ["a dot repository", "github.com/ctxr-dev/.."],
+  ["an empty owner", "github.com//calmer"],
+  ["a host that is not a host", `not a host/${UPSTREAM}`],
+  ["a broken escape", "github.com/ctxr-dev/%zz"],
 ]);
 
 const STRICT_UPSTREAM = { "github.com/alex/calmer": allLocks("ask"), [`github.com/${UPSTREAM}`]: allLocks("never") };
@@ -57,4 +67,9 @@ test("a gh default that names the upstream by its former name is still the upstr
     const cwd = cloneOf(t, { origin: FORK_URL }, { resolved: { origin: value } });
     for (const caller of CALLERS) assert.notEqual((await judgeFrom(world, caller, WRITE, cwd)).d, "allow", `${caller.client}: ${value}`);
   }
+});
+
+test("a gh default that cannot be read as a repository leaves the clone to be judged by its remotes", async (t) => {
+  const world = await targetWorld(t, { permissions: allLocks("ask"), siblings: STRICT_UPSTREAM });
+  for (const [name, value] of UNREADABLE) await assertDenied(world, cloneOf(t, { origin: UPSTREAM_URL }, { resolved: { origin: value } }), name);
 });
