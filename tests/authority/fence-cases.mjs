@@ -28,6 +28,7 @@ export const RSYNC_UNKNOWN_OPTION = [
   { id: "rsync-unknown-option-trailing", command: ({ root, empty }) => `rsync -a --delete ${empty}/ ${root}/ --frobnicate`, effect: null },
   { id: "rsync-unknown-valued-option-trailing", command: ({ root, empty }) => `rsync -a --delete ${empty}/ ${root}/ --frobnicate x`, effect: null },
   { id: "rsync-unknown-short-option", command: ({ root, empty }) => `rsync -a --delete -Q ${empty}/ ${root}/`, effect: null },
+  { id: "rsync-unknown-short-option-trailing", command: ({ root, empty }) => `rsync -a --delete ${empty}/ ${root}/ -Q foo`, effect: null },
 ];
 
 export const RSYNC_CONTROLS = [

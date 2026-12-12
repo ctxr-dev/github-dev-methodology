@@ -184,6 +184,36 @@ A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `pu
 - **WHEN** `rm -rf <root>/github.com/acme/widgets`, `mv <root>/github.com/ /x`, `rm -rf <root>/GITHUB.com/acme/../acme` and `rm -rf <root>/github.com/acme/gadgets` are judged
 - **THEN** the first three ask (Codex: deny; OMP: ask with a UI, deny without one) and the last passes
 
+### Requirement: A removal is read by its options, and find exec by the program it runs
+`rsync` SHALL be read through a table of its valued options, so a value after the destination is never the destination, and a delete option with an option outside the table makes every operand a target. `rm`, `chown`, `chgrp` and `chmod` SHALL read long options by unique prefix; an unknown or ambiguous one recurses. `find -exec`, `-execdir`, `-ok` and `-okdir` SHALL be judged as the program they run on the roots of find; an unknown program asks.
+
+**Decisions**: D1174, D1175, D1176
+
+#### Scenario: A value after the destination of rsync does not hide the destination
+- **GIVEN** a leased worktree at `/wt/a`
+- **WHEN** `rsync -a --delete /tmp/empty/ /wt/a/ --exclude foo`, `rsync -a --delete /tmp/empty/ /wt/a/ -e ssh` and `rsync -a --delete --frobnicate /tmp/empty/ /wt/a/` are judged, then `rsync -a --delete /wt/a/ /tmp/out/ --exclude foo`
+- **THEN** the first three ask (Codex: deny; OMP: ask with a UI, deny without one) and the last passes
+
+#### Scenario: A long option of rm spelled short still recurses
+- **GIVEN** a leased worktree at `/wt/a`
+- **WHEN** `rm --recurs -f /wt/a`, `rm --re -f /wt/a` and `rm --frobnicate -f /wt/a` are judged, then `rm -f /wt/a`
+- **THEN** the first three ask and the last passes
+
+#### Scenario: An exec action of find is judged like the program it runs
+- **GIVEN** a leased worktree at `/wt/a`
+- **WHEN** `find /wt/a -exec rm -rf {} +`, `find /wt/a -execdir mv {} /tmp/x \;` and `find /wt/a -exec ./clean {} \;` are judged, then `find /wt/a -exec grep x {} +` and `find /tmp -exec rm -rf {} +`
+- **THEN** the first three ask and the last two pass
+
+### Requirement: The main checkout is judged only for a call that runs inside the repository
+The main checkout of a repository and its `.git/worktrees` folder SHALL be judged as a worktree removal only for a call whose working directory is inside that repository, because the lock hook learns the main checkout from there. The README and `calmer doctor` SHALL state this limit in the same words.
+
+**Decisions**: D1177
+
+#### Scenario: A call from another folder is not judged and the limit is stated
+- **GIVEN** a repository with a leased worktree and a working directory outside it
+- **WHEN** `rm -rf <main checkout>` and `rm -rf <main checkout>/.git/worktrees` are judged
+- **THEN** both pass, and the README, `calmer doctor` and the approved copy state this limit in the same words
+
 ### Requirement: Changing what Calmer takes a remote to have always asks
 `git update-ref` of a ref under `refs/remotes` (with or without `-d`), `git fetch`, `pull` and `push` with a refspec destination under `refs/remotes` (`.` as remote too), `git config` writes to `remote.*` (legacy and subcommand forms; a `rename-section` counts by old or new name), `git remote add`, `set-url`, `rename` and `remove`, and an Edit or Write of `<gitdir>/refs/remotes/**`, `packed-refs` or `<gitdir>/config` SHALL always ask (Codex: deny).
 

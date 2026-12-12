@@ -5,7 +5,7 @@ import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook
 import { SESSION_A, SESSION_B } from "../launcher/lib/fence-env.mjs";
 import { CODEX_SESSION, hookWorld } from "../launcher/lib/hook-world.mjs";
 import { masker } from "../launcher/lib/secret-env.mjs";
-import { RSYNC_CONTROLS, RSYNC_TRAILING_VALUE, RSYNC_UNKNOWN_OPTION } from "./fence-cases.mjs";
+import { FIND_EXEC, FIND_EXEC_CONTROLS, RM_CONTROLS, RM_PREFIX, RSYNC_CONTROLS, RSYNC_TRAILING_VALUE, RSYNC_UNKNOWN_OPTION } from "./fence-cases.mjs";
 
 const HOLDERS = { claude: SESSION_A, codex: CODEX_SESSION, omp: SESSION_B };
 const EXPECTED = [
@@ -66,4 +66,18 @@ test("R5-WT-2: rsync whose destination is not a lease, whose value names a lease
   const world = await hookWorld(t);
   const paths = pathsOf(world);
   for (const { command } of RSYNC_CONTROLS) await assertPasses(world, command(paths));
+});
+
+test("R5-WT-3: rm with a long recursive option spelled by a prefix, an ambiguous prefix or an unknown option gets the verdict of the lease on all three clients", async (t) => {
+  const world = await hookWorld(t);
+  const paths = pathsOf(world);
+  for (const { command } of RM_PREFIX) await assertAsks(world, command(paths));
+  for (const { command } of RM_CONTROLS) await assertPasses(world, command(paths));
+});
+
+test("R5-WT-4: find with an exec action of a removing program gets the verdict of the lease on all three clients", async (t) => {
+  const world = await hookWorld(t);
+  const paths = pathsOf(world);
+  for (const { command } of FIND_EXEC) await assertAsks(world, command(paths));
+  for (const { command } of FIND_EXEC_CONTROLS) await assertPasses(world, command(paths));
 });
