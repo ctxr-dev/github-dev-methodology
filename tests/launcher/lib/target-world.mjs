@@ -22,6 +22,11 @@ export const CALLERS = Object.freeze([
 
 const registryOf = () => loadRegistry(join(ASSETS_DIR, "registry"));
 
+function siblingIdentity(name) {
+  const [host, owner, repo] = name.split("/");
+  return repo === undefined ? { host: "github.com", owner: "acme", repo: name } : { host, owner, repo };
+}
+
 export async function targetWorld(t, { permissions = allLocks("never"), globals = {}, siblings = {} } = {}) {
   const world = await hookWorld(t, { permissions });
   const root = tmpDir(t, "target-");
@@ -35,7 +40,7 @@ export async function targetWorld(t, { permissions = allLocks("never"), globals 
   const base = { home: world.env.home, atomic: sharedAtomicOf(), registry };
   for (const [lock, value] of Object.entries(globals)) await setKey({ ...base, scope: "global", identity: WORLD_IDENTITY, key: `permissions.${lock}`, value });
   for (const [name, locks] of Object.entries(siblings)) {
-    const identity = { host: "github.com", owner: "acme", repo: name };
+    const identity = siblingIdentity(name);
     await setKey({ ...base, scope: "repo", identity, key: "active", value: true });
     for (const [lock, value] of Object.entries(locks)) await setKey({ ...base, scope: "repo", identity, key: `permissions.${lock}`, value });
   }

@@ -47,23 +47,24 @@ test("a repository that cannot be forked is refused with its own reason", async 
 
 test("a push puts the previewed commit on the branch of the fork with one plain command, and a rerun pushes nothing", async (t) => {
   const { upstream, clone, sha, forkRefs, gitCalls } = await readyFork(t);
-  assert.deepEqual(await upstream.push({ dir: clone, branch: BRANCH, sha }), { repo: FORK, branch: BRANCH, sha, pushed: true });
-  assert.equal(forkRefs(), `refs/heads/${BRANCH} ${sha}`);
-  assert.deepEqual(await upstream.push({ dir: clone, branch: BRANCH, sha }), { repo: FORK, branch: BRANCH, sha, pushed: false });
-  const pushes = gitCalls().filter((call) => call.args.includes("push"));
-  assert.equal(pushes.length, 2);
-  const [{ args, options }] = pushes;
+  const first = await upstream.push({ dir: clone, branch: BRANCH, sha }).catch((error) => error);
+  const [{ args, options }] = gitCalls().filter((call) => call.args.includes("push"));
   assert.deepEqual(args, ["-C", clone, "-c", "credential.helper=", "-c", "credential.helper=!'/opt/gh' auth git-credential", "push", "--porcelain", "fork", `${sha}:refs/heads/${BRANCH}`]);
   assert.equal(options.env.GIT_TERMINAL_PROMPT, "0");
+  assert.deepEqual(first, { repo: FORK, branch: BRANCH, sha, pushed: true });
+  assert.equal(forkRefs(), `refs/heads/${BRANCH} ${sha}`);
+  assert.deepEqual(await upstream.push({ dir: clone, branch: BRANCH, sha }), { repo: FORK, branch: BRANCH, sha, pushed: false });
+  assert.equal(gitCalls().filter((call) => call.args.includes("push")).length, 2);
   assert.equal(gitCalls().filter((call) => call.args.includes("add") && call.args.includes("remote")).length, 1);
 });
 
 test("no push of the adapter forces, skips a hook or names an unlisted remote", async (t) => {
   const { upstream, clone, sha, gitCalls } = await readyFork(t);
-  await upstream.push({ dir: clone, branch: BRANCH, sha });
+  const outcome = await upstream.push({ dir: clone, branch: BRANCH, sha }).catch((error) => error);
   const words = gitCalls().flatMap((call) => call.args);
   for (const banned of ["--force", "-f", "--force-with-lease", "--no-verify", "origin", "--mirror", "--delete"]) assert.equal(words.includes(banned), false, banned);
   assert.equal(words.some((word) => word.startsWith("+")), false);
+  assert.deepEqual(outcome, { repo: FORK, branch: BRANCH, sha, pushed: true });
 });
 
 test("a push waits for a fork that is not ready yet, then pushes", async (t) => {

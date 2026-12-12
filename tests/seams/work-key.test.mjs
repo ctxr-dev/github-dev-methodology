@@ -14,8 +14,8 @@ test("the canonical form strips the hash, upper-cases letter keys and keeps numb
   assert.equal(canonicalKey("#42"), "42");
   assert.equal(canonicalKey("42"), "42");
   assert.equal(canonicalKey("proj2-9"), "PROJ2-9");
-  assert.equal(parseKey("#42").kind, "number");
-  assert.equal(parseKey("proj2-9").kind, "key");
+  assert.equal(parseKey("#42")?.kind, "number");
+  assert.equal(parseKey("proj2-9")?.kind, "key");
 });
 
 test("a custom pattern replaces the default for input and for branches", () => {

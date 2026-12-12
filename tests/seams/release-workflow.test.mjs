@@ -3,8 +3,9 @@ import { cpSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { describeCommit } from "../tools/gate/fingerprint.mjs";
-import { CHECK_STEPS, CLIENTS, MATRIX_LEGS } from "../tools/gate/verify.mjs";
+import { CHECK_STEPS, CLIENTS } from "../tools/gate/verify.mjs";
 import { parseArgs } from "../tools/release/integrity.mjs";
+import { matrixSection } from "./lib/matrix-section.mjs";
 import { commitAll, gitIn, makeRepo } from "./lib/repo.mjs";
 import { REPO_ROOT, tmpDir, writeFiles } from "./lib/tmp.mjs";
 import { parseSteps, runScript, stepNamed, workflowText } from "./lib/workflow.mjs";
@@ -104,7 +105,7 @@ test("a tag name with shell syntax in it fails the version and changelog steps a
 const passing = (name) => ({ name, total: 4, failed: 0, skipped: 0 });
 const complete = ({ fingerprint, gateDigest }) => ({
   v: 1, fingerprint, gateDigest, at: "2026-11-30T10:00:00.000Z", node: "22.22.3", os: "linux", arch: "arm64",
-  check: CHECK_STEPS.map(passing), matrix: MATRIX_LEGS.map(passing), "e2e-live": [passing("live")], "e2e-clients": CLIENTS.map(passing), evals: CLIENTS.map(passing),
+  check: CHECK_STEPS.map(passing), matrix: matrixSection(), "e2e-live": [passing("live")], "e2e-clients": CLIENTS.map(passing), evals: CLIENTS.map(passing),
 });
 
 function taggedRepo(t) {

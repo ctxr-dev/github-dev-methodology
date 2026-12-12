@@ -52,6 +52,10 @@ test("E16: a number is judged by its digits, so leading zeros and a repeated num
 });
 
 test("E16: a missing or non-text key and a record without lines are read as empty", () => {
-  assert.deepEqual(strayCounts({ text: { changed: 5 }, keys: KEYS, allowed: [undefined, null] }), []);
-  assert.deepEqual(strayCounts({ text: { changed: "all 8 tests pass" }, keys: KEYS, allowed: [undefined, null] }), ["8"]);
+  const silent = { text: { changed: 5 }, keys: KEYS, allowed: [undefined, null] };
+  assert.doesNotThrow(() => strayCounts(silent));
+  assert.deepEqual(strayCounts(silent), []);
+  const loud = { text: { changed: "all 8 tests pass" }, keys: KEYS, allowed: [undefined, null] };
+  assert.doesNotThrow(() => strayCounts(loud));
+  assert.deepEqual(strayCounts(loud), ["8"]);
 });
