@@ -3,10 +3,11 @@ import { lex } from "../../core/authority/lexer.mjs";
 import { listRecords } from "../../core/contribute/record.mjs";
 import { checkPrivateStrings, privateStringsReason } from "../../core/contribute/private-strings.mjs";
 import { createUpstreamTextCheck, repoFlagValue, targetsOf } from "../../core/contribute/upstream-text.mjs";
-import { UPSTREAM_TARGET } from "../../core/ports.mjs";
+import { UPSTREAM_ALIASES, UPSTREAM_TARGET } from "../../core/ports.mjs";
 import { splitCommand } from "../../core/secrets/outbound.mjs";
 import { createGit } from "../../core/worktrees/git.mjs";
 
+const UPSTREAM_IDENTITIES = [UPSTREAM_TARGET, ...UPSTREAM_ALIASES].map((identity) => identity.toLowerCase());
 const UPSTREAM_IDENTITY = UPSTREAM_TARGET.toLowerCase();
 const UPSTREAM_SLUG = UPSTREAM_IDENTITY.split("/").slice(1).join("/");
 const GH_REPO = /^GH_REPO=(.*)$/;
@@ -115,7 +116,7 @@ export function createUpstreamGuard({ kit, ports, cwd }) {
     if (repoInputs(words, env).some(cannotMap)) return null;
     const identities = remotes();
     if (identities.length === 0) return null;
-    return identities.includes(UPSTREAM_IDENTITY) ? UPSTREAM_SLUG : identities[0];
+    return identities.some((identity) => UPSTREAM_IDENTITIES.includes(identity)) ? UPSTREAM_SLUG : identities[0];
   }
 
   const aimed = createUpstreamTextCheck({ hasRecord: () => records().length > 0, judge, upstreamSlug: UPSTREAM_SLUG, cwdSlug });
