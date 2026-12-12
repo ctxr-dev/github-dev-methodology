@@ -169,7 +169,7 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 
 ### Requirement: Doctor: the limits that no hook closes
 
-`doctor` SHALL state, for OMP, that an `eval` cell runs shell commands that no `tool_call` event shows and that an extension that loads after Calmer (`-e, config.yml`) can change a call after Calmer allowed it; the barrier is the server-side token and rulesets. For every client it SHALL state that a hook-off switch in a file or in managed policy is not visible to the guard, and for OMP that the output of `omp` with a project `extensions` list or `disabledExtensions` is not visible.
+`doctor` SHALL state, for OMP, that an `eval` cell runs shell commands no `tool_call` event shows and that a later extension can change an allowed call. For every client it SHALL state that a hook-off switch in a file or in managed policy is not seen by the guard, that a pull request rule does not stop an agent whose token may merge (`merge-token`), and that the commands git runs for a leading word or an option are opaque (`opaque-git`). The barrier is the server-side token and rulesets.
 
 **Decisions**: D433, D463, D566
 
@@ -177,6 +177,11 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **GIVEN** an OMP client (wave-0 fixtures tests/fixtures/live/clients/omp-hooks.json and tests/fixtures/live/clients/omp-nested.json)
 - **WHEN** `doctor` runs
 - **THEN** it prints the `eval` cell limit, the later-extension limit and the hook-off switch limit
+
+#### Scenario: Every client prints the merge-token and opaque-git limits
+- **GIVEN** a machine with Claude, Codex and OMP
+- **WHEN** `doctor` runs
+- **THEN** it prints the `merge-token` limit and the `opaque-git` limit in the same words as the README limits
 
 ### Requirement: Doctor: the timing budgets and the copies of large results
 

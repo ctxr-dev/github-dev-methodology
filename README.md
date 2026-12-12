@@ -228,12 +228,13 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - Codex skips a hook that has no trust record without a message, and Codex fails open on a hook error.
 - Some Codex tools run no hook, and the hook does not see the `workdir` of a shell call.
 - Codex hooks mask no result, so shell, patch and MCP output reaches the model as it is.
+- Codex ignores a replaced result (updatedToolOutput and updatedMCPToolOutput), so no shell, patch or MCP result is masked there.
 - Codex locks, and the Balanced and Solo cards, are best-effort until a hook fires on this machine and the canary is green.
 
 ### Failed calls and copies on disk
 
-- The output of a failed call is not masked on Claude Code, because its failed-call hook can add text but cannot replace the output.
-- The output of a failed call is not masked on Codex, because Codex has no failed-call hook.
+- The output of a failed call is not masked on Claude.
+- The output of a failed call is not masked on Codex.
 - A token in a tool result is masked through the colour and cursor codes of a terminal; a token with any other byte between its characters (a carriage return, a backspace, a null byte, a zero-width character, an escape byte that starts no code) is not masked.
 - A client keeps an unmasked copy of a large result on disk (on Claude Code in `tool-results/<id>.txt`, on OMP in its session artifacts and the `details` of a result). A secret in the part of a long output that the client cut stays in that copy, and the model reads it only through a masked Read result.
 

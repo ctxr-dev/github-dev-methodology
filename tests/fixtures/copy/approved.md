@@ -3921,3 +3921,87 @@ the stated-limit line of the README and `doctor`: "A scoped push passes only to 
 ```
 the stated-limit line of the README and `doctor`: "The failing output of a contribution hides a path outside your home whole when it is in quotes, when a line number or a closing bracket follows it, or when its last name ends in a file extension at the end of a line or before a colon, a comma or a semicolon. A path outside your home with a space in its last name that none of these closes can keep the part of the name after the space, so read the preview before you send."
 ```
+
+## RV-1092 - The README and `calmer doctor`: a check that takes too long is stopped, and a hung node is one cause
+
+```
+the stated-limit line of the README and `doctor`: "A check that takes more than about 50 seconds is stopped, and the call is denied as too slow. On Claude this is a deny and not a question. A hung node (a Node.js process that stops answering) is one cause."
+```
+
+## RV-1093 - The README and `calmer doctor`: what the scoped wait of 14 days counts from
+
+```
+the stated-limit line of the README and `doctor`: "The scoped wait of 14 days for a dependency-bot merge counts from the newest push that GitHub records for the head commit, which is a force push that made it the head or a check suite that a push started. A repository with no checks leaves no record, so the wait does not end there and you merge by hand. A push that starts no new check suite is not seen, so a commit that GitHub already held counts from its earlier record: the wait measures how long the head has been on GitHub, not how old the release is upstream."
+```
+
+## RV-1094 - The README and `calmer doctor`: how far the check of an admin login in reach goes
+
+```
+the stated-limit line of the README and `doctor`: "In the Calmer repository, the check that no admin login is within your agent's reach covers the agent's gh settings folder (GH_CONFIG_DIR) and the environment; the default gh folder and the keychain are only warned about, so an agent that leaves GH_CONFIG_DIR reaches the owner's login there, and no further: another settings folder, ~/.netrc, ~/.git-credentials or a project .env is not checked."
+```
+
+## RV-1095 - The README and `calmer doctor`: Codex skips a hook that has no trust record and fails open
+
+```
+the stated-limit line of the README and `doctor`: "Codex skips a hook that has no trust record without a message, and Codex fails open on a hook error."
+```
+
+## RV-1096 - The README and `calmer doctor`: the Codex locks are best-effort until a hook fires
+
+```
+the stated-limit line of the README and `doctor`: "Codex locks, and the Balanced and Solo cards, are best-effort until a hook fires on this machine and the canary is green."
+```
+
+## RV-1097 - The README and `calmer doctor`: a client keeps an unmasked copy of a large result on disk
+
+```
+the stated-limit line of the README and `doctor`: "A client keeps an unmasked copy of a large result on disk (on Claude Code in `tool-results/<id>.txt`, on OMP in its session artifacts and the `details` of a result). A secret in the part of a long output that the client cut stays in that copy, and the model reads it only through a masked Read result."
+```
+
+## RV-1098 - The README and `calmer doctor`: the permission modes of Claude get a deny where Claude would ask
+
+```
+the stated-limit line of the README and `doctor`: "Claude's `bypassPermissions` and `acceptEdits` modes get a deny where Claude would ask."
+```
+
+## RV-1099 - The README and `calmer doctor`: on OMP an eval cell and a later extension are not seen
+
+```
+the stated-limit line of the README and `doctor`: "On OMP, an `eval` cell runs shell commands that no `tool_call` event shows, and an extension that loads after Calmer (`-e` or `config.yml`) can change a call after Calmer allowed it. The barrier is the token and the rulesets on the server."
+```
+
+## RV-1100 - The README and `calmer doctor`: a client switch in a file or in managed policy is not visible to the guard
+
+```
+the stated-limit line of the README and `doctor`: "A client switch in a file or in managed policy (OMP `disabledExtensions`, a project `extensions` list) is not visible to the guard."
+```
+
+## RV-1101 - The README and `calmer doctor`: the timing budgets hold on a quiet machine
+
+```
+the stated-limit line of the README and `doctor`: "The timing budgets hold on a quiet machine. A loaded machine can exceed them."
+```
+
+## RV-1102 - The README and `calmer doctor`: what the push scan trusts
+
+```
+the stated-limit line of the README and `doctor`: "The push scan trusts the local remote-tracking refs and the cleared records, which anything that runs as you can change once it is past the protected-path ask, and it does not check a value that exists only in the environment."
+```
+
+## RV-1103 - The README and `calmer doctor`: the cover for the gaps of the push scan
+
+```
+the stated-limit line of the README and `doctor`: "GitHub push protection and `calmer secrets scan` are the cover for these gaps."
+```
+
+## RV-1104 - The README and `calmer doctor`: a push that you type yourself is not scanned
+
+```
+the stated-limit line of the README and `doctor`: "A push that you type yourself is not scanned. The secret and pattern data age between releases."
+```
+
+## RV-1105 - The README and `calmer doctor`: model-provider traffic is beyond Calmer
+
+```
+the stated-limit line of the README and `doctor`: "Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer."
+```

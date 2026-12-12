@@ -79,18 +79,21 @@ test("the limits line is one line, and --all details hold the OMP, timing and co
   assert.equal(line.level, "ok");
   assert.match(line.message, /calmer doctor --all/);
   const text = line.details.join("\n");
-  for (const needle of ["eval cell runs shell commands that no tool_call event shows", "extension that loads after Calmer", "hook-off switch in a file or in managed policy", "project extensions list or disabledExtensions", "quiet machine", "unmasked copy of a large result", "Claude tool-results files, OMP session artifacts and details", "model reads it only through a masked Read result"]) assert.ok(text.includes(needle), needle);
+  for (const needle of ["`eval` cell runs shell commands that no `tool_call` event shows", "extension that loads after Calmer", "client switch in a file or in managed policy", "OMP `disabledExtensions`, a project `extensions` list", "quiet machine", "unmasked copy of a large result", "on Claude Code in `tool-results/<id>.txt`, on OMP in its session artifacts and the `details` of a result", "model reads it only through a masked Read result"]) assert.ok(text.includes(needle), needle);
 });
 
 test("a machine with no OMP prints no OMP limit", (t) => {
   const { ports } = doctorWorld(t, { names: ["claude", "codex"] });
-  assert.doesNotMatch(limitLines(ports)[0].details.join("\n"), /eval cell/);
+  assert.doesNotMatch(limitLines(ports)[0].details.join("\n"), /`eval` cell/);
 });
 
-test("the rows that a broken hook does not cover are listed with the run-time part of the protected set", (t) => {
+test("the rows that a broken hook does not cover are stated in the limits and listed with the run-time part of the protected set", (t) => {
   const { ports } = doctorWorld(t);
-  const text = limitLines(ports)[0].details.join("\n");
-  assert.match(text, /Not covered while the hook is broken: the rows of the protected paths \(calmer-home/);
+  const [limits, uncovered] = limitLines(ports);
+  assert.ok(limits.details.some((text) => text.startsWith("When the hook itself is broken, only the rows that the fallback list covers still deny, and `doctor` names the rows that it does not cover")));
+  assert.match(uncovered.message, /^Not covered while the hook is broken: .*calmer doctor --all names them$/);
+  const text = uncovered.details.join("\n");
+  assert.match(text, /^The rows of the protected paths \(calmer-home/);
   for (const part of ["state/git-config-files", "node, git, gh and ps", "catalogPath names on OMP", "client home that its variable moves"]) assert.ok(text.includes(part), part);
   assert.ok(Object.keys(ADAPTERS).length === 3);
 });
