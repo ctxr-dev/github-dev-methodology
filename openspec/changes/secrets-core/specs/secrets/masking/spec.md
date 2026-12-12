@@ -88,6 +88,30 @@ The BLOCK profile SHALL be the anchored rules plus the 11 core rules; the MASK p
 - **WHEN** the MASK profile scans it
 - **THEN** there is no hit, and the BLOCK profile never ran that rule
 
+### Requirement: A vendor-prefixed token is a hit whatever its body spells
+
+A match of an anchored rule that starts with that rule's registered vendor prefix (`ghp_`, `github_pat_`) SHALL pass no placeholder-word filter, because a random body can spell `fake`; its length and entropy filters stay. A match with no registered prefix SHALL still drop a placeholder.
+
+**Decisions**: D1075, D304
+
+#### Scenario: A real token whose body spells a word
+
+- **GIVEN** a 40-character `ghp_` token whose last four characters are `fake`
+- **WHEN** it is scanned in the BLOCK profile and masked
+- **THEN** it is a hit and the output is `ghp_****...(40)`
+
+### Requirement: A terminal escape sequence inside a token does not hide it
+
+Matching SHALL skip ANSI escape sequences (CSI with `ESC[` or the 8-bit `0x9B`, `ESC` plus an intermediate and a final byte, and the `ESC ]` and `ESC \` string delimiters), report offsets of the original text and mask the token characters; the escape bytes stay in the output. Any other byte inside a token still breaks the match and the README states it.
+
+**Decisions**: D1076, D305
+
+#### Scenario: A coloured match from grep
+
+- **GIVEN** a tool result with `ghp_` wrapped in `ESC[01;31m ... ESC[m` followed by the rest of a 40-character token
+- **WHEN** it is masked
+- **THEN** the token characters are replaced by `ghp_****...(40)` and the colour reset stays
+
 ### Requirement: The mask shows a vendor prefix and a length class only
 
 A mask SHALL be `<vendor prefix>****...(<n>)`, for example `ghp_****...(40)`: the registered type prefix (8 characters at most) up to its separator; the length exact for a fixed-length token, a class (about 16, 32, 64 or 128+) for a generic one and none for a variable structured token (routable GitLab, Sentry, Grafana `glc_`, PyPI, JWT). A URL SHALL mask only the password, a PEM SHALL keep its header line, a generic match SHALL show no prefix.
