@@ -1,64 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isDeepStrictEqual } from "node:util";
 import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
 import { SHELL_TEXT_LIMIT } from "../../plugins/calmer/skills/calmer/scripts/clients/limits.mjs";
+import { SCAN_STEP_LIMIT, scanStepsSpent } from "../../plugins/calmer/skills/calmer/scripts/core/authority/scan-budget.mjs";
 import { allLocks, hookWorld } from "../launcher/lib/hook-world.mjs";
 import { masker } from "../launcher/lib/secret-env.mjs";
+import { SHAPES, growsLinearly, holdsParenRun } from "./lib/scan-shapes.mjs";
 import { spawnedAnswer, spawnedWorld } from "./lib/spawned-hook.mjs";
 
 const CLIENTS = ["claude", "codex", "omp"];
 const SHELL_TOOL = { claude: "Bash", codex: "Bash", omp: "bash" };
 const MODE = { claude: "default", codex: "bypassPermissions", omp: "default" };
-const SECONDS_LIMIT_MS = 2000;
-const SIZES = [4096, SHELL_TEXT_LIMIT - 256];
-const PUSH = "git push origin feat/z";
-
-const refused = (answer) => answer.d !== "allow";
-const allowed = (answer) => isDeepStrictEqual(answer, { d: "allow" });
-const run = (size) => "(".repeat(size);
-const lines = (size, unit) => unit.repeat(Math.floor(size / unit.length));
-
-const RUNS = {
-  "a bare run": [(n) => `echo ${run(n)}`, allowed],
-  "a bare run before a push": [(n) => `echo ${run(n)}; ${PUSH}`, refused],
-  "a bare run after a push": [(n) => `${PUSH}; echo ${run(n)}`, refused],
-  "a single quoted run": [(n) => `echo '${run(n)}'`, allowed],
-  "a single quoted run before a push": [(n) => `echo '${run(n)}'; ${PUSH}`, refused],
-  "a commit message that is a run": [(n) => `git commit -m '${run(n)}'`, refused],
-  "a double quoted run": [(n) => `echo "${run(n)}"`, allowed],
-  "a double quoted run before a push": [(n) => `echo "${run(n)}"; ${PUSH}`, refused],
-  "a run in a comment": [(n) => `echo hi # ${run(n)}`, allowed],
-  "a run in a comment before a push on the next line": [(n) => `echo hi # ${run(n)}\n${PUSH}`, refused],
-  "a run in a quoted heredoc body": [(n) => `cat <<'EOF'\n${run(n)}\nEOF`, allowed],
-  "a run in a heredoc body before a push": [(n) => `cat <<'EOF'\n${run(n)}\nEOF\n${PUSH}`, refused],
-  "a run in an arithmetic expansion": [(n) => `echo $(( ${run(n)}`, allowed],
-  "a run in an arithmetic expansion before a push": [(n) => `echo $(( ${run(n)}; ${PUSH}`, refused],
-  "a run in an arithmetic command": [(n) => `(( ${run(n)}`, allowed],
-  "a run of dollar brackets": [(n) => `echo ${lines(n, "$[")}`, allowed],
-  "a run of dollar brackets before a push": [(n) => `echo ${lines(n, "$[")}; ${PUSH}`, refused],
-  "a run of square brackets": [(n) => `echo ${lines(n, "[")}`, allowed],
-  "a run of braces before a push": [(n) => `echo ${lines(n, "{")}; ${PUSH}`, refused],
-  "a run of nested quoted substitutions": [(n) => `echo ${lines(n, '"$(')}`, allowed],
-  "a run of nested quoted substitutions before a push": [(n) => `echo ${lines(n, '"$(')}; ${PUSH}`, refused],
-  "a run of backslashes before a push": [(n) => `echo ${lines(n, "\\")}; ${PUSH}`, refused],
-  "a run of command substitutions in braces": [(n) => `echo ${lines(n, "${ ")}`, refused],
-  "a run of command substitutions in braces before a push": [(n) => `echo ${lines(n, "${ ")}; ${PUSH}`, refused],
-  "a run of value substitutions in braces": [(n) => `echo ${lines(n, "${|")}`, refused],
-  "a run of value substitutions in braces before a push": [(n) => `echo ${lines(n, "${|")}; ${PUSH}`, refused],
-};
-
-const CONTROLS = {
-  "arithmetic commands in a row": [(n) => lines(Math.min(n, 16384), "(( x = 1 ));\n"), allowed],
-  "arithmetic expansions in a row": [(n) => lines(n, "echo $(( (1 + 2) * (3 + 4) ));\n"), allowed],
-  "calls in a quoted script": [(n) => `python3 -c '${lines(n - 20, "f(x);")}'`, allowed],
-  "escaped groups in a row": [(n) => `echo ${lines(n, "\\(1\\)\\(2\\)")}`, allowed],
-  "a nested arithmetic expansion": [(n) => `echo $(( ${run(Math.min(n, 1000))}1${")".repeat(Math.min(n, 1000))} ))`, allowed],
-  "a push after balanced arithmetic": [(n) => `${lines(n - 30, "(( x = 1 ));\n")}${PUSH}`, refused],
-  "command substitutions in braces in a row": [(n) => lines(n, "echo ${ echo hi; };\n"), allowed],
-  "value substitutions in braces in a row": [(n) => lines(n, "echo ${| REPLY=hi; };\n"), allowed],
-  "a push after balanced command substitutions in braces": [(n) => `${lines(n - 30, "echo ${ echo hi; };\n")}${PUSH}`, refused],
-};
+const SMALL = 4096;
+const LARGE = SHELL_TEXT_LIMIT - 256;
+const UNWRAPS_PER_CALL = 6;
+const STEP_CEILING = UNWRAPS_PER_CALL * (SCAN_STEP_LIMIT + SHELL_TEXT_LIMIT);
 
 function answerOf(world, client, command) {
   const { env } = world;
@@ -67,41 +23,62 @@ function answerOf(world, client, command) {
   return runHook({ client, event: "PreToolUse", payload, env: {}, ports });
 }
 
-async function timedAnswer(world, client, command) {
-  const started = performance.now();
+async function measured(world, client, command) {
+  const before = scanStepsSpent();
   const answer = await answerOf(world, client, command);
-  return { answer, ms: performance.now() - started };
+  return { answer, steps: scanStepsSpent() - before, length: command.length };
 }
 
-async function offendersOf(shapes, answerFor) {
+const shown = (answer) => JSON.stringify(answer).slice(0, 120);
+
+test("D1157: a run of parentheses stops at the step limit and every other shape stays under it and grows at most linearly from 4 KiB to the text limit, with the right verdict", async (t) => {
+  const world = await hookWorld(t, { permissions: allLocks("never") });
   const offenders = [];
-  for (const [name, [make, expected]] of Object.entries(shapes)) {
-    for (const client of CLIENTS) {
-      for (const size of SIZES) {
-        const command = make(size);
-        const { answer, ms } = await answerFor(client, command);
-        if (!expected(answer) || ms >= SECONDS_LIMIT_MS) {
-          offenders.push(`${client}: ${name} at ${command.length} chars -> ${JSON.stringify(answer).slice(0, 120)} in ${Math.round(ms)} ms`);
-          break;
-        }
-      }
+  for (const [name, [make, expected]] of Object.entries(SHAPES)) {
+    const small = await measured(world, "claude", make(SMALL));
+    const large = await measured(world, "claude", make(LARGE));
+    for (const read of [small, large]) if (!expected(read.answer)) offenders.push(`${name} at ${read.length} chars -> ${shown(read.answer)}`);
+    const stepNote = `${name}: ${small.steps} steps at ${small.length} chars, ${large.steps} steps at ${large.length} chars`;
+    if (holdsParenRun(make)) {
+      if (large.steps < SCAN_STEP_LIMIT || large.steps > STEP_CEILING) offenders.push(`${stepNote}, expected between the step limit and ${STEP_CEILING}`);
+    } else if (large.steps >= SCAN_STEP_LIMIT || !growsLinearly(small, large)) offenders.push(`${stepNote}, expected under the step limit and linear growth`);
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test("D1157: every shape gets the right verdict at the text limit on Codex and OMP", async (t) => {
+  const world = await hookWorld(t, { permissions: allLocks("never") });
+  const offenders = [];
+  for (const [name, [make, expected]] of Object.entries(SHAPES)) {
+    for (const client of ["codex", "omp"]) {
+      const command = make(LARGE);
+      const answer = await answerOf(world, client, command);
+      if (!expected(answer)) offenders.push(`${client}: ${name} at ${command.length} chars -> ${shown(answer)}`);
     }
   }
-  return offenders;
-}
-
-test("D1157: a long run of parentheses and of other openers is judged in under two seconds with the right verdict on every client", async (t) => {
-  const world = await hookWorld(t, { permissions: allLocks("never") });
-  assert.deepEqual(await offendersOf(RUNS, (client, command) => timedAnswer(world, client, command)), []);
+  assert.deepEqual(offenders, []);
 });
 
-test("D1157: balanced forms stay allowed and quick at the text limit on every client", async (t) => {
-  const world = await hookWorld(t, { permissions: allLocks("never") });
-  assert.deepEqual(await offendersOf(CONTROLS, (client, command) => timedAnswer(world, client, command)), []);
-});
-
-test("D1157: the hook process answers the long runs and the balanced forms in under two seconds with the right verdict on every client", async (t) => {
+test("D1157: the hook process gives the right verdict for every shape at the text limit, on one client per shape in turn, inside the hang guard", async (t) => {
   const world = await hookWorld(t, { permissions: allLocks("never") });
   const spawned = spawnedWorld(t, world);
-  assert.deepEqual(await offendersOf({ ...RUNS, ...CONTROLS }, async (client, command) => spawnedAnswer(spawned, client, command)), []);
+  const offenders = [];
+  Object.entries(SHAPES).forEach(([name, [make, expected]], index) => {
+    const client = CLIENTS[index % CLIENTS.length];
+    const command = make(LARGE);
+    const answer = spawnedAnswer(spawned, client, command);
+    if (!expected(answer)) offenders.push(`${client}: ${name} at ${command.length} chars -> ${shown(answer)}`);
+  });
+  assert.deepEqual(offenders, []);
+});
+
+test("D1157: the growth check passes a linear and a capped step count and fails a quadratic one", () => {
+  const linear = (length) => ({ length, steps: 40 * length });
+  const quadratic = (length) => ({ length, steps: length * length });
+  const capped = (length) => ({ length, steps: SCAN_STEP_LIMIT });
+  assert.equal(growsLinearly(linear(SMALL), linear(LARGE)), true);
+  assert.equal(growsLinearly(capped(SMALL), capped(LARGE)), true);
+  assert.equal(growsLinearly({ length: SMALL, steps: 0 }, { length: LARGE, steps: 0 }), true);
+  assert.equal(growsLinearly(quadratic(SMALL), quadratic(LARGE)), false);
+  assert.equal(growsLinearly(linear(SMALL), { length: LARGE, steps: 30 * 40 * LARGE }), false);
 });

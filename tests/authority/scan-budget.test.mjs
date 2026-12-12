@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lex } from "../../plugins/calmer/skills/calmer/scripts/core/authority/lexer.mjs";
-import { SCAN_STEP_LIMIT, ScanBudgetError, withScanBudget } from "../../plugins/calmer/skills/calmer/scripts/core/authority/scan-budget.mjs";
+import { SCAN_STEP_LIMIT, ScanBudgetError, scanStepsSpent, withScanBudget } from "../../plugins/calmer/skills/calmer/scripts/core/authority/scan-budget.mjs";
 import { arithmeticCommand, matchClose } from "../../plugins/calmer/skills/calmer/scripts/core/authority/scan.mjs";
 
 const RUN = "(".repeat(20000);
@@ -44,4 +44,16 @@ test("D1155: the quoted words of an arithmetic command are the words inside its 
   assert.deepEqual(lex("echo 'a'; (( 1 ))").arithmetic, []);
   assert.deepEqual(lex("echo 'a'; (( x = 'b' )); echo 'c'").arithmetic, [{ kind: "arith", text: "b" }]);
   assert.deepEqual(lex("(( x = 'b' )); (( y = 'd' ))").arithmetic, [{ kind: "arith", text: "b" }, { kind: "arith", text: "d" }]);
+});
+
+test("D1157: the steps spent are readable, count what every scan is charged, also outside a scope and past a spent budget", () => {
+  const before = scanStepsSpent();
+  matchClose("(a(b)c)", 1, "(", ")");
+  assert.equal(scanStepsSpent() - before, 6);
+  const unscoped = scanStepsSpent();
+  matchClose(`${"a".repeat(1000)})`, 0, "(", ")");
+  assert.equal(scanStepsSpent() - unscoped, 1001);
+  const scoped = scanStepsSpent();
+  assert.throws(() => withScanBudget(10, () => matchClose("a".repeat(2000), 0, "(", ")")), ScanBudgetError);
+  assert.equal(scanStepsSpent() - scoped, 2001);
 });

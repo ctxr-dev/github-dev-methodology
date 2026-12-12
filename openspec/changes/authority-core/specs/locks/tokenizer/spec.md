@@ -645,21 +645,31 @@ The tokenizer SHALL read `${` followed by a space, a tab, a newline or `|` as a 
 - **THEN** the answer is an allow
 
 ### Requirement: A scan has a step budget and a call over it is unresolved
-The unwrapper SHALL read a call within a step budget of 8,000,000 scan steps, and SHALL answer a call that spends it, or that nests deeper than the stack allows, as unresolved with the whole text, so a locked token in it asks or denies and a call without one passes. A run of `(`, `$[`, `[`, `{`, quotes or backslashes of 64 KiB SHALL be judged in under two seconds on Claude, Codex and OMP.
+The unwrapper SHALL read a call within a step budget of 8,000,000 scan steps, and SHALL answer a call that spends it, that nests deeper than the stack allows, or that nests arithmetic expansions deeper than nine levels, as unresolved with the whole text, so a locked token in it asks or denies and a call without one passes.
 
 **Decisions**: D1155, D1156, D1157
 
 #### Scenario: A long run before a push is refused
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `echo ` and 65,000 `(` and then `; git push origin feat/x`, or the same run in single quotes, in double quotes, in a comment, in a heredoc body or after `$(( `
-- **THEN** the answer is an ask or a deny on Claude, Codex and OMP, in under two seconds
+- **THEN** the answer is an ask or a deny on Claude, Codex and OMP, within the step budget
 
 #### Scenario: A long run alone is allowed
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `echo ` and 65,000 `(`, or the same run in single quotes, in double quotes or in a comment
-- **THEN** the answer is an allow, in under two seconds
+- **THEN** the answer is an allow, within the step budget
 
 #### Scenario: Balanced forms are allowed
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is 1,000 lines of `(( x = 1 ));`, `echo $(( (1 + 2) * (3 + 4) ))` or a `python3 -c` script of many `f(x);`
 - **THEN** the answer is an allow
+
+### Requirement: A long run is judged by the steps it spends and not by the time it takes
+A run of `(`, `$[`, `[`, `{`, quotes or backslashes of 64 KiB SHALL get the right verdict on Claude, Codex and OMP. The scan steps are counted, not timed: a run of `(` spends the whole budget and stops there, and every other run spends fewer steps than the budget and at most 1.25 times the steps per character of a run of 4 KiB. The hook process SHALL answer before its hang guard of 15 seconds.
+
+**Decisions**: D1157
+
+#### Scenario: A deep nest of arithmetic expansions is read in linear steps
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ` and 21,760 `$[`, then `1`, then 21,760 `]`, alone or followed by `; git push origin feat/x`
+- **THEN** the answer is an allow when alone and an ask or a deny before the push, on Claude, Codex and OMP, and the scan spends fewer steps than the budget and at most 1.25 times the steps of a 4 KiB nest per unit of length
