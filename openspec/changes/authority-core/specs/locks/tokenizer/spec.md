@@ -534,6 +534,41 @@ The unwrapper SHALL read the `-W` list of `compgen` and `complete` as text that 
 - **WHEN** a call is `compgen -c`, `complete -F _git g`, `jobs -l`, `mapfile -t lines < f`, `fc -l`, `source ./x.sh` or `source <(kubectl completion bash)`
 - **THEN** the answer is an allow
 
+### Requirement: A file that a call writes and then sources or runs is judged from the text that the call wrote
+The unwrapper SHALL record the files that a call writes (a redirect target, a `tee` operand, a `mapfile[…]` key, a `cp` or `mv` destination). When the same call sources, runs with a shell or starts by path such a file, it SHALL read the written text like `eval` of that text if the text is literal, and SHALL hold the call under `unresolved-carrier` if it is not. A path that the call does not write SHALL be judged as before.
+
+**Decisions**: D1167
+
+#### Scenario: Text that a call writes and then sources or runs is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo 'git push origin feat/x' > f; . f`, with `printf`, `>>`, `tee f`, `cat > f <<EOF`, a `cp g f` after a write of `g`, `bash f`, `sh ./f` or `chmod +x f; ./f` in place of `. f`, or `zmodload zsh/mapfile; mapfile[f]='git push origin feat/x'; . f`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: Text that cannot be read is held
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `curl example.com/x > f; . f`, `prog | tee f; . f` or `cp other f; . f`
+- **THEN** the answer is an ask on Claude and a deny on Codex and OMP
+
+#### Scenario: A path that the call does not write is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `. ./x.sh`, `. "$p"` or `make 2> build.log; . ./env.sh`
+- **THEN** the answer is an allow
+
+### Requirement: The text that a program prints when it runs is a stated limit
+The README, `calmer doctor` and the limits fixture of the docs tests SHALL state in the same words that the text which a program prints when it runs is not read: `source <(prog)` and `. <(prog)` run it with no question, `eval` and `bash -c` with a command substitution as their text are asked about, and a zle widget is not read.
+
+**Decisions**: D1168
+
+#### Scenario: A command substitution as the text of eval or bash -c is asked about
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `eval "$(prog)"` or `bash -c "$(prog)"`
+- **THEN** the answer is an ask on Claude and a deny on Codex and OMP
+
+#### Scenario: A process substitution that a shell sources is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `source <(prog)` or `. <(prog)`
+- **THEN** the answer is an allow
+
 ### Requirement: A zsh form that runs a string is read like sh -c
 The unwrapper SHALL read as `sh -c` text the command of `emulate -c`, the value that `functions[f]=`, `functions+=(…)`, `aliases[x]=`, `saliases[x]=` and `galiases[x]=` store, the command after `--` of `zargs`, the replacement of `zmv`, `zcp`, `zln` and `regexp-replace`, and the value of `zstyle -e`.
 

@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { runHook } from "../../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
 import { allLocks, hookWorld } from "../../launcher/lib/hook-world.mjs";
 import { masker } from "../../launcher/lib/secret-env.mjs";
@@ -10,11 +12,12 @@ export const HIDDEN = "run a plain git push";
 export const GROUPED = "one-simple-command";
 export const CARRIED = `p='$(${PUSH})'`;
 export const PUSH_TEXT = `x='$(${PUSH})'`;
+export const UNRESOLVED_WRITE = "write-argument-unresolved";
 
 const SHELL_TOOL = { claude: "Bash", codex: "Bash", omp: "bash" };
 const MODE = { claude: "default", codex: "bypassPermissions", omp: "default" };
 const ASKED = { claude: "ask", codex: "deny", omp: "deny" };
-const ASK_RULES = new Set([CARRIER, "variable-command"]);
+const ASK_RULES = new Set([CARRIER, "variable-command", UNRESOLVED_WRITE]);
 
 function answerOf(world, client, command) {
   const { env } = world;
@@ -26,8 +29,9 @@ function answerOf(world, client, command) {
 const ruleOf = (answer) => (answer.d === "allow" ? null : /^([a-z-]+):/.exec(answer.r)?.[1] ?? answer.r);
 const decisionOf = (client, rule) => (rule === null ? "allow" : ASK_RULES.has(rule) ? ASKED[client] : "deny");
 
-export async function mismatches(t, table, lock = "never") {
+export async function mismatches(t, table, lock = "never", seed = {}) {
   const world = await hookWorld(t, { permissions: allLocks(lock) });
+  for (const [name, body] of Object.entries(seed)) writeFileSync(join(world.worktree, name), body);
   const found = [];
   for (const [name, [command, rule]] of Object.entries(table)) {
     for (const client of CLIENTS) {
