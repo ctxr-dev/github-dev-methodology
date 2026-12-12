@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 883 rows: 713 decisions (573 active, 128 history, 12 deferred) and 170 plan readings.
+The ledger holds 887 rows: 717 decisions (577 active, 128 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -35,9 +35,10 @@ A row is a list item that starts with the ID in bold and the status in backticks
 
 ## Citing the ledger
 
-Every requirement of a delta spec has one line `**Decisions**: D264, D268` with comma-separated IDs, and the whole requirement text, that line included, stays within 500 characters. The `ledger` guard fails on:
+Every requirement of a delta spec has one line `**Decisions**: D264, D268` with comma-separated IDs. The requirement text, without that line and up to its first scenario, stays within 500 characters (D1087). The `ledger` guard fails on:
 
 - an ID on a `**Decisions**:` line that is not in the ledger;
+- a requirement whose text, counted that way, is over 500 characters;
 - an ID defined twice;
 - an `active` ID that no requirement cites;
 - a decision that is not cited, not `history` with a superseding ID, and not `deferred`;
@@ -65,6 +66,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |posture|[posture.md](decisions/posture.md)|D026 to D576|10|7|0|1|2|
 |process|[process-1.md](decisions/process-1.md)|D055 to D409|85|43|42|0|0|
 |process|[process-2.md](decisions/process-2.md)|D415 to D1001|127|23|49|0|55|
+|process|[process-3.md](decisions/process-3.md)|D1087 to D1090|4|4|0|0|0|
 |release|[release.md](decisions/release.md)|D007 to D1050|16|12|1|0|3|
 |requests|[requests.md](decisions/requests.md)|D032 to D934|8|8|0|0|0|
 |reviewers|[reviewers.md](decisions/reviewers.md)|D023 to D972|16|14|0|0|2|
