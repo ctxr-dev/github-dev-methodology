@@ -57,6 +57,16 @@ const OMP_FORGES = shellTools("the OMP github and gitlab tools are judged by the
 const CLASSIFIED = shellTools("calls are classified by tool name first and by a command field second");
 const OMP_STAGE_ONE = shellTools("the OMP first stage reads the git push that a gitlab mr_push runs and nothing for a gitlab read");
 
+const HOOK_PROCESS = `${CLIENTS_DIR}/hook-process.mjs`;
+const CALMER_MAIN = "plugins/calmer/skills/calmer/scripts/calmer.mjs";
+const PLUGIN_ROOT_TEST = "tests/launcher/hook-plugin-root.test.mjs";
+const ENTRY_ROOT_TEST = "tests/launcher/entry-point-roots.test.mjs";
+const OMP_STAGE_TWO = "plugins/calmer/omp/stage2.js";
+const UNRESOLVED_START = "import.meta.url === new URL(`file://${process.argv[1]}`).href";
+const ROOT_SYMLINK = "when the plugin root is a symlink to the plugin folder";
+const ROOT_HASH = "when the plugin root is inside a folder named a#b";
+const START_CHECKS_RESOLVE = killer(ENTRY_ROOT_TEST, "every start check of a shipped script resolves both paths with realpathSync");
+
 export const rows = [
   { id: "m1495-claude-fallback-reads-git-push-only-when-the-words-are-adjacent", mutant: "M1495", defect: "the Claude fallback list matches git push only written with the two words next to each other, so git -C . push and git -c k=v push pass when the launcher is broken", killedBy: [GLOBALS_CLAUDE], edits: [swap(HOOKS_JSON, GIT_PUSH_PAIR, "git[[:space:]]+push|")] },
   { id: "m1495-claude-fallback-reads-gh-pr-merge-only-when-the-words-are-adjacent", mutant: "M1495", defect: "the Claude fallback list matches gh pr merge only written with the three words next to each other, so gh -R o/r pr merge 5 passes when the launcher is broken", killedBy: [GLOBALS_CLAUDE], edits: [swap(HOOKS_JSON, GH_MERGE_PAIR, "gh[[:space:]]+pr[[:space:]]+merge|")] },
@@ -123,4 +133,7 @@ export const rows = [
   { id: "m1857-a-quoted-hashline-destination-keeps-its-quotes", mutant: "M1857", defect: "the quotes of a quoted MV destination are kept, so a quoted protected destination is not recognised", killedBy: [PF_HASHLINE], edits: [swap(CALL, "map((found) => unquote(found[1]))", "map((found) => found[1])")] },
   { id: "m1858-an-unlisted-tool-hands-its-paths-as-files", mutant: "M1858", defect: "the paths of an unlisted tool reach the engine as single files, so a folder or glob above a protected file is not judged", killedBy: [PF_SCOPE], edits: [swap(CALL, "({ tool: FILE_STAND_IN, path, scope: true })", "({ tool: FILE_STAND_IN, path })")] },
   { id: "m1858-a-file-tool-hands-its-paths-as-scopes", mutant: "M1858", defect: "the paths of a file tool reach the engine as scopes, so a plain path that is a folder of the settings is asked about", killedBy: [PF_SCOPE], edits: [swap(CALL, "call.paths.map((path) => ({ tool: call.tool, path }))", "call.paths.map((path) => ({ tool: call.tool, path, scope: true }))")] },
+  { id: "m2110-the-hook-start-check-compares-the-unresolved-argument", mutant: "M2110", defect: "the hook process compares its module URL with a URL that it builds from the unresolved argument, so a plugin root with a symlink or a # ? % in its path never starts the hook, and every shell call meets the fallback list and every file call goes through", killedBy: [killer(PLUGIN_ROOT_TEST, `answers every event of its hooks file ${ROOT_SYMLINK}`), killer(PLUGIN_ROOT_TEST, `answers every event of its hooks file ${ROOT_HASH}`), START_CHECKS_RESOLVE], edits: [swap(HOOK_PROCESS, "if (startedHere) {", `if (process.argv[1] !== undefined && ${UNRESOLVED_START}) {`)] },
+  { id: "m2110-the-calmer-start-check-compares-the-unresolved-argument", mutant: "M2110", defect: "calmer.mjs compares its module URL with a URL that it builds from the unresolved argument, so a plugin root with a symlink or a # ? % in its path runs no command and prints nothing", killedBy: [killer(ENTRY_ROOT_TEST, `calmer.mjs prints its help ${ROOT_SYMLINK}`), killer(ENTRY_ROOT_TEST, `calmer.mjs prints its help ${ROOT_HASH}`), START_CHECKS_RESOLVE], edits: [swap(CALMER_MAIN, "const startedHere = process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));", `const startedHere = process.argv[1] !== undefined && ${UNRESOLVED_START};`)] },
+  { id: "m2111-the-omp-hook-url-is-built-from-the-decoded-path", mutant: "M2111", defect: "the OMP stage two builds the URL of the hook module by hand from a decoded path, so a plugin root with a # ? % in its path makes the extension fail to load the hook", killedBy: [killer(ENTRY_ROOT_TEST, `the OMP stage two judges calls ${ROOT_HASH}`), killer(ENTRY_ROOT_TEST, "no shipped script builds a file URL out of a path by hand")], edits: [swap(OMP_STAGE_TWO, 'const DEFAULT_HOOK_URL = new URL("../skills/calmer/scripts/clients/hook.mjs", import.meta.url).href;', 'const DEFAULT_HOOK_URL = `file://${decodeURIComponent(new URL("../skills/calmer/scripts/clients/hook.mjs", import.meta.url).pathname)}`;')] },
 ];
