@@ -1,6 +1,5 @@
 import { resolve as resolvePath } from "node:path";
 import { canonicalHost, decodedSegments, isUpstream } from "../core/identity.mjs";
-import { UPSTREAM_TARGET } from "../core/ports.mjs";
 import { ExecRefused } from "../core/exec.mjs";
 import { repositoriesOfFolder } from "./folder-target.mjs";
 import { defaultState, identityOfDir, resolveState } from "./state.mjs";
@@ -14,11 +13,7 @@ const SERVER_HOST = /^https?:\/\/(?:[^/?#@]*@)?([^/?#]*)/i;
 const HOST_TEXT = /^[a-z0-9][a-z0-9.-]*(?::\d+)?$/i;
 const TENANCY_HOST = /(?:^|\.)([^.]+\.ghe\.com)$/;
 
-const [UPSTREAM_HOST, UPSTREAM_OWNER, UPSTREAM_REPO] = UPSTREAM_TARGET.split("/");
-const UPSTREAM_IDENTITY = Object.freeze({ host: UPSTREAM_HOST, owner: UPSTREAM_OWNER, repo: UPSTREAM_REPO });
-const asUpstream = (identity) => (isUpstream(identity) ? UPSTREAM_IDENTITY : identity);
-
-const identityFrom = (host, owner, repo) => asUpstream({ host: canonicalHost(host) ?? host.toLowerCase(), owner: owner.toLowerCase(), repo: repo.toLowerCase().replace(/\.git$/, "") });
+const identityFrom = (host, owner, repo) => ({ host: canonicalHost(host) ?? host.toLowerCase(), owner: owner.toLowerCase(), repo: repo.toLowerCase().replace(/\.git$/, "") });
 
 function repoNamed(text, fallbackHost) {
   const found = REPO_TEXT.exec(text);
@@ -133,7 +128,7 @@ export function targetConfigsOf({ home, cwd, ports, base }) {
   };
   const folderHints = () => {
     try {
-      return repositoriesOfFolder({ home, ports, dir: origin }).filter(namesUpstream).map(() => ({ key: `folder:${UPSTREAM_TARGET}`, identity: UPSTREAM_IDENTITY }));
+      return repositoriesOfFolder({ home, ports, dir: origin }).filter(namesUpstream).map((identity) => ({ key: `folder:${identity.host}/${identity.owner}/${identity.repo}`, identity }));
     } catch (error) {
       return error instanceof ExecRefused ? [] : [{ key: `folder:${origin}`, identity: null }];
     }
