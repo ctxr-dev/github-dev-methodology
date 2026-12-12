@@ -13,8 +13,15 @@ const HOUR = 60 * 60 * 1000;
 
 test("a duration of exactly 24 hours is accepted in both spellings and a minute more is refused", () => {
   assert.equal(MAX_AHEAD_MS, 24 * HOUR);
-  assert.equal(parseDuration("24h"), 24 * HOUR);
-  assert.equal(parseDuration("1440m"), 24 * HOUR);
+  const parsed = (text) => {
+    try {
+      return parseDuration(text);
+    } catch (error) {
+      return `refused: ${error.message}`;
+    }
+  };
+  assert.equal(parsed("24h"), 24 * HOUR);
+  assert.equal(parsed("1440m"), 24 * HOUR);
   for (const over of ["1441m", "25h", "24h1m"]) assert.throws(() => parseDuration(over), SwitchRefused, over);
 });
 

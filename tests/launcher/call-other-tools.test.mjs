@@ -15,7 +15,9 @@ const verdictsOf = (call) => Promise.all(engineCalls(call).map((engine) => decid
 
 test("an OMP tool that the adapter does not list is judged as an edit on every path field it carries", async () => {
   for (const field of ["path", "file_path", "notebook_path"]) {
-    const [verdict] = await verdictsOf(callOf("ast_edit", { [field]: SWITCH_FILE }));
+    const call = callOf("ast_edit", { [field]: SWITCH_FILE });
+    assert.equal(engineCalls(call)[0]?.tool, "edit", field);
+    const [verdict] = await verdictsOf(call);
     assert.deepEqual([verdict.decision, verdict.rule], ["deny", "sentinel-file-tool"], field);
   }
 });

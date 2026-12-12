@@ -257,6 +257,7 @@ test("the table has no row for a ledger file fails", async (t) => {
 test("the table lists a file that has no ledger rows fails", async (t) => {
   const files = ledgerFiles(ROWS);
   files["docs/decisions.md"] += "|other|[other.md](decisions/other.md)|D900 to D901|2|2|0|0|0|\n";
-  const findings = await findingsOf(makeTree(t, { ...files, ...citing("D001") }));
+  const root = makeTree(t, { ...files, ...citing("D001") });
+  const findings = await findingsOf(root).catch((error) => [`threw: ${error.message}`]);
   assert.match(findings.join("\n"), /docs\/decisions\.md table: lists docs\/decisions\/other\.md, which has no ledger rows/);
 });

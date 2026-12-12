@@ -35,7 +35,8 @@ function reds(context) {
 function staleApproval(context) {
   const found = context.counted.find((outcome) => outcome.blocking && (outcome.state === "stale" || (outcome.state === "timed_out" && outcome.reason === "review_pending")));
   if (found === undefined) return null;
-  return hand(context, found.state === "stale" ? "approval_stale" : "review_pending", found);
+  if (found.state === "stale") return call("agent", "approval_stale", { deciding: found });
+  return hand(context, "review_pending", found);
 }
 
 function needsYou(context) {
@@ -49,7 +50,7 @@ function pending(context) {
 }
 
 function draft(context) {
-  return context.drafted ? hand(context, "draft", null) : null;
+  return context.drafted ? call("agent", "draft") : null;
 }
 
 const turnOrMaintainers = (context, reason) => (context.snapshot.viewerPermission === "read" ? call("waiting", "maintainers") : call("you", reason));

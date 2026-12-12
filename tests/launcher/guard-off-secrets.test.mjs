@@ -44,7 +44,7 @@ async function lockedWorld(t) {
 function judge(world, client, command, switches) {
   const payload = { session_id: "s1", cwd: world.work, tool_name: TOOLS[client], tool_input: { command }, tool_use_id: "u1", has_ui: true };
   const ports = { account: world.home, home: world.home, identity: IDENTITY, exec: world.exec, masker, now: Date.now, switches, script: "/p/scripts/calmer.mjs" };
-  return runHook({ client, event: "PreToolUse", payload, env: {}, ports });
+  return runHook({ client, event: "PreToolUse", payload, env: {}, ports }).catch((error) => ({ d: "threw", r: error.message }));
 }
 
 test("with the guard paused and secrets on, a send of a seeded secret is denied on every client", async (t) => {
