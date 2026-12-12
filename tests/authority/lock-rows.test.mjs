@@ -84,6 +84,8 @@ test("a pattern refspec can reach the default branch, so a scoped push of one as
   for (const text of ["git push origin 'refs/heads/*:refs/heads/*'", "git push origin 'feat/*'", "git push origin 'refs/heads/feat/*:refs/heads/feat/*'", "git push origin HEAD:'refs/heads/*'", "git push origin 'refs/heads/*:refs/remotes/o/*'"]) assert.equal(await decide(text, scoped()), "ask", text);
   for (const text of ["git push origin refs/heads/feat/x:refs/heads/feat/x", "git push origin 'feat/x'", "git push origin HEAD:refs/heads/feat/x"]) assert.equal(await decide(text, scoped()), "allow", text);
   assert.equal(await decide("git push origin 'refs/heads/*:refs/heads/*'", contextOf({ permissions: only("push", "never") })), "deny");
+  const unset = contextOf({ setUp: false, permissions: only("push", "never"), gitFacts: gitFacts() });
+  for (const text of ["git push origin 'refs/heads/*:refs/heads/*'", "git push origin 'feat/*'"]) assert.equal(await decide(text, unset), "deny", text);
 });
 
 test("a short ref name that git completes to a branch can be the default branch, so a scoped push of one asks", async () => {
@@ -92,6 +94,8 @@ test("a short ref name that git completes to a branch can be the default branch,
   for (const text of ["git push origin HEAD:refs/heads/main", "git push origin refs/heads/main"]) assert.equal(await decide(text, scoped()), "ask", text);
   for (const text of ["git push origin HEAD:refs/heads/feat/x", "git push origin refs/heads/feat/x"]) assert.equal(await decide(text, scoped()), "allow", text);
   assert.equal(await decide("git push origin HEAD:heads/main", contextOf({ permissions: only("push", "never") })), "deny");
+  const unset = contextOf({ setUp: false, permissions: only("push", "never"), gitFacts: gitFacts() });
+  for (const text of ["git push origin HEAD:heads/main", "git push origin heads/main"]) assert.equal(await decide(text, unset), "deny", text);
 });
 
 test("find -exec runs a push, so a scoped push inside it is judged by its target", async () => {
