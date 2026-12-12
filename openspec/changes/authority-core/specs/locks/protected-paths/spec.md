@@ -169,6 +169,26 @@ The files that the shells read at start SHALL be protected: `${ZDOTDIR:-~}/.zshe
 - **WHEN** the calls are judged
 - **THEN** each asks, while `cat ~/.config/gh/hosts.yml` passes
 
+### Requirement: The XDG variables move the gh, fish, git and OMP memory entries
+`XDG_CONFIG_HOME` SHALL add its `gh`, `fish` and `git` folders, and `XDG_STATE_HOME` the `omp/memories` folder of OMP (below `omp/profiles/<name>` when `OMP_PROFILE` or `PI_PROFILE` is set), to the protected set, and the default folders SHALL stay protected. A `~/` value SHALL be read below the account folder, a relative value below the session folder and below the account folder, and an empty value adds nothing.
+
+**Decisions**: D1104, D1105
+
+#### Scenario: A moved gh, fish or git folder asks
+- **GIVEN** `XDG_CONFIG_HOME=/x/cfg` in the environment of the hook
+- **WHEN** a Write of `/x/cfg/gh/hosts.yml`, `tee /x/cfg/fish/config.fish` and a patch of `/x/cfg/git/hooks/pre-commit` are judged
+- **THEN** each asks on Claude Code, Codex and OMP, and so does `~/.config/gh/hosts.yml`, while `tee /x/cfg/gh-notes.txt` passes
+
+#### Scenario: A relative value is read two ways
+- **GIVEN** `XDG_CONFIG_HOME=xc` and a session folder `/h/work/repo`
+- **WHEN** `tee /h/work/repo/xc/gh/hosts.yml` and `tee /h/xc/gh/hosts.yml` are judged
+- **THEN** both ask, while `tee /h/work/xc/gh/hosts.yml` passes
+
+#### Scenario: The OMP memories below the state folder ask
+- **GIVEN** `XDG_STATE_HOME=/x/state` and `OMP_PROFILE=work`
+- **WHEN** `tee /x/state/omp/memories/global/memory_summary.md` and `tee /x/state/omp/profiles/work/memories/MEMORY.md` are judged
+- **THEN** each asks, while `tee /x/state/omp/notes.txt` passes
+
 ### Requirement: A shell write is judged on every path it changes
 A shell segment SHALL be a write when its verb is `rm`, `rmdir`, `unlink`, `trash`, `mv`, `cp`, `ln`, `chmod`, `chown`, `truncate`, `tee`, `dd`, `install`, `rsync`, `sed -i`, `perl -i`, or `find` with `-delete` or `-exec`, or when it has an output redirect, and SHALL be judged on every path it removes, replaces or creates, the source of `mv`, `cp`, `ln`, `rsync` and `install` included.
 
