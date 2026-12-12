@@ -2,6 +2,7 @@ import { classifier } from "./decide-classify.mjs";
 import { scriptFileDenials } from "./decide-script-file.mjs";
 import { askFinding, interpreterFindings, unresolvedFindings } from "./decide-unresolved.mjs";
 import { groupingForms } from "./grouping.mjs";
+import { blankBodies, bodyForms } from "./heredoc-body.mjs";
 import { lockHits } from "./lock-classify.mjs";
 import { askOutcome } from "./lock-matrix.mjs";
 import { terminalReason } from "./lock-reasons.mjs";
@@ -95,12 +96,7 @@ function holdsTree(units, exempt, context) {
 
 function formsOutsideHeredocs(call) {
   if (call.heredocs.length === 0) return call.forms;
-  const chars = [...call.blanked];
-  for (const heredoc of call.heredocs) {
-    const stop = heredoc.closed ? call.text.indexOf(heredoc.delimiter, heredoc.to) + heredoc.delimiter.length : chars.length;
-    for (let at = Math.max(heredoc.from - 1, 0); at < stop && at < chars.length; at += 1) chars[at] = " ";
-  }
-  return groupingForms(chars.join(""), call.segments);
+  return [...groupingForms(blankBodies(call.blanked, call.heredocs), call.segments), ...bodyForms(call.heredocs)];
 }
 
 function groupedFinding(units, exempt, context) {

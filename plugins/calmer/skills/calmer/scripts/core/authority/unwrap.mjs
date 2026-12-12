@@ -62,6 +62,7 @@ function visit(state, entry) {
   if (call === null) return;
   if (call.unbalanced) unresolved(state, unit, "unparsable", entry.text, true);
   for (const segment of call.segments) visitSegment(state, unit, segment, entry.stdin ?? null);
+  for (const heredoc of call.heredocs) for (const sub of heredoc.subs) visitSub(state, unit, sub);
 }
 
 function visitSub(state, unit, sub) {

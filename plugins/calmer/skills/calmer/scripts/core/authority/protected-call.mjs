@@ -1,4 +1,5 @@
 import { groupingForms } from "./grouping.mjs";
+import { blankBodies, bodyForms } from "./heredoc-body.mjs";
 import { askHit } from "./protected-reasons.mjs";
 import { matchIds } from "./protected-segment.mjs";
 import { hasVerb, isReader, matchedEntries } from "./protected-view.mjs";
@@ -9,12 +10,7 @@ const BUILT_NAMES = new Set(["variable", "substitution"]);
 
 export function groupsOutsideHeredocs(call) {
   if (call.heredocs.length === 0) return call.grouped;
-  const chars = [...call.blanked];
-  for (const heredoc of call.heredocs) {
-    const stop = heredoc.closed ? call.text.indexOf(heredoc.delimiter, heredoc.to) + heredoc.delimiter.length : chars.length;
-    for (let at = Math.max(heredoc.from - 1, 0); at < stop && at < chars.length; at += 1) chars[at] = " ";
-  }
-  return groupingForms(chars.join(""), call.segments).length > 0;
+  return groupingForms(blankBodies(call.blanked, call.heredocs), call.segments).length > 0 || bodyForms(call.heredocs).length > 0;
 }
 
 function buildsAPath(view) {
