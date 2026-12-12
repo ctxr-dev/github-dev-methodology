@@ -1,0 +1,14 @@
+{
+  "v": 2,
+  "slice": "reviewers-watch",
+  "kinds": [
+    {
+      "kind": "first-seen",
+      "pattern": "state/first-seen/*.json",
+      "mode": "machine",
+      "fields": {
+        "at": "text"
+      }
+    }
+  ]
+}

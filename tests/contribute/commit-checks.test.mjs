@@ -97,6 +97,25 @@ test("only Assisted-by and Co-authored-by with a noreply address are allowed as 
   }
 });
 
+test("L6: every address of a Co-authored-by value must be allowed, in any order and in any part of the value", (t) => {
+  const refused = [
+    "Co-authored-by: Claude <noreply@anthropic.com>, Bob <bob@colleague.test>",
+    "Co-authored-by: Bob <bob@colleague.test>, Claude <noreply@anthropic.com>",
+    `Co-authored-by: Bob <bob@colleague.test>, Pat <${NOREPLY}>`,
+    "Co-authored-by: bob@colleague.test <noreply@anthropic.com>",
+    "Co-authored-by: Claude <noreply@anthropic.com> bob@colleague.test",
+    "Assisted-by: claude:opus <bob@colleague.test>",
+  ];
+  const allowed = [`Co-authored-by: Claude <noreply@anthropic.com>, Pat <${NOREPLY}>`, "Co-authored-by: Claude <NoReply@Anthropic.com>"];
+  for (const [verdict, list] of [["refused", refused], ["ok", allowed]]) {
+    for (const trailer of list) {
+      const c = contribution(t);
+      c.commit({ message: `fix: x\n\n${trailer}` });
+      assert.deepEqual(failuresOf(checkCommits(c.check({ requireAssistedBy: false }))), [verdict === "ok" ? [] : ["trailer"]], trailer);
+    }
+  }
+});
+
 test("a Signed-off-by line outside the trailer block is refused as well", (t) => {
   const c = contribution(t);
   c.commit({ message: `fix: a\n\nSigned-off-by: Agent <agent@example.com>\n\nMore text after it.\n\n${DISCLOSURE}` });

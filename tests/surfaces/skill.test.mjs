@@ -93,3 +93,11 @@ test("the maintenance reference says that guard on switches both the locks and t
   assert.ok(line, "no guard line in the maintenance reference");
   assert.deepEqual(mentions(line, "`calmer config guard on` switches both the locks and the secret checks back on", "refuse under a client"), []);
 });
+
+test("the skill and the round reference say that exit 0 from the watch can mean a person or a team has the pull request, and that nothing is left for the agent", () => {
+  const line = skill.split("\n").find((entry) => /^\d+\. Run `calmer pr watch <pr> --bounded 540`/.test(entry));
+  assert.ok(line, "no watch line in the skill");
+  assert.deepEqual(mentions(line, "Exit 0 means done or a person or a team has it", "waits on", "nothing for you yet", "do not call the watch again"), []);
+  const round = read("references/review-round.md");
+  assert.deepEqual(mentions(round, "exits 0 when every pending outcome is a person or a team", "waits on", "nothing for you yet", "releases the lease"), []);
+});

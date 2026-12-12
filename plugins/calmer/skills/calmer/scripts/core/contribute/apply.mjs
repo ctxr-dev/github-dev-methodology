@@ -52,7 +52,10 @@ const handoffLines = (posted, preview) => [
 
 async function openPull({ deps, pre, preview, record }) {
   const { save } = recorder(deps, record);
-  if (pre.viewer.fork.state === "missing") await deps.upstream.fork();
+  if (pre.viewer.fork.state === "missing") {
+    await save({ fork: pre.viewer.fork.repo });
+    await deps.upstream.fork();
+  }
   const pushed = await deps.upstream.push({ dir: record.worktree, branch: preview.branch, sha: preview.headSha });
   await recordFork({ deps, fork: pushed.repo });
   await save({ state: "pushed", fork: pre.viewer.fork.repo });
@@ -95,7 +98,7 @@ export async function applySend({ deps, id }) {
   if (preview.mode !== "issue" && record === null) return fail(`calmer: no contribution of this machine holds the branch ${preview.branch}, so run calmer contribute send again`);
   const facts = preview.mode === "issue" ? issueFacts(preview, pre.viewer) : pullFacts({ deps, pre, preview, record });
   if (facts === null) return fail("calmer: the clone does not have the current tip of the project, so nothing can be compared");
-  const moved = deps.checks.previewDrift({ preview, facts });
+  const moved = deps.checks.previewDrift({ preview, facts, forkCreated: (record?.fork ?? null) !== null });
   if (moved.length > 0) return renewed({ deps, pre, facts, moved, worktree: record?.worktree ?? null });
   const checked = await deps.checks.checkContribution({ checks: checksArgument({ deps, viewer: pre.viewer, worktree: record?.worktree ?? null }), facts });
   if (!checked.ok) return fail(...checked.lines);

@@ -7,7 +7,10 @@ const CLIENT_NAMES = Object.freeze(["claude", "codex", "omp", "unknown"]);
 const VERSION = /^[0-9A-Za-z][0-9A-Za-z._+-]{0,39}$/;
 const SHORT = /^[a-z0-9_]{2,16}$/;
 const HTTPS_LINK = /^https:\/\/[A-Za-z0-9.-]+(?:\/[^\s@]*)?$/;
-const PATH_TOKEN = /(?<![\w:/.~$-])~?\/[\w.@+=,%-]+(?:\/[\w.@+=,%-]+)+\/?/g;
+const FILE_URL = /\bfile:\/\/(?:localhost)?(?=\/)/gi;
+const QUOTED_PATH = /(["'`])(?:~|\/)[^"'`\n]*\/[^"'`\n]*\1/g;
+const HOME_PATH = /(?<![\w:/.~$-])~\/[^\n"'`()<>]*?(?=(?::\d+)*(?:[)"'`<>]|[:,;][ \t]|[ \t]*$))/gm;
+const PATH_TOKEN = /(?<![\w:/.~$-])~?\/(?:[\w.@+=,%-]+(?: [\w.@+=,%-]+)*\/)+[\w.@+=,%-]+\/?/g;
 const LINE_CAP = 300;
 const MIN_HIDDEN_LENGTH = 3;
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -15,9 +18,11 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const matching = (pattern, value) => (typeof value === "string" && pattern.test(value) ? value : null);
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
+const scrubPaths = (text) => text.replace(QUOTED_PATH, "$1<path>$1").replace(HOME_PATH, "<path>").replace(PATH_TOKEN, "<path>");
+
 function scrubber({ who = {}, hide = [] }) {
   const names = hide.filter((name) => typeof name === "string" && name.length >= MIN_HIDDEN_LENGTH).map((name) => new RegExp(`(?<![A-Za-z0-9_-])${escape(name)}(?![A-Za-z0-9_-])`, "gi"));
-  return (text) => names.reduce((out, name) => out.replace(name, "<name>"), redactText(text, who).replace(PATH_TOKEN, "<path>"));
+  return (text) => names.reduce((out, name) => out.replace(name, "<name>"), scrubPaths(redactText(text.replace(FILE_URL, ""), who)));
 }
 
 const line = (scrub, value) => (typeof value === "string" ? scrub(value).split("\n")[0].slice(0, LINE_CAP) : null);

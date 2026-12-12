@@ -4,6 +4,17 @@ import { assertSendable as checkSendable } from "../../core/secrets/index.mjs";
 export const API_VERSION = "2026-03-10";
 export const VERSION_HEADER = "X-GitHub-Api-Version";
 export const CALL_TIMEOUT_MS = 60_000;
+export const GITHUB_HOST = "github.com";
+
+export const ghEnvironment = (host = GITHUB_HOST) => Object.freeze({
+  CLICOLOR_FORCE: undefined,
+  GH_FORCE_TTY: undefined,
+  PAGER: undefined,
+  GH_PAGER: "cat",
+  NO_COLOR: "1",
+  GH_PROMPT_DISABLED: "1",
+  GH_HOST: host ?? GITHUB_HOST,
+});
 
 const SECONDARY_PATTERN = /secondary rate limit|abuse detection|abuse rate/i;
 const STATUS_LINE = /^HTTP\/\d(?:\.\d)?[ \t]+(\d{3})(?:[ \t]+([^\r\n]*))?\r?\n/;
@@ -107,11 +118,12 @@ function interpret(result) {
 }
 
 export function createTransport({ exec, scheduler, assertSendable = checkSendable, apiVersion = API_VERSION, hostname = null, timeoutMs = CALL_TIMEOUT_MS }) {
-  const hostArgs = hostname === null || hostname === "github.com" ? [] : ["--hostname", hostname];
+  const hostArgs = hostname === null || hostname === GITHUB_HOST ? [] : ["--hostname", hostname];
+  const env = ghEnvironment(hostname);
 
   async function send(args, { input, ...spec }) {
     await assertSendable(textOf(args, input));
-    const outcome = await scheduler.run(spec, async () => interpret(exec.run("gh", args, { ...(input === undefined ? {} : { input }), timeout: timeoutMs })));
+    const outcome = await scheduler.run(spec, async () => interpret(exec.run("gh", args, { ...(input === undefined ? {} : { input }), timeout: timeoutMs, env })));
     const requestId = outcome.headers["x-github-request-id"] ?? null;
     if (outcome.verdict.failure) throw new RequestFailed(errorText(outcome), { status: outcome.status, requestId, verdict: outcome.verdict.kind });
     return Object.freeze({ status: outcome.status, body: outcome.body, requestId, attempts: outcome.attempts });
