@@ -203,9 +203,9 @@ A write that touches a `permissions.*` key, through `config set` or `init --answ
 
 ### Requirement: The guard switch is written from a terminal only
 
-`calmer config guard off [--for <length>]` SHALL switch the locks off by writing `<home>/state/switch.json` through the switch writer of the core seams, for 1 hour by default and at most 24 hours. It SHALL run only in a terminal and SHALL change nothing under a client ancestor. `calmer config guard on` SHALL remove the guard entry and SHALL work everywhere.
+`calmer config guard off [--for <length>]` SHALL switch the locks off by writing `<home>/state/switch.json` through the switch writer of the core seams, for 1 hour by default and at most 24 hours. It SHALL run only in a terminal and SHALL change nothing under a client ancestor. `calmer config guard on` SHALL remove the guard entry and the secrets entry, which ends both switches, and SHALL work everywhere.
 
-**Decisions**: D547, D536
+**Decisions**: D547, D536, D739, D1054
 
 #### Scenario: Off for the default hour
 
@@ -229,7 +229,7 @@ A write that touches a `permissions.*` key, through `config set` or `init --answ
 
 - **GIVEN** a guard entry, a secrets entry and a client ancestor
 - **WHEN** `config guard on` runs
-- **THEN** the guard entry is removed and the secrets entry stays
+- **THEN** both entries are removed, the secret checks are back at once and the line is "Calmer's locks and secret checks are on." (copy item RV-960)
 
 ### Requirement: A session-context key writes through the preview
 

@@ -4,6 +4,7 @@ import { usageResult } from "./failure.mjs";
 
 export const NEEDS_YOU = "This command needs you. Run it in your own terminal, outside Claude, Codex and OMP. Nothing was changed.";
 export const BAD_LENGTH = "Calmer switches checks off for 24 hours at most. Give a length from 1m to 24h, for example --for 2h. Nothing was changed.";
+const SWITCHED_ON = "Calmer's locks and secret checks are on.";
 const switchedOff = (until) => `Calmer's locks are switched off until ${until}. Type calmer config guard on in your terminal to switch them on again.`;
 const two = (number) => String(number).padStart(2, "0");
 
@@ -17,8 +18,9 @@ export async function runGuard(args, env) {
   if (action !== "on" && action !== "off") return usageResult("usage: calmer config guard off [--for <length>]  |  calmer config guard on");
   const base = { home: env.home, kind: "guard", now: env.now, atomic: env.atomic, ancestor: null, isTerminal: true };
   if (action === "on") {
+    await writeSwitch({ ...base, kind: "secrets", action: "on" });
     await writeSwitch({ ...base, action: "on" });
-    return { exit: EXIT.ok, lines: ["Calmer's locks are on."], data: { guard: { active: true } } };
+    return { exit: EXIT.ok, lines: [SWITCHED_ON], data: { guard: { active: true }, secrets: { active: true } } };
   }
   if (env.exec.clientAncestor() !== null || env.isTerminal !== true) return { exit: EXIT.error, lines: [NEEDS_YOU] };
   const index = args.indexOf("--for");

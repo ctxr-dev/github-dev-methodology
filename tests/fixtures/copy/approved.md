@@ -3668,3 +3668,16 @@ the stated-limit line of the README and `doctor`: "a brace word with more than 4
 ```
 the stated-limit line of the README and `doctor`: "a write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program"
 ```
+
+## RV-960 - `calmer config guard on`: the confirmation line
+
+```
+Calmer's locks and secret checks are on.
+```
+
+## RV-961 - The README and the install pages: what `calmer config guard on` and `calmer secrets off` do
+
+```
+- `calmer config guard off` switches the locks off. `calmer config guard on` switches the locks and the secret checks on again.
+- `calmer secrets off` switches the secret checks off. They switch on again when the time ends, or when you type `calmer config guard on`.
+```
