@@ -276,15 +276,21 @@ exec.mjs SHALL run only the `git`, `gh` and `ps` binaries recorded in the tool-p
 
 ### Requirement: clientAncestor finds a client above the process
 
-`clientAncestor()` SHALL walk the ancestors of the running process with the recorded `ps` (`ps -o ppid=,comm=`) and return the first of `claude`, `codex` and `omp` that it meets, or none, and SHALL accept a starting process. A record that is missing, unreadable or not executable SHALL count as a client above.
+`clientAncestor()` SHALL walk the ancestors of the running process with the recorded `ps` (`ps -o ppid=,comm=`) and return the first of `claude`, `codex` and `omp` that it meets, or none, and SHALL accept a starting process. A record that is missing, unreadable or not executable SHALL count as a client above. When the recorded `ps` runs but gives no row for a process, as BusyBox `ps` does because it rejects `-p`, the walk SHALL read that row from the kernel's process table (`/proc/<pid>/stat`: the parent and the program name) instead, and a process with no row from either SHALL count as a client above.
 
-**Decisions**: D733, D536
+**Decisions**: D733, D536, D1170
 
 #### Scenario: A failed ps is the safe side
 
 - **GIVEN** no executable `ps` record
 - **WHEN** `clientAncestor()` runs
 - **THEN** it reports a client above and the terminal-only command refuses
+
+#### Scenario: A ps that cannot answer is replaced by the process table
+
+- **GIVEN** a recorded `ps` that exits 1 when it is given `-p` and a process table that shows a client above
+- **WHEN** `clientAncestor()` runs
+- **THEN** it reports that client, and with no client in the table it reports none, and with no readable table it reports a client above
 
 ### Requirement: The dispatcher finds commands by file name
 
