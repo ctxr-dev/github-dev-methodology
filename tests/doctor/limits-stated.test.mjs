@@ -98,3 +98,11 @@ test("RV-1023 to RV-1025 and D1108: the forms that the close finder takes as unr
   ];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
+test("RV-1026 to RV-1028 and D1109 to D1111: the forms that a call builds out of sight and the prompt expansions are limit lines on every client, as the README says", (t) => {
+  const lines = [
+    "A value that a call builds out of sight is not read when arithmetic evaluates it by name (`$(( p ))`, `(( p ))`, `let p`): brackets that variables assemble, text that a command or a file supplies, and a variable that an earlier call set are not seen, so a command substitution in such a value runs unjudged",
+    "A prompt variable that your shell start-up file, the environment or an earlier call sets (`PS0`, `PS1`, `PS4`, and `PROMPT` or `RPROMPT` in zsh) is not read when a later call makes the shell expand it, as `set -x` does for `PS4`, so a command substitution in its value runs unjudged",
+    "`${x@P}`, `${(%%)x}` and `print -P` with a `$` or a backtick in its text are held, whatever the value is and whether or not the zsh option `prompt_subst` is set, because Calmer cannot read the value or the option: the call asks or is denied, also when nothing would run",
+  ];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
