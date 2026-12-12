@@ -95,3 +95,12 @@ test("a README that does not tell the user to run cleanup first fails", () => {
 test("a README with another title fails", () => {
   assert.ok(readmeProblems(readme.replace("# Calmer — makes", "# Calmer: makes"), ROOT).some((problem) => problem.includes("title")));
 });
+
+test("R3-SU-3 and D852: the README offer names the folder for working copies and not only ~/.calmer, and the old offer text fails", () => {
+  const section = sectionOf(readme, rules.readme.contributeHeading);
+  assert.ok(section.includes("in the folder for your working copies, and I write nothing else outside ~/.calmer"), "the README offer does not carry RV-951");
+  const old = "I would work in a separate copy under ~/.calmer, so your own projects stay untouched.";
+  const current = "I would work in a separate copy in the folder for your working copies, and I write nothing else outside ~/.calmer, so your own projects stay untouched.";
+  const problems = contributeProblems(section.replace(current, old), ROOT);
+  assert.ok(problems.some((problem) => problem.includes("CT-REPORT")), problems.join("\n"));
+});
