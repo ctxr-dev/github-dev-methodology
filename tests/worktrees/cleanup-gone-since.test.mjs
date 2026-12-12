@@ -23,14 +23,14 @@ async function releasedThenGoneAfter(t, days) {
   return env;
 }
 
-test("a chain whose worktree and branch vanished a day ago is not a candidate although its release is old", async (t) => {
+test("D1044: a chain whose worktree and branch vanished a day ago is not a candidate although its release is old", async (t) => {
   const env = await releasedThenGoneAfter(t, 35);
   env.clock.now += DAY;
   const preview = await state(env);
   assert.deepEqual(preview.data.chains, []);
 });
 
-test("the first preview that sees the chain gone writes the marker and later previews count from it", async (t) => {
+test("D1044: the first preview that sees the chain gone writes the marker and later previews count from it", async (t) => {
   const env = await releasedThenGoneAfter(t, 35);
   const seen = env.clock.now;
   await state(env);
@@ -44,7 +44,7 @@ test("the first preview that sees the chain gone writes the marker and later pre
   assert.equal(JSON.parse(readFileSync(join(chainDir(env, "ABC-1"), "gone-3.json"), "utf8")).gone_at, new Date(seen).toISOString());
 });
 
-test("apply removes the records and the marker and never writes a marker", async (t) => {
+test("D1044: apply removes the records and the marker and never writes a marker", async (t) => {
   const env = await releasedThenGoneAfter(t, 1);
   await state(env);
   env.clock.now += 30 * DAY;
@@ -54,14 +54,14 @@ test("apply removes the records and the marker and never writes a marker", async
   assert.deepEqual(readdirSync(chainDir(env, "ABC-1")), []);
 });
 
-test("a preview of worktrees only and an apply write no marker", async (t) => {
+test("D1044: a preview of worktrees only and an apply write no marker", async (t) => {
   const env = await releasedThenGoneAfter(t, 1);
   const preview = await previewCleanup(env.kit(), { only: "worktrees" });
   await applyCleanup(env.kit(), { id: preview.data.previewId });
   assert.deepEqual(goneFiles(env, "ABC-1"), []);
 });
 
-test("a worktree that comes back is not a candidate even with an old marker", async (t) => {
+test("D1044: a worktree that comes back is not a candidate even with an old marker", async (t) => {
   const env = await releasedThenGoneAfter(t, 1);
   await state(env);
   env.clock.now += 31 * DAY;
@@ -69,7 +69,7 @@ test("a worktree that comes back is not a candidate even with an old marker", as
   assert.deepEqual((await state(env)).data.chains, []);
 });
 
-test("a corrupt marker is replaced by the next preview", async (t) => {
+test("D1044: a corrupt marker is replaced by the next preview", async (t) => {
   const env = await releasedThenGoneAfter(t, 1);
   await state(env);
   writeFileSync(join(chainDir(env, "ABC-1"), "gone-3.json"), JSON.stringify({ v: 2, epoch: 3, gone_at: "never" }));
@@ -78,7 +78,7 @@ test("a corrupt marker is replaced by the next preview", async (t) => {
   assert.equal(JSON.parse(readFileSync(join(chainDir(env, "ABC-1"), "gone-3.json"), "utf8")).gone_at, new Date(env.clock.now).toISOString());
 });
 
-test("moving a repository drops the marker of a released chain with the old folder", async (t) => {
+test("D1044: moving a repository drops the marker of a released chain with the old folder", async (t) => {
   const env = makeEnv(t);
   assert.equal((await work(env.kit(), { key: "ABC-1", branch: "feat/abc-1" })).exit, 0);
   assert.equal((await release(env.kit(), { key: "ABC-1" })).exit, 0);

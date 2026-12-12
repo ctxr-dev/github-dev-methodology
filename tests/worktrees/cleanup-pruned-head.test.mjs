@@ -36,7 +36,7 @@ async function stateCleanup(env) {
   return due;
 }
 
-test("state cleanup keeps the last record of a chain whose branch was pruned with a pin", async (t) => {
+test("D1045: state cleanup keeps the last record of a chain whose branch was pruned with a pin", async (t) => {
   const env = await prunedSquashMerge(t);
   assert.deepEqual(files(env, "ABC-1"), ["1.json", "2.json", "3.json", "4.json"]);
   const due = await stateCleanup(env);
@@ -44,7 +44,7 @@ test("state cleanup keeps the last record of a chain whose branch was pruned wit
   assert.deepEqual(files(env, "ABC-1"), ["4.json"]);
 });
 
-test("a squash-merged key is not started again after state cleanup", async (t) => {
+test("D1045: a squash-merged key is not started again after state cleanup", async (t) => {
   const env = await prunedSquashMerge(t);
   await stateCleanup(env);
   const again = await work(env.kit(), { key: "ABC-1", branch: "a1" });
@@ -53,7 +53,7 @@ test("a squash-merged key is not started again after state cleanup", async (t) =
   assert.equal(listPins(env.kit().git, env.repo, "a1").length, 1);
 });
 
-test("a chain that keeps only its last record is not a candidate again", async (t) => {
+test("D1045: a chain that keeps only its last record is not a candidate again", async (t) => {
   const env = await prunedSquashMerge(t);
   await stateCleanup(env);
   env.clock.now += 90 * DAY;
@@ -61,14 +61,14 @@ test("a chain that keeps only its last record is not a candidate again", async (
   assert.deepEqual(files(env, "ABC-1"), ["4.json"]);
 });
 
-test("a new key may use the branch name of a pruned key after state cleanup", async (t) => {
+test("D1045: a new key may use the branch name of a pruned key after state cleanup", async (t) => {
   const env = await prunedSquashMerge(t);
   await stateCleanup(env);
   const second = await work(env.kit(), { key: "ABC-2", branch: "a1" });
   assert.equal(second.exit, 0, second.lines.join("\n"));
 });
 
-test("a released chain without a pin is removed whole", async (t) => {
+test("D1045: a released chain without a pin is removed whole", async (t) => {
   const env = makeEnv(t);
   assert.equal((await work(env.kit(), { key: "ABC-3", branch: "a3" })).exit, 0);
   assert.equal((await release(env.kit(), { key: "ABC-3" })).exit, 0);

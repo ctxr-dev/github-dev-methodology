@@ -82,7 +82,7 @@ export function createChains({ atomic, home, fsType, masker }) {
 
   function goneAt(dir, epoch) {
     const stored = atomic.readKind("lease", join(dir, goneFileName(epoch)));
-    const at = stored.status === "ok" && stored.value?.epoch === epoch ? Date.parse(stored.value.gone_at) : Number.NaN;
+    const at = stored.status === "ok" ? Date.parse(stored.value?.gone_at) : Number.NaN;
     return Number.isNaN(at) ? null : at;
   }
 

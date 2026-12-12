@@ -174,11 +174,27 @@ Calmer's own git calls SHALL run with `-c status.showUntrackedFiles=normal`, so 
 
 ### Requirement: Cleanup of state removes a chain only after thirty days
 
-`cleanup --only state` SHALL remove a lease chain only when its worktree, branch and lease have been gone 30 days. It SHALL rename the state file of the request budget aside when `doctor` says that it is damaged. Both SHALL happen after a preview.
+`cleanup --only state` SHALL remove a lease chain only when its worktree, branch and lease have been gone 30 days, counted from the later of the release and the first preview that saw it gone. That preview SHALL write a marker file in the chain folder, and apply SHALL never write one. It SHALL rename the state file of the request budget aside when `doctor` says that it is damaged. Both SHALL happen after a preview.
 
-**Decisions**: D439, D068
+**Decisions**: D439, D068, D1044
 
 #### Scenario: A young chain stays
-- **GIVEN** a released chain whose worktree and branch were removed 10 days ago
-- **WHEN** `cleanup --only state` runs
-- **THEN** the chain is not in the preview
+- **GIVEN** a released chain released 35 days ago, whose worktree and branch were removed 1 day ago
+- **WHEN** `cleanup --only state` previews
+- **THEN** the chain is not in the preview, and a marker records the time of that preview
+
+#### Scenario: The chain goes after thirty days
+- **GIVEN** a marker written by a preview 30 days ago for a chain that is still gone
+- **WHEN** `cleanup --only state` previews and applies
+- **THEN** the chain records and the marker are removed
+
+### Requirement: State cleanup keeps the last record of a pruned branch
+
+When the branch of a released chain has a pin under `refs/calmer/pruned`, state cleanup SHALL remove every record of that chain except the last one. A chain that keeps only its last record SHALL NOT be a candidate again. A chain whose branch has no pin SHALL be removed whole.
+
+**Decisions**: D1045, D285
+
+#### Scenario: A squash-merged key stays refused
+- **GIVEN** a key whose branch was pruned with a pin and whose chain state cleanup has cut down
+- **WHEN** `work` asks for that key again
+- **THEN** it refuses with the message that the key was already merged and is never resurrected

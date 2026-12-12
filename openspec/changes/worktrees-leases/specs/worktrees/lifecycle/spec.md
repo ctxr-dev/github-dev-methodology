@@ -27,9 +27,9 @@ Each parallel agent works in its own worktree, claimed before git touches the di
 
 ### Requirement: There is one branch per key
 
-`work` SHALL reuse the key's branch and refuse a second branch for the same key. A squash-merged key SHALL never be resurrected, and a `-2` suffix is required. A branch held by another tool SHALL be named in the message instead of git's raw error.
+`work` SHALL reuse the key's branch and refuse a second branch for the same key. A squash-merged key SHALL never be resurrected, also after state cleanup has removed the older records of its chain, and a `-2` suffix is required. A new key MAY use the name of a pruned branch. A branch held by another tool SHALL be named in the message instead of git's raw error.
 
-**Decisions**: D063, D175
+**Decisions**: D063, D175, D1045
 
 #### Scenario: A second branch for one key is refused
 - **GIVEN** a key that already has a branch
