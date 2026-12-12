@@ -420,6 +420,17 @@ The lease of a folder SHALL be a `held` lease of this session whose path and com
 - **WHEN** the hook judges a scoped commit in a leased worktree
 - **THEN** the answer is an ask (Codex: a deny)
 
+### Requirement: Hook: the remote that a push names is read from git
+
+The facts of a leased folder SHALL carry a reading of the remote that a push names: the fetch address of `origin` and every push address of the operand, with the rewrite settings of git applied (`git remote get-url --push --all`). An operand that is no remote name has no push address, and a failed read leaves the address null. A push address is never replaced by the fetch address, and the fetch address of `origin` alone names the repository of the lease.
+
+**Decisions**: D222, D1121
+
+#### Scenario: A remote with a second push address is read in full
+- **GIVEN** a remote that has two `pushurl` settings and an `origin` whose `pushurl` points to another repository
+- **WHEN** the hook reads the remote of a push
+- **THEN** both push addresses are in the reading, the address of `origin` is its fetch address, and an operand that names no remote has no push address
+
 ### Requirement: Hook: a preview is bound to the repository that it was made for
 
 The gate SHALL bind a contribution preview to the upstream repository and every other preview to the repository of the working folder and the session of the payload. A preview of another session or repository is denied with the reason of the gate.
