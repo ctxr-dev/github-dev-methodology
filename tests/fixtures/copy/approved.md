@@ -3826,6 +3826,12 @@ the stated-limit line of the README and `doctor`: "On OMP, no timer can stop a c
 the stated-limit line of the README and `doctor`: "A path that a tool call names in a field that Calmer does not read is not judged: Calmer reads file_path, notebook_path, path, file, rename and paths, the new name of an lsp rename_file, and the [path#tag] and MV lines of an OMP hashline edit, so a protected file that a tool names only in another field is not seen"
 ```
 
+## RV-1065 - `calmer pr watch`: the line when only people remain
+
+```
+PR {pr} waits on {who} since {time}, nothing for you yet.
+```
+
 ## RV-1075 - `calmer pr watch`, `status` and `calmer merge`: the reason line while a person has not answered
 
 ```
