@@ -291,3 +291,15 @@ One limit, how many agent PRs may wait for you at once (5), SHALL warn only; `wo
 - **GIVEN** a merged pull request on the `scrum` profile before the sprint review
 - **WHEN** `pr watch` reads it
 - **THEN** it writes no Status, and the row stays as the person left it
+
+### Requirement: The CI round cap skips a first-attempt infrastructure flake
+
+The CI round cap SHALL NOT be spent while every red run of the head is an infrastructure failure (`timed_out` or `cancelled`) on its first attempt. A red run of any other class, or any attempt after the first, spends it.
+
+**Decisions**: D1213
+
+#### Scenario: A timed out run at the cap
+
+- **GIVEN** a head at the CI cap whose only red run timed out on its first attempt
+- **WHEN** the budget is read
+- **THEN** `round_cap_ci` is not named and the run is re-run once
