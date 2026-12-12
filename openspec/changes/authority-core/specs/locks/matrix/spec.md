@@ -185,14 +185,19 @@ For `git push` the hook SHALL resolve the destination branch from the refspec (`
 - **THEN** each asks, because a pattern reaches every branch that it matches
 
 ### Requirement: A scoped push holds only for the branch of the lease
-`permissions.push=scoped` SHALL let a `git push` pass without a question only when every destination that the hook resolves is the branch of this session's lease, the folder that git reads is that leased work copy and the call deletes nothing. A delete is `--delete`, `-d` or a refspec with an empty source. Any other push SHALL ask: the lease decides, never a branch name.
+`permissions.push=scoped` SHALL let a `git push` pass without a question only when every destination that the hook resolves is the branch of this session's lease on the remote of the lease (its name, or an address of the same host, owner and repository), the folder that git reads is that leased work copy and the call deletes nothing. A delete is `--delete`, `-d` or a refspec with an empty source. Any other push SHALL ask: the lease decides, never a branch name.
 
-**Decisions**: D158, D240, D985
+**Decisions**: D158, D240, D985, D1121
 
 #### Scenario: Another branch asks and the leased branch passes
 - **GIVEN** `permissions.push=scoped` and a leased work copy on the leased branch `feat/x`
 - **WHEN** `git push origin feat/x` and `git push origin HEAD` are judged, then `git push origin feat/y`, `git push origin release/2.0`, `git push origin HEAD:release/2.0` and `git push origin feat/x feat/y`
 - **THEN** the first two are allowed and each of the others asks
+
+#### Scenario: Another remote asks and the remote of the lease passes
+- **GIVEN** `permissions.push=scoped`, a leased work copy on the leased branch `feat/x` and an `origin` at `https://github.com/o/r.git`
+- **WHEN** `git push origin feat/x` and `git push git@github.com:o/r.git feat/x` are judged, then `git push fork feat/x` where `fork` is another repository, `git push https://example.com/acme/widgets.git feat/x` and a push to a remote with a second push address of another repository
+- **THEN** the first two are allowed and each of the others asks, as does a push whose remote the hook cannot read
 
 #### Scenario: A delete asks, the leased branch included
 - **GIVEN** `permissions.push=scoped` and a leased work copy on the leased branch `feat/x`

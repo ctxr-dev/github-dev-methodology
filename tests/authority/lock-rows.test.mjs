@@ -9,7 +9,8 @@ import { PERMISSIONS, STUB_PATTERNS, contextOf, decisionOf, findingsOf, ports, w
 
 const OWN = { kind: "pull-request", headBranch: "feat/x", headRepo: "o/r", baseRepo: "o/r", author: "me", viewer: "me", defaultBranch: "main", headSha: "abc1234def5678", update: null, waitMet: false, checksSucceeded: 1, reviews: [] };
 const BOT = { ...OWN, headBranch: "bump/x", author: "dependabot[bot]", update: "patch", waitMet: true, checksSucceeded: 2, reviews: [{ login: "alice", state: "APPROVED" }] };
-const gitFacts = (extra = {}) => () => ({ branch: "feat/x", detached: false, defaultBranch: "main", leased: true, ...extra });
+const OWN_REMOTE = "https://github.com/o/r.git";
+const gitFacts = (extra = {}) => () => ({ branch: "feat/x", detached: false, defaultBranch: "main", leased: true, remoteReading: () => ({ origin: OWN_REMOTE, push: [OWN_REMOTE] }), ...extra });
 const decide = async (text, context = contextOf()) => decisionOf(await findingsOf(rows, text, context));
 const keys = (value) => withPermissions(value);
 const only = (key, value) => ({ [key]: value });

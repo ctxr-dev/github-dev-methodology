@@ -160,19 +160,24 @@ A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `pu
 - **THEN** the first two ask and the last two pass, because `status` runs no hook; the editor variables stay a stated limit
 
 ### Requirement: Removing a worktree itself always asks
-`git worktree remove -f -f`, `git worktree remove` of a leased path, and `rm -rf`, `rmdir`, `find -delete` or `mv` aimed at a leased worktree's root or the main checkout's root SHALL always ask. `reset --hard` and `clean -f` in the agent's own tree follow the commit answer, and `rm -rf node_modules` passes.
+`git worktree remove` and `git worktree move` of a leased path in any spelling, `git worktree remove -f -f`, and `rm -rf`, `rmdir`, `find -delete`, `mv`, `rsync --delete`, `trash`, `shred`, `unlink`, `chmod -R` and `chown -R` aimed at a leased worktree's root or the main checkout's root SHALL always ask. `reset --hard` and `clean -f` in the agent's own tree follow the commit answer, and `rm -rf node_modules` passes.
 
-**Decisions**: D216
+**Decisions**: D216, D1120, D1122
 
 #### Scenario: The worktree root asks and a subfolder passes
 - **GIVEN** a leased worktree
 - **WHEN** `rm -rf <worktree root>` and `rm -rf node_modules` are judged
 - **THEN** the first asks and the second passes
 
-### Requirement: A folder that holds a leased worktree asks like the worktree does
-`rm -r`, `rmdir`, `find -delete` and `mv` aimed at a strict ancestor of a leased worktree's root (the repo, owner and host folders, the worktrees root, the legacy root), and `git clean` that forces twice in such a folder, SHALL ask as the removal of the worktree does, for a trailing slash, `.`, `..`, a symlink or another letter case.
+#### Scenario: A move and a delete by another program ask
+- **GIVEN** a leased worktree at `/wt/a`
+- **WHEN** `git worktree move /wt/a /tmp/c`, `git worktree remove a`, `rsync -a --delete /tmp/empty/ /wt/a/`, `trash /wt/a` and `chmod -R 000 /wt/a` are judged, then the same calls aimed at `/wt/other` and at `/wt/a/sub`
+- **THEN** the first five ask and the others pass
 
-**Decisions**: D216, D925, D927, D995, D1040, D1041, D1042
+### Requirement: A folder that holds a leased worktree asks like the worktree does
+`rm -r`, `rmdir`, `find -delete`, `mv` and the other programs of the requirement above, aimed at a strict ancestor of a leased worktree's root (the repo, owner and host folders, the worktrees root, the legacy root), and `git clean` that forces twice in such a folder, SHALL ask as the removal of the worktree does, for a trailing slash, `.`, `..`, a symlink or another letter case.
+
+**Decisions**: D216, D925, D927, D995, D1040, D1041, D1042, D1122
 
 #### Scenario: The repo folder and a spelled form ask and a sibling passes
 - **GIVEN** a leased worktree at `<root>/github.com/acme/widgets/feat-x`
