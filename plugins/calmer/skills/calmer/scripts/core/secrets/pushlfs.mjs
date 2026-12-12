@@ -19,10 +19,7 @@ function oidOfPointer(text) {
   return VERSION_LINE.test(rows[0] ?? "") && oids.length === 1 && hasSize ? oids[0] : null;
 }
 
-function pointerOid(ctx, commitId, file) {
-  const named = git(ctx.exec, ctx.cwd, ["rev-parse", "--verify", "-q", `${commitId}:${file}`]);
-  if (named.status !== 0) return { unreadable: true };
-  const blob = named.stdout.trim();
+function pointerOid(ctx, blob) {
   const size = git(ctx.exec, ctx.cwd, ["cat-file", "-s", blob]);
   if (size.status !== 0) return { unreadable: true };
   if (Number(size.stdout.trim()) > POINTER_MAX_BYTES) return { oid: null };
@@ -56,10 +53,10 @@ function objectPart(store, oid, cap, file) {
   }
 }
 
-export function lfsObjectParts(ctx, commitId, parts) {
+export function lfsObjectParts(ctx, parts) {
   const found = [];
   for (const part of parts.filter(hasOidLine)) {
-    const pointer = pointerOid(ctx, commitId, part.file);
+    const pointer = part.blob === null ? { unreadable: true } : pointerOid(ctx, part.blob);
     if (pointer.unreadable) return failure("unreadable");
     if (pointer.oid !== null) found.push({ file: part.file, oid: pointer.oid });
   }

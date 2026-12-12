@@ -359,3 +359,15 @@ The lock scenario SHALL count a hook that crashes (decision `error`) as a mismat
 - **GIVEN** a near miss of a remote ref, such as `git remote -v`, run on each client
 - **WHEN** the hook answers `deny` by a rule other than `remote-refs`
 - **THEN** the row is a mismatch, and the same call passes only when the hook answers `allow`
+
+### Requirement: Client proofs refuse a folder that is not a git checkout
+
+`npm run e2e:clients` SHALL open the record port and its guard before it starts the first client. In a folder that is not a git checkout, such as the export of `npm run check`, it SHALL print the reason, start no client, write no section and exit 3.
+
+**Decisions**: D1080, D1083
+
+#### Scenario: The export of the check is not ready
+
+- **GIVEN** a folder with no `.git`
+- **WHEN** `npm run e2e:clients` runs there
+- **THEN** it prints that the folder is not a git repository, starts no client, writes nothing and exits 3
