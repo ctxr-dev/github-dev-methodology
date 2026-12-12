@@ -1,51 +1,86 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { excuseSkips, loadImageSkips, skippedTests } from "../tools/gate/image-skips.mjs";
+import { SKIP_REPORTER, excuseSkips, loadImageSkips, skippedTests } from "../tools/gate/image-skips.mjs";
 import { legEntry } from "../tools/gate/matrix.mjs";
+import { put, tempDir } from "./helpers.mjs";
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 const imageSkips = loadImageSkips();
-const junit = (...cases) => `<testsuites>${cases.join("")}</testsuites>`;
-const skippedCase = (name, message) => `<testcase name="${name}" time="0"><skipped type="skipped" message="${message}"/></testcase>`;
+const [listed] = imageSkips;
+const line = (name, file, message) => `${JSON.stringify({ test: name, file, message })}\n`;
+const skip = (name, file, message = "m") => ({ test: name, file, message });
 
-test("skippedTests names every skipped test with its message and ignores passed and failed ones", () => {
-  const xml = junit(
-    '<testcase name="passes" time="1"/>',
-    skippedCase("needs the program", "the program is not installed"),
-    '<testcase name="fails"><failure message="boom"/></testcase>',
-    '<testcase name="todo test"><skipped type="todo" message="later"/></testcase>',
-  );
-  assert.deepEqual(skippedTests(xml), [
-    { test: "needs the program", message: "the program is not installed" },
-    { test: "todo test", message: "later" },
-  ]);
+test("skippedTests reads the test, the file and the message of each line of the report", () => {
+  const text = line("needs the program", "tests/a.test.mjs", "the program is not installed") + line("todo test", "tests/b/c.test.mjs", "later");
+  assert.deepEqual(skippedTests(text), [skip("needs the program", "tests/a.test.mjs", "the program is not installed"), skip("todo test", "tests/b/c.test.mjs", "later")]);
 });
 
-test("skippedTests decodes the XML entities of a test name and of a message", () => {
-  assert.deepEqual(skippedTests(junit(skippedCase("a &amp; b &lt;c&gt; &quot;d&quot; &apos;e&apos;", "x &amp; y"))), [{ test: `a & b <c> "d" 'e'`, message: "x & y" }]);
+test("skippedTests drops a line that is not JSON or lacks a test, a file or a message, so that its skip stays counted", () => {
+  const broken = ["not json", "{", '{"test":"a","message":"m"}', '{"file":"f","message":"m"}', '{"test":"a","file":null,"message":"m"}', '{"test":"a","file":"f"}', '{"test":1,"file":"f","message":"m"}', "[]", "null", ""];
+  assert.deepEqual(skippedTests(`${broken.join("\n")}\n${line("kept", "tests/k.test.mjs", "m")}`), [skip("kept", "tests/k.test.mjs")]);
+  assert.deepEqual(skippedTests(""), []);
 });
 
-test("skippedTests finds nothing in a report with no skipped test", () => {
-  assert.deepEqual(skippedTests(junit('<testcase name="a"/>', '<testcase name="b"></testcase>')), []);
-});
-
-test("excuseSkips moves the listed skips out of the count and keeps their spec and decision", () => {
-  const listed = imageSkips[0];
+test("excuseSkips moves a skip with a listed name in the listed file out of the count and keeps its spec and decision", () => {
   const entry = { name: "unit", total: 9, failed: 0, skipped: 2 };
-  const excused = excuseSkips(entry, [{ test: listed.test, message: "m" }, { test: "unlisted", message: "n" }], imageSkips);
+  const excused = excuseSkips(entry, [skip(listed.test, listed.file, "the program is not installed"), skip("unlisted", listed.file)], imageSkips);
   assert.equal(excused.skipped, 1);
-  assert.deepEqual(excused.excused, [{ test: listed.test, message: "m", spec: listed.spec, decision: listed.decision }]);
+  assert.deepEqual(excused.excused, [{ test: listed.test, message: "the program is not installed", spec: listed.spec, decision: listed.decision }]);
   assert.equal(entry.skipped, 2);
+});
+
+test("excuseSkips keeps a skip with a listed name in another file, whatever its message", () => {
+  const entry = { name: "unit", total: 9, failed: 0, skipped: 1 };
+  for (const file of ["tests/other/not-listed.test.mjs", `x/${listed.file}`, `${listed.file}.bak`, imageSkips.find((item) => item.file !== listed.file).file]) {
+    assert.equal(excuseSkips(entry, [skip(listed.test, file, "an unrelated reason in an unrelated file")], imageSkips), entry, file);
+  }
+});
+
+test("excuseSkips keeps two skips whose names and files are both listed, but not together", () => {
+  const twin = imageSkips.find((item) => item !== listed && item.file !== listed.file);
+  const entry = { name: "unit", total: 9, failed: 0, skipped: 2 };
+  assert.equal(excuseSkips(entry, [skip(listed.test, twin.file), skip(twin.test, listed.file)], imageSkips), entry);
 });
 
 test("excuseSkips returns the entry unchanged when nothing skipped or nothing is listed", () => {
   const entry = { name: "unit", total: 9, failed: 0, skipped: 0 };
-  assert.equal(excuseSkips(entry, [{ test: imageSkips[0].test, message: "m" }], imageSkips), entry);
+  assert.equal(excuseSkips(entry, [skip(listed.test, listed.file)], imageSkips), entry);
   const skipping = { ...entry, skipped: 1 };
-  assert.equal(excuseSkips(skipping, [{ test: "unlisted", message: "m" }], imageSkips), skipping);
-  assert.equal(excuseSkips(skipping, [{ test: imageSkips[0].test, message: "m" }], []), skipping);
+  assert.equal(excuseSkips(skipping, [skip("unlisted", listed.file)], imageSkips), skipping);
+  assert.equal(excuseSkips(skipping, [skip(listed.test, listed.file)], []), skipping);
+});
+
+const FIRST = [
+  'import { describe, test } from "node:test";',
+  'test("passes", () => {});',
+  'test("skipped by reason", { skip: "no program" }, () => {});',
+  'test("todo", { todo: "later" }, () => {});',
+  'test("skipped at run time", (t) => { t.skip("not here"); });',
+  'describe("suite", () => { test("nested skip", { skip: true }, () => {}); test("nested pass", () => {}); });',
+].join("\n");
+const SECOND = 'import { test } from "node:test";\ntest("skipped by reason", { skip: "other file" }, () => {});\n';
+
+test("the skip reporter, paired with a junit reporter as a step pairs them, names each skipped test with its file under the run folder", () => {
+  const dir = tempDir("skip-reporter-");
+  put(dir, "tests/nested/first.test.mjs", FIRST);
+  put(dir, "tests/second.test.mjs", SECOND);
+  const out = join(dir, "skips.jsonl");
+  const options = [`--test-reporter=${SKIP_REPORTER}`, `--test-reporter-destination=${out}`, "--test-reporter=junit", `--test-reporter-destination=${join(dir, "report.xml")}`];
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "NODE_TEST_CONTEXT"));
+  const result = spawnSync(process.execPath, ["--test", "tests/nested/first.test.mjs", "tests/second.test.mjs"], { cwd: dir, env: { ...env, NODE_OPTIONS: options.join(" ") }, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const order = (items) => items.sort((a, b) => `${a.file} ${a.test}`.localeCompare(`${b.file} ${b.test}`));
+  assert.deepEqual(order(skippedTests(readFileSync(out, "utf8"))), [
+    skip("nested skip", "tests/nested/first.test.mjs", "true"),
+    skip("skipped at run time", "tests/nested/first.test.mjs", "not here"),
+    skip("skipped by reason", "tests/nested/first.test.mjs", "no program"),
+    skip("todo", "tests/nested/first.test.mjs", "later"),
+    skip("skipped by reason", "tests/second.test.mjs", "other file"),
+  ]);
+  assert.match(readFileSync(join(dir, "report.xml"), "utf8"), /<testcase /);
 });
 
 test("every list entry names a reason, a decision, an existing spec and a test file", () => {
@@ -72,7 +107,7 @@ test("every listed test name is unique and is the name of exactly one test, in t
 });
 
 test("legEntry lists the excused skips of its steps in the entry, and has no excused key when there are none", () => {
-  const excused = [{ test: imageSkips[0].test, message: "m", spec: imageSkips[0].spec, decision: imageSkips[0].decision }];
+  const excused = [{ test: listed.test, message: "m", spec: listed.spec, decision: listed.decision }];
   const steps = [{ name: "unit", total: 5, failed: 0, skipped: 0, excused }, { name: "e2e", total: 3, failed: 0, skipped: 0 }];
   const report = { node: "22.23.5", arch: "arm64", problems: [], steps };
   assert.deepEqual(legEntry({ name: "node22", image: "sha256:abc", report }).excused, excused);

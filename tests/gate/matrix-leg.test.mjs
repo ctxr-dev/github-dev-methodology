@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { bufferIo } from "../tools/gate/cli.mjs";
 import { EXIT } from "../tools/gate/errors.mjs";
-import { loadImageSkips } from "../tools/gate/image-skips.mjs";
+import { SKIP_REPORTER, loadImageSkips } from "../tools/gate/image-skips.mjs";
 import { LEG_STEPS, REQUIRED_TOOLS, accountProblems, main, missingTools, runLeg } from "../tools/gate/matrix-leg.mjs";
 import { packRoot, packedTree } from "../tools/gate/matrix-pack.mjs";
 import { legEntry } from "../tools/gate/matrix.mjs";
@@ -71,19 +71,22 @@ test("a leg needs node, git and ps as the spec says, and a missing git or ps is 
   assert.deepEqual(leg({ env: { PATH: bare }, requiredTools: REQUIRED_TOOLS }).problems, ["git is missing from the image", "ps is missing from the image"]);
 });
 
-const junitOf = (skips) => `<testsuites>${skips.map(({ test: name, message }) => `<testcase name="${name}"><skipped type="skipped" message="${message}"/></testcase>`).join("")}<testcase name="plain"/></testsuites>`;
+const linesOf = (skips) => skips.map((item) => `${JSON.stringify(item)}\n`).join("");
 
 function skippingRun(skips) {
   return ({ step, env }) => {
-    const destination = /--test-reporter-destination=(\S+)/.exec(env.NODE_OPTIONS ?? "")?.[1];
+    const [, reporter, destination] = /--test-reporter=(\S+) --test-reporter-destination=(\S+)/.exec(env.NODE_OPTIONS ?? "") ?? [];
     const own = step.name === "unit" ? skips : [];
-    if (destination !== undefined) writeFileSync(destination, junitOf(own));
+    if (reporter === SKIP_REPORTER) writeFileSync(destination, linesOf(own));
     return { entry: { name: step.name, total: 4, failed: 0, skipped: own.length }, output: "" };
   };
 }
 
 const packedLeg = (over) => leg({ packed: true, pack: () => ({ tree: ".", cleanup: quiet }), ...over });
-const listedSkip = (index) => ({ test: loadImageSkips()[index].test, message: "the program is not installed" });
+const listedSkip = (index) => {
+  const { test: name, file } = loadImageSkips()[index];
+  return { test: name, file, message: "the program is not installed" };
+};
 
 test("a packed leg counts a listed image-only skip as excused, names it in the report and passes verify", () => {
   const skips = [listedSkip(0), listedSkip(1)];
@@ -96,7 +99,15 @@ test("a packed leg counts a listed image-only skip as excused, names it in the r
 });
 
 test("a packed leg keeps a skip that no list entry excuses, and verify refuses it", () => {
-  const report = packedLeg({ run: skippingRun([listedSkip(0), { test: "a test that nobody excused", message: "gh is not installed" }]) });
+  const report = packedLeg({ run: skippingRun([listedSkip(0), { test: "a test that nobody excused", file: "tests/other.test.mjs", message: "gh is not installed" }]) });
+  const unit = report.steps.find(({ name }) => name === "unit");
+  assert.equal(unit.skipped, 1);
+  assert.equal(unit.excused.length, 1);
+  assert.deepEqual(entryProblems(legEntry({ name: "node22", image: "sha256:abc", report }), { section: "matrix" }), ["node22: 1 skipped"]);
+});
+
+test("a packed leg keeps a skip that has a listed name in a file that the list does not give it", () => {
+  const report = packedLeg({ run: skippingRun([listedSkip(0), { ...listedSkip(1), file: "tests/other/same-name.test.mjs" }]) });
   const unit = report.steps.find(({ name }) => name === "unit");
   assert.equal(unit.skipped, 1);
   assert.equal(unit.excused.length, 1);
@@ -113,6 +124,20 @@ test("a packed leg keeps every skip when the report of skipped names cannot be r
   const report = packedLeg({ run: ({ step }) => ({ entry: { name: step.name, total: 4, failed: 0, skipped: 2 }, output: "" }) });
   assert.equal(report.steps[0].skipped, 2);
   assert.equal(report.steps[0].excused, undefined);
+});
+
+test("a packed leg that runs real tests excuses a listed skip in its listed file and no skip of that name in another file", () => {
+  const { test: name, file } = loadImageSkips()[0];
+  const dir = tempDir("leg-real-");
+  const skipping = `import { test } from "node:test";\ntest(${JSON.stringify(name)}, { skip: "no program" }, () => {});\n`;
+  put(dir, "package.json", JSON.stringify({ scripts: { test: `node --test ${file} tests/elsewhere.test.mjs`, e2e: "node --test tests/passes.test.mjs" } }));
+  put(dir, file, skipping);
+  put(dir, "tests/elsewhere.test.mjs", skipping);
+  put(dir, "tests/passes.test.mjs", 'import { test } from "node:test";\ntest("passes", () => {});\n');
+  const report = leg({ packed: true, dir, env: npmEnv(), run: undefined, pack: () => ({ tree: dir, cleanup: quiet }) });
+  const unit = report.steps.find((step) => step.name === "unit");
+  assert.deepEqual([unit.total, unit.failed, unit.skipped], [2, 0, 1]);
+  assert.deepEqual(unit.excused.map((item) => [item.test, item.message]), [[name, "no program"]]);
 });
 
 test("the steps get the account folder, and the unit step gets the test concurrency", () => {
