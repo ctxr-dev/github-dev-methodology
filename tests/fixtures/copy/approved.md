@@ -4041,3 +4041,9 @@ Calmer did not read the failing command because --command or --error is longer t
 ```
 the stated-limit line of the README and `doctor`: "The text that a program prints when it runs is not read, because the call does not show it: `source <(prog)` and `. <(prog)`, and in zsh `source =(prog)` and `. =(prog)`, run it with no question, whatever `prog` prints, also when `prog` is the zsh builtin `print` or a `cat` of another substitution; `eval` and `bash -c` with a command substitution as their text (`$(prog)`) are asked about whatever `prog` prints, and Codex and OMP refuse them; a zle widget is not read, because it runs only in an interactive editor and not in a call of your agent"
 ```
+
+## RV-1166 - The README and `calmer doctor`: a word with one slash and no path mark in front is not hidden from the failing output
+
+```
+the stated-limit line of the README and `doctor`: "The failing output of a contribution does not hide a word with one slash and nothing in front of it that marks a path, such as clients/ACMECORP, because it cannot be told from words like and/or and application/json. A folder name in such a path can stay in the failing output, so read the preview before you send."
+```
