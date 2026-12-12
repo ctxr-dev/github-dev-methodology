@@ -8,14 +8,17 @@ const MUTANT_ID = /^M[1-9]\d*$/;
 const ROW_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TEST_FILE = /^(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.mjs$/;
 const KEYS = new Set(["id", "mutant", "defect", "killedBy", "edits"]);
+const KILLER_KEYS = new Set(["file", "test", "timeout"]);
 
 const isText = (value) => typeof value === "string" && value !== "";
 const insideTree = (path) => isText(path) && TEST_FILE.test(path) && !path.split("/").some((part) => part === "..");
+const declaresTimeout = (entry) => !("timeout" in entry) || entry.timeout === true;
+const wellFormedKiller = (entry) => typeof entry === "object" && entry !== null && insideTree(entry.file) && isText(entry.test)
+  && Object.keys(entry).every((key) => KILLER_KEYS.has(key)) && declaresTimeout(entry);
 
 function killerProblems(killedBy) {
   if (!Array.isArray(killedBy) || killedBy.length === 0) return ["killedBy must list at least one named test"];
-  const bad = killedBy.some((entry) => typeof entry !== "object" || entry === null || !insideTree(entry.file) || !isText(entry.test));
-  return bad ? ["killedBy must hold entries of a test file inside the tree and a part of a test name"] : [];
+  return killedBy.every(wellFormedKiller) ? [] : ["killedBy must hold entries of a test file inside the tree and a part of a test name, and may add timeout: true"];
 }
 
 function editListProblems(edits) {

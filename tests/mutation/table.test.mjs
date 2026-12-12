@@ -18,6 +18,7 @@ const asModule = (rows) => `export const rows = ${JSON.stringify(rows)};\n`;
 
 test("a well-formed row has no problem", () => {
   assert.deepEqual(rowProblems(good()), []);
+  assert.deepEqual(rowProblems(good({ killedBy: [{ file: "tests/a.test.mjs", test: "masks", timeout: true }] })), []);
 });
 
 test("every field of a row is checked and each wrong one is named", () => {
@@ -35,6 +36,9 @@ test("every field of a row is checked and each wrong one is named", () => {
     [{ killedBy: [{ file: "../a.test.mjs", test: "x" }] }, /killedBy/],
     [{ killedBy: [{ file: "/abs/a.test.mjs", test: "x" }] }, /killedBy/],
     [{ killedBy: [{ file: "tests/a.txt", test: "x" }] }, /killedBy/],
+    [{ killedBy: [{ file: "tests/a.test.mjs", test: "x", timeout: false }] }, /killedBy/],
+    [{ killedBy: [{ file: "tests/a.test.mjs", test: "x", timeout: "yes" }] }, /killedBy/],
+    [{ killedBy: [{ file: "tests/a.test.mjs", test: "x", timout: true }] }, /killedBy/],
     [{ edits: [] }, /edits/],
     [{ edits: [{ file: "a.mjs", find: "", replace: "x" }] }, /edits/],
     [{ extra: true }, /unknown key "extra"/],
