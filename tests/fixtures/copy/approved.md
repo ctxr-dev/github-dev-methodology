@@ -3644,3 +3644,9 @@ What agents may do on their own: no lock reaches this repository, because it is 
 ```
 unaffected, because their value does not change: {repositories}
 ```
+
+## RV-925 - The README and `calmer doctor`: the wrapper list also leaves out script, arch, xcrun and chronic
+
+```
+the stated-limit line of the README and `doctor`: "a program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make, script, arch, xcrun, chronic) is read as that program, so the command that it starts is not checked"
+```

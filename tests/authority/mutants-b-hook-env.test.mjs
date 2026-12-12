@@ -80,7 +80,7 @@ const MUTANTS = [
   ["M121", "the verbs that run hooks leave out rebase", verbs('"verbs": ["commit","push","merge","pull","am"]')],
   ["M121", "the verbs that run hooks leave out push", verbs('"verbs": ["commit","merge","rebase","pull","am"]')],
   ["M122", "the words in front of env are not read as leading words of the command", { file: "rows-kit.mjs", from: "vars.push(...outer.vars);", to: "void outer;" }],
-  ["M122", "the words of env are not read as leading words of the command", { file: "wrappers.mjs", from: "return { inner, options, split, dirs };", to: "return { inner: inner.filter((word) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(word.value)), options, split, dirs };" }],
+  ["M122", "the words of env are not read as leading words of the command", { file: "wrappers.mjs", from: "return { inner: [...assignments, ...rest.slice(index)], options, split: null, dirs, deep: false };", to: "return { inner: rest.slice(index), options, split: null, dirs, deep: false };" }],
   ["M123", "an export segment is not judged", { file: "segments.mjs", from: 'if (name === "export") return true;', to: 'if (name === "export") return false;' }],
   ["M123", "a declare -x segment is not judged", { file: "segments.mjs", from: 'return words.slice(1).some((word) => /^-[A-Za-z]*x/.test(textOf(word) ?? ""));', to: "return false;" }],
   ["M123", "the allow-list is applied to an export", gitHook('exportVerdict(variable.name, hookSwitches) === "ask"', 'hookEnvVerdict(variable.name, hookEnvAllow, hookSwitches) === "ask"')],

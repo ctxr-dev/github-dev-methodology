@@ -37,6 +37,17 @@ fallback.json SHALL be generated, with no hand flag, from the verb-and-subcomman
 - **WHEN** a shell call `g""h pr m""erge` runs
 - **THEN** the wrapper denies it after its own normalization
 
+### Requirement: Fallback: a git or gh call of 200 words or more is denied while the hook is broken
+
+When the hook is broken, the wrapper SHALL deny a shell call in which `git` or `gh` is followed by 200 words or more, in the client's `denyForm` and with the message of every other fallback deny. The generator SHALL write this rule for each of the two programs in front of the pair rules, for Claude, Codex and the first stage of OMP, so a call padded with options is denied and a very long call is judged inside the deadline of the hook.
+
+**Decisions**: D1015
+
+#### Scenario: A git call of 200 words is denied
+- **GIVEN** a broken hook
+- **WHEN** a shell call has `git` followed by 200 words, whatever they are
+- **THEN** the wrapper denies it, and `git status` with a few options passes
+
 ### Requirement: Fallback: a shell call over the read cap is denied while the hook is broken
 
 When the hook is broken and the payload of a shell call is over the 1 MB read cap of the wrapper, the fallback cannot inspect it, so the wrapper SHALL deny the call, in the client's `denyForm`, with "Calmer's hook is broken and this call is too large to check: run `calmer doctor` in a terminal". Under the cap the fallback behaves as before; an Edit, a Write and an MCP call over the cap still pass.

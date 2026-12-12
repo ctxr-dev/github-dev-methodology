@@ -18,7 +18,8 @@
     "tests/launcher",
     "tests/fixtures/launcher",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/launcher-clients-fence.mjs",
-    "tests/mutation/table/launcher-clients-fence.mjs"
+    "tests/mutation/table/launcher-clients-fence.mjs",
+    "tests/mutation/table/launcher-clients-fence-2.mjs"
   ],
   "wave": "3a",
   "needs": [
