@@ -95,6 +95,11 @@ const NOTICED_ONCE = killer("notice", "a group is noticed once, and a newer-clie
 const FORTY_LINES = killer("report", "a report keeps 40 lines, redacts the home path, the user name, emails and tokens, and carries the label");
 const TOKEN_SHAPES = killer("report", "the redactor handles every token shape, assignments and bearer values");
 const WHOLE_WORD = killer("report", "the user name is replaced only as a whole word, and a one-letter name is left alone");
+const SIZE_STEP = (shape) => killer("redact-linear", `redactText takes time in step with the size on ${shape}`);
+const GLUED_HEADS = SIZE_STEP("tokens glued by hyphens");
+const HYPHENATED_WORD = SIZE_STEP("hyphenated word");
+const MATCH_THEN_ADDRESS = killer("redact-linear", "a hyphen-glued token run and a mail address that follow a match are still redacted");
+const NO_LOCAL_PART = killer("redact-linear", "an at sign with no local part is left alone");
 const CUT_REPORTED = killer("report", "lines are cut at the limit and the cut is reported");
 
 const NEWER_FILE = killer("command", "a state file from a newer Calmer exits 6 and is never rewritten");
@@ -194,7 +199,7 @@ export const rows = [
   { id: "m208-report-keeps-400-lines", mutant: "M208", defect: "a report keeps 400 lines of tool output and not 40", killedBy: [FORTY_LINES], edits: [swap(REDACT, "export const LINE_LIMIT = 40;", "export const LINE_LIMIT = 400;")] },
   { id: "m208-lines-not-cut", mutant: "M208", defect: "the line cut keeps every line", killedBy: [CUT_REPORTED, FORTY_LINES], edits: [swap(REDACT, "lines.slice(0, limit).join", "lines.join")] },
   { id: "m208-tokens-not-redacted", mutant: "M208", defect: "known token shapes are not redacted", killedBy: [TOKEN_SHAPES, FORTY_LINES], edits: [swap(REDACT, '    .replace(TOKENS, "<token>")\n', "")] },
-  { id: "m208-emails-not-redacted", mutant: "M208", defect: "email addresses are not redacted", killedBy: [FORTY_LINES], edits: [swap(REDACT, '\n    .replace(EMAILS, "<email>");', ";")] },
+  { id: "m208-emails-not-redacted", mutant: "M208", defect: "email addresses are not redacted", killedBy: [FORTY_LINES], edits: [swap(REDACT, "if (start === at || !EMAIL_DOMAIN.test(text)) continue;", "continue;")] },
   { id: "m208-home-path-not-redacted", mutant: "M208", defect: "the home path is not replaced by a tilde", killedBy: [FORTY_LINES], edits: [swap(REDACT, '  if (typeof home === "string" && home.length > 1) out = out.replaceAll(home, "~");\n', "")] },
   { id: "m208-user-name-inside-words", mutant: "M208", defect: "the user name is replaced inside other words", killedBy: [WHOLE_WORD], edits: [swap(REDACT, "(?<![A-Za-z0-9_])${escape(user)}(?![A-Za-z0-9_])", "${escape(user)}")] },
   { id: "m208-one-letter-user-redacted", mutant: "M208", defect: "a one-letter user name is replaced everywhere", killedBy: [WHOLE_WORD], edits: [swap(REDACT, 'typeof user === "string" && user.length > 1', 'typeof user === "string" && user.length > 0')] },
@@ -217,4 +222,8 @@ export const rows = [
   { id: "m1048-the-offer-is-another-approved-text", mutant: "M1048", defect: "the offer is read from a different approved text than CT-REPORT", killedBy: [OFFER_AFTER_REPORT], edits: [swap(`${DRIFT}/copy.mjs`, '.texts["CT-REPORT"]', '.texts["CT-SEND"]')] },
   { id: "m1049-the-offer-follows-a-group-with-no-report", mutant: "M1049", defect: "a group that offers no report is followed by the offer", killedBy: [NO_OFFER_WITHOUT_REPORT], edits: [swap(COMMAND, "lines: [shown.text], data: { id: group.id, written: false } };", "lines: [shown.text, reportOffer()], data: { id: group.id, written: false } };")] },
   { id: "m1249-the-ping-goes-out-as-a-write", mutant: "M1249", defect: "the document check sends its read-only ping as a REST POST, so every session-start probe takes a write slot and is never retried", killedBy: [PING_AS_READ], edits: [swap(`${SCRIPTS}/providers/github/contracts/probes.mjs`, "transport.graphql(body.query, {}, { operationName: body.operationName })", "transport.rest(\"POST\", \"graphql\", { body })")] },
+  { id: "m2390-a-failed-token-head-rescans-its-run", mutant: "M2390", defect: "after a token head that does not complete, the scan restarts at every later head of the same word, so a long run of heads costs time in proportion to its square", killedBy: [GLUED_HEADS], edits: [swap(REDACT, "      JWT_HEAD.lastIndex = WORD_RUN.lastIndex;\n", "")] },
+  { id: "m2391-an-assignment-key-starts-at-every-boundary", mutant: "M2391", defect: "an assignment key may start at every word boundary inside a hyphenated word, so a long hyphenated word costs time in proportion to its square", killedBy: [HYPHENATED_WORD], edits: [swap(REDACT, "const ASSIGNED = /(?<![A-Za-z0-9_-])(", "const ASSIGNED = /\\b(")] },
+  { id: "m2392-the-end-of-an-address-is-kept", mutant: "M2392", defect: "the text after the local part of a redacted address is kept, so the domain is copied back into the report", killedBy: [MATCH_THEN_ADDRESS], edits: [swap(REDACT, "kept = EMAIL_DOMAIN.lastIndex;", "kept = at;")] },
+  { id: "m2393-an-at-sign-with-no-local-part-is-an-address", mutant: "M2393", defect: "an at sign with no local part in front of it is replaced as an address", killedBy: [NO_LOCAL_PART], edits: [swap(REDACT, "if (start === at || !EMAIL_DOMAIN.test(text)) continue;", "if (!EMAIL_DOMAIN.test(text)) continue;")] },
 ];
