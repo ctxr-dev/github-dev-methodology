@@ -10,6 +10,7 @@ import { aliasValues, subscriptSubstitutions, trapActions, zshFlagEvaluates } fr
 import { tokenize } from "./tokenize.mjs";
 import { WRAPPERS, unwrapWords } from "./wrappers.mjs";
 import { assignedTexts, builtinActions, isStringBuiltin } from "./string-builtins.mjs";
+import { fileState, noteWrites, settleReads, watchRead } from "./written-files.mjs";
 
 export const MAX_DEPTH = 8;
 export const MAX_SCRIPT_BYTES = 1048576;
@@ -68,6 +69,7 @@ function visit(state, entry) {
   const call = plain ? null : tokenize(entry.text, state.tables);
   const unit = record(state, entry, call);
   if (call === null) return;
+  noteWrites(state, call);
   for (const heredoc of call.heredocs) for (const sub of heredoc.subs) visitSub(state, unit, sub);
   for (const sub of call.arithmetic) visitSub(state, unit, sub);
   if (call.unbalanced) unresolved(state, unit, "unparsable", entry.text, true);
@@ -110,6 +112,7 @@ function visitSegment(state, unit, segment, inherited, previous = null) {
   else if (name === "find") visitFind(state, unit, segment, stdin);
   else if (powerShellKind(name) !== null) visitPowerShell(state, unit, segment, name, stdin);
   else if (readInterpreter(name, []) !== null && !segment.commands.some((command) => command.tool === "calmer")) visitInterpreter(state, unit, segment, name, stdin);
+  else if (segment.words[0].value.includes("/")) watchRead(state, unit, segment.words[0], "shell", name);
 }
 
 function visitWrapper(state, unit, segment, name, stdin) {
@@ -131,6 +134,7 @@ function visitWrapper(state, unit, segment, name, stdin) {
 function visitBuiltin(state, unit, segment, name, stdin, previous) {
   for (const action of builtinActions(name, segment, { stdin, previous })) {
     if (action.type === "text") visit(state, child(unit, "inner", action.via, action.text, { stdin }));
+    else if (action.type === "path") watchRead(state, unit, action.word, "shell", name);
     else unresolved(state, unit, action.code, action.detail);
   }
 }
@@ -203,6 +207,7 @@ function visitScript(state, unit, word, flavor, name) {
     return;
   }
   const read = state.ports.readScript?.(word.value, state.ports.cwd ?? null) ?? { kind: "unreadable" };
+  watchRead(state, unit, word, flavor, name);
   if (read.kind !== "file" || Buffer.byteLength(read.text) > MAX_SCRIPT_BYTES) {
     unresolved(state, unit, "unresolved-carrier", word.value);
     return;
@@ -236,11 +241,26 @@ function resolveGhAlias(state, unit, command) {
   return visit(state, child(unit, "inner", "gh alias", joined("gh", expandGhAlias(expansion, rest))));
 }
 
+function expandWritten(state, read, text) {
+  if (Buffer.byteLength(text) > MAX_SCRIPT_BYTES) {
+    unresolved(state, read.unit, "unresolved-carrier", read.word.value);
+    return;
+  }
+  visit(state, child(read.unit, "script-text", `${read.name} ${read.word.value}`, text, { flavor: read.flavor, source: read.word.value }));
+}
+
+function settle(state) {
+  settleReads(state, (read, text) => expandWritten(state, read, text), (read) => unresolved(state, read.unit, "unresolved-carrier", read.word.value));
+}
+
 export function unwrap(text, ports = {}, tables = shippedTables()) {
-  const state = { units: [], unresolved: [], ports, tables };
+  const state = { units: [], unresolved: [], ports, tables, ...fileState() };
   const root = { text, kind: "call", via: "call", depth: 0, parent: null };
   try {
-    withScanBudget(SCAN_STEP_LIMIT, () => visit(state, root));
+    withScanBudget(SCAN_STEP_LIMIT, () => {
+      visit(state, root);
+      settle(state);
+    });
   } catch (error) {
     if (!isScanLimit(error)) throw error;
     unresolved(state, state.units[0] ?? record(state, root, null), "unparsable", text, true);
