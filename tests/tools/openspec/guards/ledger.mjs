@@ -1,4 +1,5 @@
 import { indexFindings, loadLedger } from "../lib/ledger.mjs";
+import { requirementLengthFindings } from "../lib/requirement-length.mjs";
 import { readSpecs } from "../lib/spec-inventory.mjs";
 import { blocksOfKinds, decisionLines } from "../lib/spec-text.mjs";
 
@@ -45,11 +46,13 @@ function rowFindings(row, rows, citedIds) {
 export async function check({ root }) {
   const { rows, problems } = loadLedger(root);
   if (rows.size === 0) return [...problems, "no ledger rows found in docs/decisions.md or docs/decisions/*.md"];
-  const cited = citations(readSpecs(root));
+  const specs = readSpecs(root);
+  const cited = citations(specs);
   const citedIds = new Set(cited.map(({ id }) => id));
   return [
     ...problems,
     ...indexFindings(root, rows),
+    ...requirementLengthFindings(specs),
     ...citationFindings(cited, rows),
     ...[...rows.values()].flatMap((row) => rowFindings(row, rows, citedIds)),
   ];
