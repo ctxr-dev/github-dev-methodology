@@ -12,6 +12,7 @@
     { "id": "wrapper-programs-outside-the-list", "approved": "RV-925", "quotes": [0] },
     { "id": "interpreter-outside-the-table", "approved": "RV-975", "quotes": [0] },
     { "id": "gh-call-no-row-names", "approved": "RV-995", "quotes": [0] },
+    { "id": "target-named-with-a-variable", "approved": "RV-970", "quotes": [0] },
     { "id": "call-too-large-to-check", "approved": "RV-920", "quotes": [0] },
     { "id": "brace-word-over-the-limits", "approved": "RV-921", "quotes": [0] },
     { "id": "context-files-that-start-no-program", "approved": "RV-926", "quotes": [0] },
