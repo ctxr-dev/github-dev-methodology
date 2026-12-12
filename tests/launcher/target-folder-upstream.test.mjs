@@ -91,7 +91,7 @@ test("the managed clone with its fork remote still asks", async (t) => {
 
 test("every spelling of the upstream remote address is the upstream", async (t) => {
   const world = await targetWorld(t, { permissions: allLocks("ask") });
-  const spellings = [`git@github.com:${UPSTREAM}.git`, `ssh://git@github.com/${UPSTREAM}`, `https://github.com/${UPSTREAM}`, `https://GitHub.com/CTXR-dev/Calmer.git`, `https://user:token@github.com/${UPSTREAM}.git`];
+  const spellings = [`git@github.com:${UPSTREAM}.git`, `ssh://git@github.com/${UPSTREAM}`, `https://github.com/${UPSTREAM}`, `https://GitHub.com/CTXR-dev/Calmer.git`, `https://user:token@github.com/${UPSTREAM}.git`, `https://www.github.com/${UPSTREAM}.git`, `ssh://git@ssh.github.com:443/${UPSTREAM}.git`, `git@ssh.github.com:${UPSTREAM}.git`];
   for (const url of spellings) await assertVerdicts(world, [BARE_WRITES[1]], cloneOf(t, { origin: url }), asked, url);
 });
 
@@ -132,5 +132,37 @@ test("a set-up upstream is judged by its own layer from its clone", async (t) =>
     const verdict = await judgeFrom(world, caller, "gh pr create --title x --body y --head alex:fix/x", cloneOf(t, { origin: upstreamUrl }));
     assert.equal(verdict.d, ASK_ANSWERS[caller.client], caller.client);
     assert.doesNotMatch(verdict.r, NEVER, caller.client);
+  }
+});
+
+test("a remote that fetches from another repository but pushes to the upstream is the upstream", async (t) => {
+  const world = await targetWorld(t, { permissions: allLocks("ask") });
+  const cwd = cloneOf(t, { origin: "https://github.com/alex/calmer.git" });
+  git(cwd, "remote", "set-url", "--push", "origin", upstreamUrl);
+  await assertVerdicts(world, BARE_WRITES, cwd, asked, "push address");
+});
+
+test("a folder whose remotes cannot be read is judged by the defaults", async (t) => {
+  const world = await targetWorld(t, { permissions: allLocks("ask") });
+  const exec = { ...world.env.exec, run: (tool, args, options) => { if (args.includes("remote")) throw new Error("no remotes today"); return world.env.exec.run(tool, args, options); } };
+  for (const [name, text] of BARE_WRITES) {
+    for (const caller of CALLERS) assert.equal((await judgeFrom(world, caller, text, world.other, { exec })).d, ASK_ANSWERS[caller.client], `${caller.client}: ${name}`);
+  }
+});
+
+test("a git call from the managed clone is not judged by its remotes", async (t) => {
+  const world = await targetWorld(t, { permissions: allLocks("ask") });
+  const cwd = cloneOf(t, { origin: upstreamUrl });
+  for (const caller of CALLERS) assert.equal((await judgeFrom(world, caller, "git commit -m x", cwd)).d, "allow", caller.client);
+});
+
+test("a bare write from a fork clone keeps the stricter layer of the fork when the upstream is set up looser", async (t) => {
+  const siblings = { "github.com/alex/calmer": allLocks("never"), [`github.com/${UPSTREAM}`]: allLocks("ask") };
+  const world = await targetWorld(t, { permissions: allLocks("ask"), siblings });
+  const cwd = cloneOf(t, { origin: "https://github.com/alex/calmer.git", upstream: upstreamUrl });
+  for (const caller of CALLERS) {
+    const verdict = await judgeFrom(world, caller, BARE_WRITES[0][1], cwd);
+    assert.equal(verdict.d, "deny", caller.client);
+    assert.match(verdict.r, NEVER, caller.client);
   }
 });

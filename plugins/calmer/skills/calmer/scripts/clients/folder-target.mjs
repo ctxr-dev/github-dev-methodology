@@ -48,10 +48,9 @@ function unique(identities) {
   return [...seen.values()];
 }
 
-function overrideOf(name, value, remotes) {
-  if (value === "base") return identityOfUrl(remotes.get(name)?.fetch ?? remotes.get(name)?.push ?? "");
-  return identityOfFullName(value);
-}
+const identitiesOfRemote = (urls) => [identityOfUrl(urls?.fetch), identityOfUrl(urls?.push)];
+
+const overrideOf = (name, value, remotes) => (value === "base" ? identitiesOfRemote(remotes.get(name)) : [identityOfFullName(value)]);
 
 export function repositoriesOfFolder({ home, ports, dir }) {
   const git = createGit({ exec: strictExec(ports.exec ?? createExec({ home }), ports) });
@@ -59,7 +58,7 @@ export function repositoriesOfFolder({ home, ports, dir }) {
   if (listed === null) return [];
   const remotes = remotesOf(listed);
   const resolved = resolvedOf(git.text(dir, ["config", "--get-regexp", "^remote\\..*\\.gh-resolved$"]) ?? "");
-  const overrides = unique([...resolved].filter(([, value]) => value !== "other").map(([name, value]) => overrideOf(name, value, remotes)));
+  const overrides = unique([...resolved].filter(([, value]) => value !== "other").flatMap(([name, value]) => overrideOf(name, value, remotes)));
   if (overrides.length > 0) return overrides;
-  return unique([...remotes.values()].map((urls) => identityOfUrl(urls.fetch ?? urls.push)));
+  return unique([...remotes.values()].flatMap(identitiesOfRemote));
 }
