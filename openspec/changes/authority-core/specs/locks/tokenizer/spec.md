@@ -768,3 +768,18 @@ A call whose wrappers nest deeper than the depth limit SHALL NOT be judged on th
 - **GIVEN** every lock set to Never
 - **WHEN** a call is `env ` nine times, then `ls` or `echo hello`
 - **THEN** the answer is an allow
+
+### Requirement: A path that the call repeats is judged once
+The protected-path phase SHALL judge each different path of a call once, however many words, groups or units of the call spell it, and SHALL give a repeated path the answer of its first judgment. Two paths that differ in their spellings or in their pattern flag SHALL be judged each on its own.
+
+**Decisions**: D1221
+
+#### Scenario: A nest of groups costs the same at every length
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is a nest of braces groups around `x;` or around `git push origin feat/z;`, of 4 KiB or of the text limit
+- **THEN** the answer is an allow for `x;` and an ask or a deny for the push on Claude, Codex and OMP, and the long call has no more path judgments than the short one
+
+#### Scenario: A repeated word does not hide a protected path
+- **GIVEN** every lock set to Never
+- **WHEN** a call is 30,000 words `a` and then a write to `~/.calmer.configured`, or `touch ~/.calmer.config\*` and then `touch ~/.calmer.config*`
+- **THEN** the answer is an ask or a deny on Claude, Codex and OMP
