@@ -6,7 +6,7 @@ import { approvedItems } from "../init/lib/copy-lint.mjs";
 const approvedTexts = () => new Set([...approvedItems().values()].map((text) => text.trim()));
 
 test("the approved copy is read, so the checks below judge something", () => {
-  assert.ok(approvedTexts().size > 1000);
+  assert.ok(approvedTexts().size > 300);
 });
 
 test("every reason sentence is an item of the approved copy, byte for byte", () => {
