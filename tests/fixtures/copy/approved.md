@@ -3778,6 +3778,24 @@ the stated-limit line of the README and `doctor`: "A `case` statement inside `$(
 the stated-limit line of the README and `doctor`: "A backslash and a newline between `$` and `(` or `[` are joined, and a form that holds such a continuation is unresolved, because the shells do not all read it the same way: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word"
 ```
 
+## RV-1026 - The README and `calmer doctor`: a value that a call builds out of sight and that arithmetic evaluates by name is not read
+
+```
+the stated-limit line of the README and `doctor`: "A value that a call builds out of sight is not read when arithmetic evaluates it by name (`$(( p ))`, `(( p ))`, `let p`): brackets that variables assemble, text that a command or a file supplies, and a variable that an earlier call set are not seen, so a command substitution in such a value runs unjudged"
+```
+
+## RV-1027 - The README and `calmer doctor`: a prompt variable that start-up, the environment or an earlier call sets is not read
+
+```
+the stated-limit line of the README and `doctor`: "A prompt variable that your shell start-up file, the environment or an earlier call sets (`PS0`, `PS1`, `PS4`, and `PROMPT` or `RPROMPT` in zsh) is not read when a later call makes the shell expand it, as `set -x` does for `PS4`, so a command substitution in its value runs unjudged"
+```
+
+## RV-1028 - The README and `calmer doctor`: a prompt expansion is held whatever its value and whether or not prompt_subst is set
+
+```
+the stated-limit line of the README and `doctor`: "`${x@P}`, `${(%%)x}` and `print -P` with a `$` or a backtick in its text are held, whatever the value is and whether or not the zsh option `prompt_subst` is set, because Calmer cannot read the value or the option: the call asks or is denied, also when nothing would run"
+```
+
 ## RV-980 - The README and `calmer doctor`: a curl older than 8.6.0 reads an abbreviated option that Calmer does not
 
 ```
