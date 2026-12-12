@@ -54,6 +54,12 @@ export function checkSendForms(data) {
       if (found !== null) problems.push(where + ": the near miss [" + show(words) + "] is read as " + found.id);
     }
   }
+  const readOnly = data.ghReadOnly;
+  if (!Array.isArray(readOnly) || readOnly.length === 0) problems.push(where + ": ghReadOnly is not a non-empty list");
+  else {
+    for (const entry of readOnly) if (typeof entry !== "string" || entry.trim() === "" || entry !== entry.trim()) problems.push(where + ": the ghReadOnly entry " + JSON.stringify(entry) + " is not a plain command path");
+    if (new Set(readOnly).size !== readOnly.length) problems.push(where + ": ghReadOnly holds a path twice");
+  }
   return problems;
 }
 

@@ -279,3 +279,21 @@ The request planner SHALL read the row `review.per_person_cap` (a whole number o
 - **GIVEN** the limit 5 and a backup reviewer who already has 5 reviews waiting, and nobody else present
 - **WHEN** `pr request-reviews` plans the requests
 - **THEN** nobody is requested and the skipped list gives the limit as the reason
+
+### Requirement: Scheme A: a request is found again by kind and name
+
+After a request, the command SHALL look for each wanted person, bot and team in the new read by kind and lower-case name, and a bot SHALL not need its [bot] suffix to match. A name that is found SHALL not print `request-ignored`.
+
+**Decisions**: D1038
+
+#### Scenario: A requested bot and a requested team
+
+- **GIVEN** a request for the bot copilot-pull-request-reviewer[bot] and the team acme/core that GitHub recorded
+- **WHEN** the read after the request lists them
+- **THEN** the command prints `requested` for both, prints no `request-ignored` line and exits 0
+
+#### Scenario: A person named like a bot
+
+- **GIVEN** a request for a bot and a read that lists only a person with the same login
+- **WHEN** the read after the request is compared
+- **THEN** the bot is reported as `request-ignored` and the command exits 1

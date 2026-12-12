@@ -7,6 +7,10 @@ const BLOCKING = Object.freeze({
   draft: "the pull request is a draft",
   unknown: "GitHub has not worked out the merge state yet",
 });
+const ENDED = Object.freeze({
+  merged: "the pull request is already merged",
+  closed: "the pull request was closed without a merge",
+});
 
 const names = (checks) => checks.map((check) => check.name).join(", ");
 const latestFirst = (left, right) => Date.parse(left.at) - Date.parse(right.at);
@@ -30,6 +34,8 @@ export function judgeMerge({ snapshot, automatic = false }) {
   const red = required.filter((check) => check.state === "completed" && RED.has(check.result));
   const succeeded = required.filter((check) => check.state === "completed" && check.result === "success");
   const noChecks = checks.length === 0 || snapshot.ci?.state === "missing";
+  const ended = Object.hasOwn(ENDED, snapshot.queue?.state) ? snapshot.queue.state : null;
+  if (ended !== null) return Object.freeze({ ready: false, ended, reasons: Object.freeze([ENDED[ended]]), noChecks, evidence: Object.freeze(evidenceLines(snapshot)) });
   const reasons = [];
   if (!FULL_SHA.test(String(snapshot.headSha))) reasons.push("the head commit is not a full sha");
   const state = snapshot.draft === true ? "draft" : snapshot.mergeState;
@@ -40,5 +46,5 @@ export function judgeMerge({ snapshot, automatic = false }) {
   if (unfinished.length > 0) reasons.push(`required checks have not finished: ${names(unfinished)}`);
   if (red.length > 0) reasons.push(`required checks failed: ${names(red)}`);
   if (automatic && succeeded.length === 0) reasons.push(noChecks ? "no checks ran, and an automatic merge needs one required check to succeed" : "an automatic merge needs one required check to succeed and none did");
-  return Object.freeze({ ready: reasons.length === 0, reasons: Object.freeze(reasons), noChecks, evidence: Object.freeze(evidenceLines(snapshot)) });
+  return Object.freeze({ ready: reasons.length === 0, ended: null, reasons: Object.freeze(reasons), noChecks, evidence: Object.freeze(evidenceLines(snapshot)) });
 }

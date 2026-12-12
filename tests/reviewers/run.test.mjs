@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { IGNORED, NO_REVIEWS, runRequestReviews } from "../../plugins/calmer/skills/calmer/scripts/core/reviewers/run.mjs";
 import { createFakeProvider } from "../helpers/fake-provider.mjs";
-import { SETTINGS, askedRow, entryOf, person, requestedRow, snapshotOf, teamEntry } from "./lib/snapshots.mjs";
+import { SETTINGS, askedRow, bot, botEntry, entryOf, person, requestedRow, snapshotOf, teamEntry, teamOf } from "./lib/snapshots.mjs";
 
 function world({ before, after = before, readings, onWrite = () => ({}) }) {
   const provider = createFakeProvider({ snapshots: { "github.com/o/r#7": before } });
@@ -85,6 +85,20 @@ test("a team that GitHub swapped for members is not reported as ignored", async 
   const w = world({ before: snapshotOf(), after: snapshotOf({ review: { asked: [askedRow("team", "team-acme/web", "acme/web")] } }) });
   const result = await run(w, { reviewers: [teamEntry("acme/web")] });
   assert.equal(result.exit, 0);
+});
+
+test("a request is found again by kind and lower-case name, so a bot, a team and a person that GitHub recorded in another letter case are not ignored", async () => {
+  const after = snapshotOf({ requested: [requestedRow(bot("Copilot-Pull-Request-Reviewer")), requestedRow(person("Dana"))], review: { requestedTeams: [teamOf("Acme/Web")] } });
+  const w = world({ before: snapshotOf(), after });
+  const reviewers = [botEntry("copilot-pull-request-reviewer"), entryOf("dana"), teamEntry("acme/web")];
+  const result = await run(w, { reviewers });
+  assert.deepEqual([result.exit, result.lines.some((line) => line.startsWith(IGNORED))], [0, false]);
+});
+
+test("a person who has the login of a wanted bot does not stand for the bot", async () => {
+  const w = world({ before: snapshotOf(), after: snapshotOf({ requested: [requestedRow(person("review-bot[bot]"))] }) });
+  const result = await run(w, { reviewers: [botEntry("review-bot")] });
+  assert.deepEqual([result.exit, result.lines.includes(`${IGNORED}: review-bot[bot]`)], [1, true]);
 });
 
 test("a plan-gated 403 answered as unavailable does not fail the command", async () => {
