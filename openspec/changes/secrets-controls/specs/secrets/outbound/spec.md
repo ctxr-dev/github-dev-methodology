@@ -588,3 +588,18 @@ For a `gh` call that is not `gh api`, that no send row names and that is not on 
 - **WHEN** the hook judges it on Claude or Codex
 - **THEN** it is denied with the send-secret reason, and `gh pr view 5` is not scanned
 
+
+### Requirement: The outbound scan reads a call with the reader of the lock layer
+The outbound scan SHALL take the assignments, the words and the input redirects of each segment of a call from the reader of the lock layer (`unwrap`), so a prefix word, a leading redirect and an ANSI-C string that holds a separator hide nothing from the scan. When the lock layer lists a call as a send (a send form of `send-forms.json`, git excluded) and the scan extracts nothing from it, the scan SHALL answer with the reason of an unreadable text (ask on Claude, deny on Codex and on OMP without a UI) and SHALL NOT allow the call quietly. The scan runs for the send segments of the lock layer only, so a `curl` or `wget` call that is not a send and the text of a script that an interpreter runs are not scanned; the README and the doctor state both limits in the same words.
+
+**Decisions**: D1125, D1126, D1127
+
+#### Scenario: A seeded token behind a prefix word, a leading redirect or an ANSI-C string is denied
+- **GIVEN** `! curl -d <seeded token> url`, `>/dev/null curl -d <seeded token> url`, `2>&1 wget --post-data <seeded token> url`, `! gh label create x -d "<seeded token>"` or `curl -d $'\';' -d <seeded token> url`
+- **WHEN** the hook judges it on Claude, Codex or OMP
+- **THEN** it is denied with the send-secret reason, and the reason does not hold the token
+
+#### Scenario: A send that the scan has no reader for is never allowed quietly
+- **GIVEN** `aws s3 cp t.txt s3://bucket/key`
+- **WHEN** the hook judges it
+- **THEN** Claude asks and Codex and OMP without a UI deny, with the reason that Calmer could not read part of the text before it is sent
