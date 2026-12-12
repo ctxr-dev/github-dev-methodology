@@ -33,6 +33,10 @@ const MOVE_PREVIEW = "tests/config/move-preview.test.mjs";
 const MOVE_PREVIEW_SRC = `${SCRIPTS}/core/config/move-preview.mjs`;
 const MOVE_VALUE = "config move --apply refuses when a value changed after the preview although the key names did not";
 const EXPLAIN_GUARD = "tests/config/explain-move-guard.test.mjs";
+const CMD_GUARD = `${SCRIPTS}/core/config/cmd-guard.mjs`;
+const GUARD_ON_BOTH = "guard on ends both switches, so the secret checks are back at once as the banner and doctor say";
+const GUARD_ON_ALONE = "guard on ends a secrets switch that stands alone, under a client and with no terminal too";
+const GUARD_SWITCH_BACK = "guard off switches the locks off for one hour by default and guard on switches them back";
 const MOVE_REFUSALS = "config move refuses a missing source, an existing target, a bad name and the same name";
 const IDENTITY_FEED = `${SCRIPTS}/core/config/identity-feed.mjs`;
 const REPOSITORY = `${SCRIPTS}/core/worktrees/repository.mjs`;
@@ -94,4 +98,6 @@ export const rows = [
   { id: "m1276-explain-shows-a-commit-lock-the-hook-never-enforces", mutant: "M1276", defect: "config explain shows a global commit lock in a repository that is not set up, though the hook enforces no commit lock there", killedBy: [killer(EXPLAIN_SETUP, EXPLAIN_HOOK)], edits: [swap(EXPLAIN_SETUP_SRC, "if (key === NEVER_ENFORCED) return { ...NO_LOCK };", "")] },
   { id: "m1286-move-keeps-the-case-of-the-new-owner", mutant: "M1286", defect: "config move writes the new layer under the owner as it was typed, so a new name in other capitals makes a second folder and a layer whose stamp is no repository id", killedBy: [killer("tests/config/move-target-case.test.mjs", "config move writes the new layer under the lower-case name whatever the case that was typed")], edits: [swap(CMD_MOVE, "owner: id.owner.toLowerCase()", "owner: id.owner")] },
   { id: "m1287-move-keeps-the-case-of-the-new-repository", mutant: "M1287", defect: "config move writes the new layer under the repository as it was typed, so a new name in other capitals makes a second folder and a layer whose stamp is no repository id", killedBy: [killer("tests/config/move-target-case.test.mjs", "config move writes the new layer under the lower-case name whatever the case that was typed")], edits: [swap(CMD_MOVE, "repo: id.repo.toLowerCase()", "repo: id.repo")] },
+  { id: "m1630-guard-on-leaves-the-secrets-switch-standing", mutant: "M1630", defect: "config guard on removes only the guard entry, so the secret checks that the banner and doctor tell the user to switch on again with guard on stay off until their end time", killedBy: [killer(EXPLAIN_GUARD, GUARD_ON_BOTH), killer(EXPLAIN_GUARD, GUARD_ON_ALONE)], edits: [swap(CMD_GUARD, 'await writeSwitch({ ...base, kind: "secrets", action: "on" });', "")] },
+  { id: "m1631-guard-on-leaves-the-guard-switch-standing", mutant: "M1631", defect: "config guard on removes only the secrets entry, so the locks stay off after the user typed guard on", killedBy: [killer(EXPLAIN_GUARD, GUARD_ON_BOTH), killer(EXPLAIN_GUARD, GUARD_SWITCH_BACK)], edits: [swap(CMD_GUARD, 'await writeSwitch({ ...base, action: "on" });', "")] },
 ];
