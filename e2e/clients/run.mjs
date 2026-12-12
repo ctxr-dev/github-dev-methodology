@@ -30,9 +30,9 @@ function ancestry(deps) {
   return ps === null ? UNKNOWN_CLIENT : (deps.ancestor ?? clientAncestor)({ ps });
 }
 
-async function attempt({ client, prove, env }) {
+async function attempt({ client, prove, root, env }) {
   try {
-    return await prove({ client, root: ROOT, env });
+    return await prove({ client, root, env });
   } catch (error) {
     return { client, checks: [{ name: "the proof ran", ok: false, detail: String(error?.message ?? error) }] };
   }
@@ -56,14 +56,15 @@ function exitCodeOf(outcomes) {
   return outcomes.some((outcome) => outcome.blocker !== undefined) ? EXIT.notRun : EXIT.ok;
 }
 
-function guarded(record, err) {
+function openRecord({ deps, root, env, err }) {
   try {
+    const record = deps.record ?? recordPort({ cwd: root, env });
     record.guard();
-    return true;
+    return record;
   } catch (error) {
     if (!(error instanceof GateError)) throw error;
     err(`${error.message}\n`);
-    return false;
+    return null;
   }
 }
 
@@ -82,11 +83,12 @@ export async function main(argv, deps = {}) {
     if (found === UNKNOWN_CLIENT) err("The process ancestry could not be read, so a client cannot be ruled out.\n");
     return EXIT.notRun;
   }
-  const record = deps.record ?? recordPort({ cwd: ROOT, env });
-  if (!guarded(record, err)) return EXIT.notRun;
+  const root = deps.root ?? ROOT;
+  const record = openRecord({ deps, root, env, err });
+  if (record === null) return EXIT.notRun;
   const outcomes = [];
   for (const client of options.clients) {
-    const outcome = await attempt({ client, prove: deps.prove ?? proveClient, env });
+    const outcome = await attempt({ client, prove: deps.prove ?? proveClient, root, env });
     if (outcome.blocker === undefined) show(out, outcome);
     else err(`skipped ${client}: ${outcome.blocker}. A skipped client is never green.\n`);
     outcomes.push(outcome);
