@@ -109,6 +109,16 @@ A `<<` inside `((…))`, `$((…))`, `$[…]` or a `name=(…)` array literal SH
 - **WHEN** the call is judged
 - **THEN** it passes, because the body is data
 
+### Requirement: A close the shells place differently is unresolved
+The close finder SHALL skip a `#` comment that starts a word inside `$(…)`, join a continuation between `$` and `(` or `[`, and judge a substitution in arithmetic text whatever its single quotes. A form whose close the shells place differently, or that holds a `case` pattern, SHALL be unresolved, so a locked token in it asks or denies and never passes.
+
+**Decisions**: D1062, D1108
+
+#### Scenario: A push behind a hidden close is not allowed
+- **GIVEN** the push lock set to never and a push after a `)` in a `#` comment inside `$(…)`, in `$(( ')' ; git push o ; ': ' ))`, after a continuation between `$` and `(`, and after a `case` pattern `)` inside `$(…)`
+- **WHEN** each call is judged on Claude, Codex and OMP
+- **THEN** none is allowed, and `echo "$(echo a#b)"` and `echo '$(git push o)'` pass
+
 ### Requirement: Message-flag values are data
 The values of `-m`, `--message`, `-b`, `--body`, `-t`, `--title`, `-F` and `--body-file` (also `--message=<value>` and `-m<value>`) SHALL be data where that verb's option takes a value: skipped for flag detection and blanked before the grouping scan, unless the value holds `$(`, a backtick or `${`. Where the option takes no value the next word SHALL be read as a word.
 

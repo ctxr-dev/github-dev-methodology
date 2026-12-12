@@ -18,6 +18,7 @@ export function tokenize(text, tables = shippedTables()) {
     unbalanced: lexed.unbalanced,
     markers: lexed.markers,
     heredocs: lexed.heredocs,
+    arithmetic: lexed.arithmetic,
     tokens: lexed.tokens,
     segments,
     blanked,
