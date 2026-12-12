@@ -77,3 +77,41 @@
 - **GIVEN** the list `CLIENTS_EXEMPT`
 - **WHEN** a test reads it
 - **THEN** it is `[]`
+
+## ADDED Requirements
+
+### Requirement: A release matrix names the tarball entry and the skills-exclusion guard
+
+For a release, `verify` SHALL require the `matrix` section to hold, besides every leg, the `tarball` entry and the `skills-exclusion` guard that `check:matrix` writes, each complete, so that a release record never lacks the packed file list that the publish job compares or the guard that the release sequence names.
+
+**Decisions**: D1114
+
+#### Scenario: A matrix without the tarball entry is refused
+
+- **GIVEN** a release record whose `matrix` section holds every leg and `skills-exclusion` but no `tarball` entry
+- **WHEN** `verify` runs for a release
+- **THEN** it fails with `matrix: tarball is missing`
+
+#### Scenario: A matrix without the skills-exclusion guard is refused
+
+- **GIVEN** a release record whose `matrix` section holds every leg and `tarball` but no `skills-exclusion` entry
+- **WHEN** `verify` runs for a release
+- **THEN** it fails with `matrix: skills-exclusion is missing`
+
+### Requirement: The owner-merge list and the gate digest cover every writer and judge of a release record
+
+The `ownerMerge` list SHALL name every file that writes a section of the release record or judges the record (the record port, `e2e:clients`, `e2e:live`, `evals`, the mutation runner and its library, the release tools and the validate-release code), and the gate prefixes of `process-tooling` SHALL name the same files except the validate-release code, so that a change to one of them is merged by the owner and moves the `gateDigest`.
+
+**Decisions**: D1116, D1117
+
+#### Scenario: A writer that is not on the owner-merge list fails the completeness test
+
+- **GIVEN** `ownerMerge` without `e2e/clients/record-port.mjs`
+- **WHEN** `tests/gate/owner-merge-evidence.test.mjs` runs
+- **THEN** it fails and names `e2e/clients/record-port.mjs`
+
+#### Scenario: A gate prefix that matches no tracked file fails the completeness test
+
+- **GIVEN** a gate prefix of `process-tooling` that no tracked file matches, such as a workflow file that does not exist
+- **WHEN** `tests/gate/owner-merge-evidence.test.mjs` runs
+- **THEN** it fails and names the prefix

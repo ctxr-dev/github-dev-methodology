@@ -1,4 +1,4 @@
-import { githubCommand, gitlabCommand, shellCommandsOfCode } from "./commands.js";
+import { debugCommand, githubCommand, gitlabCommand, shellCommandsOfCode } from "./commands.js";
 import { rootSessionOf } from "../skills/calmer/scripts/core/leases/holder.mjs";
 
 export const READ_TOOLS = Object.freeze(["read", "grep", "glob"]);
@@ -13,6 +13,7 @@ export function stageOneText(event) {
   if (event?.toolName === "eval") return stringOrNull(input?.code);
   if (event?.toolName === "github") return githubCommand(input);
   if (event?.toolName === "gitlab") return gitlabCommand(input);
+  if (event?.toolName === "debug") return debugCommand(input);
   return null;
 }
 
@@ -20,6 +21,7 @@ function commandTextOf(event) {
   if (event.toolName === "eval") return shellCommandsOfCode(event.input?.code).join("\n");
   if (event.toolName === "github") return githubCommand(event.input) ?? "";
   if (event.toolName === "gitlab") return gitlabCommand(event.input) ?? "";
+  if (event.toolName === "debug") return debugCommand(event.input) ?? "";
   return null;
 }
 

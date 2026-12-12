@@ -23,11 +23,11 @@ test("a result is not shown when the ports cannot be built, and an error result 
     throw new Error("the account cannot be read");
   });
   const shown = await handlers.toolResult(textResult("a result that nobody checked"), fakeCtx());
-  assert.equal(shown.content[0].text, UNCHECKED_RESULT);
-  assert.equal(shown.isError, false);
+  assert.equal(shown?.content[0].text, UNCHECKED_RESULT);
+  assert.equal(shown?.isError, false);
   const failed = await handlers.toolResult(textResult("a result that nobody checked", { isError: true }), fakeCtx());
-  assert.equal(failed.content[0].text, UNCHECKED_RESULT);
-  assert.equal(failed.isError, true);
+  assert.equal(failed?.content[0].text, UNCHECKED_RESULT);
+  assert.equal(failed?.isError, true);
 });
 
 test("a result in a folder nobody set up passes untouched", async () => {

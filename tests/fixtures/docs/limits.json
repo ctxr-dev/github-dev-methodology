@@ -48,7 +48,9 @@
     { "id": "typed-push-and-data-age", "phrases": ["A push that you type yourself is not scanned", "age between releases"] },
     { "id": "codex-locks-best-effort", "phrases": ["Codex locks, and the Balanced and Solo cards, are best-effort until a hook fires on this machine and the canary is green"] },
     { "id": "scoped-wait-push-record", "phrases": ["counts from the newest push that GitHub records for the head commit", "a repository with no checks leaves no record", "not how old the release is upstream"] },
-    { "id": "masker-unreachable-traffic", "phrases": ["Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer"] }
+    { "id": "masker-unreachable-traffic", "phrases": ["Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer"] },
+    { "id": "plain-fetch-not-scanned", "phrases": ["A curl or wget call with no data option, no Authorization, Proxy-Authorization or Cookie header and no config file is not read as a send", "is not scanned, because a send must be a call of its own and a plain download in a pipe would be refused"] },
+    { "id": "interpreter-http-literal-not-scanned", "phrases": ["A secret that is written as a literal in the text of a script that an interpreter on the table of Calmer runs (node -e or python -c, for example) is not scanned when the script sends it with the HTTP library of that interpreter", "because the outbound scan reads the send calls of Calmer and not the text of a script"] }
   ],
   "approvedSentences": [
     { "id": "integrity-tripwire", "approved": "34", "quotes": [0] },

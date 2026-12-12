@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CHECK_STEPS, CLIENTS, MATRIX_LEGS, UNAVAILABLE_ALLOWED, entryProblems, entryShapeProblems, nodeAtLeast, verify } from "../tools/gate/verify.mjs";
+import { CHECK_STEPS, CLIENTS, MATRIX_ENTRIES, MATRIX_LEGS, UNAVAILABLE_ALLOWED, entryProblems, entryShapeProblems, nodeAtLeast, verify } from "../tools/gate/verify.mjs";
 
 const FINGERPRINT = "a".repeat(64);
 const passing = (name) => ({ name, total: 4, failed: 0, skipped: 0 });
@@ -16,7 +16,7 @@ function completeRecord(overrides = {}) {
     os: "darwin",
     arch: "arm64",
     check: CHECK_STEPS.map(passing),
-    matrix: MATRIX_LEGS.map(passing),
+    matrix: MATRIX_ENTRIES.map(passing),
     "e2e-live": [passing("live")],
     "e2e-clients": CLIENTS.map(passing),
     evals: CLIENTS.map(passing),
@@ -145,4 +145,28 @@ test("a step on the explicit list may be unavailable in a release, and only that
 
 test("an unavailable entry needs a reason after the prefix to count as unavailable", () => {
   assert.match(problemsText(verdict(completeRecord({ check: checkWith({ name: "plugin", notRun: "unavailable: " }) }))), /plugin: not run/);
+});
+
+const withoutEntry = (name) => MATRIX_ENTRIES.filter((entry) => entry !== name).map(passing);
+
+test("the matrix a release needs is every leg, then the tarball entry and the skills-exclusion guard that the matrix writer emits", () => {
+  assert.deepEqual(MATRIX_ENTRIES, [...MATRIX_LEGS, "tarball", "skills-exclusion"]);
+});
+
+test("a release record whose matrix lacks the tarball entry fails", () => {
+  const result = verdict(completeRecord({ matrix: withoutEntry("tarball") }), true);
+  assert.equal(result.ok, false);
+  assert.match(problemsText(result), /matrix: tarball is missing/);
+});
+
+test("a release record whose matrix lacks the skills-exclusion guard fails", () => {
+  const result = verdict(completeRecord({ matrix: withoutEntry("skills-exclusion") }), true);
+  assert.equal(result.ok, false);
+  assert.match(problemsText(result), /matrix: skills-exclusion is missing/);
+});
+
+test("a release record whose matrix names only the legs fails and names both missing entries", () => {
+  const result = verdict(completeRecord({ matrix: MATRIX_LEGS.map(passing) }), true);
+  assert.match(problemsText(result), /matrix: tarball is missing/);
+  assert.match(problemsText(result), /matrix: skills-exclusion is missing/);
 });

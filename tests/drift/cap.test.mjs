@@ -75,9 +75,16 @@ test("a resolved group does not cap and a relapse caps again", () => {
 });
 
 test("a file that is missing, unreadable, corrupt or newer means capped until a check passes", () => {
+  const outcome = (run) => {
+    try {
+      return run();
+    } catch (error) {
+      return `threw: ${error.message}`;
+    }
+  };
   for (const status of ["missing", "unreadable", "corrupt", "newer"]) {
-    assert.deepEqual(["scoped", "ask", "never"].map((level) => cap(level, { status })), ["ask", "ask", "never"], status);
-    assert.equal(cap("scoped", { status }, "omp"), "ask", status);
+    assert.deepEqual(["scoped", "ask", "never"].map((level) => outcome(() => cap(level, { status }))), ["ask", "ask", "never"], status);
+    assert.equal(outcome(() => cap("scoped", { status }, "omp")), "ask", status);
   }
 });
 

@@ -121,7 +121,7 @@ test("only the newest groups are kept and unresolved ones are never dropped", ()
   }
   applyResults(state, [version("9.9.9"), broken(apiOptions)], later(1000));
   assert.ok(Object.keys(state.groups).length <= 50);
-  assert.equal(state.groups["gh@9.9.9"].status, "open");
+  assert.equal(state.groups["gh@9.9.9"]?.status, "open");
 });
 
 function withFile(t, content) {

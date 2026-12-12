@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CHECK_STEPS, CLIENTS, CLIENTS_EXEMPT, MATRIX_LEGS, clientProblems, verify } from "../tools/gate/verify.mjs";
+import { CHECK_STEPS, CLIENTS, CLIENTS_EXEMPT, MATRIX_ENTRIES, clientProblems, verify } from "../tools/gate/verify.mjs";
 
 const FINGERPRINT = "a".repeat(64);
 const passing = (name) => ({ name, total: 4, failed: 0, skipped: 0 });
@@ -16,7 +16,7 @@ function record(overrides = {}) {
     gateDigest: "b".repeat(64),
     node: "22.22.3",
     check: exportCheck(),
-    matrix: MATRIX_LEGS.map(passing),
+    matrix: MATRIX_ENTRIES.map(passing),
     "e2e-live": [passing("live")],
     "e2e-clients": perClient(),
     evals: perClient(),

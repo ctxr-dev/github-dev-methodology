@@ -39,7 +39,7 @@ test("C221: a recorded ruleset delete, and a recorded deployment approval, each 
   const first = noBarrierLines(scene(t, { record: { ...REFUSED, rulesetDelete: "allowed" } }).ports);
   assert.deepEqual(first.map((line) => [line.id, line.level, line.message]), [["no-barrier", "warn", "In this repository the rulesets and the approval before publishing to npm are no barrier against your agent: its token can delete a ruleset."]]);
   const second = noBarrierLines(scene(t, { record: { ...REFUSED, deploymentApproval: "allowed" } }).ports);
-  assert.equal(second[0].message, noBarrierText(NO_BARRIER_REASONS.deployment));
+  assert.deepEqual(second.map((line) => line.message), [noBarrierText(NO_BARRIER_REASONS.deployment)]);
 });
 
 test("C221: with both recorded as refused, and no login in the default folder, no line is shown (M74)", (t) => {

@@ -7,6 +7,9 @@ import { GH_SENDS, ghFileOperands, ghFlagKinds, ghRoute, ghVerb, programName, pu
 import { genericToken } from "./mask.mjs";
 import { checkoutRoots, gitVerb, messageOperands } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
+import { guard } from "../authority/guard-store.mjs";
+import { matchSendForm } from "../authority/send-forms.mjs";
+import { unwrap } from "../authority/unwrap.mjs";
 
 export const SEND_CAP_BYTES = 1024 * 1024;
 export const DEADLINE_MS = 40000;
@@ -22,40 +25,28 @@ const SIGNATURES = [[0x1f, 0x8b], [0x50, 0x4b, 3, 4], [0xfd, 0x37, 0x7a, 0x58, 0
 const TARGETS = { "gh pr comment": "GitHub pull request comment", "gh issue comment": "GitHub issue comment", "git commit": "git commit message", "git tag": "git tag message" };
 const UNSET = Symbol("unset");
 
-export function splitCommand(command) {
-  const segments = [];
-  let words = [];
-  let word = null;
-  let quote = null;
-  const endWord = () => {
-    if (word !== null) words.push(word);
-    word = null;
-  };
-  const endSegment = () => {
-    endWord();
-    if (words.length > 0) segments.push(words);
-    words = [];
-  };
-  for (let index = 0; index < command.length; index += 1) {
-    const char = command[index];
-    if (quote !== null) {
-      if (char === quote) quote = null;
-      else word += char;
-    } else if (char === "'" || char === '"') {
-      quote = char;
-      word ??= "";
-    } else if (char === "\\" && index + 1 < command.length) {
-      word = (word ?? "") + command[(index += 1)];
-    } else if (/\s/.test(char) && char !== "\n") endWord();
-    else if (char === "\n" || char === ";" || char === "&" || char === "|") endSegment();
-    else if (char === "<") {
-      endWord();
-      words.push("<");
-    } else word = (word ?? "") + char;
-  }
-  endSegment();
-  return segments;
+const INPUT_REDIRECT = /^</;
+const UNREAD_SEND = "the arguments of a send that the secret check does not read";
+
+function segmentWords(segment) {
+  const assignments = segment.vars.map((variable) => `${variable.name}${variable.append ? "+=" : "="}${variable.value}`);
+  const inputs = segment.redirects.filter((redirect) => INPUT_REDIRECT.test(redirect.op)).flatMap((redirect) => ["<", redirect.target?.raw ?? ""]);
+  return [...assignments, ...segment.words.map((word) => word.value), ...inputs];
 }
+
+const sendsForm = (segment) => segment.program !== null && segment.program.name !== "git" && matchSendForm([segment.program.name, ...segment.words.slice(1).map((word) => word.value)], guard().sendForms.forms) !== null;
+
+export function readCall(command, ports = {}) {
+  let units;
+  try {
+    ({ units } = unwrap(command, ports));
+  } catch {
+    return [{ send: true, segments: [] }];
+  }
+  return units.filter((unit) => unit.call).map((unit) => ({ send: unit.call.segments.some(sendsForm), segments: unit.call.segments.map(segmentWords).filter((words) => words.length > 0) }));
+}
+
+export const splitCommand = (command, ports) => readCall(command, ports).flatMap((unit) => unit.segments);
 
 function expand(text, env) {
   if (/\$\(|`/.test(text)) return { text, unresolved: "a command substitution" };
@@ -251,11 +242,21 @@ async function judgeText(text, ctx, label, words) {
   return { kind: contextual ? "ask" : "deny", reason: toGithub ? `${reason} Use \`gh api\` to make this call.` : reason, hit };
 }
 
+const isRelevant = (send) => send.pieces.length > 0 || send.unresolved.length > 0 || send.push || send.deny !== null || send.tooLarge;
+
+function commandSends(command, ctx) {
+  return readCall(command, { cwd: ctx.cwd }).flatMap((unit) => {
+    const found = unit.segments.map((words) => extract(words, ctx));
+    if (!unit.send || found.some(isRelevant)) return found;
+    return [...found, { ...empty(), unresolved: [UNREAD_SEND], command: "send", words: unit.segments[0] ?? ["send"] }];
+  });
+}
+
 export async function decideOutbound({ client, hasUi = false, call, env = {}, cwd = process.cwd(), masker, texts, block = null, pushCheck = null, extraCheck = null, startedAt = Date.now(), now = Date.now, deadlineMs = DEADLINE_MS, read = readFileSync, stat = statSync, real = realpathSync }) {
   const ctx = { client, hasUi, env, cwd, masker, texts, block, read, stat, real };
   const quiet = { decision: "allow", reason: null, send: false };
-  const sends = call.kind === "mcp" ? [{ pieces: strings(call.input), unresolved: [], tooLarge: false, push: false, deny: null, command: "mcp", words: ["mcp"] }] : splitCommand(call.command).map((words) => extract(words, ctx));
-  const relevant = sends.filter((send) => send.pieces.length > 0 || send.unresolved.length > 0 || send.push || send.deny !== null || send.tooLarge);
+  const sends = call.kind === "mcp" ? [{ pieces: strings(call.input), unresolved: [], tooLarge: false, push: false, deny: null, command: "mcp", words: ["mcp"] }] : commandSends(call.command, ctx);
+  const relevant = sends.filter(isRelevant);
   if (relevant.length === 0) return quiet;
   const mode = (await masker.status()).mode;
   const commitLike = relevant.every((send) => send.words[0] === "git" && !send.push);

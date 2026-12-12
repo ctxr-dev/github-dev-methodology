@@ -422,7 +422,7 @@ The lease of a folder SHALL be a `held` lease of this session whose path and com
 
 ### Requirement: Hook: the remote that a push names is read from git
 
-The facts of a leased folder SHALL carry a reading of the remote that a push names: the fetch address of `origin` and every push address of the operand, with the rewrite settings of git applied (`git remote get-url --push --all`). An operand that is no remote name (an address, a path or an option) has no push address, and a read that fails leaves the address null. The reading never replaces the push address with the fetch address, and the repository of the lease is named by the fetch address of `origin` alone.
+The facts of a leased folder SHALL carry a reading of the remote that a push names: the fetch address of `origin` and every push address of the operand, with the rewrite settings of git applied (`git remote get-url --push --all`). An operand that is no remote name has no push address, and a failed read leaves the address null. A push address is never replaced by the fetch address, and the fetch address of `origin` alone names the repository of the lease.
 
 **Decisions**: D222, D1121
 
