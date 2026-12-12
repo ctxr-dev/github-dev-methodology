@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DataError } from "./data-error.mjs";
 import { normalizePrefix } from "./path-prefix.mjs";
+import { needCycleProblems } from "./need-cycles.mjs";
 
 const FOLDER = "openspec/ownership";
 const LISTS_FILE = "_lists.json";
@@ -56,6 +57,7 @@ function parseChange(id, data, file, problems) {
   if (!isWave(data.wave)) problems.push(`${file}: wave must be an integer or a non-empty string`);
   if (isStringList(data.needs)) entry.needs = [...data.needs];
   else problems.push(`${file}: needs must be an array of change ids`);
+  if (entry.needs.includes(id)) problems.push(`${file}: needs lists the change itself`);
   return entry;
 }
 
@@ -143,6 +145,7 @@ export function loadOwnership(root) {
     }
     changes.set(id, entry);
   }
+  problems.push(...needCycleProblems(changes, FOLDER));
   if (known.size === 0) problems.push(`${FOLDER}: no ownership file found`);
   const listsFile = `${FOLDER}/${LISTS_FILE}`;
   const lists = parseLists(readJson(root, listsFile, problems), known, listsFile, problems);

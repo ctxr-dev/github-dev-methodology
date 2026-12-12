@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { identityOf } from "../reviewers/identity.mjs";
 import { splitStep, undoOf } from "./round-facts.mjs";
 
 export const textDigest = (text) => createHash("sha256").update(text.normalize("NFC")).digest("hex");
@@ -12,7 +13,7 @@ export function doneSteps(steps, { snapshot, runs, login, texts = new Map() }) {
     const sent = {
       reply: () => login !== null && thread?.lastAuthor?.login === login && texts.has(target) && thread.lastDigest === textDigest(texts.get(target)),
       resolve: () => thread?.resolved === true,
-      "re-request": () => snapshot.requested.some((entry) => entry.who.login === target && Date.parse(entry.at) >= pushed),
+      "re-request": () => snapshot.requested.some((entry) => identityOf(entry.who.kind, entry.who.login) === identityOf(entry.who.kind, target) && Date.parse(entry.at) >= pushed),
       "re-run": () => runs.some((run) => String(run.runId) === target && run.attempt > 1),
     }[verb];
     if (sent !== undefined && sent()) done.add(step);

@@ -166,6 +166,18 @@ The digest SHALL cover the repository, pull request, head sha, every thread id w
 - **WHEN** `--apply` runs again
 - **THEN** the reply is found by read-back and posted once
 
+### Requirement: A re-request is found again by identity
+
+The read-back of a `re-request` step SHALL compare the name in the step with the requested reviewers by kind and lower-case name, ignoring the `[bot]` suffix of a bot, so a request that the host recorded under another spelling still counts as sent.
+
+**Decisions**: D1038
+
+#### Scenario: A bot request recorded without the suffix
+
+- **GIVEN** a step `re-request review-bot[bot]` and a read that lists the bot as `review-bot` after the push
+- **WHEN** `--apply` runs again
+- **THEN** the step counts as done and no second request is sent
+
 ### Requirement: The native question shows the replies first within the limits
 
 The hook SHALL check the preview file against its digest before it builds the question, and build it with every reply in full first and the counts and digest last, no longer than `askTextMax` characters and `askLinesMax` lines. A round that is longer in either is denied with the fixed reason of copy item (35), which names `calmer pr round <n> --apply <id>`. There is no `printed` stamp.

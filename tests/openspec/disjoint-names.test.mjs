@@ -79,6 +79,42 @@ test("an amend change with an ADDED, REMOVED or RENAMED section fails", async (t
   }
 });
 
+const addedAndModified = (addedNames, modifiedNames) => deltaText({ added: addedNames.map(rule), modified: modifiedNames.map(rule) });
+
+test("an amend change that adds to a capability where it also modifies a requirement passes", async (t) => {
+  const files = { ...mainSpec("area/one", "Existing"), [deltaPath("amend-area-one-1", "area/one")]: addedAndModified(["Fresh", "Other"], ["Existing"]) };
+  assert.deepEqual(await findingsFor(t, files), []);
+});
+
+test("an amend change that adds to a capability where it modifies nothing fails even when it modifies another", async (t) => {
+  const files = {
+    ...mainSpec("area/one", "Existing"),
+    [deltaPath("amend-area-one-1", "area/one")]: modified("Existing"),
+    [deltaPath("amend-area-one-1", "area/two")]: added("Fresh"),
+  };
+  const findings = await findingsFor(t, files);
+  assert.equal(findings.length, 1);
+  assert.match(findings[0], /^openspec\/changes\/amend-area-one-1\/specs\/area\/two\/spec\.md:\d+: amend change amend-area-one-1 must be MODIFIED-only, but has ## ADDED Requirements$/);
+});
+
+test("an amend change whose MODIFIED section holds no requirement still cannot add", async (t) => {
+  const files = { ...mainSpec("area/one", "Existing"), [deltaPath("amend-area-one-1", "area/one")]: `${added("Fresh")}\n## MODIFIED Requirements\n\n` };
+  assert.match(text(await findingsFor(t, files)), /amend change amend-area-one-1 must be MODIFIED-only, but has ## ADDED Requirements/);
+});
+
+test("an amend change that modifies and adds still fails on a REMOVED or RENAMED section", async (t) => {
+  const sections = {
+    REMOVED: deltaText({ removed: ["Gone"] }),
+    RENAMED: "## RENAMED Requirements\n\n- FROM: `### Requirement: Gone`\n- TO: `### Requirement: Renamed`\n",
+  };
+  for (const [kind, extra] of Object.entries(sections)) {
+    const files = { ...mainSpec("area/one", "Existing", "Gone"), [deltaPath("amend-area-one-1", "area/one")]: `${addedAndModified(["Fresh"], ["Existing"])}\n${extra}` };
+    const findings = await findingsFor(t, files);
+    assert.match(text(findings), new RegExp(`amend change amend-area-one-1 must be MODIFIED-only, but has ## ${kind} Requirements`), kind);
+    assert.doesNotMatch(text(findings), /has ## ADDED/, kind);
+  }
+});
+
 test("the same name added in two active changes fails and names both places", async (t) => {
   const findings = await findingsFor(t, {
     [deltaPath("owner-a", "area/one")]: added("Shared"),

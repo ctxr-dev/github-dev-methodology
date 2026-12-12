@@ -17,6 +17,13 @@ const row = (id, mutant, defect, killedBy, edits) => ({ id, mutant, defect, kill
 const G = "tests/tools/gate/";
 const D = "tests/tools/dev/";
 
+const OWNERSHIP_RULES = "tests/tools/openspec/lib/ownership-rules.mjs";
+const DISJOINT_NAMES = "tests/openspec/disjoint-names.test.mjs";
+const ADD_BESIDE_MODIFIED = killer(DISJOINT_NAMES, "an amend change that adds to a capability where it also modifies a requirement passes");
+const ADD_ALONE = killer(DISJOINT_NAMES, "an amend change that adds to a capability where it modifies nothing fails even when it modifies another");
+const ADD_EMPTY_MODIFIED = killer(DISJOINT_NAMES, "an amend change whose MODIFIED section holds no requirement still cannot add");
+const REMOVE_RENAME_BESIDE_MODIFIED = killer(DISJOINT_NAMES, "an amend change that modifies and adds still fails on a REMOVED or RENAMED section");
+
 const CONTAINER_CALL = killer("tests/gate/check-outside.test.mjs", "the container is offline, read-only, limited and fed the archive on stdin");
 const CLIENT_REFUSAL = killer("tests/dev/bootstrap.test.mjs", "under a client ancestor it refuses with exit 4, prints the terminal command and writes nothing");
 const OMP_CLIENT_REFUSAL = killer("tests/dev/omp-install.test.mjs", "under a client ancestor a plain run refuses with exit 4, prints the terminal command and installs nothing");
@@ -24,7 +31,29 @@ const OMP_SENTINEL = killer("tests/dev/omp-install.test.mjs", "an install refuse
 const INSTALL_COMMAND = killer("tests/dev/bootstrap.test.mjs", "bootstrap:check prints the install command for a tool that is not installed from its lockfile");
 const RELEASE_REFUSES = killer("tests/gate/record.test.mjs", "--release writes nothing for a partial, a stale or a missing record");
 
+const OS = "tests/tools/openspec/";
+const OWNER_MERGE_NAMES_NO_FILE = killer("tests/openspec/disjoint.test.mjs", "an ownerMerge entry that names no file fails and the finding names the entry");
+const REQUIREMENT_OVER_LIMIT = killer("tests/openspec/requirement-length.test.mjs", "a requirement of exactly 500 characters passes and one of 501 fails and names its place");
+
 export const rows = [
+  row("m1812-an-amend-change-never-adds-beside-a-modified-requirement", "M1812",
+    "`disjoint` never lets an `amend-*` change add a requirement to a capability where it also modifies one, so the obligations that do not fit a requirement of at most 500 characters have no change to go in",
+    [ADD_BESIDE_MODIFIED], [swap(OWNERSHIP_RULES, "holdsModifiedRequirement(doc) ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE", "false ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE")]),
+  row("m1813-an-amend-change-adds-whatever-it-modifies", "M1813",
+    "`disjoint` lets an `amend-*` change add to every capability that it holds a delta for, whether or not it modifies a requirement there",
+    [ADD_ALONE], [swap(OWNERSHIP_RULES, "holdsModifiedRequirement(doc) ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE", "true ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE")]),
+  row("m1814-an-empty-modified-section-opens-adding", "M1814",
+    "`disjoint` reads a MODIFIED section that holds no requirement as a modified requirement, so an `amend-*` change adds to a capability that it modifies nothing in",
+    [ADD_EMPTY_MODIFIED], [swap(OWNERSHIP_RULES, "requirementBlocks(doc, section).blocks.length > 0", "requirementBlocks(doc, section).blocks.length >= 0")]),
+  row("m1815-any-section-with-requirements-opens-adding", "M1815",
+    "`disjoint` reads the requirements of any section as modified requirements, so the ADDED requirements of an `amend-*` change open the capability to themselves",
+    [ADD_ALONE], [swap(OWNERSHIP_RULES, "section.kind === \"modified\" &&", "true &&")]),
+  row("m1816-an-amend-change-removes-beside-a-modified-requirement", "M1816",
+    "`disjoint` lets an `amend-*` change that modifies a requirement also remove requirements of the capability",
+    [REMOVE_RENAME_BESIDE_MODIFIED], [swap(OWNERSHIP_RULES, "new Set([\"removed\", \"renamed\"])", "new Set([\"renamed\"])")]),
+  row("m1817-an-amend-change-renames-beside-a-modified-requirement", "M1817",
+    "`disjoint` lets an `amend-*` change that modifies a requirement also rename requirements of the capability",
+    [REMOVE_RENAME_BESIDE_MODIFIED], [swap(OWNERSHIP_RULES, "new Set([\"removed\", \"renamed\"])", "new Set([\"removed\"])")]),
   {
     id: "m651-the-table-check-never-reports-a-stale-count",
     mutant: "M651",
@@ -176,4 +205,43 @@ export const rows = [
   row("m158-bootstrap-writes-without-a-terminal", "M158",
     "`npm run dev:bootstrap` writes the records when standard input is not a terminal and no client is an ancestor, so a pipe or a scheduled job writes them",
     [killer("tests/dev/bootstrap.test.mjs", "without a terminal on standard input it refuses with exit 4 and writes nothing, though no client is an ancestor")], [swap(`${D}bootstrap.mjs`, "if (!(deps.stdinIsTTY ?? process.stdin.isTTY === true)) refuse(\"standard input is not a terminal\");", "")]),
+  row("m1785-the-disjoint-guard-never-reads-the-owner-merge-entries", "M1785",
+    "the disjoint guard never checks that an `ownerMerge` entry matches a file, so an entry for a file that does not exist protects nothing and nobody notices",
+    [OWNER_MERGE_NAMES_NO_FILE], [swap(`${OS}guards/disjoint.mjs`, "...ownerMergeFindings(root, ownership.value.lists),", "")]),
+  row("m1786-a-brace-entry-is-checked-by-its-first-option-only", "M1786",
+    "an `ownerMerge` entry with a brace group passes when its first option names a file, so `contracts/{claude,omp}.json` passes while `omp.json` does not exist",
+    [killer("tests/openspec/disjoint.test.mjs", "every option of a brace entry must name a file")], [swap(`${OS}lib/owner-merge-paths.mjs`, "expandBraces(entry).filter(", "expandBraces(entry).slice(0, 1).filter(")]),
+  row("m1787-a-file-under-node-modules-satisfies-an-owner-merge-entry", "M1787",
+    "a file under `node_modules` or `.git` satisfies an `ownerMerge` entry, so an entry that only a dependency file matches passes",
+    [killer("tests/openspec/disjoint.test.mjs", "a file under node_modules or .git does not satisfy an ownerMerge entry")], [swap(`${OS}lib/owner-merge-paths.mjs`, "new Set([\".git\", \"node_modules\"])", "new Set([])")]),
+  row("m1788-the-owner-merge-list-names-the-clients-file-that-does-not-exist", "M1788",
+    "the owner-merge list names `contracts/clients.json`, which does not exist, so a pull request that unlocks a lock row of `claude.json`, `codex.json` or `omp.json` is not owner-merged",
+    [killer("tests/gate/owner-merge.test.mjs", "every contract file that holds a lock row is on the owner-merge list of the repository")], [swap("openspec/ownership/_lists.json", "assets/contracts/*.json", "assets/contracts/clients.json")]),
+  row("m1789-an-ownership-file-may-need-its-own-change", "M1789",
+    "an ownership file whose `needs` lists its own change is accepted, so `archive` refuses that change for ever",
+    [killer("tests/openspec/ownership.test.mjs", "loadOwnership rejects a change that needs itself"), killer("tests/openspec/ownership.test.mjs", "parseOwnershipText rejects a change that needs itself")], [swap(`${OS}lib/ownership.mjs`, "entry.needs.includes(id)", "false")]),
+  row("m1790-a-cycle-of-needs-is-accepted", "M1790",
+    "the ownership loader accepts changes whose `needs` form a cycle, so no change of the cycle can be archived",
+    [killer("tests/openspec/ownership.test.mjs", "loadOwnership rejects a cycle of needs of two or three changes and names the loop")], [swap(`${OS}lib/ownership.mjs`, "problems.push(...needCycleProblems(changes, FOLDER));", "")]),
+  row("m1791-the-ledger-guard-never-measures-a-requirement", "M1791",
+    "the ledger guard drops the length findings, so a requirement of any length passes the 500-character limit of `docs/decisions.md`",
+    [REQUIREMENT_OVER_LIMIT], [swap(`${OS}guards/ledger.mjs`, "...requirementLengthFindings(specs),", "")]),
+  row("m1792-a-requirement-of-500-characters-fails", "M1792",
+    "the length check fails a requirement of exactly 500 characters, so the limit is 499",
+    [REQUIREMENT_OVER_LIMIT], [swap(`${OS}lib/requirement-length.mjs`, "length <= REQUIREMENT_LIMIT", "length < REQUIREMENT_LIMIT")]),
+  row("m1793-a-requirement-of-any-length-passes", "M1793",
+    "the length check returns no finding for a requirement above the limit",
+    [REQUIREMENT_OVER_LIMIT], [swap(`${OS}lib/requirement-length.mjs`, "if (length <= REQUIREMENT_LIMIT) return [];", "return [];")]),
+  row("m1794-the-decisions-line-counts-toward-the-limit", "M1794",
+    "the length check counts the `**Decisions**` line, so a requirement of 500 characters with a long list of IDs fails",
+    [killer("tests/openspec/requirement-length.test.mjs", "the Decisions line does not count, so a long list of IDs beside a 500-character text passes")], [swap(`${OS}lib/requirement-length.mjs`, "|| !DECISIONS_LINE.test(line)", "|| true")]),
+  row("m1795-a-modified-requirement-is-never-measured", "M1795",
+    "the length check measures ADDED requirements only, so a MODIFIED requirement above the limit passes and fails `openspec validate` after the archive",
+    [killer("tests/openspec/requirement-length.test.mjs", "a MODIFIED requirement and a main spec requirement are measured too")], [swap(`${OS}lib/requirement-length.mjs`, "lengthFindingsIn(spec, [\"added\", \"modified\"])", "lengthFindingsIn(spec, [\"added\"])")]),
+  row("m1796-a-main-spec-requirement-is-never-measured", "M1796",
+    "the length check never measures the requirements of the main specs",
+    [killer("tests/openspec/requirement-length.test.mjs", "a MODIFIED requirement and a main spec requirement are measured too")], [swap(`${OS}lib/requirement-length.mjs`, "...main.flatMap((spec) => lengthFindingsIn(spec, [\"requirements\"])),", "")]),
+  row("m1797-the-scenarios-count-toward-the-limit", "M1797",
+    "the length check measures up to the end of the requirement and not up to its first scenario, so a short requirement with a long scenario fails",
+    [killer("tests/openspec/requirement-length.test.mjs", "a long scenario beside a short requirement passes")], [swap(`${OS}lib/requirement-length.mjs`, ".slice(block.headerIndex + 1, block.textEnd)", ".slice(block.headerIndex + 1, block.end)")]),
 ];

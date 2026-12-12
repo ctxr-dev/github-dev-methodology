@@ -7,6 +7,7 @@ const SAMPLE = { changed: true, value: { content: [], details: {}, isError: fals
 const ANY_CLIENT = Object.freeze([
   "A hook-off switch in a file or in managed policy of a client is not visible to the guard.",
   "The hook timing budgets hold on a quiet machine; a loaded machine can exceed them.",
+  "A token in a tool result is masked through the colour and cursor codes of a terminal; a token with any other byte between its characters (a carriage return, a backspace, a null byte, a zero-width character, an escape byte that starts no code) is not masked.",
   "A client keeps an unmasked copy of a large result on disk (Claude tool-results files, OMP session artifacts and details). A secret in the part of a long output that the client cut stays in that copy, and the model reads it only through a masked Read result.",
   "Another plugin's hook for the same event can show the model the unmasked result of a tool.",
 ]);
@@ -23,6 +24,8 @@ const STATED_LIMITS = Object.freeze([
   "The files that a publish verb uploads (npm publish, docker push, twine upload, cargo publish, gem push, aws s3 cp and aws s3 sync) are not read, and the network tools of a client itself (WebFetch and WebSearch) are not scanned.",
   "A program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make, script, arch, xcrun, chronic) is read as that program, so the command that it starts is not checked.",
   "A program that runs the text that it is given and is not on the interpreter table of Calmer (core/authority/interpreters.mjs: node, python, ruby, perl, bun, deno, php, awk, sed, osascript, Rscript, lua, tclsh) is not read, so a command or a protected path inside that text is not seen.",
+  "A command that PowerShell runs inside a script block (ForEach-Object { }), through Invoke-Expression or iex, through Start-Process, or through pwsh -c or cmd /c is not read as a command, because Calmer reads PowerShell text as shell text, so a lock does not stop it; text that Calmer cannot read and that names a locked command is asked about or refused.",
+  "A gh call that no send row names and that is not on the read-only list of Calmer (assets/guard/send-forms.json) is scanned for the words and files that it names only: a body that gh reads from standard input or from a glob is asked about and not read, and `gh api` keeps its own rules.",
   "A call with more than 65,536 characters of shell text or more than 512 files is too large for Calmer to check and is not read: you are asked, and Codex refuses it.",
   "A brace word with more than 4,096 characters or more than 256 alternatives is not expanded, so a call that writes to one asks.",
   "A write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program.",

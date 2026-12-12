@@ -64,6 +64,24 @@ A name that is not a GraphQL name, a name defined twice or not at all, a named m
 - **WHEN** the call names `Ping` and the caller asks for a write
 - **THEN** the call is a write
 
+### Requirement: Transport: the named operation is searched in code, not in commas, comments or strings
+
+A GraphQL call that names an operation SHALL be judged on the code of its text only: a comma counts as white space, and a comment, a string and a block string define nothing. A name inside a comment or a string SHALL NOT turn a read into a write, and a comma SHALL NOT hide a mutation or a second definition of the name.
+
+**Decisions**: D934
+
+#### Scenario: A comma and a string cannot hide a mutation
+
+- **GIVEN** the text `query Other { a },mutation Ping { b(body: " query Ping") }`
+- **WHEN** the call names `Ping`
+- **THEN** the call is a write
+
+#### Scenario: A comment or a string does not make a read a write
+
+- **GIVEN** a comment `# mutation Ping { b }` on one line and `query Ping { a }` on the next
+- **WHEN** the call names `Ping`
+- **THEN** the call is a read
+
 ### Requirement: Transport: the REST version header comes from one constant
 
 Every REST call SHALL send `X-GitHub-Api-Version: 2026-03-10`, taken from one constant.
