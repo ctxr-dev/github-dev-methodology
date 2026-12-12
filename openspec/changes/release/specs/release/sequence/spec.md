@@ -130,14 +130,19 @@ The release run SHALL check the hook-path checks, the version sync (`package.jso
 
 ### Requirement: Every slice change is archived and the record is complete
 
-Before the release PR every slice's OpenSpec change SHALL be archived with a receipt and no active change SHALL be left. The record SHALL have all five sections for the fingerprint of the release PR head; `claude plugin validate --strict` runs inside `check`.
+Before the release PR every slice's OpenSpec change SHALL be archived with a receipt and no active change SHALL be left. The record SHALL have all five sections for the fingerprint of the release PR head; `claude plugin validate --strict` runs inside `check`. The archive and the integrity list SHALL be made before the checks that write the record, because both change the fingerprint.
 
-**Decisions**: D078, D267, D268
+**Decisions**: D078, D267, D268, D1050
 
 #### Scenario: A change is still active
 - **GIVEN** one slice change that is not archived
 - **WHEN** the release is prepared
 - **THEN** the release PR is not opened
+
+#### Scenario: The archive comes after the checks
+- **GIVEN** a record written before the archive and the integrity list were committed
+- **WHEN** the fingerprint of the release PR head is computed
+- **THEN** it differs from the record and the release PR is not opened
 
 ### Requirement: The release PR commits the record as evidence/release.json
 
