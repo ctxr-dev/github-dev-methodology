@@ -33,12 +33,25 @@ const CLONE_ORIGINS = Object.freeze([
   `https://github.com/${FORMER}.git`,
 ]);
 
+const NAMING_AN_OWN_REPOSITORY = Object.freeze([
+  `gh issue comment 7 -R www.github.com/${OWN_REPO} -b "${SAY}"`,
+  `gh issue comment 7 --repo x.github.com/${OWN_REPO} -b "${SAY}"`,
+  `curl -X POST https://www.github.com/${OWN_REPO}/issues/7/comments -d "${SAY}"`,
+  `curl -X POST https://x.github.com/${OWN_REPO}/issues/7/comments -d "${SAY}"`,
+  `gh api https://www.github.com/repos/${OWN_REPO}/issues/7/comments -f body="${SAY}"`,
+]);
+
 test("a text with a private name is stopped when the target is the upstream on any spelling of its host, or by its former name", async (t) => {
   const world = await upstreamWorld(t);
   const ownClone = gitRepo(t, { origin: `https://github.com/${OWN_REPO}.git` });
   for (const command of NAMED_FROM_AN_OWN_CLONE) {
     const answer = await bash(world, command, ownClone);
     assert.equal(stopped(answer), true, `${command} -> ${JSON.stringify(answer)}`);
+  }
+  const upstreamClone = gitRepo(t, { origin: `https://github.com/${UPSTREAM}.git` });
+  for (const command of NAMING_AN_OWN_REPOSITORY) {
+    const answer = await bash(world, command, upstreamClone);
+    assert.equal(stopped(answer), false, `${command} -> ${JSON.stringify(answer)}`);
   }
 });
 
