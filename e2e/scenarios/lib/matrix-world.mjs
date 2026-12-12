@@ -15,6 +15,8 @@ const SEED = fileURLToPath(new URL("./matrix-seed.mjs", import.meta.url));
 const PREVIEWS = fileURLToPath(new URL("./matrix-previews.mjs", import.meta.url));
 const SLUG = "acme/widgets";
 const OTHER = "acme/other";
+const TWIN_REPO = "ghe.example.com/acme/widgets";
+const TWIN = fileURLToPath(new URL("./matrix-twin.mjs", import.meta.url));
 const QUERY = "query { viewer { login } }\n";
 const WIRED_ATTEMPTS = 3;
 const SESSION_ATTEMPTS = 3;
@@ -61,6 +63,7 @@ export async function openMatrixWorld(t, client) {
   const tools = JSON.parse(readFileSync(join(world.home, "state", "tool-paths"), "utf8"));
   const node = readFileSync(join(world.home, "state", "node-path"), "utf8").trim();
   const state = { world, repo, other, tree, session, ids: JSON.parse(stored.stdout), node, gh: tools.gh, gitConfig: world.sandbox.dirs.gitConfig, current: await currentPermissions(world, repo.dir), variant: undefined };
+  await mirrorTwin(state);
   state.sessionStart = await fireSessionStart(state, client);
   return state;
 }
@@ -75,13 +78,19 @@ async function fireSessionStart({ world, repo }, client) {
   return { attempts: SESSION_ATTEMPTS, status: result.status, stderr: result.stderr.slice(0, 300) };
 }
 
-async function setPermissions(state, wanted) {
+export async function mirrorTwin({ world }) {
+  ok(await world.runAsync(process.execPath, [TWIN, world.product.scripts, world.home, `github.com/${SLUG}`, TWIN_REPO]), "the enterprise twin of the set-up repository");
+}
+
+export async function setPermissions(state, wanted) {
   const { world, repo, session } = state;
-  for (const key of KEYS.filter((name) => state.current[name] !== wanted[name])) {
+  const changed = KEYS.filter((name) => state.current[name] !== wanted[name]);
+  for (const key of changed) {
     const asked = await world.calmerAsync(["config", "set", "--scope", "repo", `permissions.${key}`, wanted[key]], { cwd: repo.dir, extra: session.env });
     ok(await world.calmerAsync(["config", "set", "--apply", previewId(asked)], { cwd: repo.dir, extra: session.env }), `config set permissions.${key} ${wanted[key]}`);
     state.current[key] = wanted[key];
   }
+  if (changed.length > 0) await mirrorTwin(state);
 }
 
 function setPull(state, variant) {
