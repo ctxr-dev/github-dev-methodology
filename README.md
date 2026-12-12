@@ -216,6 +216,7 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 
 - The output of a failed call is not masked on Claude Code, because its failed-call hook can add text but cannot replace the output.
 - The output of a failed call is not masked on Codex, because Codex has no failed-call hook.
+- A token in a tool result is masked through the colour and cursor codes of a terminal; a token with any other byte between its characters (a carriage return, a backspace, a null byte, a zero-width character, an escape byte that starts no code) is not masked.
 - A client keeps an unmasked copy of a large result on disk (on Claude Code in `tool-results/<id>.txt`, on OMP in its session artifacts and the `details` of a result). A secret in the part of a long output that the client cut stays in that copy, and the model reads it only through a masked Read result.
 
 ### Permission modes, OMP and client settings

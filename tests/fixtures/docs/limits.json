@@ -19,6 +19,7 @@
     { "id": "codex-masks-no-result", "approved": "RV-802", "quotes": [0] },
     { "id": "failed-call-not-masked-on-claude", "approved": "RV-800", "quotes": [0] },
     { "id": "failed-call-not-masked-on-codex", "approved": "RV-801", "quotes": [0] },
+    { "id": "token-split-by-another-byte", "approved": "RV-990", "quotes": [0] },
     { "id": "unmasked-copy-on-disk", "phrases": ["unmasked copy of a large result", "tool-results/<id>.txt", "session artifacts", "masked Read result"] },
     { "id": "permission-modes", "phrases": ["`bypassPermissions`", "`acceptEdits`", "get a deny"] },
     { "id": "omp-eval-and-later-extension", "phrases": ["`eval` cell", "no `tool_call` event shows", "extension that loads after Calmer"] },
