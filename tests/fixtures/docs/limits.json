@@ -11,6 +11,7 @@
     { "id": "publish-files-and-client-network-tools", "approved": "RV-536", "quotes": [0] },
     { "id": "wrapper-programs-outside-the-list", "approved": "RV-925", "quotes": [0] },
     { "id": "interpreter-outside-the-table", "approved": "RV-975", "quotes": [0] },
+    { "id": "powershell-text-read-as-shell-text", "approved": "RV-965", "quotes": [0] },
     { "id": "gh-call-no-row-names", "approved": "RV-995", "quotes": [0] },
     { "id": "call-too-large-to-check", "approved": "RV-920", "quotes": [0] },
     { "id": "brace-word-over-the-limits", "approved": "RV-921", "quotes": [0] },

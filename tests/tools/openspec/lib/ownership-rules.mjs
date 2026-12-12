@@ -1,6 +1,8 @@
 import { coversPath } from "./path-prefix.mjs";
+import { requirementBlocks } from "./spec-text.mjs";
 
-const NOT_MODIFIED_ONLY = new Set(["added", "removed", "renamed"]);
+const REFUSED_ALONE = new Set(["added", "removed", "renamed"]);
+const REFUSED_BESIDE_MODIFIED = new Set(["removed", "renamed"]);
 
 const isAmend = (id) => id.startsWith("amend-");
 
@@ -30,9 +32,13 @@ function noOwnerFindings({ main, active, archived }, owners) {
     .map(([capability, file]) => `capability ${capability} has no owner (first seen in ${file})`);
 }
 
+const holdsModifiedRequirement = (doc) =>
+  doc.sections.some((section) => section.kind === "modified" && requirementBlocks(doc, section).blocks.length > 0);
+
 function amendFindings(id, { file, doc }) {
+  const refused = holdsModifiedRequirement(doc) ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE;
   return doc.sections
-    .filter((section) => NOT_MODIFIED_ONLY.has(section.kind))
+    .filter((section) => refused.has(section.kind))
     .map((section) => `${file}:${section.titleIndex + 1}: amend change ${id} must be MODIFIED-only, but has ## ${section.title}`);
 }
 

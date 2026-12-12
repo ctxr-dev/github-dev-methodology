@@ -107,7 +107,7 @@ Four files of `core/contribute/` belong to the checks agent and the flow consume
 
 ## Maintainer side
 
-No CI means nothing to approve. The maintainer fetches the head, runs `npm run check` in a plain worktree and merges with `npm run merge -- N`. Contributor records are never trusted. Outside pull requests that touch lock or hook code are owner-merged: the owner-merge list carries `core/authority/**`, `assets/guard/**`, `assets/contracts/clients.json`, the launcher and the plugin hooks, plus the contribute core and assets as outbound-text controls. An outside contribution is not checked by `prefix`, and the maintainer archives its OpenSpec change after the merge.
+No CI means nothing to approve. The maintainer fetches the head, runs `npm run check` in a plain worktree and merges with `npm run merge -- N`. Contributor records are never trusted. Outside pull requests that touch lock or hook code are owner-merged: the owner-merge list carries `core/authority/**`, `assets/guard/**`, `assets/contracts/*.json` (the client and tool contract files that hold the lock rows), the launcher and the plugin hooks, plus the contribute core and assets as outbound-text controls. An outside contribution is not checked by `prefix`, and the maintainer archives its OpenSpec change after the merge.
 
 New files for outsiders: `CONTRIBUTING.md` (about 80 lines), `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/{bug.yml,config.yml}`, `SECURITY.md`, `docs/contribute.md` (the user guide) and `docs/dev/outside-pull-requests.md` (the maintainer routine). The owner steps (D298) are to enable private vulnerability reporting and to keep pull request creation open and forking on; brakes if spam comes are `collaborators_only` and the cap on open pull requests.
 

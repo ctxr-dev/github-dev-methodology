@@ -17,7 +17,7 @@ export const adapter = createClientAdapter("claude", {
   },
   floors: { minimum: "2.1.145", recommended: "2.1.300", failsOpenBelow: "2.1.295" },
   sessionStartShape: { output: "json", event: "SessionStart", field: "additionalContext" },
-  tools: { shell: ["Bash"], file: ["Edit", "Write", "MultiEdit", "NotebookEdit"], read: ["Read", "Grep", "Glob"] },
+  tools: { shell: ["Bash", "PowerShell"], file: ["Edit", "Write", "MultiEdit", "NotebookEdit"], read: ["Read", "Grep", "Glob"] },
   sessionOf: (payload, env = {}) => textOrNull(payload?.session_id) ?? textOrNull(env.CLAUDE_CODE_SESSION_ID),
   resultOutput,
 });

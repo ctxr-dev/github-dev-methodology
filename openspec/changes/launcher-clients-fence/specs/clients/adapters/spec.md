@@ -98,7 +98,7 @@ Where the hook payload carries the permission mode, a Claude `ask` under `bypass
 
 ### Requirement: OMP: one extension judges every tool
 
-OMP SHALL have one extension that handles `session_start`, `tool_call`, `tool_result` and `input`. Its `tool_call` handler SHALL judge every tool name except the three read tools that clients.json lists, so that a tool that OMP or an MCP server adds is judged from its first day, and SHALL extract command strings from `eval` and `github` calls. It fails closed: a thrown error blocks the call.
+OMP SHALL have one extension that handles `session_start`, `tool_call`, `tool_result` and `input`. Its `tool_call` handler SHALL judge every tool name except the three read tools that clients.json lists, so that a tool that OMP or an MCP server adds is judged from its first day, and SHALL extract command strings from `eval`, `github` and `gitlab` calls. It fails closed: a thrown error blocks the call.
 
 **Decisions**: D069, D196, D451
 
@@ -171,3 +171,35 @@ A switch that turns a client's hooks off from a file or from managed policy is n
 - **GIVEN** an OMP project whose `extensions` list leaves the Calmer extension out (wave-0 fixture tests/fixtures/live/clients/omp-nested.json)
 - **WHEN** a locked action is called
 - **THEN** the guard does not see the omission, and the README and `doctor` have stated that limit
+
+### Requirement: Adapters: every tool that runs a command is a shell call under one engine
+
+A tool call SHALL be a shell call when the adapter lists its name (Claude `Bash` and `PowerShell`, Codex `Bash`, OMP `bash`, `eval`, `github` and `gitlab`) or when it is no file, read or MCP tool and its input has a `command` field, so that Claude `Monitor` with a command and a tool added later are judged like Bash. A `command` that is not a string SHALL be denied; a `Monitor` call with a `ws` input and no `command` is not a shell call.
+
+**Decisions**: D1057, D1059
+
+#### Scenario: A PowerShell or Monitor command is judged like Bash
+- **GIVEN** the push lock set to Never
+- **WHEN** Claude calls `PowerShell` or `Monitor` with `git push origin feat/x`
+- **THEN** the hook answers with the deny that Bash gets for the same text
+
+#### Scenario: A tool that no adapter lists is judged by its command
+- **GIVEN** a tool `Frobnicate` that carries a `command` field, and the push lock set to Never
+- **WHEN** it is called with `git push origin feat/x`, and again with a `command` that is not a string
+- **THEN** the first call is denied by the push lock and the second as unreadable
+
+#### Scenario: A WebSocket watch runs no command
+- **GIVEN** a `Monitor` call with a `ws` input and no `command`
+- **WHEN** the hook judges it
+- **THEN** it is not a shell call and the hook allows it
+
+### Requirement: Adapters: PowerShell text is read as shell text and never skips the engine
+
+The text of a `PowerShell` or `Monitor` call SHALL be read by the same POSIX shell reader as Bash. Text that the reader cannot parse and that holds a locked command SHALL take the engine's unresolved rule (ask or deny), never allow. This requirement does not claim that a wrapper which the reader parses as plain words (`iex`, `pwsh -c`, `cmd /c`, a `ForEach-Object` block) is read through.
+
+**Decisions**: D1058
+
+#### Scenario: Unparsable PowerShell text that holds a locked command is not allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a `PowerShell` call has the text `Write-Output 'unclosed; git push origin feat/x`
+- **THEN** the hook does not allow the call
