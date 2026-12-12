@@ -1,6 +1,7 @@
 {
   "capabilities": [],
   "prefixes": [
+    "tests/gate/owner-merge-evidence.test.mjs",
     "tests/gate/pre-push.test.mjs",
     "tests/gate/record.test.mjs",
     "tests/gate/verify-release.test.mjs",

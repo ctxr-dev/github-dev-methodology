@@ -41,6 +41,10 @@ test("a list of paths is judged on every entry, as a list or as the JSON text of
       }
     }
   }
+  const entriesOf = (paths) => normalizeCall(ADAPTERS.omp, { tool_name: "ast_edit", tool_input: { paths }, cwd: "/w" }).paths;
+  assert.deepEqual(entriesOf(JSON.stringify(["/b", "/c"])), ["/b", "/c"]);
+  assert.deepEqual(entriesOf(["/b", "/c"]), ["/b", "/c"]);
+  assert.deepEqual(entriesOf("/b"), ["/b"]);
 });
 
 test("a list that names the switch file is denied, and a list of ordinary files is allowed", async (t) => {

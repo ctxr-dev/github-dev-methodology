@@ -16,8 +16,7 @@ const setupLineOf = (ports) => doctorChecks(ports).find((line) => line.id === "i
 
 test("doctorChecks tells the user the repo is not set up here when the repo layer is not active", (t) => {
   const line = setupLineOf(portsOf(t, { layers: [{ scope: REPO_SCOPE, set: {} }] }));
-  assert.equal(line.level, "warn");
-  assert.equal(line.message, "not set up here: run calmer init");
+  assert.deepEqual(line === undefined ? line : [line.level, line.message], ["warn", "not set up here: run calmer init"]);
 });
 
 test("doctorChecks says nothing about setup when the repo layer is active or there is no repo", (t) => {

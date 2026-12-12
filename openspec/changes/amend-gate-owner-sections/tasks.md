@@ -13,3 +13,9 @@
 ## 3. Proof
 
 - [x] 3.1 Run `tests/gate`, the mutation rows with `--only`, the OpenSpec check, the prefix guard and the strict validation of this change
+
+## 4. Round 4, area ha
+
+- [x] 4.1 Require the `tarball` entry and the `skills-exclusion` guard besides every leg in the matrix section of `tests/tools/gate/verify.mjs` (`MATRIX_ENTRIES`, D1114), build every fixture matrix from it, and pin both entries with release records that lack one or both
+- [x] 4.2 Add `tests/gate/owner-merge-evidence.test.mjs`: every writer and judge of a release record is on `ownerMerge` and, except the validate-release code, under a gate prefix of `process-tooling`, and every gate prefix matches a tracked file (D1116, D1117)
+- [x] 4.3 Add the mutation rows M1955 to M1957 for the matrix entries and M1963 to M1966 for the completeness test in `tests/mutation/table/process-tooling-gate-sections.mjs`

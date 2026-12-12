@@ -61,8 +61,15 @@ test("overrides that an injected policy already names stay, joined by the logged
 test("a runtime with no home or no atomic store reads no overrides, even when a log exists in its home", async (t) => {
   const store = homeOf(t);
   await logged(store, PR, "T1");
-  assert.deepEqual(reviewInputsOf(() => undefined, { runtime: {} }).policyFor(PR).overrides, []);
-  assert.deepEqual(reviewInputsOf(() => undefined, { runtime: { home: store.home } }).policyFor(PR).overrides, []);
+  const overridesOf = (runtime) => {
+    try {
+      return reviewInputsOf(() => undefined, { runtime }).policyFor(PR).overrides;
+    } catch (error) {
+      return error.message;
+    }
+  };
+  assert.deepEqual(overridesOf({}), []);
+  assert.deepEqual(overridesOf({ home: store.home }), []);
 });
 
 const gateRed = () => snapshotOf({ reviews: [reviewRow(bot("reviewer"), "commented")], threads: [topThread("T1")] });

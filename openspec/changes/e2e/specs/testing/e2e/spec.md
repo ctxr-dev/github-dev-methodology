@@ -371,3 +371,21 @@ The lock scenario SHALL count a hook that crashes (decision `error`) as a mismat
 - **GIVEN** a folder with no `.git`
 - **WHEN** `npm run e2e:clients` runs there
 - **THEN** it prints that the folder is not a git repository, starts no client, writes nothing and exits 3
+
+### Requirement: The record port writes only the commit its guard cleared
+
+The record port SHALL keep the commit that its guard cleared, SHALL refuse to write a section before the guard has run, SHALL refuse with `HEAD moved from <a> to <b>` when HEAD is no longer that commit, and SHALL write each section for the fingerprint of that commit, so a proof that ran on one tree never records itself against another.
+
+**Decisions**: D1115
+
+#### Scenario: A commit made during the run is refused
+
+- **GIVEN** a record port whose guard cleared commit A, and a commit B made on top of A before the write
+- **WHEN** the run writes its section
+- **THEN** it throws `HEAD moved from A to B` and writes no record
+
+#### Scenario: A write before the guard is refused
+
+- **GIVEN** a record port whose guard has not run
+- **WHEN** a section is written
+- **THEN** it throws that the guard has not cleared a commit and writes no record

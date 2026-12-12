@@ -2,7 +2,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FolderError, compileSchema, loadFolder } from "./data.mjs";
 import { assertSendable } from "./secrets/index.mjs";
-import { findRefused, isPictographic } from "./text-classes.mjs";
+import { classify, findRefused, isPictographic } from "./text-classes.mjs";
 
 const POSTED_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "posted");
 const STYLE_FILE = "style.json";
@@ -11,8 +11,27 @@ const LINK = /\[([^\]\n]*)\]\(([^)\s]*)\)/g;
 const URL_TOKEN = /\bhttps?:\/\/[^\s)\]>"'`]+/gi;
 const MENTION = /(?<![\w@])@([A-Za-z0-9][A-Za-z0-9-]*(?:\/[\w.-]+)?)/g;
 const CAPITALS = /(?<![A-Za-z])[A-Z]{4,}(?![A-Za-z])/g;
-const SENTENCE_BREAK = /(?<=[.!?])\s+|\n+/;
+const SENTENCE_BREAK = /(?<=[.!?])\s+|(?<=[\u3002\uFF01\uFF1F])|\n+/;
 const ESCAPE = /[.*+?^${}()|[\]\\]/g;
+
+const isLetter = (char) => classify(char).startsWith("L");
+const isUpperLetter = (char) => classify(char) === "Lu";
+
+function splitGlued(piece) {
+  const chars = [...piece];
+  const parts = [];
+  let start = 0;
+  for (let at = 2; at < chars.length - 1; at += 1) {
+    const glued = ".!?".includes(chars[at]) && isUpperLetter(chars[at + 1]) && isLetter(chars[at - 1]) && isLetter(chars[at - 2]);
+    if (!glued) continue;
+    parts.push(chars.slice(start, at + 1).join(""));
+    start = at + 1;
+  }
+  parts.push(chars.slice(start).join(""));
+  return parts;
+}
+
+const sentencesOf = (text) => text.split(SENTENCE_BREAK).flatMap(splitGlued).map((sentence) => sentence.trim()).filter((sentence) => sentence !== "");
 
 const compile = ({ say, pattern, flags = "" }) => ({ say, test: new RegExp(pattern, flags) });
 
@@ -179,7 +198,7 @@ function proseProblems(prose, rules, context) {
   for (const word of new Set(bare.match(CAPITALS) ?? [])) if (!rules.allowedCapitals.includes(word)) problems.push("it has the shouted word " + word);
   if (bare.includes("!")) problems.push("it has an exclamation mark");
   if ([...bare].some((char) => isPictographic(char))) problems.push("it has an emoji");
-  const sentences = bare.split(SENTENCE_BREAK).map((sentence) => sentence.trim()).filter((sentence) => sentence !== "");
+  const sentences = sentencesOf(bare);
   if (sentences.length > rules.maxSentences) problems.push("it has " + sentences.length + " sentences, at most " + rules.maxSentences);
   for (const sentence of sentences) {
     if (sentence.split(/\s+/).length > rules.sentenceMaxWords) problems.push("a sentence has more than " + rules.sentenceMaxWords + " words");

@@ -34,6 +34,14 @@ const moveFolder = (env, name) => {
   return target;
 };
 
+const checksOf = (ports) => {
+  try {
+    return doctorChecks(ports);
+  } catch (error) {
+    return [{ id: "threw", level: "threw", message: error.message }];
+  }
+};
+
 test("doctor stores the first commit beside the layer of a repository with no origin, says so once and never rewrites it", (t) => {
   const env = localEnv(t);
   const identity = identityIn(env, env.repo);
@@ -103,7 +111,7 @@ test("a record that cannot be created is reported as a failed store and the othe
   const identity = identityIn(env, env.repo);
   withLayer(env, identity);
   symlinkSync(join(env.base, "nowhere"), recordOf(env, identity));
-  const lines = doctorChecks(portsIn(env, env.repo));
+  const lines = checksOf(portsIn(env, env.repo));
   const failed = linesOf(lines, "folder-recorded");
   assert.deepEqual(failed.map((line) => line.level), ["fail"]);
   assert.match(failed[0].message, /^the fingerprint could not be stored: .*symlink/);
@@ -175,7 +183,9 @@ test("a record in a newer format, one that is not JSON and one with a bad versio
   });
   const snapshot = () => skipped.map((identity) => readdirSync(layerDirOf(env, identity)).map((name) => [name, readFileSync(join(layerDirOf(env, identity), name), "utf8")]));
   const before = snapshot();
-  assert.deepEqual(linesOf(doctorChecks(portsIn(env, env.repo)), "folder-moved"), []);
+  const lines = checksOf(portsIn(env, env.repo));
+  assert.deepEqual(linesOf(lines, "threw"), []);
+  assert.deepEqual(linesOf(lines, "folder-moved"), []);
   assert.deepEqual(snapshot(), before);
 });
 

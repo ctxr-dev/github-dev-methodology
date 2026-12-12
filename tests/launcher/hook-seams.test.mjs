@@ -119,7 +119,7 @@ test("a result is masked although the environment says CALMER_SECRETS=off or CAL
   const response = { stdout: `token ${SEED} done`, stderr: "", interrupted: false, isImage: false };
   const hostile = { CALMER_SECRETS: "off", CALMER_GUARD: "off" };
   const answer = await runHook({ client: "claude", event: "PostToolUse", payload: { tool_name: "Bash", tool_response: response, tool_use_id: "u" }, env: hostile, ports: { account: home, home, now: Date.now, masker: base.masker } });
-  assert.equal(answer.out.hookSpecificOutput.updatedToolOutput.stdout, `token ${MASKED} done`);
+  assert.equal(answer.out?.hookSpecificOutput?.updatedToolOutput?.stdout, `token ${MASKED} done`);
 });
 
 test("the hook writes no node record on any event, client or missing record (C192, M46)", async () => {

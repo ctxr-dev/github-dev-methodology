@@ -63,11 +63,11 @@ test("outside a client it writes node-path and tool-paths", async () => {
   const { env, state, bin } = toolbox();
   const io = bufferIo({ env });
   assert.equal(await main([], io, outsideClient), 0, io.stderr());
+  assert.match(io.stdout(), /wrote .*node-path\nwrote .*tool-paths/);
   assert.equal(readFileSync(join(state, "node-path"), "utf8"), `${realpathSync(process.execPath)}\n`);
   assert.deepEqual(JSON.parse(readFileSync(join(state, "tool-paths"), "utf8")), {
     gh: join(bin, "gh"), git: join(bin, "git"), ps: "/bin/ps",
   });
-  assert.match(io.stdout(), /wrote .*node-path\nwrote .*tool-paths/);
 });
 
 test("bootstrap records the first of /bin/ps and /usr/bin/ps, never a ps that PATH finds", async () => {

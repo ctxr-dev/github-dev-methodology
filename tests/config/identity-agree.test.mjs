@@ -39,7 +39,7 @@ test("D145: with no origin the config layer and the lease code name the same loc
   const expected = { host: "local", owner: null, repo: localHash(join(root, ".git")) };
   for (const cwd of [root, linked, sub]) {
     assert.deepEqual(leaseSide(cwd).identity, expected, `lease side in ${cwd}`);
-    assert.deepEqual(identityFeed({ exec, cwd }).identity, expected, `config side in ${cwd}`);
+    assert.deepEqual(identityFeed({ exec, cwd })?.identity, expected, `config side in ${cwd}`);
   }
 });
 
@@ -56,13 +56,13 @@ test("D144: a per-worktree origin override changes neither side's identity", (t)
   git(linked, "config", "--worktree", "remote.origin.url", "git@github.com:other/override.git");
   const expected = { host: "local", owner: null, repo: localHash(join(root, ".git")) };
   assert.deepEqual(leaseSide(linked).identity, expected);
-  assert.deepEqual(identityFeed({ exec, cwd: linked }).identity, expected);
+  assert.deepEqual(identityFeed({ exec, cwd: linked })?.identity, expected);
 });
 
 test("a repository with an origin gives the same identity on both sides from every checkout", (t) => {
   const { root, linked, sub } = clone(t, { origin: "git@github.com:acme/widgets.git" });
   for (const cwd of [root, linked, sub]) {
-    assert.deepEqual(identityFeed({ exec, cwd }).identity, leaseSide(cwd).identity);
+    assert.deepEqual(identityFeed({ exec, cwd })?.identity, leaseSide(cwd).identity);
     assert.deepEqual(leaseSide(cwd).identity, { host: "github.com", owner: "acme", repo: "widgets" });
   }
 });

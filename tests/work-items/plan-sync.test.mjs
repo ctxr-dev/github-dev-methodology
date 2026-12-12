@@ -243,7 +243,7 @@ test("R2-RQ-2: a run without a pending record makes no listing of its own issues
 test("R2-RQ-2: a pending record without a start time is a damaged ledger", async () => {
   const store = createFakeStore();
   const damaged = memoryLedger({ v: 1, plan_id: "p1", repo: "o/r", items: {}, pending: { A: {} } });
-  const result = await sync(store, manifestOf([item("A")]), { ledger: damaged });
+  const result = await sync(store, manifestOf([item("A")]), { ledger: damaged }).catch((error) => ({ exit: "threw", lines: [error.message] }));
   assert.equal(result.exit, 1);
   assert.match(result.lines[0], /ledger is damaged or belongs to another plan/);
   assert.equal(store.calls.includes("create"), false);
