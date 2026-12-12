@@ -199,9 +199,12 @@ function maskedPart(part) {
   return part.text.replace(/[$*?[{}]/g, DYNAMIC_MARK);
 }
 
+const startsWithEquals = (word, masked) => masked.length > 1 && word.parts[0]?.kind === "bare" && word.parts[0].text.startsWith("=");
+
 export function programName(word) {
   const masked = word.parts.map(maskedPart).join("");
-  const tail = masked.slice(masked.lastIndexOf("/") + 1).toLowerCase();
+  const command = startsWithEquals(word, masked) ? masked.slice(1) : masked;
+  const tail = command.slice(command.lastIndexOf("/") + 1).toLowerCase();
   return { word, name: tail, dynamic: tail.includes(DYNAMIC_MARK) };
 }
 
