@@ -26,12 +26,14 @@ function restNamed(endpoint) {
 
 const hintOf = (key, identity) => ({ key, identity });
 
+const operandsOf = (command) => (command.canonical === "api" ? [] : command.operands ?? []);
+
 function repoHints(hit) {
   const { command, segment, api } = hit;
   const hints = [];
   const leading = segment?.vars?.find((variable) => variable.name === "GH_REPO");
   for (const text of [command.repo, leading?.value]) if (typeof text === "string" && text !== "") hints.push(hintOf(`repo:${text}`, repoNamed(text)));
-  for (const word of command.operands ?? []) {
+  for (const word of operandsOf(command)) {
     const identity = IS_URL.test(word.value) ? urlNamed(word.value) : null;
     if (identity !== null) hints.push(hintOf(`url:${word.value}`, identity));
   }
