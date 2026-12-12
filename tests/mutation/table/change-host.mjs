@@ -8,6 +8,7 @@ const OPERATIONS_TEST = "tests/change-host/operations.test.mjs";
 const INTEGRITY_TEST = "tests/seams/integrity.test.mjs";
 const REDUCER = "plugins/calmer/skills/calmer/scripts/providers/github/guard/dump.mjs";
 const SEND_TEXT_TEST = "tests/change-host/send-text.test.mjs";
+const CLOSING_SENDS = { file: "tests/change-host/send-text-closing.test.mjs", test: "the six gh rows that close, reopen or merge are send rows, so their comment, subject and body are scanned" };
 const SEND_TEXT_HOOK_TEST = "tests/change-host/send-text-hook.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
@@ -143,4 +144,10 @@ export const rows = [
   { id: "m1242-the-earliest-push-record-sets-the-wait", mutant: "M1242", defect: "the earliest push record of the head sets the wait instead of the latest, so a later push of the same commit does not restart it", killedBy: [PUSH_LATEST], edits: [swap(PUSH_SCOPE_FACTS, "record.ms > best.ms", "record.ms < best.ms")] },
   { id: "m1243-the-scope-read-asks-for-the-commit-date-again", mutant: "M1243", defect: "the scope read asks for the commit date again, so the date a committer sets is back in the answer the wait is read from", killedBy: [PUSH_FIRST_READ], edits: [swap(PUSH_SCOPE_FACTS, "commit{message statusCheckRollup", "commit{message committedDate statusCheckRollup")] },
   { id: "m1244-the-wait-boundary-is-open", mutant: "M1244", defect: "a head pushed exactly 14 days ago has not waited long enough, so the boundary day is lost", killedBy: [PUSH_BOUNDARY], edits: [swap(PUSH_SCOPE_FACTS, ">= WAIT_DAYS * DAY_MS", "> WAIT_DAYS * DAY_MS")] },
+  { id: "m1745-the-issue-close-row-is-no-send", mutant: "M1745", defect: "the gh issue close row is not a send row, so the comment of gh issue close -c is never scanned for a secret", killedBy: [CLOSING_SENDS], edits: [swap(OPERATIONS, '"step":"close","issue":true,"send":true}', '"step":"close","issue":true}')] },
+  { id: "m1746-the-issue-reopen-row-is-no-send", mutant: "M1746", defect: "the gh issue reopen row is not a send row, so the comment of gh issue reopen -c is never scanned for a secret", killedBy: [CLOSING_SENDS], edits: [swap(OPERATIONS, '"step":"reopen","issue":true,"send":true}', '"step":"reopen","issue":true}')] },
+  { id: "m1747-the-pr-close-row-is-no-send", mutant: "M1747", defect: "the gh pr close row is not a send row, so the comment of gh pr close -c is never scanned for a secret", killedBy: [CLOSING_SENDS], edits: [swap(OPERATIONS, '"step":"close","send":true}', '"step":"close"}')] },
+  { id: "m1748-the-pr-reopen-row-is-no-send", mutant: "M1748", defect: "the gh pr reopen row is not a send row, so the comment of gh pr reopen -c is never scanned for a secret", killedBy: [CLOSING_SENDS], edits: [swap(OPERATIONS, '"step":"reopen","send":true}', '"step":"reopen"}')] },
+  { id: "m1749-the-pr-merge-row-is-no-send", mutant: "M1749", defect: "the gh pr merge row is not a send row, so the subject and body of gh pr merge -t -b are never scanned for a secret", killedBy: [CLOSING_SENDS], edits: [swap(OPERATIONS, '"unless":[{"optionAny":["auto"]}],"send":true}', '"unless":[{"optionAny":["auto"]}]}')] },
+  { id: "m1800-the-pr-merge-auto-row-is-no-send", mutant: "M1800", defect: "the gh pr merge --auto row is not a send row, so the subject and body of an auto-merge are never scanned for a secret", killedBy: [CLOSING_SENDS], edits: [swap(OPERATIONS, '"when":[{"optionAny":["auto"]}],"send":true}', '"when":[{"optionAny":["auto"]}]}')] },
 ];
