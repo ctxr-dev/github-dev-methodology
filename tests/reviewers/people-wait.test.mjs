@@ -56,6 +56,13 @@ test("a running check keeps the watch polling and releases nothing", async () =>
   assert.equal(w.output.includes(WORDS), false);
 });
 
+test("a queued pull request keeps the watch polling even while a person is asked", async () => {
+  const w = world({ snapshot: askedDana({ queue: { position: 2, state: "enqueued" } }) });
+  const result = await w.run();
+  assert.equal(result.exit, 3);
+  assert.deepEqual(w.released, []);
+});
+
 test("a gate bot inside its window keeps the watch polling even while a person is asked too", async () => {
   const snapshot = askedDana({ requested: [requestedRow(person("dana"), ASKED), requestedRow(bot("reviewer"), "2026-12-01T09:24:00.000Z")] });
   const w = world({ snapshot, reviewers: both });
@@ -65,7 +72,7 @@ test("a gate bot inside its window keeps the watch polling even while a person i
 });
 
 test("nobody asked and all green is ready for the user, not a people wait", async () => {
-  const w = world({ snapshot: snapshotOf() });
+  const w = world({ snapshot: snapshotOf(), reviewers: {} });
   const result = await w.run();
   assert.equal(result.exit, 4);
   assert.deepEqual(w.released, []);

@@ -140,6 +140,16 @@ const SEEN_TWO_PULLS = killer("tests/reviewers/first-seen.test.mjs", "two pull r
 const SEEN_WIRED = killer("tests/reviewers/first-seen.test.mjs", "pr watch: the second bounded call reads the push time that the first call recorded");
 const FIRST_SEEN = `${SCRIPTS}/core/reviewers/first-seen.mjs`;
 const PR_WATCH = `${SCRIPTS}/commands/pr-watch.mjs`;
+const PEOPLE_STOPS = killer("tests/reviewers/people-wait.test.mjs", "when only a person is asked the watch prints the waiting line, releases the lease once and stops with exit 0");
+const PEOPLE_TEAM = killer("tests/reviewers/people-wait.test.mjs", "a team that was asked counts as people");
+const PEOPLE_QUEUE = killer("tests/reviewers/people-wait.test.mjs", "a queued pull request keeps the watch polling even while a person is asked");
+const PEOPLE_BOT = killer("tests/reviewers/people-wait.test.mjs", "a gate bot inside its window keeps the watch polling even while a person is asked too");
+const PEOPLE_NO_LEASE = killer("tests/reviewers/people-wait.test.mjs", "no lease means nothing to release and the line is still printed");
+const PEOPLE_OTHER_PULL = killer("tests/reviewers/people-wait.test.mjs", "a lease that belongs to another pull request is not released");
+const PEOPLE_FAILED = killer("tests/reviewers/people-wait.test.mjs", "a release that fails is shown and its exit code ends the watch");
+const PEOPLE_JSON = killer("tests/reviewers/people-wait.test.mjs", "json events end the same way and print no extra words");
+const PEOPLE_WAIT = `${SCRIPTS}/core/watch/people-wait.mjs`;
+const WATCH_LOOP = `${SCRIPTS}/core/watch/loop.mjs`;
 export const rows = [
   { id: "m60-an-entry-with-no-id-counts-as-available", mutant: "M60", defect: "a reviewer entry with no id counts as available", killedBy: [NO_ID], edits: [swap(PEOPLE, "available: filled(entry.id)", "available: true")] },
   { id: "m57-a-failed-permission-read-is-no-write-access", mutant: "M57", defect: "a failed permission read counts as no write access, so that the thread becomes outsider text", killedBy: FAILED_READ, edits: [swap(FACTS, ACCESS_FAILED, ACCESS_FAILED.replace("unreadable: true", "unreadable: false"))] },
@@ -214,4 +224,15 @@ export const rows = [
   { id: "m2085-the-clock-only-moves-later", mutant: "M2085", defect: "an earlier push time that GitHub reports is ignored in favour of a later stored time", killedBy: [SEEN_EARLIER], edits: [swap(FIRST_SEEN, "Date.parse(left) <= Date.parse(right)", "Date.parse(left) >= Date.parse(right)")] },
   { id: "m2086-the-clock-ignores-the-pull-request", mutant: "M2086", defect: "the clock file is keyed by head alone, so two pull requests share one clock", killedBy: [SEEN_TWO_PULLS], edits: [swap(FIRST_SEEN, "const prefix = `${digestOf(read.id)}-`;", "const prefix = `${digestOf(read.headSha)}-`;")] },
   { id: "m2087-pr-watch-reads-the-clock-from-the-host-it-was-given", mutant: "M2087", defect: "pr watch hands the change host to the loop without the first-seen wrapper", killedBy: [SEEN_WIRED], edits: [swap(PR_WATCH, "changeHost: withFirstSeen({ ctx, changeHost: ctx.changeHost })", "changeHost: ctx.changeHost")] },
+  { id: "m2088-a-people-only-wait-is-not-detected", mutant: "M2088", defect: "the watch never recognises that only people remain, so it polls until the bound runs out and never releases the lease", killedBy: [PEOPLE_STOPS, PEOPLE_JSON], edits: [swap(WATCH_LOOP, "if (waitsOnPeople(result)) return", "if (false) return")] },
+  { id: "m2089-a-team-is-not-a-person", mutant: "M2089", defect: "a team that was asked does not count as people, so the watch keeps polling", killedBy: [PEOPLE_TEAM], edits: [swap(PEOPLE_WAIT, '["human", "team"]', '["human"]')] },
+  { id: "m2090-a-bot-counts-as-people", mutant: "M2090", defect: "a bot inside its window counts as people, so the watch stops while a machine still owes an answer", killedBy: [PEOPLE_BOT], edits: [swap(PEOPLE_WAIT, '["human", "team"]', '["human", "team", "bot"]')] },
+  { id: "m2091-one-person-is-enough", mutant: "M2091", defect: "the watch stops when any pending outcome is a person, even when a machine is pending too", killedBy: [PEOPLE_BOT], edits: [swap(PEOPLE_WAIT, "pending.every((outcome) => PEOPLE.includes(outcome.kind))", "pending.some((outcome) => PEOPLE.includes(outcome.kind))")] },
+  { id: "m2092-a-queued-pull-is-not-waited-on", mutant: "M2092", defect: "the people check ignores the reason, so a queued pull request with a person asked stops the watch", killedBy: [PEOPLE_QUEUE], edits: [swap(PEOPLE_WAIT, 'result.reason !== "review_pending"', 'false')] },
+  { id: "m2093-the-lease-is-never-released", mutant: "M2093", defect: "the watch stops on people without releasing the lease it holds", killedBy: [PEOPLE_STOPS, PEOPLE_JSON], edits: [swap(PR_WATCH, "held === null ? { exit: EXIT.ok, lines: [] } :", "true ? { exit: EXIT.ok, lines: [] } :")] },
+  { id: "m2094-a-lease-of-another-pull-is-released", mutant: "M2094", defect: "the lease is released without asking whether it carries this pull request", killedBy: [PEOPLE_OTHER_PULL], edits: [swap(PR_WATCH, "const held = await leaseOfPull(ctx.lease ?? null);", "const held = ctx.lease ?? null;")] },
+  { id: "m2095-no-lease-fails-the-stop", mutant: "M2095", defect: "a watch with no lease crashes or stays silent instead of printing the line", killedBy: [PEOPLE_NO_LEASE], edits: [swap(PR_WATCH, "held === null ? { exit: EXIT.ok, lines: [] } :", "held === null ? { exit: EXIT.error, lines: [] } :")] },
+  { id: "m2096-a-failed-release-is-hidden", mutant: "M2096", defect: "a release that failed is not shown and the exit code stays 0", killedBy: [PEOPLE_FAILED], edits: [swap(PR_WATCH, "if (released.exit !== EXIT.ok) for (const text of released.lines) await print(text);", "")] },
+  { id: "m2097-the-words-are-printed-in-json-mode", mutant: "M2097", defect: "the waiting words are mixed into the json event stream", killedBy: [PEOPLE_JSON], edits: [swap(PR_WATCH, "if (!json) await print(peopleWaitWords(", "if (true) await print(peopleWaitWords(")] },
+  { id: "m2098-the-words-name-no-time", mutant: "M2098", defect: "the waiting words lose the time since which the person was asked", killedBy: [PEOPLE_STOPS], edits: [swap(PEOPLE_WAIT, "time: clockOf(result.since)", 'time: "an unknown time"')] },
 ];
