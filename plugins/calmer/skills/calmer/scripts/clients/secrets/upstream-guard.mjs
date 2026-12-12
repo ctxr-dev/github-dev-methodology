@@ -29,6 +29,14 @@ const once = (make) => {
   };
 };
 
+const remembered = (read) => {
+  const known = new Map();
+  return (key) => {
+    if (!known.has(key)) known.set(key, read(key));
+    return known.get(key);
+  };
+};
+
 const sentenceOf = (message) => {
   const text = message.replace(/^calmer: /, "");
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
@@ -79,6 +87,8 @@ const isSend = (call) => {
 };
 
 export function createUpstreamGuard({ kit, ports, cwd }) {
+  const reposOf = remembered(inlineRepos);
+  const textlessOf = remembered(withoutTexts);
   const git = createGit({ exec: kit.exec });
   const records = once(() => listRecords({ home: kit.home }));
   const sessionRoot = once(() => git.text(cwd, ["rev-parse", "--show-toplevel"]));
@@ -113,12 +123,12 @@ export function createUpstreamGuard({ kit, ports, cwd }) {
 
   async function extraCheck({ text, words, env, call }) {
     if (!isSend(call)) return null;
-    const inline = call?.kind === "bash" ? inlineRepos(call.command) : [];
+    const inline = call?.kind === "bash" ? reposOf(call.command) : [];
     const variants = inline.length === 0 ? [env] : inline.map((value) => ({ ...env, GH_REPO: value }));
     const subject = call?.kind === "mcp" ? stringsOf(call.input).join("\n") : text;
     try {
       for (const variant of variants) {
-        const found = await aimed({ text: subject, words: withoutTexts(words), env: variant, call });
+        const found = await aimed({ text: subject, words: textlessOf(words), env: variant, call });
         if (found !== null) return found;
       }
       return null;
