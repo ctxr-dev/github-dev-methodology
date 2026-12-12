@@ -26,12 +26,21 @@ function watched(argv, { releaseExit = 0 } = {}) {
 }
 
 const linesOf = (written) => written.out.join("").split("\n").filter((line) => line !== "");
+const isJson = (line) => {
+  try {
+    JSON.parse(line);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 test("pr watch with the global --json prints only JSON on stdout, one envelope at the end", async () => {
   const { done, written } = watched(["pr", "watch", "7", "--bounded", "5", "--json"]);
   assert.equal(await done, 0);
   const lines = linesOf(written);
   assert.ok(lines.length >= 1);
+  assert.equal(lines.every(isJson), true, lines.join("\n"));
   const parsed = lines.map((line) => JSON.parse(line));
   const last = parsed.at(-1);
   assert.deepEqual(Object.keys(last).sort(), ["data", "errors", "ok", "proto", "warnings"]);
@@ -57,6 +66,6 @@ test("pr watch without a json flag still prints the text lines", async () => {
 test("a lease release that fails under --json is told on stderr and leaves stdout as JSON only", async () => {
   const { done, written } = watched(["pr", "watch", "7", "--bounded", "5", "--json"], { releaseExit: 1 });
   assert.equal(await done, 1);
-  assert.equal(linesOf(written).every((line) => JSON.parse(line) !== undefined), true);
+  assert.equal(linesOf(written).every(isJson), true);
   assert.match(written.err.join(""), /released ENG-12/);
 });
