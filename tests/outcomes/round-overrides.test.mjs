@@ -3,9 +3,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { run } from "../../plugins/calmer/skills/calmer/scripts/commands/pr-round.mjs";
 import { createFsAtomic, loadSinks } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
-import { logOverride, withLoggedOverrides } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes/override.mjs";
+import { withLoggedOverrides } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes/override.mjs";
 import { roundFacts } from "../../plugins/calmer/skills/calmer/scripts/core/outcomes/round-facts.mjs";
 import { NOW_MS, PULL, roundWorld } from "./lib/round-world.mjs";
+import { seedOverride } from "./lib/seed-override.mjs";
 import { PEOPLE, REVIEWERS, SCRIPTS, baseSnapshot } from "./lib/world.mjs";
 
 const sinks = loadSinks(join(SCRIPTS, "..", "assets", "sinks"));
@@ -24,7 +25,7 @@ function gateWorld(t) {
   return world;
 }
 
-const logged = (world, pr, thread) => logOverride({ atomic: createFsAtomic({ sinks, masker }), home: world.home, pr, thread, who: "octo", at: AT });
+const logged = (world, pr, thread) => seedOverride({ atomic: createFsAtomic({ sinks, masker }), home: world.home, pr, thread, who: "octo", at: AT });
 const stepsOf = async (world) => (await run([String(PULL), "--replies", world.repliesFile([])], world.ctx)).data.steps;
 
 test("roundFacts reads the overrides of the policy: a gate bot whose open thread was overridden and that stayed silent is asked again, and is not without them", () => {
