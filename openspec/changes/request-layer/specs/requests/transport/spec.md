@@ -153,3 +153,21 @@ The transport SHALL use the token of the user's own `gh` login and SHALL read no
 - **GIVEN** `gh` is logged in as one user
 - **WHEN** a call is made
 - **THEN** it runs under that login and no App credential is read
+
+### Requirement: Transport: every gh call runs with a fixed environment
+
+Every `gh` call of the transport and the login read SHALL run with `CLICOLOR_FORCE`, `GH_FORCE_TTY` and `PAGER` removed, `GH_PAGER=cat`, `NO_COLOR=1`, `GH_PROMPT_DISABLED=1` and `GH_HOST` set to the host of the call, so that no variable of the user's shell colours or pages the output, prompts, or aims the call at another host. The token and `GH_CONFIG_DIR` stay as they are.
+
+**Decisions**: D1131, D1132
+
+#### Scenario: A forced colour does not hide the headers
+
+- **GIVEN** the shell holds `CLICOLOR_FORCE=1` and `GH_HOST` of another host
+- **WHEN** the transport sends a call to `github.com`
+- **THEN** the status, the request id and the body are read, and `gh` saw `GH_HOST=github.com`
+
+#### Scenario: The login read has the same environment
+
+- **GIVEN** the shell holds `GH_FORCE_TTY=1` and a pager
+- **WHEN** the login is read
+- **THEN** the login is returned and `gh` saw no forced TTY, no `PAGER` and `GH_PAGER=cat`

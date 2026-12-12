@@ -51,51 +51,66 @@ function world(t, ambient = HOSTILE) {
 
 const transportOf = (exec, options = {}) => createTransport({ exec, scheduler: passThrough, assertSendable: async () => {}, ...options });
 
-test("RL-10: a forced colour or TTY variable in the shell never colours the headers or the body of a GraphQL call", async (t) => {
+async function settle(call) {
+  try {
+    return { value: await call(), failure: null };
+  } catch (error) {
+    return { value: null, failure: error.message };
+  }
+}
+
+async function sent(exec, options) {
+  const outcome = await settle(() => transportOf(exec, options).rest("GET", "user"));
+  assert.equal(outcome.failure, null);
+  return outcome.value;
+}
+
+test("RL-11: a forced colour or TTY variable in the shell never colours the headers or the body of a GraphQL call", async (t) => {
   const { exec } = world(t);
-  const answer = await transportOf(exec).graphql("query Who { viewer { login } }", {}, { operationName: "Who" });
-  assert.equal(answer.status, 200);
-  assert.equal(answer.requestId, "R1");
-  assert.equal(answer.body.data.viewer.login, "meshin-dev");
+  const outcome = await settle(() => transportOf(exec).graphql("query Who { viewer { login } }", {}, { operationName: "Who" }));
+  assert.equal(outcome.failure, null);
+  assert.deepEqual({ status: outcome.value.status, requestId: outcome.value.requestId, login: outcome.value.body.data.viewer.login }, { status: 200, requestId: "R1", login: "meshin-dev" });
 });
 
-test("RL-10: a forced colour or TTY variable in the shell never colours a REST call", async (t) => {
+test("RL-11: a forced colour or TTY variable in the shell never colours a REST call", async (t) => {
   const { exec } = world(t);
-  const answer = await transportOf(exec).rest("GET", "viewer");
+  const answer = await sent(exec);
   assert.deepEqual({ status: answer.status, requestId: answer.requestId, login: answer.body.data.viewer.login }, { status: 200, requestId: "R1", login: "meshin-dev" });
 });
 
-test("RL-10: a GH_HOST of another host in the shell never aims a github.com call at that host", async (t) => {
+test("RL-11: a GH_HOST of another host in the shell never aims a github.com call at that host", async (t) => {
   const { exec, calls } = world(t);
-  await transportOf(exec).rest("GET", "user");
+  await settle(() => transportOf(exec).rest("GET", "user"));
   assert.equal(calls()[0].seen.GH_HOST, "github.com");
   assert.equal(calls()[0].args.includes("--hostname"), false);
+  await sent(exec);
 });
 
-test("RL-10: a call to another host names that host both on the command line and in GH_HOST, whatever the shell holds", async (t) => {
+test("RL-11: a call to another host names that host both on the command line and in GH_HOST, whatever the shell holds", async (t) => {
   const { exec, calls } = world(t);
-  await transportOf(exec, { hostname: "ghe.example.com" }).rest("GET", "user");
+  await sent(exec, { hostname: "ghe.example.com" });
   assert.deepEqual(calls()[0].args.slice(0, 3), ["api", "-i", "--hostname"]);
   assert.equal(calls()[0].seen.GH_HOST, "ghe.example.com");
 });
 
-test("RL-10: the login read returns the login whatever colour, TTY, host or pager the shell forces", async (t) => {
+test("RL-11: the login read returns the login whatever colour, TTY, host or pager the shell forces", async (t) => {
   const { exec, calls } = world(t);
-  assert.equal(readLogin(exec, "github.com"), "meshin-dev");
-  assert.equal(readLogin(exec, "ghe.example.com"), "meshin-dev");
+  const logins = [await settle(() => readLogin(exec, "github.com")), await settle(() => readLogin(exec, "ghe.example.com"))];
+  assert.deepEqual(logins.map((outcome) => outcome.failure), [null, null]);
+  assert.deepEqual(logins.map((outcome) => outcome.value), ["meshin-dev", "meshin-dev"]);
   assert.deepEqual(calls().map((call) => call.seen.GH_HOST), ["github.com", "ghe.example.com"]);
 });
 
-test("RL-10: gh never colours, pages or prompts: no forced colour, no TTY, GH_PAGER is cat, PAGER is gone, NO_COLOR and GH_PROMPT_DISABLED are 1", async (t) => {
+test("RL-11: gh never colours, pages or prompts: no forced colour, no TTY, GH_PAGER is cat, PAGER is gone, NO_COLOR and GH_PROMPT_DISABLED are 1", async (t) => {
   const { exec, calls } = world(t);
-  await transportOf(exec).rest("GET", "user");
-  readLogin(exec, "github.com");
+  await settle(() => transportOf(exec).rest("GET", "user"));
+  await settle(() => readLogin(exec, "github.com"));
   assert.equal(calls().length, 2);
   for (const call of calls()) assert.deepEqual({ ...call.seen, GH_HOST: undefined }, { ...ALLOWED_DEFAULT, GH_HOST: undefined });
 });
 
-test("RL-10: a clean shell gives the same pinned environment, so the pin never depends on what the shell held", async (t) => {
+test("RL-11: a clean shell gives the same pinned environment, so the pin never depends on what the shell held", async (t) => {
   const { exec, calls } = world(t, {});
-  await transportOf(exec).rest("GET", "user");
+  await settle(() => transportOf(exec).rest("GET", "user"));
   assert.deepEqual(calls()[0].seen, { ...ALLOWED_DEFAULT, GH_HOST: "github.com" });
 });
