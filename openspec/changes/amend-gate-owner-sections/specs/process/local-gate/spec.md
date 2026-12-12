@@ -100,9 +100,9 @@ For a release, `verify` SHALL require the `matrix` section to hold, besides ever
 
 ### Requirement: The owner-merge list and the gate digest cover every writer and judge of a release record
 
-The `ownerMerge` list SHALL name every file that writes a section of the release record or judges the record (the record port, `e2e:clients`, `e2e:live`, `evals`, the mutation runner and its library, the release tools and the validate-release code), and the gate prefixes of `process-tooling` SHALL name the same files except the validate-release code, so that a change to one of them is merged by the owner and moves the `gateDigest`.
+The `ownerMerge` list SHALL name every file that writes a section of the release record or judges it (the record port, `e2e:clients`, `e2e:live`, `evals`, the mutation runner and its library, the release tools and the validate-release code) and every file outside `plugins/` that one of them loads. The gate prefixes of `process-tooling` SHALL name the same files except the validate-release code and what only it loads, so that a change to one of them is merged by the owner and moves the `gateDigest`.
 
-**Decisions**: D1116, D1117
+**Decisions**: D1116, D1117, D1183, D1184
 
 #### Scenario: A writer that is not on the owner-merge list fails the completeness test
 
@@ -115,3 +115,63 @@ The `ownerMerge` list SHALL name every file that writes a section of the release
 - **GIVEN** a gate prefix of `process-tooling` that no tracked file matches, such as a workflow file that does not exist
 - **WHEN** `tests/gate/owner-merge-evidence.test.mjs` runs
 - **THEN** it fails and names the prefix
+
+#### Scenario: A judge that only an import reaches fails the completeness test
+
+- **GIVEN** `ownerMerge` without the pattern that matches `tests/release/lib/problems.mjs`, which the validate-release code loads through a `GUARD` path
+- **WHEN** `tests/gate/owner-merge-evidence.test.mjs` runs
+- **THEN** it fails and names `tests/release/lib/problems.mjs`
+
+#### Scenario: A file that a gate entry imports and no gate prefix covers fails the completeness test
+
+- **GIVEN** the gate prefixes of `process-tooling` without `e2e/live`
+- **WHEN** `tests/gate/owner-merge-evidence.test.mjs` runs
+- **THEN** it fails and names the files of `e2e/live` that `e2e/live/run.mjs` imports
+
+#### Scenario: The files that a judge loads are found from its imports
+
+- **GIVEN** an entry file with a relative `import`, an `export ... from`, a bare `import`, a literal `import()` and a `GUARD` path constant, and an import of a package and of a file under `plugins/`
+- **WHEN** the completeness test reads its import closure
+- **THEN** it holds the entry and every relative target that exists, and neither the package nor the file under `plugins/`
+
+### Requirement: Commands that write sections of the release record keep each other's sections
+
+A command that writes a section of the release record SHALL read, merge and write the record while it holds an exclusive lock file next to the record, so that commands that write at the same moment keep every section. A writer that cannot take the lock within 10 seconds SHALL fail, name the lock file and write nothing. A lock is never treated as stale: a lock that a killed command left makes the next writer fail until its owner deletes the file.
+
+**Decisions**: D1181
+
+#### Scenario: Five writers at the same moment keep every section
+
+- **GIVEN** five commands that each write another section of one record at the same moment
+- **WHEN** they all finish
+- **THEN** the record holds all five sections, in each of 20 trials
+
+#### Scenario: A held lock refuses the writer
+
+- **GIVEN** the lock file of the record exists
+- **WHEN** a command writes a section
+- **THEN** it fails after the wait, the message names the lock file and the record is unchanged
+
+#### Scenario: The lock is released after a write that fails
+
+- **GIVEN** a write that throws inside the lock
+- **WHEN** it ends
+- **THEN** the lock file is gone
+
+### Requirement: An image skip is excused by test name and file
+
+A skipped test of a packed leg SHALL be excused only when an entry of `tests/tools/gate/image-skips.json` names both its test name and its file, as a node test reporter of the leg reports them, so that a listed name in another file stays counted as a skip.
+
+**Decisions**: D1182
+
+#### Scenario: A listed name in another file is not excused
+
+- **GIVEN** an entry for a test name in one file and a skipped test of that name in another file
+- **WHEN** the leg is judged
+- **THEN** the skip is counted and not excused
+
+#### Scenario: A listed name in its file is excused
+
+- **GIVEN** an entry for a test name and its file and a skipped test of that name in that file
+- **WHEN** the leg is judged
+- **THEN** the skip is excused and listed with its reason
