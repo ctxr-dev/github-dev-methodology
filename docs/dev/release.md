@@ -1,10 +1,34 @@
 # Release runbook
 
-This is the order of a release, from the check of the candidate to the clean-up of the old version. A maintainer runs the steps. The owner does the steps that say so, and the owner's steps come last. Every check runs on the maintainer's own machine. Only two workflows run on GitHub, and they only read the evidence that the machine wrote.
+This is the order of a release, from the preparation of the release tree to the clean-up of the old version. A maintainer runs the steps. The owner does the steps that say so, and the owner's steps come last. Every check runs on the maintainer's own machine. Only two workflows run on GitHub, and they only read the evidence that the machine wrote.
 
-## 1. Check the release candidate
+## 1. Check the version and the package
 
-Run these checks on the candidate. Every check must be green. None may be skipped, and none may be reordered to make it pass.
+Every change to the release tree is made in steps 1 to 3, before the first check runs. The record of step 4 covers the tree as it is when the checks run, so a change after that point voids it.
+
+Bump the package version for every release that changes plugin files, because `omp plugin upgrade` keys on the version and sees no change under an unchanged one. The version in `package.json`, in the plugin `package.json`, in both plugin manifests and in the `ref` of the catalog (`v<version>`) must be the same. The two catalog entries carry no `version`. `calmer validate release` checks all of it.
+
+The pattern data must be at most 60 days old at the tag. Run `npm run secrets:refresh` now when it is older.
+
+Run `npm pack --dry-run`. The file list holds no tests, fixtures, evals or credential files, and it holds the pattern data under `assets/data/secrets` with its notices and manifest.
+
+The install commands of the README and of the install pages name the tag of this release, and the docs guard fails when they name an older tag.
+
+## 2. Review the security
+
+Do the security review before the tag, not after, and before the checks, because a fix changes the tree. Run the local reviewer pass, then the OMP security review of the full repository with the `security_scan` device and the `security-reviewer` agents. Fix each finding, or record it with the owner as an accepted risk. Put the table of findings in the release pull request, and keep the full report outside the repository.
+
+The token of your agent must be narrow, and the settings folder of your agent must be its own. The token lists the test repository and this repository with Contents and Pull requests read and write, and it has no Administration, Environments, Deployments, Workflows, Actions, Secrets or Variables permission. Your agent uses its own settings folder through `GH_CONFIG_DIR`, and `GH_TOKEN` and `GITHUB_TOKEN` stay unset.
+
+## 3. Archive the changes and write the integrity list
+
+Archive every change of every slice with a receipt, so that no change is left active. Then write the plugin integrity list, the file plugins/calmer/integrity.json, with `node tests/tools/release/integrity.mjs --integrity --write`, and commit both. Archiving moves files and the integrity list adds one, so both change the fingerprint of the tree. This is why they come before the checks. A slice pull request never writes the integrity list, because it describes a release.
+
+The integrity list is a tripwire for accidents and partial updates, not a proof, because it sits in the folder that it describes. `calmer validate release` recomputes it, and it regenerates the exit table.
+
+## 4. Check the release candidate and write the record
+
+Run these checks on the committed tree of steps 1 to 3. Every check must be green. None may be skipped, and none may be reordered to make it pass. If a check fails and a fix changes any file, go back to step 1, 2 or 3 as the fix needs, and run every check again.
 
 - `npm run check` runs the unit tests, the end-to-end scenarios, the OpenSpec guards, the mutation run and the plugin validation of Claude Code.
 - `npm run check:matrix` runs the platform matrix: macOS natively, and Linux arm64 at Node 22.22.3, 24 and 26 in containers that run as a non-root user and are pinned by digest. The end-to-end scenarios run on the packed tarball.
@@ -13,31 +37,9 @@ Run these checks on the candidate. Every check must be green. None may be skippe
 - `npm run openspec -- guard skills-exclusion` needs the network, so it runs in this step and not in `npm run check`.
 - `calmer validate release` names every release file that is wrong: the README and the docs, the version files, the two catalogs, the hook and extension paths, the files list of the package, the repository, license, homepage and bugs fields of the package, which npm provenance needs, the changelog, the integrity list and the files that v2.0.0 must not ship.
 
-Each check writes its own section of one record. The record is the file evidence/release.json, and it holds the sections `check`, `matrix`, `e2e-live`, `e2e-clients` and `evals` for the fingerprint of the release tree.
+Each check writes its own section of one record. The record is the file evidence/release.json, and it holds the sections `check`, `matrix`, `e2e-live`, `e2e-clients` and `evals` for the fingerprint of the release tree. When every section is complete, `npm run record -- --release` writes the file, and the release pull request commits it. The fingerprint leaves out only this file, so committing it does not change the fingerprint. A slice pull request never writes it, because it describes a release.
 
 A Codex hook that never fires blocks the release. The owner trusts the plugin hooks in `/hooks` and again after each plugin update, and then the canary must be green. If no hook fires on trusted hooks, stop and bring options to the owner.
-
-The pattern data must be at most 60 days old at the tag. Run `npm run secrets:refresh` first when it is older.
-
-## 2. Check the version and the package
-
-Bump the package version for every release that changes plugin files, because `omp plugin upgrade` keys on the version and sees no change under an unchanged one. The version in `package.json`, in the plugin `package.json`, in both plugin manifests and in the `ref` of the catalog (`v<version>`) must be the same. The two catalog entries carry no `version`. `calmer validate release` checks all of it.
-
-Run `npm pack --dry-run`. The file list holds no tests, fixtures, evals or credential files, and it holds the pattern data under `assets/data/secrets` with its notices and manifest.
-
-The install commands of the README and of the install pages name the tag of this release, and the docs guard fails when they name an older tag.
-
-## 3. Review the security
-
-Do the security review before the tag, not after. Run the local reviewer pass, then the OMP security review of the full repository with the `security_scan` device and the `security-reviewer` agents. Fix each finding, or record it with the owner as an accepted risk. Put the table of findings in the release pull request, and keep the full report outside the repository.
-
-The token of your agent must be narrow, and the settings folder of your agent must be its own. The token lists the test repository and this repository with Contents and Pull requests read and write, and it has no Administration, Environments, Deployments, Workflows, Actions, Secrets or Variables permission. Your agent uses its own settings folder through `GH_CONFIG_DIR`, and `GH_TOKEN` and `GITHUB_TOKEN` stay unset.
-
-## 4. Archive the changes and commit the evidence
-
-Archive every change of every slice with a receipt, so that no change is left active. The release pull request commits two files. The release record is the file evidence/release.json, and `npm run record -- --release` writes it. The plugin integrity list is the file plugins/calmer/integrity.json, and `node tests/tools/release/integrity.mjs --integrity --write` writes it. A slice pull request never writes either of them, because they describe a release.
-
-The integrity list is a tripwire for accidents and partial updates, not a proof, because it sits in the folder that it describes. `calmer validate release` recomputes it, and it regenerates the exit table.
 
 ## 5. Merge the release pull request
 
@@ -93,7 +95,7 @@ End with the residue audit. Re-read every row of the inventory at run time and e
 
 ## Definition of done
 
-Every item gates the tag. No slice, eval or client moves to a 2.0.x release to make the tag. The release is done only when the steps that these items do not name are done as well: Gate 2 is step 3, the rename and the tag are step 6, the publish is step 7, the owner install is step 8, and the uninstall of the old plugin, the first `calmer init` in both consumer repositories and the residue audit are step 9.
+Every item gates the tag. No slice, eval or client moves to a 2.0.x release to make the tag. The release is done only when the steps that these items do not name are done as well: Gate 2 is step 2, the rename and the tag are step 6, the publish is step 7, the owner install is step 8, and the uninstall of the old plugin, the first `calmer init` in both consumer repositories and the residue audit are step 9.
 
 1. The release record holds all five sections for the fingerprint of the release tree, each complete with no skipped test, and `release.yml` and `publish.yml` verified it at the tag.
 2. The footprint test is green for every command, `branches-only` makes no GitHub call, a default run pushes and posts nothing that contains "calmer", and `refs/calmer/**` is never pushed.
