@@ -1,5 +1,6 @@
 import { MATCHER_NAMES, matchRemoteRefForm, matchRemoteRefPath, remoteRefNearMisses } from "./remote-refs.mjs";
 import { matchSendForm } from "./send-forms.mjs";
+import { LONG_NAME_RULES } from "./send-names.mjs";
 import { isAllowedHookEnv, mcpTierOf } from "./hook-data.mjs";
 
 const ENTRY_KINDS = ["tree", "ancestor", "file", "files", "glob", "whole-folder", "project", "record"];
@@ -45,6 +46,7 @@ export function checkSendForms(data) {
   for (const form of data.forms) {
     if (!SEND_CLASSES.includes(form.class) || !owned.includes(form.class)) problems.push(where + ": the form " + form.id + " has the class " + form.class + ", which the authority core does not own");
     if (!Array.isArray(form.pairs) || form.pairs.length === 0) problems.push(where + ": the form " + form.id + " carries no verb-and-subcommand pair");
+    if (form.longNames !== undefined && !LONG_NAME_RULES.includes(form.longNames)) problems.push(where + ": the form " + form.id + " has the unknown long-name rule " + form.longNames);
     for (const words of form.positives) {
       const found = matchSendForm(words, data.forms);
       if (found?.id !== form.id) problems.push(where + ": the positive [" + show(words) + "] of " + form.id + " is read as " + (found?.id ?? "no form"));

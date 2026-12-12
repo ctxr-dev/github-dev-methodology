@@ -44,6 +44,16 @@ The send class SHALL have seven classes. The neutral forms SHALL be data of the 
 - **WHEN** the class data is matched
 - **THEN** each is a send segment, while `curl https://example.com` and `rsync -a a/ b/` are not
 
+### Requirement: Every option that carries data or a credential is a send form, by the program's own spelling rule
+`curl` options that carry data or a credential (`-u`, `--user`, `--proxy-user`, `--oauth2-bearer`, `-b`, `--cookie`, `--url-query`, `--variable`, `-H @file`) SHALL make a send segment by exact name, as curl 8.6 and later accepts no abbreviation. `wget` options that carry them SHALL match by unique prefix. `git commit` and `git tag` SHALL match `--message` and `--file` by unique prefix. An ambiguous prefix is no option.
+
+**Decisions**: D1069, D1070
+
+#### Scenario: A credential option, spelled in full or abbreviated
+- **GIVEN** `curl -u user:pw https://example.com`, `wget --post-f=t.txt https://example.com`, `git commit --mes=x` and `git tag -a --fil=t.txt v1`
+- **WHEN** the class data is matched
+- **THEN** each is a send segment, while `curl --data-b x https://example.com`, `wget --pos=t.txt https://example.com` and `git commit --am` are not
+
 ### Requirement: Publish verbs are send classes
 `npm publish`, `docker push`, `twine upload`, `cargo publish`, `gem push` and `aws s3 cp|sync` SHALL be send segments.
 
