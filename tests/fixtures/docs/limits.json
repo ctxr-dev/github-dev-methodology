@@ -5,6 +5,8 @@
   "limits": [
     { "id": "codex-write-above-input-limit", "approved": "22", "quotes": [0] },
     { "id": "hung-node", "approved": "21", "quotes": [0], "phrases": ["hung node"] },
+    { "id": "slow-check-denied", "approved": "RV-1005", "quotes": [0] },
+    { "id": "omp-check-cannot-be-stopped", "approved": "RV-1006", "quotes": [0] },
     { "id": "terminal-checks-are-hurdles", "approved": "37", "quotes": [0] },
     { "id": "stated-limit-lines", "approved": "51", "quotes": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20], "phrases": ["the default gh folder and the keychain are only warned about, so an agent that leaves GH_CONFIG_DIR reaches the owner's login there"] },
     { "id": "leased-branch-history-rewrite", "approved": "RV-535", "quotes": [0] },

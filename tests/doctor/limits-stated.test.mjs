@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { limitLines } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/limits.mjs";
+import { HUNG_NODE_LINE } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/hooks.mjs";
 import { doctorWorld } from "./lib/world.mjs";
 
 const detailsOf = (t, options) => limitLines(doctorWorld(t, options).ports)[0].details;
@@ -71,6 +72,20 @@ test("RV-981 and D1070: the wget option table is pinned to wget 1.25.0, a limit 
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
 });
 
+test("RV-1005 and D1095: a check that takes more than about 50 seconds is stopped and denied as too slow, a limit line on every client, as the README says", (t) => {
+  const line = "A check that takes more than about 50 seconds is stopped, and the call is denied as too slow. On Claude this is a deny and not a question.";
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
+});
+
+test("RV-1006 and D1096: on OMP no timer can stop a check while it runs, a limit line on a machine with OMP and none on one without, as the README says", (t) => {
+  const line = "On OMP, no timer can stop a check while it runs. Fixed limits keep each check short: 65,536 characters of shell text, 512 files, and a path match that takes time in proportion to the pattern times the path. A slow case that these limits miss would hold OMP until the check ends. Report it as a defect.";
+  assert.deepEqual(holdsAll(detailsOf(t, { names: ["omp"] }), [line]), []);
+  assert.doesNotMatch(detailsOf(t, { names: ["claude", "codex"] }).join("\n"), /no timer can stop a check/);
+});
+
+test("RV-1007 and D1095: the line for a failed hook says that the hook fails before it answers, as the README says", () => {
+  assert.equal(HUNG_NODE_LINE, "If the hook fails before it answers, file edits go through; only shell commands on Calmer's list are blocked.");
+});
 test("RV-1015 and D1101: a path in a field that Calmer does not read is not judged, a limit line on every client, as the README says", (t) => {
   const line = "A path that a tool call names in a field that Calmer does not read is not judged: Calmer reads file_path, notebook_path, path, file, rename and paths, the new name of an lsp rename_file, and the [path#tag] and MV lines of an OMP hashline edit, so a protected file that a tool names only in another field is not seen";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
