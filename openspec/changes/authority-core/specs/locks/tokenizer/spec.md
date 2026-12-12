@@ -438,3 +438,18 @@ The unwrapper SHALL judge as commands the text that a shell runs without `-c`: a
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `trap 'echo bye' EXIT`, `alias ll='ls -l'` or `ls *(N.om[1])`
 - **THEN** the answer is an allow
+
+### Requirement: A subscript variable, an @P expansion and a prompt assignment are never run unjudged
+The unwrapper SHALL hold a `$` expansion inside the `[ ]` of a subscript in `let`, `(( ))`, `$(( ))`, `read`, `printf -v`, `declare -i`, `[[ -v ]]` and `test -v`, and every `${x@P}`. It SHALL read the value of an assignment to `PS0`, `PS1`, `PS2` or `PS4` like `sh -c` and hold a value that it cannot read exactly.
+
+**Decisions**: D1109, D1110, D1111
+
+#### Scenario: A held carrier is a deny under a lock on every client
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `p='$(git push origin feat/x)'; echo $(( a[$p] ))`, `x='$(git push origin feat/x)'; echo "${x@P}"` or `PS4='$(git push origin feat/x)'; set -x; true`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: Plain subscripts, a quote transformation and harmless prompts are allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo $((a[1]+2))`, `x=hi; echo "${x@Q}"`, `echo "$PS1"` or `PS1='\u@\h:\w\$ '`
+- **THEN** the answer is an allow
