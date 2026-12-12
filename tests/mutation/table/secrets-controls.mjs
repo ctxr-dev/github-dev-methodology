@@ -41,6 +41,10 @@ const INDEX_TEST = "tests/secrets/core/index.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const SWEEP = `${SECRETS}/gh-sweep.mjs`;
+const GH_UNLISTED_HOOK = "tests/secrets/controls/send-gh-unlisted-hook.test.mjs";
+const GH_SWEEP_SECRET = killer(GH_UNLISTED_HOOK, "a seeded token in the text or in a file of a gh call no send row lists is denied as a secret on Claude and Codex");
+const GH_SWEEP_STDIN = killer(GH_UNLISTED_HOOK, "a body read from standard input or an unreadable file of a gh call no row lists asks as an unresolved carrier");
 const PROGRAM_FORMS = killer(R2_FORMS_TEST, "R2-SE-1: a program written by its path or in another case is still scanned");
 const GH_FLAG_ORDER = killer(R2_FORMS_TEST, "R2-SE-2: a flag before the group or between the group and the verb does not hide the verb");
 const REPO_CREATE_PUSH = killer(R2_FORMS_TEST, "R2-SE-4: gh repo create --push is refused with the plain-push reason and the other forms are not");
@@ -288,4 +292,9 @@ export const rows = [
   { id: "m1215-a-core-rule-with-its-own-filter-is-unconditional", mutant: "M1215", defect: "a core rule that declares an entropy or length filter is exempt from every value filter, so a placeholder password in a URL, a netrc file or an assignment is masked", killedBy: [FILTERED_RULES_KEPT], edits: [swap(ENGINE, " && !(rule.minEntropy > 0) && !(rule.minLength > 0)", "")] },
   { id: "m1216-a-chunk-is-masked-without-the-stream", mutant: "M1216", defect: "each chunk of a long tool result is masked on its own, so a key that crosses a chunk boundary is cut in two and half of it stays in clear text", killedBy: [PEM_BLOCK_CHUNK, WIDE_TOKEN_CHUNK], edits: [swap(TOOLRESULT, "{ stream, final: end >= text.length }", "{ final: end >= text.length }")] },
   { id: "m1217-every-chunk-is-the-final-one", mutant: "M1217", defect: "every chunk of a long tool result is masked as the final one, so the tail that the stream holds back for a key that continues in the next chunk is released in clear text", killedBy: [PEM_BLOCK_CHUNK, WIDE_TOKEN_CHUNK], edits: [swap(TOOLRESULT, "final: end >= text.length", "final: true")] },
+  { id: "m1740-the-words-of-an-unlisted-gh-call-are-not-swept", mutant: "M1740", defect: "the words of a gh call that no send row names are never read, so a token in a flag value, an operand or a file of gh discussion create or gh label create leaves in clear text", killedBy: [GH_SWEEP_SECRET], edits: [swap(OUTBOUND, "    if (!isReadOnlyGh(sub, verb)) sweepGhWords(words, ctx, out, { addValue, addFile });\n", "")] },
+  { id: "m1741-a-gh-standard-input-body-is-no-unresolved-carrier", mutant: "M1741", defect: "a lone - word of an unlisted gh call is taken as a plain word, so a body that gh reads from standard input and Calmer cannot read passes", killedBy: [GH_SWEEP_STDIN], edits: [swap(SWEEP, 'if (word === "-") {', "if (false) {")] },
+  { id: "m1742-a-file-word-of-an-unlisted-gh-call-is-not-read", mutant: "M1742", defect: "a word of an unlisted gh call that names a file is not read, so a token in the file that gh sends leaves in clear text", killedBy: [GH_SWEEP_SECRET], edits: [swap(SWEEP, "else if (isFile(candidate, ctx)) addFile(out, candidate, ctx);", "else if (false) addFile(out, candidate, ctx);")] },
+  { id: "m1743-a-glob-word-of-an-unlisted-gh-call-is-not-unresolved", mutant: "M1743", defect: "a word of an unlisted gh call that holds a glob is taken as a plain word, so the files that the shell would expand are never read", killedBy: [GH_SWEEP_STDIN], edits: [swap(SWEEP, "else if (GLOB_CHARS.test(candidate) && PATH_SHAPE", "else if (false && PATH_SHAPE")] },
+  { id: "m1744-an-at-file-value-keeps-its-at-sign", mutant: "M1744", defect: "the value after the equals sign of an unlisted gh flag keeps its @, so the file that a -F key=@file field names is looked up under the wrong name and never read", killedBy: [GH_SWEEP_SECRET], edits: [swap(SWEEP, 'found.push(value.startsWith("@") ? value.slice(1) : value);', "found.push(value);")] },
 ];
