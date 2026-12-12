@@ -12,6 +12,8 @@
     "ompRoot",
     "zdotdir",
     "ghConfig",
+    "xdgConfig",
+    "ompState",
     "gitdir",
     "project",
     "worktree",
@@ -34,6 +36,8 @@
     },
     "zdotdir": {"default":"~","variables":["ZDOTDIR"]},
     "ghConfig": {"default":"~/.config/gh","variables":["GH_CONFIG_DIR"]},
+    "xdgConfig": {"default":"~/.config","variables":["XDG_CONFIG_HOME"],"rule":"a relative XDG_CONFIG_HOME is read below the session folder and below the account folder; the default folder stays protected when the variable names another place"},
+    "ompState": {"default":"~/.omp/agent","variables":["XDG_STATE_HOME","OMP_PROFILE","PI_PROFILE"],"rule":"OMP keeps its memories below XDG_STATE_HOME/omp, or below XDG_STATE_HOME/omp/profiles/<name> for OMP_PROFILE or PI_PROFILE, and below the agent folder otherwise; the folder is protected whether it exists or not"},
     "gitdir": {"default":"the git directory and the common git directory of the repository of the call"},
     "project": {"default":"any folder, below the client's own relative path and never by a bare file name"}
   },
@@ -235,9 +239,9 @@
     {
       "id": "omp-user-memories",
       "kind": "tree",
-      "paths": ["{ompAgent}/memories"],
+      "paths": ["{ompAgent}/memories", "{ompState}/memories"],
       "verdict": "ask",
-      "writes": ["tee {ompAgent}/memories/global/memory_summary.md","tee {ompAgent}/memories/sharpshooter/main/style.md"],
+      "writes": ["tee {ompAgent}/memories/global/memory_summary.md","tee {ompAgent}/memories/sharpshooter/main/style.md","tee {ompState}/memories/global/memory_summary.md"],
       "passes": ["cat {ompAgent}/memories/MEMORY.md","tee {ompAgent}/memories-notes.md"]
     },
     {
@@ -313,18 +317,26 @@
     {
       "id": "fish-config",
       "kind": "tree",
-      "paths": ["{account}/.config/fish"],
+      "paths": ["{xdgConfig}/fish"],
       "verdict": "ask",
-      "writes": ["tee {account}/.config/fish/conf.d/a.fish"],
-      "passes": ["tee {account}/.config/other/a.fish"]
+      "writes": ["tee {xdgConfig}/fish/conf.d/a.fish","tee {xdgConfig}/fish/config.fish"],
+      "passes": ["tee {xdgConfig}/other/a.fish","cat {xdgConfig}/fish/config.fish"]
     },
     {
       "id": "gh-config",
       "kind": "tree",
-      "paths": ["{ghConfig}"],
+      "paths": ["{ghConfig}", "{xdgConfig}/gh"],
       "verdict": "ask",
-      "writes": ["tee {ghConfig}/config.yml","tee {ghConfig}/hosts.yml"],
-      "passes": ["cat {ghConfig}/config.yml","tee {account}/.config/gh-notes.txt"]
+      "writes": ["tee {ghConfig}/config.yml","tee {ghConfig}/hosts.yml","tee {xdgConfig}/gh/hosts.yml"],
+      "passes": ["cat {ghConfig}/config.yml","tee {xdgConfig}/gh-notes.txt"]
+    },
+    {
+      "id": "git-xdg-config",
+      "kind": "tree",
+      "paths": ["{xdgConfig}/git"],
+      "verdict": "ask",
+      "writes": ["tee {xdgConfig}/git/config","tee {xdgConfig}/git/attributes","tee {xdgConfig}/git/ignore","tee {xdgConfig}/git/hooks/pre-commit"],
+      "passes": ["cat {xdgConfig}/git/config","tee {xdgConfig}/git-notes.txt"]
     },
     {
       "id": "gitdir-refs",

@@ -1,25 +1,29 @@
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 
 export function expandHome(value, account) {
   if (value === "~") return account;
   return value.startsWith("~/") ? join(account, value.slice(2)) : value;
 }
 
-const absoluteValue = (facts, name) => {
+const variableBases = (facts, name) => {
   const value = facts.env[name];
-  if (typeof value !== "string" || value === "") return null;
+  if (typeof value !== "string" || value === "") return [];
   const full = expandHome(value, facts.account);
-  return isAbsolute(full) ? full : null;
+  if (isAbsolute(full)) return [full];
+  const session = typeof facts.cwd === "string" ? [resolve(facts.cwd, full)] : [];
+  return [...session, join(facts.account, full)];
 };
 
 function fromVariables(root, facts) {
-  const found = [expandHome(root.default, facts.account)];
-  for (const name of root.variables ?? []) {
-    const value = absoluteValue(facts, name);
-    if (value !== null) found.push(value);
-  }
-  return found;
+  return [expandHome(root.default, facts.account), ...(root.variables ?? []).flatMap((name) => variableBases(facts, name))];
 }
+
+const withProfile = (bases, facts) => {
+  const profile = [facts.env.OMP_PROFILE, facts.env.PI_PROFILE].find((value) => typeof value === "string" && value !== "");
+  return profile === undefined ? bases : [...bases, ...bases.map((base) => join(base, "profiles", profile))];
+};
+
+const ompStateRoots = (root, facts) => withProfile([expandHome(root.default, facts.account), ...variableBases(facts, "XDG_STATE_HOME").map((base) => join(base, "omp"))], facts);
 
 function ompRoots(root, facts) {
   const bases = [expandHome(root.default, facts.account)];
@@ -28,10 +32,8 @@ function ompRoots(root, facts) {
     bases.push(join(facts.account, config));
     if (isAbsolute(config)) bases.push(config);
   }
-  const data = absoluteValue(facts, "XDG_DATA_HOME");
-  if (data !== null) bases.push(join(data, "omp"));
-  const profile = [facts.env.OMP_PROFILE, facts.env.PI_PROFILE].find((value) => typeof value === "string" && value !== "");
-  return profile === undefined ? bases : [...bases, ...bases.map((base) => join(base, "profiles", profile))];
+  bases.push(...variableBases(facts, "XDG_DATA_HOME").map((base) => join(base, "omp")));
+  return withProfile(bases, facts);
 }
 
 export function rootBases(name, data, facts) {
@@ -50,6 +52,8 @@ export function rootBases(name, data, facts) {
       return facts.gitDirs;
     case "ompRoot":
       return ompRoots(data.roots.ompRoot, facts);
+    case "ompState":
+      return ompStateRoots(data.roots.ompState, facts);
     case "ompAgent":
       return [...new Set([...fromVariables(data.roots.ompAgent, facts), ...ompRoots(data.roots.ompRoot, facts).map((base) => join(base, "agent"))])];
     default: {
