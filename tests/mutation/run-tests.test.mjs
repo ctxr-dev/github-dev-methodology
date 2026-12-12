@@ -87,3 +87,28 @@ test("a missing test file is a run with no report cases and the output says why"
   assert.equal(run.cases.some((item) => !item.failed), false);
   assert.match(run.output, /gone\.test\.mjs/);
 });
+
+const KINDS = [
+  'import { test } from "node:test";',
+  'import assert from "node:assert/strict";',
+  'test("asserts", () => assert.equal(1, 2));',
+  'test("reads an undeclared name", () => { void UNDECLARED; });',
+  'test("throws a string", () => { throw "plain"; });',
+  'test("times out", { timeout: 40 }, () => new Promise(() => {}));',
+  'test("passes", () => {});',
+  "",
+].join("\n");
+
+test("the report tells an assertion failure from another error and from a test timeout, as the node test runner prints them", async (t) => {
+  const dir = writeTree(tmpDir(t), { "kinds.test.mjs": KINDS });
+  const run = await runTests({ dir, files: ["kinds.test.mjs"], env: { PATH: process.env.PATH }, timeoutMs: 60000 });
+  const kind = (item) => (item.assertion ? "assertion" : item.timeout ? "timeout" : "other");
+  const found = Object.fromEntries(run.cases.filter((item) => !item.fileLevel).map((item) => [item.label, `${item.failed ? "fails" : "passes"} ${kind(item)}`]));
+  assert.deepEqual(found, {
+    asserts: "fails assertion",
+    "reads an undeclared name": "fails other",
+    "throws a string": "fails other",
+    "times out": "fails timeout",
+    passes: "passes other",
+  });
+});

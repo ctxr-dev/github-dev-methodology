@@ -75,3 +75,15 @@ Each v1 `security_scan` finding (working-tree authority config, regex-only guard
 - **GIVEN** the list of v1 findings
 - **WHEN** each is checked against the design
 - **THEN** every finding the design could repeat has a failing-without-guard test
+
+### Requirement: A kill is an assertion and a row is not repeated
+
+The runner SHALL count a mutant as killed only when a named test fails by an assertion, or by a timeout that the row declares with `timeout: true`; any other failure, and a mutated `.sh`, `.yml` or script file that does not parse, MUST be reported as broken. A table with two rows that make the same edits and name the same killers MUST be refused.
+
+**Decisions**: D1084, D1085, D1086
+
+#### Scenario: A crash is not a kill
+
+- **GIVEN** a mutant whose named test throws a ReferenceError
+- **WHEN** `npm run mutate` runs
+- **THEN** the row is reported as broken and the step fails

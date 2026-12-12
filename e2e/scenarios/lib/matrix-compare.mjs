@@ -4,6 +4,7 @@ const APPLY = /(?:^|\s)--apply\b/;
 const ruleOf = (reason) => /^([a-z0-9-]+): /.exec(reason)?.[1] ?? null;
 
 export function mismatchOf(row, actual) {
+  if (actual.decision === "error") return `hook crashed: ${actual.reason}`;
   const { decision, rule, reason: wanted, absent, stricterDenyOk } = row.expect;
   const printsRule = !APPLY.test(row.call);
   const blocked = actual.decision !== "allow";
@@ -18,8 +19,8 @@ export function mismatchOf(row, actual) {
 }
 
 export function flipped(row) {
-  const { decision, absent } = row.expect;
-  if (decision !== undefined) return { ...row, expect: { ...row.expect, decision: OPPOSITE[decision], stricterDenyOk: false } };
+  const { decision, absent, ...rest } = row.expect;
+  if (decision !== undefined) return { ...row, expect: { ...rest, decision: OPPOSITE[decision], ...(absent === undefined ? {} : { rule: absent }), stricterDenyOk: false } };
   return absent === undefined ? null : { ...row, expect: { decision: "deny", rule: absent } };
 }
 

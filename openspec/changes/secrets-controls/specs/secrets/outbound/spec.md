@@ -554,3 +554,13 @@ The push scan SHALL use Calmer's own dataset only. No installed gitleaks, Better
 - **WHEN** the push scan runs
 - **THEN** no external scanner starts and only git runs
 
+### Requirement: Every word and file of a gh call that no send row lists is scanned
+For a `gh` call that is not `gh api`, that no send row names and that is not on the `ghReadOnly` list, the outbound scan SHALL read every word as text, and as a file when it, its `--flag=value` value, its `key=value` value or its `@file` value names a regular file. A lone `-`, a `<` redirect and a glob word SHALL ask as an unresolved carrier. A gh body from standard input SHALL ask with the unresolved-carrier reason, not the lock reason.
+
+**Decisions**: D1079, D1092
+
+#### Scenario: A seeded token in a discussion body, a label description or a workflow field is denied
+- **GIVEN** `gh discussion create --body "<seeded token>"`, `gh label create x -d "<seeded token>"` or `gh workflow run w.yml -f note=<seeded token>`, or a file of such a call that holds the token
+- **WHEN** the hook judges it on Claude or Codex
+- **THEN** it is denied with the send-secret reason, and `gh pr view 5` is not scanned
+

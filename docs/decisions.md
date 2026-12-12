@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 880 rows: 710 decisions (570 active, 128 history, 12 deferred) and 170 plan readings.
+The ledger holds 914 rows: 744 decisions (604 active, 128 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -35,9 +35,10 @@ A row is a list item that starts with the ID in bold and the status in backticks
 
 ## Citing the ledger
 
-Every requirement of a delta spec has one line `**Decisions**: D264, D268` with comma-separated IDs, and the whole requirement text, that line included, stays within 500 characters. The `ledger` guard fails on:
+Every requirement of a delta spec has one line `**Decisions**: D264, D268` with comma-separated IDs. The requirement text, without that line and up to its first scenario, stays within 500 characters (D1087). The `ledger` guard fails on:
 
 - an ID on a `**Decisions**:` line that is not in the ledger;
+- a requirement whose text, counted that way, is over 500 characters;
 - an ID defined twice;
 - an `active` ID that no requirement cites;
 - a decision that is not cited, not `history` with a superseding ID, and not `deferred`;
@@ -49,7 +50,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 
 |Area|File|ID range|Rows|Active|History|Deferred|Readings|
 |---|---|---|---|---|---|---|---|
-|clients|[clients.md](decisions/clients.md)|D071 to D1010|30|28|1|1|0|
+|clients|[clients.md](decisions/clients.md)|D071 to D1059|33|31|1|1|0|
 |config|[config.md](decisions/config.md)|D001 to D947|20|20|0|0|0|
 |contribute|[contribute.md](decisions/contribute.md)|D291 to D911|32|29|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D951|26|24|1|0|1|
@@ -58,24 +59,25 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |leases|[leases.md](decisions/leases.md)|D005 to D891|27|25|1|1|0|
 |locks|[locks-1.md](decisions/locks-1.md)|D024 to D472|54|51|2|1|0|
 |locks|[locks-2.md](decisions/locks-2.md)|D479 to D701|87|45|0|0|42|
-|locks|[locks-3.md](decisions/locks-3.md)|D702 to D1054|39|21|0|0|18|
-|merge|[merge.md](decisions/merge.md)|D022 to D984|18|15|1|2|0|
+|locks|[locks-3.md](decisions/locks-3.md)|D702 to D1092|53|35|0|0|18|
+|merge|[merge.md](decisions/merge.md)|D022 to D1039|19|16|1|2|0|
 |naming|[naming.md](decisions/naming.md)|D006 to D810|21|15|6|0|0|
 |outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D918|21|17|2|0|2|
 |posture|[posture.md](decisions/posture.md)|D026 to D576|10|7|0|1|2|
 |process|[process-1.md](decisions/process-1.md)|D055 to D409|85|43|42|0|0|
 |process|[process-2.md](decisions/process-2.md)|D415 to D1001|127|23|49|0|55|
+|process|[process-3.md](decisions/process-3.md)|D1084 to D1093|8|8|0|0|0|
 |release|[release.md](decisions/release.md)|D007 to D1050|16|12|1|0|3|
 |requests|[requests.md](decisions/requests.md)|D032 to D934|8|8|0|0|0|
-|reviewers|[reviewers.md](decisions/reviewers.md)|D023 to D972|16|14|0|0|2|
-|secrets|[secrets.md](decisions/secrets.md)|D300 to D965|114|61|13|0|40|
+|reviewers|[reviewers.md](decisions/reviewers.md)|D023 to D1038|18|16|0|0|2|
+|secrets|[secrets.md](decisions/secrets.md)|D300 to D1076|116|63|13|0|40|
 |secrets|[secrets-push.md](decisions/secrets-push.md)|D960 to D963|4|4|0|0|0|
 |selfheal|[selfheal.md](decisions/selfheal.md)|D179 to D849|8|8|0|0|0|
 |splitting|[splitting.md](decisions/splitting.md)|D021 to D151|2|2|0|0|0|
 |status|[status.md](decisions/status.md)|D035 to D116|7|1|1|5|0|
 |testing|[testing.md](decisions/testing.md)|D054 to D870|23|20|1|0|2|
 |tracker|[tracker.md](decisions/tracker.md)|D009 to D992|33|29|3|1|0|
-|worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D1049|13|13|0|0|0|
+|worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D1049|17|17|0|0|0|
 
 The IDs of an area are not contiguous: the ID range only bounds them. To find a row, search for its ID, for example `grep -rn '\*\*D264\*\*' docs/decisions`.
 

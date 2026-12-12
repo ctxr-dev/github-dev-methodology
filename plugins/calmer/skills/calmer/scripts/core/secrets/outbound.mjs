@@ -1,5 +1,6 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
+import { isReadOnlyGh, sweepGhWords } from "./gh-sweep.mjs";
 import { recordBlock } from "./allow.mjs";
 import { SPECS, decodeCarrier, decodedFields, fieldParts, ghSpec, separateAttached } from "./carrier-forms.mjs";
 import { GH_SENDS, ghFileOperands, ghFlagKinds, ghRoute, ghVerb, programName, pushesRepo, transferFiles } from "./transfer-carriers.mjs";
@@ -159,7 +160,10 @@ function extractGh(given, ctx, out) {
     return;
   }
   if (sub === "repo" && verb === "create" && pushesRepo(words)) out.deny ??= ctx.texts.hiddenPush;
-  if (!GH_SENDS[sub]?.includes(verb)) return;
+  if (!GH_SENDS[sub]?.includes(verb)) {
+    if (!isReadOnlyGh(sub, verb)) sweepGhWords(words, ctx, out, { addValue, addFile });
+    return;
+  }
   const kinds = ghFlagKinds(sub, verb);
   const operands = [];
   for (let at = 3; at < words.length; at += 1) {

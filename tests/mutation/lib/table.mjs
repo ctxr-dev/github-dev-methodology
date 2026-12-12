@@ -8,14 +8,17 @@ const MUTANT_ID = /^M[1-9]\d*$/;
 const ROW_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TEST_FILE = /^(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.mjs$/;
 const KEYS = new Set(["id", "mutant", "defect", "killedBy", "edits"]);
+const KILLER_KEYS = new Set(["file", "test", "timeout"]);
 
 const isText = (value) => typeof value === "string" && value !== "";
 const insideTree = (path) => isText(path) && TEST_FILE.test(path) && !path.split("/").some((part) => part === "..");
+const declaresTimeout = (entry) => !("timeout" in entry) || entry.timeout === true;
+const wellFormedKiller = (entry) => typeof entry === "object" && entry !== null && insideTree(entry.file) && isText(entry.test)
+  && Object.keys(entry).every((key) => KILLER_KEYS.has(key)) && declaresTimeout(entry);
 
 function killerProblems(killedBy) {
   if (!Array.isArray(killedBy) || killedBy.length === 0) return ["killedBy must list at least one named test"];
-  const bad = killedBy.some((entry) => typeof entry !== "object" || entry === null || !insideTree(entry.file) || !isText(entry.test));
-  return bad ? ["killedBy must hold entries of a test file inside the tree and a part of a test name"] : [];
+  return killedBy.every(wellFormedKiller) ? [] : ["killedBy must hold entries of a test file inside the tree and a part of a test name, and may add timeout: true"];
 }
 
 function editListProblems(edits) {
@@ -34,15 +37,31 @@ export function rowProblems(row, where = "row") {
   return found.map((problem) => `${where}: ${problem}`);
 }
 
+const canonical = (value) => {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]));
+};
+
+const shapeOf = (row) => JSON.stringify(canonical({ edits: row.edits, killedBy: row.killedBy.map((entry) => JSON.stringify(canonical(entry))).sort() }));
+
 export function tableProblems(rows) {
   if (rows.length === 0) return [NO_ROWS];
-  const seen = new Set();
+  const firstOfId = new Map();
+  const firstOfShape = new Map();
   const twice = new Set();
+  const twins = [];
   for (const row of rows) {
-    if (seen.has(row.id)) twice.add(row.id);
-    seen.add(row.id);
+    if (firstOfId.has(row.id)) {
+      twice.add(row.id);
+      continue;
+    }
+    firstOfId.set(row.id, row);
+    const shape = shapeOf(row);
+    if (firstOfShape.has(shape)) twins.push(`the row "${row.id}" makes the same edits and names the same killers as "${firstOfShape.get(shape).id}"`);
+    else firstOfShape.set(shape, row);
   }
-  return [...twice].map((id) => `the id "${id}" is used by two rows`);
+  return [...[...twice].map((id) => `the id "${id}" is used by two rows`), ...twins];
 }
 
 export const mutantCount = (rows) => new Set(rows.map((row) => row.mutant)).size;

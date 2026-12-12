@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { OWNER_SENTENCE, expandBraces, matchesPattern, ownerMergeHits, ownerMergePatterns } from "../tools/gate/owner-merge.mjs";
@@ -76,4 +77,15 @@ test("a base tip with no readable list is the owner's, exit 4", () => {
   put(repo.root, "openspec/ownership/_lists.json", "{}\n");
   repo.commit("empty");
   assert.throws(() => ownerMergePatterns(repo.root, repo.head()), (error) => error.code === 4 && /no ownerMerge list/.test(error.message));
+});
+
+test("every contract file that holds a lock row is on the owner-merge list of the repository", () => {
+  const contracts = "plugins/calmer/skills/calmer/assets/contracts";
+  const folder = new URL(`../../${contracts}/`, import.meta.url);
+  const { ownerMerge } = JSON.parse(readFileSync(new URL("../../openspec/ownership/_lists.json", import.meta.url), "utf8"));
+  const locked = readdirSync(folder)
+    .filter((name) => name.endsWith(".json") && (JSON.parse(readFileSync(new URL(name, folder), "utf8")).rows ?? []).some((row) => row.lock === true))
+    .map((name) => `${contracts}/${name}`);
+  assert.ok(locked.length >= 3, `found only ${locked.join(", ")}`);
+  assert.deepEqual(ownerMergeHits(ownerMerge, locked), locked);
 });

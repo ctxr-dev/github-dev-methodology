@@ -1,8 +1,12 @@
 const ENTITIES = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
 const SOURCE_NAME = /\.[cm]?js$/;
 const TEST_START = /<testcase\b((?:[^>"]|"[^"]*")*)>/g;
+const FAILURE_ELEMENT = /<(?:failure|error)\b((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/(?:failure|error)>/;
 const ATTRIBUTE = /([A-Za-z_:][\w:.-]*)="([^"]*)"/g;
+const ASSERTION_CAUSE = /\n {2}cause: AssertionError \[ERR_ASSERTION\]/;
+const TIMEOUT_TYPE = "testTimeoutFailure";
 const ROOT_SUITE = "test";
+const NO_FAILURE = Object.freeze({ type: "", text: "" });
 
 const decode = (text) => text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(lt|gt|amp|quot|apos));/gi, (whole, decimal, hex, name) => {
   if (name !== undefined) return ENTITIES[name.toLowerCase()];
@@ -26,6 +30,11 @@ function messageOf(attributes, body) {
   return element === null ? "" : (attributesOf(element[1]).message ?? "");
 }
 
+function failureOf(body) {
+  const element = FAILURE_ELEMENT.exec(body);
+  return element === null ? NO_FAILURE : { type: attributesOf(element[1]).type ?? "", text: decode(element[2]) };
+}
+
 const isFileLevel = (entry) => entry.file !== "" && SOURCE_NAME.test(entry.name) && entry.file.endsWith(entry.name);
 
 const labelOf = (entry) => (entry.classname === ROOT_SUITE ? entry.name : `${entry.classname} > ${entry.name}`);
@@ -45,7 +54,8 @@ export function parseJunit(xml) {
       skipped: /<skipped\b/.test(body),
       message: failed ? messageOf(attributes, body) : "",
     };
-    cases.push({ ...entry, fileLevel: isFileLevel(entry), label: labelOf(entry) });
+    const failure = failed ? failureOf(body) : NO_FAILURE;
+    cases.push({ ...entry, fileLevel: isFileLevel(entry), label: labelOf(entry), assertion: ASSERTION_CAUSE.test(failure.text), timeout: failure.type === TIMEOUT_TYPE });
   }
   return cases;
 }

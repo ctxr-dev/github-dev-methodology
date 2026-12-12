@@ -693,7 +693,8 @@
       "auto"
      ]
     }
-   ]
+   ],
+   "send": true
   },
   {
    "id": "gh-pr-merge-auto",
@@ -706,7 +707,8 @@
       "auto"
      ]
     }
-   ]
+   ],
+   "send": true
   },
   {
    "id": "gh-stack-merge",
@@ -779,14 +781,16 @@
    "form": "gh",
    "path": "pr close",
    "class": "pr",
-   "step": "close"
+   "step": "close",
+   "send": true
   },
   {
    "id": "gh-pr-reopen",
    "form": "gh",
    "path": "pr reopen",
    "class": "pr",
-   "step": "reopen"
+   "step": "reopen",
+   "send": true
   },
   {
    "id": "gh-pr-lock",
@@ -831,7 +835,8 @@
    "path": "issue close",
    "class": "pr",
    "step": "close",
-   "issue": true
+   "issue": true,
+   "send": true
   },
   {
    "id": "gh-issue-reopen",
@@ -839,7 +844,8 @@
    "path": "issue reopen",
    "class": "pr",
    "step": "reopen",
-   "issue": true
+   "issue": true,
+   "send": true
   },
   {
    "id": "gh-issue-edit",

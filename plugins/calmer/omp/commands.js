@@ -79,3 +79,10 @@ export function githubCommand(input) {
   if (op === null || GITHUB_READ_OPS.includes(op) || op.startsWith(GITHUB_SEARCH_PREFIX)) return null;
   return (GITHUB_COMMANDS[op] ?? ((fields) => unknownOperation(op, fields)))(input);
 }
+
+const GITLAB_COMMANDS = Object.freeze({ mr_push: pullRequestPush });
+
+export function gitlabCommand(input) {
+  const op = text(input?.op);
+  return op !== null && Object.hasOwn(GITLAB_COMMANDS, op) ? GITLAB_COMMANDS[op](input) : null;
+}

@@ -133,8 +133,8 @@ function visitInterpreter(state, unit, segment, name, stdin) {
   const read = readInterpreter(name, segment.words.slice(1));
   if (read.evalText !== null) visit(state, child(unit, "interpreter-text", `${name} ${read.evalFlag}`, read.evalText.text));
   else if (read.testRunner || read.module !== null) return;
-  else if (read.script !== null) visitScript(state, unit, read.script, "interpreter", name);
-  else if (read.stdin && stdin !== null) visit(state, child(unit, "interpreter-text", `${name} stdin`, stdin.text));
+  for (const word of read.scripts) visitScript(state, unit, word, "interpreter", name);
+  if (read.evalText === null && read.scripts.length === 0 && read.stdin && stdin !== null) visit(state, child(unit, "interpreter-text", `${name} stdin`, stdin.text));
 }
 
 function visitScript(state, unit, word, flavor, name) {

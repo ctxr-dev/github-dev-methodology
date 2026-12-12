@@ -1,4 +1,4 @@
-# Decisions: process (part 2 of 2)
+# Decisions: process (part 2 of 3)
 
 ## Plan rev 24 full review (owner answers 2026-11-28; reports: local://plan24-review-{arch,reliability,simplicity}.md)
 
