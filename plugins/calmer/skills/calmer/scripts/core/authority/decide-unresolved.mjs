@@ -1,5 +1,6 @@
 import { holdsProgramText } from "./interpreters.mjs";
 import { TERMINAL_LINE, framed } from "./reason-text.mjs";
+import { SCAN_STEP_LIMIT, isScanLimit, withScanBudget } from "./scan-budget.mjs";
 import { spellings } from "./literal-lists.mjs";
 import { holdsHiddenWord, holdsLockedToken } from "./raw-tokens.mjs";
 
@@ -24,7 +25,16 @@ const RULES = {
   "gh-extension": (entry) => [question("gh-extension", "run a gh extension", "Run a gh extension", "Calmer cannot read what an extension does", entry.unit)],
 };
 
-export const unresolvedFindings = (entries, context) => entries.flatMap((entry) => (RULES[entry.code] ?? (() => []))(entry, context));
+function findingsOf(entry, context) {
+  try {
+    return (RULES[entry.code] ?? (() => []))(entry, context);
+  } catch (error) {
+    if (isScanLimit(error)) return [unreadable(entry)];
+    throw error;
+  }
+}
+
+export const unresolvedFindings = (entries, context) => withScanBudget(SCAN_STEP_LIMIT, () => entries.flatMap((entry) => findingsOf(entry, context)));
 
 export function interpreterFindings(unit, context) {
   const plain = holdsProgramText(unit);
