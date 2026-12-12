@@ -57,6 +57,7 @@ test("a patch that names more files than the limit is too large to check and a s
   assert.deepEqual(over.answer, { d: "deny", r: REASONS.tooLarge });
   assert.ok(over.ms < FAST_MS, `answered in ${over.ms} ms`);
   assert.deepEqual(await answerOf(world, "codex", { command: patchOf(3) }, { tool_name: "apply_patch" }), { d: "allow" });
+  assert.deepEqual(await answerOf(world, "codex", { command: patchOf(CALL_PATH_LIMIT) }, { tool_name: "apply_patch" }), { d: "allow" });
 });
 
 const NO_STRING_COMMAND = {
