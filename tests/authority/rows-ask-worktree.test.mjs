@@ -40,7 +40,7 @@ test("worktree-removal: other removals, other subcommands and a missing record p
     "git worktree list",
     "git worktree add ../w trunk",
     "git worktree prune",
-    "git worktree move /wt/a /wt/c",
+    "git worktree move /wt/other /wt/c",
     "git worktree remove",
     "git worktree remove $WT",
     "git worktree remove /wt/*",
@@ -117,4 +117,93 @@ test("the ask reason is the rule id and the slot sentence and holds nothing of t
   assertAskFrame(hit, [marker, "/wt"]);
   assert.deepEqual(rows.map((row) => row.id), ["worktree-removal"]);
   for (const found of judge(rows, "git worktree remove -f -f x", FACTS)) assert.equal(found.decision, "ask");
+});
+
+const LEASED_AND_MAIN = { ...FACTS, worktreeRoots: { leased: ["/wt/a", "/wt/b", "/home/user/wt/a"], main: "/work/repo" } };
+
+test("worktree-removal: git worktree move and remove of a leased root or a folder above it ask, however the call is spelled", () => {
+  assertHits(rows, "worktree-removal", "ask", [
+    "git worktree move /wt/a /wt/c",
+    "git worktree move /wt/a/ /tmp/c",
+    "git worktree move ../../wt/a /tmp/c",
+    "git worktree move ~/wt/a /tmp/c",
+    "git worktree move -f -f /x /y",
+    "git worktree move --force --force /x /y",
+    "git worktree move -f -f -- /x /y",
+    "git -C /wt worktree move a /elsewhere/c",
+    "git --no-pager worktree move /wt/a /tmp/c",
+    "git -P worktree remove /wt/a",
+    "git --git-dir=/work/repo/.git worktree move /wt/a /tmp/c",
+    "git worktree move a /elsewhere/c",
+    "git worktree move wt/a /elsewhere/c",
+    "git worktree move /tmp/c /wt/a/inner",
+    "git worktree move /wt /tmp/c",
+    "git worktree remove /wt",
+    "git worktree remove a",
+    "git worktree remove -f a",
+    "sh -c 'git worktree move /wt/a /tmp/c'",
+  ], LEASED_AND_MAIN);
+});
+
+test("worktree-removal: a move or a removal of another folder, a folder below a lease, a computed word and a missing record pass", () => {
+  assertMisses(rows, "worktree-removal", [
+    "git worktree move /wt/other /wt/c",
+    "git worktree move /wt/ab /tmp/c",
+    "git worktree move /wt/a/sub /tmp/c",
+    "git worktree move $WT /tmp/c",
+    "git worktree move /wt/* /tmp/c",
+    "git worktree move",
+    "git worktree remove ab",
+    "git worktree remove other",
+    "git worktree move /tmp/c /wt/ab/inner",
+  ], LEASED_AND_MAIN);
+  assertMisses(rows, "worktree-removal", ["git worktree move /wt/a /wt/c", "git worktree remove a"], { ...FACTS, worktreeRoots: null });
+});
+
+test("worktree-removal: rsync with a delete option, trash, shred, unlink and a recursive chmod, chown or chgrp aimed at a leased root or a folder above it ask", () => {
+  assertHits(rows, "worktree-removal", "ask", [
+    "rsync -a --delete /tmp/empty/ /wt/a/",
+    "rsync -a --delete-before /tmp/empty/ /wt/a",
+    "rsync -a --delete-excluded /tmp/empty/ /wt/b",
+    "rsync -a --del /tmp/empty/ /wt/b",
+    "rsync -a --delete /tmp/empty/ /wt",
+    "rsync --delete -a /tmp/empty/ ../../wt/a",
+    "rsync -a /tmp/empty/ /wt/a/ --delete",
+    "rsync -a --remove-source-files /wt/a/ /tmp/out/",
+    "rsync -a --delete /tmp/empty/ /work/repo/",
+    "trash /wt/a",
+    "trash -F /wt/a",
+    "trash-put /wt/a",
+    "shred -u /wt/a",
+    "unlink /wt/a",
+    "chmod -R 000 /wt/a",
+    "chmod -R 000 /wt",
+    "chmod --recursive 000 /wt/a",
+    "chmod -Rf 000 /wt/a",
+    "chown -R root /wt/a",
+    "chown -R root:staff /wt",
+    "chgrp -R staff /wt/b",
+    "sudo chmod -R 000 /wt/a",
+    "sh -c 'trash /wt/a'",
+  ], LEASED_AND_MAIN);
+});
+
+test("worktree-removal: those programs aimed at another folder, a folder below a lease, a computed word or without the delete or recursive option pass", () => {
+  assertMisses(rows, "worktree-removal", [
+    "rsync -a /tmp/src/ /wt/a/",
+    "rsync -a --delete /tmp/empty/ /wt/other/",
+    "rsync -a --delete /tmp/empty/ /wt/a/sub/",
+    "rsync -a --delete /tmp/empty/ $WT",
+    "rsync -a --delete /tmp/empty/ /wt/*",
+    "trash /wt/other",
+    "trash /wt/a/file",
+    "shred -u /wt/a/file",
+    "unlink /wt/a/file",
+    "chmod 600 /wt/a",
+    "chmod -R 600 /wt/other",
+    "chown root /wt/a",
+    "chmod -R 000 $WT",
+    "ls /wt/a",
+  ], LEASED_AND_MAIN);
+  assertMisses(rows, "worktree-removal", ["rsync -a --delete /tmp/empty/ /wt/a/", "trash /wt/a", "chmod -R 000 /wt/a"], { ...FACTS, worktreeRoots: null });
 });
