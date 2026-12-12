@@ -6,12 +6,16 @@ const REPO_TEXT = /^(?:([a-z0-9][a-z0-9.-]*)\/)?([\w.-]+)\/([\w.-]+)$/i;
 const URL_TEXT = /^https?:\/\/([^/\s]+)\/([^/\s]+)\/([^/\s?#]+)/i;
 const REST_TEXT = /^(?:https?:\/\/[^/\s]+)?\/?repos\/([^/\s]+)\/([^/\s]+)/i;
 const IS_URL = /^https?:\/\//i;
+const SERVER_HOST = /^https?:\/\/(?:[^/?#@]*@)?([^/?#]*)/i;
+const HOST_TEXT = /^[a-z0-9][a-z0-9.-]*(?::\d+)?$/i;
+const TENANCY_HOST = /(?:^|\.)([^.]+\.ghe\.com)$/;
 
 const identityFrom = (host, owner, repo) => ({ host: host.toLowerCase(), owner: owner.toLowerCase(), repo: repo.toLowerCase() });
 
-function repoNamed(text) {
+function repoNamed(text, fallbackHost) {
   const found = REPO_TEXT.exec(text);
-  return found === null ? null : identityFrom(found[1] ?? DEFAULT_HOST, found[2], found[3]);
+  const host = found === null ? null : found[1] ?? fallbackHost;
+  return host === null ? null : identityFrom(host, found[2], found[3]);
 }
 
 function urlNamed(text) {
@@ -19,9 +23,25 @@ function urlNamed(text) {
   return found === null ? null : identityFrom(found[1], found[2], found[3]);
 }
 
-function restNamed(endpoint) {
-  const found = REST_TEXT.exec(endpoint);
-  return found === null ? null : identityFrom(DEFAULT_HOST, found[1], found[2]);
+function instanceHost(text) {
+  if (!HOST_TEXT.test(text)) return null;
+  const host = text.toLowerCase();
+  if (host === DEFAULT_HOST || host.endsWith(`.${DEFAULT_HOST}`)) return DEFAULT_HOST;
+  return TENANCY_HOST.exec(host)?.[1] ?? host;
+}
+
+const variableOf = (segment, name) => segment?.vars?.filter((variable) => variable.name === name).at(-1)?.value;
+
+function envHost(segment) {
+  const written = variableOf(segment, "GH_HOST");
+  return typeof written === "string" && written !== "" ? instanceHost(written) : DEFAULT_HOST;
+}
+
+function apiHost(command, segment) {
+  const server = SERVER_HOST.exec(command.operands?.[0]?.value ?? "");
+  if (server !== null) return instanceHost(server[1]);
+  const named = command.options?.filter((option) => option.names?.includes("hostname")).at(-1)?.value;
+  return typeof named === "string" && named !== "" ? instanceHost(named) : envHost(segment);
 }
 
 const hintOf = (key, identity) => ({ key, identity });
@@ -31,14 +51,17 @@ const operandsOf = (command) => (command.canonical === "api" ? [] : command.oper
 function repoHints(hit) {
   const { command, segment, api } = hit;
   const hints = [];
-  const leading = segment?.vars?.find((variable) => variable.name === "GH_REPO");
-  for (const text of [command.repo, leading?.value]) if (typeof text === "string" && text !== "") hints.push(hintOf(`repo:${text}`, repoNamed(text)));
+  const fallback = envHost(segment);
+  for (const text of [command.repo, variableOf(segment, "GH_REPO")]) if (typeof text === "string" && text !== "") hints.push(hintOf(`repo:${fallback}:${text}`, repoNamed(text, fallback)));
   for (const word of operandsOf(command)) {
     const identity = IS_URL.test(word.value) ? urlNamed(word.value) : null;
     if (identity !== null) hints.push(hintOf(`url:${word.value}`, identity));
   }
-  const rest = typeof api?.endpoint === "string" ? restNamed(api.endpoint) : null;
-  if (rest !== null) hints.push(hintOf(`rest:${api.endpoint}`, rest));
+  const rest = typeof api?.endpoint === "string" ? REST_TEXT.exec(api.endpoint) : null;
+  if (rest !== null) {
+    const host = apiHost(command, segment);
+    hints.push(hintOf(`rest:${host}:${api.endpoint}`, host === null ? null : identityFrom(host, rest[1], rest[2])));
+  }
   return hints;
 }
 
