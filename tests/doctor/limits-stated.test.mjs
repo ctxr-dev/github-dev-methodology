@@ -102,9 +102,9 @@ test("RV-1023 to RV-1025 and D1108: the forms that the close finder takes as unr
   ];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
-test("RV-1155 and D1155 to D1157: a call that the scanner cannot read within its step budget is unresolved, a limit line on every client, as the README says", (t) => {
+test("RV-1138 and D1155 to D1157: a call that the scanner cannot read within its step budget, or that nests arithmetic expansions deeper than nine levels, is unresolved, a limit line on every client, as the README says", (t) => {
   const lines = [
-    "A call that takes the scanner more than 8,000,000 steps to read, such as a long run of `(` that never close, or that nests deeper than the stack of the check allows, is unresolved: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word",
+    "A call that takes the scanner more than 8,000,000 steps to read, such as a long run of `(` that never close, or that nests deeper than the stack of the check allows, or a nest of arithmetic expansions (`$[ ]` and `$(( ))`) deeper than nine levels, is unresolved: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word",
   ];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
