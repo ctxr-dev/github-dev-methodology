@@ -11,7 +11,8 @@ function holds(condition, parsed, program) {
   if (condition.header !== undefined) return parsed.options.some((option) => condition.header.includes(option.name) && String(option.value ?? "").toLowerCase().startsWith(condition.prefix));
   if (condition.remoteOperand === true) return parsed.operands.some(isRemoteOperand);
   if (condition.sequences !== undefined) {
-    const lead = [program, ...parsed.operands];
+    const toolchain = program === "cargo" && parsed.operands[0]?.startsWith("+") === true;
+    const lead = [program, ...(toolchain ? parsed.operands.slice(1) : parsed.operands)];
     return condition.sequences.some((sequence) => sequence.every((word, index) => lead[index] === word));
   }
   return false;

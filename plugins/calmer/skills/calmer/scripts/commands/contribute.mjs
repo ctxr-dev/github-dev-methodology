@@ -8,6 +8,7 @@ import { loadTemplates } from "../core/contribute/body.mjs";
 import { SECURITY_ANSWERS, runEntry } from "../core/contribute/entry.mjs";
 import { evidenceBundle } from "../core/contribute/evidence.mjs";
 import { manifestVersion } from "../core/contribute/facts.mjs";
+import { failingInputProblem } from "../core/contribute/failing-input.mjs";
 import { driftSource } from "../core/contribute/from-drift.mjs";
 import { cloneHistory } from "../core/contribute/history.mjs";
 import { checkContribution, contributePreview, previewDrift, readSendPreview, sendPreviewLines } from "../core/contribute/preview.mjs";
@@ -95,6 +96,8 @@ async function entry({ options }, deps, ctx) {
   const distinct = distinctOf(options.distinct);
   if (distinct.problem !== undefined) return usage(distinct.problem);
   if (options["from-drift"] !== undefined && (options.command !== undefined || options.error !== undefined)) return usage("calmer: --command and --error describe a fix with no drift group, so they cannot go with --from-drift");
+  const tooLong = failingInputProblem({ command: options.command, error: options.error });
+  if (tooLong !== null) return usage(tooLong);
   const found = sourceOf(options, deps, ctx);
   if (!found.ok) return refusal(found.reason);
   const bundle = evidenceBundle({ deps, source: found.source });

@@ -55,6 +55,17 @@ const WF = {
   HELD: killer(WF_TEST, "a file written from text that cannot be read is held when the same call sources it"),
 };
 const LEXER = `${AUTHORITY}/lexer.mjs`;
+const WFF_TEST = "tests/authority/written-file-forms.test.mjs";
+const WFF = {
+  AMP: killer(WFF_TEST, "R5-AU-12: a file that a >& redirect writes and the same call sources is judged"),
+  BANG: killer(WFF_TEST, "R5-AU-12: a file that a zsh >! redirect writes and the same call sources is judged"),
+  BANG_APPEND: killer(WFF_TEST, "R5-AU-12: a file that a zsh >>! redirect writes and the same call sources is judged"),
+  DESCRIPTOR: killer(WFF_TEST, "R5-AU-12: a descriptor duplicate opens no file"),
+  CAT: killer(WFF_TEST, "R5-AU-12: a cat of a file inside a pipe is not the text of the pipe"),
+  COPY_SLASH: killer(WFF_TEST, "R5-AU-12: a copy into a directory with a trailing slash"),
+  COPY_OPTION: killer(WFF_TEST, "R5-AU-12: a copy with the directory named by an option"),
+  COPY_MANY: killer(WFF_TEST, "R5-AU-12: a copy of several files"),
+};
 const PRINTED = `${AUTHORITY}/printed-text.mjs`;
 const ZE = {
   SOURCED: killer("tests/authority/zsh-equals-hook.test.mjs", "a file that an equals substitution holds and source runs is judged like a process substitution"),
@@ -128,4 +139,13 @@ export const rows = [
   { id: "m2261-nested-arithmetic-expansions-are-not-bounded", mutant: "M2261", defect: "the nesting of arithmetic expansions is not bounded, so a run of $[ is read once per level and the steps grow with the square of its length", killedBy: [NEST_READ, NEST_LINEAR, SCAN_TIME_STEPS], edits: [swap(UNWRAP, "if (nesting >= MAX_DEPTH && nested.length > 0)", "if (false && nested.length > 0)")] },
   { id: "m2262-the-nesting-of-arithmetic-expansions-is-bounded-too-high", mutant: "M2262", defect: "arithmetic expansions are read to a thousand levels, so a run of $[ of 64 KiB spends the whole step budget instead of a few steps per character", killedBy: [SCAN_TIME_STEPS], edits: [swap(UNWRAP, "if (nesting >= MAX_DEPTH && nested.length > 0)", "if (nesting >= 1000 && nested.length > 0)")] },
   { id: "m2263-the-steps-spent-are-not-counted", mutant: "M2263", defect: "the count of steps spent stays at zero, so a test that reads the steps of a scan sees nothing and every growth check passes", killedBy: [BUDGET_SPENT], edits: [swap(BUDGET_FILE, "spent += steps + 1;", "spent += 0;")] },
+  { id: "m2480-a-redirect-with-an-ampersand-is-not-a-write", mutant: "M2480", defect: "the >& redirect to a file is not recorded as a write, so echo 'git push origin feat/x' >& f; . ./f runs the written text unjudged in bash and zsh", killedBy: [WFF.AMP], edits: [swap(WF_FILE, '"&>>", ">&"]);', '"&>>"]);')] },
+  { id: "m2481-a-zsh-clobber-redirect-is-not-a-write", mutant: "M2481", defect: "the zsh >! redirect is not recorded as a write, so echo 'git push origin feat/x' >! f; . ./f runs the written text unjudged in zsh", killedBy: [WFF.BANG], edits: [swap(WF_FILE, '">|", ">!", ">>!", ', '">|", ">>!", ')] },
+  { id: "m2482-a-zsh-clobber-append-redirect-is-not-a-write", mutant: "M2482", defect: "the zsh >>! redirect is not recorded as a write, so echo 'git push origin feat/x' >>! f; . ./f runs the written text unjudged in zsh", killedBy: [WFF.BANG_APPEND], edits: [swap(WF_FILE, '">!", ">>!", "&>"', '">!", "&>"')] },
+  { id: "m2483-a-descriptor-duplicate-is-a-write-to-a-file", mutant: "M2483", defect: "a redirect such as >&2 or >&- is recorded as a write to a file named 2 or -, so a source of such a file is judged as if the call had written it", killedBy: [WFF.DESCRIPTOR], edits: [swap(WF_FILE, '(redirect.op !== ">&" || !FD_TARGET.test(redirect.target.value))', "true")] },
+  { id: "m2484-cat-of-a-file-in-a-pipe-is-the-text-of-the-pipe", mutant: "M2484", defect: "a cat with file operands is read as the text of its input, so echo harmless | cat other > f; . ./f judges harmless while the shell runs the text of other", killedBy: [WFF.CAT], edits: [swap(WF_FILE, '(name === "cat" && args.every((word) => word.value.startsWith("-")))', 'name === "cat"')] },
+  { id: "m2485-a-copy-into-a-directory-is-not-held", mutant: "M2485", defect: "a file that cp puts into a directory without a known text is not held when the call sources it, so cp other dir/; . ./dir/other runs unjudged text", killedBy: [WFF.COPY_SLASH, WFF.COPY_OPTION, WFF.COPY_MANY], edits: [swap(WF_FILE, "entry.opaque || (entry.disk && own.length === 0)", "entry.opaque")] },
+  { id: "m2486-a-trailing-slash-does-not-name-a-directory", mutant: "M2486", defect: "a destination that ends in a slash is read as a file and not as a directory, so cp other dir/; . ./dir/other runs unjudged text", killedBy: [WFF.COPY_SLASH], edits: [swap(WF_FILE, '|| last.endsWith("/");', "|| false;")] },
+  { id: "m2487-a-target-directory-option-does-not-name-a-directory", mutant: "M2487", defect: "the -t and --target-directory options of cp do not name the directory of the copy, so cp -t dir other; . ./dir/other runs unjudged text", killedBy: [WFF.COPY_OPTION], edits: [swap(WF_FILE, "directory !== null || sources.length > 1 ||", "sources.length > 1 ||")] },
+  { id: "m2488-several-sources-do-not-name-a-directory", mutant: "M2488", defect: "a copy of several files is read as a copy of one file to the last name, so cp other second dir; . ./dir/other runs unjudged text", killedBy: [WFF.COPY_MANY], edits: [swap(WF_FILE, "sources.length > 1 || last.endsWith", "last.endsWith")] },
 ];
