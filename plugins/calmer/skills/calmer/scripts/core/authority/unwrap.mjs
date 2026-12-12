@@ -108,13 +108,16 @@ function visitSegment(state, unit, segment, inherited) {
 
 function visitWrapper(state, unit, segment, name, stdin) {
   if (name === "eval") {
-    const text = segment.words.slice(1).map((word) => word.value).join(" ");
+    const operands = segment.words.slice(1);
+    const words = operands[0]?.value === "--" ? operands.slice(1) : operands;
+    const text = words.map((word) => word.value).join(" ");
     if (text !== "") visit(state, child(unit, "inner", "eval", text, { wrapper: { name, options: [] }, stdin }));
     return;
   }
   const out = unwrapWords(name, segment.words);
   const wrapper = { name, options: out.options };
   if (out.deep) unresolved(state, unit, "depth-exceeded", rawOf(segment.words));
+  if (out.unknownOption) unresolved(state, unit, "unparsable", rawOf(segment.words), true);
   if (out.split !== null) visit(state, child(unit, "inner", `${name} -S`, joined(out.split.text, rawOf(out.inner)), { wrapper, stdin }));
   else if (out.inner.length > 0) visit(state, child(unit, "inner", name, rawOf(out.inner), { wrapper, stdin }));
 }
