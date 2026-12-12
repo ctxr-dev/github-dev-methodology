@@ -659,6 +659,36 @@ The tokenizer SHALL read `${` followed by a space, a tab, a newline or `|` as a 
 - **WHEN** a call is `echo ${x} ${#x} ${x:-y}`, `x=y; echo ${!x}` or `echo ${ date; }`
 - **THEN** the answer is an allow
 
+### Requirement: A subscript is read to its own close and a substitution in it is judged
+The unwrapper SHALL track nested brackets, single and double quotes, a backslash before a bracket and `${ }` groups inside a subscript, so a closing bracket that is nested, quoted or escaped does not end it, and SHALL judge every command substitution, backtick and `${ cmd; }` in it, also inside single quotes of the word.
+
+**Decisions**: D1196
+
+#### Scenario: A substitution after a nested, quoted or escaped bracket is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `let 'a[b[1]$(git push origin feat/x)]'`, `read 'a["]"$(git push origin feat/x)]' <<< x` or `test -v 'a[\]$(git push origin feat/x)]'`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: A balanced subscript with no substitution is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `let 'a[b[1]]=2'` or `read 'a[1]' <<< x`
+- **THEN** the answer is an allow
+
+### Requirement: A backslash-newline inside the opener of a substitution in braces is skipped
+The tokenizer SHALL skip every backslash-newline pair between `$` and `{` and between `{` and the marker, in a word, in double quotes, in a heredoc body and inside another expansion, and read `${` and a marker as a command substitution.
+
+**Decisions**: D1197
+
+#### Scenario: A split opener is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ${`, a backslash-newline and ` git push origin feat/x; }`, or `echo "$`, a backslash-newline and `{ git push origin feat/x; }"`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: A split parameter expansion is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ${`, a backslash-newline and `HOME}`
+- **THEN** the answer is an allow
+
 ### Requirement: A scan has a step budget and a call over it is unresolved
 The unwrapper SHALL read a call within a step budget of 8,000,000 scan steps, and SHALL answer a call that spends it, that nests deeper than the stack allows, or that nests arithmetic expansions deeper than nine levels, as unresolved with the whole text, so a locked token in it asks or denies and a call without one passes.
 

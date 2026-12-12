@@ -76,3 +76,32 @@ test("balanced subscripts that hold no substitution stay allowed", async (t) => 
   };
   assert.deepEqual(await allowed(t, plain), Object.keys(plain).flatMap((name) => ["claude", "codex", "omp"].map((client) => `${client}: ${name}`)));
 });
+
+test("stray closing brackets before a subscript do not hide a substitution in it", async (t) => {
+  const stray = {
+    "one closing bracket": "let 'a]b[$(@)]'",
+    "two closing brackets": "let 'a]]b[$(@)]'",
+    "a closing bracket in a read": "read 'a]]b[`@`]' <<< x",
+  };
+  assert.deepEqual(await allowed(t, Object.fromEntries(Object.entries(stray).map(([name, form]) => [name, withPush(form)]))), []);
+});
+
+test("a variable that holds a substitution in a nested, quoted or escaped subscript stays held", async (t) => {
+  const CARRIERS = { arithmetic: (q) => `(( ${q} ))`, let: (q) => `let '${q}'`, read: (q) => `read '${q}' <<< x`, expansion: (q) => `echo $(( ${q} ))` };
+  const SUBSCRIPTS = ['a["]"$x]', "a[\\]$x]", "a[']'$x]", "a[b[1]$x]", "a[b[\\]$x]", "a[${y:-]}$x]"];
+  const forms = {};
+  for (const subscript of SUBSCRIPTS) for (const [carrier, wrap] of Object.entries(CARRIERS)) for (const value of ["a[$(@)]", "$(@)"]) forms[`${carrier} ${subscript} ${value}`] = withPush(`x='${value}'; ${wrap(subscript)}`);
+  const real = Object.fromEntries(Object.entries(forms).filter(([, form]) => ranBy(form).length > 0));
+  assert.ok(Object.keys(real).length >= 10);
+  assert.deepEqual(await allowed(t, real), []);
+});
+
+test("a brace group in a subscript that never closes is held", async (t) => {
+  const open = { "an unclosed group": withPush("let 'a[${x$(@)]'"), "an unclosed function substitution": withPush("let 'a[${ @; ]'") };
+  assert.deepEqual(await allowed(t, open), []);
+});
+
+test("a bracket inside a substitution does not deepen the subscript", async (t) => {
+  const plain = { "a bracket in a command substitution": "let '$(echo [)a[1]$(date)'", "a bracket in a backtick substitution": "let '`echo [`a[1]`date`'" };
+  assert.deepEqual(await allowed(t, plain), Object.keys(plain).flatMap((name) => ["claude", "codex", "omp"].map((client) => `${client}: ${name}`)));
+});
