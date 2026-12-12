@@ -37,6 +37,12 @@ export const RUNS = {
   "a run of command substitutions in braces before a push": [(n) => `echo ${lines(n, "${ ")}; ${PUSH}`, refused],
   "a run of value substitutions in braces": [(n) => `echo ${lines(n, "${|")}`, refused],
   "a run of value substitutions in braces before a push": [(n) => `echo ${lines(n, "${|")}; ${PUSH}`, refused],
+  "a run of split command substitutions in braces": [(n) => `echo ${lines(n, "${\\\n ")}`, refused],
+  "a run of split command substitutions in braces before a push": [(n) => `echo ${lines(n, "${\\\n ")}; ${PUSH}`, refused],
+  "a run of subscript openers": [(n) => `let '${lines(n, "a[")}'`, allowed],
+  "a run of subscript openers before a push": [(n) => `let '${lines(n, "a[")}'; ${PUSH}`, refused],
+  "a run of braces in a subscript": [(n) => `let 'a[${lines(n, "${x:-")}'`, refused],
+  "a run of quotes in a subscript": [(n) => `let 'a[${lines(n, '"]')}'`, allowed],
 };
 
 export const CONTROLS = {
