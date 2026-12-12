@@ -261,3 +261,27 @@ G5 SHALL check that the question and option text equal the registry copy, that n
 - **GIVEN** a scripted init run
 - **WHEN** the first question is shown
 - **THEN** no config file exists until the first answer
+
+### Requirement: The evals run writes its section of the gate record
+
+`npm run evals` SHALL open the record port and its guard before the first client or model call, and SHALL write the `evals` section once after the last client and before the files of `evals/records`: one entry per client, `notRun` with the blocker for a client that could not run, and at least one `failed` for a failed bar or an invalid control. A tree that the guard refuses SHALL cost no model call and exit 3.
+
+**Decisions**: D1081
+
+#### Scenario: One entry per client
+
+- **GIVEN** a clean tree and a run for `claude`, `codex` and `omp`
+- **WHEN** the run ends
+- **THEN** the record holds one `evals` section with an entry per client, written before the record files
+
+#### Scenario: A refused tree costs no model call
+
+- **GIVEN** a tree that the guard refuses
+- **WHEN** `npm run evals` starts
+- **THEN** it prints the reason, calls no client or model, writes no section and exits 3
+
+#### Scenario: A client that could not run is not green
+
+- **GIVEN** a blocker for `codex`
+- **WHEN** the section is written
+- **THEN** the entry of `codex` is `notRun` with the blocker, and a failed bar counts at least one `failed`
