@@ -256,6 +256,18 @@ The host, the owner and the repository of the identity SHALL be lower case whate
 - **WHEN** the identity of each clone is made
 - **THEN** both are the host `github.com`, the owner `acme` and the repository `shop`, and both name one repository layer, one lease chain folder and one worktrees folder
 
+### Requirement: Every spelling of github.com is one host, and the old repository name is the upstream too
+
+The identity of a remote SHALL name the host that git and gh reach: a user, a port, a trailing dot and any name under `github.com` (such as `www` or `ssh`) fold to `github.com`, and a path is read after its escapes are decoded. The upstream SHALL be `github.com/ctxr-dev/calmer` and the repository name before the rename, on any spelling of the host.
+
+**Decisions**: D1204
+
+#### Scenario: A remote on ssh.github.com is the repository on github.com
+
+- **GIVEN** the remotes `ssh://git@ssh.github.com:443/Acme/Shop.git`, `https://www.github.com/acme/shop` and `git@github.com:acme/shop.git`
+- **WHEN** the identity of each is made, and `ctxr-dev/calmer` on `www.github.com` is tested as the upstream
+- **THEN** all three are the host `github.com`, the owner `acme` and the repository `shop`, and the test answers true
+
 ### Requirement: The effective config is resolved with what was built, and a broken layer fails only what needs it
 
 `config(key)` SHALL answer the structural keys from phase 1, so `tracker.kind` is the tracker of the profile when no layer names one, and every other key from phase 2 with the capabilities that the built provider offers and the profile uses. An unknown key SHALL throw naming it. A layer that cannot be read, or a profile that does not exist, SHALL fail each field that needs it, and `identity`, `clients`, `upstream` and `cwd` SHALL stay readable.
