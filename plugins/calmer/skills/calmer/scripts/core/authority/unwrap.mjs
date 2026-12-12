@@ -1,6 +1,8 @@
 import { isShellName, readInterpreter, readShell } from "./interpreters.mjs";
 import { shippedTables } from "./option-tables.mjs";
+import { holdsSubscriptVariable } from "./arith-subscript.mjs";
 import { computedCarrierSites, looksLikePowerShellScript, powerShellActions, powerShellKind, scriptBlocks, withoutPlainVariable } from "./powershell.mjs";
+import { residueOf } from "./residue.mjs";
 import { nestedSubstitutions } from "./scan.mjs";
 import { wordsOf } from "./segments.mjs";
 import { aliasValues, subscriptSubstitutions, trapActions, zshFlagEvaluates } from "./shell-hidden.mjs";
@@ -66,12 +68,16 @@ function visit(state, entry) {
   if (call.unbalanced) unresolved(state, unit, "unparsable", entry.text, true);
   const blocks = scriptBlocks(call);
   for (const segment of call.segments) visitSegment(state, unit, withoutPlainVariable(unit, segment, blocks), entry.stdin ?? null);
+  const residue = residueOf(call);
+  for (const sub of residue.subs) visitSub(state, unit, sub);
+  for (const detail of residue.holds) unresolved(state, unit, "unresolved-carrier", detail);
   for (const block of blocks) visit(state, child(unit, "inner", "script block", block.text, { flavor: "powershell" }));
   for (const site of computedCarrierSites(call)) unresolved(state, unit, "unresolved-carrier", site, false);
 }
 
 function visitSub(state, unit, sub) {
   if (sub.kind === "arith") {
+    if (holdsSubscriptVariable(sub.text)) unresolved(state, unit, "unresolved-carrier", sub.text);
     for (const nested of nestedSubstitutions(sub.text)) visitSub(state, unit, nested);
     return;
   }
