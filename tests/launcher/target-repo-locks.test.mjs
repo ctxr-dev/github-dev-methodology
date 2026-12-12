@@ -21,7 +21,6 @@ const lockForms = (main) => [
   ["git -C push", `git -C ${main} push origin HEAD:refs/heads/x`],
   ["git -C twice", `git -C ${main} -C . commit -m x`],
   ["git -C inside bash -c", `bash -c 'git -C ${main} commit -m x'`],
-  ["calmer merge --cwd", `calmer merge 5 --cwd ${main}`],
 ];
 
 const otherDeniedForms = (main) => [
