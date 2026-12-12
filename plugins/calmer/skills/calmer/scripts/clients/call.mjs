@@ -6,11 +6,12 @@ const FILE_STAND_IN = "edit";
 const PATH_FIELDS = ["file_path", "notebook_path", "path"];
 const directPaths = (input) => PATH_FIELDS.map((field) => input[field]).filter(isText);
 
-function kindOf(adapter, tool) {
+function kindOf(adapter, tool, input) {
   if (adapter.tools.shell.includes(tool)) return "shell";
   if (adapter.tools.file.includes(tool)) return "file";
   if (adapter.tools.read.includes(tool)) return "read";
-  return tool.startsWith("mcp__") ? "mcp" : "other";
+  if (tool.startsWith("mcp__")) return "mcp";
+  return Object.hasOwn(input, "command") ? "shell" : "other";
 }
 
 function shellText(payload, input) {
@@ -30,7 +31,7 @@ function pathsOf(kind, input) {
 export function normalizeCall(adapter, payload, env = {}) {
   const input = isObject(payload.tool_input) ? payload.tool_input : {};
   const tool = typeof payload.tool_name === "string" ? payload.tool_name : "";
-  const kind = kindOf(adapter, tool);
+  const kind = kindOf(adapter, tool, input);
   const parentSessionId = payload.agent_kind === "sub" && isText(payload.parent_session_id) ? payload.parent_session_id : null;
   return Object.freeze({
     tool,

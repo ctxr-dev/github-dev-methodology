@@ -7,6 +7,12 @@ const CLIENTS_DIR = "plugins/calmer/skills/calmer/scripts/clients";
 const LIMITS = `${CLIENTS_DIR}/limits.mjs`;
 const HOOK_PAYLOAD = `${CLIENTS_DIR}/hook-payload.mjs`;
 const BUDGET_TEST = "tests/launcher/hook-budget.test.mjs";
+const CALL = `${CLIENTS_DIR}/call.mjs`;
+const CLAUDE_ADAPTER = `${CLIENTS_DIR}/claude/adapter.mjs`;
+const OMP_ADAPTER = `${CLIENTS_DIR}/omp/adapter.mjs`;
+const OMP_COMMANDS = "plugins/calmer/omp/commands.js";
+const OMP_CALLS = "plugins/calmer/omp/calls.js";
+const SHELL_TOOLS_TEST = "tests/launcher/call-shell-tools.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
@@ -21,6 +27,14 @@ const GH_MERGE_PAIR = `gh${OPTION_RUN}[[:space:]]+pr${OPTION_RUN}[[:space:]]+mer
 const GIT_PUSH_PAIR_JS = `git${OPTION_RUN_JS}\\\\s+push|`;
 const OVERFLOW_RULES = "git([[:space:]]+[^[:space:]]+){200,}|gh([[:space:]]+[^[:space:]]+){200,}|";
 const OVERFLOW_RULES_JS = String.raw`git(\\s+\\S+){200,}|gh(\\s+\\S+){200,}|`;
+const shellTools = (name) => killer(SHELL_TOOLS_TEST, name);
+const POWERSHELL_AND_MONITOR = shellTools("claude PowerShell and Monitor commands get the answer that Bash gets for the same text");
+const UNKNOWN_COMMAND = shellTools("an unknown tool that carries a command string gets the answer that Bash gets, for claude, codex and omp");
+const UNKNOWN_NOT_TEXT = shellTools("an unknown tool whose command is not a string is denied, for claude, codex and omp");
+const NO_COMMAND = shellTools("a Monitor call that opens a WebSocket without a command, and an unknown tool without a command, are not shell calls");
+const OMP_FORGES = shellTools("the OMP github and gitlab tools are judged by the command that they run, and their reads stay allowed");
+const CLASSIFIED = shellTools("calls are classified by tool name first and by a command field second");
+const OMP_STAGE_ONE = shellTools("the OMP first stage reads the git push that a gitlab mr_push runs and nothing for a gitlab read");
 
 export const rows = [
   { id: "m1495-claude-fallback-reads-git-push-only-when-the-words-are-adjacent", mutant: "M1495", defect: "the Claude fallback list matches git push only written with the two words next to each other, so git -C . push and git -c k=v push pass when the launcher is broken", killedBy: [GLOBALS_CLAUDE], edits: [swap(HOOKS_JSON, GIT_PUSH_PAIR, "git[[:space:]]+push|")] },
@@ -44,4 +58,14 @@ export const rows = [
   { id: "m1517-an-empty-command-is-let-through", mutant: "M1517", defect: "the shape rule does not read an empty command, so the judge allows a shell call that holds nothing on the clients that the payload rows do not cover", killedBy: [killer(BUDGET_TEST, "a shell call with no string command is denied with the same reason on every client")], edits: [swap(HOOK_PAYLOAD, 'call.text === "" && typeof payload.command_text !== "string";', "false;")] },
   { id: "m1518-a-shell-text-of-exactly-the-limit-is-too-large", mutant: "M1518", defect: "the size gate refuses a shell text of exactly the limit, so the limit is one character lower than the stated 65,536", killedBy: [killer(BUDGET_TEST, "a shell text over the limit is too large to check on every client, and a text of exactly the limit is judged")], edits: [swap(LIMITS, "call.text.length > SHELL_TEXT_LIMIT", "call.text.length >= SHELL_TEXT_LIMIT")] },
   { id: "m1519-a-patch-of-exactly-the-file-limit-is-too-large", mutant: "M1519", defect: "the size gate refuses a call that names exactly 512 files, so the limit is one file lower than the stated 512", killedBy: [killer(BUDGET_TEST, "a patch that names more files than the limit is too large to check and a small patch is judged")], edits: [swap(LIMITS, "return call.paths.length > CALL_PATH_LIMIT;", "return call.paths.length >= CALL_PATH_LIMIT;")] },
+  { id: "m1640-claude-powershell-is-not-a-shell-tool", mutant: "M1640", defect: "the Claude adapter lists only Bash as a shell tool, so a PowerShell call is judged as an unlisted tool and skips every lock and protected-path check", killedBy: [POWERSHELL_AND_MONITOR, CLASSIFIED], edits: [swap(CLAUDE_ADAPTER, 'shell: ["Bash", "PowerShell"]', 'shell: ["Bash"]')] },
+  { id: "m1641-a-command-field-never-makes-a-shell-call", mutant: "M1641", defect: "a tool that no adapter lists is never a shell call, so a Monitor command and any tool added later skip every lock and protected-path check", killedBy: [POWERSHELL_AND_MONITOR, UNKNOWN_COMMAND, CLASSIFIED], edits: [swap(CALL, 'return Object.hasOwn(input, "command") ? "shell" : "other";', 'return "other";')] },
+  { id: "m1642-only-a-string-command-makes-a-shell-call", mutant: "M1642", defect: "a tool whose command field is not a string is an unlisted tool, so a command given as an array or an object is allowed unread", killedBy: [UNKNOWN_NOT_TEXT, CLASSIFIED], edits: [swap(CALL, 'Object.hasOwn(input, "command")', 'typeof input.command === "string"')] },
+  { id: "m1643-every-unlisted-tool-is-a-shell-call", mutant: "M1643", defect: "every tool that no adapter lists is a shell call, so a Monitor WebSocket watch and a tool with no command are denied as unreadable commands", killedBy: [NO_COMMAND, CLASSIFIED], edits: [swap(CALL, 'Object.hasOwn(input, "command") ? "shell" : "other"', '"shell"')] },
+  { id: "m1644-the-classifier-never-reads-the-input", mutant: "M1644", defect: "the classifier gets an empty input, so a command field never makes a shell call", killedBy: [UNKNOWN_COMMAND, UNKNOWN_NOT_TEXT, CLASSIFIED], edits: [swap(CALL, "const kind = kindOf(adapter, tool, input);", "const kind = kindOf(adapter, tool, {});")] },
+  { id: "m1645-omp-gitlab-is-not-a-shell-tool", mutant: "M1645", defect: "the OMP adapter lists gitlab as no shell tool, so a gitlab mr_push runs a git push that the push lock never sees", killedBy: [OMP_FORGES, CLASSIFIED], edits: [swap(OMP_ADAPTER, '"github", "gitlab"]', '"github"]')] },
+  { id: "m1646-a-gitlab-mr-push-runs-no-command", mutant: "M1646", defect: "the command table of gitlab is empty, so a gitlab mr_push is judged as the empty command and its git push passes", killedBy: [OMP_FORGES, OMP_STAGE_ONE], edits: [swap(OMP_COMMANDS, "Object.freeze({ mr_push: pullRequestPush })", "Object.freeze({})")] },
+  { id: "m1647-a-gitlab-call-carries-no-command-text", mutant: "M1647", defect: "the hook payload of a gitlab call carries no derived command text, so every gitlab call, reads included, is refused as an unreadable shell call", killedBy: [OMP_FORGES], edits: [swap(OMP_CALLS, 'if (event.toolName === "gitlab") return gitlabCommand(event.input) ?? "";', "")] },
+  { id: "m1648-the-omp-first-stage-reads-no-gitlab-command", mutant: "M1648", defect: "the first stage of the OMP extension gets no text for a gitlab call, so a gitlab mr_push passes while the launcher is broken", killedBy: [OMP_STAGE_ONE], edits: [swap(OMP_CALLS, 'if (event?.toolName === "gitlab") return gitlabCommand(input);', "")] },
+  { id: "m1649-the-gitlab-table-is-read-through-the-prototype", mutant: "M1649", defect: "the command table of gitlab is read by plain lookup, so an op named like an inherited property is run as a command and returns an object as the command text", killedBy: [OMP_STAGE_ONE], edits: [swap(OMP_COMMANDS, "Object.hasOwn(GITLAB_COMMANDS, op)", "GITLAB_COMMANDS[op] !== undefined")] },
 ];
