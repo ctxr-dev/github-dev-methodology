@@ -26,19 +26,19 @@ Lease chains SHALL be under `leases/<host>/<owner>/<repo>/<key>/<epoch>.json` in
 
 ### Requirement: The worktrees root is the recorded folder or the legacy folder
 
-The worktrees root SHALL be the absolute folder recorded as `worktrees.root` in the `config.json` of the Calmer home, and `worktrees/` inside the Calmer home when that config records none.
+The worktrees root SHALL be the absolute folder recorded as `worktrees.root` in the config file of the Calmer home, and the folder named worktrees inside the Calmer home when that config records none.
 
 **Decisions**: D005, D062, D291, D288, D852, D895
 
 #### Scenario: A recorded root holds the worktrees
-- **GIVEN** a Calmer home whose `config.json` records `/Users/dev/Calmer/worktrees` as the worktrees root
+- **GIVEN** a Calmer home whose config file records `/Users/dev/Calmer/worktrees` as the worktrees root
 - **WHEN** a worktree of `github.com/acme/app` is made
 - **THEN** it is under `/Users/dev/Calmer/worktrees/github.com/acme/app/<folder>/`
 
 #### Scenario: A home without a recorded root keeps the legacy folder
-- **GIVEN** a Calmer home whose `config.json` records no worktrees root
+- **GIVEN** a Calmer home whose config file records no worktrees root
 - **WHEN** a worktree of `github.com/acme/app` is made
-- **THEN** it is under `worktrees/github.com/acme/app/<folder>/` inside the Calmer home
+- **THEN** it is under the folder named worktrees in the Calmer home, at github.com/acme/app/<folder>/
 
 ### Requirement: A new init records a visible worktrees root
 
@@ -49,17 +49,17 @@ A new `calmer init` SHALL record the real path of `Calmer/worktrees` in the acco
 #### Scenario: A new init chooses a visible worktrees root
 - **GIVEN** a terminal `calmer init` on a machine whose Calmer home config records no worktrees root and whose `<home>/worktrees` folder is empty or absent
 - **WHEN** the user presses Enter at the question about the folder for working copies
-- **THEN** the home `config.json` records the real path of `Calmer/worktrees` in the account folder as `worktrees.root`
+- **THEN** the home config file records the real path of `Calmer/worktrees` in the account folder as `worktrees.root`
 - **AND** a worktree of `github.com/acme/app` is made under that folder at github.com/acme/app/<folder>/
 
 #### Scenario: The user names another folder at the question
 - **GIVEN** a terminal `calmer init` on a machine whose Calmer home config records no worktrees root
 - **WHEN** the user types an existing folder outside the Calmer home at the question about the folder for working copies
-- **THEN** the home `config.json` records that folder as `worktrees.root`
+- **THEN** the home config file records that folder as `worktrees.root`
 
 ### Requirement: Only the home config sets the worktrees root
 
-The worktrees root SHALL be read from the home `config.json` only: no environment variable, flag or repository setting moves it, and no command run under a client changes or removes it.
+The worktrees root SHALL be read from the home config file only: no environment variable, flag or repository setting moves it, and no command run under a client changes or removes it.
 
 **Decisions**: D005, D062, D291, D288, D852, D895
 
@@ -67,7 +67,7 @@ The worktrees root SHALL be read from the home `config.json` only: no environmen
 - **GIVEN** a terminal `calmer init` recorded a worktrees root
 - **WHEN** a command under any client runs `calmer config set --scope global worktrees.root <folder>` or `calmer config unset --scope global worktrees.root`, or applies a stored preview of that change
 - **THEN** it exits with the refusal that asks the user to run the command in their terminal
-- **AND** the home `config.json` is unchanged
+- **AND** the home config file is unchanged
 
 #### Scenario: The environment cannot move the worktrees root
 - **GIVEN** a recorded worktrees root
@@ -81,7 +81,7 @@ The worktrees root SHALL be read from the home `config.json` only: no environmen
 
 ### Requirement: The worktrees root stays outside the Calmer home
 
-The worktrees root SHALL NOT overlap the Calmer home: `calmer config set` and `calmer init` SHALL refuse a folder that is the Calmer home, lies inside it or holds it, except the `worktrees/` folder of the home itself, and `calmer doctor` SHALL report a recorded root that overlaps the home as a failed check.
+The worktrees root SHALL NOT overlap the Calmer home: `calmer config set` and `calmer init` SHALL refuse a folder that is the Calmer home, lies inside it or holds it, except the folder named worktrees in the home itself, and `calmer doctor` SHALL report a recorded root that overlaps the home as a failed check.
 
 **Decisions**: D005, D062, D291, D288, D852, D895
 
@@ -89,7 +89,7 @@ The worktrees root SHALL NOT overlap the Calmer home: `calmer config set` and `c
 - **GIVEN** a terminal and a Calmer home at `/Users/dev/.calmer`
 - **WHEN** the user runs `calmer config set --scope global worktrees.root /Users/dev/.calmer/work`, or types that folder at the question of `calmer init`
 - **THEN** the command refuses the folder and says that the folder for working copies must be outside the Calmer home
-- **AND** the home `config.json` is unchanged
+- **AND** the home config file is unchanged
 
 #### Scenario: A recorded root that overlaps the Calmer home fails the doctor
 - **GIVEN** a home config that records `/Users/dev/.calmer/work` as the worktrees root
@@ -103,7 +103,7 @@ Nothing SHALL move an existing worktree.
 **Decisions**: D005, D062, D291, D288, D852, D895
 
 #### Scenario: A legacy folder that holds a worktree is left alone
-- **GIVEN** a Calmer home whose `config.json` records no worktrees root and whose `worktrees/` folder already holds a worktree
+- **GIVEN** a Calmer home whose config file records no worktrees root and whose folder named worktrees already holds a worktree
 - **WHEN** `calmer init` runs
 - **THEN** it records no root and asks no question about the folder
 - **AND** the worktree stays where it is
@@ -118,4 +118,4 @@ Nothing SHALL move an existing worktree.
 - **GIVEN** a home config that records `/Users/dev/Calmer/worktrees`
 - **WHEN** `calmer doctor` runs in a repository with an origin
 - **THEN** it prints `worktrees live in /Users/dev/Calmer/worktrees (the root recorded in the Calmer home config)`
-- **AND** with no recorded root it prints a line that names the `worktrees/` folder inside the Calmer home and says that no root is recorded
+- **AND** with no recorded root it prints a line that names the folder named worktrees inside the Calmer home and says that no root is recorded
