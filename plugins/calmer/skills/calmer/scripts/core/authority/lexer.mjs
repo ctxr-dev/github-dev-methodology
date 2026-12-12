@@ -52,12 +52,25 @@ function operatorToken(text, at, tokens) {
   return token;
 }
 
+function firstTokenFrom(tokens, from) {
+  let low = 0;
+  let high = tokens.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (tokens[middle].start < from) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
 function quotedArithmetic(text, tokens, span) {
   if (span.split) return [{ kind: "arith", text: text.slice(span.from, span.to), unsure: true }];
-  return tokens
-    .filter((token) => token.type === "word" && token.start >= span.from && token.end <= span.to)
-    .flatMap((word) => word.parts.filter((part) => part.kind === "single" || part.kind === "ansi"))
-    .map((part) => ({ kind: "arith", text: text.slice(part.from, part.to) }));
+  const found = [];
+  for (let i = firstTokenFrom(tokens, span.from); i < tokens.length && tokens[i].start < span.to; i += 1) {
+    if (tokens[i].type !== "word" || tokens[i].end > span.to) continue;
+    for (const part of tokens[i].parts) if (part.kind === "single" || part.kind === "ansi") found.push({ kind: "arith", text: text.slice(part.from, part.to) });
+  }
+  return found;
 }
 
 export function lex(text) {

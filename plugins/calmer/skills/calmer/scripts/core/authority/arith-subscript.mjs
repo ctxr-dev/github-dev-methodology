@@ -1,3 +1,4 @@
+import { charge } from "./scan-budget.mjs";
 import { dollarParen, matchClose, skipBacktick } from "./scan.mjs";
 
 const VARIABLE_START = /[A-Za-z_0-9@*#?!$-]/;
@@ -53,6 +54,7 @@ function groupHolds(inner) {
 export const groupsHold = (text) => topLevelGroups(text).some(groupHolds);
 
 export function holdsSubscriptVariable(text) {
+  charge(text.length, 0);
   let depth = 0;
   for (let i = 0; i < text.length; i += 1) {
     const c = text[i];

@@ -1,7 +1,17 @@
 import { nestedSubstitutions } from "./scan.mjs";
 
-const SUBSCRIPT = /\[[^\]]*(?:\$\(|`)/;
 const EXPANSION_FLAGS = /\$\{\([^)]*e[^)]*\)/;
+
+function substitutionInSubscript(text) {
+  let open = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
+    if (c === "[") open = true;
+    else if (c === "]") open = false;
+    else if (open && (c === "`" || (c === "$" && text[i + 1] === "("))) return true;
+  }
+  return false;
+}
 
 export function trapActions(segment) {
   const args = segment.words.slice(1);
@@ -20,7 +30,7 @@ export function aliasValues(segment) {
 }
 
 export function subscriptSubstitutions(word) {
-  if (!SUBSCRIPT.test(word.value) || (word.bareOnly && !word.flags?.backslash)) return [];
+  if (!substitutionInSubscript(word.value) || (word.bareOnly && !word.flags?.backslash)) return [];
   const live = new Set(word.subs.map((sub) => sub.text));
   return nestedSubstitutions(word.value).filter((sub) => !live.has(sub.text));
 }
