@@ -10,8 +10,8 @@ function commitScope(facts) {
 }
 
 function pushScope(facts) {
-  const { destination, leasedBranch, leased } = facts ?? {};
-  if (destination?.resolved !== true || destination.isDefault !== false || destination.deletes !== false || destination.remoteIsOwn !== true) return NO;
+  const { destination, leasedBranch, leased, rewritesRemote } = facts ?? {};
+  if (destination?.resolved !== true || destination.isDefault !== false || destination.deletes !== false || rewritesRemote === true || destination.remoteIsOwn !== true) return NO;
   if (leased !== true || typeof leasedBranch !== "string" || !Array.isArray(destination.names) || destination.names.length === 0) return NO;
   return destination.names.every((name) => name === leasedBranch) ? yes("to the branch Calmer made for this task") : NO;
 }

@@ -120,3 +120,13 @@ test("RV-1081 and D910: a private name of five or fewer characters is not found 
   const lines = ["The private-strings check for a contribution finds a name from your machine (your user name, a git value, an owner, a repository, a login, a team, the tracker hint, a config key or a lease key) only as a whole token of six or more characters, so a private name of five or fewer characters is not found on its own. A home path, a host, an owner and repository pair and an address are found at any length."];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
+
+test("RV-1035 and D1121: the fence of a leased worktree and what it does not judge is a limit line on every client, as the README says", (t) => {
+  const lines = ["Calmer asks before a leased worktree is moved, removed, emptied or locked (git worktree move or remove, rm -rf, rsync with --delete or --remove-source-files, trash, shred, unlink, and chmod, chown or chgrp with -R), and it reads the words of the call. A path that a variable or a command substitution builds, a link that the same call makes, and a worktree that git registered under another path than the lease record names are not judged, and when the lease records cannot be read there is no leased worktree to protect."];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
+
+test("RV-1036 and D1121: a scoped push passes only to the remote of the lease, read before the call, a limit line on every client as the README says", (t) => {
+  const lines = ["A scoped push passes only to the remote of the lease, and the address of that remote is read from git before the call runs, so a change of that address that another program makes between the read and the push is not seen."];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
