@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { establishWorktreesRoot } from "../../plugins/calmer/skills/calmer/scripts/core/init/worktrees-root.mjs";
@@ -81,6 +81,7 @@ test("D852: a home whose legacy worktrees folder already holds working copies ke
   const w = world(t);
   const existing = join(w.home, "worktrees", "github.com", "acme", "widgets", "fix-1");
   mkdirSync(existing, { recursive: true });
+  writeFileSync(join(existing, ".git"), "gitdir: /elsewhere\n");
   const { asked, askRoot } = asking("");
   const result = await step(w, { askRoot });
   assert.deepEqual([result.status, result.root, asked], ["legacy", join(w.home, "worktrees"), []]);
@@ -93,6 +94,79 @@ test("D852: an empty legacy worktrees folder does not keep the old root", async 
   const w = world(t);
   mkdirSync(join(w.home, "worktrees"), { recursive: true });
   assert.equal((await step(w, asking(""))).status, "written");
+});
+
+const legacyFolder = (w) => join(w.home, "worktrees");
+const folderIn = (w, ...parts) => (mkdirSync(join(legacyFolder(w), ...parts), { recursive: true }), join(legacyFolder(w), ...parts));
+
+test("D1047: a legacy folder with only empty folders left by removed worktrees is not work, so init asks", async (t) => {
+  const w = world(t);
+  folderIn(w, "github.com", "acme", "widgets");
+  folderIn(w, "github.com", "acme", "gadgets");
+  const { asked, askRoot } = asking("");
+  const result = await step(w, { askRoot });
+  assert.deepEqual([result.status, asked.length], ["written", 1]);
+  assert.equal(existsSync(join(legacyFolder(w), "github.com", "acme", "widgets")), true);
+});
+
+test("D1047: operating system junk is not work, in the folder or deep in it", async (t) => {
+  const junk = [[".DS_Store"], ["github.com", ".DS_Store"], ["github.com", "acme", "widgets", "._fix-1"], [".localized"], ["Thumbs.db"], ["desktop.ini"], [".directory"], [".Spotlight-V100", "Store-V2", "index"], [".Trashes", "501", "x"], [".fseventsd", "fseventsd-uuid"], [".TemporaryItems", "folders.501", "x"], [".AppleDouble", "y"]];
+  for (const parts of junk) {
+    const w = world(t);
+    mkdirSync(dirname(join(folderIn(w), ...parts)), { recursive: true });
+    writeFileSync(join(legacyFolder(w), ...parts), "x");
+    const { asked, askRoot } = asking("");
+    const result = await step(w, { askRoot });
+    assert.deepEqual([result.status, asked.length], ["written", 1], parts.join("/"));
+  }
+});
+
+test("D1047: any other file, a file deep in the folder or a link is work, and init keeps the legacy folder", async (t) => {
+  const work = [["github.com", "acme", "widgets", "fix-1", ".git"], ["notes.txt"], ["github.com", "acme", "widgets", "fix-1", "src", "app.js"], [".DS_Store.keep"], [".gitkeep"]];
+  for (const parts of work) {
+    const w = world(t);
+    mkdirSync(dirname(join(folderIn(w), ...parts)), { recursive: true });
+    writeFileSync(join(legacyFolder(w), ...parts), "x");
+    const { asked, askRoot } = asking("");
+    const result = await step(w, { askRoot });
+    assert.deepEqual([result.status, asked.length], ["legacy", 0], parts.join("/"));
+  }
+  const w = world(t);
+  folderIn(w, "github.com");
+  symlinkSync(join(w.account, "somewhere"), join(legacyFolder(w), "github.com", "link"));
+  assert.equal((await step(w, asking(""))).status, "legacy");
+});
+
+test("D1047: a legacy folder that cannot be read is treated as work and is never asked about", async (t) => {
+  const w = world(t);
+  writeFileSync(legacyFolder(w), "not a folder");
+  const { asked, askRoot } = asking("");
+  const result = await step(w, { askRoot });
+  assert.deepEqual([result.status, asked.length], ["legacy", 0]);
+});
+
+test("D1047: a folder inside the legacy folder that cannot be listed is treated as work", { skip: process.getuid?.() === 0 }, async (t) => {
+  const w = world(t);
+  const hidden = folderIn(w, "github.com", "locked");
+  chmodSync(hidden, 0o000);
+  const { asked, askRoot } = asking("");
+  try {
+    const result = await step(w, { askRoot });
+    assert.deepEqual([result.status, asked.length], ["legacy", 0]);
+  } finally {
+    chmodSync(hidden, 0o755);
+  }
+});
+
+test("D1047: calmer init in a terminal asks about the folder when the legacy folder holds only a .DS_Store and empty folders", async (t) => {
+  const w = world(t);
+  folderIn(w, "github.com", "acme", "widgets");
+  writeFileSync(join(legacyFolder(w), ".DS_Store"), "x");
+  const { asked, askRoot } = asking("");
+  const result = await w.run(["--menu"], { ...TERMINAL(w), askRoot });
+  assert.equal(asked.length, 1);
+  assert.equal(w.layer("global").set[WORKTREES_ROOT_KEY], join(w.account, "Calmer", "worktrees"));
+  assert.equal(result.lines.some((line) => line.includes("because some already live there")), false);
 });
 
 test("D852: under a client or with no terminal nothing is asked and nothing is written", async (t) => {
