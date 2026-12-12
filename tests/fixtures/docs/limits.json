@@ -43,6 +43,7 @@
     { "id": "timing-budgets", "phrases": ["timing budgets hold on a quiet machine", "loaded machine can exceed them"] },
     { "id": "text-filter-invisible-code-points-and-lookalikes", "approved": "RV-1080", "quotes": [0] },
     { "id": "private-name-of-five-or-fewer-characters", "approved": "RV-1081", "quotes": [0] },
+    { "id": "unquoted-path-with-a-space-in-its-last-name", "approved": "RV-1136", "quotes": [0] },
     { "id": "push-scan-trust", "phrases": ["trusts the local remote-tracking refs and the cleared records", "exists only in the environment"] },
     { "id": "secret-covers", "phrases": ["GitHub push protection", "`calmer secrets scan`"] },
     { "id": "typed-push-and-data-age", "phrases": ["A push that you type yourself is not scanned", "age between releases"] },
