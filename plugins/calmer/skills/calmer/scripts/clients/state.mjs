@@ -38,6 +38,17 @@ function identityOfCwd(exec, cwd, ports) {
   }
 }
 
+export const identityOfDir = ({ home, dir, ports }) => identityOfCwd(ports.exec ?? createExec({ home }), dir, ports);
+
+const lockFacts = () => ({ profile: { flags: {} }, capabilities: new Set(["change-host", "work-items"]), clients: new Map() });
+
+export function defaultState(ports = {}) {
+  const registry = ports.registry ?? registryOf();
+  const permissions = {};
+  for (const lock of LOCKS) permissions[lock] = resolve([], registry, lockFacts(), `permissions.${lock}`).value;
+  return { setUp: true, permissions };
+}
+
 export function resolveState({ home, cwd, ports }) {
   if (home === null || home === undefined) return NOT_SET_UP;
   const registry = ports.registry ?? registryOf();
@@ -47,7 +58,7 @@ export function resolveState({ home, cwd, ports }) {
   const layers = readLayers({ home, identity, atomic, registry });
   const repo = layers.find((layer) => String(layer.scope).startsWith("repo"));
   if (!isActive(repo)) return globalOnly(layers, registry);
-  const facts = { profile: { flags: {} }, capabilities: new Set(["change-host", "work-items"]), clients: new Map() };
+  const facts = lockFacts();
   const permissions = {};
   const effective = {};
   for (const lock of LOCKS) {

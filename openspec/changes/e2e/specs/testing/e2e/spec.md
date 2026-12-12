@@ -341,3 +341,21 @@ Before its first scenario `npm run e2e:live` SHALL read the rulesets of the sand
 - **GIVEN** a client binary among the process ancestors
 - **WHEN** `npm run e2e:clients` runs
 - **THEN** it prints the owner's command, writes nothing and exits 3
+
+### Requirement: A crashed hook fails every lock-matrix row and a near miss expects allow
+
+The lock scenario SHALL count a hook that crashes (decision `error`) as a mismatch for every row, whatever the row expects. A row that names a rule that must not fire SHALL also name the decision it expects: the near misses of a remote ref expect `allow`, and their negative control expects a `deny` by that rule.
+
+**Decisions**: D1089
+
+#### Scenario: A crash is a mismatch on a row that names only an absent rule
+
+- **GIVEN** a row that expects `allow` and that no `remote-refs` rule fires
+- **WHEN** the hook of the client exits with an error on that call
+- **THEN** the row is a mismatch that says the hook crashed and prints the reason
+
+#### Scenario: A near miss that is denied by another rule is a mismatch
+
+- **GIVEN** a near miss of a remote ref, such as `git remote -v`, run on each client
+- **WHEN** the hook answers `deny` by a rule other than `remote-refs`
+- **THEN** the row is a mismatch, and the same call passes only when the hook answers `allow`

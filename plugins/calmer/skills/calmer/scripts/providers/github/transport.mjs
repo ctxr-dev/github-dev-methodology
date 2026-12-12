@@ -88,12 +88,14 @@ export function errorText({ status, headers = {}, body = null }) {
 }
 
 const OPERATION_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
+const IGNORED_TOKENS = /"""(?:\\"""|[^"\\]|\\(?!""")|"(?!""))*"""|"(?:\\.|[^"\\\n\r])*"|#[^\n\r]*|,/g;
 
 export function isMutation(query, operationName) {
   const text = String(query);
   if (operationName === undefined) return /\bmutation\b/i.test(text);
   if (!OPERATION_NAME.test(operationName)) return true;
-  const headers = [...text.matchAll(new RegExp(`(?:^|[\\s}])(query|mutation|subscription)\\s+${operationName}(?![_0-9A-Za-z])`, "g"))];
+  const code = text.replace(IGNORED_TOKENS, " ");
+  const headers = [...code.matchAll(new RegExp(`(?:^|[\\s}])(query|mutation|subscription)\\s+${operationName}(?![_0-9A-Za-z])`, "g"))];
   return headers.length !== 1 || headers[0][1] !== "query";
 }
 

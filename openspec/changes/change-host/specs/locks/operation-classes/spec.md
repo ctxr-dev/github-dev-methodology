@@ -213,3 +213,13 @@ The generator runner SHALL regenerate the fallback list and the guard data from 
 - **GIVEN** a generated guard file edited by hand
 - **WHEN** the generator runner's test runs
 - **THEN** it fails on the difference
+
+### Requirement: The rows that close, reopen or merge are send rows
+The rows `gh-issue-close`, `gh-issue-reopen`, `gh-pr-close`, `gh-pr-reopen`, `gh-pr-merge` and `gh-pr-merge-auto` SHALL carry `send: true` in `classes.json` and `operations.json`, so the comment, subject and body text of those calls is scanned like any other send.
+
+**Decisions**: D1091
+
+#### Scenario: A seeded token in the comment of a close is denied
+- **GIVEN** `gh issue close 7 -c "<seeded token>"`, `gh pr close 7 -c "<seeded token>"` or `gh pr merge 7 --auto -b "<seeded token>"`
+- **WHEN** the hook judges it on Claude, Codex or OMP
+- **THEN** it is denied with the send-secret reason

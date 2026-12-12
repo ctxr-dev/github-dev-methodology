@@ -14,6 +14,16 @@ The send class SHALL have seven classes. The neutral forms SHALL be data of the 
 - **WHEN** the row data classifies it
 - **THEN** it is a `pr` step and a send segment, and a call of no listed class is scanned by no outbound check
 
+### Requirement: A gh call outside the read-only list is a send segment
+A `gh` call that is not `gh api`, that no operations.json row marks as a send and that is not in the `ghReadOnly` list of `assets/guard/send-forms.json` SHALL be one send segment of the gh-text class, and a call of a verb that gh does not list SHALL be one too. The list SHALL name only commands that carry no free text to GitHub.
+
+**Decisions**: D1077, D1078
+
+#### Scenario: A verb that no row lists is scanned and a read is not
+- **GIVEN** `gh discussion create --title x --body hi`, `gh label create x --description hi`, `gh pr merge 5 --body hi`, `gh nosuchverb hi`, `gh pr view 5` and `gh run list`
+- **WHEN** the class data is matched
+- **THEN** the first four are send segments, and the last two are not
+
 ### Requirement: git commit and git tag with a message are the local send class
 `git commit` or `git tag` with `-m` or `-F` SHALL be a send segment of the local class, the message flags read as the tokenizer reads them (a value in a short-option cluster included).
 

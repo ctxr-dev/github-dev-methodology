@@ -94,6 +94,24 @@ A `scoped` merge SHALL hold only when the author login is in the allowlist (`dep
 - **WHEN** `calmer merge` runs
 - **THEN** it prints `outcomes: <name> changes_requested`, refuses with exit 3 and does not merge
 
+### Requirement: Merge rules: calmer merge reads a merged or closed pull request as ended, never as a queue entry
+
+A pull request whose snapshot queue state is `merged` or `closed` SHALL NOT be judged as a queue entry. `calmer merge` SHALL say that it is already merged and exit 0, or say that it was closed without a merge and exit 1, and SHALL make no merge call for either.
+
+**Decisions**: D970, D1039
+
+#### Scenario: A merged pull request is done
+
+- **GIVEN** a snapshot built from a pull request that GitHub reports as merged
+- **WHEN** `calmer merge` runs
+- **THEN** it prints "the pull request is already merged", exits 0 and makes no merge call
+
+#### Scenario: A closed pull request is an error
+
+- **GIVEN** a snapshot built from a pull request that GitHub reports as closed without a merge
+- **WHEN** `calmer merge` runs
+- **THEN** it exits 1 with "the pull request was closed without a merge" and makes no merge call
+
 ### Requirement: Merge rules: the merge queue is read and never written
 
 The poll snapshot SHALL add `isInMergeQueue`, `isMergeQueueEnabled` and `mergeQueueEntry{state, position, estimatedTimeToMerge}`. `merge` and `pr watch` SHALL print "queued, position N" and keep watching until `merged`, or exit 1 with the reason when the entry leaves the queue.

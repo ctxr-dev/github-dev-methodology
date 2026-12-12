@@ -125,19 +125,39 @@ The tokenizer SHALL match a word `--<p>` (with or without `=value`) against a fo
 - **THEN** `--all` is the full name of another option and the call is not an always-deny match
 
 ### Requirement: Interpreter text with a locked token asks
-A shell or interpreter (`node -e`, `python -c`, `ruby -e`, `perl -e`) whose argument text contains a locked token SHALL ask, an always-deny token included, because the text cannot be parsed and a false deny has no yes-path. A call that cannot be parsed (an unbalanced quote) SHALL ask when its raw text contains a locked token.
+A shell or an interpreter of the interpreter table (`node`, `python`, `ruby`, `perl`, `bun`, `deno`, `php`, `awk`, `sed`, `osascript`, `Rscript`, `lua`, `tclsh`) whose argument text contains a locked token SHALL ask, an always-deny token included. A run of quoted strings (`['gh','pr','merge','5']`) is read as the command it spells. An unparsable call SHALL ask when its raw text contains a locked token.
 
-**Decisions**: D466
+**Decisions**: D466, D1066, D1067
 
 #### Scenario: Interpreter text asks and never denies
 - **GIVEN** `node -e 'require("child_process").execSync("git push --force")'`
 - **WHEN** the call is judged
 - **THEN** it asks under every authority value
 
+#### Scenario: Interpreters of the table are read like python -c
+- **GIVEN** `awk 'BEGIN{system("gh pr merge 5")}'`, `php -r 'system("gh pr merge 5");'` and `bun -e 'Bun.spawn(["gh","pr","merge","5"])'`
+- **WHEN** the calls are judged
+- **THEN** each asks, and so does `perl -e 'system("gh pr merge 5")' -e 1`, because every `-e` text is read
+
+#### Scenario: A list of quoted strings is judged as the command it spells
+- **GIVEN** `python3 -c "import subprocess;subprocess.run(['gh','pr','merge','5'])"` and `os.execvp('gh', ['gh','pr','merge','5'])`
+- **WHEN** the calls are judged
+- **THEN** each asks like `os.system('gh pr merge 5')`, while a list that names no locked command passes
+
 #### Scenario: An unparsable call that holds a locked token asks
 - **GIVEN** a call with an unbalanced quote whose raw text holds `gh pr merge 5`
 - **WHEN** the call is judged
 - **THEN** it asks, while `ls && git status` passes
+
+### Requirement: An interpreter outside the table is a stated limit
+The program text of an interpreter that the interpreter table (`core/authority/interpreters.mjs`) does not name SHALL NOT be read: a command or a protected path inside it is not seen. `calmer doctor` and the README SHALL state this limit and name the table.
+
+**Decisions**: D1068
+
+#### Scenario: An interpreter that is not on the table is not read
+- **GIVEN** `tsx -e 'system("gh pr merge 5")'`, a program that the table does not name
+- **WHEN** the call is judged
+- **THEN** its text is not read, and `calmer doctor` and the README state this limit and name the table
 
 ### Requirement: A call with a locked segment must be one simple command
 A call that holds a locked, push or send segment SHALL be one simple command. When it also groups (`&&`, `||`, `;`, `|`, `&`, a newline, a backslash-newline, `(`, `)`, a command-group `{` or `}` (a word of its own), a backtick, `$(`, `${` or a shell keyword such as `if`, `for`, `while` or `case`), it SHALL be denied on every client and for every authority value before any git process starts, with the fixed reason "run this as its own call".
@@ -270,9 +290,9 @@ A command word that is a variable expansion (`$X pr merge 5`, `${CMD} status`, `
 - **THEN** each asks under every authority value, while `X=1 ls` and `echo $X` pass
 
 ### Requirement: A script operand is read as argument text only when it is one regular file
-The file operand of `sh`, `bash`, `zsh` or an interpreter (`node`, `python`, `ruby`, `perl`) SHALL be read as argument text only when it is one regular file that the interpreter runs as its program, under the 1 MB rule. A pattern hit answers with its row's decision, a path that the matcher names asks, a file that cannot be read or is over 1 MB gets the unresolved-carrier result, and a script with no hit passes.
+The file operand of `sh`, `bash`, `zsh` or an interpreter of the table (`node`, `python`, `php`, `lua`, `bun`, `deno`...), and each `-f` or `--file` script of `awk`, `sed` and `php`, SHALL be read as argument text only when it is one regular file that is run as the program, under the 1 MB rule. A pattern hit answers with its row's decision, a path that the matcher names asks, an unreadable or oversize file gets the unresolved-carrier result, and a script with no hit passes.
 
-**Decisions**: D455, D472, D479, D723
+**Decisions**: D455, D472, D479, D723, D1066
 
 #### Scenario: A script that holds a locked form is judged by its row
 - **GIVEN** `bash ./run.sh` holding `gh pr merge 5`, and `node t.js` holding `git push --force`

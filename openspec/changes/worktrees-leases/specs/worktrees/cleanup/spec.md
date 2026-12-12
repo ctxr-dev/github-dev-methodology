@@ -28,9 +28,9 @@
 
 ### Requirement: Apply recomputes and skips what changed
 
-Apply SHALL recompute the candidates and refuse on a mismatch with the preview. It SHALL re-read each candidate's head sha, cleanliness and lease epoch, and skip any that changed. It SHALL list partial failures with a retry command and exit non-zero.
+Apply SHALL recompute the candidates and refuse on a mismatch with the preview. It SHALL re-read each candidate's head sha, cleanliness, lease epoch and ignored files with their sizes, and skip any that changed. It SHALL remove a lease chain only if it is still a candidate. It SHALL list partial failures with a retry command and exit non-zero.
 
-**Decisions**: D003
+**Decisions**: D003, D1043
 
 #### Scenario: A candidate that changed is skipped
 - **GIVEN** a previewed worktree that gets a new commit before apply
@@ -41,6 +41,16 @@ Apply SHALL recompute the candidates and refuse on a mismatch with the preview. 
 - **GIVEN** a preview and a new merged worktree that appeared after it
 - **WHEN** `--apply <preview-id>` runs
 - **THEN** it refuses on the mismatch
+
+#### Scenario: An ignored file that appeared after the preview is skipped
+- **GIVEN** a previewed worktree that gets an ignored `.env` file before apply
+- **WHEN** `--apply <preview-id>` runs
+- **THEN** that worktree is skipped with "it changed after the preview", the file stays and the exit code is non-zero
+
+#### Scenario: A chain that was taken again is skipped
+- **GIVEN** a previewed lease chain whose key is taken with `calmer work` before apply
+- **WHEN** `--apply <preview-id>` runs
+- **THEN** no record of the chain is removed, the chain is skipped with "it changed after the preview" and the exit code is non-zero
 
 ### Requirement: Only worktrees with the Calmer lock reason are candidates
 
@@ -55,14 +65,19 @@ Only a worktree that carries the Calmer lock reason, or a released worktree that
 
 ### Requirement: A released worktree that Calmer made is a candidate
 
-A released worktree SHALL be a candidate when it has no lock, its lease head is `released`, it has the branch of the lease checked out, and it lies under the Calmer worktree folder of the repository. Every other rule of cleanup SHALL apply to it unchanged: merged, no unsaved file, the pin, two confirmations. A worktree locked by another tool, without a lease, with a held lease, outside that folder or on another branch SHALL be kept.
+A released worktree SHALL be a candidate when it has no lock, its lease head is `released`, it has the branch of the lease checked out, and it lies under a Calmer worktree folder of the repository, the one in use or the legacy `worktrees` folder of the Calmer home. Every other rule of cleanup SHALL apply to it unchanged. A worktree locked by another tool, without a lease, with a held lease, outside those folders or on another branch SHALL be kept.
 
-**Decisions**: D062, D068, D921
+**Decisions**: D062, D068, D921, D1046
 
 #### Scenario: A released worktree is removed after the pin
 - **GIVEN** a merged worktree that Calmer made, released with `calmer release`, with no unsaved file
 - **WHEN** `calmer cleanup` previews and the user confirms twice
 - **THEN** the preview lists it as a candidate with its lease `released@<epoch>`, the unpushed commits are pinned, and the worktree and the branch are removed
+
+#### Scenario: A released worktree in the legacy folder stays a candidate
+- **GIVEN** a merged, released worktree in the legacy `worktrees` folder of the Calmer home and a recorded `worktrees.root` elsewhere
+- **WHEN** `calmer cleanup` computes its candidates
+- **THEN** the worktree is a candidate, and a worktree outside both folders is kept
 
 #### Scenario: A released worktree with unsaved work stays
 - **GIVEN** a released worktree with an untracked file, or with commits that are not merged, or on another branch than its lease
@@ -174,11 +189,27 @@ Calmer's own git calls SHALL run with `-c status.showUntrackedFiles=normal`, so 
 
 ### Requirement: Cleanup of state removes a chain only after thirty days
 
-`cleanup --only state` SHALL remove a lease chain only when its worktree, branch and lease have been gone 30 days. It SHALL rename the state file of the request budget aside when `doctor` says that it is damaged. Both SHALL happen after a preview.
+`cleanup --only state` SHALL remove a lease chain only when its worktree, branch and lease have been gone 30 days, counted from the later of the release and the first preview that saw it gone. That preview SHALL write a marker file in the chain folder, and apply SHALL never write one. It SHALL rename the state file of the request budget aside when `doctor` says that it is damaged. Both SHALL happen after a preview.
 
-**Decisions**: D439, D068
+**Decisions**: D439, D068, D1044
 
 #### Scenario: A young chain stays
-- **GIVEN** a released chain whose worktree and branch were removed 10 days ago
-- **WHEN** `cleanup --only state` runs
-- **THEN** the chain is not in the preview
+- **GIVEN** a released chain released 35 days ago, whose worktree and branch were removed 1 day ago
+- **WHEN** `cleanup --only state` previews
+- **THEN** the chain is not in the preview, and a marker records the time of that preview
+
+#### Scenario: The chain goes after thirty days
+- **GIVEN** a marker written by a preview 30 days ago for a chain that is still gone
+- **WHEN** `cleanup --only state` previews and applies
+- **THEN** the chain records and the marker are removed
+
+### Requirement: State cleanup keeps the last record of a pruned branch
+
+When the branch of a released chain has a pin under `refs/calmer/pruned`, state cleanup SHALL remove every record of that chain except the last one, also when the pin was made for an earlier key of the same branch name. A chain that keeps only its last record SHALL NOT be a candidate again. A chain whose branch has no pin SHALL be removed whole.
+
+**Decisions**: D1045, D285
+
+#### Scenario: A squash-merged key stays refused
+- **GIVEN** a key whose branch was pruned with a pin and whose chain state cleanup has cut down
+- **WHEN** `work` asks for that key again
+- **THEN** it refuses with the message that the key was already merged and is never resurrected
