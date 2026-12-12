@@ -52,6 +52,8 @@ const SUBSCRIPTS = {
   "an arithmetic expansion with a quoted variable": 'echo $(( a["$p"] ))',
   "an arithmetic expansion with a nested subscript": "echo $(( b[a[$p]] ))",
   "an arithmetic expansion with a sum": "echo $(( 1 + a[$p] ))",
+  "an arithmetic expansion with a variable after a nested subscript": "echo $(( a[b[1]+$p] ))",
+  "an arithmetic expansion with a variable in the second subscript": "echo $(( a[1] + b[$p] ))",
   "the old bracket form of arithmetic": "echo $[ a[$p] ]",
   "an arithmetic expansion in double quotes": 'echo "$(( a[$p] ))"',
   "an arithmetic expansion in an assignment": "x=$(( a[$p] ))",
