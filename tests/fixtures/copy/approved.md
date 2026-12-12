@@ -3735,3 +3735,9 @@ the stated-limit line of the README and `doctor`: "A token in a tool result is m
 ```
 the stated-limit line of the README and `doctor`: "A gh call that no send row names and that is not on the read-only list of Calmer (assets/guard/send-forms.json) is scanned for the words and files that it names only: a body that gh reads from standard input or from a glob is asked about and not read, and `gh api` keeps its own rules."
 ```
+
+## RV-970 - The README and `calmer doctor`: a repository named with a variable is judged by the session folder and the defaults
+
+```
+the stated-limit line of the README and `doctor`: "a call that names its repository or folder with a variable or a command substitution (gh -R $REPO, GH_REPO=$REPO, git -C $DIR) is judged by the stricter of the locks of the session folder and the built-in defaults, not by the locks that you set for the repository that it reaches"
+```
