@@ -535,7 +535,7 @@ The unwrapper SHALL read the `-W` list of `compgen` and `complete` as text that 
 - **THEN** the answer is an allow
 
 ### Requirement: A file that a call writes and then sources or runs is judged from the text that the call wrote
-The unwrapper SHALL record the files that a call writes (a redirect target, a `tee` operand, a `mapfile[…]` key of zsh, a `cp` or `mv` destination). When the same call sources such a path with `.` or `source`, runs it with a shell (`bash f`, `sh ./f`, `zsh f`) or starts it by path (`./f`), it SHALL read the written text like `eval` of that text when the text is literal (`echo`, `printf` with its format, `:`, a here-string, a heredoc, text that a pipe carries, a copy of a written file), and SHALL hold the call under `unresolved-carrier` when the written text is not literal. A path that the call does not write SHALL be judged as before.
+The unwrapper SHALL record the files that a call writes (a redirect target, a `tee` operand, a `mapfile[…]` key, a `cp` or `mv` destination). When the same call sources, runs with a shell or starts by path such a file, it SHALL read the written text like `eval` of that text if the text is literal, and SHALL hold the call under `unresolved-carrier` if it is not. A path that the call does not write SHALL be judged as before.
 
 **Decisions**: D1167
 
