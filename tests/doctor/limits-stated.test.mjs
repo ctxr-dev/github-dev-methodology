@@ -108,6 +108,12 @@ test("RV-1155 and D1155 to D1157: a call that the scanner cannot read within its
   ];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
+test("RV-1137 and D1168: the text that a program prints when it runs is not read, a limit line on every client, as the README says", (t) => {
+  const lines = [
+    "The text that a program prints when it runs is not read, because the call does not show it: `source <(prog)` and `. <(prog)` run it with no question, whatever `prog` prints; `eval` and `bash -c` with a command substitution as their text (`$(prog)`) are asked about whatever `prog` prints, and Codex and OMP refuse them; a zle widget is not read, because it runs only in an interactive editor and not in a call of your agent",
+  ];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
 test("RV-1026 to RV-1028 and D1109 to D1111: the forms that a call builds out of sight and the prompt expansions are limit lines on every client, as the README says", (t) => {
   const lines = [
     "A value that a call builds out of sight is not read when arithmetic evaluates it by name (`$(( p ))`, `(( p ))`, `let p`): brackets that variables assemble, text that a command or a file supplies, and a variable that an earlier call set are not seen, so a command substitution in such a value runs unjudged",
