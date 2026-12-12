@@ -3674,3 +3674,16 @@ the stated-limit line of the README and `doctor`: "a write to a skill, slash com
 ```
 no client worktree root points at the Calmer root (read: OMP worktree.base {folder or "not set"}, Codex worktree root {folder or "not known"}; the OMP project settings are not read)
 ```
+
+## RV-960 - `calmer config guard on`: the confirmation line
+
+```
+Calmer's locks and secret checks are on.
+```
+
+## RV-961 - The README and the install pages: what `calmer config guard on` and `calmer secrets off` do
+
+```
+- `calmer config guard off` switches the locks off. `calmer config guard on` switches the locks and the secret checks on again.
+- `calmer secrets off` switches the secret checks off. They switch on again when the time ends, or when you type `calmer config guard on`.
+```

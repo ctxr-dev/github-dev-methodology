@@ -68,8 +68,8 @@ Calmer needs the `ps` program and an account with an entry in the account databa
 
 You can switch Calmer's locks and its secret checks off for a short time. You type both commands in your own terminal, because Calmer refuses them when Claude Code, Codex or OMP runs them.
 
-- `calmer config guard off` switches the locks off. `calmer config guard on` switches them on again.
-- `calmer secrets off` switches the secret checks off. They switch on again when the time ends.
+- `calmer config guard off` switches the locks off. `calmer config guard on` switches the locks and the secret checks on again.
+- `calmer secrets off` switches the secret checks off. They switch on again when the time ends, or when you type `calmer config guard on`.
 
 Each switch lasts one hour by default and 24 hours at most. Add `--for 2h` to choose another length, from 1m to 24h.
 
