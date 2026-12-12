@@ -60,9 +60,9 @@ function visit(state, entry) {
   const call = plain ? null : tokenize(entry.text, state.tables);
   const unit = record(state, entry, call);
   if (call === null) return;
+  for (const heredoc of call.heredocs) for (const sub of heredoc.subs) visitSub(state, unit, sub);
   if (call.unbalanced) unresolved(state, unit, "unparsable", entry.text, true);
   for (const segment of call.segments) visitSegment(state, unit, segment, entry.stdin ?? null);
-  for (const heredoc of call.heredocs) for (const sub of heredoc.subs) visitSub(state, unit, sub);
 }
 
 function visitSub(state, unit, sub) {
