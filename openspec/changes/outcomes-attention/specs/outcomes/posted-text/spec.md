@@ -168,15 +168,15 @@ The NFC form comes from the running Node. A text whose NFC form differs between 
 
 ### Requirement: The text filter states its limits
 
-The stated limits SHALL be in the README: a Cyrillic or Greek lookalike letter, the invisible Hangul fillers U+115F and U+3164 and the blank Braille cell U+2800 are not caught, and a character that a newer Unicode version assigns is refused as unassigned on every Node until the table is generated again at a release.
+The README and `doctor` SHALL state, in the same words, that the filter does not catch a Cyrillic or Greek lookalike letter or an invisible code point that is a letter or a mark (the Hangul fillers and the others that a test lists), that only a reply refuses the blank Braille cell U+2800 to U+28FF, and that a character that a newer Unicode version assigns is refused as unassigned on every Node until the table is generated again at a release.
 
-**Decisions**: D353
+**Decisions**: D353, D1143
 
-#### Scenario: The README names the lookalike limit
+#### Scenario: The limit names the invisible code points
 
-- **GIVEN** the README
-- **WHEN** the release check reads the text-filter paragraph
-- **THEN** it names lookalike letters, the fillers and the Braille cell
+- **GIVEN** the README and the doctor limit lines
+- **WHEN** the test runs the filter over each code point that they name
+- **THEN** each passes, the Braille range is refused in a reply only, and an unnamed invisible code point that passes fails the test
 
 ### Requirement: Free text outside pr round is not machine-checked for meaning
 

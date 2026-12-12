@@ -210,13 +210,19 @@ The `reason` enum SHALL hold 23 values (`all_green` through `maintainers`) and b
 
 ### Requirement: Every reason has one plain sentence
 
-Each reason SHALL have one plain sentence in the reasons file of the outcome copy ("Waiting for Dana since 09:14."), under the jargon ban and the posted-text lint.
+Each reason SHALL have one plain sentence in the reasons file of the outcome copy ("Waiting for Dana since 09:14."), under the jargon ban and the posted-text lint. Every sentence SHALL equal an item of the approved copy.
 
-**Decisions**: D227, D225
+**Decisions**: D227, D225, D1145
 
 #### Scenario: A reason without a sentence fails
 
 - **GIVEN** a reason in the enum with no sentence in the copy file
+- **WHEN** the copy test runs
+- **THEN** it fails and names the reason
+
+#### Scenario: A sentence without approved copy fails
+
+- **GIVEN** a reason sentence that no approved copy item holds
 - **WHEN** the copy test runs
 - **THEN** it fails and names the reason
 
