@@ -216,6 +216,17 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **WHEN** `doctor` runs
 - **THEN** it prints the approved sentence RV-1136
 
+### Requirement: Doctor: the limit of the word with one slash
+
+`doctor` SHALL state, in the words of the README, that the failing output of a contribution does not hide a word with one slash and nothing in front of it that marks a path, such as `clients/ACMECORP`, and that a folder name in such a path can stay.
+
+**Decisions**: D1217
+
+#### Scenario: The limit is printed
+- **GIVEN** any client
+- **WHEN** `doctor` runs
+- **THEN** it prints the approved sentence RV-1166
+
 ### Requirement: Doctor: the recorded node, git and gh match the PATH
 
 `doctor` SHALL be red when the record in `state/node-path` differs from the `realpath` of the node on PATH, and when an entry of `git`, `gh` or a `ps` entry that came from the PATH differs from the `realpath` that PATH finds, naming both. It writes a missing record only from a terminal when no client is among its ancestors.
