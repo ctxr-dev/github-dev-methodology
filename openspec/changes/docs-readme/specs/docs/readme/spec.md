@@ -186,15 +186,33 @@ The README SHALL state that the hook timing budgets hold on a quiet machine and 
 
 ### Requirement: The README states the limits of secret masking
 
-The README SHALL state that the text filter does not catch lookalike letters of another script, the invisible Hangul fillers or the blank Braille cell; that the push scan trusts the local remote-tracking refs and the cleared records, which anything that runs as the user can change once it is past the protected-path ask, and does not check a value that exists only in the environment; and that GitHub push protection and `calmer secrets scan` are the cover.
+The README SHALL state that the text filter does not catch lookalike letters or the invisible letters and marks of its approved sentence, and that only a reply refuses the blank Braille cell; that the push scan trusts the local remote-tracking refs and the cleared records, which anything that runs as the user can change once it is past the protected-path ask, and does not check a value that exists only in the environment; and that GitHub push protection and `calmer secrets scan` are the cover.
 
-**Decisions**: D347
+**Decisions**: D347, D1143
 
 #### Scenario: The push scan limit
 
 - **GIVEN** the README
 - **WHEN** the secret-masking limits are read
 - **THEN** the push scan trust, the environment-only value and the two covers are stated
+
+#### Scenario: The text filter limit
+
+- **GIVEN** the README
+- **WHEN** the secret-masking limits are read
+- **THEN** the invisible code points of the approved sentence RV-1080 and the Braille rule are stated in its words
+
+### Requirement: The README states the floor of a private name
+
+The README SHALL state that the private-strings check finds a name from the machine of the user only as a whole token of six or more characters, so a private name of five or fewer characters is not found on its own, and that a home path, a host, an owner and repository pair and an address are found at any length.
+
+**Decisions**: D910
+
+#### Scenario: The floor
+
+- **GIVEN** the README
+- **WHEN** the secret-masking limits are read
+- **THEN** the floor of six characters and the names that are found at any length are stated
 
 ### Requirement: The README states that typed pushes and data age are not covered
 
