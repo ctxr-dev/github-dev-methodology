@@ -75,6 +75,10 @@ test("sh -c, bash -c and eval judge their text as a call of its own", () => {
   assert.equal(last(unwrap("bash --norc -c 'a'")).text, "a");
   assert.equal(last(unwrap('eval "git push"')).text, "git push");
   assert.equal(last(unwrap("eval git push --force")).text, "git push --force");
+  assert.equal(last(unwrap("eval -- git push --force")).text, "git push --force");
+  assert.equal(last(unwrap("eval -- 'git push'")).text, "git push");
+  assert.equal(last(unwrap("command eval -- git push")).text, "git push");
+  assert.equal(last(unwrap("eval -- -- git push")).text, "-- git push");
   assert.deepEqual(vias(unwrap("sudo bash -c 'a'")), ["call", "sudo", "bash -c"]);
 });
 

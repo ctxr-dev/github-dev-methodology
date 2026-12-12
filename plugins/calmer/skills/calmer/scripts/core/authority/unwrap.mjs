@@ -108,7 +108,9 @@ function visitSegment(state, unit, segment, inherited) {
 
 function visitWrapper(state, unit, segment, name, stdin) {
   if (name === "eval") {
-    const text = segment.words.slice(1).map((word) => word.value).join(" ");
+    const operands = segment.words.slice(1);
+    const words = operands[0]?.value === "--" ? operands.slice(1) : operands;
+    const text = words.map((word) => word.value).join(" ");
     if (text !== "") visit(state, child(unit, "inner", "eval", text, { wrapper: { name, options: [] }, stdin }));
     return;
   }
