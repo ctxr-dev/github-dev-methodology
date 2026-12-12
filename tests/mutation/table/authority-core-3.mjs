@@ -104,6 +104,12 @@ const WT_PROGRAMS = killer(WT_ROWS_TEST, "worktree-removal: rsync with a delete 
 const WT_PROGRAMS_PASS = killer(WT_ROWS_TEST, "worktree-removal: those programs aimed at another folder, a folder below a lease, a computed word or without the delete or recursive option pass");
 const PUSH_OTHER_REMOTE = killer(PUSH_LEASE_TEST, "a scoped push of the leased branch name to any other remote asks, and the ask comes from the push lock");
 const PUSH_OWN_REMOTE = killer(PUSH_LEASE_TEST, "a scoped push of the leased branch to the remote of the lease is allowed, by name or by an address of the same repository");
+const AUTH_LOCK_JUDGE = `${AUTHORITY}/lock-judge.mjs`;
+const AUTH_REMOTE_REWRITE = `${AUTHORITY}/remote-rewrite.mjs`;
+const REWRITE_UNIT_TEST = "tests/authority/scoped-push-remote-rewrite.test.mjs";
+const REWRITE_HOOK_TEST = "tests/authority/hook-scoped-push-remote-rewrite.test.mjs";
+const REWRITE_ASKS = killer(REWRITE_UNIT_TEST, "a scoped push that carries a setting of remote.* or url.* in the same call is not a push to the remote of the lease, and the push lock asks");
+const REWRITE_NESTED = killer(REWRITE_HOOK_TEST, "a scoped push under a setting of git, put in front of a shell, is held back by the push lock on claude, codex and omp, and the plain push of the leased branch is allowed");
 
 export const rows = [
   { id: "m1880-powershell-script-blocks-are-not-read", mutant: "M1880", defect: "the engine does not read the body of a script block, so a locked command inside ForEach-Object { }, Invoke-Command -ScriptBlock { }, & { }, . { } or Start-Job { } is not judged", killedBy: [PS_KILLERS.BLOCKS], edits: [swap(ENV_UNWRAP, "for (const block of blocks) visit(", "for (const block of []) visit(")] },
@@ -236,4 +242,9 @@ export const rows = [
   { id: "m1999-another-repository-of-the-same-owner-is-the-remote", mutant: "M1999", defect: "the repository name is not compared, so a push to another repository of the same owner counts as the remote of the lease", killedBy: [PUSH_OTHER_REMOTE], edits: [swap(AUTH_PUSH_REMOTE, ` && left.repo === right.repo`, ``)] },
   { id: "m2000-only-the-first-push-address-is-compared", mutant: "M2000", defect: "only the first push address of a remote is compared, so a remote that also pushes to another repository passes", killedBy: [PUSH_OTHER_REMOTE], edits: [swap(AUTH_PUSH_REMOTE, `urls.every(`, `urls.slice(0, 1).every(`)] },
   { id: "m2001-an-address-on-the-command-line-is-never-the-remote", mutant: "M2001", defect: "an address that is no remote name is never compared, so the remote of the lease written as an address asks", killedBy: [PUSH_OWN_REMOTE], edits: [swap(AUTH_PUSH_REMOTE, `Array.isArray(reading.push) ? reading.push : [operand]`, `Array.isArray(reading.push) ? reading.push : []`)] },
+  { id: "m2005-a-push-that-rewrites-its-remote-is-scoped", mutant: "M2005", defect: "the scoped push does not look at whether the call rewrites its remote, so the leased branch name pushed after a same-call change of remote.* or url.* passes without a question", killedBy: [REWRITE_ASKS, REWRITE_NESTED], edits: [swap(AUTH_LOCK_SCOPE, ` || rewritesRemote === true`, ``)] },
+  { id: "m2006-the-push-lock-never-hears-of-a-rewrite", mutant: "M2006", defect: "the push judgement does not hand the rewrite finding to the scope, so a scoped push that rewrites its remote in the same call is allowed", killedBy: [REWRITE_ASKS, REWRITE_NESTED], edits: [swap(AUTH_LOCK_JUDGE, `rewritesRemote: hit.rewritesRemote === true`, `rewritesRemote: false`)] },
+  { id: "m2007-a-config-option-of-git-is-no-rewrite", mutant: "M2007", defect: "git -c and --config-env are not read as a setting, so a scoped push that sets remote.* or url.* on its own command line passes", killedBy: [REWRITE_ASKS], edits: [swap(AUTH_REMOTE_REWRITE, `readings.some(givesSetting) || `, ``)] },
+  { id: "m2008-a-git-environment-variable-is-no-rewrite", mutant: "M2008", defect: "GIT_CONFIG_COUNT, GIT_CONFIG_PARAMETERS, GIT_CONFIG_GLOBAL, GIT_DIR and HOME in front of git or of a shell are not read as a setting, so a scoped push under them passes", killedBy: [REWRITE_ASKS, REWRITE_NESTED], edits: [swap(AUTH_REMOTE_REWRITE, `  if (carriesGitSetting(unit)) return true;\n`, ``)] },
+  { id: "m2009-a-remote-edit-earlier-in-the-call-is-no-rewrite", mutant: "M2009", defect: "git remote and git config earlier in the same call are not read as a rewrite, so a scoped push after git remote set-url or git config remote.* passes", killedBy: [REWRITE_ASKS], edits: [swap(AUTH_REMOTE_REWRITE, ` || readings.some(changesRemotes)`, ``)] },
 ];

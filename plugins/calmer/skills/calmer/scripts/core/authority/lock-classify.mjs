@@ -3,6 +3,7 @@ import { candidateVerbs } from "./commands.mjs";
 import { actionOf, apiWrites, matchApi, matchGh, readApi } from "./gh-operations.mjs";
 import { shippedTables } from "./option-tables.mjs";
 import { commandFormsOf, npmFormsOf } from "./patterns-git.mjs";
+import { callRewritesRemote } from "./remote-rewrite.mjs";
 
 const UNLISTED_WRITE_ROW = { id: "rest-unlisted-write" };
 
@@ -56,7 +57,10 @@ export function lockHits(unit, context, tables = shippedTables()) {
       for (const command of readingsOf(reading, tables)) hits.push(...fromForms(segment, command), ...fromPatterns(segment, command, context.patterns));
     }
   }
-  return hits;
+  const pushes = hits.filter((entry) => entry.action === "push");
+  if (pushes.length === 0) return hits;
+  const rewritesRemote = callRewritesRemote(unit, context);
+  return hits.map((entry) => (entry.action === "push" ? { ...entry, rewritesRemote } : entry));
 }
 
 const REPO_PUSH_ROW = { id: "gh-repo-create-push" };
