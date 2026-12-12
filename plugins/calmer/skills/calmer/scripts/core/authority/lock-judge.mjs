@@ -69,7 +69,7 @@ const SCOPE_FACTS = { commit: commitFacts, merge: mergeFacts, "auto-merge": merg
 
 const scopeFactsOf = (hit, context) => (SCOPE_FACTS[hit.action] ?? pullScopeFacts)(hit, context);
 
-export async function judgeHit(hit, context, ask = {}) {
+async function judgeOne(hit, context, ask) {
   const { action } = hit;
   const authority = authorityOf(action, context);
   if (authority !== null && STRICT_WHEN_UNREADABLE.has(action) && hit.command.unreadable?.length > 0) return [{ decision: "deny", rule: "unreadable-word", reason: denyReason("unreadable-word", "This call", UNREADABLE_TRIGGER), mapped: true }];
@@ -79,6 +79,17 @@ export async function judgeHit(hit, context, ask = {}) {
   if (authority !== "scoped") return [ruleFor(action, authority, context, null, ask)];
   const facts = await scopeFactsOf(hit, context);
   return [ruleFor(action, authority, context, facts, ask)];
+}
+
+function configsOf(hit, context) {
+  const configs = context.targetConfigs?.(hit);
+  return Array.isArray(configs) && configs.length > 0 ? configs : [context.config];
+}
+
+export async function judgeHit(hit, context, ask = {}) {
+  const found = [];
+  for (const config of configsOf(hit, context)) found.push(...(await judgeOne(hit, { ...context, config }, ask)));
+  return found;
 }
 
 export async function judgeHits(hits, context) {
