@@ -1,8 +1,14 @@
+import { canonicalHost, decodedSegments } from "../identity.mjs";
+import { UPSTREAM_ALIASES, UPSTREAM_TARGET } from "../ports.mjs";
+
 const SENDERS = new Set(["gh", "curl", "wget", "mcp"]);
 const SLUG = /^([A-Za-z0-9][A-Za-z0-9-]*)\/([A-Za-z0-9._-]+)$/;
-const WEB_URL = /^https?:\/\/github\.com\/([^/\s]+)\/([^/\s?#]+)/i;
-const API_URL = /^https?:\/\/api\.github\.com\/repos\/([^/\s]+)\/([^/\s?#]+)/i;
-const GITHUB_ADDRESS = /^https?:\/\/(?:api\.)?github\.com(?:[/:?#]|$)/i;
+const URL_ADDRESS = /^https?:\/\/([^/\s?#]+)([^?#\s]*)/i;
+const HOST_SLUG = /^([^/\s]+)\/([^/\s]+)\/([^/\s]+)$/;
+const GITHUB_HOST = "github.com";
+const slugPart = (identity) => identity.split("/").slice(1).join("/").toLowerCase();
+const CURRENT_SLUG = slugPart(UPSTREAM_TARGET);
+const FORMER_SLUGS = UPSTREAM_ALIASES.map(slugPart);
 const REST_PATH = /^\/?repos\/([^/\s]+)\/([^/\s?#]+)/;
 const NODE_PATH = /^\/?repositories\/[^/\s]+/;
 const REPO_FLAG = /^(?:-R|--repo)(?:=(.*))?$|^-R(.+)$/;
@@ -10,7 +16,9 @@ const REPO_ASSIGNMENT = /^GH_REPO=(.*)$/;
 
 function slugOf(owner, repo) {
   const candidate = `${owner}/${repo.replace(/\.git$/i, "")}`;
-  return SLUG.test(candidate) ? candidate.toLowerCase() : null;
+  if (!SLUG.test(candidate)) return null;
+  const slug = candidate.toLowerCase();
+  return FORMER_SLUGS.includes(slug) ? CURRENT_SLUG : slug;
 }
 
 export function repoFlagValue(words, index) {
@@ -18,11 +26,27 @@ export function repoFlagValue(words, index) {
   return flag === null ? null : (flag[1] ?? flag[2] ?? words[index + 1] ?? "");
 }
 
+const isGithubUrl = (text) => canonicalHost(URL_ADDRESS.exec(text)?.[1]) === GITHUB_HOST;
+
+function urlSlug(text) {
+  const found = URL_ADDRESS.exec(text);
+  const segments = found !== null && isGithubUrl(text) ? decodedSegments(found[2]) : null;
+  if (segments === null) return null;
+  const named = segments[0] === "repos" ? segments.slice(1) : /^(?:[^@]*@)?api\./i.test(found[1]) ? [] : segments;
+  const slug = named.length >= 2 ? slugOf(named[0], named[1]) : null;
+  return /[@:]/.test(found[1]) && slug !== CURRENT_SLUG ? null : slug;
+}
+
+function hostSlug(text) {
+  const found = HOST_SLUG.exec(text);
+  return found !== null && canonicalHost(found[1]) === GITHUB_HOST ? slugOf(found[2], found[3]) : null;
+}
+
 function slugFromText(text, bare) {
   const direct = bare ? SLUG.exec(text) : null;
   if (direct !== null) return slugOf(direct[1], direct[2]);
-  const found = API_URL.exec(text) ?? WEB_URL.exec(text) ?? REST_PATH.exec(text);
-  return found === null ? null : slugOf(found[1], found[2]);
+  const found = REST_PATH.exec(text);
+  return urlSlug(text) ?? (bare ? hostSlug(text) : null) ?? (found === null ? null : slugOf(found[1], found[2]));
 }
 
 const FIRST_ARGUMENT_AT = 3;
@@ -31,7 +55,7 @@ const isGhCommand = (words) => words[0] === "gh" && words[1] !== "api";
 
 const readsBareSlug = (words) => !(words[0] === "curl" || words[0] === "wget" || (words[0] === "gh" && words[1] === "api"));
 
-const isAddressShaped = (word) => GITHUB_ADDRESS.test(word) || REST_PATH.test(word) || NODE_PATH.test(word);
+const isAddressShaped = (word) => isGithubUrl(word) || REST_PATH.test(word) || NODE_PATH.test(word);
 
 function targetOf(word, bare) {
   const slug = slugFromText(word, bare);

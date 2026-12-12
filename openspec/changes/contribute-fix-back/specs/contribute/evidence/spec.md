@@ -334,6 +334,18 @@ The leak test SHALL prove that no name, path or title of the user's own reposito
 - **WHEN** every posted text is read
 - **THEN** none holds that name, a path or a title of the user's repositories
 
+### Requirement: A text for the upstream is read on every spelling of the upstream
+
+The contribute code SHALL read the address that a text for the upstream names with the host fold and decoded path of D1204: a word whose host folds to `github.com` is a GitHub address, a host, owner or repository flag is read the same way, and the former name of the upstream is the upstream. A GitHub address that names no readable repository is aimed at the upstream. A clone whose origin is the former name is the clone of the upstream, and that name is no private string.
+
+**Decisions**: D1207
+
+#### Scenario: A text sent to another spelling of the upstream is checked
+
+- **GIVEN** a command that sends a text with a private name of the user to `https://www.github.com/ctxr-dev/calmer/issues/7`, `github.com:443/ctxr-dev/calmer` or the former name of the upstream
+- **WHEN** the hook reads the command
+- **THEN** the text is checked as a text for the upstream and the private name is refused
+
 ### Requirement: The six copy texts equal the approved fixture
 
 The six plain-language copy texts of the flow (after a report, duplicate, fix or issue, own copy, send and closed) SHALL equal the texts of the approved fixture `tests/fixtures/copy/approved.md` and avoid the jargon-ban words. The text after a report also ends `calmer drift report <id>`, for every report that is written, because drift keeps no session state.
