@@ -1,4 +1,5 @@
 import { legacyWorktreesRoot, worktreesDir, worktreesRoot, worktreesRootOverlap } from "../paths.mjs";
+import { clientWorktreeRoots } from "../worktrees/client-roots.mjs";
 import { movedFolderChecks } from "../worktrees/orphan-layers.mjs";
 
 const real = (text) => String(text ?? "").replace(/\/+$/, "");
@@ -13,7 +14,7 @@ export function clientRootChecks({ home, env = {}, ompBase = null, codexRoot = n
   const calmer = worktreesRoot(home);
   const sources = [["OMP_WORKTREE_DIR", env.OMP_WORKTREE_DIR], ["worktree.base", ompBase], ["the Codex worktree root", codexRoot]];
   const found = sources.filter(([, value]) => typeof value === "string" && value !== "" && (inside(value, calmer) || inside(calmer, value)));
-  if (found.length === 0) return [{ id: "client-roots", level: "ok", message: "no client worktree root points at the Calmer root" }];
+  if (found.length === 0) return [{ id: "client-roots", level: "ok", message: `no client worktree root points at the Calmer root (read: OMP worktree.base ${ompBase ?? "not set"}, Codex worktree root ${codexRoot ?? "not known"}; the OMP project settings are not read)` }];
   return found.map(([name, value]) => ({ id: "client-roots", level: "warn", message: `${name} is ${value}, which is the Calmer worktrees root or holds it: OMP clear deletes unknown folders there as orphans` }));
 }
 
@@ -59,7 +60,7 @@ function originOverride({ exec, cwd }) {
 export function doctorChecks(ports) {
   if (ports.home === null) return [];
   const repository = originOverride(ports);
-  const found = worktreesLeasesChecks({ repository, home: ports.home, env: ports.env, identity: ports.identity ?? undefined });
+  const found = worktreesLeasesChecks({ repository, home: ports.home, env: ports.env, identity: ports.identity ?? undefined, ...clientWorktreeRoots({ account: ports.account ?? null, env: ports.env ?? {} }) });
   const kept = repository === undefined ? found.filter((entry) => entry.id !== "worktree-origin") : found;
   return [...kept, ...movedFolderChecks(ports)].map(({ id, level, message }) => ({ id, level: LINE_LEVELS[level] ?? "fail", message }));
 }

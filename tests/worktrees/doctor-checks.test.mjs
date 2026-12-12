@@ -20,7 +20,7 @@ const execOf = ({ refuse = false, status = 0, stdout = "" } = {}) => ({
 });
 const portsOf = (exec, extra = {}) => ({ home: "/h/.calmer", env: {}, cwd: "/repo", exec, ...extra });
 const SAME = { id: "worktree-origin", level: "ok", message: "this worktree reads the same origin as the common config" };
-const ROOTS = { id: "client-roots", level: "ok", message: "no client worktree root points at the Calmer root" };
+const ROOTS = { id: "client-roots", level: "ok", message: "no client worktree root points at the Calmer root (read: OMP worktree.base not set, Codex worktree root not known; the OMP project settings are not read)" };
 const LEGACY = { id: "worktrees-root", level: "ok", message: "worktrees live in /h/.calmer/worktrees (the legacy folder inside the Calmer home: no root is recorded)" };
 
 test("doctorChecks prints nothing when the machine has no home", () => {
