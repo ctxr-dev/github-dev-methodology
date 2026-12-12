@@ -1,3 +1,4 @@
+import { spellings } from "./literal-lists.mjs";
 import { holdsLockedToken, segmentTest } from "./raw-tokens.mjs";
 import { rows as denyRows } from "./rows-deny.mjs";
 import { unwrap } from "./unwrap.mjs";
@@ -6,7 +7,7 @@ const COMMAND_END = /["'`)\n;|&]/;
 
 function commandsIn(text, patterns) {
   const found = [];
-  for (const line of text.split("\n")) {
+  for (const line of text.split("\n").flatMap(spellings)) {
     if (!holdsLockedToken(line, patterns)) continue;
     for (const regex of segmentTest(patterns).rows) {
       const match = regex.exec(line);

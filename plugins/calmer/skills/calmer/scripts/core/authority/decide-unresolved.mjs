@@ -1,4 +1,5 @@
 import { TERMINAL_LINE, framed } from "./reason-text.mjs";
+import { spellings } from "./literal-lists.mjs";
 import { holdsLockedToken } from "./raw-tokens.mjs";
 
 const CARRIER = "this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user";
@@ -22,6 +23,6 @@ export const unresolvedFindings = (entries, context) => entries.flatMap((entry) 
 
 export function interpreterFindings(unit, context) {
   const plain = unit.kind === "interpreter-text" || (unit.kind === "script-text" && unit.flavor === "interpreter");
-  if (!plain || typeof unit.text !== "string" || !holdsLockedToken(unit.text, context.patterns)) return [];
+  if (!plain || typeof unit.text !== "string" || !spellings(unit.text).some((text) => holdsLockedToken(text, context.patterns))) return [];
   return [question("interpreter-text", "run script text that Calmer cannot read", "Run this script text", "It holds a command that Calmer locks, and Calmer cannot read script text, so it asks instead of guessing", unit.id)];
 }
