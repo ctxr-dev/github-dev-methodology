@@ -178,7 +178,24 @@ export function bracketArithmetic(text, at) {
   return { end, stop, sub: exact ? body : { ...body, unsure: true } };
 }
 
+const FUNSUB_OPEN = /[ \t\n|]/;
+const FUNSUB_CLOSED = /[;&\n][ \t\n]*$|^[ \t\n]*$/;
+
+export function funsubAt(text, at) {
+  if (text[at] !== "$" || text[at + 1] !== "{" || !FUNSUB_OPEN.test(text[at + 2] ?? "")) return null;
+  const end = matchClose(text, at + 2, "{", "}");
+  const stop = end < 0 ? text.length : end;
+  const body = text.slice(text[at + 2] === "|" ? at + 3 : at + 2, stop);
+  const sub = { kind: "${", text: body };
+  return { end, stop, sub: end >= 0 && FUNSUB_CLOSED.test(body) ? sub : { ...sub, unsure: true } };
+}
+
 function dollarSubstitution(text, at, found) {
+  const funsub = funsubAt(text, at);
+  if (funsub !== null) {
+    found.push(funsub.sub);
+    return funsub.stop;
+  }
   if (parenAfterDollar(text, at) >= 0) {
     const read = dollarParen(text, at);
     found.push(...read.subs);

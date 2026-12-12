@@ -8,6 +8,7 @@ import { wordsOf } from "./segments.mjs";
 import { aliasValues, subscriptSubstitutions, trapActions, zshFlagEvaluates } from "./shell-hidden.mjs";
 import { tokenize } from "./tokenize.mjs";
 import { WRAPPERS, unwrapWords } from "./wrappers.mjs";
+import { assignedTexts, builtinActions, isStringBuiltin } from "./string-builtins.mjs";
 
 export const MAX_DEPTH = 8;
 export const MAX_SCRIPT_BYTES = 1048576;
@@ -55,6 +56,8 @@ function stdinOf(segment, inherited) {
   return inherited;
 }
 
+const pipedFrom = (segments, index) => (index > 0 && (segments[index].before === "|" || segments[index].before === "|&") ? segments[index - 1] : null);
+
 function visit(state, entry) {
   if (entry.depth > MAX_DEPTH) {
     unresolved(state, { id: entry.parent, depth: entry.depth, via: entry.via }, "depth-exceeded", entry.text);
@@ -68,10 +71,11 @@ function visit(state, entry) {
   for (const sub of call.arithmetic) visitSub(state, unit, sub);
   if (call.unbalanced) unresolved(state, unit, "unparsable", entry.text, true);
   const blocks = scriptBlocks(call);
-  for (const segment of call.segments) visitSegment(state, unit, withoutPlainVariable(unit, segment, blocks), entry.stdin ?? null);
+  call.segments.forEach((segment, index) => visitSegment(state, unit, withoutPlainVariable(unit, segment, blocks), entry.stdin ?? null, pipedFrom(call.segments, index)));
   const residue = residueOf(call);
   for (const sub of residue.subs) visitSub(state, unit, sub);
   for (const detail of residue.holds) unresolved(state, unit, "unresolved-carrier", detail);
+  for (const body of assignedTexts(call.text)) visit(state, child(unit, "inner", "functions", body));
   for (const block of blocks) visit(state, child(unit, "inner", "script block", block.text, { flavor: "powershell" }));
   for (const site of computedCarrierSites(call)) unresolved(state, unit, "unresolved-carrier", site, false);
 }
@@ -86,7 +90,7 @@ function visitSub(state, unit, sub) {
   visit(state, child(unit, "inner", sub.kind, sub.text));
 }
 
-function visitSegment(state, unit, segment, inherited) {
+function visitSegment(state, unit, segment, inherited, previous = null) {
   if (segment.variableCommand) unresolved(state, unit, "variable-command", segment.program.word.raw);
   if (segment.evaluates) unresolved(state, unit, "unparsable", unit.text, true);
   for (const word of wordsOf(segment)) {
@@ -101,6 +105,7 @@ function visitSegment(state, unit, segment, inherited) {
   else if (name === "trap") visitStrings(state, unit, name, trapActions(segment), stdin);
   else if (name === "alias") visitStrings(state, unit, name, aliasValues(segment), stdin);
   else if (isShellName(name)) visitShell(state, unit, segment, name, stdin);
+  else if (isStringBuiltin(name)) visitBuiltin(state, unit, segment, name, stdin, previous);
   else if (name === "find") visitFind(state, unit, segment, stdin);
   else if (powerShellKind(name) !== null) visitPowerShell(state, unit, segment, name, stdin);
   else if (readInterpreter(name, []) !== null && !segment.commands.some((command) => command.tool === "calmer")) visitInterpreter(state, unit, segment, name, stdin);
@@ -120,6 +125,13 @@ function visitWrapper(state, unit, segment, name, stdin) {
   if (out.unknownOption) unresolved(state, unit, "unparsable", rawOf(segment.words), true);
   if (out.split !== null) visit(state, child(unit, "inner", `${name} -S`, joined(out.split.text, rawOf(out.inner)), { wrapper, stdin }));
   else if (out.inner.length > 0) visit(state, child(unit, "inner", name, rawOf(out.inner), { wrapper, stdin }));
+}
+
+function visitBuiltin(state, unit, segment, name, stdin, previous) {
+  for (const action of builtinActions(name, segment, { stdin, previous })) {
+    if (action.type === "text") visit(state, child(unit, "inner", action.via, action.text, { stdin }));
+    else unresolved(state, unit, action.code, action.detail);
+  }
 }
 
 function visitStrings(state, unit, name, texts, stdin) {
