@@ -117,6 +117,7 @@ function visitWrapper(state, unit, segment, name, stdin) {
   const out = unwrapWords(name, segment.words);
   const wrapper = { name, options: out.options };
   if (out.deep) unresolved(state, unit, "depth-exceeded", rawOf(segment.words));
+  if (out.unknownOption) unresolved(state, unit, "unparsable", rawOf(segment.words), true);
   if (out.split !== null) visit(state, child(unit, "inner", `${name} -S`, joined(out.split.text, rawOf(out.inner)), { wrapper, stdin }));
   else if (out.inner.length > 0) visit(state, child(unit, "inner", name, rawOf(out.inner), { wrapper, stdin }));
 }

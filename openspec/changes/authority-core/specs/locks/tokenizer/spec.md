@@ -59,6 +59,36 @@ The unwrapper SHALL also unwrap `doas`, `setsid`, `unbuffer`, `busybox <applet>`
 - **WHEN** the unwrapper reads them
 - **THEN** each is denied like the same command typed alone, and `flock /tmp/lock -c 'git status'` passes
 
+### Requirement: Eval runs the words after one leading pair of dashes
+The unwrapper SHALL read `eval -- <words>` as `eval <words>`: one leading `--` ends the options of `eval` in bash and zsh, and the words after it are joined by one space and run. A second `--` is a command name, so `eval -- -- git push origin feat/x` runs a program named `--` and SHALL NOT be judged as a push.
+
+**Decisions**: D1152
+
+#### Scenario: A push after the dashes of eval is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `eval -- git push origin feat/x`, `eval -- 'git push origin feat/x'` or `command eval -- git push origin feat/x`
+- **THEN** the answer is a deny on Claude, Codex and OMP, and `eval -- 'git status'` and `eval -- -- git push origin feat/x` are allowed
+
+### Requirement: A long option of a wrapper is read like the wrapper reads it
+The unwrapper SHALL read each long option of a wrapper from the table of that wrapper, which names the options that take a value, those that take none and the names that the BSD tools add. A name that equals an option, or is the prefix of exactly one, SHALL be that option. Any other name, and a prefix of two options, SHALL be an unresolved form: an ask, a deny under a locked token, and a refusal on Codex.
+
+**Decisions**: D1153, D1154
+
+#### Scenario: An abbreviated option of a wrapper does not hide a push
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `timeout --sig KILL 5 git push origin feat/x`, `xargs --max-a 1 git push origin feat/x`, `nice --adj 5 git push origin feat/x` or `flock --tim 5 /tmp/lock git push origin feat/x`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: An option that cannot be read holds the push behind it
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `nice --bogus 5 git push origin feat/x` or `sudo --ch /tmp git push origin feat/x`, where the second name is the prefix of two options
+- **THEN** the answer is a deny on Claude, Codex and OMP, and `timeout --bogus 5 git status` is allowed
+
+#### Scenario: The full names, the short options and the numbers stay plain
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `timeout --signal=KILL 5 git status`, `nice -n 5 git status`, `nice -10 git status` or `xargs -n1 git status`
+- **THEN** the answer is an allow
+
 ### Requirement: A heredoc body is data unless its consumer runs it
 A heredoc body SHALL unwrap only when its consumer is a shell, `sh -s` or an interpreter (`node -`, `python -`), and SHALL be data for every other command, except that a substitution in the body of a heredoc whose delimiter is not quoted SHALL be judged as a command (next requirement).
 
