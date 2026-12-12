@@ -148,6 +148,8 @@ const PEOPLE_NO_LEASE = killer("tests/reviewers/people-wait.test.mjs", "no lease
 const PEOPLE_OTHER_PULL = killer("tests/reviewers/people-wait.test.mjs", "a lease that belongs to another pull request is not released");
 const PEOPLE_FAILED = killer("tests/reviewers/people-wait.test.mjs", "a release that fails is shown and its exit code ends the watch");
 const PEOPLE_JSON = killer("tests/reviewers/people-wait.test.mjs", "json events end the same way and print no extra words");
+const PEOPLE_COPY = killer("tests/reviewers/people-wait-copy.test.mjs", "the line that the watch prints when only people remain is an item of the approved copy, byte for byte");
+const PEOPLE_TEXT = "plugins/calmer/skills/calmer/assets/documents/reviewers-watch/people-wait.json";
 const PEOPLE_WAIT = `${SCRIPTS}/core/watch/people-wait.mjs`;
 const WATCH_LOOP = `${SCRIPTS}/core/watch/loop.mjs`;
 export const rows = [
@@ -235,4 +237,5 @@ export const rows = [
   { id: "m2096-a-failed-release-is-hidden", mutant: "M2096", defect: "a release that failed is not shown and the exit code stays 0", killedBy: [PEOPLE_FAILED], edits: [swap(PR_WATCH, "if (released.exit !== EXIT.ok) for (const text of released.lines) await print(text);", "")] },
   { id: "m2097-the-words-are-printed-in-json-mode", mutant: "M2097", defect: "the waiting words are mixed into the json event stream", killedBy: [PEOPLE_JSON], edits: [swap(PR_WATCH, "if (!json) await print(peopleWaitWords(", "if (true) await print(peopleWaitWords(")] },
   { id: "m2098-the-words-name-no-time", mutant: "M2098", defect: "the waiting words lose the time since which the person was asked", killedBy: [PEOPLE_STOPS], edits: [swap(PEOPLE_WAIT, "time: clockOf(result.since)", 'time: "an unknown time"')] },
+  { id: "m2099-the-people-wait-line-is-reworded", mutant: "M2099", defect: "the line of the people-only wait is reworded and no longer equals the approved copy", killedBy: [PEOPLE_COPY], edits: [swap(PEOPLE_TEXT, "nothing for you yet.", "nothing needed from you.")] },
 ];

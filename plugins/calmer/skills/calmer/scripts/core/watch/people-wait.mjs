@@ -16,8 +16,10 @@ function namesOf(result) {
   return (logins.length > 0 ? logins : result.outcomes.filter((outcome) => outcome.state === "pending").map((outcome) => outcome.reviewer)).join(", ");
 }
 
+export const peopleWaitTemplate = () => JSON.parse(readFileSync(COPY_FILE, "utf8")).texts["PW-WAITS"];
+
 export function peopleWaitWords({ pr, result }) {
-  const template = JSON.parse(readFileSync(COPY_FILE, "utf8")).texts["PW-WAITS"];
+  const template = peopleWaitTemplate();
   const values = { pr, who: namesOf(result), time: clockOf(result.since) };
   return template.replace(/\{(\w+)\}/g, (_, name) => values[name]);
 }
