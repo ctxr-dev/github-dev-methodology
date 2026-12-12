@@ -311,5 +311,5 @@ The check of the upstream target SHALL read the text of a call once and keep the
 
 #### Scenario: The pieces of one call share one reading
 - **GIVEN** a `gh api` call with 400 `-f` flags
-- **WHEN** the check of the upstream target runs for 21 text pieces of it
+- **WHEN** the check of the upstream target runs for 20 text pieces of it
 - **THEN** it reads the words of the call about as often as it does for the first piece
