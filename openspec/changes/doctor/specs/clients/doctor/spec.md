@@ -227,6 +227,17 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **WHEN** `doctor` runs
 - **THEN** it prints the approved sentence RV-1166
 
+### Requirement: Doctor: the limit of a private name with a letter glued to it
+
+`doctor` SHALL state, in the words of the README, that the private-strings check finds a name only as a token of six or more characters that no letter touches, so a name of five or fewer characters and a longer name with a letter glued to it, such as `ACMECORPs`, are not found, and how the failing output hides a name.
+
+**Decisions**: D1220
+
+#### Scenario: The limit is printed
+- **GIVEN** any client
+- **WHEN** `doctor` runs
+- **THEN** it prints the approved sentence RV-1170
+
 ### Requirement: Doctor: the recorded node, git and gh match the PATH
 
 `doctor` SHALL be red when the record in `state/node-path` differs from the `realpath` of the node on PATH, and when an entry of `git`, `gh` or a `ps` entry that came from the PATH differs from the `realpath` that PATH finds, naming both. It writes a missing record only from a terminal when no client is among its ancestors.
