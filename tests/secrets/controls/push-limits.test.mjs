@@ -38,7 +38,7 @@ test("C82: the hook stops git after the cap plus one chunk, the git process is g
   const watched = {
     ...exec,
     execStream: async (command, args, options) => {
-      const isDiff = args.includes("diff-tree");
+      const isDiff = args.includes("diff-tree") && args.includes("-p");
       const result = await exec.execStream(command, args, { ...options, onChunk: (chunk, stream) => { if (isDiff && stream === "stdout") read += chunk.length; options.onChunk(chunk, stream); } });
       if (isDiff) finished += 1;
       return result;
