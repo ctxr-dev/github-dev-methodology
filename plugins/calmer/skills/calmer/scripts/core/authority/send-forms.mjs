@@ -1,4 +1,5 @@
 import { parseArgv } from "./argv-forms.mjs";
+import { longNameResolver } from "./send-names.mjs";
 
 const REMOTE_SCHEME = /^[a-z][a-z0-9+.-]*:[/][/]/i;
 const REMOTE_HOST = /^(?:[^\s/@:]+@)?[^\s/:]+:/;
@@ -21,7 +22,7 @@ export function matchSendForm(words, forms) {
   for (const form of forms) {
     if (!form.programs.includes(program)) continue;
     if (program === "git" && words[1] !== form.verb) continue;
-    const parsed = parseArgv(words.slice(program === "git" ? 2 : 1), { valueOptions: form.valueOptions });
+    const parsed = parseArgv(words.slice(program === "git" ? 2 : 1), { valueOptions: form.valueOptions, longName: longNameResolver(form) });
     if (form.when.some((condition) => holds(condition, parsed, program))) return { id: form.id, class: form.class };
   }
   return null;
