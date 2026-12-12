@@ -98,12 +98,12 @@ test("the folder clause names only a client whose shell keeps its folder while i
   const { ports } = doctorWorld(t);
   const text = (adapters) => limitLines({ ...ports, clients: new Map(adapters.map((adapter) => [adapter.id, adapter])) })[0].details.join("\n");
   const told = text([claude, codex, omp]);
-  assert.match(told, /A folder that a program changes for itself \(make -C or npm --prefix\) is not followed\./);
-  assert.doesNotMatch(told, /keeps its folder between calls/);
+  assert.match(told, /A folder that a program changes for itself \(make -C or npm --prefix\) is not followed, and on a client whose shell keeps its folder between calls while its hook is not told, neither is a cd below the session folder/);
+  assert.doesNotMatch(told, /its shell keeps its folder between calls/);
   const untold = { ...claude, id: "claude", payloadCwdFollows: false };
   assert.match(text([untold, codex, omp]), /Claude: its shell keeps its folder between calls while its hook is not told, so a cd below the session folder is not followed/);
-  assert.doesNotMatch(text([{ ...codex, shellKeepsCwd: false, payloadCwdFollows: false }]), /keeps its folder between calls/);
-  assert.equal((text([untold, { ...omp, shellKeepsCwd: true, payloadCwdFollows: false }]).match(/keeps its folder between calls/g) ?? []).length, 2);
+  assert.doesNotMatch(text([{ ...codex, shellKeepsCwd: false, payloadCwdFollows: false }]), /its shell keeps its folder between calls/);
+  assert.equal((text([untold, { ...omp, shellKeepsCwd: true, payloadCwdFollows: false }]).match(/its shell keeps its folder between calls/g) ?? []).length, 2);
 });
 
 test("no printed line takes a repo-controlled name into a command, and doctor has no --fix (C146)", async (t) => {

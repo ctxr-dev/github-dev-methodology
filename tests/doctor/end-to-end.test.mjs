@@ -79,9 +79,9 @@ test("doctor --all lists the details of every line, and no line is hidden by a p
   const plain = await run([], ctx);
   const all = await run(["--all"], ctx);
   assert.ok(all.text.split("\n").length > plain.text.split("\n").length);
-  assert.match(all.text, /^  OMP: an eval cell runs shell commands that no tool_call event shows/m);
+  assert.match(all.text, /^  On OMP, an `eval` cell runs shell commands that no `tool_call` event shows/m);
   assert.match(all.text, /^  Claude: version not known here/m);
-  assert.doesNotMatch(plain.text, /eval cell/);
+  assert.doesNotMatch(plain.text, /`eval` cell/);
 });
 
 test("a broken launcher turns the run red, fills the errors and exits 1", async (t) => {
