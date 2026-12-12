@@ -58,6 +58,10 @@ export function lockHits(unit, context, tables = shippedTables()) {
   return hits;
 }
 
+const REPO_PUSH_ROW = { id: "gh-repo-create-push" };
+
+const pushesNewRepo = (command) => command.tool === "gh" && command.canonical === "repo create" && command.options.some((option) => option.names.includes("push"));
+
 export function hostSendRows(unit, context, tables = shippedTables()) {
   if (unit.call === null) return [];
   const found = [];
@@ -67,6 +71,7 @@ export function hostSendRows(unit, context, tables = shippedTables()) {
         const { api, rows } = hostRowsOf(command, context.patterns);
         for (const row of rows) if (row.send === true) found.push({ row, segment, command, api, class: api === null ? "gh-text" : "gh-api" });
         if (api !== null && rows.length === 0 && command.speculative !== true && carriesText(api)) found.push({ row: UNLISTED_WRITE_ROW, segment, command, api, class: "gh-api" });
+        if (pushesNewRepo(command)) found.push({ row: REPO_PUSH_ROW, segment, command, api, class: "gh-text" });
       }
     }
   }
