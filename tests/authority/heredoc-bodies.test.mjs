@@ -98,3 +98,7 @@ test("a heredoc inside a substitution is closed by a continued or dollar-quoted 
     assert.equal(matchClose(text, 2, "(", ")"), text.length - 1, text);
   }
 });
+
+test("a substitution inside a parameter expansion of a word is recorded as a unit of its own", () => {
+  assert.deepEqual(lex("echo ${x:-$(git push)}").tokens[1].subs, [{ kind: "$(", text: "git push" }]);
+});
