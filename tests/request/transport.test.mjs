@@ -227,6 +227,23 @@ test("a named operation decides whether a GraphQL call is a write, so a read-onl
   assert.equal("operationName" in scheduler.specs[0], false);
 });
 
+test("a comma, a comment or a string literal cannot make a mutation look like a read, and none of them hides a query", async () => {
+  const scheduler = recordingScheduler();
+  const transport = createTransport({ exec: fakeExec(ok()), scheduler, assertSendable: allow });
+  const cases = [
+    ['query Other { a },mutation Ping { b(body: " query Ping") }', true],
+    ["query Ping { a },mutation Ping { b }", true],
+    ["query Ping { a },mutation Change { b }", false],
+    ["query,Ping { a }", false],
+    ["query # the name follows\n Ping { a }", false],
+    ["# mutation Ping { b }\nquery Ping { a }", false],
+    ['query Ping { a(text: " mutation Ping") }', false],
+    ['query Ping { a(text: """x" mutation Ping "y""") }', false],
+  ];
+  for (const [text] of cases) await transport.graphql(text, {}, { operationName: "Ping" });
+  assert.deepEqual(scheduler.specs.map((spec) => spec.write), cases.map(([, write]) => write));
+});
+
 test("a path, a method or a field name that could become a gh flag is refused before anything runs", () => {
   const cases = [["GET", "--hostname=evil.example", {}], ["GET", "", {}], ["GET; rm", "user", {}], ["", "user", {}], ["GET", "user", { "a=b": "x" }], ["GET", "user", { "-x": "y" }], ["GET", "user", { "": "y" }]];
   for (const [method, path, fields] of cases) {
