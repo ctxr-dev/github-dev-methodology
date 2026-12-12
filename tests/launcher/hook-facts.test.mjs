@@ -210,7 +210,8 @@ for (const { client, session } of CLIENTS) {
 test("a git read that was cut gives the late answer of the hook, and any other failure still rejects", async () => {
   const late = { d: "ask", r: "too slow" };
   const farAway = Date.now() + 60_000;
-  assert.deepEqual(await judgeWithin(Promise.reject(new GitReadCut("cut")), farAway, late), late);
+  const answer = await judgeWithin(Promise.reject(new GitReadCut("cut")), farAway, late).catch((error) => ({ rejected: error.message }));
+  assert.deepEqual(answer, late);
   await assert.rejects(judgeWithin(Promise.reject(new Error("other")), farAway, late), /other/);
 });
 
