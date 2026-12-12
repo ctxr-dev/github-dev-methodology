@@ -142,7 +142,7 @@ test("validate tree at the fail size only reads: it calls the store to list and 
 });
 
 test("validate tree reads a profile that has no tree sizes as not using the tracker", async () => {
-  const result = await validate.run(["tree", "1"], { workItems: listStore([issue(1)]), ...profiled("branches-only") });
+  const result = await validate.run(["tree", "1"], { workItems: listStore([issue(1)]), ...profiled("branches-only") }).catch((error) => ({ exit: "threw", lines: [error.message] }));
   assert.equal(result.exit, 2);
   assert.match(result.lines[0], /does not use it/);
 });
