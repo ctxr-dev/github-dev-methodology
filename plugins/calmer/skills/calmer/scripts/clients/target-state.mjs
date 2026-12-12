@@ -7,7 +7,7 @@ const URL_TEXT = /^https?:\/\/([^/\s]+)\/([^/\s]+)\/([^/\s?#]+)/i;
 const REST_TEXT = /^(?:https?:\/\/[^/\s]+)?\/?repos\/([^/\s]+)\/([^/\s]+)/i;
 const IS_URL = /^https?:\/\//i;
 
-const identityFrom = (host, owner, repo) => ({ host: host.toLowerCase(), owner: owner.toLowerCase(), repo: repo.toLowerCase().replace(/\.git$/, "") });
+const identityFrom = (host, owner, repo) => ({ host: host.toLowerCase(), owner: owner.toLowerCase(), repo: repo.toLowerCase() });
 
 function repoNamed(text) {
   const found = REPO_TEXT.exec(text);
