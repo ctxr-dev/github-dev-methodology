@@ -9,7 +9,7 @@ import { composeWorld } from "./lib/compose-world.mjs";
 import { seededMasker } from "./lib/masker.mjs";
 import { SCRIPTS_DIR, tmpDir } from "./lib/tmp.mjs";
 
-const INTERNAL_ERRORS = Object.freeze(["FolderError", "GitReadCut", "RegistryError"]);
+const INTERNAL_ERRORS = Object.freeze(["FolderError", "GitReadCut", "RegistryError", "ScanBudgetError"]);
 const STACK_LINE = /\n\s+at /;
 const MODULE_OF = (path) => pathToFileURL(join(SCRIPTS_DIR, path)).href;
 
