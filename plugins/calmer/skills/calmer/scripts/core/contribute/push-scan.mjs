@@ -4,8 +4,8 @@ import { onePerSecret } from "./scan-dedup.mjs";
 const MESSAGE_FILE = "commit message";
 const LISTED = 5;
 const SHORT_SHA = 7;
-const UNCHECKED = "Calmer could not check every commit for secrets, so nothing was sent. Make the change smaller, then try again.";
-const CANNOT_RUN = "Calmer could not check the commits for secrets because its secret-pattern list is missing or damaged. Nothing was sent. Run `calmer doctor` to repair it.";
+const UNCHECKED = "Calmer could not check every commit, so nothing was sent. Make the change smaller, then try again.";
+const CANNOT_RUN = "Calmer could not check the commits because its secret-pattern list is missing or damaged. Nothing was sent. Run `calmer doctor` to repair it.";
 
 function findingLine({ file, label, commit, line }) {
   const spot = `commit ${commit.slice(0, SHORT_SHA)}, line ${line}`;

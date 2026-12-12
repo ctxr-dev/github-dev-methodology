@@ -15,7 +15,7 @@ const WHAT = Object.freeze({
   repository: "the name of one of your repositories",
   login: "a login from your Calmer settings",
   team: "a team name from your Calmer settings",
-  host: "the address of a code host that only you use",
+  host: "the address of a code service that only you use",
   tracker: "your tracker hint",
   "config-key": "a name from your Calmer settings",
   "work-key": "a task key from your own work",

@@ -79,7 +79,7 @@ for (const [name, fault] of [
     const upstream = watchUpstream(c.world, c.upstream.bare);
     c.world.gh.inject({ when: { method: "GET", pathPattern: "^/search/" }, ...fault });
 
-    const result = stoppedWith(enter(c, "no"), 1, /a search failed, so nothing is known and the flow stops/, "the entry with a failing search");
+    const result = stoppedWith(enter(c, "no"), 1, /a search failed, so nothing is known and Calmer stops/, "the entry with a failing search");
     assert.doesNotMatch(result.stdout, /Issue only|Fix and send/, "the flow offered a choice after a failed search");
     assertStoppedBeforeAnyWrite(c, userRepo, upstream);
   });

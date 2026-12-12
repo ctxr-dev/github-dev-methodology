@@ -327,3 +327,15 @@ The six plain-language copy texts of the flow (after a report, duplicate, fix or
 - **GIVEN** a copy text edited after approval
 - **WHEN** the copy test runs
 - **THEN** it fails
+
+### Requirement: Every sentence of the contribute code avoids the jargon-ban words
+
+Every sentence that the code of the contribute flow prints, apart from the instruction text for the agent, SHALL avoid the jargon-ban words, and each refusal line SHALL equal an item of the approved fixture.
+
+**Decisions**: D299, D1144
+
+#### Scenario: A refusal line with a banned word fails
+
+- **GIVEN** a refusal line in the code that holds a jargon-ban word
+- **WHEN** the refusal copy test runs
+- **THEN** it fails and names the file and the line
