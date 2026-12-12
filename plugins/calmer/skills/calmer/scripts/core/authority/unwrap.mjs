@@ -61,6 +61,7 @@ function visit(state, entry) {
   const call = plain ? null : tokenize(entry.text, state.tables);
   const unit = record(state, entry, call);
   if (call === null) return;
+  for (const heredoc of call.heredocs) for (const sub of heredoc.subs) visitSub(state, unit, sub);
   if (call.unbalanced) unresolved(state, unit, "unparsable", entry.text, true);
   const blocks = scriptBlocks(call);
   for (const segment of call.segments) visitSegment(state, unit, withoutPlainVariable(unit, segment, blocks), entry.stdin ?? null);
