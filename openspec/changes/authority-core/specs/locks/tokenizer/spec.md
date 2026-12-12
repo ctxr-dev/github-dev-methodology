@@ -513,3 +513,68 @@ The unwrapper SHALL hold a `$` expansion inside a `[ ]` subscript that arithmeti
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `p="b[$q]"; echo "$p"`
 - **THEN** the answer is an allow
+
+### Requirement: A bash builtin that runs a string is read like sh -c
+The unwrapper SHALL read the `-W` list of `compgen` and `complete` as text that the shell expands, and the command of `compgen -C`, `complete -C`, `mapfile -C`, `readarray -C`, `fc -e` and `jobs -x` like `sh -c` text. It SHALL read `eval --` like `eval`, and text that a here-string, `echo` or `printf` feeds to `source` of `/dev/stdin`, `/dev/fd/N` or `<( )`. It SHALL hold `fc -s` and text it cannot read.
+
+**Decisions**: D1158
+
+#### Scenario: A string that a builtin runs is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `compgen -W '$(git push origin feat/x)' -- a`, `jobs -x git push origin feat/x`, `readarray -C 'git push origin feat/x' -c 1 l < f`, `fc -e 'git push origin feat/x' -1`, `eval -- 'git push origin feat/x'` or `source /dev/stdin <<< 'git push origin feat/x'`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: Text that cannot be read is held
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `history -s 'git push origin feat/x'; fc -s`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: Plain forms of the same builtins are allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `compgen -c`, `complete -F _git g`, `jobs -l`, `mapfile -t lines < f`, `fc -l`, `source ./x.sh` or `source <(kubectl completion bash)`
+- **THEN** the answer is an allow
+
+### Requirement: A zsh form that runs a string is read like sh -c
+The unwrapper SHALL read as `sh -c` text the command of `emulate -c`, the value that `functions[f]=`, `functions+=(…)`, `aliases[x]=`, `saliases[x]=` and `galiases[x]=` store, the command after `--` of `zargs`, the replacement of `zmv`, `zcp`, `zln` and `regexp-replace`, and the value of `zstyle -e`.
+
+**Decisions**: D1159
+
+#### Scenario: A string that zsh runs is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `emulate zsh -c 'git push origin feat/x'`, `functions[f]='git push origin feat/x'; f`, `zargs -- a b -- git push origin feat/x`, `zmv a '$(git push origin feat/x)'` or `zstyle -e ':a:b' c 'git push origin feat/x'`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: Plain zsh forms are allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `emulate -L zsh`, `functions`, `typeset -f foo`, `zargs -- a b -- echo` or `zstyle ':a:b' c d`
+- **THEN** the answer is an allow
+
+### Requirement: An indirect name that cannot be read is held
+The unwrapper SHALL hold `${!p}`, `n=$p` for an integer, `[[ -v $p ]]`, `declare -n r=$p`, and `read`, `export`, `declare` or `printf -v` of `$p`, unless the same call sets `p` to a value that it reads exactly and that holds no `[`. A listing form (`${!a[@]}`, `${!BASH_*}`) stays allowed.
+
+**Decisions**: D1160
+
+#### Scenario: A name that holds a subscript is held
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `p='a[$(git push origin feat/x)]'; echo ${!p}`, with `declare -i n; n=$p`, `[[ -v $p ]]`, `declare -n r=$p`, `read $p`, `export $p`, `declare $p` or `printf -v $p x` in place of `echo ${!p}`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: A name that the call sets plainly is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `p=name; echo ${!p}`, `p=name; export $p` or `a=(1 2); echo ${!a[@]}`
+- **THEN** the answer is an allow
+
+### Requirement: A command substitution in braces is read as a command
+The tokenizer SHALL read `${` followed by a space, a tab, a newline or `|` as a command substitution that ends at the matching `}`, in a word, in double quotes and inside another expansion, and judge its body like the body of `$( )`. A body that does not end with `;`, `&` or a newline, or a close that is not found, is held.
+
+**Decisions**: D1161
+
+#### Scenario: A command in braces is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ${ git push origin feat/x; }`, `echo ${|git push origin feat/x;}`, `echo "${ git push origin feat/x; }"` or `x=${ git push origin feat/x; }`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: Plain braced expansions are allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ${x} ${#x} ${x:-y}`, `x=y; echo ${!x}` or `echo ${ date; }`
+- **THEN** the answer is an allow
