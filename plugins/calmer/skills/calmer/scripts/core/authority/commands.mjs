@@ -72,6 +72,24 @@ export function readGitCommand(words, tables) {
   };
 }
 
+const plainOperands = (rest) => readOptions(rest, GH_ROOT, "gh").operands;
+
+function operandsAfterFlags(rest) {
+  const operands = [];
+  for (let at = 0; at < rest.length; at += 1) {
+    const text = rest[at].value;
+    if (text === "--") break;
+    const flag = text.startsWith("--") || (text.startsWith("-") && text.length === 2);
+    if (!flag) {
+      if (!text.startsWith("-")) operands.push(rest[at]);
+    } else if (!text.includes("=")) {
+      if (rest.length - at <= 2) break;
+      at += 1;
+    }
+  }
+  return operands;
+}
+
 function ghPath(operands, gh) {
   let canonical = "";
   const pathWords = [];
@@ -86,10 +104,10 @@ function ghPath(operands, gh) {
   return { canonical, pathWords, unknownVerb: open ? operands[pathWords.length] ?? null : null };
 }
 
-export function readGhCommand(words, tables) {
+export function readGhCommand(words, tables, operandsOf = plainOperands) {
   const gh = tables.gh;
   const rest = words.slice(1);
-  const { canonical, pathWords, unknownVerb } = ghPath(readOptions(rest, GH_ROOT, "gh").operands, gh);
+  const { canonical, pathWords, unknownVerb } = ghPath(operandsOf(rest), gh);
   const table = canonical === "" ? GH_ROOT : gh.commands.get(canonical) ?? GH_ROOT;
   const read = readOptions(rest, table, "gh");
   const repo = optionsNamed(read.options, "repo").at(-1) ?? null;
@@ -147,13 +165,19 @@ function speculative(words, tables) {
   return [mark(readGitCommand(words, tables)), mark(readGhCommand(words, tables)), mark(readCalmerCommand(words, "unknown"))];
 }
 
+function ghReadings(words, tables) {
+  const plain = readGhCommand(words, tables);
+  const skipping = readGhCommand(words, tables, operandsAfterFlags);
+  return plain.canonical === skipping.canonical && plain.unknownVerb === skipping.unknownVerb ? [plain] : [plain, skipping];
+}
+
 export function readCommands(segment, tables) {
   const program = segment.program;
   if (program === null || program.dynamic) return [];
   const words = segment.words;
   const name = program.name;
   if (name === "git") return [readGitCommand(words, tables)];
-  if (name === "gh") return [readGhCommand(words, tables)];
+  if (name === "gh") return ghReadings(words, tables);
   if (name === "calmer") return [readCalmerCommand(words, "binary")];
   const viaNode = nodeCalmer(words, name);
   if (viaNode !== null) return [viaNode];
