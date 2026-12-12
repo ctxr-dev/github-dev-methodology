@@ -62,11 +62,11 @@ for (const { client, session } of CLIENTS) {
   });
 }
 
-test("an OMP call is not judged by the Claude and Codex payload rows", async (t) => {
+test("an OMP call with no working folder is denied by the shared shape rule and breaks no payload row", async (t) => {
   const world = await hookWorld(t);
   const payload = without(payloadOf("claude", "git status", { cwd: world.worktree, session: CLIENTS[0].session }), "cwd");
-  const answer = await call(world, "omp", payload);
-  assert.notEqual(answer.r, DENIAL_REASON);
+  assert.deepEqual(await call(world, "omp", payload), { d: "deny", r: DENIAL_REASON });
+  assert.equal(rowOf(world, "omp"), undefined);
 });
 
 test("the permissions of a scoped lock fall to ask after the canary broke the row of its client", async (t) => {

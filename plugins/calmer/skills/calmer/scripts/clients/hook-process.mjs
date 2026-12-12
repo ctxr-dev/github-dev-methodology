@@ -1,11 +1,10 @@
 import { END_TOKEN } from "../core/launcher-contract.mjs";
 import { createOutput } from "../core/output.mjs";
-import { askOutcome } from "../core/authority/lock-matrix.mjs";
-import { terminalReason } from "../core/authority/lock-reasons.mjs";
 import { ADAPTERS } from "./detect.mjs";
 import { answerLine, outputLine } from "./answer.mjs";
 import { DEFAULT_DEADLINE_MS, runHook } from "./hook.mjs";
 import { GitReadCut } from "./hook-git.mjs";
+import { limitAnswer } from "./limits.mjs";
 import { REASONS } from "./reasons.mjs";
 import { lateResult } from "./secret-hooks.mjs";
 
@@ -15,7 +14,6 @@ const HEAD_BYTES = 16 * 1024;
 const EVENTS = Object.freeze({ pre: "PreToolUse", post: "PostToolUse", failure: "PostToolUseFailure", session: "SessionStart" });
 const TOOL_NAME = /"tool_name"\s*:\s*"((?:[^"\\]|\\.)*)"/;
 const PERMISSION_MODE = /"permission_mode"\s*:\s*"((?:[^"\\]|\\.)*)"/;
-const TOO_LIMIT_LABEL = "run this call without a check";
 
 export function argsOf(argv) {
   const found = {};
@@ -40,24 +38,15 @@ export async function readInput(stream, limit) {
   return over ? { over, head: head.toString("utf8") } : { over, text: Buffer.concat(chunks).toString("utf8") };
 }
 
-function claudeAsk(mode, rule, reason) {
-  return askOutcome("claude", { mode }) === "ask" ? { d: "ask", r: reason } : { d: "deny", r: terminalReason(rule, TOO_LIMIT_LABEL, "mode") };
-}
-
 export function oversizeAnswer(client, head) {
   const tool = TOOL_NAME.exec(head)?.[1] ?? "";
-  const adapter = ADAPTERS[client];
-  if (adapter.tools.read.includes(tool)) return { d: "allow" };
-  if (client === "codex") return { d: "deny", r: REASONS.tooLarge };
-  if (client === "claude") return claudeAsk(PERMISSION_MODE.exec(head)?.[1] ?? null, "too-large", REASONS.tooLarge);
-  return { d: "ask", r: REASONS.tooLarge };
+  if (ADAPTERS[client].tools.read.includes(tool)) return { d: "allow" };
+  return limitAnswer(client, PERMISSION_MODE.exec(head)?.[1] ?? null, "too-large", REASONS.tooLarge);
 }
 
 function lateAnswer(client, event, payload) {
   if (event !== "PreToolUse") return { out: ADAPTERS[client].resultOutput(lateResult({ client, event, payload }), event) };
-  if (client === "codex") return { d: "deny", r: REASONS.tooSlow };
-  if (client === "claude") return claudeAsk(payload?.permission_mode ?? null, "too-slow", REASONS.tooSlow);
-  return { d: "ask", r: REASONS.tooSlow };
+  return limitAnswer(client, payload?.permission_mode ?? null, "too-slow", REASONS.tooSlow);
 }
 
 function answerOnCut(error, late) {

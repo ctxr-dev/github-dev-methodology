@@ -11,6 +11,7 @@ import { cappedState } from "./drift-cap.mjs";
 import { hookFactPorts } from "./hook-facts.mjs";
 import { payloadVerdict } from "./hook-payload.mjs";
 import { providerPortsOf } from "./hook-providers.mjs";
+import { exceedsLimits, limitAnswer } from "./limits.mjs";
 import { isBareCall, recordProof } from "./probe.mjs";
 import { REASONS } from "./reasons.mjs";
 import { resultOut } from "./result.mjs";
@@ -79,6 +80,7 @@ async function denyProbe({ client, adapter, call, payload, env, ports }) {
 async function preToolUse({ client, adapter, payload, env, ports }) {
   const call = normalizeCall(adapter, payload, env);
   if (isBareCall(call.text, "probe", ports.script)) return denyProbe({ client, adapter, call, payload, env, ports });
+  if (exceedsLimits(call)) return limitAnswer(client, call.mode, "too-large", REASONS.tooLarge);
   const malformed = await payloadVerdict({ client, call, payload, ports });
   if (malformed !== null) return malformed;
   const paused = ports.switches.guard.active === true;
