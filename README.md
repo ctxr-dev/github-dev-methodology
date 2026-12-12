@@ -194,6 +194,8 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - A git checkout -B, git switch -C, git reset --hard, git rebase or git reflog expire with git gc --prune=now on a branch that a session leased is not matched, because the old tip stays in the reflog
 - The files that a publish verb uploads (npm publish, docker push, twine upload, cargo publish, gem push, aws s3 cp and aws s3 sync) are not read, and the network tools of a client itself (WebFetch and WebSearch) are not scanned
 - A program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make, script, arch, xcrun, chronic) is read as that program, so the command that it starts is not checked
+- A call with more than 65,536 characters of shell text or more than 512 files is too large for Calmer to check and is not read: you are asked, and Codex refuses it
+- A brace word with more than 4,096 characters or more than 256 alternatives is not expanded, so a call that writes to one asks
 - When your agent sends a text that comes from a file, the question that your client shows holds the command and not the text: read the file first, or have your agent send replies with calmer pr round
 - A command that git runs because of a leading word or an option on your call (such as GIT_EDITOR= or GIT_SEQUENCE_EDITOR=, which Calmer allows in front of a git call, git rebase -x or a setting like core.sshCommand) is not checked, because Calmer does not read it
 - A path that a program works out for itself, reads from a file or from the name of a member of an archive, or gets on its standard input is not checked, because the call does not show it
