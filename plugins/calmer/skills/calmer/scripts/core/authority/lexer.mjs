@@ -100,7 +100,7 @@ export function lex(text) {
         for (const body of done.bodies) heredocs.push(body);
         i = done.next;
       }
-    } else if ((c === "<" || c === ">") && text[i + 1] === "(") {
+    } else if ((c === "<" || c === ">" || c === "=") && text[i + 1] === "(") {
       const done = readProcessSubstitution(text, i);
       tokens.push(done.word);
       unbalanced = unbalanced || !done.closed;

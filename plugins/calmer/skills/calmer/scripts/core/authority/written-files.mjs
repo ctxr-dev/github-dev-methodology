@@ -1,13 +1,10 @@
+import { echoedTexts, printfTexts } from "./printed-text.mjs";
 import { tokenize } from "./tokenize.mjs";
 
 const STDOUT_OPS = new Set([">", ">>", ">|", ">!", ">>!", "&>", "&>>", ">&"]);
 const BOTH_STREAMS = new Set(["&>", "&>>"]);
 const FD_TARGET = /^(?:\d+|-)$/;
-const ECHO_FLAG = /^-[neE]+$/;
 const MAPFILE_KEY = /^mapfile\[([^\]]*)\]\+?=([\s\S]*)$/;
-const CONVERSION = /%[-+ #0]*\d*(?:\.(\d*))?([a-zA-Z%])/g;
-const ESCAPE = /\\(?:x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|0([0-7]{0,3})|([1-7][0-7]{0,2})|([^]))/g;
-const NAMED = { a: "\x07", b: "\b", e: "\x1b", E: "\x1b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v", "\\": "\\", '"': '"', "'": "'" };
 
 export const fileState = () => ({ written: new Map(), reads: [], expanded: new Set() });
 
@@ -15,59 +12,6 @@ function keyOf(value) {
   const trimmed = value.replace(/\/+$/, "");
   const key = trimmed.slice(trimmed.lastIndexOf("/") + 1);
   return key === "" || key === "." || key === ".." ? null : key;
-}
-
-const decode = (text) =>
-  text.replace(ESCAPE, (whole, hex, small, large, zero, octal, named) => {
-    if (hex !== undefined) return String.fromCharCode(parseInt(hex, 16));
-    if (small !== undefined) return String.fromCodePoint(parseInt(small, 16));
-    if (large !== undefined) return String.fromCodePoint(Math.min(parseInt(large, 16), 0x10ffff));
-    if (zero !== undefined) return String.fromCharCode(parseInt(zero === "" ? "0" : zero, 8));
-    if (octal !== undefined) return String.fromCharCode(parseInt(octal, 8));
-    return NAMED[named] ?? whole;
-  });
-
-function printed(format, args) {
-  let used = 0;
-  const pass = () => {
-    let out = "";
-    let last = 0;
-    for (const match of format.matchAll(CONVERSION)) {
-      out += decode(format.slice(last, match.index));
-      last = match.index + match[0].length;
-      if (match[2] === "%") {
-        out += "%";
-        continue;
-      }
-      const arg = args[used] ?? "";
-      used += 1;
-      const value = match[2] === "b" ? decode(arg) : arg;
-      out += match[1] === undefined || match[1] === "" ? value : value.slice(0, Number(match[1]));
-    }
-    return out + decode(format.slice(last));
-  };
-  let text = pass();
-  while (used > 0 && used < args.length) text += pass();
-  return text;
-}
-
-function echoed(args) {
-  let at = 0;
-  let newline = "\n";
-  while (at < args.length && ECHO_FLAG.test(args[at].value)) {
-    if (args[at].value.includes("n")) newline = "";
-    at += 1;
-  }
-  const body = args.slice(at).map((word) => word.value).join(" ");
-  const plain = body + newline;
-  const decoded = decode(body) + newline;
-  return decoded === plain ? [plain] : [plain, decoded];
-}
-
-function printfed(args) {
-  const words = args[0]?.value === "--" ? args.slice(1) : args;
-  if (words.length === 0 || words[0].value.startsWith("-")) return null;
-  return [printed(words[0].value, words.slice(1).map((word) => word.value))];
 }
 
 function stdinTexts(segments, index) {
@@ -85,8 +29,8 @@ function produced(segments, index) {
   const args = segment.words.slice(1);
   if (name === null) return segment.before === ")" ? null : [""];
   if (name === ":" || name === "true") return [""];
-  if (name === "echo") return echoed(args);
-  if (name === "printf") return printfed(args);
+  if (name === "echo") return echoedTexts(args);
+  if (name === "printf") return printfTexts(args);
   if (name === "tee" || (name === "cat" && args.every((word) => word.value.startsWith("-")))) return stdinTexts(segments, index);
   return null;
 }

@@ -180,7 +180,7 @@ export function readProcessSubstitution(text, at) {
   const stop = end < 0 ? text.length : end;
   const word = new Word();
   word.parts.push({ kind: "bare", text: text.slice(at, stop + 1), live: true, from: at, to: stop + 1 });
-  const sub = { kind: text[at] === "<" ? "<(" : ">(", text: text.slice(at + 2, stop) };
+  const sub = { kind: `${text[at]}(`, text: text.slice(at + 2, stop) };
   word.subs.push(unsure ? { ...sub, unsure: true } : sub);
   word.flags.dollar = true;
   word.start = at;

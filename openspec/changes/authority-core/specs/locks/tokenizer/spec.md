@@ -554,6 +554,36 @@ The unwrapper SHALL record the files that a call writes (a redirect target, a `t
 - **WHEN** a call is `. ./x.sh`, `. "$p"` or `make 2> build.log; . ./env.sh`
 - **THEN** the answer is an allow
 
+### Requirement: A zsh equals substitution is read like a process substitution
+The lexer SHALL read a word that begins with `=(` as a substitution whose body is a command list, scanned like the body of `<(`. `source` and `.` of such a word SHALL be judged like `source <(…)`: literal text fed by `echo`, `printf` or `cat` is read like `eval`, and the text of other programs is the stated limit. An array assignment `a=(x y)` and `x==(…)` SHALL stay as they are.
+
+**Decisions**: D1169
+
+#### Scenario: Text that source runs from an equals substitution is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `source =(echo 'git push origin feat/x')`, `. =(printf 'git push origin feat/x')` or `cat =(git push origin feat/x)`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: An array assignment and a quoted equals group are allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `a=(x y); echo ${a[1]}`, `x==(a)` or `echo '=(git push origin feat/x)'`
+- **THEN** the answer is an allow
+
+### Requirement: The escapes of echo and printf are decoded before the text is judged
+The text that `echo` and `printf` print into `source`, `.` or a file that the call writes and sources SHALL be judged as typed and as decoded (`\xHH`, `\NNN`, `\0NNN`, `\uHHHH`, `\n`, `\t`, `\\` and the argument of `%b`), as `written-files` decodes it. A `printf` format with a conversion other than `%s`, `%b` or `%%` SHALL be held under `unresolved-carrier`.
+
+**Decisions**: D1169
+
+#### Scenario: Text that echo or printf decodes is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo -e 'git\x20push origin feat/x' | source /dev/stdin`, `printf 'git\040push origin feat/x' | . /dev/stdin` or `source <(printf '%b' 'git\x20push origin feat/x')`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: A printf that cannot be read is held and an escape that is not decoded is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `printf '%d' 5 | source /dev/stdin`, or `printf '%s' 'git\x20push origin feat/x' | source /dev/stdin`
+- **THEN** the answer is an ask on Claude and a deny on Codex and OMP for the first, and an allow for the second
+
 ### Requirement: The text that a program prints when it runs is a stated limit
 The README, `calmer doctor` and the limits fixture of the docs tests SHALL state in the same words that the text which a program prints when it runs is not read: `source <(prog)` and `. <(prog)` run it with no question, `eval` and `bash -c` with a command substitution as their text are asked about, and a zle widget is not read.
 

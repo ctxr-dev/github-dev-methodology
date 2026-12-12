@@ -1,9 +1,9 @@
+import { echoedTexts, printfTexts } from "./printed-text.mjs";
 import { compoundAssignmentEnd } from "./scan.mjs";
 import { tokenize } from "./tokenize.mjs";
 
 const STDIN_PATH = /^(?:\/dev\/stdin|\/dev\/fd\/\d+|\/proc\/(?:self|\d+)\/fd\/\d+)$/;
 const PRODUCERS = new Set(["echo", "printf", "cat"]);
-const ECHO_FLAG = /^-[neE]+$/;
 const TABLE_ASSIGNMENT = /(?:^|[\s;&|(])(?:functions|aliases|saliases|galiases)(?:\[[^\]]*\])?\+?=/g;
 
 const rawOf = (words) => words.map((word) => word.raw).join(" ");
@@ -101,12 +101,18 @@ function redirected(segment) {
   return here === undefined ? [] : [here.target.value];
 }
 
+function printedLines(name, args) {
+  if (name === "echo") return echoedTexts(args);
+  if (name !== "printf") return [];
+  return printfTexts(args) ?? null;
+}
+
 function produced(segment) {
   const name = segment.program?.name ?? "";
   if (!PRODUCERS.has(name)) return [];
-  const args = segment.words.slice(1);
-  const lines = name === "echo" ? [valuesOf(args.filter((word, at) => at > 0 || !ECHO_FLAG.test(word.value)))] : name === "printf" ? [...args.map((word) => word.value), valuesOf(args.slice(1))] : [];
-  return [...redirected(segment), ...lines].filter((body) => body !== "").map((body) => text("source stdin", body));
+  const lines = printedLines(name, segment.words.slice(1));
+  const found = [...redirected(segment), ...(lines ?? [])].filter((body) => body.trim() !== "").map((body) => text("source stdin", body));
+  return lines === null ? [...found, hold("printf conversion")] : found;
 }
 
 function fed({ stdin, previous }) {
@@ -120,7 +126,7 @@ const fedText = (segment, at) => redirected(segment).length > 0 || (at > 0 && se
 
 function substituted(target) {
   const found = [];
-  for (const sub of target.subs.filter((item) => item.kind === "<(")) {
+  for (const sub of target.subs.filter((item) => item.kind === "<(" || item.kind === "=(")) {
     tokenize(sub.text).segments.forEach((segment, at) => {
       const texts = produced(segment);
       found.push(...texts);
@@ -134,6 +140,7 @@ function source(args, context) {
   const target = parse(args, "p").operands[0];
   if (target === undefined) return [];
   if (STDIN_PATH.test(target.value)) return fed(context);
+  if (target.value.startsWith("=(")) return substituted(target);
   return target.value.startsWith("<(") ? substituted(target) : [];
 }
 
