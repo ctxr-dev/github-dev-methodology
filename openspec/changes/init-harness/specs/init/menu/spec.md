@@ -492,12 +492,12 @@ When an init run writes a naming answer, or changes the merge style, the key pat
 
 ### Requirement: Init asks once where the working copies live
 
-A terminal `calmer init` with no recorded worktrees root and no worktree in the `worktrees/` folder of the Calmer home SHALL ask where Calmer keeps its working copies, with `Calmer/worktrees` in the account folder as the answer to Enter, and record the real path as `worktrees.root`. It SHALL refuse a relative answer and SHALL not ask under a client or without a terminal. A `worktrees/` folder that holds a worktree SHALL be kept, with nothing moved and no root recorded.
+A terminal `calmer init` with no recorded worktrees root and no work in the `worktrees/` folder of the Calmer home SHALL ask where Calmer keeps its working copies, with `Calmer/worktrees` in the account folder as the answer to Enter, and record the real path as `worktrees.root`. It SHALL refuse a relative answer and SHALL not ask under a client or without a terminal. A `worktrees/` folder that holds work SHALL be kept, with nothing moved and no root recorded.
 
-**Decisions**: D852, D895
+**Decisions**: D852, D895, D1047
 
 #### Scenario: Enter records the visible default
-- **GIVEN** a terminal, no recorded root and an empty or absent `worktrees/` folder in the Calmer home
+- **GIVEN** a terminal, no recorded root and an absent `worktrees/` folder in the Calmer home, or one that holds no work
 - **WHEN** the user presses Enter at the question
 - **THEN** the home `config.json` records the real path of `Calmer/worktrees` in the account folder
 
@@ -510,6 +510,27 @@ A terminal `calmer init` with no recorded worktrees root and no worktree in the 
 - **GIVEN** `calmer init` under a client, or without a terminal
 - **WHEN** it runs
 - **THEN** it asks no question about the folder and records no root
+
+### Requirement: A legacy folder holds work only when something real is in it
+
+`calmer init` SHALL read the `worktrees/` folder of the Calmer home as holding work when a file or link other than operating system junk lies in it at any depth, or when it or a folder in it cannot be read. Empty folders, the files `.DS_Store`, `._*`, `.localized`, `Thumbs.db`, `desktop.ini` and `.directory`, and the folders `.Spotlight-V100`, `.Trashes`, `.fseventsd`, `.TemporaryItems` and `.AppleDouble` are not work.
+
+**Decisions**: D852, D1047
+
+#### Scenario: Empty folders and a .DS_Store are not work
+- **GIVEN** a terminal, no recorded root, and a `worktrees/` folder that holds only the empty host, owner and repository folders of removed worktrees and a `.DS_Store`
+- **WHEN** `calmer init` runs
+- **THEN** it asks where Calmer keeps its working copies, and does not say that working copies already live there
+
+#### Scenario: A file deep in the folder is work
+- **GIVEN** a `worktrees/` folder whose only file is `github.com/acme/widgets/fix-1/.git`
+- **WHEN** `calmer init` runs in a terminal
+- **THEN** it asks nothing and keeps the folder
+
+#### Scenario: A folder that cannot be read is work
+- **GIVEN** a `worktrees/` folder with a folder in it that init cannot list
+- **WHEN** `calmer init` runs in a terminal
+- **THEN** it asks nothing and keeps the folder
 
 ### Requirement: Init refuses a working-copies folder that overlaps the Calmer home
 

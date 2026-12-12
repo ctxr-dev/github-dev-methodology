@@ -8,6 +8,7 @@ const ANY_CLIENT = Object.freeze([
   "A hook-off switch in a file or in managed policy of a client is not visible to the guard.",
   "The hook timing budgets hold on a quiet machine; a loaded machine can exceed them.",
   "A client keeps an unmasked copy of a large result on disk (Claude tool-results files, OMP session artifacts and details). A secret in the part of a long output that the client cut stays in that copy, and the model reads it only through a masked Read result.",
+  "Another plugin's hook for the same event can show the model the unmasked result of a tool.",
 ]);
 const OMP_LIMITS = Object.freeze([
   "OMP: an eval cell runs shell commands that no tool_call event shows, and an extension that loads after Calmer (-e, config.yml) can change a call after Calmer allowed it. What holds against that is on the server: a token with no merge, admin or default-branch write, and rulesets.",
