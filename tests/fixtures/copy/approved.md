@@ -3897,3 +3897,9 @@ Calmer could not check the commits because its secret-pattern list is missing or
 ```
 Calmer could not check every commit, so nothing was sent. Make the change smaller, then try again.
 ```
+
+## RV-1091 - `calmer doctor`: the switch file is not understood
+
+```
+Calmer does not understand its switch file, so no switch is on and the locks and secret checks stay on. Type calmer config guard on in your terminal to write the file again; if Calmer says that the file is from a newer release, update Calmer.
+```
