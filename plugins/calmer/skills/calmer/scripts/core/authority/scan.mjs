@@ -1,4 +1,5 @@
 import { readBody } from "./heredoc-body.mjs";
+import { charge } from "./scan-budget.mjs";
 
 const ANSI_SIMPLE = { n: "\n", t: "\t", r: "\r", a: "\x07", b: "\b", e: "\x1b", E: "\x1b", f: "\f", v: "\v", "\\": "\\", "'": "'", '"': '"', "?": "?" };
 
@@ -59,9 +60,9 @@ function plainClose(text, from, open = "(", close = ")") {
   let depth = 1;
   for (let i = from; i < text.length; i += 1) {
     if (text[i] === open) depth += 1;
-    else if (text[i] === close && (depth -= 1) === 0) return i;
+    else if (text[i] === close && (depth -= 1) === 0) return charge(i - from, i);
   }
-  return -1;
+  return charge(text.length - from, -1);
 }
 
 export function matchClose(text, from, open, close, arithmetic = open === "[", trace = null) {
@@ -93,10 +94,10 @@ export function matchClose(text, from, open, close, arithmetic = open === "[", t
     } else if (c === "\n" && pending.length > 0) {
       i = skipBodies(text, i + 1, pending.splice(0)) - 1;
     } else if (c === open && open !== close) depth += 1;
-    else if (c === close && (depth -= 1) === 0) return i;
+    else if (c === close && (depth -= 1) === 0) return charge(i - from, i);
     else if (trace !== null && c === "c" && wordStart && text.startsWith("case", i) && /\s/.test(text[i + 4] ?? "")) trace.unsure = true;
   }
-  return -1;
+  return charge(text.length - from, -1);
 }
 
 export function skipSingle(text, at) {

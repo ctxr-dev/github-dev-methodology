@@ -3,6 +3,7 @@ import { shippedTables } from "./option-tables.mjs";
 import { holdsSubscriptVariable } from "./arith-subscript.mjs";
 import { computedCarrierSites, looksLikePowerShellScript, powerShellActions, powerShellKind, scriptBlocks, withoutPlainVariable } from "./powershell.mjs";
 import { residueOf } from "./residue.mjs";
+import { SCAN_STEP_LIMIT, isScanLimit, withScanBudget } from "./scan-budget.mjs";
 import { arithmeticSubstitutions } from "./scan.mjs";
 import { wordsOf } from "./segments.mjs";
 import { aliasValues, subscriptSubstitutions, trapActions, zshFlagEvaluates } from "./shell-hidden.mjs";
@@ -237,6 +238,12 @@ function resolveGhAlias(state, unit, command) {
 
 export function unwrap(text, ports = {}, tables = shippedTables()) {
   const state = { units: [], unresolved: [], ports, tables };
-  visit(state, { text, kind: "call", via: "call", depth: 0, parent: null });
+  const root = { text, kind: "call", via: "call", depth: 0, parent: null };
+  try {
+    withScanBudget(SCAN_STEP_LIMIT, () => visit(state, root));
+  } catch (error) {
+    if (!isScanLimit(error)) throw error;
+    unresolved(state, state.units[0] ?? record(state, root, null), "unparsable", text, true);
+  }
   return { units: state.units, unresolved: state.unresolved };
 }
