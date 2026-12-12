@@ -6,7 +6,6 @@ const UTC_DATE = / \+0000$/;
 const SIGNATURE_HEADER = /^gpgsig(?:-sha256)? /m;
 const ANTHROPIC = "noreply@anthropic.com";
 const TRAILER_LINE = /^([A-Za-z][A-Za-z0-9-]*):[ \t]*(.*)$/;
-const ADDRESS_LIKE = /[^\s<>,;@]+@[^\s<>,;@]+\.[A-Za-z]{2,}/g;
 const ENDS_IN_ADDRESS = /<[^<>]+>\s*$/;
 const SIGNED_OFF_LINE = /^[ \t]*signed-off-by[ \t]*:/im;
 const SAFE_WORD = /^[A-Za-z0-9_./@:+=-]+$/;
@@ -34,16 +33,21 @@ export function amendCommand({ failures, worktree }) {
   return `${utc ? "TZ=UTC " : ""}${words.join(" ")}`;
 }
 
-const addressesOf = (value) => value.match(ADDRESS_LIKE) ?? [];
-const allowedIn = (value, noreply) => addressesOf(value).every((address) => [ANTHROPIC, noreply.toLowerCase()].includes(address.toLowerCase()));
+const AT_TOKEN = /[^\s<>,;]*@[^\s<>,;]*/g;
+const MODEL_VERSION = /^[A-Za-z0-9._:-]+@\d{8}$/;
+const BRACKETED = /<[^<>]*>/g;
+
+const isAllowedAddress = (token, noreply) => [ANTHROPIC, noreply.toLowerCase()].includes(token.toLowerCase());
+const atTokensAllowed = (value, noreply, versions) => (value.match(AT_TOKEN) ?? []).every((token) => isAllowedAddress(token, noreply) || (versions && MODEL_VERSION.test(token)));
+const bracketsAllowed = (value, noreply) => (value.match(BRACKETED) ?? []).every((group) => isAllowedAddress(group.slice(1, -1), noreply));
 
 function trailerProblem(line, noreply) {
   const found = TRAILER_LINE.exec(line);
   if (found === null) return true;
   const [, key, value] = found;
-  if (key.toLowerCase() === "assisted-by") return value.trim() === "" || !allowedIn(value, noreply);
+  if (key.toLowerCase() === "assisted-by") return value.trim() === "" || !atTokensAllowed(value, noreply, true);
   if (key.toLowerCase() !== "co-authored-by") return true;
-  return !ENDS_IN_ADDRESS.test(value) || !allowedIn(value, noreply);
+  return !ENDS_IN_ADDRESS.test(value) || !atTokensAllowed(value, noreply, false) || !bracketsAllowed(value, noreply);
 }
 
 function failuresOf(commit, { noreply, requireAssistedBy }) {
