@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 945 rows: 775 decisions (635 active, 128 history, 12 deferred) and 170 plan readings.
+The ledger holds 948 rows: 778 decisions (638 active, 128 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -52,7 +52,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |---|---|---|---|---|---|---|---|
 |clients|[clients.md](decisions/clients.md)|D071 to D1107|35|33|1|1|0|
 |config|[config.md](decisions/config.md)|D001 to D947|20|20|0|0|0|
-|contribute|[contribute.md](decisions/contribute.md)|D291 to D911|32|29|1|0|2|
+|contribute|[contribute.md](decisions/contribute.md)|D291 to D1144|33|30|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D951|26|24|1|0|1|
 |docs|[docs.md](decisions/docs.md)|D329 to D990|2|2|0|0|0|
 |init|[init.md](decisions/init.md)|D020 to D991|37|33|3|0|1|
@@ -62,7 +62,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |locks|[locks-3.md](decisions/locks-3.md)|D702 to D1111|74|56|0|0|18|
 |merge|[merge.md](decisions/merge.md)|D022 to D1039|19|16|1|2|0|
 |naming|[naming.md](decisions/naming.md)|D006 to D810|21|15|6|0|0|
-|outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D918|21|17|2|0|2|
+|outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D1145|23|19|2|0|2|
 |posture|[posture.md](decisions/posture.md)|D026 to D576|10|7|0|1|2|
 |process|[process-1.md](decisions/process-1.md)|D055 to D409|85|43|42|0|0|
 |process|[process-2.md](decisions/process-2.md)|D415 to D1001|127|23|49|0|55|
