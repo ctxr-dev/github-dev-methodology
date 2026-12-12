@@ -3753,3 +3753,15 @@ the stated-limit line of the README and `doctor`: "A folder that XDG_CONFIG_HOME
 ```
 the stated-limit line of the README and `doctor`: "Below XDG_CONFIG_HOME only the gh, fish and git folders are protected, so the folder of any other program there (for example anthropic) is not."
 ```
+
+## RV-980 - The README and `calmer doctor`: a curl older than 8.6.0 reads an abbreviated option that Calmer does not
+
+```
+the stated-limit line of the README and `doctor`: "A curl older than 8.6.0 accepts a unique prefix of an option name (--user-ag for --user-agent), and Calmer reads curl option names as spelled, so an abbreviated option that carries a credential or a body is not scanned on such a curl"
+```
+
+## RV-981 - The README and `calmer doctor`: the wget option table is pinned to wget 1.25.0
+
+```
+the stated-limit line of the README and `doctor`: "The wget options that Calmer reads are the 172 long options of wget 1.25.0, so an option that a later wget adds is read as typed until the table is made again"
+```

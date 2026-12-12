@@ -13,6 +13,8 @@
     { "id": "interpreter-outside-the-table", "approved": "RV-975", "quotes": [0] },
     { "id": "powershell-text-read-as-shell-text", "approved": "RV-965", "quotes": [0] },
     { "id": "gh-call-no-row-names", "approved": "RV-995", "quotes": [0] },
+    { "id": "curl-older-than-8-6-0-reads-a-prefix", "approved": "RV-980", "quotes": [0] },
+    { "id": "wget-table-pinned-to-1-25-0", "approved": "RV-981", "quotes": [0] },
     { "id": "target-named-with-a-variable", "approved": "RV-970", "quotes": [0] },
     { "id": "moved-folder-from-client-environment", "approved": "RV-1020", "quotes": [0] },
     { "id": "xdg-config-home-other-programs", "approved": "RV-1021", "quotes": [0] },
