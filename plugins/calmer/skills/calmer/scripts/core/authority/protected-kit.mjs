@@ -4,7 +4,7 @@ import { shippedGuardData } from "./guard-shipped.mjs";
 import { splitComponents } from "./path-glob.mjs";
 import { accountHomeOf, loadProtectedFacts } from "./protected-facts.mjs";
 import { resolveTargets } from "./protected-resolve.mjs";
-import { compileProtectedSet, literalMatches, patternMatches } from "./protected-set.mjs";
+import { compileProtectedSet, literalMatches, patternMatches, reachMatches } from "./protected-set.mjs";
 import { createPhysical, nativeRealpath } from "./resolve-path.mjs";
 
 const text = (value) => typeof value === "string" && value !== "";
@@ -60,6 +60,11 @@ export function createKit(context) {
     return target.kind === "path" ? matchesOf(set, target.alternatives) : [];
   }
 
+  function reach(target) {
+    if (!resolved.has(target)) throw new TypeError("protected: a word was reached that the resolver did not resolve");
+    return target.kind === "path" ? reachMatches(set, target.alternatives) : [];
+  }
+
   return {
     facts,
     env,
@@ -71,5 +76,6 @@ export function createKit(context) {
     resolve,
     resolveWhole: (source) => resolve(source, { whole: true }),
     judge,
+    reach,
   };
 }
