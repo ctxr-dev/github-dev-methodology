@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { STALE_EXIT } from "../leases/chain.mjs";
 import { newRecord } from "../leases/record.mjs";
 import { EXIT, currentMasker } from "../output.mjs";
-import { worktreesDir } from "../paths.mjs";
+import { underLayout } from "./layout.mjs";
 import { damagedStores, moveStoreAside } from "../request/store.mjs";
 import { askSentence, buildPreview, readStoredPreview, verifyApply, writePreview } from "../preview.mjs";
 import { dirSize } from "./foreign.mjs";
@@ -16,8 +16,8 @@ import { fail } from "./work.mjs";
 
 export const STATE_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const lines = (text) => (text ?? "").split("\n").filter(Boolean);
-const underLayout = (kit, path) => real(path).startsWith(`${real(worktreesDir(kit.home, kit.repository.identity))}/`);
-const releasedHere = (kit, item, head) => head !== null && head.state === "released" && !item.locked && head.branch === item.branch && underLayout(kit, item.path);
+const releasedHere = (kit, item, head) => head !== null && head.state === "released" && !item.locked && head.branch === item.branch && underLayout(kit.home, kit.repository.identity, item.path);
+const ignoredKey = (row) => row.ignored.map((item) => `${item.path}:${item.size}`).join("\n");
 
 function ignoredSummary(kit, path) {
   const rows = lines(kit.git.text(path, ["status", "--porcelain", "--ignored"])).filter((line) => line.startsWith("!! ")).map((line) => line.slice(3).replace(/\/$/, ""));
@@ -63,7 +63,7 @@ export function stateCandidates(kit) {
     if (head === null || head.state !== "released" || kit.now() - Date.parse(head.created_at) < STATE_AGE_MS) return false;
     const branchGone = head.branch === null || !git.ok(repo.root, ["show-ref", "--verify", "--quiet", `refs/heads/${head.branch}`]);
     return branchGone && !existsSync(head.path) && !registered.includes(real(head.path));
-  }).map((summary) => ({ key: summary.key, dir: summary.dir, epochs: summary.records.map((record) => record.epoch) }));
+  }).map((summary) => ({ key: summary.key, dir: summary.dir, headEpoch: summary.head.epoch, epochs: summary.records.map((record) => record.epoch) }));
 }
 
 const table = (rows) => rows.map((row) => `  ${row.repo} ${row.branch} ${row.path} ${row.evidence} ${row.size} bytes dirty ${row.dirty} unpushed ${row.unpushed} lease ${row.lease}${row.ignored.length ? ` ignored ${row.ignored.map((item) => `${item.path} ${item.size} bytes`).join(", ")}` : ""}`);
@@ -116,7 +116,9 @@ export async function pruneOne(kit, row) {
   return { status: "removed", pin: pin.ref, branchDeleted: deleted };
 }
 
-function removeChain(kit, chain) {
+function removeChain(kit, chain, current) {
+  const now = current.find((item) => item.dir === chain.dir);
+  if (now === undefined || now.headEpoch !== chain.headEpoch || now.epochs.join() !== chain.epochs.join()) return { status: "skipped", reason: "it changed after the preview" };
   for (const epoch of chain.epochs) kit.atomic.removeKind("lease", `${chain.dir}/${epoch}.json`);
   return { status: "removed" };
 }
@@ -143,10 +145,11 @@ export async function applyCleanup(kit, { id }) {
   const results = [];
   for (const row of preview.candidates) {
     const now = fresh.find((item) => item.path === row.path);
-    const changed = now === undefined || now.headSha !== row.headSha || now.leaseEpoch !== row.leaseEpoch || now.dirty !== row.dirty;
+    const changed = now === undefined || now.headSha !== row.headSha || now.leaseEpoch !== row.leaseEpoch || now.dirty !== row.dirty || ignoredKey(now) !== ignoredKey(row);
     results.push({ row, ...(changed ? { status: "skipped", reason: "it changed after the preview" } : await pruneOne(kit, row)) });
   }
-  for (const chain of preview.chains) results.push({ row: chain, ...removeChain(kit, chain) });
+  const currentChains = preview.chains.length === 0 ? [] : stateCandidates(kit);
+  for (const chain of preview.chains) results.push({ row: chain, ...removeChain(kit, chain, currentChains) });
   const damaged = new Set(preview.stores.length === 0 ? [] : (await damagedStores(kit.home)).map((store) => store.path));
   for (const store of preview.stores) results.push({ row: store, ...moveAside(kit, store, damaged) });
   const bad = results.filter((item) => item.status !== "removed");
