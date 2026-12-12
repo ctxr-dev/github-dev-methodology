@@ -38,6 +38,10 @@ test("RV-926: the files that add text to the context and start no program are a 
   assert.deepEqual(holdsAll(detailsOf(t), ["A write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program"]), []);
 });
 
+test("RV-975: an interpreter outside the table is a limit line that names the table", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t), ["A program that runs the text that it is given and is not on the interpreter table of Calmer (core/authority/interpreters.mjs: node, python, ruby, perl, bun, deno, php, awk, sed, osascript, Rscript, lua, tclsh) is not read, so a command or a protected path inside that text is not seen"]), []);
+});
+
 test("RV-950 and D457 S2: another plugin's hook that shows the model the unmasked result is a limit line on every client, as the README says", (t) => {
   const line = "Another plugin's hook for the same event can show the model the unmasked result of a tool.";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
