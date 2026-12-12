@@ -113,14 +113,20 @@ The foreign-worktree table SHALL hold every worktree that git has registered and
 
 ### Requirement: Client-native worktrees are never leased or cleaned
 
-A worktree that a client made itself SHALL never be leased, SHALL be listed as foreign and SHALL never be touched by cleanup.
+A worktree that a client made itself SHALL never be leased, SHALL be listed as foreign and SHALL never be touched by cleanup. `adopt` SHALL refuse a worktree under one of the client roots of the foreign-worktree table, by its key, its branch or `--path`, with no lease written and no lock set.
 
-**Decisions**: D076, D439
+**Decisions**: D076, D439, D1119
 
 #### Scenario: Cleanup skips a client worktree
 - **GIVEN** a client-native worktree whose branch is merged
 - **WHEN** cleanup computes its candidates
 - **THEN** the worktree is not a candidate
+
+#### Scenario: Adopt refuses a client worktree
+- **GIVEN** a client-native worktree whose branch is merged
+- **WHEN** `adopt` names it by its key or by `--path`
+- **THEN** adopt exits 1 and writes no lease and no lock
+- **AND** cleanup lists no candidate for it and removes nothing
 
 ### Requirement: Evidence and claims are optional capabilities with a git-only default
 

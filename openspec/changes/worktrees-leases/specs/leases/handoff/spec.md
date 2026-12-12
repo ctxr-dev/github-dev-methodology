@@ -140,6 +140,27 @@ When the head is `pruning`, the worktree is gone and no pin exists, `repair` SHA
 - **WHEN** `repair` runs
 - **THEN** the alert is raised and `released` is written
 
+### Requirement: Repair leaves a pruning head alone while its pruner is alive
+
+A `pruning` record SHALL carry `creator_pid` and `creator_start` of the process that prunes, as a `creating` record does. When that pid is alive and its start time matches, `repair` SHALL leave the head unchanged. When the pid is dead or its start time differs, `repair` SHALL settle the head by the pruning rules above. A prune SHALL check the result of its closing `released` append: a lost compare-and-swap SHALL be reported as a failed prune with its pin ref and SHALL NOT count as removed.
+
+**Decisions**: D062, D222, D1123
+
+#### Scenario: A live pruner is left alone
+- **GIVEN** a `pruning` head whose pid and start time match a live process
+- **WHEN** `repair` runs
+- **THEN** the record is unchanged and the worktree is not locked again
+
+#### Scenario: A pruner that is gone is settled
+- **GIVEN** a `pruning` head whose pid is dead or now belongs to another process
+- **WHEN** `repair` runs
+- **THEN** the head is settled by the pruning rules
+
+#### Scenario: A lost closing record is reported
+- **GIVEN** a prune that removed the worktree and whose `released` append lost the compare-and-swap
+- **WHEN** the prune ends
+- **THEN** the prune is reported as failed with its pin ref and is not counted as removed
+
 ### Requirement: Repair quarantines a creating record whose creator is gone
 
 When the head is `creating` and the recorded `creator_pid` is dead, or its start time `creator_start` differs from the process that now holds that pid, `repair` SHALL quarantine the record and, when its path is registered, list the worktree as untracked so that `adopt` can take it. A live creator with a matching start time SHALL be left alone.

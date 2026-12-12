@@ -80,7 +80,7 @@ test("a work item that is still being created or pruned blocks the move", async 
     const env = await held(t);
     const dir = chainDir(env, OLD);
     const head = JSON.parse(readFileSync(join(dir, "2.json"), "utf8"));
-    const extra = state === "creating" ? { ...head, epoch: 3, state, creator_pid: process.pid, creator_start: "x" } : { ...head, epoch: 3, state };
+    const extra = { ...head, epoch: 3, state, creator_pid: process.pid, creator_start: "x" };
     writeFileSync(join(dir, "3.json"), JSON.stringify(extra));
     await assert.rejects(call(env), (error) => error.exit === 5 && error.message.includes(state));
     assert.ok(existsSync(oldTree(env)));

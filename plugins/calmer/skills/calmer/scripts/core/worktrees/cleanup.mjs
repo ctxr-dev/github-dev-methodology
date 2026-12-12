@@ -108,7 +108,7 @@ export async function pruneOne(kit, row) {
   const dir = chains.dirOf(repo.identity, row.key);
   const head = chains.read(dir).head;
   if (head === null || head.epoch !== row.leaseEpoch) return { status: "skipped", reason: "its lease changed" };
-  const pruning = newRecord(stateRecord(kit, head, { state: "pruning", branch: row.branch }));
+  const pruning = newRecord(stateRecord(kit, head, { state: "pruning", branch: row.branch, creator: kit.creator() }));
   if (!(await chains.append(dir, { head, record: pruning })).ok) return { status: "skipped", reason: "adopt or work took the lease first" };
   const tip = git.text(repo.root, ["rev-parse", "--verify", "--quiet", `refs/heads/${row.branch}`]);
   if (tip !== row.headSha) return restore(kit, dir, pruning, head, "the branch tip moved");
@@ -120,7 +120,8 @@ export async function pruneOne(kit, row) {
   if (removed.status !== 0) return restore(kit, dir, pruning, head, `removal failed: ${removed.stderr.trim().split("\n")[0]}`);
   const verified = git.text(repo.root, ["rev-parse", "--verify", "--quiet", pin.ref]) === tip;
   const deleted = verified && git.run(repo.root, ["branch", "-D", "--", row.branch]).status === 0;
-  await chains.append(dir, { head: pruning, record: newRecord(stateRecord(kit, pruning, { state: "released", client: head.client, sessionId: head.session_id })) });
+  const closed = await chains.append(dir, { head: pruning, record: newRecord(stateRecord(kit, pruning, { state: "released", client: head.client, sessionId: head.session_id })) });
+  if (!closed.ok) return { status: "failed", pin: pin.ref, reason: `the lease chain of ${row.key} changed while the worktree was removed, so its released record was not written` };
   return { status: "removed", pin: pin.ref, branchDeleted: deleted };
 }
 
