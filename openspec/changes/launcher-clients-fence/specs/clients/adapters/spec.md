@@ -232,7 +232,7 @@ An OMP `debug` launch SHALL be judged as one simple shell command made of `progr
 
 ### Requirement: OMP: an edit is judged on every file that OMP resolves from its text and fields
 
-An OMP `edit` SHALL be judged on every file that it names in any of its six modes: the `path` and the `rename` of each entry of `edits`, the `path` and `paths` fields, the `@@:open <path>` lines of the sloppy mode, the `# <path>` lines of the magic mode, the `*** Update File`, `*** Add File`, `*** Delete File` and `*** Move to` lines of an apply_patch, and the `[path#tag]` sections and `MV` lines of the hashline mode. Each path SHALL be judged in every spelling that OMP resolves to one file: with and without a leading `@`, with and without a leading `:` before a root, home or relative path, inside or outside the bracket form `[path#HHHH]`, as a `file://` url, with a Unicode space read as a plain space, with a backslash before a space, a quote or a bracket removed, and with the spaces around it removed. A spelling that cannot be turned into a path (a `file://` url with a host other than `localhost` or with a broken escape) SHALL be an unreadable path. A call of a file tool from which no path can be read SHALL name an unreadable path, which asks, and Codex denies.
+An OMP `edit` SHALL be judged on every file that it names in any of its six modes: in its `path`, `paths` and `edits` fields and in the `@@:open`, `# `, apply_patch and `[path#tag]` lines of its text. Each path SHALL be judged in every spelling that OMP resolves to one file. A spelling that cannot be turned into a path SHALL be an unreadable path, and a file tool call from which no path can be read SHALL name one. An unreadable path asks, and Codex denies.
 
 **Decisions**: D1200
 
@@ -246,9 +246,14 @@ An OMP `edit` SHALL be judged on every file that it names in any of its six mode
 - **WHEN** OMP calls `edit` with a `file://` url of another host, with a `file://` url that has a broken escape, or with an `@@:open` line that names nothing
 - **THEN** the call names an unreadable path and the hook asks, and Codex denies the same call
 
+#### Scenario: Every spelling that OMP resolves to a file names that file
+- **GIVEN** every lock set to Never and a protected file
+- **WHEN** OMP calls `write` or `edit` with the file spelled with a leading `@` or `:`, as `[path#HHHH]`, as a `file://` url, with a Unicode space, with a backslash before a space, quote or bracket, or with spaces around it
+- **THEN** the hook judges the protected file and asks, and denies when the call has no UI
+
 ### Requirement: OMP: every op of the github tool is judged as the gh command that it runs
 
-Every op of the OMP `github` tool SHALL be judged as the `gh` command that it runs. `pr_update` SHALL be judged as `gh pr reopen` for `state: open`, `gh pr edit` for a title, body, base, reviewer, assignee or label, `gh pr ready` (with `--undo` for a draft) for `draft`, and `gh pr close` for `state: closed`; a `state` that is neither value SHALL be an unreadable call. Only the eight ops that the schema of OMP lists as reads SHALL pass as reads, and an op that no table lists SHALL be judged as its own `gh` verb and as an unreadable call, so an op that a later OMP adds is never allowed unseen.
+Every op of the OMP `github` tool SHALL be judged as the `gh` command that it runs, and `pr_update` as the verbs `reopen`, `edit`, `ready` and `close` that its fields run. Only the eight ops that the OMP schema lists as reads SHALL pass as reads. An op that no table lists SHALL be judged as its own verb and as an unreadable call, so an op that a later OMP adds is never allowed unseen.
 
 **Decisions**: D1201
 
