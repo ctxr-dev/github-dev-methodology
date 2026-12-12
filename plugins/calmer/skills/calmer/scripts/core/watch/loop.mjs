@@ -1,6 +1,7 @@
 import { EXIT } from "../output.mjs";
 import { pollDelayMs } from "../request/poll.mjs";
 import { lineOf, tupleOf } from "./line.mjs";
+import { waitsOnPeople } from "./people-wait.mjs";
 import { queueExitOf } from "./queue-exit.mjs";
 import { placeOf, pullReader } from "./stack.mjs";
 
@@ -44,6 +45,7 @@ export async function watchPull({ changeHost, ref, attention, now = Date.now, sl
         previous = tupleOf(result);
         emit(lineOf(snapshot, result, new Date(now()).toISOString()), last);
       }
+      if (waitsOnPeople(result)) return { exit: EXIT.ok, last, peopleOnly: true };
       if (finished(result)) return { exit: result.exit, last };
     }
     const left = boundedSeconds === null ? Infinity : boundedSeconds * 1000 - (now() - started);
