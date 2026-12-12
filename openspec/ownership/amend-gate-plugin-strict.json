@@ -1,0 +1,13 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/gate/plugin-step.test.mjs",
+    "tests/mutation/table/process-tooling-gate-plugin.mjs",
+    "tests/tools/gate/steps.mjs"
+  ],
+  "wave": 0,
+  "needs": [
+    "amend-gate-unavailable",
+    "process-tooling"
+  ]
+}
