@@ -23,6 +23,7 @@ const STATED_LIMITS = Object.freeze([
   "A program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make, script, arch, xcrun, chronic) is read as that program, so the command that it starts is not checked.",
   "A call with more than 65,536 characters of shell text or more than 512 files is too large for Calmer to check and is not read: you are asked, and Codex refuses it.",
   "A brace word with more than 4,096 characters or more than 256 alternatives is not expanded, so a call that writes to one asks.",
+  "A write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program.",
 ]);
 const FOLDER_LIMIT = "A folder that a program changes for itself (make -C or npm --prefix) is not followed.";
 const folderClause = (name) => `${name}: its shell keeps its folder between calls while its hook is not told, so a cd below the session folder is not followed: a relative path is read against the folder where the session started, and the settings of the repository of that folder apply.`;
