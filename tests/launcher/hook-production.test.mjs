@@ -35,6 +35,7 @@ const pullBody = (change = {}) => ({
 function fakeGh({ body, login = { status: 0, stdout: "octo\n" } }) {
   const calls = [];
   const run = (tool, args, options = {}) => {
+    if (tool !== "gh") return { status: 128, stdout: "", stderr: "fatal: not a git repository", error: null };
     calls.push({ tool, args, input: options.input });
     if (isLoginRead(args)) return { stderr: "", error: null, ...login };
     return { status: 0, stdout: `HTTP/2.0 200 OK\r\nx-github-request-id: R1\r\n\r\n${JSON.stringify(body)}`, stderr: "", error: null };
