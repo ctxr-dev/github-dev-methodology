@@ -833,6 +833,72 @@
       "from": "core-seams",
       "to": "request-layer",
       "after": "core-seams"
+    },
+    {
+      "path": "tests/gate/plugin-step.test.mjs",
+      "from": "process-tooling",
+      "to": "amend-gate-plugin-strict",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/tools/gate/steps.mjs",
+      "from": "process-tooling",
+      "to": "amend-gate-plugin-strict",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/tools/gate/steps.mjs",
+      "from": "amend-gate-unavailable",
+      "to": "amend-gate-plugin-strict",
+      "after": "amend-gate-unavailable"
+    },
+    {
+      "path": "tests/gate/owner-merge-evidence.test.mjs",
+      "from": "process-tooling",
+      "to": "amend-gate-owner-sections",
+      "after": "process-tooling"
+    },
+    {
+      "path": "e2e/clients/record-port.mjs",
+      "from": "process-tooling",
+      "to": "e2e",
+      "after": "process-tooling"
+    },
+    {
+      "path": "e2e/clients/run.mjs",
+      "from": "process-tooling",
+      "to": "e2e",
+      "after": "process-tooling"
+    },
+    {
+      "path": "e2e/live/run.mjs",
+      "from": "process-tooling",
+      "to": "e2e",
+      "after": "process-tooling"
+    },
+    {
+      "path": "evals/run.mjs",
+      "from": "process-tooling",
+      "to": "evals",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/mutation/run.mjs",
+      "from": "process-tooling",
+      "to": "mutation-fake-model",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/mutation/lib",
+      "from": "process-tooling",
+      "to": "mutation-fake-model",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/tools/release/integrity.mjs",
+      "from": "process-tooling",
+      "to": "core-seams",
+      "after": "process-tooling"
     }
   ],
   "ownerMerge": [
@@ -880,6 +946,15 @@
     "plugins/calmer/skills/calmer/scripts/core/preview.mjs",
     "plugins/calmer/skills/calmer/scripts/core/contribute/**",
     "plugins/calmer/skills/calmer/assets/contribute/**",
-    "plugins/calmer/skills/calmer/assets/registry/copy/**"
+    "plugins/calmer/skills/calmer/assets/registry/copy/**",
+    "e2e/clients/record-port.mjs",
+    "e2e/clients/run.mjs",
+    "e2e/live/run.mjs",
+    "evals/run.mjs",
+    "tests/mutation/run.mjs",
+    "tests/mutation/lib/**",
+    "tests/tools/release/**",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release.mjs",
+    "plugins/calmer/skills/calmer/scripts/commands/validate-release/**"
   ]
 }
