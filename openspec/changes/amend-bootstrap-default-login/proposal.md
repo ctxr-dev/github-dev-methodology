@@ -4,7 +4,7 @@ The owner keeps the default `gh` login of this machine (the default settings fol
 
 ## What changes
 
-- MODIFIED `process/dev-bootstrap`, requirement "Bootstrap check reads the token class twice": the first read (the agent's `gh`) still exits 1 unless it finds a fine-grained token that is refused the deploy keys list; the second read (without `GH_CONFIG_DIR`) no longer fails the check and prints one `warning:` line that states the limit.
+- MODIFIED `process/dev-bootstrap`, requirement "Bootstrap check reads the token class twice": the first read (the agent's `gh`) still exits 1 unless it finds a fine-grained token that is refused the deploy keys list. The second read (without `GH_CONFIG_DIR`) no longer fails the check and prints one `warning:` line that states the limit: those obligations are four ADDED requirements of the change `process-tooling`, which owns `process/dev-bootstrap` (an amend change is MODIFIED-only, and a requirement is at most 500 characters).
 - `tests/tools/dev/bootstrap.mjs`: `tokenProblems` returns the agent's problems only; the new exports `defaultLoginNotice` and `bootstrapNotices` make the second read and return the warning; `--check` prints the warning after the problems and exits on the problems alone.
 - `tests/dev/bootstrap-token.test.mjs`: the default-login cases expect a warning and no problem; the agent cases are unchanged.
 
