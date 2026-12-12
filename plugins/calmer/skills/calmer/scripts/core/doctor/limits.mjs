@@ -7,6 +7,7 @@ const SAMPLE = { changed: true, value: { content: [], details: {}, isError: fals
 const ANY_CLIENT = Object.freeze([
   "A hook-off switch in a file or in managed policy of a client is not visible to the guard.",
   "The hook timing budgets hold on a quiet machine; a loaded machine can exceed them.",
+  "A token in a tool result is masked through the colour and cursor codes of a terminal; a token with any other byte between its characters (a carriage return, a backspace, a null byte, a zero-width character, an escape byte that starts no code) is not masked.",
   "A client keeps an unmasked copy of a large result on disk (Claude tool-results files, OMP session artifacts and details). A secret in the part of a long output that the client cut stays in that copy, and the model reads it only through a masked Read result.",
   "Another plugin's hook for the same event can show the model the unmasked result of a tool.",
 ]);

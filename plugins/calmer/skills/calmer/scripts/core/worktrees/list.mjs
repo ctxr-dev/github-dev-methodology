@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { LeaseError, newRecord } from "../leases/record.mjs";
-import { worktreesDir } from "../paths.mjs";
+import { layoutDirs } from "./layout.mjs";
 import { closedAlerts } from "./closed-alerts.mjs";
 import { foreignTable, loadForeignRoots, resolveRoots } from "./foreign.mjs";
 import { listWorktrees } from "./git.mjs";
@@ -62,8 +62,8 @@ export async function listAll(kit, { sizeOf } = {}) {
   for (const summary of summaries.filter((item) => item.head !== null)) leased.push(await leasedRow(kit, summary, trees, alerts));
   const roots = resolveRoots({ roots: loadForeignRoots(), repoRoot: repo.mainRoot, accountHome: account, env: kit.env ?? {} });
   const unleased = trees.filter((item) => real(item.path) !== real(repo.mainRoot) && !item.bare && leaseForPath(heads, { path: item.path, commonDir: repo.commonDir }) === null);
-  const layout = worktreesDir(kit.home, repo.identity);
-  const untracked = unleased.filter((item) => inside(item.path, layout)).map((item) => ({ path: item.path, branch: item.branch, detached: item.detached }));
+  const layouts = layoutDirs(kit.home, repo.identity);
+  const untracked = unleased.filter((item) => layouts.some((dir) => inside(item.path, dir))).map((item) => ({ path: item.path, branch: item.branch, detached: item.detached }));
   const foreign = foreignTable({ registered: trees, leasedPaths: heads.filter(Boolean).map((head) => head.path), mainRoot: repo.mainRoot, roots, sizeOf });
   const remote = await remoteOnly(kit, trees, alerts);
   return { leased, untracked, remote, foreign, alerts };
