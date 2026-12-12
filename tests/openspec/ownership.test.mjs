@@ -81,6 +81,30 @@ test("loadOwnership rejects a needs entry and a handoff entry that name an unkno
   assert.match(text, /_lists\.json: handoff\[0\] from and to must differ/);
 });
 
+test("loadOwnership rejects a change that needs itself", (t) => {
+  const text = problemsOf(() => loadOwnership(makeTree(t, ownershipFiles({ alpha: { needs: ["alpha"] } })))).join("\n");
+  assert.match(text, /openspec\/ownership\/alpha\.json: needs lists the change itself/);
+});
+
+test("parseOwnershipText rejects a change that needs itself", () => {
+  const text = JSON.stringify({ capabilities: [], prefixes: [], wave: 1, needs: ["alpha"] });
+  assert.match(problemsOf(() => parseOwnershipText("alpha", text)).join("\n"), /alpha\.json: needs lists the change itself/);
+});
+
+test("loadOwnership rejects a cycle of needs of two or three changes and names the loop", (t) => {
+  const two = ownershipFiles({ alpha: { needs: ["beta"] }, beta: { needs: ["alpha"] } });
+  assert.match(problemsOf(() => loadOwnership(makeTree(t, two))).join("\n"), /needs form a cycle: alpha -> beta -> alpha/);
+  const three = ownershipFiles({ alpha: { needs: ["beta"] }, beta: { needs: ["gamma"] }, gamma: { needs: ["alpha"] }, delta: { needs: ["alpha"] } });
+  const text = problemsOf(() => loadOwnership(makeTree(t, three))).join("\n");
+  assert.match(text, /needs form a cycle: alpha -> beta -> gamma -> alpha/);
+  assert.doesNotMatch(text, /delta/);
+});
+
+test("loadOwnership accepts a diamond of needs", (t) => {
+  const diamond = ownershipFiles({ a: { needs: ["b", "c"] }, b: { needs: ["d"] }, c: { needs: ["d"] }, d: {} });
+  assert.deepEqual([...loadOwnership(makeTree(t, diamond)).changes.keys()].sort(), ["a", "b", "c", "d"]);
+});
+
 test("loadOwnership rejects a missing folder, a missing lists file and an empty folder", (t) => {
   assert.match(problemsOf(() => loadOwnership(makeTree(t))).join("\n"), /openspec\/ownership is missing/);
   const noLists = makeTree(t, { "openspec/ownership/alpha.json": ownershipFiles({ alpha: {} })["openspec/ownership/alpha.json"] });
