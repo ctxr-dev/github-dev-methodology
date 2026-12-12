@@ -4005,3 +4005,9 @@ the stated-limit line of the README and `doctor`: "A push that you type yourself
 ```
 the stated-limit line of the README and `doctor`: "Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer."
 ```
+
+## RV-1155 - The README and `calmer doctor`: a call that the scanner cannot read within its step budget is unresolved
+
+```
+the stated-limit line of the README and `doctor`: "A call that takes the scanner more than 8,000,000 steps to read, such as a long run of `(` that never close, or that nests deeper than the stack of the check allows, is unresolved: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word"
+```
