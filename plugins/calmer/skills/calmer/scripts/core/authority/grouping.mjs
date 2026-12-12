@@ -1,3 +1,4 @@
+import { charge } from "./scan-budget.mjs";
 import { wordsOf } from "./segments.mjs";
 
 const KEYWORDS = new Set(["if", "then", "elif", "else", "fi", "for", "while", "until", "do", "done", "case", "esac", "select", "function"]);
@@ -72,13 +73,21 @@ export function groupingForms(blanked, segments) {
 }
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const SCAN_BLOCK = 64;
+
+const scanCost = (text) => Math.ceil(text.length / SCAN_BLOCK);
 
 function rowMatches(row, text) {
+  charge(scanCost(text));
   if (row instanceof RegExp) return new RegExp(row.source, row.flags.replace(/[gy]/g, "")).test(text);
   return typeof row === "function" ? row(text) === true : text.includes(String(row));
 }
 
+function wordMatches(word, text) {
+  charge(scanCost(text));
+  return new RegExp(`(^|[^A-Za-z0-9_./-])${escapeRegExp(word)}($|[^A-Za-z0-9_-])`).test(text);
+}
+
 export function holdsSegment(text, { rows = [], words = [] } = {}) {
-  if (rows.some((row) => rowMatches(row, text))) return true;
-  return words.some((word) => new RegExp(`(^|[^A-Za-z0-9_./-])${escapeRegExp(word)}($|[^A-Za-z0-9_-])`).test(text));
+  return rows.some((row) => rowMatches(row, text)) || words.some((word) => wordMatches(word, text));
 }
