@@ -1,6 +1,6 @@
 import { mapSignal } from "./table.mjs";
 
-const RED_RESULTS = Object.freeze(["failure", "cancelled", "timed_out", "needs_action"]);
+export const RED_RESULTS = Object.freeze(["failure", "cancelled", "timed_out", "needs_action"]);
 const OTHER_RANK = Object.freeze({ unavailable: 2, pending: 3, green: 4 });
 
 function signalOf(row, windowClosed) {

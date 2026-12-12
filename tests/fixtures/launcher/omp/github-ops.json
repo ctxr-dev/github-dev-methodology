@@ -1,0 +1,6 @@
+{
+  "omp_version": "19.5.1",
+  "source": "op enum of the github tool schema, and the readonly flag of each op in the tool table of the OMP binary",
+  "read": ["repo_view", "file_read", "search_issues", "search_prs", "search_code", "search_commits", "search_repos", "run_watch"],
+  "write": ["pr_create", "pr_update", "pr_checkout", "pr_push"]
+}
