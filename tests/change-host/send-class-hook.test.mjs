@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { guardPatterns } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
+import { asked, sendOf } from "../authority/lib/send-kit.mjs";
 import { hookWorld, judge } from "../launcher/lib/hook-world.mjs";
 import { SEED } from "../seams/lib/masker.mjs";
 
@@ -63,5 +65,19 @@ test("a gist or a release that is read, listed or downloaded sends no text and i
   for (const command of ["gh gist view abc", "gh gist list", "gh release list", "gh release view v1", "gh release download v1"]) {
     const answer = await judge(world, "claude", command);
     assert.equal(answer.d, "allow", `${command}: ${answer.r}`);
+  }
+});
+
+test("each gist and release write is scanned under the row of its own verb, never under the unlisted-gh fallback", async () => {
+  const forms = [
+    ["gh gist create f.txt", "gh-gist-create"],
+    ["gh gist edit abc --add f.txt", "gh-gist-edit"],
+    ["gh release create v1 --notes hi", "gh-release-create"],
+    ["gh release edit v1 -n hi", "gh-release-edit"],
+    ["gh release upload v1 f.txt", "gh-release-upload"],
+  ];
+  for (const [command, id] of forms) {
+    const { requests } = await sendOf(command, { extra: { patterns: guardPatterns() } });
+    assert.deepEqual(asked(requests), [{ class: "gh-text", id }], command);
   }
 });
