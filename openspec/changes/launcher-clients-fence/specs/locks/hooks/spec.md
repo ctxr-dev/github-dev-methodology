@@ -465,7 +465,7 @@ The hook SHALL give the decision context the roots that the row `worktree-remova
 
 ### Requirement: Hook: a lock is judged by the repository the call names
 
-The hook SHALL judge a lock action by the repository that the call names (`git -C`, `-R`, a PR URL, `GH_REPO`, `/repos/{o}/{r}`), not by the folder of the payload: a set-up target uses its own layer, a target that is not set up the global locks, and a call that names two the stricter. A target that cannot be read SHALL be judged by the stricter of the folder of the payload and the defaults.
+The hook SHALL judge a lock action by the repository that the call names (`git -C`, `-R`, a PR URL, `GH_REPO`, `/repos/{o}/{r}`), not by the folder of the payload: a set-up target uses its own layer, a target that is not set up the global locks (the upstream of Calmer is the exception, see the next requirement), and a call that names two the stricter. A target that cannot be read SHALL be judged by the stricter of the folder of the payload and the defaults.
 
 **Decisions**: D147, D208, D1063, D1064, D1065
 
@@ -478,6 +478,22 @@ The hook SHALL judge a lock action by the repository that the call names (`git -
 - **GIVEN** a session folder whose merge lock is Never
 - **WHEN** the hook judges `gh pr merge 5 -R "$REPO"`
 - **THEN** the answer is a deny
+
+### Requirement: Hook: a raw write to the upstream is also judged by the session folder
+
+The hook SHALL judge a call that names the upstream of Calmer, `github.com/ctxr-dev/calmer`, by the global locks, the folder of the payload and the defaults while the user has no active layer for it, and the strictest answer SHALL stand. A raw write to it asks (Codex and OMP: deny with the terminal instruction) and a read of it passes.
+
+**Decisions**: D208, D296, D1065
+
+#### Scenario: A raw write to the upstream asks from a repository that is set up
+- **GIVEN** a set-up repository whose pull request lock is Ask, and no layer for `ctxr-dev/calmer`
+- **WHEN** the hook judges `gh pr create --repo ctxr-dev/calmer --head alex:fix/x --title x --body y`, the same with `-R`, `--repo=`, `GH_REPO` or a head with no owner, or `gh pr merge 7 -R ctxr-dev/calmer`
+- **THEN** the answer is an ask on Claude and a deny with the terminal instruction on Codex and OMP
+
+#### Scenario: A read of the upstream and a write to another repository are not asked about
+- **GIVEN** the same repository and no layer for `ctxr-dev/calmer` or `someone/else`
+- **WHEN** the hook judges `gh pr view 7 -R ctxr-dev/calmer` or `gh pr create --repo someone/else --head alex:fix/x --title x --body y`
+- **THEN** the answer is an allow
 
 ### Requirement: Hook: every path field of a tool call is judged
 The hook SHALL judge every path that a tool call names in `file_path`, `notebook_path`, `path`, `file`, `rename` or `paths` (a list, the JSON text of a list, or one path), in the new name of an lsp `rename_file`, and in the `[path#tag]` and `MV` lines of an OMP hashline edit. A tool that is not a file tool hands each path to the engine as a scope. A `paths` value of another shape SHALL ask (Codex: deny). A path in a field outside this list is a stated limit.
