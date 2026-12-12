@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { describeCommit } from "../tools/gate/fingerprint.mjs";
 import { readRecord, recordPath, writeRelease, writeSection } from "../tools/gate/record.mjs";
-import { CHECK_STEPS, MATRIX_LEGS, SECTION_NAMES, verify } from "../tools/gate/verify.mjs";
+import { CHECK_STEPS, CLIENTS, MATRIX_LEGS, SECTION_NAMES, verify } from "../tools/gate/verify.mjs";
 import { makeRepo, put } from "./helpers.mjs";
 
 const passing = (name) => ({ name, total: 4, failed: 0, skipped: 0 });
@@ -13,8 +13,8 @@ const SECTIONS = {
   check: CHECK_STEPS.map(passing),
   matrix: MATRIX_LEGS.map(passing),
   "e2e-live": [passing("live")],
-  "e2e-clients": [passing("clients")],
-  evals: [passing("evals")],
+  "e2e-clients": CLIENTS.map(passing),
+  evals: CLIENTS.map(passing),
 };
 
 const write = (repo, section, entries = SECTIONS[section], extra = {}) => writeSection({
