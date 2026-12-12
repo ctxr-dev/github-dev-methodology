@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { personMatches } from "../outcomes/people.mjs";
 
 const COPY_FILE = new URL("../../../assets/documents/reviewers-watch/people-wait.json", import.meta.url);
 const PEOPLE = Object.freeze(["human", "team"]);
@@ -9,6 +10,12 @@ export function waitsOnPeople(result) {
   if (result?.verdict !== "waiting" || result.reason !== "review_pending") return false;
   const pending = (result.outcomes ?? []).filter((outcome) => outcome.state === "pending");
   return pending.length > 0 && pending.every((outcome) => PEOPLE.includes(outcome.kind));
+}
+
+export function askedEveryone(result, { snapshot, reviewers }) {
+  const requested = snapshot?.requested ?? [];
+  const unasked = (outcome) => reviewers?.[outcome.reviewer] !== undefined && !requested.some((entry) => personMatches(reviewers[outcome.reviewer], entry.who));
+  return !result.outcomes.filter((outcome) => outcome.state === "pending").some(unasked);
 }
 
 function namesOf(result) {

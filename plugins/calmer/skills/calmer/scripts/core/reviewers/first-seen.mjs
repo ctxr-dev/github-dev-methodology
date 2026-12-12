@@ -35,9 +35,16 @@ async function remember({ atomic, home }, read) {
   return read;
 }
 
+const WRAPPED = new WeakSet();
+
+export const isFirstSeen = (changeHost) => WRAPPED.has(changeHost);
+
 export function withFirstSeen({ ctx, changeHost }) {
+  if (changeHost === null || changeHost === undefined || WRAPPED.has(changeHost)) return changeHost;
   const built = runtimeOf(ctx);
   const store = built.failure === undefined ? built.runtime : {};
   if (typeof store.home !== "string" || store.atomic === undefined) return changeHost;
-  return { ...changeHost, snapshot: async (...args) => remember(store, await changeHost.snapshot(...args)) };
+  const wrapped = { ...changeHost, snapshot: async (...args) => remember(store, await changeHost.snapshot(...args)) };
+  WRAPPED.add(wrapped);
+  return wrapped;
 }
