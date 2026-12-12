@@ -21,7 +21,7 @@ const clockAt = (start = Date.parse("2026-12-01T09:00:00.000Z")) => {
   clock.sleep = async (ms) => { clock.slept.push(ms); clock.time += ms; };
   return clock;
 };
-const waiting = (reason = "review_pending") => ({ verdict: "agent", event: "review", reason, needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] });
+const waiting = (reason = "review_pending") => ({ verdict: "waiting", event: "review", reason, needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] });
 const feed = (snapshots) => {
   const provider = createFakeProvider();
   let at = 0;
@@ -63,19 +63,25 @@ test("the exit code is the exit of attention: 4 on a needs-you stop, 1 on an err
   }
 });
 
-test("an attention exit of 3 is not done: the watch keeps polling, and any other exit ends it at once", async () => {
-  for (const verdict of ["agent", "waiting"]) {
-    const clock = clockAt();
-    let polls = 0;
-    const attention = () => (polls += 1) >= 6 ? { ...waiting(), exit: 4, needs_you: true } : { ...waiting(), verdict, exit: 3 };
-    const result = await watchPull({ changeHost: feed([snapshotOf()]), ref: {}, attention, now: clock.now, sleep: clock.sleep, random: () => 0.5 });
-    assert.deepEqual([polls, result.exit, clock.slept.length], [6, 4, 5]);
-  }
+test("an attention exit of 3 is not done: a waiting watch keeps polling, and any other exit ends it at once", async () => {
+  const clock = clockAt();
+  let polls = 0;
+  const attention = () => (polls += 1) >= 6 ? { ...waiting(), exit: 4, needs_you: true } : { ...waiting(), exit: 3 };
+  const result = await watchPull({ changeHost: feed([snapshotOf()]), ref: {}, attention, now: clock.now, sleep: clock.sleep, random: () => 0.5 });
+  assert.deepEqual([polls, result.exit, clock.slept.length], [6, 4, 5]);
   for (const exit of [0, 1, 4, 5, 6, 7]) {
-    const clock = clockAt();
-    const result = await watchPull({ changeHost: feed([snapshotOf()]), ref: {}, attention: () => ({ ...waiting(), exit }), now: clock.now, sleep: clock.sleep });
-    assert.deepEqual([result.exit, clock.slept.length], [exit, 0]);
+    const stopped = clockAt();
+    const ended = await watchPull({ changeHost: feed([snapshotOf()]), ref: {}, attention: () => ({ ...waiting(), exit }), now: stopped.now, sleep: stopped.sleep });
+    assert.deepEqual([ended.exit, stopped.slept.length], [exit, 0]);
   }
+});
+
+test("the turn of the agent ends the watch at once with the exit of attention, because waiting on it would never end", async () => {
+  const clock = clockAt();
+  let polls = 0;
+  const attention = () => { polls += 1; return { ...waiting("ci_red"), verdict: "agent", exit: 3 }; };
+  const result = await watchPull({ changeHost: feed([snapshotOf()]), ref: {}, attention, now: clock.now, sleep: clock.sleep, random: () => 0.5, boundedSeconds: 300 });
+  assert.deepEqual([polls, result.exit, clock.slept.length, result.last.result.reason], [1, 3, 0, "ci_red"]);
 });
 
 test("bounded 540 on a pull request that keeps waiting ends with exit 3 and the last state, within the bound", async () => {
