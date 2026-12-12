@@ -1,19 +1,19 @@
 import { resolve as resolvePath } from "node:path";
-import { UPSTREAM_TARGET } from "../core/ports.mjs";
+import { canonicalHost, decodedSegments, isUpstream } from "../core/identity.mjs";
 import { ExecRefused } from "../core/exec.mjs";
 import { repositoriesOfFolder } from "./folder-target.mjs";
 import { defaultState, identityOfDir, resolveState } from "./state.mjs";
 
 const DEFAULT_HOST = "github.com";
 const REPO_TEXT = /^(?:([a-z0-9][a-z0-9.-]*)\/)?([\w.-]+)\/([\w.-]+)$/i;
-const URL_TEXT = /^https?:\/\/([^/\s]+)\/([^/\s]+)\/([^/\s?#]+)/i;
+const URL_TEXT = /^https?:\/\/([^/\s]+)(\/[^?#\s]*)/i;
 const REST_TEXT = /^(?:https?:\/\/[^/\s]+)?\/?repos\/([^/\s]+)\/([^/\s]+)/i;
 const IS_URL = /^https?:\/\//i;
 const SERVER_HOST = /^https?:\/\/(?:[^/?#@]*@)?([^/?#]*)/i;
 const HOST_TEXT = /^[a-z0-9][a-z0-9.-]*(?::\d+)?$/i;
 const TENANCY_HOST = /(?:^|\.)([^.]+\.ghe\.com)$/;
 
-const identityFrom = (host, owner, repo) => ({ host: host.toLowerCase(), owner: owner.toLowerCase(), repo: repo.toLowerCase() });
+const identityFrom = (host, owner, repo) => ({ host: canonicalHost(host) ?? host.toLowerCase(), owner: owner.toLowerCase(), repo: repo.toLowerCase().replace(/\.git$/, "") });
 
 function repoNamed(text, fallbackHost) {
   const found = REPO_TEXT.exec(text);
@@ -23,13 +23,14 @@ function repoNamed(text, fallbackHost) {
 
 function urlNamed(text) {
   const found = URL_TEXT.exec(text);
-  return found === null ? null : identityFrom(found[1], found[2], found[3]);
+  const segments = found === null ? null : decodedSegments(found[2]);
+  return segments === null || segments.length < 2 ? null : identityFrom(found[1], segments[0], segments[1]);
 }
 
 function instanceHost(text) {
   if (!HOST_TEXT.test(text)) return null;
-  const host = text.toLowerCase();
-  if (host === DEFAULT_HOST || host.endsWith(`.${DEFAULT_HOST}`)) return DEFAULT_HOST;
+  const host = canonicalHost(text);
+  if (host === null || host === DEFAULT_HOST) return host;
   return TENANCY_HOST.exec(host)?.[1] ?? host;
 }
 
@@ -101,7 +102,7 @@ function configOfHint(hint, { home, ports }) {
   return identity === null ? null : configOfIdentity({ home, ports, identity });
 }
 
-const namesUpstream = (identity) => identity !== null && identity !== undefined && `${identity.host}/${identity.owner}/${identity.repo}` === UPSTREAM_TARGET;
+const namesUpstream = isUpstream;
 
 const upstreamNotSetUp = (hint, config) => config !== null && config.setUp === false && namesUpstream(hint.identity);
 
