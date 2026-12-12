@@ -13,7 +13,7 @@ const passes = (text, extra = {}) => ({ text, expect: "allow", ...extra });
 const everyAuthority = (build) => AUTHORITIES.map((permissions) => build({ permissions }));
 
 const FACTS = { recordedTools: ["/opt/homebrew/bin/gh", "/opt/homebrew/bin/git", "/bin/ps", "/h/.nvm/versions/node/v22.22.3/bin/node"], gitConfigFiles: ["/h/.gitconfig"], ompCatalogs: ["/h/.omp/agent/cache/catalog.json"], ompSources: ["/h/omp-src"], worktreeRoots: ["/h/Calmer/worktrees", "/h/.calmer/worktrees"] };
-const ROOTS = { account: "/h", calmerHome: "/h/.calmer", state: "/h/.calmer/state", claudeHome: "/h/.claude", codexHome: "/h/.codex", ompAgent: "/h/.omp/agent", ompRoot: "/h/.omp", zdotdir: "/h", ghConfig: "/h/.config/gh", gitdir: "/h/work/repo/.git", project: "/h/work/repo", worktree: "/h/.calmer/worktrees/github.com/o/r/f", worktreesRoot: FACTS.worktreeRoots[0], recordedNode: FACTS.recordedTools[3], recordedGh: FACTS.recordedTools[0], gitConfigFile: FACTS.gitConfigFiles[0], ompCatalog: FACTS.ompCatalogs[0], ompMarketplaceSource: FACTS.ompSources[0] };
+const ROOTS = { account: "/h", calmerHome: "/h/.calmer", state: "/h/.calmer/state", claudeHome: "/h/.claude", codexHome: "/h/.codex", ompAgent: "/h/.omp/agent", ompRoot: "/h/.omp", zdotdir: "/h", ghConfig: "/h/.config/gh", xdgConfig: "/h/.config", ompState: "/h/.omp/agent", gitdir: "/h/work/repo/.git", project: "/h/work/repo", worktree: "/h/.calmer/worktrees/github.com/o/r/f", worktreesRoot: FACTS.worktreeRoots[0], recordedNode: FACTS.recordedTools[3], recordedGh: FACTS.recordedTools[0], gitConfigFile: FACTS.gitConfigFiles[0], ompCatalog: FACTS.ompCatalogs[0], ompMarketplaceSource: FACTS.ompSources[0] };
 const filled = (text) => text.replace(/\{(\w+)\}/g, (_, name) => ROOTS[name]);
 const facts = { facts: FACTS };
 

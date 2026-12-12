@@ -16,6 +16,8 @@
     { "id": "curl-older-than-8-6-0-reads-a-prefix", "approved": "RV-980", "quotes": [0] },
     { "id": "wget-table-pinned-to-1-25-0", "approved": "RV-981", "quotes": [0] },
     { "id": "target-named-with-a-variable", "approved": "RV-970", "quotes": [0] },
+    { "id": "moved-folder-from-client-environment", "approved": "RV-1020", "quotes": [0] },
+    { "id": "xdg-config-home-other-programs", "approved": "RV-1021", "quotes": [0] },
     { "id": "call-too-large-to-check", "approved": "RV-920", "quotes": [0] },
     { "id": "brace-word-over-the-limits", "approved": "RV-921", "quotes": [0] },
     { "id": "context-files-that-start-no-program", "approved": "RV-926", "quotes": [0] },
