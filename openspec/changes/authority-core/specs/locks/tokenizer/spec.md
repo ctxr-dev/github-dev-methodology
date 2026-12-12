@@ -219,6 +219,16 @@ A `gh` verb outside the known list SHALL be resolved with one `gh alias list` re
 - **WHEN** the call is judged
 - **THEN** it asks, and a write to the `gh` config file asks as a protected path
 
+### Requirement: The gh group and verb are read after flags as well as by position
+The command reader SHALL read the group and the verb of a `gh` call twice, once by position and once with every flag skipped together with its value, and SHALL classify both readings when they differ, so that a flag between the group and the verb does not hide a send or a lock step. `gh repo create` with `--push` SHALL be a send segment, because gh makes the remote and pushes in one process and no push scan can run between the two.
+
+**Decisions**: D1036
+
+#### Scenario: A flag before the verb does not hide a send or a lock step
+- **GIVEN** `gh gist -d x create t.txt`, `gh issue -R a/b comment 5 -F t.txt`, `gh pr -s 5 merge` and `gh repo create acme/x --public --source=. --push`
+- **WHEN** the reader and the send classifier read them on each client
+- **THEN** the first, the second and the fourth are send segments, and the third is the merge lock step, as `gh gist create t.txt`, `gh issue comment 5 -F t.txt`, `gh pr merge 5` and `gh repo create` with `--push` are
+
 ### Requirement: A stored git alias is resolved with the call's own directory
 A `git` verb outside the known list SHALL resolve its alias with one `git config --get-regexp` call that runs with the `-C <dir>` of the call, and a `!` alias SHALL be judged as a shell command. An alias given inline SHALL be denied before this lookup by the global-options rule, whatever it holds.
 
