@@ -1,6 +1,10 @@
 import { CLOSING_VERBS, SPECS } from "./carrier-forms.mjs";
+import { wgetFileOption } from "./option-names.mjs";
 
-const PATH_FLAGS = { curl: ["-T", "--upload-file", "-K", "--config"], wget: ["--post-file", "--body-file"] };
+const PATH_FLAGS = { curl: ["-T", "--upload-file", "-K", "--config"] };
+const URL_QUERY_FLAGS = ["--url-query", "--expand-url-query"];
+const VARIABLE_FILE = /^[A-Za-z0-9_]+(?:\[[0-9]*-?[0-9]*\])?@(.*)$/s;
+const LONG_OPTION = /^--([^=]+)(?:=(.*))?$/s;
 const FORM_FLAGS = ["-F", "--form"];
 const REMOTE_OPERAND = /^(?:[a-z][a-z0-9+.-]*:\/\/|(?:[^\s/@:]+@)?[^\s/:]+:)/i;
 const GH_BASE = { text: ["--body", "-b", "--notes", "-n", "--title", "-t", "--desc", "--message"], file: ["--body-file", "-F", "--notes-file", "--add"], value: [] };
@@ -45,6 +49,22 @@ function encodedFile(field) {
   return field.includes("=") || at < 0 ? [] : [field.slice(at + 1)];
 }
 
+function variableFile(field) {
+  const found = VARIABLE_FILE.exec(field);
+  return found === null ? [] : [found[1]];
+}
+
+function wgetFiles(words) {
+  const paths = [];
+  for (let at = 1; at < words.length && words[at] !== "--"; at += 1) {
+    const found = LONG_OPTION.exec(words[at]);
+    if (found === null || wgetFileOption(found[1]) === null) continue;
+    const value = found[2] ?? words[(at += 1)];
+    if (value !== undefined) paths.push(value);
+  }
+  return paths;
+}
+
 function operandsOf(words, spec) {
   const found = [];
   for (let at = 1; at < words.length; at += 1) {
@@ -66,6 +86,7 @@ function uploadedSources(words) {
 export function transferFiles(words) {
   const command = words[0];
   if (command === "scp" || command === "rsync") return uploadedSources(words);
+  if (command === "wget") return wgetFiles(words);
   const paths = [];
   words.forEach((word, at) => {
     const value = words[at + 1];
@@ -73,6 +94,8 @@ export function transferFiles(words) {
     if (PATH_FLAGS[command]?.includes(word)) paths.push(value);
     else if (command === "curl" && FORM_FLAGS.includes(word)) paths.push(...formFiles(value));
     else if (command === "curl" && word === "--data-urlencode") paths.push(...encodedFile(value));
+    else if (command === "curl" && URL_QUERY_FLAGS.includes(word)) paths.push(...encodedFile(value));
+    else if (command === "curl" && word === "--variable") paths.push(...variableFile(value));
   });
   return paths;
 }
