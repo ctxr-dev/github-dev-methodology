@@ -45,10 +45,17 @@ test("ps is the first of /bin/ps and /usr/bin/ps that is executable", () => {
   fakeBin(dir, "first");
   fakeBin(dir, "second");
   put(dir, "plain", "not executable\n", 0o644);
-  assert.equal(firstRecordPs([join(dir, "missing"), join(dir, "plain"), join(dir, "second"), join(dir, "first")]), join(dir, "second"));
-  assert.equal(firstRecordPs([join(dir, "missing"), join(dir, "plain")]), null);
+  const picked = (list) => {
+    try {
+      return firstRecordPs(list);
+    } catch (error) {
+      return `threw: ${error.code ?? error.message}`;
+    }
+  };
+  assert.equal(picked([join(dir, "missing"), join(dir, "plain"), join(dir, "second"), join(dir, "first")]), join(dir, "second"));
+  assert.equal(picked([join(dir, "missing"), join(dir, "plain")]), null);
   chmodSync(join(dir, "first"), 0o644);
-  assert.equal(firstRecordPs([join(dir, "first")]), null);
+  assert.equal(picked([join(dir, "first")]), null);
 });
 
 test("findOnPath returns the real path of the first executable and skips empty entries", () => {
