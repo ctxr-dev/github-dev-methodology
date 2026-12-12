@@ -15,6 +15,7 @@ const SPELLINGS = Object.freeze([
   "https://user@github.com/ctxr-dev/calmer",
   "https://user:secret@github.com:443/ctxr-dev/calmer",
   "https://GITHUB.COM./ctxr-dev/calmer",
+  "https://github.com/Ctxr-Dev/Calmer.GIT",
   "https://github.com./ctxr-dev/calmer/",
   "https://github.com/ctxr-dev%2Fcalmer.git",
   "https://github.com/ctxr-dev/%63almer",

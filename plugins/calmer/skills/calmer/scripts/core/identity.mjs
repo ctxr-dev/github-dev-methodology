@@ -28,7 +28,7 @@ export function decodedSegments(path) {
 function ownerAndRepo(pathText) {
   const segments = decodedSegments(pathText);
   if (segments === null || segments.length !== 2) return null;
-  const parts = [segments[0], segments[1].replace(/\.git$/, "")];
+  const parts = [segments[0], segments[1].replace(/\.git$/i, "")];
   if (parts.some((part) => part === "" || part === "." || part === "..")) return null;
   return { owner: parts[0].toLowerCase(), repo: parts[1].toLowerCase() };
 }
