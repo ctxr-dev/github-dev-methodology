@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { accountFolder, calmerHome } from "./core/paths.mjs";
 import { UPSTREAM_TARGET, checkUpstream } from "./core/ports.mjs";
 import { productionLogin, productionRequestTransport, productionTransport, productionUpstream } from "./bootstrap/production-ports.mjs";
+import { withFirstSeen } from "./core/reviewers/first-seen.mjs";
 
 export const GITHUB_HOSTS_KEY = "provider.github.hosts";
 export const DEFAULT_GITHUB_HOSTS = Object.freeze(["github.com"]);
@@ -224,7 +225,7 @@ export function productionContext(seams = {}) {
       config: fixed(configKey),
       resolution: fromRepository("resolution"),
       profile: fromRepository("profile"),
-      changeHost: fromRepository("changeHost"),
+      changeHost: lazy(function () { return withFirstSeen({ ctx: this, changeHost: repository().built.changeHost }); }),
       governance: fromRepository("governance"),
       evidence: fixed(evidenceOf(repository)),
       login: lazy(() => productionLogin(identity(), exec)),
