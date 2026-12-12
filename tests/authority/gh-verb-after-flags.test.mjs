@@ -30,11 +30,11 @@ test("a merge written with flags between the group and the verb is a merge lock 
   }
 });
 
-test("gh repo create with push is a send segment and without push is not, on every client", async () => {
+test("gh repo create with push is a send segment of its own row and without push of the unlisted row, on every client", async () => {
   for (const client of CLIENTS) {
     assert.deepEqual(await sendsOf("gh repo create acme/x --public --source=. --push", client), [{ class: "gh-text", id: "gh-repo-create-push" }], client.name);
     assert.deepEqual(await sendsOf("gh repo new acme/x --source=. --push", client), [{ class: "gh-text", id: "gh-repo-create-push" }], client.name);
-    assert.deepEqual(await sendsOf("gh repo create acme/x --public --source=.", client), [], client.name);
+    assert.deepEqual(await sendsOf("gh repo create acme/x --public --source=.", client), [{ class: "gh-text", id: "gh-unlisted" }], client.name);
   }
 });
 

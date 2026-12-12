@@ -281,3 +281,15 @@ An `agent` verdict SHALL end the watch with exit 3 on the first read and SHALL p
 - **GIVEN** a red check on the pull request of the lease
 - **WHEN** the watch reads it
 - **THEN** it ends at once with exit 3, names the red and names nobody to wait for
+
+### Requirement: Watch: the snapshot names a bot login[bot] and a team org/slug
+
+The snapshot SHALL name every bot with the suffix [bot] and every team as org/slug, in each person, request, thread and asked row, and SHALL keep a name that is already so named. GitHub sends a bot login without [bot] and a team slug without the organisation, and every other layer uses the long form.
+
+**Decisions**: D1037
+
+#### Scenario: A dependency bot and a team in the GraphQL form
+
+- **GIVEN** an author with the type Bot and the login dependabot, and a requested team with the slug core in the organisation acme
+- **WHEN** the snapshot is built
+- **THEN** the author is dependabot[bot] and the team is acme/core, and a snapshot built again from those names changes nothing

@@ -3718,8 +3718,20 @@ Calmer's locks and secret checks are on.
 the stated-limit line of the README and `doctor`: "a program that runs the text that it is given and is not on the interpreter table of Calmer (core/authority/interpreters.mjs: node, python, ruby, perl, bun, deno, php, awk, sed, osascript, Rscript, lua, tclsh) is not read, so a command or a protected path inside that text is not seen"
 ```
 
+## RV-965 - The README and `calmer doctor`: a command that PowerShell runs through a script block or a wrapper is not read
+
+```
+the stated-limit line of the README and `doctor`: "a command that PowerShell runs inside a script block (ForEach-Object { }), through Invoke-Expression or iex, through Start-Process, or through pwsh -c or cmd /c is not read as a command, because Calmer reads PowerShell text as shell text, so a lock does not stop it; text that Calmer cannot read and that names a locked command is asked about or refused"
+```
+
 ## RV-990 - The README and `calmer doctor`: a token that another byte than a terminal escape sequence splits is not masked
 
 ```
 the stated-limit line of the README and `doctor`: "A token in a tool result is masked through the colour and cursor codes of a terminal; a token with any other byte between its characters (a carriage return, a backspace, a null byte, a zero-width character, an escape byte that starts no code) is not masked."
+```
+
+## RV-995 - The README and `calmer doctor`: a gh call that no send row names is scanned for its words and files only
+
+```
+the stated-limit line of the README and `doctor`: "A gh call that no send row names and that is not on the read-only list of Calmer (assets/guard/send-forms.json) is scanned for the words and files that it names only: a body that gh reads from standard input or from a glob is asked about and not read, and `gh api` keeps its own rules."
 ```

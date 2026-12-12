@@ -1,40 +1,76 @@
-import { join, resolve } from "node:path";
+import { isAbsolute, resolve } from "node:path";
+import { foldCase, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
 import { ask } from "./reasons.mjs";
+import { createPhysical, nativeRealpath } from "./resolve-path.mjs";
 import { gitReadings, programSegments, valueOf, wordsOf } from "./rows-kit.mjs";
 
 const UNRESOLVABLE = /[$`*?[\]{}\\]/;
 const RECURSIVE_CLUSTER = /^-[A-Za-z]*[rR][A-Za-z]*$/;
 const FIND_SKIPPED = /^-[HLPEXdsx]+$/;
 const FIND_EXPRESSION_START = /^(?:-|\(|\)|!|,)/;
+const REMOVING_PROGRAMS = ["rm", "rmdir", "find", "mv"];
 
-function rootsOf(context) {
-  const facts = context.worktreeRoots;
-  if (facts === undefined || facts === null) return { leased: [], all: [] };
-  const leased = (facts.leased ?? []).map((root) => resolve(root));
-  const main = typeof facts.main === "string" ? [resolve(facts.main)] : [];
-  return { leased, all: [...leased, ...main] };
+const foldedParts = (parts) => parts.map(foldCase);
+const foldedRoot = (root) => foldedParts(splitComponents(resolve(root)));
+const isAbove = (target, root) => target.length < root.length && startsWithComponents(root, target);
+
+const VERDICTS = {
+  lease: (target, { leased }) => leased.some((root) => sameComponents(root, target)),
+  removal: (target, { leased, main }) => leased.some((root) => sameComponents(root, target) || isAbove(target, root)) || main.some((root) => sameComponents(root, target)),
+  cleaning: (target, { leased }) => leased.some((root) => isAbove(target, root)),
+};
+
+function spelledPath(word, base, home) {
+  if (word === "~" || word.startsWith("~/")) return typeof home === "string" ? `${home}/${word.slice(1)}` : null;
+  if (UNRESOLVABLE.test(word)) return null;
+  return isAbsolute(word) ? word : `${base}/${word}`;
 }
 
-function resolveWord(word, base, context) {
-  if (word === "~" || word.startsWith("~/")) return typeof context.home === "string" ? resolve(join(context.home, word.slice(1))) : null;
-  return UNRESOLVABLE.test(word) ? null : resolve(base, word);
+function createFence(context) {
+  const facts = context.worktreeRoots ?? { leased: [], main: null };
+  const leased = facts.leased ?? [];
+  const main = typeof facts.main === "string" ? [facts.main] : [];
+  const physical = createPhysical(context.realpath ?? nativeRealpath);
+  let folded = null;
+  const rootsOf = () => (folded ??= { leased: leased.map(foldedRoot), main: main.map(foldedRoot) });
+  const spellingsOf = (absolute) => [splitComponents(resolve(absolute)), physical(splitComponents(absolute))].map(foldedParts);
+  return {
+    hits(kind, words, base) {
+      if (leased.length + main.length === 0) return false;
+      const verdict = VERDICTS[kind];
+      return words.some((word) => {
+        const absolute = spelledPath(word, base, context.home);
+        return absolute !== null && spellingsOf(absolute).some((target) => verdict(target, rootsOf()));
+      });
+    },
+  };
 }
 
-const hitsRoot = (words, base, context, roots) => words.some((word) => roots.includes(resolveWord(word, base, context)));
-
-function forceCount(command) {
-  return command.options.filter((option) => (option.form === "short" ? option.letter === "f" : typeof option.base === "string" && option.base.length > 0 && "force".startsWith(option.base))).length;
+function isNamed(option, letter, name) {
+  if (option.form === "short") return option.letter === letter;
+  return typeof option.base === "string" && option.base.length > 0 && name.startsWith(option.base);
 }
+
+const forceCount = (command) => command.options.filter((option) => isNamed(option, "f", "force")).length;
+const isDryRun = (command) => command.options.some((option) => isNamed(option, "n", "dry-run"));
 
 function baseOf(command, context) {
   return command.global.dirs.map(valueOf).reduce((base, dir) => resolve(base, dir), context.cwd ?? "/");
 }
 
-function removesWorktree(unit, context, roots) {
+function removesWorktree(unit, context, fence) {
   return gitReadings(unit).some(({ command }) => {
     if (command.verb !== "worktree" || valueOf(command.operands[0] ?? "") !== "remove") return false;
     if (forceCount(command) >= 2) return true;
-    return hitsRoot(command.operands.slice(1).map(valueOf), baseOf(command, context), context, roots.leased);
+    return fence.hits("lease", command.operands.slice(1).map(valueOf), baseOf(command, context));
+  });
+}
+
+function cleansAboveLease(unit, context, fence) {
+  return gitReadings(unit).some(({ command }) => {
+    if (command.verb !== "clean" || forceCount(command) < 2 || isDryRun(command)) return false;
+    const pathspecs = command.operands.map(valueOf);
+    return fence.hits("cleaning", pathspecs.length > 0 ? pathspecs : ["."], baseOf(command, context));
   });
 }
 
@@ -58,24 +94,53 @@ function findTargets(words) {
   return paths.length > 0 ? paths : ["."];
 }
 
-function deletedTargets(segment) {
+const isTargetDirectoryName = (name) => name.length > 0 && "target-directory".startsWith(name);
+const takesMoveValue = (name) => isTargetDirectoryName(name) || (name.length > 1 && "suffix".startsWith(name));
+
+function moveSources(words) {
+  const operands = [];
+  let targetDirectory = false;
+  let optionsEnded = false;
+  for (let index = 0; index < words.length; index += 1) {
+    const word = words[index];
+    if (optionsEnded || word === "-" || !word.startsWith("-")) operands.push(word);
+    else if (word === "--") optionsEnded = true;
+    else if (word.startsWith("--")) {
+      const [name, ...attached] = word.slice(2).split("=");
+      targetDirectory ||= isTargetDirectoryName(name);
+      if (attached.length === 0 && takesMoveValue(name)) index += 1;
+    } else {
+      const letters = [...word.slice(1)];
+      const valued = letters.findIndex((letter) => letter === "t" || letter === "S");
+      if (valued >= 0) {
+        targetDirectory ||= letters[valued] === "t";
+        if (valued === letters.length - 1) index += 1;
+      }
+    }
+  }
+  return targetDirectory ? operands : operands.slice(0, -1);
+}
+
+function removedTargets(segment) {
   const words = wordsOf(segment);
-  if (segment.program.name === "rm") return recursiveRemoval(words.slice(1)) ? operandsOf(words.slice(1)) : [];
-  if (segment.program.name === "rmdir") return operandsOf(words.slice(1));
+  const rest = words.slice(1);
+  if (segment.program.name === "rm") return recursiveRemoval(rest) ? operandsOf(rest) : [];
+  if (segment.program.name === "rmdir") return operandsOf(rest);
+  if (segment.program.name === "mv") return moveSources(rest);
   return words.includes("-delete") ? findTargets(words) : [];
 }
 
-function deletesRoot(unit, context, roots) {
+function removesRoot(unit, context, fence) {
   const base = context.cwd ?? "/";
-  return ["rm", "rmdir", "find"].some((name) => programSegments(unit, name).some((segment) => hitsRoot(deletedTargets(segment), base, context, roots.all)));
+  return REMOVING_PROGRAMS.some((name) => programSegments(unit, name).some((segment) => fence.hits("removal", removedTargets(segment), base)));
 }
 
 export const rows = [
   {
     id: "worktree-removal",
     match(unit, context) {
-      const roots = rootsOf(context);
-      return removesWorktree(unit, context, roots) || deletesRoot(unit, context, roots) ? ask("worktree-removal") : null;
+      const fence = createFence(context);
+      return removesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) ? ask("worktree-removal") : null;
     },
   },
 ];

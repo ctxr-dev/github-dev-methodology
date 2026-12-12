@@ -1,3 +1,4 @@
+import { guard } from "./guard-store.mjs";
 import { candidateVerbs } from "./commands.mjs";
 import { actionOf, apiWrites, matchApi, matchGh, readApi } from "./gh-operations.mjs";
 import { shippedTables } from "./option-tables.mjs";
@@ -59,21 +60,34 @@ export function lockHits(unit, context, tables = shippedTables()) {
 }
 
 const REPO_PUSH_ROW = { id: "gh-repo-create-push" };
+const GH_UNLISTED_ROW = { id: "gh-unlisted" };
 
 const pushesNewRepo = (command) => command.tool === "gh" && command.canonical === "repo create" && command.options.some((option) => option.names.includes("push"));
+
+const readOnlyGh = (command) => (command.canonical === "" ? command.unknownVerb === null : guard().sendForms.ghReadOnly.some((entry) => command.canonical === entry || command.canonical.startsWith(`${entry} `)));
+
+const isPlainGh = (command, api) => command.tool === "gh" && command.speculative !== true && api === null;
 
 export function hostSendRows(unit, context, tables = shippedTables()) {
   if (unit.call === null) return [];
   const found = [];
   for (const segment of unit.call.segments) {
+    const before = found.length;
+    let unlisted = null;
+    let readOnly = false;
     for (const reading of segment.commands) {
       for (const command of readingsOf(reading, tables)) {
         const { api, rows } = hostRowsOf(command, context.patterns);
         for (const row of rows) if (row.send === true) found.push({ row, segment, command, api, class: api === null ? "gh-text" : "gh-api" });
         if (api !== null && rows.length === 0 && command.speculative !== true && carriesText(api)) found.push({ row: UNLISTED_WRITE_ROW, segment, command, api, class: "gh-api" });
         if (pushesNewRepo(command)) found.push({ row: REPO_PUSH_ROW, segment, command, api, class: "gh-text" });
+        if (isPlainGh(command, api)) {
+          if (readOnlyGh(command)) readOnly = true;
+          else unlisted ??= command;
+        }
       }
     }
+    if (unlisted !== null && !readOnly && found.length === before) found.push({ row: GH_UNLISTED_ROW, segment, command: unlisted, api: null, class: "gh-text" });
   }
   return found;
 }

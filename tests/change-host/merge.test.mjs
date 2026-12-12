@@ -57,6 +57,16 @@ test("a queued pull request and a head that is not a full sha are not ready", ()
   for (const headSha of ["abc1234", "", undefined, `${SHA}0`, "G".repeat(40)]) assert.match(reasonsOf({ headSha }), /not a full sha/, String(headSha));
 });
 
+test("a merged or a closed pull request is judged as ended and never as a queue entry, and a queue entry is not an ended pull request", () => {
+  const merged = judgeMerge({ snapshot: snapshotOf({ queue: { position: 0, state: "merged" } }) });
+  assert.deepEqual([merged.ready, merged.ended, merged.reasons], [false, "merged", ["the pull request is already merged"]]);
+  const closed = judgeMerge({ snapshot: snapshotOf({ queue: { position: 0, state: "closed" } }) });
+  assert.deepEqual([closed.ready, closed.ended, closed.reasons], [false, "closed", ["the pull request was closed without a merge"]]);
+  const queued = judgeMerge({ snapshot: snapshotOf({ queue: { position: 2, state: "queued" } }) });
+  assert.deepEqual([queued.ended, queued.reasons.length], [null, 1]);
+  assert.equal(judgeMerge({ snapshot: snapshotOf() }).ended, null);
+});
+
 test("the evidence names the head, every check with its result and the latest verdict of each reviewer", () => {
   const lines = evidenceLines(snapshotOf({
     checks: [check("build", "completed", "success"), check("lint", "running", null, false)],
