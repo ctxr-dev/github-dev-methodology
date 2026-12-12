@@ -25,7 +25,7 @@ const OUTBOUND_TEXT_CONTROLS = [
 const LOCK_AND_HOOK_CODE = [
   `${SKILL}/scripts/core/authority/**`,
   `${SKILL}/assets/guard/**`,
-  `${SKILL}/assets/contracts/clients.json`,
+  `${SKILL}/assets/contracts/*.json`,
   `${SKILL}/scripts/core/launcher-contract.mjs`,
   `${SKILL}/scripts/clients/launcher.sh`,
   "plugins/calmer/hooks/**",
