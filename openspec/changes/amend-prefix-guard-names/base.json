@@ -1,5 +1,8 @@
 {
   "process/guards-text": {
-    "A branch stays inside the prefixes of its change": "9f159acb1d13f401440c805a133af8370c41fb5509c63c5e8f8f90e7467e0e15"
+    "A branch stays inside the prefixes of its change": "9f159acb1d13f401440c805a133af8370c41fb5509c63c5e8f8f90e7467e0e15",
+    "Every requirement cites decisions and every scenario has Given, When and Then": "bd08d547b21e26b071daf7db32eeaf2c4712afd587c73dd002641e8d1355c3b2",
+    "One loader reads the ownership folder": "7e74654e4bf48ae9035b1bcb86986db7fc5e8cb8d7ab2bc7e5ba1a7978855404",
+    "Prefixes of two changes do not overlap": "d68a64a8c0c4ee9dda604a8ef0d3341a047ca5f39ab0a931217f999be494d207"
   }
 }
