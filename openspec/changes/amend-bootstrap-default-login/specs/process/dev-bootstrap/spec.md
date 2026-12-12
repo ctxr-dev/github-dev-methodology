@@ -2,7 +2,7 @@
 
 ### Requirement: Bootstrap check reads the token class twice
 
-Outside a contributor's clone, `bootstrap:check` SHALL read the `gh` token class twice, by the prefix of `gh auth token`: as the environment is set, then without `GH_CONFIG_DIR`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`. The first read SHALL exit 1 unless it finds a fine-grained token (`github_pat_`) refused the deploy keys list of the origin repository (HTTP 403); a classic or login token fails it. The second read SHALL NOT fail the check, by the owner's decision of 2026-12-03: the owner keeps an admin login in the default settings folder or the keychain for other projects, and that login is a stated limit and not a refusal. When the second read finds a classic, login or admin token, or cannot be completed, it SHALL print one `warning:` line that names the default settings folder and the keychain and states the limit: an agent that unsets `GH_CONFIG_DIR` or reads the keychain reaches that login. A second read that finds no login, or a token refused the deploy keys list, prints nothing. No token is printed.
+Outside a contributor's clone, `bootstrap:check` SHALL read the `gh` token class twice, by the prefix of `gh auth token`: as set, then without `GH_CONFIG_DIR` and the token variables. The first read SHALL exit 1 unless it finds a fine-grained token refused the deploy keys list (HTTP 403). The second read SHALL NOT fail the check (owner decision of 2026-12-03) and SHALL print one `warning:` line that states the limit when it finds a classic, login or admin token. No token is printed.
 
 **Decisions**: D468, D472, D730
 
@@ -47,3 +47,16 @@ Outside a contributor's clone, `bootstrap:check` SHALL read the `gh` token class
 - **GIVEN** the first read passes and the second read finds a fine-grained token that the deploy keys list does not refuse, or cannot read its login
 - **WHEN** `bootstrap:check` runs
 - **THEN** it exits 0 and prints one `warning:` line that says what the second read found and states the limit
+
+#### Scenario: The second read runs without the settings folder and the token variables
+
+- **GIVEN** the first read passes
+- **WHEN** `bootstrap:check` runs
+- **THEN** the second read runs without `GH_CONFIG_DIR`, `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`
+
+#### Scenario: The warning is a stated limit of the owner's login
+
+- **GIVEN** the second read finds a classic, login or admin token, or cannot be completed
+- **WHEN** `bootstrap:check` runs
+- **THEN** the warning names the default settings folder and the keychain, and says that an agent that unsets `GH_CONFIG_DIR` or reads the keychain reaches that login
+- **AND** the owner keeps that login for other projects: it is a stated limit and not a refusal, and no token is printed
