@@ -1,27 +1,10 @@
 import { existsSync, realpathSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
-
-const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
-const SCP_FORM = /^(?:[^@/\s]+@)?([^:/\s]+):(?!\/\/)(.+)$/;
+import { parseRemote } from "../identity.mjs";
 
 export function identityOf(url) {
-  const text = String(url ?? "").trim();
-  let host;
-  let path;
-  if (SCHEME.test(text)) {
-    try {
-      ({ hostname: host, pathname: path } = new URL(text));
-    } catch {
-      return null;
-    }
-  } else {
-    const found = SCP_FORM.exec(text);
-    if (found === null) return null;
-    [, host, path] = found;
-  }
-  const parts = path.replace(/^\/+|\/+$/g, "").replace(/\.git$/i, "").split("/");
-  if (parts.length !== 2 || parts.some((part) => part === "")) return null;
-  return `${host}/${parts.join("/")}`.toLowerCase();
+  const found = parseRemote(url);
+  return found === null ? null : `${found.host}/${found.owner}/${found.repo}`;
 }
 
 const lines = (stdout) => String(stdout ?? "").split("\n").map((line) => line.trim()).filter((line) => line !== "");
