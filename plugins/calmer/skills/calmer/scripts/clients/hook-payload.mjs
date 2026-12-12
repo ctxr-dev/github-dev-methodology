@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { ASSETS_DIR } from "../core/config/context.mjs";
 import { loadRows } from "../core/drift/contracts.mjs";
-import { payloadDenial, payloadFinding } from "../core/drift/hook-payload.mjs";
+import { DENIAL_REASON, payloadDenial, payloadFinding } from "../core/drift/hook-payload.mjs";
 import { applyResults } from "../core/drift/state.mjs";
 import { loadDriftState, saveDriftState } from "../core/drift/store.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
@@ -18,12 +18,15 @@ async function recordBroken({ finding, ports }) {
   await saveDriftState({ atomic: ports.atomic ?? sharedAtomicOf(), home: ports.home, loaded, state: loaded.state });
 }
 
+const emptyWithoutDerivedText = (call, payload) => call.text === "" && typeof payload.command_text !== "string";
+const unreadable = (call, payload) => call.cwd === null || (call.kind === "shell" && (call.text === null || emptyWithoutDerivedText(call, payload)));
+
 export async function payloadVerdict({ client, call, payload, ports }) {
   if (ports.switches.guard.active === true) return null;
   const rows = ports.driftRows ?? loadRows(join(ports.assetsDir ?? ASSETS_DIR, "contracts"));
   const finding = payloadFinding(narrowed(rows, client), client, "PreToolUse", payload, { shell: call.kind === "shell" });
   const denial = payloadDenial(finding);
-  if (denial === null) return null;
+  if (denial === null) return unreadable(call, payload) ? { d: "deny", r: DENIAL_REASON } : null;
   await recordBroken({ finding, ports }).catch(() => undefined);
   return { d: denial.decision, r: denial.reason };
 }
