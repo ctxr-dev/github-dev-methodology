@@ -140,7 +140,7 @@ test("the OMP plugin layer follows its config folder, its profile and the XDG da
   const moved = setOf({ env: { PI_CONFIG_DIR: "/tmp/p", XDG_DATA_HOME: "/tmp/xdg", OMP_PROFILE: "work" } });
   assert.deepEqual(at(moved, "/tmp/p/plugins/installed_plugins.json"), ["omp-plugin-root:below"]);
   assert.deepEqual(at(moved, "/tmp/xdg/omp/plugins/cache/x"), ["omp-plugin-root:below"]);
-  assert.deepEqual(at(moved, "/h/.omp/profiles/work/plugins/installed_plugins.json"), ["omp-plugin-root:below"]);
+  assert.deepEqual(at(moved, "/h/.omp/profiles/work/plugins/installed_plugins.json"), ["omp-plugin-root:below", "omp-profiles:below"]);
   assert.deepEqual(at(moved, "/h/tmp/p/plugins/installed_plugins.json"), ["omp-plugin-root:below"]);
   assert.deepEqual(at(moved, "/h/.omp/plugins/installed_plugins.json"), ["omp-plugin-root:below"]);
 });

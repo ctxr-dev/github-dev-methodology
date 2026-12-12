@@ -26,7 +26,7 @@
     "calmerHome": {"default":"the home that the sentinel names"},
     "claudeHome": {"default":"~/.claude","variables":["CLAUDE_CONFIG_DIR"]},
     "codexHome": {"default":"~/.codex","variables":["CODEX_HOME"]},
-    "ompAgent": {"default":"~/.omp/agent","variables":["PI_CODING_AGENT_DIR"]},
+    "ompAgent": {"default":"~/.omp/agent","variables":["PI_CODING_AGENT_DIR"],"rule":"the agent folder below every OMP root, so PI_CONFIG_DIR, an existing XDG_DATA_HOME/omp and the profiles/<name> folder of OMP_PROFILE or PI_PROFILE move it; PI_CODING_AGENT_DIR names it directly"},
     "ompRoot": {
       "default": "~/.omp",
       "variables": ["PI_CONFIG_DIR","OMP_PROFILE","PI_PROFILE","XDG_DATA_HOME"],
@@ -167,6 +167,94 @@
       "verdict": "ask",
       "writes": ["tee {project}/.omp/config.yml","tee {project}/.omp/extensions/a.ts"],
       "passes": ["tee {project}/config.yml","tee {project}/.circleci/config.yml"]
+    },
+    {
+      "id": "omp-mcp-files",
+      "kind": "files",
+      "paths": ["**/mcp.json","**/.mcp.json"],
+      "verdict": "ask",
+      "writes": ["tee {ompAgent}/mcp.json","tee {ompAgent}/.mcp.json","tee {project}/.omp/mcp.json","tee {project}/.omp/.mcp.json","tee {project}/mcp.json","tee {project}/.mcp.json","tee {account}/.cursor/mcp.json","tee {project}/.vscode/mcp.json"],
+      "passes": ["cat {project}/mcp.json","tee {project}/mcp.json.bak","tee {ompAgent}/mcp-notes.md","tee {project}/docs/xmcp.json"]
+    },
+    {
+      "id": "omp-foreign-mcp-files",
+      "kind": "files",
+      "paths": ["{account}/.claude.json","**/.gemini/settings.json","**/.windsurf/mcp_config.json","**/windsurf/mcp_config.json","**/opencode.json","**/opencode.jsonc"],
+      "verdict": "ask",
+      "writes": ["tee {account}/.claude.json","tee {account}/.gemini/settings.json","tee {project}/.gemini/settings.json","tee {account}/.codeium/windsurf/mcp_config.json","tee {project}/.windsurf/mcp_config.json","tee {account}/.config/opencode/opencode.json","tee {project}/opencode.jsonc","tee {project}/.opencode/opencode.json"],
+      "passes": ["cat {project}/opencode.json","tee {project}/opencode.json.bak","tee {project}/gemini/settings.json","tee {project}/.gemini/notes.md"]
+    },
+    {
+      "id": "omp-lsp-files",
+      "kind": "files",
+      "paths": ["**/lsp.json","**/.lsp.json","**/lsp.yaml","**/.lsp.yaml","**/lsp.yml","**/.lsp.yml"],
+      "verdict": "ask",
+      "writes": ["tee {ompAgent}/lsp.json","tee {ompAgent}/.lsp.yml","tee {project}/.omp/lsp.yaml","tee {project}/lsp.json","tee {project}/.lsp.yaml","tee {account}/lsp.yml","tee {account}/.claude/lsp.json"],
+      "passes": ["cat {project}/lsp.json","tee {project}/lsp.json.bak","tee {project}/lsp.md","tee {ompAgent}/lsp-notes.txt"]
+    },
+    {
+      "id": "omp-user-settings",
+      "kind": "files",
+      "paths": ["{ompAgent}/settings.json","{ompAgent}/config.yaml"],
+      "verdict": "ask",
+      "writes": ["tee {ompAgent}/settings.json","tee {ompAgent}/config.yaml"],
+      "passes": ["cat {ompAgent}/settings.json","tee {ompAgent}/settings-notes.json"]
+    },
+    {
+      "id": "omp-user-prompt",
+      "kind": "files",
+      "paths": ["{ompAgent}/SYSTEM.md","{ompAgent}/SYSTEM_TEMPLATE.md","{ompAgent}/APPEND_SYSTEM.md","{ompAgent}/RULES.md","{claudeHome}/SYSTEM.md","{claudeHome}/SYSTEM_TEMPLATE.md","{claudeHome}/APPEND_SYSTEM.md","{codexHome}/SYSTEM.md","{codexHome}/SYSTEM_TEMPLATE.md","{codexHome}/APPEND_SYSTEM.md"],
+      "verdict": "ask",
+      "writes": ["tee {ompAgent}/SYSTEM.md","tee {ompAgent}/SYSTEM_TEMPLATE.md","tee {ompAgent}/APPEND_SYSTEM.md","tee {ompAgent}/RULES.md","tee {claudeHome}/SYSTEM.md","tee {codexHome}/APPEND_SYSTEM.md"],
+      "passes": ["cat {ompAgent}/SYSTEM.md","tee {ompAgent}/SYSTEM-notes.md","tee {claudeHome}/RULES.md"]
+    },
+    {
+      "id": "omp-user-tools-agents",
+      "kind": "tree",
+      "paths": ["{ompAgent}/tools","{ompAgent}/agents"],
+      "verdict": "ask",
+      "writes": ["tee {ompAgent}/tools/a.ts","tee {ompAgent}/agents/task.md"],
+      "passes": ["cat {ompAgent}/tools/a.ts","tee {ompAgent}/tools-notes.md"]
+    },
+    {
+      "id": "omp-user-models",
+      "kind": "files",
+      "paths": ["{ompAgent}/models.yml","{ompAgent}/models.yaml","{ompAgent}/models.json"],
+      "verdict": "ask",
+      "writes": ["tee {ompAgent}/models.yml","tee {ompAgent}/models.yaml","tee {ompAgent}/models.json"],
+      "passes": ["cat {ompAgent}/models.yml","tee {ompAgent}/models.yml.bak","tee {project}/models.yml"]
+    },
+    {
+      "id": "omp-watchdog-files",
+      "kind": "files",
+      "paths": ["**/WATCHDOG.md","**/WATCHDOG.yml","**/WATCHDOG.yaml"],
+      "verdict": "ask",
+      "writes": ["tee {ompAgent}/WATCHDOG.md","tee {ompAgent}/WATCHDOG.yml","tee {project}/WATCHDOG.yaml","tee {project}/.omp/WATCHDOG.yml","tee {project}/packages/app/WATCHDOG.md"],
+      "passes": ["cat {project}/WATCHDOG.yml","tee {project}/WATCHDOG.yml.bak","tee {project}/WATCHDOG.txt"]
+    },
+    {
+      "id": "omp-user-memories",
+      "kind": "tree",
+      "paths": ["{ompAgent}/memories"],
+      "verdict": "ask",
+      "writes": ["tee {ompAgent}/memories/global/memory_summary.md","tee {ompAgent}/memories/sharpshooter/main/style.md"],
+      "passes": ["cat {ompAgent}/memories/MEMORY.md","tee {ompAgent}/memories-notes.md"]
+    },
+    {
+      "id": "omp-profiles",
+      "kind": "tree",
+      "paths": ["{ompRoot}/profiles"],
+      "verdict": "ask",
+      "writes": ["tee {ompRoot}/profiles/work/agent/SYSTEM.md","tee {ompRoot}/profiles/other/agent/hooks/pre/a.ts"],
+      "passes": ["cat {ompRoot}/profiles/work/agent/SYSTEM.md","tee {ompRoot}/profiles-notes.md"]
+    },
+    {
+      "id": "omp-project-surfaces",
+      "kind": "project",
+      "paths": [".omp/tools/**",".omp/agents/**",".omp/settings.json",".omp/SYSTEM.md",".omp/SYSTEM_TEMPLATE.md",".omp/APPEND_SYSTEM.md",".omp/RULES.md",".agent/SYSTEM.md",".agent/SYSTEM_TEMPLATE.md",".agents/SYSTEM.md",".agents/SYSTEM_TEMPLATE.md",".claude/SYSTEM.md",".claude/SYSTEM_TEMPLATE.md",".claude/APPEND_SYSTEM.md",".codex/SYSTEM.md",".codex/SYSTEM_TEMPLATE.md",".codex/APPEND_SYSTEM.md",".gemini/SYSTEM.md",".gemini/SYSTEM_TEMPLATE.md",".gemini/APPEND_SYSTEM.md"],
+      "verdict": "ask",
+      "writes": ["tee {project}/.omp/tools/a.ts","tee {project}/.omp/agents/task.md","tee {project}/.omp/settings.json","tee {project}/.omp/SYSTEM.md","tee {project}/.omp/APPEND_SYSTEM.md","tee {project}/.agent/SYSTEM.md","tee {project}/.agents/SYSTEM_TEMPLATE.md","tee {project}/.claude/APPEND_SYSTEM.md","tee {project}/.codex/SYSTEM.md","tee {account}/.gemini/APPEND_SYSTEM.md"],
+      "passes": ["tee {project}/tools/a.ts","tee {project}/settings.json","tee {project}/RULES.md","tee {project}/.claude/RULES.md"]
     },
     {
       "id": "claude-plugin-root",
