@@ -11,13 +11,15 @@ let tripped = 0;
 export const scanStepsSpent = () => spent;
 export const scanTrips = () => tripped;
 
+function counted(error) {
+  tripped += 1;
+  return error;
+}
+
 export function charge(steps, result) {
   spent += steps + 1;
   remaining -= steps + 1;
-  if (remaining < 0) {
-    tripped += 1;
-    throw new ScanBudgetError("the scan took more steps than the budget allows");
-  }
+  if (remaining < 0) throw counted(new ScanBudgetError("the scan took more steps than the budget allows"));
   return result;
 }
 
