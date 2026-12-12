@@ -93,6 +93,15 @@ test("the block scan finds a coloured token and reports offsets of the original 
   await assert.rejects(masker.assertSendable(text), /possible secret/);
 });
 
+test("a block hit ends at the last character of the token and not after the colour codes that follow it", async (t) => {
+  const masker = v0Masker(t);
+  const token = githubToken();
+  const text = `token=${token}${GREP_END} rest`;
+  const { hits } = await masker.scan(text, { profile: "block" });
+  const hit = hits.find((found) => found.rule === "betterleaks/github-pat");
+  assert.equal(text.slice(hit.start, hit.end), token);
+});
+
 test("an exact value of the environment is masked when escape sequences split it", async (t) => {
   const value = `Zq9${body(30, 7)}`;
   const masker = v0Masker(t, { env: { DEPLOY_TOKEN: value } });
