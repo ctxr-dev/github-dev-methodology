@@ -18,6 +18,12 @@ const COPY_TEST = "tests/e2e/clients-sandbox-copy.test.mjs";
 const SANDBOX_WIRING = "plugin: world.product.plugin, shimDir";
 const REPOSITORY_WIRING = 'plugin: new URL("../../plugins/calmer", import.meta.url).pathname, shimDir';
 
+const PORT_SRC = "e2e/clients/record-port.mjs";
+const PORT_TEST = "tests/e2e/record-port.test.mjs";
+const WRITES_CLEARED = "the record port writes the section of the commit that its guard cleared";
+const MOVED_REFUSED = "the record port refuses to write once HEAD has moved past the commit that its guard cleared, and writes no record";
+const BEFORE_GUARD = "the record port refuses to write before its guard has cleared a commit, and writes no record";
+const GUARD_AGAIN = "a guard run again after HEAD moved clears the new commit, and the section binds to that one";
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
 const SEED_SRC = "e2e/clients/seed.mjs";
@@ -214,4 +220,8 @@ export const rows = [
   { id: "m1944-lock-world-call-renames-only-o-r-in-a-repo-flag", mutant: "M1944", defect: "the call of a lock row renames o/r in a -R flag and keeps a/b, so the second call of C143 names a repository that the world never set up", killedBy: [FLAG_MAPPED, FLAG_JUDGED], edits: [swap(LOCK_WORLD_SRC, "(?:o\\/r|a\\/b)", "(?:o\\/r)")] },
   { id: "m1945-lock-world-call-renames-a-name-that-only-starts-like-the-oracle", mutant: "M1945", defect: "the call of a lock row renames a name that only starts with o/r or a/b in a -R flag, so a call that names another repository is rewritten to the repository of the world and judged by its locks", killedBy: [FLAG_STAYS], edits: [swap(LOCK_WORLD_SRC, "(?:o\\/r|a\\/b)(?=\\s|$)/g;", "(?:o\\/r|a\\/b)/g;")] },
   { id: "m1946-lock-world-call-renames-the-repo-flag-to-the-other-repository", mutant: "M1946", defect: "the call of a lock row renames the repository of a -R flag to the second repository of the world, which holds no locks, so the rows that name the locked repository are judged by a repository without a lock", killedBy: [FLAG_MAPPED, FLAG_JUDGED], edits: [swap(LOCK_WORLD_SRC, FLAG_TARGET, "(_, flag) => `${flag}${OTHER}`")] },
+  { id: "m1959-record-port-writes-after-head-moved", mutant: "M1959", defect: "the record port writes the section of the commit that it cleared although HEAD has moved since, so a proof that ran on one tree is recorded after the tree changed", killedBy: [killer(PORT_TEST, MOVED_REFUSED)], edits: [swap(PORT_SRC, "head !== proven", "false")] },
+  { id: "m1960-record-port-records-the-moved-head", mutant: "M1960", defect: "the record port takes the commit at write time and never compares it with the cleared one, as before this change, so a section is recorded against a commit that the guard never cleared", killedBy: [killer(PORT_TEST, MOVED_REFUSED)], edits: [swap(PORT_SRC, "head !== proven", "false"), swap(PORT_SRC, "commit: proven", "commit: head")] },
+  { id: "m1961-record-port-guard-keeps-no-commit", mutant: "M1961", defect: "the guard of the record port clears the tree and keeps no commit, so a write has no cleared commit to bind to", killedBy: [killer(PORT_TEST, WRITES_CLEARED), killer(PORT_TEST, GUARD_AGAIN)], edits: [swap(PORT_SRC, 'proven = resolveCommit(root, "HEAD");', "proven = null;")] },
+  { id: "m1962-record-port-writes-before-its-guard", mutant: "M1962", defect: "the record port writes a section before its guard has run, so a run that skipped the guard records a commit that nothing cleared", killedBy: [killer(PORT_TEST, BEFORE_GUARD)], edits: [swap(PORT_SRC, "proven === null", "false")] },
 ];
