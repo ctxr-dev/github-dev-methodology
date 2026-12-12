@@ -45,6 +45,10 @@ function record(state, entry, call) {
 }
 
 function unresolved(state, unit, code, detail, conditional = false) {
+  const key = `${unit.id}:${code}:${conditional}`;
+  const details = state.seenUnresolved.get(key) ?? new Set();
+  if (details.has(detail)) return;
+  state.seenUnresolved.set(key, details.add(detail));
   state.unresolved.push({ code, unit: unit.id, depth: unit.depth, via: unit.via, detail, conditional });
 }
 
@@ -260,7 +264,7 @@ function settle(state) {
 }
 
 export function unwrap(text, ports = {}, tables = shippedTables()) {
-  const state = { units: [], unresolved: [], ports, tables, ...fileState() };
+  const state = { units: [], unresolved: [], seenUnresolved: new Map(), ports, tables, ...fileState() };
   const root = { text, kind: "call", via: "call", depth: 0, parent: null };
   try {
     withScanBudget(SCAN_STEP_LIMIT, () => {
