@@ -112,7 +112,7 @@
 - **WHEN** `disjoint` runs
 - **THEN** it fails and names `beta`, the capability and `alpha`
 
-#### Scenario: An amend change that adds where it modifies nothing fails
+#### Scenario: An amend change that adds fails
 - **GIVEN** an `amend-*` change with an ADDED section for a capability it does not own and no MODIFIED requirement for that capability
 - **WHEN** `disjoint` runs
 - **THEN** it fails and says that the change must be MODIFIED-only
