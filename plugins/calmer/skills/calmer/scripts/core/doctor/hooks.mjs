@@ -5,7 +5,7 @@ import { fail, ok, warn } from "./lines.mjs";
 import { ago, clientName, clock } from "./text.mjs";
 
 const SYNTAX_CAP = 160;
-export const HUNG_NODE_LINE = "If the hook stops answering, file edits go through; only shell commands on Calmer's list are blocked.";
+export const HUNG_NODE_LINE = "If the hook fails before it answers, file edits go through; only shell commands on Calmer's list are blocked.";
 export const CODEX_TRUST_ADVICE = "Codex skips a hook that has no trust record without a message, `codex exec` included, and a plugin update needs a new trust. Trust the hooks of the plugin in /hooks.";
 
 export const launcherPathOf = (scriptPath) => join(dirname(scriptPath), "clients", "launcher.sh");

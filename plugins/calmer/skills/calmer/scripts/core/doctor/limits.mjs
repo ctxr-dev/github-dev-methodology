@@ -7,6 +7,7 @@ const SAMPLE = { changed: true, value: { content: [], details: {}, isError: fals
 const ANY_CLIENT = Object.freeze([
   "A hook-off switch in a file or in managed policy of a client is not visible to the guard.",
   "The hook timing budgets hold on a quiet machine; a loaded machine can exceed them.",
+  "A check that takes more than about 50 seconds is stopped, and the call is denied as too slow. On Claude this is a deny and not a question.",
   "A token in a tool result is masked through the colour and cursor codes of a terminal; a token with any other byte between its characters (a carriage return, a backspace, a null byte, a zero-width character, an escape byte that starts no code) is not masked.",
   "A client keeps an unmasked copy of a large result on disk (Claude tool-results files, OMP session artifacts and details). A secret in the part of a long output that the client cut stays in that copy, and the model reads it only through a masked Read result.",
   "Another plugin's hook for the same event can show the model the unmasked result of a tool.",
@@ -14,6 +15,7 @@ const ANY_CLIENT = Object.freeze([
 const OMP_LIMITS = Object.freeze([
   "OMP: an eval cell runs shell commands that no tool_call event shows, and an extension that loads after Calmer (-e, config.yml) can change a call after Calmer allowed it. What holds against that is on the server: a token with no merge, admin or default-branch write, and rulesets.",
   "OMP: the output of omp with a project extensions list or disabledExtensions is not visible to the guard.",
+  "On OMP, no timer can stop a check while it runs. Fixed limits keep each check short: 65,536 characters of shell text, 512 files, and a path match that takes time in proportion to the pattern times the path. A slow case that these limits miss would hold OMP until the check ends. Report it as a defect.",
 ]);
 const CODEX_LIMITS = Object.freeze([
   "Some Codex tools run no hook, and the hook does not see the `workdir` of a shell call.",
