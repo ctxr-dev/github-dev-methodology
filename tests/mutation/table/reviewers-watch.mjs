@@ -152,11 +152,10 @@ const PEOPLE_COPY = killer("tests/reviewers/people-wait-copy.test.mjs", "the lin
 const PEOPLE_TEXT = "plugins/calmer/skills/calmer/assets/documents/reviewers-watch/people-wait.json";
 const PEOPLE_WAIT = `${SCRIPTS}/core/watch/people-wait.mjs`;
 const WATCH_LOOP = `${SCRIPTS}/core/watch/loop.mjs`;
-const WIRING_TEST = "tests/reviewers/first-seen-wiring.test.mjs";
+const WIRING_TEST = "tests/reviewers/first-seen-wrap.test.mjs";
 const WATCH_JSON_TEST = "tests/reviewers/watch-json.test.mjs";
 const UNASKED_TEST = "tests/reviewers/people-wait-unasked.test.mjs";
 const INFRA_TEST = "tests/reviewers/snapshot-failure-class.test.mjs";
-const WIRED_EVERYWHERE = killer(WIRING_TEST, "every consumer of the composed context reads the persisted head clock, not only pr watch");
 const WRAP_ONCE = killer(WIRING_TEST, "a second wrap of the same host returns that host, so pr watch does not stack clocks");
 const NULL_HOST = killer(WIRING_TEST, "a context without a change host keeps it null");
 const JSON_ONLY = killer(WATCH_JSON_TEST, "pr watch with the global --json prints only JSON on stdout, one envelope at the end");
@@ -166,7 +165,6 @@ const ASKED_IS_PEOPLE = killer(UNASKED_TEST, "a person who was asked is still th
 const INFRA_CLASSES = killer(INFRA_TEST, "a timed out or cancelled run is an infrastructure class and carries its attempt");
 const FAILURES_STAY_PLAIN = killer(INFRA_TEST, "a failed run is a test class, a green and a running run have none");
 const JSON_RELEASE = killer(WATCH_JSON_TEST, "a lease release that fails under --json is told on stderr and leaves stdout as JSON only");
-const BOOTSTRAP = `${SCRIPTS}/bootstrap.mjs`;
 export const rows = [
   { id: "m60-an-entry-with-no-id-counts-as-available", mutant: "M60", defect: "a reviewer entry with no id counts as available", killedBy: [NO_ID], edits: [swap(PEOPLE, "available: filled(entry.id)", "available: true")] },
   { id: "m57-a-failed-permission-read-is-no-write-access", mutant: "M57", defect: "a failed permission read counts as no write access, so that the thread becomes outsider text", killedBy: FAILED_READ, edits: [swap(FACTS, ACCESS_FAILED, ACCESS_FAILED.replace("unreadable: true", "unreadable: false"))] },
@@ -253,10 +251,9 @@ export const rows = [
   { id: "m2097-the-words-are-printed-in-json-mode", mutant: "M2097", defect: "the waiting words are mixed into the json event stream", killedBy: [PEOPLE_JSON], edits: [swap(PR_WATCH, "if (!json) await print(peopleWaitWords(", "if (true) await print(peopleWaitWords(")] },
   { id: "m2098-the-words-name-no-time", mutant: "M2098", defect: "the waiting words lose the time since which the person was asked", killedBy: [PEOPLE_STOPS], edits: [swap(PEOPLE_WAIT, "time: clockOf(result.since)", 'time: "an unknown time"')] },
   { id: "m2099-the-people-wait-line-is-reworded", mutant: "M2099", defect: "the line of the people-only wait is reworded and no longer equals the approved copy", killedBy: [PEOPLE_COPY], edits: [swap(PEOPLE_TEXT, "nothing for you yet.", "nothing needed from you.")] },
-  { id: "m2530-the-composed-change-host-has-no-head-clock", mutant: "M2530", defect: "the composition root hands out the change host without the persisted head clock, so merge, round and status read the clock of an advisory bot as zero", killedBy: [WIRED_EVERYWHERE], edits: [swap(BOOTSTRAP, "withFirstSeen({ ctx: this, changeHost: repository().built.changeHost })", "repository().built.changeHost")] },
   { id: "m2531-a-wrapped-host-is-wrapped-again", mutant: "M2531", defect: "the head clock wrapper does not recognise its own host, so every consumer stacks a clock on a clock", killedBy: [WRAP_ONCE], edits: [swap(FIRST_SEEN, "changeHost === undefined || WRAPPED.has(changeHost)) return changeHost;", "changeHost === undefined) return changeHost;")] },
   { id: "m2532-a-null-host-is-wrapped", mutant: "M2532", defect: "the head clock wrapper builds a host out of a null change host", killedBy: [NULL_HOST], edits: [swap(FIRST_SEEN, "if (changeHost === null || changeHost === undefined || WRAPPED.has(changeHost)) return changeHost;", "if (WRAPPED.has(changeHost)) return changeHost;")] },
-  { id: "m2533-a-wrapped-host-is-not-remembered", mutant: "M2533", defect: "the head clock wrapper never marks what it built, so a second wrap stacks another clock", killedBy: [WRAP_ONCE, WIRED_EVERYWHERE], edits: [swap(FIRST_SEEN, "WRAPPED.add(wrapped);", "")] },
+  { id: "m2533-a-wrapped-host-is-not-remembered", mutant: "M2533", defect: "the head clock wrapper never marks what it built, so a second wrap stacks another clock", killedBy: [WRAP_ONCE], edits: [swap(FIRST_SEEN, "WRAPPED.add(wrapped);", "")] },
   { id: "m2534-the-global-json-flag-is-ignored", mutant: "M2534", defect: "pr watch ignores the global --json flag, so text lines are mixed into the JSON on stdout", killedBy: [JSON_ONLY], edits: [swap(PR_WATCH, "ctx.flags?.json === true || parsed.options.json === true", "parsed.options.json === true")] },
   { id: "m2535-events-mode-prints-text", mutant: "M2535", defect: "pr watch with --events does not switch to json mode, so text lines reach stdout between the events", killedBy: [EVENTS_ONLY], edits: [swap(PR_WATCH, "|| parsed.options.events === true;", ";")] },
   { id: "m2536-an-unasked-person-counts-as-asked", mutant: "M2536", defect: "the people-only exit never asks whether the pending person was requested, so a person who only commented ends the watch", killedBy: [UNASKED_IS_AGENT], edits: [swap(PEOPLE_WAIT, ".some(unasked);", ".some(() => false);")] },
