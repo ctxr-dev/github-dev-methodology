@@ -4024,6 +4024,12 @@ the stated-limit line of the README and `doctor`: "The text that a program print
 the stated-limit line of the README and `doctor`: "A call that takes the scanner more than 8,000,000 steps to read, such as a long run of `(` that never close, or that nests deeper than the stack of the check allows, or a nest of arithmetic expansions (`$[ ]` and `$(( ))`) deeper than nine levels, is unresolved: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word"
 ```
 
+## RV-1145 - The README and `calmer doctor`: a program outside the send list is not scanned for a secret
+
+```
+the stated-limit line of the README and `doctor`: "A program that sends text and is not on the send list of Calmer (gh, git, the programs that a row of assets/guard/send-forms.json names, and every MCP tool) is not scanned for a secret, so a token that a program outside the list sends goes out unread"
+```
+
 ## RV-1150 - `calmer contribute` when `--command` or `--error` is too long
 
 ```
@@ -4034,4 +4040,16 @@ Calmer did not read the failing command because --command or --error is longer t
 
 ```
 the stated-limit line of the README and `doctor`: "The text that a program prints when it runs is not read, because the call does not show it: `source <(prog)` and `. <(prog)`, and in zsh `source =(prog)` and `. =(prog)`, run it with no question, whatever `prog` prints, also when `prog` is the zsh builtin `print` or a `cat` of another substitution; `eval` and `bash -c` with a command substitution as their text (`$(prog)`) are asked about whatever `prog` prints, and Codex and OMP refuse them; a zle widget is not read, because it runs only in an interactive editor and not in a call of your agent"
+```
+
+## RV-1141 - The README and `calmer doctor`: the main checkout is asked about only from inside its repository, and .git and .git/worktrees are not asked about
+
+```
+the stated-limit line of the README and `doctor`: "Calmer asks before the main checkout of a repository (the folder that holds its .git folder) is removed or moved only when the call runs inside that repository or inside one of its leased worktrees, so the same call from another folder runs with no question, and a removal of the .git folder or the .git/worktrees folder of that repository is not asked about from any folder."
+```
+
+## RV-1166 - The README and `calmer doctor`: a word with one slash and no path mark in front is not hidden from the failing output
+
+```
+the stated-limit line of the README and `doctor`: "The failing output of a contribution does not hide a word with one slash and nothing in front of it that marks a path, such as clients/ACMECORP, because it cannot be told from words like and/or and application/json. A folder name in such a path can stay in the failing output, so read the preview before you send."
 ```

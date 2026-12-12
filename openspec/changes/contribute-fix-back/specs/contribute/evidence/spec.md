@@ -40,6 +40,18 @@ The redactor that DR exports SHALL remove `~`, the user name, e-mail addresses a
 - **WHEN** `contribute send` runs
 - **THEN** it refuses and posts nothing
 
+### Requirement: The failing output hides the home in every spelling and every path form
+
+The failing output of a contribution SHALL hide the home of the user as `~` in each spelling of it (as printed, by its real path, with or without `/private`, with either slash or doubled slashes on Windows), and SHALL hide whole each path that starts with a drive letter, two slashes, `./`, `../`, `$HOME`, `%USERPROFILE%`, `~name` or a root slash, or that holds two or more slashes, whatever letters its folder names use. A word with one slash and none of these starts is not read as a path.
+
+**Decisions**: D1215, D1217
+
+#### Scenario: A relative path and a real home path are hidden
+
+- **GIVEN** a home that is a link and a failing output that holds its real path and `../alice/clients/ACMECORP/x.js`
+- **WHEN** `contribute start` builds the bundle
+- **THEN** the real home prints as `~` and the relative path prints as `<path>`
+
 ### Requirement: The proof runs the changed tests on a clean base and a clean head
 
 `send` SHALL run the changed tests on a clean export of the base tip, where they must fail, and of the head, where they must pass, and record both lines. Every count of tests or checks in the posted text SHALL come from that record and never from the agent's own typing, so `send` SHALL refuse a pull request whose free text states a count that the red and green lines and the check record do not hold. An issue has no record and is not read.
@@ -210,13 +222,19 @@ A commit that fails the identity check only SHALL get `git -C <worktree> commit 
 
 ### Requirement: Trailers are limited to the allowed set
 
-The per-commit check SHALL allow only `Assisted-by` trailers and `Co-authored-by` trailers whose address is `noreply@anthropic.com` or the user's own noreply address, and SHALL refuse any `Signed-off-by` made by an agent.
+The per-commit check SHALL allow only `Assisted-by` trailers and `Co-authored-by` trailers whose every address is `noreply@anthropic.com` or the user's own noreply address, and SHALL refuse any `Signed-off-by` made by an agent. An `@` token in a `Co-authored-by` value or in angle brackets that is not one of these two addresses SHALL be refused, whatever its domain, and an `Assisted-by` model version such as `claude-opus-4@20250514` is not an address.
 
-**Decisions**: D297, D318
+**Decisions**: D297, D318, D1216
 
 #### Scenario: A Signed-off-by trailer is refused
 
 - **GIVEN** a commit with a `Signed-off-by` trailer made by the agent
+- **WHEN** the preview checks the trailers
+- **THEN** it refuses the commit
+
+#### Scenario: A colleague address without a dotted domain is refused
+
+- **GIVEN** a commit with the trailer `Co-authored-by: Bob <bob@colleague>`
 - **WHEN** the preview checks the trailers
 - **THEN** it refuses the commit
 
