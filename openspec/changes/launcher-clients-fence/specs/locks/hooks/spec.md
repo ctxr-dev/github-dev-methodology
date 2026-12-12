@@ -451,3 +451,23 @@ The hook SHALL judge a lock action by the repository that the call names (`git -
 - **GIVEN** a session folder whose merge lock is Never
 - **WHEN** the hook judges `gh pr merge 5 -R "$REPO"`
 - **THEN** the answer is a deny
+
+### Requirement: Hook: every path field of a tool call is judged
+The hook SHALL judge every path that a tool call names in `file_path`, `notebook_path`, `path`, `file`, `rename` or `paths` (a list, the JSON text of a list, or one path), in the new name of an lsp `rename_file`, and in the `[path#tag]` and `MV` lines of an OMP hashline edit. A tool that is not a file tool hands each path to the engine as a scope. A `paths` value of another shape SHALL ask (Codex: deny). A path in a field outside this list is a stated limit.
+
+**Decisions**: D1101, D1102
+
+#### Scenario: A list of paths that names a protected file is judged
+- **GIVEN** an OMP `ast_edit` call whose `paths` is a list that names `<home>/.omp/agent/extensions/e.ts`, the same list as JSON text, and a list that names the switch file
+- **WHEN** each call is sent to the hook of Claude, Codex and OMP
+- **THEN** the first two are asked (Codex: denied), the third is denied, and a list of ordinary files is allowed
+
+#### Scenario: A folder or a glob above protected files is judged as the files
+- **GIVEN** an OMP `ast_edit` call whose scope is `<home>/.omp`, `<home>/.omp/agent/**/*.ts` or `<home>/.calmer/state`
+- **WHEN** each call is sent to the hook
+- **THEN** the first two are asked (Codex: denied) and the third is denied
+
+#### Scenario: A value that is not a path is never passed
+- **GIVEN** an `ast_edit` call whose `paths` is a number, an object or a list that holds a list, and an lsp symbol `rename` with a `new_name`
+- **WHEN** each call is sent to the hook
+- **THEN** the first three are asked (Codex: denied), and the symbol rename names no file
