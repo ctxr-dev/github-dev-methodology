@@ -87,6 +87,7 @@ const SPLIT_DIFFERENTLY_BY_SHELLS = {
   "the same in an arithmetic command": `(( ')' ; ${PUSH} ; ': ' ))`,
   "a continuation that only bash joins, with quotes inside": `echo "$\\\n(echo "; ${PUSH}; echo ")"`,
   "a comment that only newer shells skip, with a quote in it": `echo "$(echo hi;# it's\n${PUSH}\n)"`,
+  "a legacy arithmetic whose close a quote hides": `echo $[ ']' ; ${PUSH} ; ']' ]`,
 };
 
 const CONTINUATION_BETWEEN_DOLLAR_AND_BRACKET = {
@@ -127,6 +128,8 @@ const STAYS_ALLOWED = {
   "a harmless case statement in a substitution": 'echo "$(case x in x) echo hi;; esac)"',
   "the word case as an argument": 'echo "$(echo case x)"',
   "a single quoted case statement": `echo '$(case x in x) ${PUSH};; esac)'`,
+  "a hash inside a word before a push that is only text": `echo "$(echo a#b)"; echo ${PUSH}`,
+  "the argument count before a push that is only text": `echo "$(echo $#)"; echo ${PUSH}`,
 };
 
 test("a substitution that single quotes in arithmetic text seem to hide is judged on every client", async (t) => {
