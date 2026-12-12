@@ -75,7 +75,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |status|[status.md](decisions/status.md)|D035 to D116|7|1|1|5|0|
 |testing|[testing.md](decisions/testing.md)|D054 to D870|23|20|1|0|2|
 |tracker|[tracker.md](decisions/tracker.md)|D009 to D992|33|29|3|1|0|
-|worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D1049|13|13|0|0|0|
+|worktrees|[worktrees.md](decisions/worktrees.md)|D003 to D1049|15|15|0|0|0|
 
 The IDs of an area are not contiguous: the ID range only bounds them. To find a row, search for its ID, for example `grep -rn '\*\*D264\*\*' docs/decisions`.
 
