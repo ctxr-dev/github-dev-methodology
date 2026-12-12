@@ -23,7 +23,7 @@ export const SESSIONS = Object.freeze({
   codex: (id) => ({ CODEX_THREAD_ID: id }),
 });
 
-export const layoutDir = (world, slug = SLUG) => join(world.home, "worktrees", HOST, ...slug.split("/"));
+export const layoutDir = (world, slug = SLUG) => join(world.worktreesRoot, HOST, ...slug.split("/"));
 export const chainDir = (world, key, slug = SLUG) => join(world.home, "leases", HOST, ...slug.split("/"), key);
 
 function listNames(dir) {
