@@ -114,6 +114,14 @@ const NO_OFFER_WITHOUT_REPORT = killer("report-offer", "no report written means 
 
 const PING_AS_READ = killer("github-probes", "the document check sends Ping first, every shipped document after it, and names Ping as the one to run through the read path");
 
+const ADDRESS_USER_HIDDEN = killer("redact-names", "the user and the password of an address are hidden, the scheme and the host stay");
+const THROUGH_BUNDLE = killer("redact-names", "an address with the user part and the password is hidden through the bundle of a contribution too");
+const TOKEN_IN_ADDRESS = killer("redact-names", "a token in the user part of an address stays a token");
+const OTHER_HOME_HIDDEN = killer("redact-names", "a home folder of another person is hidden after the tilde");
+const TILDE_KEPT = killer("redact-names", "a tilde that is a version range, a revision or the home folder is kept");
+const USER_SIX_EDGE = killer("redact-names", "a user name of exactly six characters is held to the letter rule and one of five is not");
+const USER_IN_CAPITALS = killer("redact-names", "a user name of six or more characters is hidden in capitals too");
+
 export const rows = [
   { id: "m201-cap-lowers-to-a-higher-level", mutant: "M201", defect: "the cap lowers scoped to a level above ask, so a broken lock raises the cap's result", killedBy: [LOWERS], edits: [swap(CAP, 'const LOWERED = "ask";', 'const LOWERED = "allow";')] },
   { id: "m201-cap-raises-never-to-ask", mutant: "M201", defect: "the cap touches never, so it raises never to ask when the file is unusable", killedBy: [LOWERS, UNUSABLE], edits: [swap(CAP, 'if (authority !== "scoped") return authority;', 'if (authority === "ask") return authority;')] },
@@ -226,4 +234,12 @@ export const rows = [
   { id: "m2391-an-assignment-key-starts-at-every-boundary", mutant: "M2391", defect: "an assignment key may start at every word boundary inside a hyphenated word, so a long hyphenated word costs time in proportion to its square", killedBy: [HYPHENATED_WORD], edits: [swap(REDACT, "const ASSIGNED = /(?<![A-Za-z0-9_-])(", "const ASSIGNED = /\\b(")] },
   { id: "m2392-the-end-of-an-address-is-kept", mutant: "M2392", defect: "the text after the local part of a redacted address is kept, so the domain is copied back into the report", killedBy: [MATCH_THEN_ADDRESS], edits: [swap(REDACT, "kept = EMAIL_DOMAIN.lastIndex;", "kept = at;")] },
   { id: "m2393-an-at-sign-with-no-local-part-is-an-address", mutant: "M2393", defect: "an at sign with no local part in front of it is replaced as an address", killedBy: [NO_LOCAL_PART], edits: [swap(REDACT, "if (start === at || !EMAIL_DOMAIN.test(text)) continue;", "if (!EMAIL_DOMAIN.test(text)) continue;")] },
+  { id: "m2600-a-user-name-of-exactly-six-characters-takes-the-short-rule", mutant: "M2600", defect: "the redactor holds a user name of exactly six characters to the rule of the short names, so a six-character user name with a digit glued to it stays in the report", killedBy: [USER_SIX_EDGE], edits: [swap(REDACT, "const LETTER_ONLY_FROM = 6;", "const LETTER_ONLY_FROM = 7;")] },
+  { id: "m2601-the-user-of-an-address-is-kept", mutant: "M2601", defect: "the redactor keeps the user and the password in front of the at sign of an address with a scheme, so a clone address with a login and a password goes into the report", killedBy: [ADDRESS_USER_HIDDEN, THROUGH_BUNDLE], edits: [swap(REDACT, '.replace(USERINFO, "://<user>@")', '.replace(USERINFO, "$&")')] },
+  { id: "m2602-the-password-of-an-address-is-kept", mutant: "M2602", defect: "the redactor stops the user part of an address at a colon, so an address with a login and a password is not found and both go into the report", killedBy: [ADDRESS_USER_HIDDEN], edits: [swap(REDACT, "const USERINFO = /:\\/\\/(?!<token>@)[^\\s/?#@]+@(?=[^\\s/?#@])/g;", "const USERINFO = /:\\/\\/(?!<token>@)[^\\s/?#@:]+@(?=[^\\s/?#@])/g;")] },
+  { id: "m2603-a-token-in-an-address-becomes-a-user", mutant: "M2603", defect: "the redactor renames a token that stands in the user part of an address to a user, so a report no longer says that a token was there", killedBy: [TOKEN_IN_ADDRESS], edits: [swap(REDACT, "(?!<token>@)", "")] },
+  { id: "m2604-a-version-range-is-read-as-a-home-of-another-person", mutant: "M2604", defect: "the redactor reads a tilde in front of a digit as the home of another person, so a version range such as ~1.2.3 is changed in the report", killedBy: [TILDE_KEPT], edits: [swap(REDACT, "~(?=[A-Za-z_])", "~(?=[A-Za-z0-9_])")] },
+  { id: "m2605-a-revision-is-read-as-a-home-of-another-person", mutant: "M2605", defect: "the redactor reads a tilde after a word as the home of another person, so a revision such as main~foo or a~b is changed in the report", killedBy: [TILDE_KEPT], edits: [swap(REDACT, "(?<![A-Za-z0-9_~])~", "(?<![~])~")] },
+  { id: "m2606-the-home-of-another-person-is-kept", mutant: "M2606", defect: "the redactor keeps the login after a tilde, so the name of another person on the machine goes into the report", killedBy: [OTHER_HOME_HIDDEN, THROUGH_BUNDLE], edits: [swap(REDACT, '.replace(OTHER_HOME, "~<user>")', '.replace(OTHER_HOME, "$&")')] },
+  { id: "m2607-a-user-name-in-capitals-is-kept", mutant: "M2607", defect: "the redactor hides a user name of six or more characters only in the case in which it was told, so the same name in capitals with a digit glued to it stays in the report", killedBy: [USER_IN_CAPITALS], edits: [swap(REDACT, "(?![A-Za-z])`, \"gi\")", "(?![A-Za-z])`, \"g\")")] },
 ];
