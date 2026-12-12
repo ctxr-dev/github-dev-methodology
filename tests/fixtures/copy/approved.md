@@ -4017,3 +4017,9 @@ the stated-limit line of the README and `doctor`: "A call that takes the scanner
 ```
 the stated-limit line of the README and `doctor`: "The text that a program prints when it runs is not read, because the call does not show it: `source <(prog)` and `. <(prog)` run it with no question, whatever `prog` prints; `eval` and `bash -c` with a command substitution as their text (`$(prog)`) are asked about whatever `prog` prints, and Codex and OMP refuse them; a zle widget is not read, because it runs only in an interactive editor and not in a call of your agent"
 ```
+
+## RV-1138 - The README and `calmer doctor`: a call that the scanner cannot read within its step budget, or that nests arithmetic expansions deeper than nine levels, is unresolved
+
+```
+the stated-limit line of the README and `doctor`: "A call that takes the scanner more than 8,000,000 steps to read, such as a long run of `(` that never close, or that nests deeper than the stack of the check allows, or a nest of arithmetic expansions (`$[ ]` and `$(( ))`) deeper than nine levels, is unresolved: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word"
+```
