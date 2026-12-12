@@ -25,7 +25,7 @@ Slice CT is wave 4 and runs parallel to D, E and EV. It needs `status-context-sp
 
 ## Zero footprint, writes and authority
 
-- Nothing is written into the user's repositories. The clone, worktree, lease, bundle and record live under `~/.calmer`; the home tree gains `clones/` and `contrib/<id>/`, which appear only after an explicit yes at `contribute start`. The footprint helper proves it in every scenario.
+- Nothing is written into the user's repositories. The clone, lease, bundle and record live under `~/.calmer` (D852 keeps only leases, secrets, state and clones there); the home tree gains `clones/` and `contrib/<id>/`, which appear only after an explicit yes at `contribute start`. The contribution worktree lives under the worktrees root at `<host>/<owner>/<repo>/<folder>`, and the footprint helper exempts only that subtree of the contributed repository and proves in every scenario that nothing else is written outside the home.
 - Fork and issue: `gh repo fork` and `gh issue create` join the generic-ask list (the REST forms already match "non-GET `gh api`"); Codex denies with the terminal instruction. A pull request to the upstream asks, because `scoped` cannot hold when the head repository is not the base repository. `contribute send --apply` is a fixture of the fixed `--apply` row (always ask) and needs the `printed` stamp. A raw push by the agent still meets the push row, and a plain push from a managed clone is denied.
 - The managed clone and the contribution worktrees are working files: the protected-path ask exempts them, apart from their `.git` entry and the client hook settings (reading 9(j)).
 - The lock matrix stays at its size, because these are fixtures of existing rows.

@@ -289,15 +289,22 @@ The locks of the authority core SHALL apply: the fork and the issue ask, a pull 
 
 ### Requirement: Contribute leaves the user's repositories untouched
 
-Nothing SHALL be written into the user's own repositories: no worktree, lease, ref, config, ignore line or hook there. The clone, worktree, lease, bundle and record live under `~/.calmer`, and the footprint test SHALL prove it in every contribute scenario. The managed clone and the `contrib/<id>` folder appear only after an explicit yes at `contribute start`.
+Nothing SHALL be written into the user's own repositories: no worktree, lease, ref, config, ignore line or hook there. The clone, lease, bundle and record live under `~/.calmer`, and the contribution worktree lives under the worktrees root at `<host>/<owner>/<repo>/<folder>`. The footprint test SHALL prove in every contribute scenario that nothing else is written outside the Calmer home. The managed clone and the `contrib/<id>` folder appear only after an explicit yes at `contribute start`.
 
-**Decisions**: D296, D584
+**Decisions**: D296, D584, D852
 
 #### Scenario: The user repository is byte-identical
 
 - **GIVEN** a user repository and a full happy-path run
 - **WHEN** the run ends
 - **THEN** the footprint helper finds the repository byte-identical
+
+#### Scenario: The worktree is under the recorded root and nothing else is outside the home
+
+- **GIVEN** a recorded worktrees root and a full happy-path run
+- **WHEN** the run ends
+- **THEN** the contribution worktree is at `<root>/<host>/<owner>/<repo>/<folder>` and not inside the Calmer home
+- **AND** a stray file anywhere else in the account folder, including elsewhere under the worktrees root, is found
 
 ### Requirement: Contribute can start from a drift report
 
