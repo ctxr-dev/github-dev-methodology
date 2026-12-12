@@ -5,6 +5,11 @@ const OPTIONS_FILE = `${AUTHORITY}/options.mjs`;
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const LOCK_JUDGE = `${AUTHORITY}/lock-judge.mjs`;
+const TARGET_CONFIGS_TEST = "tests/authority/lock-target-configs.test.mjs";
+const TARGETS_ALL = killer(TARGET_CONFIGS_TEST, "a hit is judged by every config its target supplies and the strictest answer stands");
+const TARGETS_REPLACE = killer(TARGET_CONFIGS_TEST, "the configs of the target replace the config of the session");
+const TARGETS_EMPTY = killer(TARGET_CONFIGS_TEST, "a target that supplies no config leaves the config of the session in force");
 const ENV_WRAPPERS = `${AUTHORITY}/wrappers.mjs`;
 const ENV_SPLIT = `${AUTHORITY}/env-split.mjs`;
 const ENV_UNWRAP = `${AUTHORITY}/unwrap.mjs`;
@@ -227,4 +232,7 @@ export const rows = [
   { id: "m1692-interpreter-text-lists-are-not-joined", mutant: "M1692", defect: "interpreter text is checked as written only, so a list that spells a locked command in -c text is allowed", killedBy: [LISTS], edits: [swap(`${AUTHORITY}/decide-unresolved.mjs`, "spellings(unit.text).some(", "[unit.text].some(")] },
   { id: "m1693-osascript-is-not-in-the-table", mutant: "M1693", defect: "osascript is not an interpreter, so its -e text with a protected path is allowed", killedBy: [WRITERS], edits: [swap(TABLE, "match: /^osascript$/", "match: /^osascripts$/")] },
   { id: "m1694-lua-with-a-version-is-not-read", mutant: "M1694", defect: "only lua with no version suffix is an interpreter, so lua5.4 -e with a locked command in its text is allowed", killedBy: [LOCKED], edits: [swap(TABLE, "match: /^lua(jit)?[0-9.-]*$/", "match: /^lua$/")] },
+  { id: "m1665-a-hit-is-judged-by-the-config-of-the-session-whatever-its-target-supplies", mutant: "M1665", defect: "the judge never asks the context for the configs of the target of a hit, so a call that names a set-up repository from another folder is judged by the layer of the session folder", killedBy: [TARGETS_REPLACE, TARGETS_ALL], edits: [swap(LOCK_JUDGE, "const configs = context.targetConfigs?.(hit);", "const configs = undefined;")] },
+  { id: "m1666-a-hit-is-judged-by-the-first-config-of-its-target-only", mutant: "M1666", defect: "a hit that names two repositories is judged by the first config only, so the stricter lock of the second repository is not applied", killedBy: [TARGETS_ALL], edits: [swap(LOCK_JUDGE, "for (const config of configsOf(hit, context))", "for (const config of configsOf(hit, context).slice(0, 1))")] },
+  { id: "m1667-a-target-with-no-config-is-judged-by-nothing", mutant: "M1667", defect: "an empty list of configs from the target gives the hit no judge at all instead of the config of the session, so the locks of the session are skipped", killedBy: [TARGETS_EMPTY], edits: [swap(LOCK_JUDGE, "return Array.isArray(configs) && configs.length > 0 ? configs : [context.config];", "return Array.isArray(configs) ? configs : [context.config];")] },
 ];
