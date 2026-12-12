@@ -622,3 +622,13 @@ The outbound scan SHALL run for the send segments of the lock layer only. A `cur
 - **GIVEN** a machine with any client
 - **WHEN** `calmer doctor` lists the stated limits
 - **THEN** it lists a `curl` or `wget` call with no data option, no auth header and no config file, in the words of the README, and no limit for the text of an interpreter script
+
+### Requirement: The outbound scan reads a closed list of programs
+The outbound scan SHALL read the calls of gh, git, the programs that a row of `assets/guard/send-forms.json` names, and every MCP tool. A program that sends text and is not on that list SHALL NOT be scanned for a secret, and the README and the doctor SHALL state that limit in the same words.
+
+**Decisions**: D1189
+
+#### Scenario: The doctor lists the closed list as a limit
+- **GIVEN** a machine with any client
+- **WHEN** `calmer doctor` lists the stated limits
+- **THEN** it lists a program that sends text and is not on the send list, in the words of the README
