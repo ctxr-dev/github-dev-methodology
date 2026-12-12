@@ -3769,7 +3769,7 @@ the stated-limit line of the README and `doctor`: "Text inside `$(( ))`, `(( ))`
 ## RV-1024 - The README and `calmer doctor`: a case statement inside a substitution is unresolved
 
 ```
-the stated-limit line of the README and `doctor`: "A `case` statement inside `$( )`, `<( )` or `>( )` is unresolved, because the `)` of a pattern cannot be told from the end of the substitution: the call asks or is denied when it holds a word that one of your locks covers, also when no pattern matches"
+the stated-limit line of the README and `doctor`: "A `case` statement inside `$( )`, `<( )` or `>( )` is unresolved, because the `)` of a pattern cannot be told from the end of the substitution: the call asks or is denied when it holds a word that one of your locks covers, also when the branch that holds that word would not run"
 ```
 
 ## RV-1025 - The README and `calmer doctor`: a line continuation between a dollar sign and an opening bracket is unresolved
