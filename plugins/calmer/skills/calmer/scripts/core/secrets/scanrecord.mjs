@@ -86,7 +86,7 @@ export async function clearPushRecord({ home, atomic, key, record, now = Date.no
 
 export function urlIdentity(url) {
   const parsed = parseRemote(url);
-  const text = parsed === null ? `url:${String(url)}` : `${parsed.host}/${parsed.owner}/${parsed.repo}`.toLowerCase();
+  const text = parsed === null ? `url:${String(url)}` : `${parsed.host}/${parsed.owner}/${parsed.repo}`;
   return createHash("sha256").update(text).digest("hex").slice(0, 32);
 }
 
