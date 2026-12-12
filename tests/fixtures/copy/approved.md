@@ -4053,3 +4053,9 @@ the stated-limit line of the README and `doctor`: "Calmer asks before the main c
 ```
 the stated-limit line of the README and `doctor`: "The failing output of a contribution does not hide a word with one slash and nothing in front of it that marks a path, such as clients/ACMECORP, because it cannot be told from words like and/or and application/json. A folder name in such a path can stay in the failing output, so read the preview before you send."
 ```
+
+## RV-1170 - The README and `calmer doctor`: a private name is found as a token that no letter touches, and a name with a letter glued to it is not found
+
+```
+the stated-limit line of the README and `doctor`: "The private-strings check for a contribution finds a name from your machine (your user name, a git value, an owner, a repository, a login, a team, the tracker hint, a config key or a lease key) only as a token of six or more characters that no letter touches, so a private name of five or fewer characters is not found on its own, and a longer name with a letter glued to it, such as ACMECORPs or xACMECORP, is not found. The failing output of a contribution hides your user name and the name of your repository by the same rule, and a name of five or fewer characters only where no letter, digit or underscore touches it. A home path, a host, an owner and repository pair and an address are found at any length."
+```
