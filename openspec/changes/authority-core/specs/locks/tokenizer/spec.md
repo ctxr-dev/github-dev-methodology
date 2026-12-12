@@ -578,3 +578,23 @@ The tokenizer SHALL read `${` followed by a space, a tab, a newline or `|` as a 
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `echo ${x} ${#x} ${x:-y}`, `x=y; echo ${!x}` or `echo ${ date; }`
 - **THEN** the answer is an allow
+
+### Requirement: A scan has a step budget and a call over it is unresolved
+The unwrapper SHALL read a call within a step budget of 8,000,000 scan steps, and SHALL answer a call that spends it, or that nests deeper than the stack allows, as unresolved with the whole text, so a locked token in it asks or denies and a call without one passes. A run of `(`, `$[`, `[`, `{`, quotes or backslashes of 64 KiB SHALL be judged in under two seconds on Claude, Codex and OMP.
+
+**Decisions**: D1155, D1156, D1157
+
+#### Scenario: A long run before a push is refused
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ` and 65,000 `(` and then `; git push origin feat/x`, or the same run in single quotes, in double quotes, in a comment, in a heredoc body or after `$(( `
+- **THEN** the answer is an ask or a deny on Claude, Codex and OMP, in under two seconds
+
+#### Scenario: A long run alone is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo ` and 65,000 `(`, or the same run in single quotes, in double quotes or in a comment
+- **THEN** the answer is an allow, in under two seconds
+
+#### Scenario: Balanced forms are allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is 1,000 lines of `(( x = 1 ));`, `echo $(( (1 + 2) * (3 + 4) ))` or a `python3 -c` script of many `f(x);`
+- **THEN** the answer is an allow
