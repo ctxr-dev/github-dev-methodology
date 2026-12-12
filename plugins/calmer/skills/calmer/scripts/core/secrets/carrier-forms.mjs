@@ -10,7 +10,7 @@ export const SPECS = Object.freeze({
   ghApi: { carry: "fF", bool: "", longs: ["--field", "--raw-field", "--input"] },
   ghGist: { carry: "dfar", bool: "pw", longs: ["--desc", "--filename", "--add", "--remove"] },
   curl: {
-    carry: "dFTK",
+    carry: "dFTKH",
     bool: "sSvkLiIfgOjJGN0123456#aB",
     longs: ["--data", "--data-ascii", "--data-binary", "--data-raw", "--data-urlencode", "--json", "--form", "--form-string", "--upload-file", "--config"],
   },

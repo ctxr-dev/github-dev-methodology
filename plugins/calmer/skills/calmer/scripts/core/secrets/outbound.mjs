@@ -183,7 +183,7 @@ function extractGit(words, ctx, out) {
     return;
   }
   if (verb !== "commit" && verb !== "tag") return;
-  const { messages, files } = messageOperands(words, at + 1);
+  const { messages, files } = messageOperands(words, at + 1, verb);
   for (const message of messages) addValue(out, message, ctx);
   for (const file of files) addFile(out, expand(file, ctx.env).text, ctx, false, false);
 }
