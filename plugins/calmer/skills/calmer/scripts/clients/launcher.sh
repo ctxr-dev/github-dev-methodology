@@ -16,6 +16,7 @@ case $form in json|exit2) ;; *) exit 70 ;; esac
 nl='
 '
 home=
+slow='Calmer could not check this call in time: it is too slow to check.'
 
 stamp() {
   [ -n "$home" ] && [ -d "$home/state" ] || return 0
@@ -62,8 +63,10 @@ out=$(
     ) >/dev/null 2>&1 </dev/null &
     wd=$!
   fi
-  wait "$np"
+  wait "$np" 2>/dev/null
+  status=$?
   [ -n "$wd" ] && kill -TERM "$wd" 2>/dev/null
+  [ "$event" = pre ] && [ "$status" -eq 143 ] && printf 'SLOW\nEND\n'
   exit 0
 )
 exec 3<&-
@@ -87,6 +90,7 @@ case $first in
   '{"d":"allow","k":"doctor"}') decision=allow; kind=doctor ;;
   '{"d":"deny","r":"'*'"}') decision=deny; reason=${first#'{"d":"deny","r":"'} ;;
   '{"d":"ask","r":"'*'"}') decision=ask; reason=${first#'{"d":"ask","r":"'} ;;
+  SLOW) decision=deny; reason=$slow; stamp "hook-failed.$client" ;;
   *) broken ;;
 esac
 

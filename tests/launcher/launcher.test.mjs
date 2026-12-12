@@ -167,11 +167,12 @@ test("result entries pass the client output object through and stamp hook-post",
   assert.equal(runLauncher({ launcher: empty.launcher, args: ["--client", "claude", "--event", "failure"], input: "{}" }).stdout, "");
 });
 
-test("a node that hangs is stopped by the watchdog and the call takes the broken path", () => {
+test("a node that hangs is stopped by the watchdog and the call is denied as too slow", () => {
   const made = fresh("exec sleep 3600");
   shortenWatchdog(made.launcher, 1);
   const result = runLauncher({ launcher: made.launcher, input: "{}" });
-  assert.deepEqual([result.signal, result.status, result.stdout, result.stderr], [null, LAUNCHER_EXIT.broken, "", ""]);
+  assert.deepEqual([result.signal, result.status, result.stderr], [null, 0, ""]);
+  assert.match(result.stdout, /"permissionDecision":"deny"/);
   assert.match(stamp(made.state, "hook-failed.claude"), /^\d+$/);
   assert.equal(stamp(made.state, "hook-pre.claude"), null);
 });

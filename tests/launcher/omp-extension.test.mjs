@@ -6,6 +6,7 @@ import { bashCall, fakeCtx, fakePi, makeAccount, makeTree, textResult } from "./
 import { HANG_GUARD_MS } from "./lib/sandbox.mjs";
 
 const BROKEN = "Calmer's hook is broken: run `calmer doctor` in a terminal";
+const TOO_SLOW = "Calmer could not check this call in time: it is too slow to check.";
 const FORCED = "git push --force origin feature";
 
 async function boot(t, { tree = makeTree(t), sandbox = makeAccount(t), tuning = {} } = {}) {
@@ -123,8 +124,8 @@ test("stamps: an allow writes pre, a deny writes none, a doctor call writes the 
 
 test("a thrown error, a late answer and a garbled answer each block the call and write the failure stamp", async (t) => {
   const { call, sandbox } = await boot(t, { tuning: { watchdogMs: 150 } });
-  for (const toolName of ["boom", "slow", "garbled"]) {
-    assert.deepEqual(await call({ toolName, toolCallId: toolName, input: {} }), { block: true, reason: BROKEN }, toolName);
+  for (const [toolName, reason] of [["boom", BROKEN], ["slow", TOO_SLOW], ["garbled", BROKEN]]) {
+    assert.deepEqual(await call({ toolName, toolCallId: toolName, input: {} }), { block: true, reason }, toolName);
     assert.match(readFileSync(join(sandbox.state, "hook-failed.omp"), "utf8"), /^\d+\n$/);
   }
   assert.equal(stamps(sandbox).includes("hook-pre.omp"), false);

@@ -77,7 +77,7 @@ Node's answer writer SHALL `\u`-escape every character outside printable ASCII a
 
 ### Requirement: Hook: a node-stage failure takes the broken-launcher path
 
-A node-stage failure (node missing from the hook's PATH, too old, slower than the watchdog, a crash or a signal before `END`, a failed home lookup, output of any other shape) SHALL overwrite `state/hook-failed.<client>` with the time, best effort, and make the launcher exit 70 with no `calmer:` line. A deny or ask that node answered is never a failure.
+A node-stage failure (node missing from the hook's PATH, too old, a crash or a signal before `END` other than the watchdog's own stop, a failed home lookup, output of any other shape) SHALL overwrite `state/hook-failed.<client>` with the time, best effort, and make the launcher exit 70 with no `calmer:` line. A deny or ask that node answered is never a failure.
 
 **Decisions**: D333, D428, D695
 
@@ -88,14 +88,30 @@ A node-stage failure (node missing from the hook's PATH, too old, slower than th
 
 ### Requirement: Launcher: the watchdog of the node stage
 
-On the PreToolUse entry the launcher SHALL run a watchdog of about 50 s, which is more than the 40 s deadline of node and less than the entry's `timeout` of 60 s, so that the launcher answers before the client kills the hook. The watchdog's output SHALL go to `/dev/null`; the launcher SHALL kill it after it has checked that the pid is still its own `sleep`, and SHALL answer at once after `END` without waiting for node. A hit takes the broken-launcher path.
+On the PreToolUse entry the launcher SHALL run a watchdog of about 50 s, which is more than the 40 s deadline of node and less than the entry's `timeout` of 60 s. The watchdog's output SHALL go to `/dev/null`; the launcher SHALL kill it after it has checked that the pid is still its own `sleep`, and SHALL answer at once after `END`. When the watchdog stops node, the launcher SHALL stamp `state/hook-failed.<client>` and deny with the too-slow reason, never allow.
 
-**Decisions**: D340, D346, D696
+**Decisions**: D340, D346, D696, D1095
 
 #### Scenario: A healthy call returns at once
 - **GIVEN** node answers within the deadline
 - **WHEN** the real launcher runs through a pipe
 - **THEN** it returns in under one second and leaves no child that holds the hook's output open
+
+#### Scenario: A node that never answers is denied as too slow
+- **GIVEN** a node that does not answer
+- **WHEN** the watchdog of the launcher stops it on Claude, Codex or OMP
+- **THEN** the call is denied with the too-slow reason (exit 2 in the exit-2 form), the failure file holds the time, and the launcher does not exit 70
+
+### Requirement: OMP: a check that outlives its watchdog blocks the call as too slow
+
+The OMP extension SHALL block a call whose check has not answered when its watchdog of about 50 s ends, with the too-slow reason, stamp `state/hook-failed.omp`, and never allow it. A synchronous `decide` cannot be cut by that timer, so only the caps of the judge keep it inside the watchdog; the README and `doctor` state this limit.
+
+**Decisions**: D1020, D1095, D1096
+
+#### Scenario: A late OMP check is blocked as too slow
+- **GIVEN** a check that has not answered when the watchdog ends
+- **WHEN** the OMP extension handles the call
+- **THEN** it returns a block with the too-slow reason and `state/hook-failed.omp` holds the time
 
 ### Requirement: Hook: deadline and size of a PreToolUse input
 
