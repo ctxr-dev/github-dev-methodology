@@ -1,4 +1,4 @@
-import { backtickText, bracketAfterDollar, bracketArithmetic, commandClose, decodeAnsi, dollarParen, matchClose, nestedSubstitutions, parenAfterDollar, skipAnsi, skipBacktick, skipSingle } from "./scan.mjs";
+import { backtickText, bracketAfterDollar, bracketArithmetic, commandClose, decodeAnsi, dollarParen, funsubAt, matchClose, nestedSubstitutions, parenAfterDollar, skipAnsi, skipBacktick, skipSingle } from "./scan.mjs";
 
 export const WORD_ENDS = new Set([" ", "\t", "\r", "\n", "|", "&", ";", "(", ")", "<", ">"]);
 const ESCAPES_IN_DOUBLE = new Set(['"', "\\", "$", "`"]);
@@ -49,6 +49,7 @@ function readDouble(text, at, word) {
   let hasDollar = false;
   let i = at + 1;
   while (i < text.length && text[i] !== '"') {
+    const funsub = text[i] === "$" ? funsubAt(text, i) : null;
     const c = text[i];
     if (c === "\\" && i + 1 < text.length) {
       const next = text[i + 1];
@@ -60,6 +61,12 @@ function readDouble(text, at, word) {
       raw += text.slice(i, read.stop + 1);
       hasDollar = true;
       i = read.stop + 1;
+    } else if (funsub !== null) {
+      word.subs.push(funsub.sub);
+      word.flags.param = true;
+      raw += text.slice(i, funsub.stop + 1);
+      hasDollar = true;
+      i = funsub.stop + 1;
     } else if (c === "`") {
       const end = skipBacktick(text, i);
       word.subs.push({ kind: "`", text: backtickText(text.slice(i + 1, end)) });
@@ -96,9 +103,10 @@ function readBracket(text, at, word) {
 }
 
 function readParam(text, at, word) {
-  const end = matchClose(text, at + 2, "{", "}");
+  const funsub = funsubAt(text, at);
+  const end = funsub === null ? matchClose(text, at + 2, "{", "}") : funsub.end;
   const stop = end < 0 ? text.length : end;
-  for (const sub of nestedSubstitutions(text.slice(at + 2, stop))) word.subs.push(sub);
+  for (const sub of funsub === null ? nestedSubstitutions(text.slice(at + 2, stop)) : [funsub.sub]) word.subs.push(sub);
   word.parts.push({ kind: "bare", text: text.slice(at, stop + 1), live: true, param: true, from: at, to: stop + 1 });
   word.flags.dollar = true;
   word.flags.param = true;
