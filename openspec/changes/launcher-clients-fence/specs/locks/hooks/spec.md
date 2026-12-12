@@ -99,14 +99,56 @@ On the PreToolUse entry the launcher SHALL run a watchdog of about 50 s, which i
 
 ### Requirement: Hook: deadline and size of a PreToolUse input
 
-Node SHALL anchor one deadline of about 40 s at the start of its process and set an input-size limit of about 24 MB that applies to PreToolUse only. Above the limit a write or send-class tool (every tool but `Read`, `Grep` and `Glob`, MCP tools included) gets `ask` with "too large to check", and Codex gets `deny`; the other tools pass. A late judgement gets `ask` with "too slow to check", and the answer is always node's own.
+Node SHALL anchor one deadline of about 40 s at the start of its process, as a backstop for the reads that wait, and set an input-size limit of about 24 MB that applies to PreToolUse only. Above the limit a write or send-class tool (every tool but `Read`, `Grep` and `Glob`, MCP tools included) gets `ask` with "too large to check", and Codex gets `deny`; the other tools pass. A late judgement gets `ask` with "too slow to check"; the answer is always node's own.
 
-**Decisions**: D350, D356, D702
+**Decisions**: D350, D356, D702, D1021
 
 #### Scenario: A 60 MB MCP body is never allowed
 - **GIVEN** a PreToolUse payload of 60 MB for an MCP tool
 - **WHEN** the real wrapper and launcher run
 - **THEN** the call is asked (Codex: denied) inside the hook's `timeout` and never allowed
+
+### Requirement: Hook: the work of the judge is bounded before it starts
+
+The hook SHALL answer "too large to check" before it judges a shell text of more than 65,536 characters or a call that names more than 512 files (patch paths and file-tool paths), because the deadline is a timer and the judge is synchronous. Claude asks, or denies with the terminal reason in a mode that cannot ask; Codex denies; OMP asks. A text of exactly 65,536 characters and a patch of exactly 512 files SHALL be judged. These two limits are a stated limit.
+
+**Decisions**: D1020, D1024, D702
+
+#### Scenario: A shell text over the limit is never judged
+- **GIVEN** a shell text of 65,537 characters, and one of exactly 65,536 characters
+- **WHEN** each is sent to the hook of Claude, Codex and OMP
+- **THEN** the first is asked (Codex: denied) with "too large to check" in seconds, whatever its shape, and the second is judged
+
+#### Scenario: A patch that names too many files is never judged
+- **GIVEN** a Codex patch that adds 600 files, and one that adds 500
+- **WHEN** each is sent to the hook
+- **THEN** the first is denied with "too large to check" and the second is judged
+
+#### Scenario: Claude in a mode that cannot ask denies
+- **GIVEN** a shell text over the limit in `bypassPermissions` mode
+- **WHEN** the hook of Claude answers
+- **THEN** it denies with the terminal reason of the rule `too-large`
+
+### Requirement: Hook: a malformed shell payload is denied on every client
+
+A shell call whose command is not a non-empty string, and any call whose working folder is not a non-empty string, SHALL be denied with the payload canary reason on Claude, Codex and OMP, before the judge runs. An OMP eval whose `command_text` is the empty string holds no shell command and SHALL be judged.
+
+**Decisions**: D1023, D702
+
+#### Scenario: A command that is not a string is denied everywhere
+- **GIVEN** a shell payload whose command is missing, `null`, a number, an array or an object
+- **WHEN** each is sent to the hook of Claude, Codex and OMP
+- **THEN** each is denied with the payload canary reason and none is allowed
+
+#### Scenario: A working folder that is not a string is denied
+- **GIVEN** a shell payload with `echo hi` and a `cwd` that is missing, `null`, empty or a number
+- **WHEN** each is sent to the hook of every client
+- **THEN** each is denied with the payload canary reason
+
+#### Scenario: An OMP eval with no shell command is judged
+- **GIVEN** an OMP `eval` call whose `command_text` is the empty string
+- **WHEN** the hook judges it
+- **THEN** it is allowed, and `echo hi` is allowed on every client
 
 ### Requirement: Hook: provider data comes from the composition root
 
@@ -301,7 +343,7 @@ On Claude Code the PreToolUse hook and the result hook SHALL each stay at p95 of
 #### Scenario: A slow machine still gets an answer
 - **GIVEN** a machine ten times slower than a fast one
 - **WHEN** a hook runs and each step takes ten times its usual time
-- **THEN** it answers inside its limits: the deadline of node of 40 s ends before the launcher watchdog of 50 s, which ends before the client `timeout` of 60 s, and a limit that is reached asks (Codex: denies) and never allows
+- **THEN** it answers inside its limits: the deadline of node of 40 s ends before the launcher watchdog of 50 s, which ends before the client `timeout` of 60 s, a call above the caps of the judge is answered before the judge starts, and a limit that is reached asks (Codex: denies) and never allows
 
 ### Requirement: Hook: the decision gets the git, lease, ref and preview facts from the hook
 
