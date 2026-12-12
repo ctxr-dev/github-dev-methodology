@@ -38,7 +38,7 @@ export async function run(args, ctx) {
   if (config.failure !== undefined) return config.failure;
   const inputs = reviewInputsOf(config.read, ctx);
   if (inputs.problems.length > 0) return failure(...inputs.problems);
-  const json = parsed.options.json === true || parsed.options.events === true;
+  const json = ctx.flags?.json === true || parsed.options.json === true || parsed.options.events === true;
   const now = typeof ctx.now === "function" ? ctx.now : Date.now;
   const leaseOfPull = leaseOfPullFor({ changeHost: ctx.changeHost, identity: ctx.identity, ref });
   const judged = ctx.attention ?? (async (snapshot, pollState) => judge({ snapshot, reviewers: inputs.reviewers, policy: inputs.policyFor(ref.id), authority: inputs.authority, lease: await leaseOfPull(ctx.lease ?? null), now: now(), pollState }));
@@ -46,9 +46,10 @@ export async function run(args, ctx) {
   const attention = contribution === null ? judged : async (snapshot, pollState) => judged(await contribution.view(snapshot), pollState);
   const printed = [];
   const print = async (text) => (ctx.output?.line ? ctx.output.line(text) : printed.push(text));
+  const printText = async (text) => (json ? ctx.output?.errorLine?.(text) : print(text));
   const pending = [];
   const result = await watchPull({
-    changeHost: withFirstSeen({ ctx, changeHost: ctx.changeHost }), ref, attention, now, boundedSeconds: bounded, random: ctx.random ?? Math.random,
+    changeHost: withFirstSeen({ ctx, changeHost: ctx.changeHost }), ref, attention, reviewers: inputs.reviewers, now, boundedSeconds: bounded, random: ctx.random ?? Math.random,
     sleep: ctx.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))),
     emit: (line, { result: found }) => pending.push(print(json ? JSON.stringify(line) : textOf(line, found, now()))),
     emitStack: (read) => { if (!json) pending.push(print(`${stampOf(now())} ${placeText(read, ref.number)}`)); },
@@ -60,12 +61,12 @@ export async function run(args, ctx) {
     const held = await leaseOfPull(ctx.lease ?? null);
     const released = held === null ? { exit: EXIT.ok, lines: [] } : await (ctx.releaseKey ?? ((key) => releaseThrough(ctx, key)))(held.key);
     if (!json) await print(peopleWaitWords({ pr: ref.number, result: result.last.result }));
-    if (released.exit !== EXIT.ok) for (const text of released.lines) await print(text);
+    if (released.exit !== EXIT.ok) for (const text of released.lines) await printText(text);
     return { exit: released.exit, lines: printed, data: { last: result.last.result } };
   }
   if (contribution !== null && result.last?.result.event === "closed") {
     const ended = await contribution.end({ words: !json });
-    for (const text of ended.lines) await print(text);
+    for (const text of ended.lines) await printText(text);
     return { exit: ended.exit, lines: printed, data: { last: result.last.result } };
   }
   if (result.exit === EXIT.notReady && result.last !== null && result.last.result.verdict !== "agent" && !json) await print(`still waiting: ${result.last.result.reason}`);
