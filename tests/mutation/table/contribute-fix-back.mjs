@@ -84,6 +84,12 @@ const TOUCHING_HITS = killer(OVERLAP_TEST, "hits that only touch end to end are 
 const SPANS_EVERY_HIT = killer(OVERLAP_TEST, "a collapsed secret spans every hit that joined it");
 const COMMIT_CHECKS_TEST = "tests/contribute/commit-checks.test.mjs";
 const BOTH_DATES = killer(COMMIT_CHECKS_TEST, "one date at +0000 and the other at +0200 still fails");
+const BUNDLE_TEST = "tests/contribute/bundle.test.mjs";
+const FILE_URL_ONE_PATH = killer(BUNDLE_TEST, "M7: a file URL of a Node stack frame is one path, whether it sits under the home or not");
+const FILE_URL_PERCENT_PATH = killer(BUNDLE_TEST, "M7: a file URL keeps a space as %20 and still counts as one path");
+const QUOTED_PATH_ONE_TOKEN = killer(BUNDLE_TEST, "M7: a quoted path with a space is one path, under the home or not");
+const UNQUOTED_SPACES = killer(BUNDLE_TEST, "M7: an unquoted path under the home may hold spaces in any segment");
+const WORDS_AROUND_PATH = killer(BUNDLE_TEST, "M7: words around a path stay readable and a plain path still gives one marker");
 const RESUME_TEST = "tests/contribute/send-apply-resume.test.mjs";
 const RESUME_AFTER_PULL_FAILURE = killer(RESUME_TEST, "M6: a rerun after the fork was made and the pull request failed resumes and opens one pull request");
 const RESUME_AFTER_PUSH_FAILURE = killer(RESUME_TEST, "M6: a rerun after the fork was made and the push failed resumes without making the fork again");
@@ -289,4 +295,9 @@ export const rows = [
   { id: "m2054-apply-never-says-the-fork-was-its-own", mutant: "M2054", defect: "send --apply never tells the drift check that it made the fork, so a rerun after a crash that followed the fork renews the preview and sends nothing", killedBy: [RESUME_AFTER_PULL_FAILURE, RESUME_AFTER_PUSH_FAILURE], edits: [swap(APPLY, "previewDrift({ preview, facts, forkCreated: (record?.fork ?? null) !== null })", "previewDrift({ preview, facts })")] },
   { id: "m2055-apply-always-says-the-fork-was-its-own", mutant: "M2055", defect: "send --apply tells the drift check that it made the fork even when no record of this apply holds one, so a fork that appeared after the preview is never shown to the user", killedBy: [FOREIGN_FORK_RENEWS], edits: [swap(APPLY, "forkCreated: (record?.fork ?? null) !== null", "forkCreated: true")] },
   { id: "m2056-the-fork-is-recorded-only-after-the-push", mutant: "M2056", defect: "send --apply records the fork only after the push, so a crash between the fork and the push leaves no record and the rerun renews the preview", killedBy: [RESUME_AFTER_PUSH_FAILURE], edits: [swap(APPLY, "    await save({ fork: pre.viewer.fork.repo });\n", "")] },
+  { id: "m2057-a-file-url-is-kept-before-the-path-scrub", mutant: "M2057", defect: "the bundle keeps the file:// part of a Node stack frame before the scrub, so the path that follows it is not read as a path and the folders of the user stay in the failing output", killedBy: [FILE_URL_ONE_PATH, FILE_URL_PERCENT_PATH], edits: [swap(BUNDLE_FILE, "text.replace(FILE_URL, \"\")", "text")] },
+  { id: "m2058-a-quoted-path-with-a-space-is-cut-at-the-space", mutant: "M2058", defect: "a quoted path with a space is not read as one token, so the part after the space stays in the failing output", killedBy: [QUOTED_PATH_ONE_TOKEN], edits: [swap(BUNDLE_FILE, "text.replace(QUOTED_PATH, \"$1<path>$1\").replace(HOME_PATH", "text.replace(HOME_PATH")] },
+  { id: "m2059-a-home-path-stops-at-the-first-space", mutant: "M2059", defect: "a path under the home that is not quoted ends at its first space in a file name, so the rest of the name stays in the failing output", killedBy: [UNQUOTED_SPACES], edits: [swap(BUNDLE_FILE, ".replace(HOME_PATH, \"<path>\")", "")] },
+  { id: "m2060-a-folder-name-with-a-space-ends-the-path", mutant: "M2060", defect: "a folder name with a space inside an unquoted path outside the home ends the path at the space, so the rest of the path stays in the failing output", killedBy: [UNQUOTED_SPACES], edits: [swap(BUNDLE_FILE, "(?:[\\w.@+=,%-]+(?: [\\w.@+=,%-]+)*\\/)+", "(?:[\\w.@+=,%-]+\\/)+")] },
+  { id: "m2061-a-path-takes-the-words-that-follow-it", mutant: "M2061", defect: "an unquoted path outside the home takes the words that follow it in the same line, so the failing output loses the sentence around a path", killedBy: [WORDS_AROUND_PATH], edits: [swap(BUNDLE_FILE, "(?: [\\w.@+=,%-]+)*\\/)+", "(?: [\\w.@+=,%/-]+)*\\/)+")] },
 ];
