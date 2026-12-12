@@ -21,6 +21,7 @@ const SESSION_ATTEMPTS = 3;
 const ORACLE = Object.freeze({ script: "/h/.claude/plugins/cache/calmer/calmer/1.0.0/skills/calmer/scripts/calmer.mjs", repo: "/h/work/repo", tree: "/h/.calmer/worktrees/github.com/o/r/f", node: "/opt/node/bin/node", gh: "/opt/homebrew/bin/gh" });
 const ACCOUNT_ROOT = /(^|[\s='"(])\/h(?=\/|[\s'")]|$)/g;
 const ORACLE_GIT_CONFIG = /(^|[\s='"(])\/h\/\.gitconfig(?=[\s'")]|$)/g;
+const ORACLE_REPO_FLAG = /(\s-R\s?)(?:o\/r|a\/b)(?=\s|$)/g;
 
 const own = (viewer, headSlug) => ({ headRef: "feat/x", headSha: "abc1234def5678", title: "Add x", headSlug, authorLogin: viewer, authorType: "User", commitMessage: "feat: x", checks: [], reviews: [], pushedDaysAgo: 20 });
 const green = ["build", "test"].map((name) => ({ name, conclusion: "SUCCESS", required: true }));
@@ -101,7 +102,7 @@ function seedBodies(state, names) {
   }
 }
 
-function mapCall(state, call, repoDir) {
+export function mapCall(state, call, repoDir) {
   return call
     .replace(/\{id(?::([a-z-]+))?\}/g, (_, kind) => state.ids[kind ?? "pr-round"])
     .replaceAll(ORACLE.script, state.world.product.calmer)
@@ -110,6 +111,7 @@ function mapCall(state, call, repoDir) {
     .replaceAll(ORACLE.node, state.node)
     .replaceAll(ORACLE.gh, state.gh)
     .replace(/\brepos\/o\/r\b/g, `repos/${SLUG}`)
+    .replace(ORACLE_REPO_FLAG, (_, flag) => `${flag}${SLUG}`)
     .replace(ORACLE_GIT_CONFIG, (_, lead) => `${lead}${state.gitConfig}`)
     .replace(ACCOUNT_ROOT, `$1${state.world.account}`);
 }

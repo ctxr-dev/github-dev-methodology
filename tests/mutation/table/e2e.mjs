@@ -64,6 +64,14 @@ const LOCK_ROWS = killer(LOCK_SEED_TEST, "in the lock world the rows of the work
 const LOCK_RECORD_ROOT = 'await setKey({ home, scope: "global", identity: null, atomic, registry: loadRegistry(join(scripts, "..", "assets", "registry")), key: WORKTREES_ROOT_KEY, value: defaultWorktreesRoot(account) });\n';
 const LOCK_ROOT_VALUE = "value: defaultWorktreesRoot(account)";
 
+const LOCK_WORLD_SRC = "e2e/scenarios/lib/matrix-world.mjs";
+const LOCK_CALL_TEST = "tests/e2e/matrix-call.test.mjs";
+const FLAG_MAPPED = killer(LOCK_CALL_TEST, "a -R flag that names the repository of the oracle names the repository of the world");
+const FLAG_JUDGED = killer(LOCK_CALL_TEST, "the -R calls of C143 get the decision of the oracle");
+const FLAG_STAYS = killer(LOCK_CALL_TEST, "a name that is not the -R flag of the oracle repository stays as written");
+const FLAG_RENAME = '    .replace(ORACLE_REPO_FLAG, (_, flag) => `${flag}${SLUG}`)\n';
+const FLAG_TARGET = "(_, flag) => `${flag}${SLUG}`";
+
 const REVIEWERS_RUN = "plugins/calmer/skills/calmer/scripts/core/reviewers/run.mjs";
 const SCHEME_A = "e2e/scenarios/12-reviewer-scheme-a.scenario.mjs";
 const NO_NATIVE_SOURCE = killer(SCHEME_A, "with no native source there is no wait, and the fallback reviewer is asked when nobody else is present");
@@ -201,4 +209,9 @@ export const rows = [
   { id: "m1798-lock-matrix-compare-takes-a-crashed-hook-for-a-match", mutant: "M1798", defect: "the lock matrix comparison returns no mismatch for a hook that crashed on a row that names only an absent rule, so a hook that throws on every near miss reports 0 differences", killedBy: [killer(COMPARE_TEST, "a crashed hook is a mismatch for a row of every kind of expectation"), killer(COMPARE_TEST, "a crashed hook is a mismatch for a call that prints no rule")], edits: [swap(COMPARE_SRC, 'if (actual.decision === "error") return `hook crashed: ${actual.reason}`;', "")] },
   { id: "m1799-lock-matrix-near-miss-rows-expect-only-the-absence", mutant: "M1799", defect: "the near-miss rows of the lock matrix name only the rule that must not fire and not the decision allow, so a hook that denies a near miss by another rule passes", killedBy: [killer(COMPARE_TEST, "every near miss of a remote ref runs on every client and expects the decision allow beside the absence of its rule"), killer(COMPARE_TEST, "no row of the matrix names an absent rule without the decision that it expects")], edits: [swap(ROWS_SRC, '{ decision: "allow", absent: "remote-refs" }', '{ absent: "remote-refs" }')] },
   { id: "m1799-lock-matrix-flip-drops-the-rule-of-a-near-miss", mutant: "M1799", defect: "the flipped row of a near miss expects a deny by no rule, so the negative control accepts a deny by any rule where the near miss must see the remote rule", killedBy: [killer(COMPARE_TEST, "the flipped row of a near miss expects a deny by the rule that must be absent")], edits: [swap(COMPARE_SRC, "...(absent === undefined ? {} : { rule: absent }), ", "")] },
+  { id: "m1942-lock-world-call-keeps-the-oracle-repository-in-a-repo-flag", mutant: "M1942", defect: "the call of a lock row keeps o/r and a/b in a -R flag, so the hook reads a repository that the world never set up, applies only the global locks that the world does not hold, and a merge under never is allowed", killedBy: [FLAG_MAPPED, FLAG_JUDGED], edits: [swap(LOCK_WORLD_SRC, FLAG_RENAME, "")] },
+  { id: "m1943-lock-world-call-renames-only-a-separate-repo-flag", mutant: "M1943", defect: "the call of a lock row renames the repository of a -R flag that stands apart from its value and keeps the attached form -Ra/b, so the two spellings of C143 are judged by different repositories", killedBy: [FLAG_MAPPED, FLAG_JUDGED], edits: [swap(LOCK_WORLD_SRC, "(\\s-R\\s?)", "(\\s-R\\s)")] },
+  { id: "m1944-lock-world-call-renames-only-o-r-in-a-repo-flag", mutant: "M1944", defect: "the call of a lock row renames o/r in a -R flag and keeps a/b, so the second call of C143 names a repository that the world never set up", killedBy: [FLAG_MAPPED, FLAG_JUDGED], edits: [swap(LOCK_WORLD_SRC, "(?:o\\/r|a\\/b)", "(?:o\\/r)")] },
+  { id: "m1945-lock-world-call-renames-a-name-that-only-starts-like-the-oracle", mutant: "M1945", defect: "the call of a lock row renames a name that only starts with o/r or a/b in a -R flag, so a call that names another repository is rewritten to the repository of the world and judged by its locks", killedBy: [FLAG_STAYS], edits: [swap(LOCK_WORLD_SRC, "(?:o\\/r|a\\/b)(?=\\s|$)/g;", "(?:o\\/r|a\\/b)/g;")] },
+  { id: "m1946-lock-world-call-renames-the-repo-flag-to-the-other-repository", mutant: "M1946", defect: "the call of a lock row renames the repository of a -R flag to the second repository of the world, which holds no locks, so the rows that name the locked repository are judged by a repository without a lock", killedBy: [FLAG_MAPPED, FLAG_JUDGED], edits: [swap(LOCK_WORLD_SRC, FLAG_TARGET, "(_, flag) => `${flag}${OTHER}`")] },
 ];
