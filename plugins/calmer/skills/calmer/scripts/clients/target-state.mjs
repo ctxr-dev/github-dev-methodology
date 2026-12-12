@@ -1,4 +1,5 @@
 import { resolve as resolvePath } from "node:path";
+import { UPSTREAM_TARGET } from "../core/ports.mjs";
 import { defaultState, identityOfDir, resolveState } from "./state.mjs";
 
 const DEFAULT_HOST = "github.com";
@@ -98,6 +99,10 @@ function configOfHint(hint, { home, ports }) {
   return identity === null ? null : configOfIdentity({ home, ports, identity });
 }
 
+const namesUpstream = (identity) => identity !== null && identity !== undefined && `${identity.host}/${identity.owner}/${identity.repo}` === UPSTREAM_TARGET;
+
+const upstreamNotSetUp = (hint, config) => config !== null && config.setUp === false && namesUpstream(hint.identity);
+
 export function targetConfigsOf({ home, cwd, ports, base }) {
   if (home === null || home === undefined) return () => [base];
   const origin = cwd ?? process.cwd();
@@ -116,6 +121,7 @@ export function targetConfigsOf({ home, cwd, ports, base }) {
       const config = configOf(hint);
       if (config === null) configs.push(base, defaultsOf());
       else configs.push(config);
+      if (upstreamNotSetUp(hint, config)) configs.push(base, defaultsOf());
     }
     return configs;
   };
