@@ -6,6 +6,7 @@ import { run } from "../../plugins/calmer/skills/calmer/scripts/commands/config.
 import { EXIT } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { HOOKLESS } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/git.mjs";
 import { readSwitches } from "../../plugins/calmer/skills/calmer/scripts/core/switch.mjs";
+import { run as runSecrets } from "../../plugins/calmer/skills/calmer/scripts/commands/secrets.mjs";
 import { moveBoth } from "./lib/move.mjs";
 import { GLOBAL_STAMP, ORG_STAMP, REPO_STAMP, fakeExec, globalFile, layerDoc, orgFile, read, repoFile, world, write } from "./lib/world.mjs";
 
@@ -83,6 +84,7 @@ test("config move refuses a missing source, an existing target, a bad name and t
 });
 
 const ITEM_75 = (until) => `Calmer's locks are switched off until ${until}. Type calmer config guard on in your terminal to switch them on again.`;
+const ITEM_960 = "Calmer's locks and secret checks are on.";
 const ITEM_36 = "This command needs you. Run it in your own terminal, outside Claude, Codex and OMP. Nothing was changed.";
 const ITEM_76 = "Calmer switches checks off for 24 hours at most. Give a length from 1m to 24h, for example --for 2h. Nothing was changed.";
 const switchPath = (home) => join(home, "state/switch.json");
@@ -138,15 +140,40 @@ test("guard on still works under a client and switching on never needs a termina
   assert.equal((await run(["guard"], terminal)).exit, EXIT.usage);
 });
 
-test("guard keeps the secrets switch that another command wrote", async (t) => {
+test("guard off keeps the secrets switch that secrets off wrote", async (t) => {
   const ctx = world(t);
-  write(switchPath(ctx.home), { v: 2, secrets: { until: "2026-12-01T10:20:00.000Z" } });
+  assert.equal((await runSecrets(["off", "--for", "20m"], { ...ctx, ancestor: null })).exit, EXIT.ok);
   await run(["guard", "off"], ctx);
   const file = read(switchPath(ctx.home));
   assert.equal(file.secrets.until, "2026-12-01T10:20:00.000Z");
   assert.ok(file.guard.until);
-  await run(["guard", "on"], ctx);
-  assert.equal(read(switchPath(ctx.home)).secrets.until, "2026-12-01T10:20:00.000Z");
+});
+
+test("guard on ends both switches, so the secret checks are back at once as the banner and doctor say", async (t) => {
+  const ctx = world(t);
+  await runSecrets(["off"], { ...ctx, ancestor: null });
+  await run(["guard", "off"], ctx);
+  const before = readSwitches({ home: ctx.home, now: ctx.now });
+  assert.deepEqual([before.guard.active, before.secrets.active], [true, true]);
+  const on = await run(["guard", "on"], ctx);
+  assert.equal(on.exit, EXIT.ok);
+  assert.deepEqual(readSwitches({ home: ctx.home, now: ctx.now }), { guard: { active: false, until: null }, secrets: { active: false, until: null } });
+  assert.equal(text(on), ITEM_960);
+  assert.deepEqual(on.data, { guard: { active: true }, secrets: { active: true } });
+});
+
+test("guard on ends a secrets switch that stands alone, under a client and with no terminal too", async (t) => {
+  const terminal = world(t);
+  await runSecrets(["off", "--for", "2h"], { ...terminal, ancestor: null });
+  const underClient = { ...terminal, exec: fakeExec({ ancestor: "claude" }), isTerminal: false };
+  assert.equal((await run(["guard", "on"], underClient)).exit, EXIT.ok);
+  assert.equal(readSwitches({ home: terminal.home, now: terminal.now }).secrets.active, false);
+});
+
+test("guard on with no switch file changes nothing and prints the same sentence", async (t) => {
+  const ctx = world(t);
+  assert.equal(text(await run(["guard", "on"], ctx)), ITEM_960);
+  assert.deepEqual(readSwitches({ home: ctx.home, now: ctx.now }), { guard: { active: false, until: null }, secrets: { active: false, until: null } });
 });
 
 test("explain names an unknown key that a layer file holds and ignores it", async (t) => {
