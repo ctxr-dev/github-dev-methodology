@@ -4047,3 +4047,9 @@ the stated-limit line of the README and `doctor`: "The text that a program print
 ```
 the stated-limit line of the README and `doctor`: "Calmer asks before the main checkout of a repository (the folder that holds its .git folder) is removed or moved only when the call runs inside that repository or inside one of its leased worktrees, so the same call from another folder runs with no question, and a removal of the .git folder or the .git/worktrees folder of that repository is not asked about from any folder."
 ```
+
+## RV-1166 - The README and `calmer doctor`: a word with one slash and no path mark in front is not hidden from the failing output
+
+```
+the stated-limit line of the README and `doctor`: "The failing output of a contribution does not hide a word with one slash and nothing in front of it that marks a path, such as clients/ACMECORP, because it cannot be told from words like and/or and application/json. A folder name in such a path can stay in the failing output, so read the preview before you send."
+```

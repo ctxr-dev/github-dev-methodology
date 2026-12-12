@@ -49,8 +49,8 @@ test("a quote in a field cannot leave its quoting", () => {
 });
 
 test("an operation that is not known is still judged as a gh command, and a read is not", () => {
-  assert.equal(githubCommand({ op: "pr_merge", repo: "o/r" }), "gh pr merge --repo 'o/r'");
-  assert.equal(githubCommand({ op: "issue_close" }), "gh issue close");
+  assert.equal(githubCommand({ op: "pr_merge", repo: "o/r" }), "gh pr merge --repo 'o/r'\n$(unreadable github call)");
+  assert.equal(githubCommand({ op: "issue_close" }), "gh issue close\n$(unreadable github call)");
   for (const op of ["repo_view", "file_read", "run_watch", "search_issues", "search_prs", "search_code", "search_commits", "search_repos"]) assert.equal(githubCommand({ op, repo: "o/r" }), null, op);
   for (const input of [undefined, null, {}, { op: 5 }, { op: null }, { op: "" }]) assert.equal(githubCommand(input), null);
 });
