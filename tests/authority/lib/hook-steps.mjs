@@ -1,4 +1,5 @@
 import { runHook } from "../../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
+import { pathJudgmentsSpent } from "../../../plugins/calmer/skills/calmer/scripts/core/authority/protected-kit.mjs";
 import { scanStepsSpent, scanTrips } from "../../../plugins/calmer/skills/calmer/scripts/core/authority/scan-budget.mjs";
 import { masker } from "../../launcher/lib/secret-env.mjs";
 
@@ -15,8 +16,9 @@ export function answerOf(world, client, command) {
 export async function measured(world, client, command) {
   const stepsBefore = scanStepsSpent();
   const tripsBefore = scanTrips();
+  const judgedBefore = pathJudgmentsSpent();
   const answer = await answerOf(world, client, command);
-  return { answer, steps: scanStepsSpent() - stepsBefore, trips: scanTrips() - tripsBefore, length: command.length };
+  return { answer, steps: scanStepsSpent() - stepsBefore, trips: scanTrips() - tripsBefore, judgments: pathJudgmentsSpent() - judgedBefore, length: command.length };
 }
 
 export const shown = (answer) => JSON.stringify(answer).slice(0, 120);
