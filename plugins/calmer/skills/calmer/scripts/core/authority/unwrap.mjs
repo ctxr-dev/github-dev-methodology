@@ -1,5 +1,6 @@
 import { isShellName, readInterpreter, readShell } from "./interpreters.mjs";
 import { shippedTables } from "./option-tables.mjs";
+import { computedCarrierSites, looksLikePowerShellScript, powerShellActions, powerShellKind, scriptBlocks, withoutPlainVariable } from "./powershell.mjs";
 import { nestedSubstitutions } from "./scan.mjs";
 import { wordsOf } from "./segments.mjs";
 import { tokenize } from "./tokenize.mjs";
@@ -61,7 +62,10 @@ function visit(state, entry) {
   const unit = record(state, entry, call);
   if (call === null) return;
   if (call.unbalanced) unresolved(state, unit, "unparsable", entry.text, true);
-  for (const segment of call.segments) visitSegment(state, unit, segment, entry.stdin ?? null);
+  const blocks = scriptBlocks(call);
+  for (const segment of call.segments) visitSegment(state, unit, withoutPlainVariable(unit, segment, blocks), entry.stdin ?? null);
+  for (const block of blocks) visit(state, child(unit, "inner", "script block", block.text, { flavor: "powershell" }));
+  for (const site of computedCarrierSites(call)) unresolved(state, unit, "unresolved-carrier", site, false);
 }
 
 function visitSub(state, unit, sub) {
@@ -82,6 +86,7 @@ function visitSegment(state, unit, segment, inherited) {
   if (WRAPPERS.has(name)) visitWrapper(state, unit, segment, name, stdin);
   else if (isShellName(name)) visitShell(state, unit, segment, name, stdin);
   else if (name === "find") visitFind(state, unit, segment, stdin);
+  else if (powerShellKind(name) !== null) visitPowerShell(state, unit, segment, name, stdin);
   else if (readInterpreter(name, []) !== null && !segment.commands.some((command) => command.tool === "calmer")) visitInterpreter(state, unit, segment, name, stdin);
 }
 
@@ -127,6 +132,24 @@ function visitShell(state, unit, segment, name, stdin) {
   } else if (read.stdin) {
     if (stdin !== null) visit(state, child(unit, "inner", `${name} stdin`, stdin.text));
   } else if (read.script !== null) visitScript(state, unit, read.script, "shell", name);
+}
+
+function visitPowerShell(state, unit, segment, name, stdin) {
+  const context = { stdin, piped: segment.before === "|" || segment.before === "|&", source: unit.call.text, end: segment.end };
+  for (const action of powerShellActions(powerShellKind(name), name, segment.words.slice(1), context)) {
+    if (action.type === "text") visit(state, child(unit, "inner", action.via, action.text, { stdin, flavor: action.powershell ? "powershell" : null }));
+    else if (action.type === "script") visitScript(state, unit, action.word, "powershell", action.name);
+    else if (action.type === "file-or-text") visitPositional(state, unit, action, stdin);
+    else unresolved(state, unit, action.code, action.detail, action.conditional);
+  }
+}
+
+function visitPositional(state, unit, action, stdin) {
+  const word = action.word;
+  const dynamic = word.expands || word.quotedVariable;
+  const read = dynamic ? null : state.ports.readScript?.(word.value, state.ports.cwd ?? null);
+  if (dynamic || read?.kind === "file" || looksLikePowerShellScript(word.value)) visitScript(state, unit, word, "powershell", action.name);
+  else visit(state, child(unit, "inner", action.via, action.text, { stdin }));
 }
 
 function visitInterpreter(state, unit, segment, name, stdin) {

@@ -24,7 +24,7 @@ export const INTERPRETER_TABLE = [
 
 export const CALMER_SCRIPT = "calmer.mjs";
 export const isShellName = (name) => SHELL_NAMES.has(name);
-export const SHELL_TEXT_VIA = new RegExp(`^(${[...SHELL_NAMES].join("|")}) -c$`);
+export const SHELL_TEXT_VIA = new RegExp(`^((${[...SHELL_NAMES].join("|")}|pwsh|powershell) -c|cmd /c|iex|Start-Process|script block)$`);
 export const interpreterSpec = (name) => INTERPRETER_TABLE.find((spec) => spec.match.test(name)) ?? null;
 
 const textOf = (word, text, inline) => ({ word, text, inline });
