@@ -2,18 +2,16 @@ import { isAbsolute, resolve } from "node:path";
 import { foldCase, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
 import { ask } from "./reasons.mjs";
 import { createPhysical, nativeRealpath } from "./resolve-path.mjs";
-import { gitReadings, programSegments, valueOf, wordsOf } from "./rows-kit.mjs";
+import { OWNERSHIP, READ_ONLY_PROGRAMS, RM, mayRecurse, readRsync } from "./fence-argv.mjs";
+import { gitReadings, programSegments, segmentsOf, valueOf, wordsOf } from "./rows-kit.mjs";
+import { WRAPPERS } from "./wrappers.mjs";
 
 const UNRESOLVABLE = /[$`*?[\]{}\\]/;
-const RECURSIVE_CLUSTER = /^-[A-Za-z]*[rR][A-Za-z]*$/;
 const FIND_SKIPPED = /^-[HLPEXdsx]+$/;
 const FIND_EXPRESSION_START = /^(?:-|\(|\)|!|,)/;
 const REMOVING_PROGRAMS = ["rm", "rmdir", "find", "mv", "unlink", "trash", "trash-put", "shred", "rsync", "chmod", "chown", "chgrp"];
 const DELETING_ALONE = new Set(["rmdir", "unlink", "trash", "trash-put", "shred"]);
 const RECURSIVE_OWNERSHIP = new Set(["chmod", "chown", "chgrp"]);
-const OWNERSHIP_RECURSIVE = /^(?:-[A-Za-z]*R[A-Za-z]*|--recursive)$/;
-const RSYNC_DELETING = /^--(?:del|delete(?:-[a-z]+)?)(?:=.*)?$/;
-const RSYNC_SOURCE_REMOVAL = /^--remove-(?:source|sent)-files$/;
 const WORKTREE_VERBS = new Set(["remove", "move"]);
 
 const foldedParts = (parts) => parts.map(foldCase);
@@ -99,10 +97,6 @@ function cleansAboveLease(unit, context, fence) {
   });
 }
 
-function recursiveRemoval(words) {
-  return words.some((word) => word === "--recursive" || RECURSIVE_CLUSTER.test(word));
-}
-
 function operandsOf(words) {
   const end = words.indexOf("--");
   const options = end < 0 ? words : words.slice(0, end);
@@ -147,27 +141,51 @@ function moveSources(words) {
 }
 
 function rsyncTargets(words) {
-  const operands = operandsOf(words);
-  const sources = words.some((word) => RSYNC_SOURCE_REMOVAL.test(word)) ? operands.slice(0, -1) : [];
-  const destination = words.some((word) => RSYNC_DELETING.test(word)) ? operands.slice(-1) : [];
-  return [...sources, ...destination];
+  const { operands, unknown, deleting, removesSources } = readRsync(words);
+  if (!deleting && !removesSources) return [];
+  if (unknown) return operands;
+  return [...(removesSources ? operands.slice(0, -1) : []), ...(deleting ? operands.slice(-1) : [])];
 }
 
 function removedTargets(segment) {
   const words = wordsOf(segment);
   const rest = words.slice(1);
   const name = segment.program.name;
-  if (name === "rm") return recursiveRemoval(rest) ? operandsOf(rest) : [];
+  if (name === "rm") return mayRecurse(rest, RM) ? operandsOf(rest) : [];
   if (DELETING_ALONE.has(name)) return operandsOf(rest);
   if (name === "mv") return moveSources(rest);
   if (name === "rsync") return rsyncTargets(rest);
-  if (RECURSIVE_OWNERSHIP.has(name)) return rest.some((word) => OWNERSHIP_RECURSIVE.test(word)) ? operandsOf(rest) : [];
+  if (RECURSIVE_OWNERSHIP.has(name)) return mayRecurse(rest, OWNERSHIP) ? operandsOf(rest) : [];
   return name === "find" && words.includes("-delete") ? findTargets(words) : [];
+}
+
+const containsRun = (words, run) => run.length > 0 && words.some((_, at) => run.every((word, offset) => words[at + offset] === word));
+const KNOWN_EXEC_PROGRAMS = new Set([...REMOVING_PROGRAMS, ...WRAPPERS, ...READ_ONLY_PROGRAMS]);
+const isUnknownProgram = (segment) => segment.program === null || !KNOWN_EXEC_PROGRAMS.has(segment.program.name);
+const substituted = (targets, roots) => (roots === null ? targets : targets.flatMap((target) => (target === "{}" ? roots : [target])));
+
+function rootsOfClause(parent, clauseUnit) {
+  const clause = segmentsOf(clauseUnit).flatMap(wordsOf);
+  const finds = programSegments(parent, "find").map(wordsOf);
+  const owners = finds.filter((words) => containsRun(words, clause));
+  return (owners.length > 0 ? owners : finds).flatMap(findTargets);
+}
+
+function execRoots(unit, context) {
+  let current = unit;
+  while (current?.wrapper) {
+    const parent = context.units?.[current.parent];
+    if (current.wrapper.name === "find") return parent === undefined ? null : rootsOfClause(parent, current);
+    current = parent;
+  }
+  return null;
 }
 
 function removesRoot(unit, context, fence) {
   const base = context.cwd ?? "/";
-  return REMOVING_PROGRAMS.some((name) => programSegments(unit, name).some((segment) => fence.hits("removal", removedTargets(segment), base)));
+  const roots = execRoots(unit, context);
+  const removes = REMOVING_PROGRAMS.some((name) => programSegments(unit, name).some((segment) => fence.hits("removal", substituted(removedTargets(segment), roots), base)));
+  return removes || (roots !== null && segmentsOf(unit).some(isUnknownProgram) && fence.hits("cleaning", roots, base));
 }
 
 export const rows = [
