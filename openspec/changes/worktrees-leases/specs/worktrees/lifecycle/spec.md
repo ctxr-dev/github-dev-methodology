@@ -279,14 +279,24 @@ A worktree that carries the Calmer lock SHALL survive `git worktree prune` and e
 
 ### Requirement: A repository move checks everything before it changes anything
 
-`moveRepositoryWork` SHALL exit 5 before any change when a worktree is locked with any other reason, when a chain head is `creating` or `pruning`, or when the new identity already holds a different chain for a key.
+`moveRepositoryWork` SHALL exit 5 before any change when a worktree is locked with any other reason, when a chain head is `creating` or `pruning`, when the new identity already holds a different chain for a key, or when the path that a worktree would move to already exists, a dangling link included. It SHALL read the worktree list of git again after each move and, when the worktree is not at exactly the planned path, move it back, exit 1 and write no lease path.
 
-**Decisions**: D222, D062
+**Decisions**: D222, D062, D1178, D1179
 
 #### Scenario: A worktree locked by someone else stops the whole move
 - **GIVEN** a worktree under the old folder locked with the reason `keep me`
 - **WHEN** `moveRepositoryWork` runs
 - **THEN** it exits 5 naming the path, and no worktree, no chain and no folder has changed
+
+#### Scenario: An existing folder at the new path stops the whole move
+- **GIVEN** two worktrees under the old folder and an existing folder, empty or not, at the new path of the second one
+- **WHEN** `moveRepositoryWork` runs
+- **THEN** it exits 5 naming that path, and no worktree, no chain and no folder has changed
+
+#### Scenario: A worktree that git nested is put back
+- **GIVEN** a folder that appears at the new path of a worktree after the check, so that git moves the worktree below it
+- **WHEN** `moveRepositoryWork` runs
+- **THEN** it exits 1, the worktree is back at its old path and no lease path was written
 
 ### Requirement: A name that starts with a dash is refused
 

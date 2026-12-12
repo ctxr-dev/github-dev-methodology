@@ -1,4 +1,5 @@
-import { isAbsolute, join, relative } from "node:path";
+import { lstatSync } from "node:fs";
+import { basename, isAbsolute, join, relative } from "node:path";
 import { repoId } from "../identity.mjs";
 import { applyChainMove, planChainMove } from "../leases/move.mjs";
 import { createChains } from "../leases/chain.mjs";
@@ -10,6 +11,15 @@ import { real } from "./repository.mjs";
 
 const CONFLICT = 5;
 const FAILURE = 1;
+
+const occupied = (path) => {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 function relativeUnder(dirs, path) {
   for (const dir of dirs) {
@@ -24,6 +34,7 @@ function relativeUnder(dirs, path) {
 function refusalText(refusal, { to }) {
   if (refusal.kind === "locked") return `${refusal.path} is locked by something other than calmer, so it is not moved`;
   if (refusal.kind === "busy") return `the work item ${refusal.key} is ${refusal.state}: let it finish or run calmer worktrees repair`;
+  if (refusal.kind === "occupied") return `${refusal.path} already exists, so the worktree ${refusal.tree} is not moved there: remove or rename that folder`;
   return `${repoId(to)} already has a lease chain for ${refusal.key}`;
 }
 
@@ -33,6 +44,8 @@ async function reserveParent(atomic, dir) {
   atomic.removeKind("worktree-copy", marker);
 }
 
+const registeredAt = (git, cwd, path) => listWorktrees(git, cwd).some((item) => real(item.path) === real(path));
+
 async function moveOne({ git, cwd, atomic }, tree, target) {
   const current = listWorktrees(git, cwd).find((item) => real(item.path) === real(tree.path));
   if (current?.locked && !isOwnLock(current.lockReason)) throw new LeaseError(`${tree.path} is locked by something other than calmer, so it is not moved`, CONFLICT);
@@ -40,6 +53,11 @@ async function moveOne({ git, cwd, atomic }, tree, target) {
   const force = current?.locked ? ["-f", "-f"] : [];
   const result = git.run(cwd, ["worktree", "move", ...force, "--", tree.path, target]);
   if (result.status !== 0) throw new LeaseError(`git could not move the worktree ${tree.path} to ${target}: ${String(result.stderr).trim()}`, FAILURE);
+  if (registeredAt(git, cwd, target)) return;
+  const nested = join(target, basename(tree.path));
+  const back = registeredAt(git, cwd, nested) ? git.run(cwd, ["worktree", "move", ...force, "--", nested, tree.path]) : { status: 1 };
+  const where = back.status === 0 ? `it was put back at ${tree.path}` : `it is at ${nested} and no lease path was changed`;
+  throw new LeaseError(`git did not put the worktree ${tree.path} at ${target}, so the move stopped: ${where}`, FAILURE);
 }
 
 export async function moveRepositoryWork({ home, exec, atomic, cwd, masker, fsType, from, to }) {
@@ -55,6 +73,7 @@ export async function moveRepositoryWork({ home, exec, atomic, cwd, masker, fsTy
   const { plan, refusals } = planChainMove({ chains, home, fsType }, { from, to, rewritePath: (path) => targetOf(path) ?? path });
   const blocked = [
     ...trees.filter((item) => item.locked && !isOwnLock(item.lockReason)).map((item) => ({ kind: "locked", path: item.path })),
+    ...trees.filter((item) => occupied(targetOf(item.path))).map((item) => ({ kind: "occupied", path: targetOf(item.path), tree: item.path })),
     ...refusals,
   ];
   if (blocked.length > 0) throw new LeaseError(blocked.map((refusal) => refusalText(refusal, { to })).join("; "), CONFLICT);
