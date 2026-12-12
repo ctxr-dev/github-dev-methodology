@@ -74,7 +74,7 @@
 - **THEN** it fails and says that `beta` does not need `alpha`
 
 #### Scenario: An owner-merge entry that names no file fails
-- **GIVEN** an `ownerMerge` entry `assets/contracts/clients.json` and no file of that name, or a brace entry whose second option names no file
+- **GIVEN** an `ownerMerge` entry that names a contract file that does not exist, or a brace entry whose second option names no file
 - **WHEN** `disjoint` runs
 - **THEN** it fails and names the entry, and the option when the entry is a brace group
 - **AND** a file under `node_modules` or `.git` does not satisfy an entry
@@ -145,7 +145,7 @@
 #### Scenario: A branch that names no change fails
 - **GIVEN** the branches `fix/ghost`, `fix/doctors` and `integration/wave-2`, and no id that equals their name or starts it before a dash
 - **WHEN** `prefix` runs, whatever the branch changes and even when it changes nothing
-- **THEN** it fails and names the missing file, such as `openspec/ownership/ghost.json`
+- **THEN** it fails and names the ownership file of that name, which does not exist
 
 ### Requirement: A branch name is a type and a name
 
@@ -154,7 +154,7 @@
 **Decisions**: D646, D664
 
 #### Scenario: A branch without a type fails
-- **GIVEN** a branch named `doctor` or `fix/`
+- **GIVEN** a branch named `doctor`, or a branch with a type and an empty name
 - **WHEN** `prefix` runs
 - **THEN** it fails and says that the branch is not `<type>/<name>`
 
@@ -165,6 +165,6 @@ A branch `chore/ownership-<suffix>` SHALL pass `prefix` only when every changed 
 **Decisions**: D646, D664
 
 #### Scenario: An ownership branch changes only ownership files
-- **GIVEN** the branch `chore/ownership-evals-starter` that edits `openspec/ownership/evals.json` and `src/a.txt`
+- **GIVEN** the branch `chore/ownership-evals-starter` that edits one ownership file and one file outside `openspec/ownership/`
 - **WHEN** `prefix` runs
-- **THEN** it names only `src/a.txt`, and the same branch with an empty diff fails
+- **THEN** it names only the file outside `openspec/ownership/`, and the same branch with an empty diff fails
