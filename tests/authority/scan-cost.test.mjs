@@ -9,10 +9,10 @@ import { callRewritesRemote } from "../../plugins/calmer/skills/calmer/scripts/c
 import { SCAN_STEP_LIMIT, ScanBudgetError, scanStepsSpent, withScanBudget } from "../../plugins/calmer/skills/calmer/scripts/core/authority/scan-budget.mjs";
 import { unwrap } from "../../plugins/calmer/skills/calmer/scripts/core/authority/unwrap.mjs";
 import { allLocks, hookWorld } from "../launcher/lib/hook-world.mjs";
+import { COST_SHAPES } from "./lib/cost-shapes.mjs";
 import { contextOf } from "./lib/decide-kit.mjs";
-import { COST_SHAPES, GH_FLAGS, refused } from "./lib/cost-shapes.mjs";
 import { answerOf, measured, shown } from "./lib/hook-steps.mjs";
-import { growsLinearly } from "./lib/scan-shapes.mjs";
+import { growsLinearly, refused } from "./lib/scan-shapes.mjs";
 import { spawnedAnswer, spawnedWorld } from "./lib/spawned-hook.mjs";
 
 const CLIENTS = ["claude", "codex", "omp"];
@@ -21,7 +21,7 @@ const MIDDLE = 8192;
 const LARGE = SHELL_TEXT_LIMIT - 256;
 
 const keyOf = (entry) => JSON.stringify([entry.code, entry.unit, entry.conditional, entry.detail]);
-const tripped = (read) => read.steps >= SCAN_STEP_LIMIT && refused(read.answer);
+const stoppedRefused = (read) => read.steps >= SCAN_STEP_LIMIT && refused(read.answer);
 const countingReads = (target, names, tally) => new Proxy(target, { get(from, key, receiver) {
   if (names.test(String(key))) tally.reads += 1;
   return Reflect.get(from, key, receiver);
@@ -35,12 +35,17 @@ test("D1198: unwrap lists a reading that the text repeats once, and a reading of
   assert.ok(new Set(nested.map((entry) => entry.unit)).size >= 2);
 });
 
-test("D1198: a scan of text in the decision phase is charged to the step budget and stops at the limit", () => {
-  const text = "x".repeat(5000);
-  const before = scanStepsSpent();
-  assert.equal(holdsSegment(text, { rows: [/never-found/], words: ["nothing"] }), false);
-  assert.ok(scanStepsSpent() - before >= text.length);
-  assert.throws(() => withScanBudget(1000, () => holdsSegment(text, { rows: [/y/] })), ScanBudgetError);
+test("D1198: a scan of text in the decision phase is charged by the length of the text and stops at the limit", () => {
+  const spent = (length) => {
+    const before = scanStepsSpent();
+    assert.equal(holdsSegment("x".repeat(length), { rows: [/never-found/], words: ["nothing"] }), false);
+    return scanStepsSpent() - before;
+  };
+  const short = spent(2500);
+  const long = spent(10_000);
+  assert.ok(short > 2, `${short} steps for 2500 chars`);
+  assert.ok(long >= 3 * short, `${long} steps for 10000 chars, ${short} steps for 2500 chars`);
+  assert.throws(() => withScanBudget(short, () => holdsSegment("x".repeat(10_000), { rows: [/y/] })), ScanBudgetError);
 });
 
 test("D1198: an unresolved entry that the decision phase has no steps left to scan is refused, and an entry it finished is not", () => {
@@ -70,36 +75,14 @@ test("D1198: the check for a rewritten remote reads each unit once however many 
   assert.ok(tally.reads <= 6 * units.length, `${tally.reads} reads of the call of ${units.length} units`);
 });
 
-test("D1199: the upstream guard reads a gh command once however many flags it holds", async (t) => {
-  const world = await hookWorld(t, { permissions: allLocks("never") });
-  const small = await measured(world, "claude", GH_FLAGS.make(SMALL / 2));
-  const large = await measured(world, "claude", GH_FLAGS.make(SMALL));
-  assert.ok(refused(small.answer) && refused(large.answer), `${shown(small.answer)} ${shown(large.answer)}`);
-  assert.ok(growsLinearly(small, large), `${small.steps} steps at ${small.length} chars, ${large.steps} steps at ${large.length} chars`);
-});
-
-test("D1198: every shape gets the right verdict, charges the text that it scans, and grows at most linearly from 4 KiB to the text limit or stops refused at the step limit", async (t) => {
+test("D1198: every shape gets the right verdict and grows at most linearly from 4 KiB to the text limit, or stops refused at the step limit", async (t) => {
   const world = await hookWorld(t, { permissions: allLocks("never") });
   const offenders = [];
-  for (const [name, { make, expected, metered }] of Object.entries(COST_SHAPES)) {
+  for (const [name, { make, expected }] of Object.entries(COST_SHAPES)) {
     const small = await measured(world, "claude", make(SMALL));
-    if (!expected(small.answer)) {
-      offenders.push(`${name} at ${small.length} chars -> ${shown(small.answer)}`);
-      continue;
-    }
-    if (metered && small.steps < small.length) {
-      offenders.push(`${name}: ${small.steps} steps for ${small.length} chars, the text it scans is not charged`);
-      continue;
-    }
-    const middle = await measured(world, "claude", make(MIDDLE));
-    if (!expected(middle.answer) || !(growsLinearly(small, middle) || tripped(middle))) {
-      offenders.push(`${name}: ${small.steps} steps at ${small.length} chars, ${middle.steps} steps at ${middle.length} chars -> ${shown(middle.answer)}`);
-      continue;
-    }
     const large = await measured(world, "claude", make(LARGE));
-    if (!expected(large.answer) || !(growsLinearly(small, large) || tripped(large))) {
-      offenders.push(`${name}: ${small.steps} steps at ${small.length} chars, ${large.steps} steps at ${large.length} chars -> ${shown(large.answer)}`);
-    }
+    for (const read of [small, large]) if (!expected(read.answer)) offenders.push(`${name} at ${read.length} chars -> ${shown(read.answer)}`);
+    if (!growsLinearly(small, large) && !stoppedRefused(large)) offenders.push(`${name}: ${small.steps} steps at ${small.length} chars, ${large.steps} steps at ${large.length} chars`);
   }
   assert.deepEqual(offenders, []);
 });

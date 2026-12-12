@@ -2,6 +2,7 @@ import { holdsProgramText } from "./interpreters.mjs";
 import { TERMINAL_LINE, framed } from "./reason-text.mjs";
 import { spellings } from "./literal-lists.mjs";
 import { holdsLockedToken } from "./raw-tokens.mjs";
+import { SCAN_STEP_LIMIT, isScanLimit, withScanBudget } from "./scan-budget.mjs";
 
 const CARRIER = "this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user";
 
@@ -11,16 +12,25 @@ const question = (rule, action, what, why, unit) => askFinding(rule, action, `${
 
 const unreadable = (entry) => question("unreadable-call", "run a command that Calmer cannot read", "Run this call", "Calmer cannot read all of it, and it holds a command that Calmer locks", entry.unit);
 
+function holdsLocked(entry, context) {
+  try {
+    return holdsLockedToken(String(entry.detail), context.patterns);
+  } catch (error) {
+    if (isScanLimit(error)) return true;
+    throw error;
+  }
+}
+
 const RULES = {
   "variable-command": (entry) => [question("variable-command", "run a command from a variable", "Run a command whose name comes from a variable", "Calmer cannot tell which command it is", entry.unit)],
-  unparsable: (entry, context) => (holdsLockedToken(String(entry.detail), context.patterns) ? [unreadable(entry)] : []),
-  "depth-exceeded": (entry, context) => (holdsLockedToken(String(entry.detail), context.patterns) ? [unreadable(entry)] : []),
+  unparsable: (entry, context) => (holdsLocked(entry, context) ? [unreadable(entry)] : []),
+  "depth-exceeded": (entry, context) => (holdsLocked(entry, context) ? [unreadable(entry)] : []),
   "unresolved-carrier": (entry) => [askFinding("unresolved-carrier", "send text from an unreadable place", `${CARRIER}.`, entry.unit, { codexReason: `unresolved-carrier: ${CARRIER}. ${TERMINAL_LINE}.` })],
   "unresolved-alias": (entry) => [question("unresolved-alias", "run an alias that Calmer cannot read", "Run a command that may be an alias", "Calmer cannot read the alias list, so it cannot tell what the command does", entry.unit)],
   "gh-extension": (entry) => [question("gh-extension", "run a gh extension", "Run a gh extension", "Calmer cannot read what an extension does", entry.unit)],
 };
 
-export const unresolvedFindings = (entries, context) => entries.flatMap((entry) => (RULES[entry.code] ?? (() => []))(entry, context));
+export const unresolvedFindings = (entries, context) => withScanBudget(SCAN_STEP_LIMIT, () => entries.flatMap((entry) => (RULES[entry.code] ?? (() => []))(entry, context)));
 
 export function interpreterFindings(unit, context) {
   const plain = holdsProgramText(unit);
