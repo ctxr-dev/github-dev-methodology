@@ -19,12 +19,31 @@ function runProblem(run, suffix = "") {
 
 const missingTest = ({ entry }, suffix = "") => `no test of ${entry.file} has "${entry.test}" in its name${suffix}`;
 
+const judgesDefect = (state, item) => item.assertion || (state.entry.timeout === true && item.timeout);
+
+function killOf(states) {
+  for (const state of states) {
+    const item = state.failing.find((failing) => judgesDefect(state, failing));
+    if (item !== undefined) return { status: "killed", by: `${state.entry.file}: ${item.label}`, reason: "" };
+  }
+  return null;
+}
+
+function erroredReason(states) {
+  const state = states.find((entry) => entry.failing.length > 0);
+  if (state === undefined) return null;
+  const [item] = state.failing;
+  return `the named test fails by an error, not by an assertion or a timeout that the row declares: ${state.entry.file}: ${item.label}: ${firstLine(item.message)}`;
+}
+
 export function verdictOf(row, run, dir) {
   const early = runProblem(run);
   if (early !== null) return broken(early);
   const states = row.killedBy.map((entry) => stateOf(entry, run.cases, dir));
-  const killer = states.find((state) => state.failing.length > 0);
-  if (killer !== undefined) return { status: "killed", by: `${killer.entry.file}: ${killer.failing[0].label}`, reason: "" };
+  const killed = killOf(states);
+  if (killed !== null) return killed;
+  const errored = erroredReason(states);
+  if (errored !== null) return broken(errored);
   const files = states.map((state) => state.file);
   const crashed = crashedFiles(run.cases).filter((file) => files.includes(file));
   if (crashed.length > 0) return broken(`no test judged the defect; only crashed: ${crashed.map((file) => relative(dir, file)).join(", ")}`);

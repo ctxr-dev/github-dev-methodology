@@ -77,3 +77,46 @@ test("a test that is named like a file but sits below a path of its own is still
   assert.deepEqual(crashedFiles(cases), []);
   assert.equal(executedByFile(cases).get("/w/t/a.test.mjs"), 1);
 });
+
+const NODE_FAILURE = (type, body) => `<failure type="${type}" message="boom">\n${body}\n</failure>`;
+const WRAPPER = (cause) => `[Error [ERR_TEST_FAILURE]: boom] {\n  code: 'ERR_TEST_FAILURE',\n  failureType: 'testCodeFailure',\n  cause: ${cause}\n}`;
+const SUBTEST_WRAPPER = (cause) => `Error [ERR_TEST_FAILURE]: boom\n    at TestContext.&lt;anonymous> (file:///w/t/x.test.mjs:1:1) {\n  code: 'ERR_TEST_FAILURE',\n  failureType: 'testCodeFailure',\n  cause: ${cause}\n}`;
+const TIMEOUT_BODY = "[Error [ERR_TEST_FAILURE]: test timed out after 30ms] { code: 'ERR_TEST_FAILURE', failureType: 'testTimeoutFailure', cause: 'test timed out after 30ms' }";
+const ASSERTION = "AssertionError [ERR_ASSERTION]: 1 !== 2\n      at x (file:///w/t/x.test.mjs:1:1) {\n    code: 'ERR_ASSERTION'\n  }";
+
+const FAILURES = [
+  ["asserts", NODE_FAILURE("testCodeFailure", WRAPPER(ASSERTION))],
+  ["asserts in a subtest", NODE_FAILURE("testCodeFailure", SUBTEST_WRAPPER(ASSERTION))],
+  ["times out", NODE_FAILURE("testTimeoutFailure", TIMEOUT_BODY)],
+  ["reads an undeclared name", NODE_FAILURE("testCodeFailure", WRAPPER("ReferenceError [Error]: HOME is not defined\n      at x (file:///w/t/x.test.mjs:1:1)"))],
+  ["reads a null", NODE_FAILURE("testCodeFailure", WRAPPER("TypeError [Error]: Cannot read properties of null\n      at x (file:///w/t/x.test.mjs:1:1)"))],
+  ["throws a string", NODE_FAILURE("testCodeFailure", "[Error [ERR_TEST_FAILURE]: plain] { code: 'ERR_TEST_FAILURE', failureType: 'testCodeFailure', cause: 'plain' }")],
+  ["forges the code", NODE_FAILURE("testCodeFailure", WRAPPER("Error: fake\n      at x (file:///w/t/x.test.mjs:1:1) {\n    code: 'ERR_ASSERTION'\n  }"))],
+  ["quotes the words", NODE_FAILURE("testCodeFailure", WRAPPER("Error: AssertionError [ERR_ASSERTION]: pretend\n      at x (file:///w/t/x.test.mjs:1:1)"))],
+  ["wraps an assertion", NODE_FAILURE("testCodeFailure", WRAPPER("Error: wrapped\n      at x (file:///w/t/x.test.mjs:1:1) {\n    [cause]: AssertionError [ERR_ASSERTION]: inner\n  }"))],
+];
+
+test("a failure is an assertion only when the error that the test threw is an AssertionError, and a timeout is read from its failure type", () => {
+  const body = FAILURES.map(([name, failure]) => `<testcase name="${name}" time="0.1" classname="test" file="/w/t/x.test.mjs" failure="boom">${failure}</testcase>`);
+  const cases = parseJunit(`<testsuites>${body.join("")}<testcase name="passes" time="0.1" classname="test" file="/w/t/x.test.mjs"/></testsuites>`);
+  const kind = (item) => (item.assertion ? "assertion" : item.timeout ? "timeout" : "other");
+  assert.deepEqual(Object.fromEntries(cases.map((item) => [item.name, kind(item)])), {
+    asserts: "assertion",
+    "asserts in a subtest": "assertion",
+    "times out": "timeout",
+    "reads an undeclared name": "other",
+    "reads a null": "other",
+    "throws a string": "other",
+    "forges the code": "other",
+    "quotes the words": "other",
+    "wraps an assertion": "other",
+    passes: "other",
+  });
+});
+
+test("a failure with no body, and a failure that only names the type in its message, read as neither an assertion nor a timeout", () => {
+  const bare = '<testcase name="bare" time="0.1" classname="test" file="/w/t/x.test.mjs" failure="testTimeoutFailure"/>';
+  const named = '<testcase name="named" time="0.1" classname="test" file="/w/t/x.test.mjs" failure="testTimeoutFailure"><failure type="testCodeFailure" message="testTimeoutFailure">\nplain\n</failure></testcase>';
+  const cases = parseJunit(`<testsuites>${bare}${named}</testsuites>`);
+  assert.deepEqual(cases.map((item) => [item.failed, item.assertion, item.timeout]), [[true, false, false], [true, false, false]]);
+});
