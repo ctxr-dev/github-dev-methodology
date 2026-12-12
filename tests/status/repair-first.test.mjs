@@ -12,6 +12,8 @@ afterEach(() => resetMasker());
 
 class Killed extends Error {}
 
+const GONE_PRUNER = Object.freeze({ pid: 2147483000, start: "gone" });
+
 function configured(t) {
   const env = makeEnv(t);
   env.account = join(env.base, "account");
@@ -48,7 +50,7 @@ async function prunedThenKilledAfterThePin(env) {
   const dir = kit.chains.dirOf(kit.repository.identity, "ABC-1");
   const head = kit.chains.read(dir).head;
   const row = { key: "ABC-1", branch: "feat/abc-1", leaseEpoch: head.epoch, headSha: sh(env.repo, "rev-parse", "feat/abc-1"), path: head.path };
-  await assert.rejects(pruneOne({ ...kit, git: killer }, row), Killed);
+  await assert.rejects(pruneOne({ ...kit, git: killer, creator: () => GONE_PRUNER }, row), Killed);
   assert.equal(kit.chains.read(dir).head.state, "pruning");
   return { kit, dir };
 }
