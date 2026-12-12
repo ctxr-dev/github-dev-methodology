@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { seedOverride } from "../outcomes/lib/seed-override.mjs";
 import { baseSnapshot, PEOPLE, POLICY, REVIEWERS } from "../outcomes/lib/world.mjs";
 import { makeEnv } from "../worktrees/lib/env.mjs";
 import { load } from "./lib/paths.mjs";
 
 const { run: runStatus } = await load("commands/status.mjs");
 const { run: runWork } = await load("commands/work.mjs");
+const { logOverride } = await load("core/outcomes/override.mjs");
 
 const output = { line: async () => {}, lines: async () => {}, errorLine: async () => {}, json: async () => {} };
 const PR = "github.com/acme/widgets#12";
@@ -30,7 +30,7 @@ test("status judges a pull request with the overrides logged for it, so an overr
   const { env, statusOf } = await worldOf(t);
   const before = rowsOf(await statusOf());
   assert.deepEqual(before.map((row) => [row.group, row.state, row.reason]), [["waiting", "waiting", "changes_requested"]]);
-  await seedOverride({ atomic: env.atomic, home: env.home, pr: PR, thread: "T9", who: "octo", at: "2026-12-01T05:00:00.000Z" });
+  await logOverride({ atomic: env.atomic, home: env.home, pr: PR, thread: "T9", who: "octo", at: "2026-12-01T05:00:00.000Z" });
   const after = rowsOf(await statusOf());
   assert.deepEqual(after.map((row) => [row.group, row.state, row.reason]), [["needs_you", "ready", "all_green"]]);
 });
@@ -38,6 +38,6 @@ test("status judges a pull request with the overrides logged for it, so an overr
 test("status leaves a row alone when the override was logged for another pull request", async (t) => {
   const { env, statusOf } = await worldOf(t);
   const before = rowsOf(await statusOf());
-  await seedOverride({ atomic: env.atomic, home: env.home, pr: "github.com/acme/widgets#99", thread: "T9", who: "octo", at: "2026-12-01T05:00:00.000Z" });
+  await logOverride({ atomic: env.atomic, home: env.home, pr: "github.com/acme/widgets#99", thread: "T9", who: "octo", at: "2026-12-01T05:00:00.000Z" });
   assert.deepEqual(rowsOf(await statusOf()), before);
 });
