@@ -6,6 +6,7 @@ import { bufferIo } from "../tools/gate/cli.mjs";
 import { describeCommit } from "../tools/gate/fingerprint.mjs";
 import { CHECK_STEPS, CLIENTS, MATRIX_LEGS, SECTION_NAMES } from "../tools/gate/verify.mjs";
 import { EXIT, main } from "../tools/release/integrity.mjs";
+import { matrixSection } from "./lib/matrix-section.mjs";
 import { commitAll, gitIn, makeRepo } from "./lib/repo.mjs";
 import { writeFiles } from "./lib/tmp.mjs";
 
@@ -20,7 +21,7 @@ const completeRecord = ({ fingerprint, gateDigest }, overrides = {}) => ({
   os: "linux",
   arch: "arm64",
   check: CHECK_STEPS.map(passing),
-  matrix: MATRIX_LEGS.map(passing),
+  matrix: matrixSection(),
   "e2e-live": [passing("live")],
   "e2e-clients": CLIENTS.map(passing),
   evals: CLIENTS.map(passing),
