@@ -9,6 +9,11 @@ const ASSIGNED = /(?<![A-Za-z0-9_-])((?:[A-Za-z0-9_-]*(?:token|secret|password|p
 const EMAIL_DOMAIN = /@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/y;
 const LOCAL_PART = /[A-Za-z0-9._%+-]/;
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const USERINFO = /:\/\/(?!<token>@)[^\s/?#@]+@(?=[^\s/?#@])/g;
+const OTHER_HOME = /(?<![A-Za-z0-9_~])~(?=[A-Za-z_])[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/g;
+
+const LETTER_ONLY_FROM = 6;
+const letterOnlyName = (name) => new RegExp(`(?<![A-Za-z])${escape(name)}(?![A-Za-z])`, "gi");
 
 function redactJwts(text) {
   let out = "";
@@ -48,9 +53,11 @@ export function redactText(text, { home, user } = {}) {
   let out = redactEmails(redactJwts(String(text ?? ""))
     .replace(TOKENS, "<token>")
     .replace(BEARER, "$1 <token>")
-    .replace(ASSIGNED, "$1<token>"));
+    .replace(ASSIGNED, "$1<token>")
+    .replace(USERINFO, "://<user>@")
+    .replace(OTHER_HOME, "~<user>"));
   if (typeof home === "string" && home.length > 1) out = out.replaceAll(home, "~");
-  if (typeof user === "string" && user.length > 1) out = out.replace(new RegExp(`(?<![A-Za-z0-9_])${escape(user)}(?![A-Za-z0-9_])`, "g"), "<user>");
+  if (typeof user === "string" && user.length > 1) out = out.replace(user.length >= LETTER_ONLY_FROM ? letterOnlyName(user) : new RegExp(`(?<![A-Za-z0-9_])${escape(user)}(?![A-Za-z0-9_])`, "g"), "<user>");
   return out;
 }
 

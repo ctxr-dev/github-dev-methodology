@@ -118,6 +118,18 @@ A hook payload missing `cwd` or `tool_input.command` SHALL be a deny and a broke
 - **WHEN** the report is written
 - **THEN** 40 lines remain, the token is redacted and the label is present
 
+### Requirement: Drift: the redactor hides an address user and another home
+
+The redactor of `core/drift/redact.mjs` SHALL replace the user and the password of an address with `://<user>@`, replace a login after a tilde that no word character or digit precedes and no digit follows with `~<user>`, and hide a user name of 6 or more characters where no letter touches it, in any case. A version range, `HEAD~3` and `~/` stay.
+
+**Decisions**: D1219
+
+#### Scenario: The user of an address is hidden
+
+- **GIVEN** a line with `https://ci:secret@host.example/x.git`, `~other-person/src` and `HEAD~3`
+- **WHEN** the line is redacted
+- **THEN** the user and the password are gone and the other login after the tilde is hidden, and `HEAD~3` stays
+
 ### Requirement: Drift: the session notice is short and in Calmer's own words
 
 The session notice SHALL be at most 500 characters, built only from Calmer's own copy in `plugins/calmer/skills/calmer/assets/drift-copy/`, shown once per group, with three options: yes, write the report; not now; no, do not ask again.
