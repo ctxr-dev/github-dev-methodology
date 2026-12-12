@@ -1,49 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
-import { allLocks, hookWorld } from "../launcher/lib/hook-world.mjs";
-import { masker } from "../launcher/lib/secret-env.mjs";
+import { CARRIED, CARRIER, GROUPED, HIDDEN, LOCK, PUSH, PUSH_TEXT, carried, mismatches, unknown, withPreamble } from "./lib/residue-kit.mjs";
 
-const CLIENTS = ["claude", "codex", "omp"];
-const SHELL_TOOL = { claude: "Bash", codex: "Bash", omp: "bash" };
-const MODE = { claude: "default", codex: "bypassPermissions", omp: "default" };
-const ASKED = { claude: "ask", codex: "deny", omp: "deny" };
-const PUSH = "git push origin feat/x";
 const TICK = "`";
-const LOCK = "lock-push";
-const CARRIER = "unresolved-carrier";
-const HIDDEN = "run a plain git push";
-const GROUPED = "one-simple-command";
-const ASK_RULES = new Set([CARRIER, "variable-command"]);
-const CARRIED = `p='$(${PUSH})'`;
-const PUSH_TEXT = `x='$(${PUSH})'`;
-
-function answerOf(world, client, command) {
-  const { env } = world;
-  const payload = { session_id: world.session.id, cwd: world.worktree, permission_mode: MODE[client], hook_event_name: "PreToolUse", tool_name: SHELL_TOOL[client], tool_input: { command }, tool_use_id: "call-1" };
-  const ports = { account: env.home, home: env.home, exec: env.exec, now: () => env.clock.now, deadlineMs: 600_000, script: "/p/scripts/calmer.mjs", masker };
-  return runHook({ client, event: "PreToolUse", payload, env: {}, ports });
-}
-
-const ruleOf = (answer) => (answer.d === "allow" ? null : /^([a-z-]+):/.exec(answer.r)?.[1] ?? answer.r);
-const decisionOf = (client, rule) => (rule === null ? "allow" : ASK_RULES.has(rule) ? ASKED[client] : "deny");
-
-async function mismatches(t, table, lock = "never") {
-  const world = await hookWorld(t, { permissions: allLocks(lock) });
-  const found = [];
-  for (const [name, [command, rule]] of Object.entries(table)) {
-    for (const client of CLIENTS) {
-      const answer = await answerOf(world, client, command);
-      const want = decisionOf(client, rule);
-      if (ruleOf(answer) !== rule || answer.d !== want) found.push(`${client}: ${name}: expected ${want} ${rule}, got ${answer.d} ${ruleOf(answer)}`);
-    }
-  }
-  return found;
-}
-
-const withPreamble = (preamble, tails, rule, suffix) => Object.fromEntries(Object.entries(tails).map(([name, tail]) => [`${name}, ${suffix}`, [preamble === "" ? tail : `${preamble}; ${tail}`, rule]]));
-const carried = (tails) => withPreamble(CARRIED, tails, HIDDEN, "with a push in the variable");
-const unknown = (tails) => withPreamble("", tails, CARRIER, "with a variable from outside the call");
 
 const SUBSCRIPTS = {
   "an arithmetic expansion": "echo $(( a[$p] ))",

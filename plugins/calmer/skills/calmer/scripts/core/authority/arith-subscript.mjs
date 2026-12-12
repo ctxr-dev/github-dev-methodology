@@ -5,6 +5,7 @@ const GROUP_NAME = /^(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+|[@*#?$!-])/;
 const LEADING_OPERATOR = /^[!#](?=[A-Za-z_0-9@*])/;
 const LVALUE_HEAD = /^[A-Za-z_][A-Za-z0-9_]*\[/;
 const NOT_A_SUBSTRING = "-+=?";
+const PROMPT_SUBSTITUTION_FLAGS = /^\([^)]*%[^)]*%[^)]*\)/;
 
 function groupEnd(text, at) {
   const end = matchClose(text, at + 2, "{", "}");
@@ -33,6 +34,8 @@ function subscriptEnd(text) {
 }
 
 function groupHolds(inner) {
+  if (PROMPT_SUBSTITUTION_FLAGS.test(inner)) return true;
+  if (inner.startsWith("${")) return groupsHold(inner);
   const stripped = LEADING_OPERATOR.test(inner) ? inner.slice(1) : inner;
   const name = GROUP_NAME.exec(stripped);
   if (name === null) return false;

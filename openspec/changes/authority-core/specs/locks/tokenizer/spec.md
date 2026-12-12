@@ -450,7 +450,7 @@ The unwrapper SHALL judge as commands the text that a shell runs without `-c`: a
 - **THEN** the answer is an allow
 
 ### Requirement: A subscript variable, an @P expansion and a prompt assignment are never run unjudged
-The unwrapper SHALL hold a `$` expansion inside the `[ ]` of a subscript in `let`, `(( ))`, `$(( ))`, `read`, `printf -v`, `declare -i`, `[[ -v ]]` and `test -v`, in a value assigned by a call that evaluates arithmetic, and every `${x@P}`. It SHALL read the value of an assignment to `PS0`, `PS1`, `PS2` or `PS4` like `sh -c` and hold a value that it cannot read exactly.
+The unwrapper SHALL hold a `$` expansion inside the `[ ]` of a subscript in `let`, `(( ))`, `$(( ))`, `read`, `printf -v`, `declare -i`, `[[ -v ]]` and `test -v`, in a value assigned by a call that evaluates arithmetic, and every `${x@P}`. It SHALL read the value of an assignment to `PS0`, `PS1`, `PS2`, `PS4`, `PROMPT`, `PROMPT2`, `PROMPT4`, `RPROMPT`, `RPROMPT2`, `RPS1`, `RPS2` or `SPROMPT` like `sh -c` and hold a value that it cannot read exactly. It SHALL hold `print -P` when any of its words holds a `$` or a backtick, and every zsh `${(%%)x}` expansion with two percent flags, because zsh with `prompt_subst` runs a substitution in that text.
 
 **Decisions**: D1109, D1110, D1111
 
@@ -462,4 +462,14 @@ The unwrapper SHALL hold a `$` expansion inside the `[ ]` of a subscript in `let
 #### Scenario: Plain subscripts, a quote transformation and harmless prompts are allowed
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `echo $((a[1]+2))`, `x=hi; echo "${x@Q}"`, `echo "$PS1"` or `PS1='\u@\h:\w\$ '`
+- **THEN** the answer is an allow
+
+#### Scenario: A zsh prompt expansion is held on every client
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `x='$(git push origin feat/x)'; print -P "$x"`, `x='$(git push origin feat/x)'; echo ${(%%)x}` or `export PROMPT='$(git push origin feat/x)'`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: Plain zsh prompt text is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `print -P '%F{red}hi%f'`, `echo ${(%)x}` or `PROMPT='%~ %# '`
 - **THEN** the answer is an allow

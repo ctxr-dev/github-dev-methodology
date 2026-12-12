@@ -1,8 +1,9 @@
 import { arithmeticCommandHolds, groupsHold, holdsSubscriptVariable, lvalueHolds } from "./arith-subscript.mjs";
 import { readPrompt } from "./prompt-value.mjs";
 import { assignmentOf, wordsOf } from "./segments.mjs";
+import { printExpandsPrompt } from "./zsh-prompt.mjs";
 
-const PROMPT = /^PS[0124]$/;
+const PROMPT = /^(?:PS[0124]|PROMPT[24]?|RPROMPT2?|RPS[12]|SPROMPT)$/;
 const INTEGER_FLAG = /^-[A-Za-z]*i/;
 const DECLARERS = new Set(["declare", "typeset", "local", "readonly", "export", "integer"]);
 const NAME_TAKERS = new Set(["read", "unset", "mapfile", "readarray"]);
@@ -60,7 +61,7 @@ export function residueOf(call) {
   if (arithmeticCommandHolds(call.text)) holds.push("arithmetic command");
   for (const segment of call.segments) {
     if (wordsOf(segment).some((word) => word.parts.some(carriesGroup))) holds.push(rawOf(segment));
-    if (letHolds(segment) || comparisonHolds(segment) || targetsOf(segment).some(lvalueHolds) || setsPromptFromText(segment)) holds.push(rawOf(segment));
+    if (letHolds(segment) || comparisonHolds(segment) || targetsOf(segment).some(lvalueHolds) || setsPromptFromText(segment) || printExpandsPrompt(nameOf(segment), argsOf(segment))) holds.push(rawOf(segment));
     for (const name of integerNames(segment)) integers.add(name);
     for (const assignment of assignmentsOf(segment)) {
       if ((arithmetic || integers.has(assignment.name)) && holdsSubscriptVariable(assignment.value)) holds.push(assignment.raw);
