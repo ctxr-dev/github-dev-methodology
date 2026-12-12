@@ -55,6 +55,7 @@
     { "id": "masker-unreachable-traffic", "phrases": ["Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer"] },
     { "id": "plain-fetch-not-scanned", "phrases": ["A curl or wget call with no data option, no Authorization, Proxy-Authorization or Cookie header and no config file is not read as a send", "is not scanned, because a send must be a call of its own and a plain download in a pipe would be refused"] },
     { "id": "leased-worktree-fence", "approved": "RV-1035", "quotes": [0] },
+    { "id": "main-checkout-outside-the-repository", "approved": "RV-1141", "quotes": [0] },
     { "id": "scoped-push-remote-of-the-lease", "approved": "RV-1036", "quotes": [0] }
   ],
   "approvedSentences": [

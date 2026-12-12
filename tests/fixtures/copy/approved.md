@@ -4035,3 +4035,9 @@ Calmer did not read the failing command because --command or --error is longer t
 ```
 the stated-limit line of the README and `doctor`: "The text that a program prints when it runs is not read, because the call does not show it: `source <(prog)` and `. <(prog)`, and in zsh `source =(prog)` and `. =(prog)`, run it with no question, whatever `prog` prints, also when `prog` is the zsh builtin `print` or a `cat` of another substitution; `eval` and `bash -c` with a command substitution as their text (`$(prog)`) are asked about whatever `prog` prints, and Codex and OMP refuse them; a zle widget is not read, because it runs only in an interactive editor and not in a call of your agent"
 ```
+
+## RV-1141 - The README and `calmer doctor`: the main checkout is asked about only from inside its repository, and .git and .git/worktrees are not asked about
+
+```
+the stated-limit line of the README and `doctor`: "Calmer asks before the main checkout of a repository (the folder that holds its .git folder) is removed or moved only when the call runs inside that repository or inside one of its leased worktrees, so the same call from another folder runs with no question, and a removal of the .git folder or the .git/worktrees folder of that repository is not asked about from any folder."
+```
