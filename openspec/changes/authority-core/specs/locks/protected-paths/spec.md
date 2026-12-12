@@ -449,6 +449,16 @@ The skills, slash commands, prompt templates and instruction folders of OMP and 
 - **WHEN** the guard judges the calls
 - **THEN** they pass, and the README and `doctor` name the limit
 
+### Requirement: A path match costs time in proportion to the pattern times the path
+The match of a protected path against a word that holds wildcards SHALL cost time in proportion to the number of pattern components times the number of path components, so that a word of the largest accepted size gets its answer inside the hook deadline, and the answer SHALL be the one that a plain word gets.
+
+**Decisions**: D1094
+
+#### Scenario: A word of double stars at the size limit does not hold the check
+- **GIVEN** a word of `**/` components that fills the text limit, followed by `; git branch -D feat/x`
+- **WHEN** the guard judges the call on Claude, Codex and OMP
+- **THEN** each client gets the answer of the plain `git branch -D feat/x` call inside the hook deadline
+
 ### Requirement: A scope that holds protected files is judged as those files
 A file call that carries a scope, a folder or a glob, SHALL be judged as every protected file that the scope can reach, the strictest row winning: a folder above the files, a glob that may match one (a star may match a hidden folder), and a scope that holds the working folder, which holds the project settings. A scope that cannot be bounded SHALL ask. A call that names one file SHALL be judged on that path alone.
 

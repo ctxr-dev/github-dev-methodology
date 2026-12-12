@@ -41,7 +41,7 @@ const MUTANTS = [
   ["M135", "an ancestor of the home as a whole only asks", { file: SEGMENT, from: ' || match.id === "home-ancestors"', to: "" }],
   ["M135", "the removal of the state folder only asks", { file: SEGMENT, from: ' || (match.id === "state-folder" && item.removes)', to: "" }],
   ["M135", "a write below the home is denied", { file: SEGMENT, from: EXACT, to: 'match.id === "calmer-home"' }],
-  ["M135", "a glob that matches the home folder is not matched", { file: "protected-set.mjs", from: "if (patternMatchesComponents(pattern, root)) return \"root\";", to: "if (false) return \"root\";" }],
+  ["M135", "a glob that matches the home folder is not matched", { file: "protected-set.mjs", from: "if (ends[pattern.length]) return \"root\";", to: "if (false) return \"root\";" }],
   ["M135", "the row runs only in a repository that is set up", { file: "decide-engine.mjs", from: 'if (typeof context.protectedVerdict !== "function") return { hits: [], exempt: new Set() };', to: 'if (typeof context.protectedVerdict !== "function" || context.config?.setUp === false) return { hits: [], exempt: new Set() };' }],
   ["M138", "the row keeps a verb list of its own", { file: SEGMENT, from: "hits.push(isDeniedWrite(match, item) ? denyHit(", to: 'hits.push(isDeniedWrite(match, item) && ["rm", "rmdir", "mv"].includes(view.eff.name) ? denyHit(' }],
   ["M139", "the row denies only a write-half match", { file: SEGMENT, from: "const ids = views.flatMap(matchedEntries).flatMap((entry) => entry.matches.filter(isExactMatch).map((match) => match.id));", to: "const ids = [];" }],
