@@ -16,4 +16,10 @@ function unitRewritesRemote(unit, context) {
   return readings.length > 0 && envOptionsInFront(unit, context).some((option) => !splitsText(option));
 }
 
-export const callRewritesRemote = (unit, context) => (context.units ?? [unit]).some((each) => unitRewritesRemote(each, context));
+const callVerdicts = new WeakMap();
+
+export function callRewritesRemote(unit, context) {
+  if (context.units === undefined) return unitRewritesRemote(unit, context);
+  if (!callVerdicts.has(context)) callVerdicts.set(context, context.units.some((each) => unitRewritesRemote(each, context)));
+  return callVerdicts.get(context);
+}
