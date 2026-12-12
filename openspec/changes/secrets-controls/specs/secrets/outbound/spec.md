@@ -70,6 +70,24 @@ The file named by `-F f=@file`, `-F f=<file`, `-T`, `--upload-file`, `--data-url
 - **WHEN** the hook judges it
 - **THEN** the call is denied, and a config file whose real path is outside the checkout is denied with the outside-path reason
 
+### Requirement: The files behind curl's query, variable and header options and wget's abbreviated file options are carriers
+
+The file named by `--url-query name@file`, `--variable name@file`, `-H @file`, `-H@file`, `--post-file` or `--body-file`, or by a unique prefix of the wget options such as `--post-f=file`, SHALL be read before the scan, with the size limit and the unreadable-file rule of `-d @file`. A `git commit` or `git tag` message or file given by a unique prefix of `--message` or `--file` SHALL be scanned as the full option is.
+
+**Decisions**: D1071, D1072
+
+#### Scenario: A token behind an option file
+
+- **GIVEN** `curl <url> --variable t@file`, `curl <url> -H @file` or `wget <url> --post-f=file`, and a file that holds a token
+- **WHEN** the hook judges it on Claude Code, Codex or OMP
+- **THEN** the call is denied, and a missing, oversize or unreadable file is judged as the file behind `-d @file` is
+
+#### Scenario: A token in a message given by a prefix
+
+- **GIVEN** `git commit --mes=<token>`
+- **WHEN** the hook judges it
+- **THEN** the call is denied as `git commit --message=<token>` is
+
 ### Requirement: The local sources of scp and rsync are carriers
 
 Every local source operand that `scp` or `rsync` sends to a remote destination SHALL be read before the scan, under the same outside-path rule as `--body-file`, and a source that is a directory or a glob SHALL give the one contextual result with the unresolved-carrier reason.
