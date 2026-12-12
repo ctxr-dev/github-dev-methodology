@@ -883,6 +883,114 @@
       "after": "process-tooling"
     },
     {
+      "path": "e2e/clients",
+      "from": "process-tooling",
+      "to": "e2e",
+      "after": "process-tooling"
+    },
+    {
+      "path": "e2e/live",
+      "from": "process-tooling",
+      "to": "e2e",
+      "after": "process-tooling"
+    },
+    {
+      "path": "e2e/scenarios/lib",
+      "from": "process-tooling",
+      "to": "e2e",
+      "after": "process-tooling"
+    },
+    {
+      "path": "evals/cases",
+      "from": "process-tooling",
+      "to": "evals",
+      "after": "process-tooling"
+    },
+    {
+      "path": "evals/graders",
+      "from": "process-tooling",
+      "to": "evals",
+      "after": "process-tooling"
+    },
+    {
+      "path": "evals/starter",
+      "from": "process-tooling",
+      "to": "evals",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/args.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/graphql.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/install.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/log.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/request.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/seed.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/world.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-model",
+      "from": "process-tooling",
+      "to": "mutation-fake-model",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/live-guard.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/sandbox-copy.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/sandbox-env.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/tools/secrets/readers/yaml-subset.mjs",
+      "from": "process-tooling",
+      "to": "secrets-controls",
+      "after": "process-tooling"
+    },
+    {
       "path": "tests/mutation/run.mjs",
       "from": "process-tooling",
       "to": "mutation-fake-model",
@@ -951,6 +1059,15 @@
     "e2e/clients/run.mjs",
     "e2e/live/run.mjs",
     "evals/run.mjs",
+    "e2e/clients/{calls,canary,checks,codex-trust,evidence,failed-seed,launch,prove,script,seed,setup}.mjs",
+    "e2e/live/**",
+    "e2e/scenarios/lib/**",
+    "evals/{cases,graders,starter}/**",
+    "tests/helpers/fake-gh/{args,graphql,install,log,request,seed,world}.mjs",
+    "tests/helpers/fake-model/**",
+    "tests/helpers/{footprint,live-guard,sandbox-env}.mjs",
+    "tests/tools/secrets/readers/yaml-subset.mjs",
+    "tests/{release,docs}/lib/**",
     "tests/mutation/run.mjs",
     "tests/mutation/lib/**",
     "tests/tools/release/**",
