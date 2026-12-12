@@ -66,7 +66,7 @@ When the hook is broken and the payload of a shell call is over the 1 MB read ca
 
 ### Requirement: Fallback: a broken hook never locks ordinary work
 
-The fallback SHALL judge shell tools only (Claude and Codex shell, OMP `bash`, `eval` and `github`) after a normalization that drops `'`, `"` and `\`, unwraps `${…}` and `$(…)` and decodes `\/` and `\u` escapes. `ls`, `git status` and `npm test` pass; an Edit, a Write and an MCP call are never judged. While node hangs only shell calls are blocked, and the README and `doctor` say so.
+The fallback SHALL judge shell tools only (see the next requirement for the list) after a normalization that drops `'`, `"` and `\`, unwraps `${…}` and `$(…)` and decodes `\/` and `\u` escapes. `ls`, `git status` and `npm test` pass; an Edit, a Write and an MCP call are never judged. While node hangs only shell calls are blocked, and the README and `doctor` say so.
 
 **Decisions**: D312, D328, D355
 
@@ -74,3 +74,19 @@ The fallback SHALL judge shell tools only (Claude and Codex shell, OMP `bash`, `
 - **GIVEN** a deleted launcher
 - **WHEN** `ls` and `git push origin feature` run
 - **THEN** `ls` passes and the push is denied with the broken-hook reason
+
+#### Scenario: A PowerShell or Monitor push is denied while the hook is broken
+- **GIVEN** a deleted launcher
+- **WHEN** Claude calls `PowerShell` or `Monitor` with `git push origin main`
+- **THEN** the push is denied with the broken-hook reason, as for `Bash`
+
+### Requirement: Fallback: the wrapper tool list comes from the adapters
+
+The wrapper SHALL select every tool that an adapter lists as a shell tool (Claude `Bash` and `PowerShell`, Codex `Bash`, OMP `bash`, `eval`, `github`, `gitlab` and `debug`) and Claude `Monitor`, which carries a command. hook-wiring.mjs SHALL build that list from the adapters, so that a shell tool an adapter adds is judged by the fallback with no second edit.
+
+**Decisions**: D1172
+
+#### Scenario: Every listed shell tool is denied while the hook is broken
+- **GIVEN** a deleted launcher
+- **WHEN** any tool that an adapter lists as a shell tool calls `gh pr merge 5`
+- **THEN** the call is denied with the broken-hook reason

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ADAPTERS } from "../../../plugins/calmer/skills/calmer/scripts/clients/detect.mjs";
 import { CLEARED_VARIABLES, REASON_MAX } from "../../../plugins/calmer/skills/calmer/scripts/core/launcher-contract.mjs";
 
 const SKILL = "plugins/calmer/skills/calmer";
@@ -16,6 +17,8 @@ export const WRITE_SHAPES = Object.freeze([">", "rm", "mv", "cp", "sed[[:space:]
 export const RAW_TRIGGERS = Object.freeze(["\\$'", "\\\\\\\\x[0-9a-fA-F]", "base64", "eval", "bash[[:space:]]+-c"]);
 export const API_WRITE_FLAGS = Object.freeze(["-X", "--method", "-f", "-F", "--field", "--raw-field", "--input", "graphql"]);
 export const READ_TOOLS = Object.freeze(["Read", "Grep", "Glob"]);
+const COMMAND_FIELD_TOOLS = Object.freeze(["Monitor"]);
+export const WRAPPER_SHELL_TOOLS = Object.freeze([...new Set([...Object.values(ADAPTERS).flatMap((adapter) => adapter.tools.shell), ...COMMAND_FIELD_TOOLS])].sort());
 const CLIENT_TIMEOUT_SECONDS = 60;
 const MAX_WRAPPER_INPUT = 1048576;
 const JOIN_SH = "[[:space:]]+";
@@ -103,7 +106,7 @@ export function wrapperBody() {
     '  2) case $o in "calmer: "*) cat >/dev/null; printf \'%s\\n\' "$o" >&2; exit 2 ;; esac ;;',
     'esac',
     'deny() { cat >/dev/null; if [ "$F" = exit2 ]; then printf \'calmer: %s\\n\' "$1" >&2; exit 2; fi; printf \'%s\\n\' "' + JSON_LEAD + 'deny\\",\\"permissionDecisionReason\\":\\"$2\\"}}"; exit 0; }',
-    'tool=0; printf %s "$p" | head -c 4096 | grep -Eq "\\"tool_name\\" *: *\\"(Bash|bash|eval|github)\\"" && tool=1',
+    `tool=0; printf %s "$p" | head -c 4096 | grep -Eq "\\"tool_name\\" *: *\\"(${WRAPPER_SHELL_TOOLS.join("|")})\\"" && tool=1`,
     '[ "$tool" = 1 ] || { cat >/dev/null; exit 0; }',
     `[ "$big" = 0 ] || deny ${shQuote(TOO_LARGE_REASON)} ${shQuote(jsonReason(TOO_LARGE_REASON))}`,
     'n=$(printf %s "$p" | sed -e "$S" | tr -d "\\047\\042\\134\\044\\050\\051\\173\\175\\140")',
