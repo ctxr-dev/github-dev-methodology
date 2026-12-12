@@ -1,0 +1,10 @@
+{
+  "capabilities": [],
+  "prefixes": [
+    "tests/mutation/table/process-tooling-gate-sections.mjs"
+  ],
+  "wave": 0,
+  "needs": [
+    "process-tooling"
+  ]
+}
