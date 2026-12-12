@@ -3741,3 +3741,15 @@ the stated-limit line of the README and `doctor`: "A gh call that no send row na
 ```
 the stated-limit line of the README and `doctor`: "a call that names its repository or folder with a variable or a command substitution (gh -R $REPO, GH_REPO=$REPO, git -C $DIR) is judged by the stricter of the locks of the session folder and the built-in defaults, not by the locks that you set for the repository that it reaches"
 ```
+
+## RV-980 - The README and `calmer doctor`: a curl older than 8.6.0 reads an abbreviated option that Calmer does not
+
+```
+the stated-limit line of the README and `doctor`: "A curl older than 8.6.0 accepts a unique prefix of an option name (--user-ag for --user-agent), and Calmer reads curl option names as spelled, so an abbreviated option that carries a credential or a body is not scanned on such a curl"
+```
+
+## RV-981 - The README and `calmer doctor`: the wget option table is pinned to wget 1.25.0
+
+```
+the stated-limit line of the README and `doctor`: "The wget options that Calmer reads are the 172 long options of wget 1.25.0, so an option that a later wget adds is read as typed until the table is made again"
+```
