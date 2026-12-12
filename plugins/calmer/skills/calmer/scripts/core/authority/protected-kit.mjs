@@ -15,6 +15,7 @@ function normalized(given) {
   return {
     account,
     calmerHome,
+    cwd: typeof given.cwd === "string" && isAbsolute(given.cwd) ? given.cwd : null,
     env: given.env ?? {},
     recordedTools: given.recordedTools ?? [],
     gitConfigFiles: given.gitConfigFiles ?? [],
