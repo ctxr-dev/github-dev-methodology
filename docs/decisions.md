@@ -68,7 +68,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |process|[process-2.md](decisions/process-2.md)|D415 to D1001|127|23|49|0|55|
 |process|[process-3.md](decisions/process-3.md)|D1080 to D1117|17|17|0|0|0|
 |release|[release.md](decisions/release.md)|D007 to D1050|16|12|1|0|3|
-|requests|[requests.md](decisions/requests.md)|D032 to D934|8|8|0|0|0|
+|requests|[requests.md](decisions/requests.md)|D032 to D1132|10|10|0|0|0|
 |reviewers|[reviewers.md](decisions/reviewers.md)|D023 to D1139|21|19|0|0|2|
 |secrets|[secrets.md](decisions/secrets.md)|D300 to D1076|116|63|13|0|40|
 |secrets|[secrets-push.md](decisions/secrets-push.md)|D960 to D1074|6|6|0|0|0|
