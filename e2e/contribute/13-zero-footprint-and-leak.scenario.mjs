@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { ok } from "../scenarios/lib/cli.mjs";
 import { postedTexts } from "./lib/calls.mjs";
@@ -14,7 +14,7 @@ import { KEY, createContribWorld } from "./lib/world.mjs";
 const userWorktrees = (c) => c.world.gitOk(["worktree", "list", "--porcelain"], { cwd: c.user.dir }).split("\n").filter((line) => line.startsWith("worktree "));
 
 function watched(c) {
-  return { userRepo: watchRepo(c.user.dir), upstream: watchUpstream(c.world, c.upstream.bare), outside: watchOutsideHome(c.world), names: userNames(c), callsBefore: c.world.calls().length };
+  return { userRepo: watchRepo(c.user.dir), upstream: watchUpstream(c.world, c.upstream.bare), outside: watchOutsideHome(c.world, c.worktreeTree), names: userNames(c), callsBefore: c.world.calls().length };
 }
 
 function assertNothingTouched(c, { userRepo, upstream, outside }) {
@@ -25,14 +25,31 @@ function assertNothingTouched(c, { userRepo, upstream, outside }) {
   assert.deepEqual(userWorktrees(c), [`worktree ${c.user.dir}`], "the user repository holds a worktree besides its own checkout");
 }
 
-function proveOutsideWatcherCanFail(c, { outside }) {
-  const stray = join(c.world.sandbox.dirs.ghConfig, "stray.txt");
+function assertStrayIsSeen(watch, stray, pattern, created = stray) {
+  mkdirSync(dirname(stray), { recursive: true });
   writeFileSync(stray, "stray\n");
   try {
-    assert.throws(() => outside.assertUntouched(), /ghConfig changed outside the Calmer home/, "the outside-home watcher does not see a stray file");
+    assert.throws(() => watch.outside.assertUntouched(), pattern, `the outside-home watcher does not see ${stray}`);
   } finally {
-    rmSync(stray, { force: true });
+    rmSync(created, { recursive: true, force: true });
   }
+}
+
+function proveOutsideWatcherCanFail(c, watch) {
+  const { world } = c;
+  const account = /account changed outside the Calmer home/;
+  assertStrayIsSeen(watch, join(world.sandbox.dirs.ghConfig, "stray.txt"), /ghConfig changed outside the Calmer home/);
+  assertStrayIsSeen(watch, join(world.account, "stray.txt"), account);
+  assertStrayIsSeen(watch, join(world.worktreesRoot, "stray.txt"), account);
+  assertStrayIsSeen(watch, join(world.worktreesRoot, "github.com", "ctxr-dev", "stray.txt"), account);
+  assertStrayIsSeen(watch, join(world.worktreesRoot, "github.com", "other", "calmer", "stray.txt"), account, join(world.worktreesRoot, "github.com", "other"));
+}
+
+function assertWorktreeUnderRecordedRoot(c) {
+  const root = realpathSync(c.world.worktreesRoot);
+  const placed = realpathSync(c.worktree);
+  assert.equal(placed, join(root, "github.com", "ctxr-dev", "calmer", basename(placed)), "the contribution worktree is not at <root>/<host>/<owner>/<repo>/<folder>");
+  assert.ok(!placed.startsWith(`${realpathSync(c.world.home)}/`), "the contribution worktree sits inside the Calmer home");
 }
 
 test("a fix sent as a pull request writes nothing outside the Calmer home, and nothing public carries a name of the user repository", async (t) => {
@@ -48,6 +65,7 @@ test("a fix sent as a pull request writes nothing outside the Calmer home, and n
   ok(applyPreview(c, previewPull(c).id), "contribute send --apply");
 
   assertNothingTouched(c, watch);
+  assertWorktreeUnderRecordedRoot(c);
   const commonDir = realpathSync(resolve(c.worktree, c.world.gitOk(["rev-parse", "--git-common-dir"], { cwd: c.worktree })));
   assert.equal(commonDir, realpathSync(join(c.clone, ".git")), "the contribution worktree does not belong to the managed clone");
   for (const path of [c.clone, c.worktree, join(c.world.home, "contrib", KEY, "record.json"), join(c.world.home, "contrib", KEY, "bundle.json"), join(c.world.home, "leases", "github.com", "ctxr-dev", "calmer", KEY)]) {
