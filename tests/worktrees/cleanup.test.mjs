@@ -234,7 +234,7 @@ test("state cleanup removes a chain only after thirty days and only after a prev
   env.clock.now += 10 * 24 * 3600 * 1000;
   const young = await previewCleanup(env.kit(), { only: "state" });
   assert.deepEqual(young.data.chains, []);
-  env.clock.now += 25 * 24 * 3600 * 1000;
+  env.clock.now += 30 * 24 * 3600 * 1000;
   const old = await previewCleanup(env.kit(), { only: "state" });
   assert.equal(old.data.chains.length, 1);
   const dir = old.data.chains[0].dir;

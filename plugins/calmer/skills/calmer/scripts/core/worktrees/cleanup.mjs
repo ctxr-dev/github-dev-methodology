@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { STALE_EXIT } from "../leases/chain.mjs";
+import { STALE_EXIT, removeGoneMarkers } from "../leases/chain.mjs";
 import { newRecord } from "../leases/record.mjs";
 import { EXIT, currentMasker } from "../output.mjs";
 import { worktreesDir } from "../paths.mjs";
@@ -10,7 +10,7 @@ import { defaultRefOf, listWorktrees } from "./git.mjs";
 import { mergedEvidence } from "./evidence.mjs";
 import { stateRecord } from "./kit.mjs";
 import { isCalmerLock, lockReasonOf } from "./names.mjs";
-import { createPin } from "./pin.mjs";
+import { createPin, listPins } from "./pin.mjs";
 import { leaseForPath, real } from "./repository.mjs";
 import { fail } from "./work.mjs";
 
@@ -56,14 +56,22 @@ export async function worktreeCandidates(kit) {
   return { candidates, kept };
 }
 
-export function stateCandidates(kit) {
+export function stateCandidates(kit, { observe = false } = {}) {
   const { repository: repo, git, chains } = kit;
   const registered = listWorktrees(git, repo.root).map((item) => real(item.path));
-  return chains.summary(repo.identity).filter(({ head }) => {
-    if (head === null || head.state !== "released" || kit.now() - Date.parse(head.created_at) < STATE_AGE_MS) return false;
+  const rows = [];
+  for (const { key, dir, head, records } of chains.summary(repo.identity)) {
+    if (head === null || head.state !== "released") continue;
     const branchGone = head.branch === null || !git.ok(repo.root, ["show-ref", "--verify", "--quiet", `refs/heads/${head.branch}`]);
-    return branchGone && !existsSync(head.path) && !registered.includes(real(head.path));
-  }).map((summary) => ({ key: summary.key, dir: summary.dir, epochs: summary.records.map((record) => record.epoch) }));
+    if (!branchGone || existsSync(head.path) || registered.includes(real(head.path))) continue;
+    const keptEpoch = head.branch !== null && listPins(git, repo.root, head.branch).length > 0 ? head.epoch : null;
+    const epochs = records.map((record) => record.epoch).filter((epoch) => epoch !== keptEpoch);
+    if (epochs.length === 0) continue;
+    const goneAt = observe ? chains.markGone(dir, head.epoch, kit.now()) : chains.goneAt(dir, head.epoch);
+    if (goneAt === null || kit.now() - Math.max(Date.parse(head.created_at), goneAt) < STATE_AGE_MS) continue;
+    rows.push({ key, dir, epochs, keptEpoch });
+  }
+  return rows;
 }
 
 const table = (rows) => rows.map((row) => `  ${row.repo} ${row.branch} ${row.path} ${row.evidence} ${row.size} bytes dirty ${row.dirty} unpushed ${row.unpushed} lease ${row.lease}${row.ignored.length ? ` ignored ${row.ignored.map((item) => `${item.path} ${item.size} bytes`).join(", ")}` : ""}`);
@@ -72,7 +80,7 @@ export async function previewCleanup(kit, { only = null }) {
   const withWorktrees = only === null || only === "worktrees";
   const withState = only === null || only === "state";
   const found = withWorktrees ? await worktreeCandidates(kit) : { candidates: [], kept: [] };
-  const chains = withState ? stateCandidates(kit) : [];
+  const chains = withState ? stateCandidates(kit, { observe: true }) : [];
   const stores = withState ? (await damagedStores(kit.home)).map(({ host, login, path, state }) => ({ host, login, path, state })) : [];
   const touches = [...found.candidates.map((row) => ({ type: "path", ref: row.path })), ...chains.map((row) => ({ type: "path", ref: row.dir })), ...stores.map((row) => ({ type: "path", ref: row.path }))];
   const reclaimable = found.candidates.reduce((total, row) => total + row.size, 0);
@@ -118,6 +126,7 @@ export async function pruneOne(kit, row) {
 
 function removeChain(kit, chain) {
   for (const epoch of chain.epochs) kit.atomic.removeKind("lease", `${chain.dir}/${epoch}.json`);
+  removeGoneMarkers(kit.atomic, chain.dir);
   return { status: "removed" };
 }
 
