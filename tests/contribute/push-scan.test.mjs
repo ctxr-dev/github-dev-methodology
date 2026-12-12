@@ -8,7 +8,7 @@ import { MASKER, TOKEN, spiedMasker, tokenOf } from "./lib/scan-masker.mjs";
 const MESSAGE_LINE = /^A commit message holds what looks like a secret \(.+, commit [0-9a-f]{7}, line 1\)\. Take it out, then try again\.$/;
 const DIFF_LINE = /^The diff holds what looks like a secret \(.+, in docs\/notes\.txt, commit [0-9a-f]{7}, line 1\)\. Take it out, then try again\.$/;
 const SWITCHES_ON = Object.freeze({ CALMER_SECRETS: "off", CALMER_GUARD: "off" });
-const UNCHECKED_LINE = /^Calmer could not check every commit for secrets, so nothing was sent\./;
+const UNCHECKED_LINE = /^Calmer could not check every commit, so nothing was sent\./;
 
 const scan = (c, shas, masker = MASKER) => scanCommits({ exec: c.exec, masker, worktree: c.worktree, commits: shas.map((sha) => ({ sha })) });
 

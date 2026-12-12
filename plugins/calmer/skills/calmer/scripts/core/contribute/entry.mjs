@@ -40,7 +40,7 @@ export async function runEntry({ deps, bundle, driftId, answers }) {
   const terms = searchTerms({ bundle, driftId });
   if (terms.length === 0) return { exit: EXIT.ok, lines: [...pre.lines, FAILING_QUESTION, FAILING_NEXT], data: { stage: "failing" } };
   const found = await findDuplicates({ upstream: deps.upstream, terms, distinct: answers.distinct, history: deps.history });
-  if (!found.ok) return { exit: EXIT.error, lines: [...pre.lines, `calmer: a search failed, so nothing is known and the flow stops: ${found.reason}`], data: { stage: "search-failed" } };
+  if (!found.ok) return { exit: EXIT.error, lines: [...pre.lines, `calmer: a search failed, so nothing is known and Calmer stops: ${found.reason}`], data: { stage: "search-failed" } };
   const skipped = deps.history === null ? [HISTORY_SKIPPED] : [];
   if (found.hits.length > 0) {
     const block = titlesBlock(found.hits);
