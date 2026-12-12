@@ -118,7 +118,7 @@ test("own mode opens a detached locked worktree named by the key, accepts any br
   const { world, repo } = setUp(t);
   ok(world.calmer(["init", "--answers", own], { cwd: repo.dir }), "init own");
   const opened = ok(world.calmer(["work", "ABC-123"], { cwd: repo.dir, extra: SESSION }), "work in own mode");
-  const folder = join(world.home, "worktrees", "github.com", "acme", "widgets", "ABC-123");
+  const folder = join(world.worktreesRoot, "github.com", "acme", "widgets", "ABC-123");
   assert.ok(opened.stdout.includes(`worktree: ${folder}`), opened.stdout);
   assert.ok(opened.stdout.includes(`Work key: ABC-123. ${OWN_LINE}`), opened.stdout);
   assert.doesNotMatch(opened.stdout, /^branch: /m);

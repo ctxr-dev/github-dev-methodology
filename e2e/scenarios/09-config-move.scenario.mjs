@@ -15,7 +15,7 @@ const TEMPLATE = '{"mode":"template","template":"calmer/[<type>/][<key>-]<title:
 const text = (result) => result.stdout + result.stderr;
 const layerPath = (world, id) => join(world.home, "repos", ...id.split("/"), "config.json");
 const chainDir = (world, id) => join(world.home, "leases", ...id.split("/"), "ABC-123");
-const worktreeDir = (world, id) => join(world.home, "worktrees", ...id.split("/"), "feat-ABC-123-x");
+const worktreeDir = (world, id) => join(world.worktreesRoot, ...id.split("/"), "feat-ABC-123-x");
 const readLayer = (world, id) => JSON.parse(readFileSync(layerPath(world, id), "utf8"));
 const worktreesOf = (world, repo) => world.gitOk(["worktree", "list", "--porcelain"], { cwd: repo.dir });
 
