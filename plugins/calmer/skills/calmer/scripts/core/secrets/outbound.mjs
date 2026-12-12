@@ -196,7 +196,7 @@ function extractWords(given, ctx, out) {
 
 function extract(words, ctx) {
   const out = empty();
-  const start = words.findIndex((word) => !/^[A-Za-z_]\w*=/.test(word));
+  const start = words.findIndex((word) => !/^[A-Za-z_]\w*\+?=/.test(word));
   const rest = start < 0 ? [] : [programName(words[start]), ...words.slice(start + 1)];
   const prefixed = start < 0 ? words : words.slice(0, start);
   const command = rest[0] ?? "";
@@ -204,7 +204,10 @@ function extract(words, ctx) {
   else if (command === "git") {
     extractGit(rest, ctx, out);
     if (out.push && prefixed.some((word) => HIDDEN_PUSH.test(word))) out.deny = ctx.texts.hiddenPush;
-  } else if (SEND_TOOLS.has(command) || PUBLISH.some(([tool, verb]) => command === tool && rest[1] === verb)) extractWords(rest, ctx, out);
+  } else if (SEND_TOOLS.has(command) || PUBLISH.some(([tool, verb]) => command === tool && rest[1] === verb)) {
+    for (const assignment of prefixed) addValue(out, assignment, ctx);
+    extractWords(rest, ctx, out);
+  }
   return { ...out, command, words: rest };
 }
 
