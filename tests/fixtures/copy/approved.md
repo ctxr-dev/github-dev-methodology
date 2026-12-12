@@ -1457,7 +1457,7 @@ the help line of `calmer secrets scan`: "Checks the commits of a push that was r
 ## 21 - Doctor line for a hung hook
 
 ```
-the `doctor` line for a hung hook: "If the hook stops answering, file edits go through; only shell commands on Calmer's list are blocked."
+the `doctor` line for a hung hook: "If the hook fails before it answers, file edits go through; only shell commands on Calmer's list are blocked."
 ```
 
 ## 22 - README sentence on the Codex write limit
@@ -3770,6 +3770,18 @@ the stated-limit line of the README and `doctor`: "A curl older than 8.6.0 accep
 
 ```
 the stated-limit line of the README and `doctor`: "The wget options that Calmer reads are the 172 long options of wget 1.25.0, so an option that a later wget adds is read as typed until the table is made again"
+```
+
+## RV-1005 - The README and `calmer doctor`: a check that takes more than about 50 seconds is stopped and the call is denied as too slow
+
+```
+the stated-limit line of the README and `doctor`: "A check that takes more than about 50 seconds is stopped, and the call is denied as too slow. On Claude this is a deny and not a question."
+```
+
+## RV-1006 - The README and `calmer doctor`: on OMP no timer can stop a check while it runs
+
+```
+the stated-limit line of the README and `doctor`: "On OMP, no timer can stop a check while it runs. Fixed limits keep each check short: 65,536 characters of shell text, 512 files, and a path match that takes time in proportion to the pattern times the path. A slow case that these limits miss would hold OMP until the check ends. Report it as a defect."
 ```
 
 ## RV-1015 - The README and `calmer doctor`: a path that a tool names in a field that Calmer does not read is not judged
