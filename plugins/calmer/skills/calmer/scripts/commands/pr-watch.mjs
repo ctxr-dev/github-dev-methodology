@@ -2,9 +2,12 @@ import { attention as judge } from "../core/attention.mjs";
 import { EXIT } from "../core/output.mjs";
 import { contributionWatchOf } from "../core/reviewers/closed-contribution.mjs";
 import { configOf, reviewInputsOf } from "../core/reviewers/context.mjs";
+import { withFirstSeen } from "../core/reviewers/first-seen.mjs";
 import { parsePullArgument } from "../core/reviewers/pull-ref.mjs";
+import { releaseThrough } from "../core/reviewers/release-key.mjs";
 import { NO_REVIEWS } from "../core/reviewers/run.mjs";
 import { watchPull } from "../core/watch/loop.mjs";
+import { peopleWaitWords } from "../core/watch/people-wait.mjs";
 import { leaseOfPullFor } from "../core/watch/pull-lease.mjs";
 import { lostText, placeText } from "../core/watch/stack.mjs";
 import { waitOf } from "../core/watch/wait.mjs";
@@ -45,7 +48,7 @@ export async function run(args, ctx) {
   const print = async (text) => (ctx.output?.line ? ctx.output.line(text) : printed.push(text));
   const pending = [];
   const result = await watchPull({
-    changeHost: ctx.changeHost, ref, attention, now, boundedSeconds: bounded, random: ctx.random ?? Math.random,
+    changeHost: withFirstSeen({ ctx, changeHost: ctx.changeHost }), ref, attention, now, boundedSeconds: bounded, random: ctx.random ?? Math.random,
     sleep: ctx.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))),
     emit: (line, { result: found }) => pending.push(print(json ? JSON.stringify(line) : textOf(line, found, now()))),
     emitStack: (read) => { if (!json) pending.push(print(`${stampOf(now())} ${placeText(read, ref.number)}`)); },
@@ -53,6 +56,13 @@ export async function run(args, ctx) {
   });
   await Promise.all(pending);
   if (result.error !== undefined) return failure(`calmer: the watch stopped: ${result.error}`);
+  if (result.peopleOnly === true) {
+    const held = await leaseOfPull(ctx.lease ?? null);
+    const released = held === null ? { exit: EXIT.ok, lines: [] } : await (ctx.releaseKey ?? ((key) => releaseThrough(ctx, key)))(held.key);
+    if (!json) await print(peopleWaitWords({ pr: ref.number, result: result.last.result }));
+    if (released.exit !== EXIT.ok) for (const text of released.lines) await print(text);
+    return { exit: released.exit, lines: printed, data: { last: result.last.result } };
+  }
   if (contribution !== null && result.last?.result.event === "closed") {
     const ended = await contribution.end({ words: !json });
     for (const text of ended.lines) await print(text);

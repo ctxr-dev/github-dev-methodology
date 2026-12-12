@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { createFsAtomic, loadSinks } from "../../plugins/calmer/skills/calmer/scripts/core/fs-atomic.mjs";
 import { switchFile } from "../../plugins/calmer/skills/calmer/scripts/core/paths.mjs";
 import {
-  MAX_AHEAD_MS, SwitchRefused, parseDuration, readSwitches, writeSwitch,
+  MAX_AHEAD_MS, SWITCH_FILE_STATE, SwitchRefused, parseDuration, readSwitchFile, readSwitches, writeSwitch,
 } from "../../plugins/calmer/skills/calmer/scripts/core/switch.mjs";
 import { seededMasker } from "./lib/masker.mjs";
 import { SKILL_DIR, tmpDir, writeFiles } from "./lib/tmp.mjs";
@@ -43,6 +43,28 @@ test("a missing, corrupt, newer or garbled file means no active switch and the r
   }
 });
 
+test("a file with a key that no switch uses is not understood, so no switch of it is honoured", (t) => {
+  const home = homeWith(t, JSON.stringify({ v: 2, guard: { until: at(HOUR) }, secrets: { until: at(HOUR) }, extra: 1 }));
+  assert.deepEqual(readSwitchFile({ home }), { state: SWITCH_FILE_STATE.notUnderstood, value: null });
+  assert.deepEqual(readSwitches({ home, now: NOW }), { guard: { active: false, until: null }, secrets: { active: false, until: null } });
+});
+
+test("the file reader tells a missing file, a file it understands and a file it does not understand apart", (t) => {
+  assert.deepEqual(readSwitchFile({ home: homeWith(t) }), { state: SWITCH_FILE_STATE.absent, value: null });
+  const document = { v: 2, guard: { until: at(HOUR) } };
+  assert.deepEqual(readSwitchFile({ home: homeWith(t, JSON.stringify(document)) }), { state: SWITCH_FILE_STATE.understood, value: document });
+  assert.equal(readSwitchFile({ home: homeWith(t, JSON.stringify({ v: 2 })) }).state, SWITCH_FILE_STATE.understood);
+  for (const content of ["{ nope", "null", "[]", "5", JSON.stringify({ v: 3 }), JSON.stringify({ guard: { until: at(HOUR) } }), JSON.stringify({ v: 2, extra: 1 })]) {
+    assert.deepEqual(readSwitchFile({ home: homeWith(t, content) }), { state: SWITCH_FILE_STATE.notUnderstood, value: null }, content);
+  }
+});
+
+test("a switch file that cannot be read for another reason than being missing is not understood", (t) => {
+  const refused = () => { throw Object.assign(new Error("denied"), { code: "EACCES" }); };
+  assert.equal(readSwitchFile({ home: homeWith(t), read: refused }).state, SWITCH_FILE_STATE.notUnderstood);
+  assert.equal(readSwitches({ home: homeWith(t), now: NOW, read: refused }).guard.active, false);
+});
+
 test("durations are minutes or hours, at most 24 hours", () => {
   assert.equal(parseDuration("30m"), 30 * 60 * 1000);
   assert.equal(parseDuration("2h"), 2 * HOUR);
@@ -63,6 +85,15 @@ test("the writer turns a switch off until an end time and on again, one kind at 
   assert.deepEqual(JSON.parse(readFileSync(switchFile(home), "utf8")), { v: 2, guard: { until: at(2 * HOUR) }, secrets: { until: at(HOUR) } });
   await writeSwitch({ ...base, kind: "guard", action: "on" });
   assert.deepEqual(JSON.parse(readFileSync(switchFile(home), "utf8")), { v: 2, secrets: { until: at(HOUR) } });
+});
+
+test("the writer drops a key that no switch uses, so the file it writes is one the readers understand", async (t) => {
+  const { home, base } = writer(t);
+  writeFiles(home, { "state/switch.json": JSON.stringify({ v: 2, secrets: { until: at(HOUR) }, extra: 1 }) });
+  await writeSwitch({ ...base, kind: "guard", action: "off", duration: "2h" });
+  const written = JSON.parse(readFileSync(switchFile(home), "utf8"));
+  assert.deepEqual(written, { v: 2, secrets: { until: at(HOUR) }, guard: { until: at(2 * HOUR) } });
+  assert.equal(readSwitches({ home, now: NOW }).guard.active, true);
 });
 
 test("the writer refuses under a client, with no terminal and for an unknown kind", async (t) => {

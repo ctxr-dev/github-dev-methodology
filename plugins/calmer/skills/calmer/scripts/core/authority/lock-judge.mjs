@@ -48,7 +48,7 @@ async function judgePush(hit, context, ask) {
   const destination = needsFacts ? pushDestination(hit.command, git) : { resolved: false, isDefault: false };
   const found = [];
   const lockApplies = authority !== null && (setUp || !destination.resolved || destination.isDefault);
-  if (lockApplies) found.push(ruleFor("push", authority, context, { destination, leasedBranch: context.lease?.branch ?? null, leased: git?.leased === true }, ask));
+  if (lockApplies) found.push(ruleFor("push", authority, context, { destination, leasedBranch: context.lease?.branch ?? null, leased: git?.leased === true, rewritesRemote: hit.rewritesRemote === true }, ask));
   if (destination.resolved && destination.isDefault && mergeAuthority !== null) found.push(ruleFor("merge", mergeAuthority, context, { pull: null, form: "other" }, ask));
   return found;
 }

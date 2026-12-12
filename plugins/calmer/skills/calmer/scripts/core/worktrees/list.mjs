@@ -1,8 +1,7 @@
-import { homedir } from "node:os";
 import { LeaseError, newRecord } from "../leases/record.mjs";
 import { layoutDirs } from "./layout.mjs";
 import { closedAlerts } from "./closed-alerts.mjs";
-import { foreignTable, loadForeignRoots, resolveRoots } from "./foreign.mjs";
+import { foreignTable, nativeRoots } from "./foreign.mjs";
 import { listWorktrees } from "./git.mjs";
 import { stateRecord } from "./kit.mjs";
 import { branchLabel } from "./names.mjs";
@@ -53,14 +52,13 @@ async function remoteOnly(kit, trees, alerts) {
 
 export async function listAll(kit, { sizeOf } = {}) {
   const { repository: repo, git, chains } = kit;
-  const account = kit.accountHome ?? homedir();
   const trees = listWorktrees(git, repo.root);
   const summaries = chains.summary(repo.identity);
   const heads = summaries.map((summary) => summary.head);
   const alerts = [];
   const leased = [];
   for (const summary of summaries.filter((item) => item.head !== null)) leased.push(await leasedRow(kit, summary, trees, alerts));
-  const roots = resolveRoots({ roots: loadForeignRoots(), repoRoot: repo.mainRoot, accountHome: account, env: kit.env ?? {} });
+  const roots = nativeRoots(kit);
   const unleased = trees.filter((item) => real(item.path) !== real(repo.mainRoot) && !item.bare && leaseForPath(heads, { path: item.path, commonDir: repo.commonDir }) === null);
   const layouts = layoutDirs(kit.home, repo.identity);
   const untracked = unleased.filter((item) => layouts.some((dir) => inside(item.path, dir))).map((item) => ({ path: item.path, branch: item.branch, detached: item.detached }));

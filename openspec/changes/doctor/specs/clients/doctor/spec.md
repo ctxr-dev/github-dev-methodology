@@ -245,9 +245,14 @@ On every run `doctor` SHALL check that the sentinel exists whenever the default 
 
 ### Requirement: Doctor: the active switch, the effective authority and the home
 
-`doctor` SHALL print an active `guard` or `secrets` switch with its end time, and one line with the effective authority of every locked action, an action at `allow` marked. A default install has no switch line. It also prints a home other than `~/.calmer` and the home variable of a client while it is set to a folder other than the default.
+`doctor` SHALL print an active `guard` or `secrets` switch with its end time, and one line with the effective authority of every locked action, an action at `allow` marked. A default install has no switch line. It also prints a home other than `~/.calmer` and the home variable of a client while it is set to a folder other than the default. A switch file that is not an object of version 2 with no key but `v`, `guard` and `secrets` gets one warning that no switch is on.
 
-**Decisions**: D547, D553, D561
+**Decisions**: D547, D553, D561, D1164, D1165
+
+#### Scenario: A switch file with an unknown key is not understood
+- **GIVEN** a switch file `{"v": 2, "guard": {"until": <one hour ahead>}, "extra": 1}`
+- **WHEN** `doctor` runs
+- **THEN** it prints one yellow line that says that Calmer does not understand its switch file and that no switch is on, and no line that says the locks are off, as the hook keeps them on
 
 #### Scenario: A planted all-allow policy shows
 - **GIVEN** settings that set every locked action to `allow`

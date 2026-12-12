@@ -94,8 +94,7 @@ const WRITE_PROOF = '  await atomic.writeKind(PROOF_KIND, fileOf(home, PROOF_KIN
 const BARE_TEST = "trimmed === `calmer ${word}` ||";
 const NOTE_IGNORED_GUARD = '  if (proof === null || callId === undefined || callId === null || proof.call !== String(callId)) return false;';
 const NOTE_IGNORED_CALL = "  if (ports.home !== null) await noteIgnoredProbe({ home: ports.home, client, callId: payload.tool_use_id });\n";
-const PARSE_CATCH = "    parsed = JSON.parse(text);\n  } catch {\n    return OFF;";
-const READ_SWITCHES = "  return readSwitches({ home, now, read: () => text });";
+const HOOK_READER = "export const hookSwitches = ({ home, now, read }) => readSwitches({ home, now, read });";
 const RESOLVED_PORTS = "  const resolved = withPorts(ports, env, payload);";
 const ACCOUNT_LOOKUP = "  return userInfo().homedir;";
 const ADMIN_WORD = '    "abortRepositoryMigration",\n';
@@ -181,9 +180,9 @@ export const rows = [
   { id: "m141-hook-honours-calmer-secrets-off", mutant: "M141", defect: "a hook switches the secret hooks off when CALMER_SECRETS=off is in its environment", killedBy: [SECRETS_ENV], edits: [swap(HOOK, SWITCH_DEFAULT, envSwitch("CALMER_SECRETS", false, true))] },
   { id: "m141-hook-takes-its-home-from-calmer-home", mutant: "M141", defect: "a hook takes its home from CALMER_HOME in its environment and not from the sentinel", killedBy: [HOSTILE_ENV], edits: [swap(HOOK, HOME_LOOKUP, "  const home = ports.home !== undefined ? ports.home : (env.CALMER_HOME ?? calmerHome(account));")] },
   { id: "m141-hook-ignores-the-switch-file", mutant: "M141", defect: "a hook never reads state/switch.json, so an active switch changes nothing", killedBy: [SWITCH_ON_DISK], edits: [swap(HOOK, SWITCH_DEFAULT, `    switches: ports.switches ?? ${switchObject(false, false)},`)] },
-  { id: "m141-switch-reader-honours-a-file-that-does-not-parse", mutant: "M141", defect: "a switch file that does not parse switches both the locks and the secret hooks off", killedBy: [SWITCH_FILE], edits: [swap(SWITCHES, PARSE_CATCH, `    parsed = JSON.parse(text);\n  } catch {\n    return ${frozenSwitches(true, true)};`)] },
-  { id: "m141-switch-reader-honours-an-expired-or-far-switch", mutant: "M141", defect: "the switch reader honours every switch key of the file whatever its end time", killedBy: [SWITCH_FILE], edits: [swap(SWITCHES, READ_SWITCHES, `  return ${frozenSwitches("parsed.guard !== undefined", "parsed.secrets !== undefined")};`)] },
-  { id: "m141-switch-reader-ignores-an-active-switch", mutant: "M141", defect: "the switch reader reports every switch as off, so an active switch changes nothing", killedBy: [SWITCH_FILE], edits: [swap(SWITCHES, READ_SWITCHES, "  return OFF;")] },
+  { id: "m141-switch-reader-honours-a-file-that-does-not-parse", mutant: "M141", defect: "the hook switch reader switches both the locks and the secret hooks off whatever the file holds, a file that does not parse included", killedBy: [SWITCH_FILE], edits: [swap(SWITCHES, HOOK_READER, `export const hookSwitches = () => ${frozenSwitches(true, true)};`)] },
+  { id: "m141-switch-reader-honours-an-expired-or-far-switch", mutant: "M141", defect: "the shared switch reader honours a switch whose end time has passed", killedBy: [SWITCH_FILE], edits: [swap(`${SCRIPTS}/core/switch.mjs`, "until <= now || ", "")] },
+  { id: "m141-switch-reader-ignores-an-active-switch", mutant: "M141", defect: "the switch reader reports every switch as off, so an active switch changes nothing", killedBy: [SWITCH_FILE], edits: [swap(SWITCHES, HOOK_READER, `export const hookSwitches = () => ${frozenSwitches(false, false)};`)] },
   { id: "m156-launcher-takes-the-home-from-calmer-home", mutant: "M156", defect: "the launcher takes the home from CALMER_HOME when it is set and not from the sentinel", killedBy: [SENTINEL_HOME], edits: [swap(LAUNCHER, SENTINEL_READ, `${SENTINEL_READ}; [ -n "$CALMER_HOME" ] && home=$CALMER_HOME`)] },
   { id: "m156-launcher-finds-the-sentinel-through-home", mutant: "M156", defect: "the launcher looks for the sentinel in the folder that HOME names and not in the account folder", killedBy: [SENTINEL_HOME], edits: [swap(LAUNCHER, SENTINEL_PATH, 'sentinel="${HOME:-$account}/.calmer.configured"')] },
   { id: "m156-account-folder-comes-from-home", mutant: "M156", defect: "the account folder of a hook comes from HOME and not from the account database", killedBy: [ACCOUNT_FOLDER, THROWING_LOOKUP], edits: [swap(PATHS, ACCOUNT_LOOKUP, "  return process.env.HOME ?? userInfo().homedir;")] },

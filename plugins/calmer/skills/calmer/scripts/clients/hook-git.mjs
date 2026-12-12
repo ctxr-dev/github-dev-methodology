@@ -46,6 +46,12 @@ function readDefaultBranch(git, where) {
   return ref === null ? null : ref.replace(ORIGIN_PREFIX, "");
 }
 
+function readRemote(git, where, operand) {
+  const origin = git.text(where, ["remote", "get-url", "--", "origin"]);
+  const push = git.text(where, ["remote", "get-url", "--push", "--all", "--", operand]);
+  return { origin, push: push === null ? null : push.split("\n").filter((line) => line !== "") };
+}
+
 function oncePerFolder(read) {
   const seen = new Map();
   return (where) => {
@@ -61,5 +67,6 @@ export function gitReader({ exec, ports }) {
     run: git.run,
     folderAt: oncePerFolder((where) => readFolder(git, where)),
     defaultBranchAt: oncePerFolder((where) => readDefaultBranch(git, where)),
+    remoteAt: (where, operand) => readRemote(git, where, operand),
   });
 }

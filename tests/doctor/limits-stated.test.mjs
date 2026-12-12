@@ -67,6 +67,10 @@ test("RV-980 and D1069: a curl older than 8.6.0 reads a prefix that Calmer does 
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
 });
 
+test("R4-SE-3: a curl or wget call that is not read as a send is a limit line on every client, as the README says", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t), ["A curl or wget call with no data option, no Authorization, Proxy-Authorization or Cookie header and no config file is not read as a send, so a token in its URL, its userinfo, another header (X-Api-Key, for example), its referer, its user agent or a proxy URL is not scanned, because a send must be a call of its own and a plain download in a pipe would be refused."]), []);
+});
+
 test("RV-981 and D1070: the wget option table is pinned to wget 1.25.0, a limit line on every client, as the README says", (t) => {
   const line = "The wget options that Calmer reads are the 172 long options of wget 1.25.0, so an option that a later wget adds is read as typed until the table is made again";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
@@ -114,5 +118,15 @@ test("RV-1080 and D1143: the text filter passes lookalike letters and some invis
 
 test("RV-1081 and D910: a private name of five or fewer characters is not found on its own, a limit line on every client as the README says", (t) => {
   const lines = ["The private-strings check for a contribution finds a name from your machine (your user name, a git value, an owner, a repository, a login, a team, the tracker hint, a config key or a lease key) only as a whole token of six or more characters, so a private name of five or fewer characters is not found on its own. A home path, a host, an owner and repository pair and an address are found at any length."];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
+
+test("RV-1035 and D1121: the fence of a leased worktree and what it does not judge is a limit line on every client, as the README says", (t) => {
+  const lines = ["Calmer asks before a leased worktree is moved, removed, emptied or locked (git worktree move or remove, rm -rf, rsync with --delete or --remove-source-files, trash, shred, unlink, and chmod, chown or chgrp with -R), and it reads the words of the call. A path that a variable or a command substitution builds, a link that the same call makes, and a worktree that git registered under another path than the lease record names are not judged, and when the lease records cannot be read there is no leased worktree to protect."];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
+
+test("RV-1036 and D1121: a scoped push passes only to the remote of the lease, read before the call, a limit line on every client as the README says", (t) => {
+  const lines = ["A scoped push passes only to the remote of the lease, and the address of that remote is read from git before the call runs, so a change of that address that another program makes between the read and the push is not seen."];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });

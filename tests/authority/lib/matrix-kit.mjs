@@ -27,7 +27,9 @@ export const HOME = "/h/.calmer";
 export const SESSION = "/h/work/repo";
 export const NO_ALIASES = Object.freeze({ readGitAliases: () => "", readGhAliases: () => "", readScript: () => ({ kind: "unreadable" }) });
 
-export const leasedFacts = (extra = {}) => () => ({ branch: "feat/x", detached: false, defaultBranch: "main", leased: true, ...extra });
+export const REMOTES = Object.freeze({ origin: ["https://github.com/o/r.git"], upstream: ["git@github.com:o/r.git"], fork: ["https://github.com/someone/r.git"], mirror: ["https://github.com/o/r.git", "https://example.com/acme/widgets.git"] });
+
+export const leasedFacts = (extra = {}) => () => ({ branch: "feat/x", detached: false, defaultBranch: "main", leased: true, remoteReading: (operand) => ({ origin: REMOTES.origin[0], push: REMOTES[operand] ?? null }), ...extra });
 
 export const ownPull = (extra = {}) => ({ kind: "pull-request", headBranch: "feat/x", headRepo: "o/r", baseRepo: "o/r", author: "me", viewer: "me", defaultBranch: "main", headSha: "abc1234def5678", update: null, waitMet: false, checksSucceeded: 1, reviews: [], ...extra });
 export const botPull = (extra = {}) => ownPull({ headBranch: "bump/x", author: "dependabot[bot]", update: "patch", waitMet: true, checksSucceeded: 2, reviews: [{ login: "alice", state: "APPROVED" }], ...extra });

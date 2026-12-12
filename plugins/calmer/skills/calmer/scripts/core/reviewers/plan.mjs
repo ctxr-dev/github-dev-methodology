@@ -85,7 +85,8 @@ export function planRequests({ snapshot, reviewers, settings }) {
   const review = snapshot.review ?? {};
   const seen = sightings(snapshot);
   const { taken, skipped, warned } = sorted(reviewers, { snapshot, seen, settings, review });
-  const pending = snapshot.requested.length + (review.requestedTeams ?? []).length;
+  const teams = review.requestedTeams ?? [];
+  const pending = snapshot.requested.filter((row) => !teams.some((team) => team.id === row.who.id)).length + teams.length;
   const { keptPeople, keptTeams, dropped } = limited(taken, Math.max(0, settings.requestLimit - pending));
   const warnings = [...keptPeople, ...keptTeams].filter((entry) => warned.has(entry)).map((entry) => warned.get(entry));
   return {

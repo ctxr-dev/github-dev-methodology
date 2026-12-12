@@ -15,7 +15,7 @@ One test group per rule; the fixtures are main checkout, linked, detached, neste
 
 ## Leases
 
-- Chain per key: `leases/<host>/<owner>/<repo>/<key>/<epoch>.json`. Record `{v, key, branch, path, common_dir, epoch, state, client, session_id, created_at}`, plus `creator_pid` and `creator_start` in `creating` records only.
+- Chain per key: `leases/<host>/<owner>/<repo>/<key>/<epoch>.json`. Record `{v, key, branch, path, common_dir, epoch, state, client, session_id, created_at}`, plus `creator_pid` and `creator_start` in `creating` and `pruning` records only.
 - Holder is the root session id; only `agent.kind: main` leases. Compare-and-swap on the head epoch through `link()`; a stale epoch exits 5; fsync of file and directory; malformed records are quarantined.
 - `work` claims first, then runs `git worktree add --lock --reason "calmer key=<key>"`. `release` writes its epoch and then unlocks only Calmer locks. One branch per key.
 - `adopt` is silent for the same session or a released lease and asks once otherwise; it prints the measured state and the warning that the previous session may still be running.
@@ -23,7 +23,7 @@ One test group per rule; the fixtures are main checkout, linked, detached, neste
 
 ## Crash repair
 
-`worktrees repair` runs first in `status`, `work` and `adopt` on a key whose head is `pruning` or `creating`. Four rules: `pruning` with the worktree registered writes the previous state back and relocks; `pruning` with the worktree gone and a pin equal to the tip finishes the prune; `pruning` with the worktree gone and no pin alerts and writes `released`; `creating` with a dead `creator_pid`, or a different `creator_start`, is quarantined and its registered worktree is listed as untracked.
+`worktrees repair` runs first in `status`, `work` and `adopt` on a key whose head is `pruning` or `creating`. Four rules: `pruning` with the worktree registered writes the previous state back and relocks; `pruning` with the worktree gone and a pin equal to the tip finishes the prune; `pruning` with the worktree gone and no pin alerts and writes `released`; `creating` with a dead `creator_pid`, or a different `creator_start`, is quarantined and its registered worktree is listed as untracked. A `pruning` head whose `creator_pid` is alive with a matching `creator_start` is left alone, and a prune whose closing `released` append loses the compare-and-swap is reported as failed (D1123).
 
 ## Cleanup
 

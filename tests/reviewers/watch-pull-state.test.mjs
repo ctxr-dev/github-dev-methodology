@@ -17,6 +17,8 @@ const merged = raw({ state: "MERGED", merged: true, closed: true });
 const closed = raw({ state: "CLOSED", closed: true });
 const red = raw({ head: RED_HEAD });
 const ASKED = { __typename: "User", login: "dana", id: "id-dana" };
+const RUNNING_RUN = { __typename: "CheckRun", name: "build", status: "IN_PROGRESS", conclusion: null, isRequired: true, checkSuite: { workflowRun: { runAttempt: 1 } } };
+const RUNNING_HEAD = { nodes: [{ commit: { oid: SHA, statusCheckRollup: { state: "PENDING", contexts: { pageInfo: { hasNextPage: false }, nodes: [RUNNING_RUN] } } } }] };
 const waitingOnDana = raw({ reviewRequests: { nodes: [{ requestedReviewer: ASKED }] } });
 
 const branchPull = (number, branch) => ({ number, url: `https://github.com/acme/widgets/pull/${number}`, title: branch, state: "OPEN", headRefOid: SHA, isInMergeQueue: false, isCrossRepository: false, mergeQueueEntry: null, author: { login: "octo" } });
@@ -96,9 +98,16 @@ test("one read without a queue entry between a queued read and a merged read is 
 });
 
 test("a pull request that was never queued is not a left queue", async () => {
-  const { exit, lines, world } = await events(["--bounded", "130"], { reads: [waitingOnDana] });
+  const stillRunning = raw({ head: RUNNING_HEAD, reviewRequests: { nodes: [{ requestedReviewer: ASKED }] } });
+  const { exit, lines, world } = await events(["--bounded", "130"], { reads: [stillRunning] });
   assert.equal(lines.some((line) => line.reason === "left_queue"), false);
   assert.deepEqual([exit, world.reads() > 2], [3, true]);
+});
+
+test("a pull request that waits only on a person ends the watch at once and was never read as a left queue", async () => {
+  const { exit, lines, world } = await events(["--bounded", "130"], { reads: [waitingOnDana] });
+  assert.equal(lines.some((line) => line.reason === "left_queue"), false);
+  assert.deepEqual([exit, world.reads()], [0, 1]);
 });
 
 test("a red check on the pull request of the lease ends the watch at once, on the turn of the agent", async () => {

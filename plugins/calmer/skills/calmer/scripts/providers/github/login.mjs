@@ -1,4 +1,5 @@
 import { RequestFailed } from "../../core/request/errors.mjs";
+import { GITHUB_HOST, ghEnvironment } from "./transport.mjs";
 
 export const LOGIN_TIMEOUT_MS = 60_000;
 
@@ -7,7 +8,7 @@ const HTTP_STATUS = /\bHTTP (\d{3})\b/;
 const GATE_STATUS = 429;
 const AUTH_STATUS = 401;
 
-const hostArgsOf = (host) => (host === "github.com" ? [] : ["--hostname", host]);
+const hostArgsOf = (host) => (host === GITHUB_HOST ? [] : ["--hostname", host]);
 
 export function loginFailure(host, stderr) {
   const detail = String(stderr ?? "");
@@ -19,7 +20,7 @@ export function loginFailure(host, stderr) {
 }
 
 export function readLogin(exec, host) {
-  const result = exec.run("gh", ["api", ...hostArgsOf(host), "user", "--jq", ".login"], { timeout: LOGIN_TIMEOUT_MS });
+  const result = exec.run("gh", ["api", ...hostArgsOf(host), "user", "--jq", ".login"], { timeout: LOGIN_TIMEOUT_MS, env: ghEnvironment(host) });
   const login = String(result.stdout ?? "").trim();
   if (result.status !== 0 || login === "") throw loginFailure(host, result.stderr);
   return login;
