@@ -513,7 +513,7 @@ A terminal `calmer init` with no recorded worktrees root and no work in the `wor
 
 ### Requirement: A legacy folder holds work only when something real is in it
 
-The `worktrees/` folder of the Calmer home holds work when a file or link other than operating system junk lies in it at any depth, or when it or a folder in it cannot be read. Empty folders, the files `.DS_Store`, `._*`, `.localized`, `Thumbs.db`, `desktop.ini` and `.directory`, and the folders `.Spotlight-V100`, `.Trashes`, `.fseventsd`, `.TemporaryItems` and `.AppleDouble` are not work.
+`calmer init` SHALL read the `worktrees/` folder of the Calmer home as holding work when a file or link other than operating system junk lies in it at any depth, or when it or a folder in it cannot be read. Empty folders, the files `.DS_Store`, `._*`, `.localized`, `Thumbs.db`, `desktop.ini` and `.directory`, and the folders `.Spotlight-V100`, `.Trashes`, `.fseventsd`, `.TemporaryItems` and `.AppleDouble` are not work.
 
 **Decisions**: D852, D1047
 
