@@ -604,11 +604,11 @@ The outbound scan SHALL take the assignments, words and input redirects of each 
 - **THEN** Claude asks and Codex and OMP without a UI deny, with the reason that Calmer could not read part of the text before it is sent
 
 ### Requirement: The outbound scan states the calls that it does not read
-The outbound scan SHALL run for the send segments of the lock layer only. A `curl` or `wget` call that is not a send and the text of a script that an interpreter runs SHALL NOT be scanned, and the README and the doctor SHALL state both limits in the same words.
+The outbound scan SHALL run for the send segments of the lock layer only. A `curl` or `wget` call that is not a send SHALL NOT be scanned, and the README and the doctor SHALL state that limit in the same words. The text of a script that an interpreter on the table runs is no limit of this scan: the authority core scans it (`locks/send-class`).
 
-**Decisions**: D1126, D1127
+**Decisions**: D1126, D1128
 
-#### Scenario: The doctor lists the plain fetch and the interpreter text as limits
+#### Scenario: The doctor lists the plain fetch as a limit and no limit for the interpreter text
 - **GIVEN** a machine with any client
 - **WHEN** `calmer doctor` lists the stated limits
-- **THEN** it lists a `curl` or `wget` call with no data option, no auth header and no config file, and a literal secret in the text of an interpreter script, in the words of the README
+- **THEN** it lists a `curl` or `wget` call with no data option, no auth header and no config file, in the words of the README, and no limit for the text of an interpreter script
