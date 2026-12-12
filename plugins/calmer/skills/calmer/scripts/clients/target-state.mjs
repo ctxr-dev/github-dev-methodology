@@ -1,5 +1,7 @@
 import { resolve as resolvePath } from "node:path";
 import { UPSTREAM_TARGET } from "../core/ports.mjs";
+import { ExecRefused } from "../core/exec.mjs";
+import { repositoriesOfFolder } from "./folder-target.mjs";
 import { defaultState, identityOfDir, resolveState } from "./state.mjs";
 
 const DEFAULT_HOST = "github.com";
@@ -113,9 +115,7 @@ export function targetConfigsOf({ home, cwd, ports, base }) {
     if (!memo.has(hint.key)) memo.set(hint.key, configOfHint(hint, { home, ports }));
     return memo.get(hint.key);
   };
-  return (hit) => {
-    const hints = hintsOf(hit, origin);
-    if (hints.length === 0) return [base];
+  const configsOfHints = (hints) => {
     const configs = [];
     for (const hint of hints) {
       const config = configOf(hint);
@@ -124,5 +124,17 @@ export function targetConfigsOf({ home, cwd, ports, base }) {
       if (upstreamNotSetUp(hint, config)) configs.push(base, defaultsOf());
     }
     return configs;
+  };
+  const folderHints = () => {
+    try {
+      return repositoriesOfFolder({ home, ports, dir: origin }).filter(namesUpstream).map((identity) => ({ key: `folder:${identity.host}/${identity.owner}/${identity.repo}`, identity }));
+    } catch (error) {
+      return error instanceof ExecRefused ? [] : [{ key: `folder:${origin}`, identity: null }];
+    }
+  };
+  return (hit) => {
+    const hints = hintsOf(hit, origin);
+    if (hints.length > 0) return configsOfHints(hints);
+    return hit.command?.tool === "gh" ? [...new Set([base, ...configsOfHints(folderHints())])] : [base];
   };
 }

@@ -481,13 +481,18 @@ The hook SHALL judge a lock action by the repository that the call names (`git -
 
 ### Requirement: Hook: a raw write to the upstream is also judged by the session folder
 
-The hook SHALL judge a call that names the upstream of Calmer, `github.com/ctxr-dev/calmer`, by the global locks, the folder of the payload and the defaults while the user has no active layer for it, and the strictest answer SHALL stand. A raw write to it asks (Codex and OMP: deny with the terminal instruction) and a read of it passes.
+The hook SHALL judge a call that names the upstream of Calmer, `github.com/ctxr-dev/calmer`, by the global locks, the folder of the payload and the defaults while the user has no active layer for it, and the strictest answer SHALL stand. A raw write to it asks (Codex and OMP: deny with the terminal instruction) and a read of it passes. A `gh` call that names no repository is judged the same when the remotes of its folder, read as `gh` reads them (`gh repo set-default` first), name the upstream.
 
-**Decisions**: D208, D296, D1065
+**Decisions**: D208, D296, D1065, D1208
 
 #### Scenario: A raw write to the upstream asks from a repository that is set up
 - **GIVEN** a set-up repository whose pull request lock is Ask, and no layer for `ctxr-dev/calmer`
 - **WHEN** the hook judges `gh pr create --repo ctxr-dev/calmer --head alex:fix/x --title x --body y`, the same with `-R`, `--repo=`, `GH_REPO` or a head with no owner, or `gh pr merge 7 -R ctxr-dev/calmer`
+- **THEN** the answer is an ask on Claude and a deny with the terminal instruction on Codex and OMP
+
+#### Scenario: A bare write from the managed clone of the upstream asks
+- **GIVEN** a clone of `ctxr-dev/calmer` or a worktree of it, no global lock and no layer for it
+- **WHEN** the hook judges `gh pr merge 7` or `gh pr create --title x --body y` there
 - **THEN** the answer is an ask on Claude and a deny with the terminal instruction on Codex and OMP
 
 #### Scenario: A read of the upstream and a write to another repository are not asked about
