@@ -3686,3 +3686,16 @@ the offer line CT-REPORT, which `calmer drift report` prints and the README quot
 ```
 step 5 of the guide: "For a fix, Calmer works in a separate copy in the folder for your working copies. Your own projects stay untouched. Nothing is public yet." and the line under "What Calmer will not do": "Touch your own repositories, or write anywhere except `~/.calmer` and the folder for your working copies."
 ```
+
+## RV-960 - `calmer config guard on`: the confirmation line
+
+```
+Calmer's locks and secret checks are on.
+```
+
+## RV-961 - The README and the install pages: what `calmer config guard on` and `calmer secrets off` do
+
+```
+- `calmer config guard off` switches the locks off. `calmer config guard on` switches the locks and the secret checks on again.
+- `calmer secrets off` switches the secret checks off. They switch on again when the time ends, or when you type `calmer config guard on`.
+```
