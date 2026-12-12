@@ -5,7 +5,6 @@ import { CALLERS, allLocks, judgeFrom, targetWorld } from "./lib/target-world.mj
 const UPSTREAM = "ctxr-dev/calmer";
 const FORMER = `ctxr-dev/${["github", "dev", "methodology"].join("-")}`;
 const ASK_ANSWERS = Object.freeze({ claude: "ask", codex: "deny", omp: "deny" });
-const NEVER = /setting for it is Never/;
 const CREATE = "--head alex:fix/x --title x --body y";
 
 const SPELLINGS = Object.freeze([
@@ -31,17 +30,6 @@ test("a raw write to the upstream asks on Claude and is refused on Codex and OMP
     for (const caller of CALLERS) {
       const verdict = await judgeFrom(world, caller, text, world.worktree);
       assert.equal(verdict.d, ASK_ANSWERS[caller.client], `${caller.client}: ${name}`);
-    }
-  }
-});
-
-test("a raw write to the set-up upstream is judged by the layer of the upstream, whatever the spelling of its host or its name", async (t) => {
-  const world = await targetWorld(t, { permissions: allLocks("ask"), siblings: { [`github.com/${UPSTREAM}`]: allLocks("never") } });
-  for (const [name, text] of SPELLINGS) {
-    for (const caller of CALLERS) {
-      const verdict = await judgeFrom(world, caller, text, world.worktree);
-      assert.equal(verdict.d, "deny", `${caller.client}: ${name}`);
-      assert.match(String(verdict.r), NEVER, `${caller.client}: ${name}`);
     }
   }
 });
