@@ -204,6 +204,7 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - A folder that XDG_CONFIG_HOME, XDG_STATE_HOME or GH_CONFIG_DIR moves is protected only when the variable is set in the environment of your client; a value that your shell start-up file or an earlier call sets later is not seen
 - Below XDG_CONFIG_HOME only the gh, fish and git folders are protected, so the folder of any other program there (for example anthropic) is not
 - A call with more than 65,536 characters of shell text or more than 512 files is too large for Calmer to check and is not read: you are asked, and Codex refuses it
+- A path that a tool call names in a field that Calmer does not read is not judged: Calmer reads file_path, notebook_path, path, file, rename and paths, the new name of an lsp rename_file, and the [path#tag] and MV lines of an OMP hashline edit, so a protected file that a tool names only in another field is not seen
 - A brace word with more than 4,096 characters or more than 256 alternatives is not expanded, so a call that writes to one asks
 - A write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program
 - When your agent sends a text that comes from a file, the question that your client shows holds the command and not the text: read the file first, or have your agent send replies with calmer pr round

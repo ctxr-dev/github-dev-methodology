@@ -21,6 +21,7 @@
     { "id": "moved-folder-from-client-environment", "approved": "RV-1020", "quotes": [0] },
     { "id": "xdg-config-home-other-programs", "approved": "RV-1021", "quotes": [0] },
     { "id": "call-too-large-to-check", "approved": "RV-920", "quotes": [0] },
+    { "id": "path-in-a-field-calmer-does-not-read", "approved": "RV-1015", "quotes": [0] },
     { "id": "brace-word-over-the-limits", "approved": "RV-921", "quotes": [0] },
     { "id": "context-files-that-start-no-program", "approved": "RV-926", "quotes": [0] },
     { "id": "codex-untrusted-hook", "phrases": ["skips a hook that has no trust record without a message", "fails open on a hook error"] },

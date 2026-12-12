@@ -3783,3 +3783,9 @@ the stated-limit line of the README and `doctor`: "A check that takes more than 
 ```
 the stated-limit line of the README and `doctor`: "On OMP, no timer can stop a check while it runs. Fixed limits keep each check short: 65,536 characters of shell text, 512 files, and a path match that takes time in proportion to the pattern times the path. A slow case that these limits miss would hold OMP until the check ends. Report it as a defect."
 ```
+
+## RV-1015 - The README and `calmer doctor`: a path that a tool names in a field that Calmer does not read is not judged
+
+```
+the stated-limit line of the README and `doctor`: "A path that a tool call names in a field that Calmer does not read is not judged: Calmer reads file_path, notebook_path, path, file, rename and paths, the new name of an lsp rename_file, and the [path#tag] and MV lines of an OMP hashline edit, so a protected file that a tool names only in another field is not seen"
+```
