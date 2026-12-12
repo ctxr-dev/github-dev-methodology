@@ -190,7 +190,7 @@ Calmer's own git calls SHALL run with `-c status.showUntrackedFiles=normal`, so 
 
 ### Requirement: State cleanup keeps the last record of a pruned branch
 
-When the branch of a released chain has a pin under `refs/calmer/pruned`, state cleanup SHALL remove every record of that chain except the last one. A chain that keeps only its last record SHALL NOT be a candidate again. A chain whose branch has no pin SHALL be removed whole.
+When the branch of a released chain has a pin under `refs/calmer/pruned`, state cleanup SHALL remove every record of that chain except the last one, also when the pin was made for an earlier key of the same branch name. A chain that keeps only its last record SHALL NOT be a candidate again. A chain whose branch has no pin SHALL be removed whole.
 
 **Decisions**: D1045, D285
 
