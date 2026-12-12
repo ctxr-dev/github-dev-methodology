@@ -3662,3 +3662,9 @@ the stated-limit line of the README and `doctor`: "a call with more than 65,536 
 ```
 the stated-limit line of the README and `doctor`: "a brace word with more than 4,096 characters or more than 256 alternatives is not expanded, so a call that writes to one asks"
 ```
+
+## RV-926 - The README and `calmer doctor`: a skill, a command and an instruction file add text and start no program
+
+```
+the stated-limit line of the README and `doctor`: "a write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program"
+```
