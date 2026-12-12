@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { componentMatches, escapeLiteral, foldCase, hasWildcard, patternMatchesComponents, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
+import { componentMatches, escapeLiteral, foldCase, hasWildcard, matchingPrefixes, patternMatchesComponents, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
 import { rootBases } from "./protected-roots.mjs";
 
 const TEMPLATE = /^\{(\w+)\}/;
@@ -82,6 +82,17 @@ function representatives(parts) {
   return found;
 }
 
+const representativeCache = new WeakMap();
+
+function cachedRepresentatives(key, parts) {
+  let found = representativeCache.get(key);
+  if (found === undefined) {
+    found = representatives(parts);
+    representativeCache.set(key, found);
+  }
+  return found;
+}
+
 const intersect = (a, b) => componentMatches(a, b) || componentMatches(b, a) || variants(a).some((name) => componentMatches(b, name)) || variants(b).some((name) => componentMatches(a, name));
 
 function carvedOut(carve, rel) {
@@ -116,7 +127,7 @@ function literalHow(entry, components) {
 
 function projectIntersects(project, pattern) {
   const body = withoutGlobstar(project);
-  for (const rep of representatives(body)) {
+  for (const rep of cachedRepresentatives(project, body)) {
     for (let start = 0; start + rep.length <= pattern.length; start += 1) {
       if (!rep.every((part, i) => componentMatches(pattern[start + i], part))) continue;
       if (body.length < project.length || start + rep.length === pattern.length) return true;
@@ -127,12 +138,13 @@ function projectIntersects(project, pattern) {
 
 function patternHow(entry, pattern) {
   for (const root of entry.trees) {
-    if (patternMatchesComponents(pattern, root)) return "root";
+    const ends = matchingPrefixes(pattern, root);
+    if (ends[pattern.length]) return "root";
     for (let split = 0; split < pattern.length; split += 1) {
-      if (patternMatchesComponents(pattern.slice(0, split), root) && (entry.carve === null || !carvedOut(entry.carve, pattern.slice(split)))) return "below";
+      if (ends[split] && (entry.carve === null || !carvedOut(entry.carve, pattern.slice(split)))) return "below";
     }
   }
-  if (entry.specs.some((spec) => representatives(spec).some((rep) => patternMatchesComponents(pattern, rep)))) return "exact";
+  if (entry.specs.some((spec) => cachedRepresentatives(spec, spec).some((rep) => patternMatchesComponents(pattern, rep)))) return "exact";
   if (entry.wholes.some((whole) => patternMatchesComponents(pattern, whole))) return "whole";
   if (entry.ancestors.some((ancestor) => patternMatchesComponents(pattern, ancestor))) return "ancestor";
   return entry.projects.some((project) => projectIntersects(project, pattern)) ? "exact" : null;

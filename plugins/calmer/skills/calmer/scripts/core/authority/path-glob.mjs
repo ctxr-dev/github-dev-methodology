@@ -61,13 +61,45 @@ export function componentMatches(pattern, name) {
   return !hidden && componentExpression(pattern).test(name);
 }
 
-export function patternMatchesComponents(pattern, components, p = 0, c = 0) {
-  if (p === pattern.length) return c === components.length;
-  if (pattern[p] === "**") {
-    for (let k = c; k <= components.length; k += 1) if (patternMatchesComponents(pattern, components, p + 1, k)) return true;
-    return false;
+function reachRows(pattern, components, ends) {
+  const width = components.length + 1;
+  let row = new Uint8Array(width);
+  let next = new Uint8Array(width);
+  row[0] = 1;
+  if (ends !== null) ends[0] = width === 1;
+  const count = pattern.length;
+  for (let p = 0; p < count; p += 1) {
+    const part = pattern[p];
+    let alive = 0;
+    if (part === "**") {
+      for (let c = 0; c < width; c += 1) {
+        alive |= row[c];
+        next[c] = alive;
+      }
+    } else {
+      next[0] = 0;
+      for (let c = 1; c < width; c += 1) {
+        next[c] = row[c - 1] === 1 && componentMatches(part, components[c - 1]) ? 1 : 0;
+        alive |= next[c];
+      }
+    }
+    [row, next] = [next, row];
+    if (ends !== null) ends[p + 1] = row[width - 1] === 1;
+    if (alive === 0) return false;
   }
-  return c < components.length && componentMatches(pattern[p], components[c]) && patternMatchesComponents(pattern, components, p + 1, c + 1);
+  return row[width - 1] === 1;
+}
+
+const hasGlobstar = (pattern) => pattern.includes("**");
+
+export const patternMatchesComponents = (pattern, components) =>
+  hasGlobstar(pattern) ? reachRows(pattern, components, null) : pattern.length === components.length && pattern.every((part, i) => componentMatches(part, components[i]));
+
+export function matchingPrefixes(pattern, components) {
+  const ends = new Array(pattern.length + 1).fill(false);
+  if (hasGlobstar(pattern)) reachRows(pattern, components, ends);
+  else if (components.length <= pattern.length) ends[components.length] = components.every((name, i) => componentMatches(pattern[i], name));
+  return ends;
 }
 
 function braceGroup(text) {
