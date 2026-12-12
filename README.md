@@ -173,7 +173,8 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 ### What the locks cannot stop
 
 - Codex cannot ask a question for a file write that is too large for Calmer to check, so the write is refused; write the file yourself in a terminal.
-- On every client, a hung node (a Node.js process that stops answering) lets file edits through. If the hook stops answering, file edits go through; only shell commands on Calmer's list are blocked.
+- A check that takes more than about 50 seconds is stopped, and the call is denied as too slow. On Claude this is a deny and not a question. A hung node (a Node.js process that stops answering) is one cause.
+- If the hook fails before it answers, file edits go through; only shell commands on Calmer's list are blocked.
 - Two checks keep an agent from approving for you in a terminal: the command asks a person, and it refuses when Claude, Codex or OMP is running it. They are hurdles, not barriers: a program that an agent starts and detaches can get past the second, and an agent can fake a terminal. The hook catches the ordinary forms and is a guard rail, not a wall; what holds against an agent that is determined is a token with no merge, admin or default-branch write, and the rulesets on GitHub. Where the hook does not run, these two checks are all there is on your machine.
 - The locks read the text of a command; a program that your agent writes or starts can run a command that the text does not show: a file run as `./x` or `. x`, a pipe into a shell, `BASH_ENV` or `NODE_OPTIONS`, a git hook, a script written in pieces over several calls, a command that an editor or another program reads from a heredoc, an alias, function or exported variable (`CDPATH` too) made in an earlier call, or a shell option such as `cdable_vars` (`CDABLE_VARS` in zsh) that turns a `cd` operand into a variable, the text of a pull request of another repository that your agent copies into the tree with its own file-writing tool, a path name that a one-line program or a script file builds from pieces
 - What holds against that is on the server: a token with no merge, admin or default-branch write, and rulesets
@@ -235,6 +236,7 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 ### Time
 
 - The timing budgets hold on a quiet machine. A loaded machine can exceed them.
+- On OMP, no timer can stop a check while it runs. Fixed limits keep each check short: 65,536 characters of shell text, 512 files, and a path match that takes time in proportion to the pattern times the path. A slow case that these limits miss would hold OMP until the check ends. Report it as a defect.
 
 ### Secrets
 
