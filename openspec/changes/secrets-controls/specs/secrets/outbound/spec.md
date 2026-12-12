@@ -603,6 +603,16 @@ The outbound scan SHALL take the assignments, words and input redirects of each 
 - **WHEN** the hook judges it
 - **THEN** Claude asks and Codex and OMP without a UI deny, with the reason that Calmer could not read part of the text before it is sent
 
+### Requirement: The outbound scan reads the assignments in front of a send or publish call
+For a send or publish call, the outbound scan SHALL read the value of each assignment in front of the program (`X=value`, `X+=value` and those of `env`, `env -i`, `env -u NAME` and `env -S '...'`) as text, with the rules of the payload. A value that holds a secret SHALL be denied with the send-secret reason, and the reason SHALL NOT hold the token. An assignment in front of a call that is neither a send nor a publish SHALL NOT be read.
+
+**Decisions**: D1186
+
+#### Scenario: A seeded token in NODE_AUTH_TOKEN, TWINE_PASSWORD, CARGO_REGISTRY_TOKEN, ALL_PROXY or an env assignment is denied
+- **GIVEN** `NODE_AUTH_TOKEN=<seeded token> npm publish`, `TWINE_PASSWORD=<seeded token> twine upload dist/*`, `CARGO_REGISTRY_TOKEN=<seeded token> cargo publish`, `ALL_PROXY=http://u:<seeded token>@p.example:1 curl -d x url`, `env X=<seeded token> curl -d x url` or `env -S 'X=<seeded token> curl -d x url'`
+- **WHEN** the hook judges it on Claude, Codex or OMP
+- **THEN** it is denied with the send-secret reason, and the reason does not hold the token
+
 ### Requirement: The outbound scan states the calls that it does not read
 The outbound scan SHALL run for the send segments of the lock layer only. A `curl` or `wget` call that is not a send SHALL NOT be scanned, and the README and the doctor SHALL state that limit in the same words. The text of a script that an interpreter on the table runs is no limit of this scan: the authority core scans it (`locks/send-class`).
 
@@ -612,3 +622,13 @@ The outbound scan SHALL run for the send segments of the lock layer only. A `cur
 - **GIVEN** a machine with any client
 - **WHEN** `calmer doctor` lists the stated limits
 - **THEN** it lists a `curl` or `wget` call with no data option, no auth header and no config file, in the words of the README, and no limit for the text of an interpreter script
+
+### Requirement: The outbound scan reads a closed list of programs
+The outbound scan SHALL read the calls of gh, git, the programs that a row of `assets/guard/send-forms.json` names, and every MCP tool. A program that sends text and is not on that list SHALL NOT be scanned for a secret, and the README and the doctor SHALL state that limit in the same words.
+
+**Decisions**: D1189
+
+#### Scenario: The doctor lists the closed list as a limit
+- **GIVEN** a machine with any client
+- **WHEN** `calmer doctor` lists the stated limits
+- **THEN** it lists a program that sends text and is not on the send list, in the words of the README
