@@ -3711,3 +3711,9 @@ Calmer's locks and secret checks are on.
 ```
 the stated-limit line of the README and `doctor`: "a program that runs the text that it is given and is not on the interpreter table of Calmer (core/authority/interpreters.mjs: node, python, ruby, perl, bun, deno, php, awk, sed, osascript, Rscript, lua, tclsh) is not read, so a command or a protected path inside that text is not seen"
 ```
+
+## RV-990 - The README and `calmer doctor`: a token that another byte than a terminal escape sequence splits is not masked
+
+```
+the stated-limit line of the README and `doctor`: "A token in a tool result is masked through the colour and cursor codes of a terminal; a token with any other byte between its characters (a carriage return, a backspace, a null byte, a zero-width character, an escape byte that starts no code) is not masked."
+```

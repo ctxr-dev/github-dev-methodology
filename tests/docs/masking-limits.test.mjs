@@ -36,6 +36,11 @@ test("RV-803: doctor says that Codex ignores a replaced result and names no othe
   assert.equal(stated(doctorDetails(t, ["claude", "omp"]), quote("RV-803")), false);
 });
 
+test("RV-990: a token that another byte than a terminal escape sequence splits is not masked, in the README and in doctor on every client", (t) => {
+  assert.equal(holds(readme, quote("RV-990")), true);
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.equal(stated(doctorDetails(t, names), quote("RV-990")), true, String(names));
+});
+
 test("RV-804: doctor says that a client with no result hook masks no result", () => {
   const text = quote("RV-804").replace("{client}", "Claude");
   assert.equal(stated(maskingLines([noResultHook]), text), true);
