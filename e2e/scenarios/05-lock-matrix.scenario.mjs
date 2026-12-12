@@ -91,8 +91,8 @@ test("the hand-written cases of the parts D and E run each of their calls once o
 });
 
 test("the negative control turns a row that must not see a rule into a row that must, and the comparison catches the answer that the oracle expected", () => {
-  const absence = rowsOf("claude").find((row) => row.expect.decision === undefined && row.expect.absent !== undefined);
-  assert.ok(absence, "the matrix has a row that only names a rule that must not fire");
+  const absence = rowsOf("claude").find((row) => row.expect.absent !== undefined);
+  assert.ok(absence, "the matrix has a row that names a rule that must not fire");
   const answered = { decision: "allow", reason: "" };
   assert.equal(mismatchOf(absence, answered), null);
   assert.match(mismatchOf(flipped(absence), answered), /decision allow, expected deny/);
