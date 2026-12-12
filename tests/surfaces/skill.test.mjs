@@ -80,3 +80,10 @@ test("the skill and the round reference say that exit 3 is also the agent's own 
   const round = read("references/review-round.md");
   assert.deepEqual(mentions(round, "returns at once with exit 3", "a red, a conflict or a stale approval", "(waiting ...)", "Act on it, then call the watch again"), []);
 });
+
+test("the skill merge step says that never is denied by the hook and refused by the command with exit 1, and that scoped out of scope asks and merges on a yes", () => {
+  const line = skill.split("\n").find((entry) => /^\d+\. On green run `calmer merge <pr>`/.test(entry));
+  assert.ok(line, "no merge line in the skill");
+  assert.deepEqual(mentions(line, "Under `never` the hook denies it", "merging is switched off here", "exits 1", "out of scope the hook asks", "merges on a yes"), []);
+  assert.ok(!line.includes("says the pull request is ready"), "the merge line promises a hand-off that Calmer never prints");
+});

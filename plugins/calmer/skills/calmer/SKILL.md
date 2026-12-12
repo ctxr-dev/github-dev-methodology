@@ -87,7 +87,7 @@ Say that the hook denied it. Show the exact command you tried, because the reaso
 1. Run `calmer pr check`, open the pull request, then `calmer pr request-reviews <pr>`.
 2. Run `calmer pr watch <pr> --bounded 540`. Exit 3 means not done: call it again. If the last line names a red, a conflict or a stale approval and has no `(waiting ...)`, exit 3 is your own turn: act on it (step 3), then call it again. Exit 1 means stop and report; never retry in a loop.
 3. On red CI or a red review follow references/review-round.md: read with `calmer pr read`, fix everything in one push, answer in one `calmer pr round`.
-4. On green run `calmer merge <pr>` and show what it printed. Under `ask` it raises the question and merges the checked head only; under `scoped` in scope it merges; under `never` or out of scope it says the pull request is ready and the user merges.
+4. On green run `calmer merge <pr>` and show what it printed. Under `ask` it raises the question and merges the checked head only; under `scoped` in scope it merges; under `scoped` out of scope the hook asks like `ask` and it merges on a yes. Under `never` the hook denies it, and if it runs anyway it prints "calmer: merging is switched off here" and exits 1: the user merges the pull request.
 5. A cap or a handoff stops the work (Calmer exits 4): print the pull request, the head, the reason, what each round tried and the one decision needed, then release the lease.
 
 ## Posted text
