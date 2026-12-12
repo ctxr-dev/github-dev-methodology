@@ -1,6 +1,8 @@
+import { identityOf } from "./identity.mjs";
 import { planRequests } from "./plan.mjs";
 
 const GROUPS = Object.freeze(["userLogins", "botLogins", "teamSlugs"]);
+const KIND_OF = Object.freeze({ userLogins: "human", botLogins: "bot", teamSlugs: "team" });
 const none = () => ({ userLogins: [], botLogins: [], teamSlugs: [] });
 const namesOf = (wanted) => GROUPS.flatMap((group) => wanted[group]);
 const merged = (left, right) => Object.fromEntries(GROUPS.map((group) => [group, [...new Set([...left[group], ...(right[group] ?? [])])]]));
@@ -21,11 +23,11 @@ function settleMillis({ snapshot, settings, justReadied, now }) {
 function missingAfter(wanted, snapshot) {
   const review = snapshot.review ?? {};
   const present = new Set([
-    ...snapshot.requested.map((row) => row.who.login),
-    ...(review.asked ?? []).map((row) => row.login),
-    ...(review.requestedTeams ?? []).map((team) => team.slug),
-  ].map((name) => String(name).toLowerCase()));
-  return namesOf(wanted).filter((name) => !present.has(name.toLowerCase()));
+    ...snapshot.requested.map((row) => identityOf(row.who.kind, row.who.login)),
+    ...(review.asked ?? []).map((row) => identityOf(row.kind, row.login)),
+    ...(review.requestedTeams ?? []).map((team) => identityOf("team", team.slug)),
+  ]);
+  return GROUPS.flatMap((group) => wanted[group].filter((name) => !present.has(identityOf(KIND_OF[group], name))));
 }
 
 function without(wanted, snapshot) {
