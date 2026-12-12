@@ -65,15 +65,21 @@ Claude Code SHALL expose `/calmer:<cmd>` from the plugin's command files and OMP
 
 ### Requirement: One generator makes every surface from the command's meta
 
-`tests/tools/gen/surfaces.mjs` SHALL generate every surface and its description from the `meta{description, surfaces, needs}` that each command file exports, with no second command table and no file that every slice must edit; `validate release` SHALL fail when a command lacks any of the three surfaces unless its `meta` says `surfaces: none` (`drift`, `secrets` and `config guard`).
+`tests/tools/gen/surfaces.mjs` SHALL generate every surface and its description from the `meta{description, surfaces, needs}` that each command file exports, with no second command table and no file that every slice must edit; `validate release` SHALL fail when a command lacks any of the three surfaces unless its `meta` says `surfaces: none` and its name is on the list of 16 in the check: `drift`, `secrets`, the five `pr-*` commands covered by the `pr` surface, and nine CLI helpers.
 
-**Decisions**: D096, D097
+**Decisions**: D096, D097, D1010
 
 #### Scenario: A command with no surface and no exemption
 
 - **GIVEN** a command whose `meta` omits a Codex surface and does not say `surfaces: none`
 - **WHEN** `validate release` runs
 - **THEN** it fails and names the command and the missing surface
+
+#### Scenario: A command says none and is not on the list
+
+- **GIVEN** a command whose `meta` says `surfaces: none` and whose name is not on the list of 16
+- **WHEN** `validate release` runs
+- **THEN** it fails and names the command, and it also fails for a name on the list that has no command or whose `meta` no longer says none
 
 #### Scenario: A new command
 

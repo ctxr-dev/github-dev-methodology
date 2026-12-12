@@ -12,6 +12,8 @@ export const SNAPSHOT_QUERY = String.raw`query Snapshot($owner: String!, $name: 
     pullRequest(number: $number) {
       id
       isDraft
+      merged
+      closed
       headRefOid
       reviewDecision
       mergeStateStatus
@@ -163,6 +165,13 @@ export function loginsToRead(pull, mapping) {
   return [...found.values()];
 }
 
+function queueOf(pull, mapping) {
+  if (pull.merged === true) return { position: 0, state: "merged" };
+  if (pull.closed === true) return { position: 0, state: "closed" };
+  const entry = pull.mergeQueueEntry;
+  return entry ? { position: entry.position, state: mapped(mapping.queueState, entry.state, String(entry.state).toLowerCase()) } : null;
+}
+
 export function buildSnapshot(repository, { ref, mapping, permissions = new Map(), severityMap = {}, seen = PROCESS_SEEN, nowIso }) {
   const pull = repository.pullRequest;
   const writeWords = mapping.writePermissions ?? [];
@@ -173,7 +182,6 @@ export function buildSnapshot(repository, { ref, mapping, permissions = new Map(
   const paths = nodes(pull.files).map((file) => file.path);
   const required = [...new Set([...(base?.branchProtectionRule?.requiredStatusCheckContexts ?? []), ...nodes(base?.rules).flatMap((rule) => (rule.parameters?.requiredStatusChecks ?? []).map((check) => check.context))])];
   const headCommit = nodes(pull.head).map((node) => node.commit).find((commit) => commit.oid === pull.headRefOid);
-  const queue = pull.mergeQueueEntry;
   const pending = pendingRequests(pull, ctx, timeline);
   return {
     id: ref.id, headSha: pull.headRefOid, headPushedAt: pushedAt({ forcePushes: timeline.forcePushes, headSha: pull.headRefOid, seen, nowIso }),
@@ -183,7 +191,7 @@ export function buildSnapshot(repository, { ref, mapping, permissions = new Map(
     threads: whole(pull.reviewThreads, "review threads").map((thread) => threadOf(thread, ctx)),
     requested: pending.requested,
     decision: mapped(mapping.decision, pull.reviewDecision, "none"), mergeState: mapped(mapping.mergeState, pull.mergeStateStatus, "unknown"),
-    queue: queue ? { position: queue.position, state: mapped(mapping.queueState, queue.state, String(queue.state).toLowerCase()) } : null,
+    queue: queueOf(pull, mapping),
     history: historyOf(pull, ctx, reviews, timeline, required), author: personOf(pull.author, pull.authorAssociation, ctx), updatedAt: pull.updatedAt,
     update: updateOf(nodes(pull.headMessage).map((node) => node.commit).find((commit) => commit.oid === pull.headRefOid)?.message, pull.title),
     review: {
