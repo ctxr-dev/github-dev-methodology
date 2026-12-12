@@ -102,6 +102,12 @@ test("RV-1023 to RV-1025 and D1108: the forms that the close finder takes as unr
   ];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
+test("RV-1155 and D1155 to D1157: a call that the scanner cannot read within its step budget is unresolved, a limit line on every client, as the README says", (t) => {
+  const lines = [
+    "A call that takes the scanner more than 8,000,000 steps to read, such as a long run of `(` that never close, or that nests deeper than the stack of the check allows, is unresolved: the call asks or is denied when it holds a word that one of your locks covers, also when your own shell would not run that word",
+  ];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
 test("RV-1026 to RV-1028 and D1109 to D1111: the forms that a call builds out of sight and the prompt expansions are limit lines on every client, as the README says", (t) => {
   const lines = [
     "A value that a call builds out of sight is not read when arithmetic evaluates it by name (`$(( p ))`, `(( p ))`, `let p`): brackets that variables assemble, text that a command or a file supplies, and a variable that an earlier call set are not seen, so a command substitution in such a value runs unjudged",
