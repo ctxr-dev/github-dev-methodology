@@ -1,3 +1,4 @@
+import { botNamed, teamNamed } from "../../core/reviewers/identity.mjs";
 import { updateOf } from "./guard/scope-facts.mjs";
 import { textDigest } from "../../core/outcomes/round-apply.mjs";
 import { ownersOfPaths, parseCodeowners } from "../../core/reviewers/codeowners.mjs";
@@ -48,7 +49,7 @@ export const SNAPSHOT_QUERY = String.raw`query Snapshot($owner: String!, $name: 
   }
 }
 fragment Who on Actor { __typename login ... on Node { id } }
-fragment Asked on RequestedReviewer { __typename ... on Team { slug } ... on Node { id } ... on Actor { login } }
+fragment Asked on RequestedReviewer { __typename ... on Team { slug organization { login } } ... on Node { id } ... on Actor { login } }
 fragment Owners on TreeEntry { object { ... on Blob { text } } }
 `;
 
@@ -75,7 +76,8 @@ function readPerson(actor, associationWord, ctx) {
   if (!actor) return { person: { ...GHOST }, unreadable: false };
   const association = mapped(ctx.mapping.association, associationWord, "none");
   const { writeAccess, unreadable } = accessOf({ association, permission: ctx.permissions.get(String(actor.login).toLowerCase()), isWrite: ctx.isWrite });
-  return { person: { id: actor.id ?? actor.login, login: actor.login, kind: mapped(ctx.mapping.personKind, actor.__typename, "unknown"), association, writeAccess }, unreadable };
+  const kind = mapped(ctx.mapping.personKind, actor.__typename, "unknown");
+  return { person: { id: actor.id ?? actor.login, login: kind === "bot" ? botNamed(actor.login) : actor.login, kind, association, writeAccess }, unreadable };
 }
 
 const personOf = (actor, associationWord, ctx) => readPerson(actor, associationWord, ctx).person;
@@ -105,6 +107,11 @@ function checkRows(commit, ctx, required) {
   return { ci, checks: [...rows, ...requiredRows({ reported: rows.map((row) => row.name), required })] };
 }
 
+function askedName(reviewer, ctx) {
+  if (reviewer.__typename === "Team") return teamNamed(reviewer.organization?.login, reviewer.slug);
+  return mapped(ctx.mapping.personKind, reviewer.__typename, "unknown") === "bot" ? botNamed(reviewer.login) : reviewer.login;
+}
+
 function timelineOf(pull, ctx) {
   const events = nodes(pull.timelineItems);
   const readyAt = events.filter((event) => event.__typename === "ReadyForReviewEvent").map((event) => event.createdAt).sort().at(-1) ?? null;
@@ -115,7 +122,7 @@ function timelineOf(pull, ctx) {
     if (event.__typename === "ReviewRequestedEvent") latest.set(id, { reviewer: event.requestedReviewer, at: event.createdAt });
     else if (event.__typename === "ReviewRequestRemovedEvent") latest.delete(id);
   }
-  const asked = [...latest.entries()].filter(([, row]) => readyAt === null || row.at >= readyAt).map(([id, row]) => ({ kind: row.reviewer.__typename === "Team" ? "team" : mapped(ctx.mapping.personKind, row.reviewer.__typename, "unknown"), id, login: row.reviewer.slug ?? row.reviewer.login, at: row.at }));
+  const asked = [...latest.entries()].filter(([, row]) => readyAt === null || row.at >= readyAt).map(([id, row]) => ({ kind: row.reviewer.__typename === "Team" ? "team" : mapped(ctx.mapping.personKind, row.reviewer.__typename, "unknown"), id, login: askedName(row.reviewer, ctx), at: row.at }));
   const forcePushes = events.filter((event) => event.__typename === "HeadRefForcePushedEvent").map((event) => ({ oid: event.afterCommit?.oid, at: event.createdAt, replaced: event.beforeCommit ?? null }));
   return { readyAt, asked, forcePushes, requestedAt: (id) => latest.get(id)?.at ?? ctx.nowIso };
 }
@@ -124,7 +131,7 @@ function pendingRequests(pull, ctx, timeline) {
   const reviewers = nodes(pull.reviewRequests).map((node) => node.requestedReviewer).filter(Boolean);
   return {
     requested: reviewers.filter((reviewer) => reviewer.__typename !== "Team").map((reviewer) => ({ who: personOf(reviewer, "NONE", ctx), at: timeline.requestedAt(reviewer.id) })),
-    requestedTeams: reviewers.filter((reviewer) => reviewer.__typename === "Team").map((team) => ({ id: team.id, slug: team.slug })),
+    requestedTeams: reviewers.filter((reviewer) => reviewer.__typename === "Team").map((team) => ({ id: team.id, slug: teamNamed(team.organization?.login, team.slug) })),
   };
 }
 

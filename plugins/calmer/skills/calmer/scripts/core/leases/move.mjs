@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { assertLeaseWriteAllowed } from "../doctor-checks/core-seams.mjs";
+import { removeGoneMarkers } from "./chain.mjs";
 import { encodeRecord, epochFileName, refuseTokenShaped } from "./record.mjs";
 
 const MID_FLIGHT = Object.freeze(["creating", "pruning"]);
@@ -34,6 +35,7 @@ export async function applyChainMove({ atomic, masker }, plan) {
     for (const record of item.records) await refuseTokenShaped(record, masker);
     for (const record of [...item.records].reverse()) atomic.createExclusive("lease", join(item.toDir, epochFileName(record.epoch)), encodeRecord(record));
     for (const record of item.records) atomic.removeKind("lease", join(item.fromDir, epochFileName(record.epoch)));
+    removeGoneMarkers(atomic, item.fromDir);
     atomic.removeEmptyDirKind("lease", item.fromDir);
   }
   return plan.map((item) => ({ key: item.key, epochs: item.records.length }));

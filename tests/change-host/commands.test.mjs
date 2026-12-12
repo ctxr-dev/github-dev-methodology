@@ -11,16 +11,18 @@ import { loadRegistry } from "../../plugins/calmer/skills/calmer/scripts/core/re
 import { DEFAULTS, prSettings } from "../../plugins/calmer/skills/calmer/scripts/core/size/settings.mjs";
 import { REPO } from "../tools/classify-operations.mjs";
 import { SHA, check, reviewer, snapshotOf } from "./transport-stub.mjs";
+import { buildSnapshot } from "../../plugins/calmer/skills/calmer/scripts/providers/github/snapshot.mjs";
+import { contextOf, rawOf } from "../reviewers/lib/raw.mjs";
 
 const identity = { host: "github.com", owner: "acme", repo: "widgets" };
 const file = (path, additions, deletions = 0) => ({ path, additions, deletions });
 const pullOf = (change = {}) => ({ title: "feat: add x", body: "", base: "main", labels: [], files: [file("a.mjs", 10)], filesComplete: true, commits: [{ sha: SHA, message: "feat: add x" }], commitsComplete: true, ...change });
 
-function world({ config = {}, snapshot = {}, pull = {}, queue = [{ state: "merged" }], mergeError = null, exec } = {}) {
+function world({ config = {}, snapshot = {}, built = null, pull = {}, queue = [{ state: "merged" }], mergeError = null, exec } = {}) {
   const calls = [];
   const queued = [...queue];
   const changeHost = {
-    snapshot: async (ref, options) => { calls.push(["snapshot", ref.number, options]); return { ...snapshotOf(snapshot), pull: pullOf(pull) }; },
+    snapshot: async (ref, options) => { calls.push(["snapshot", ref.number, options]); return { ...(built ?? snapshotOf(snapshot)), pull: pullOf(pull) }; },
     merge: async (ref, options) => { calls.push(["merge", ref.number, options]); if (mergeError !== null) throw mergeError; return { accepted: true }; },
     queue: async () => { calls.push(["queue"]); return queued.length > 1 ? queued.shift() : queued[0]; },
   };
@@ -232,6 +234,17 @@ test("a merge that is still not done after the wait is exit 3 and points to pr w
   assert.equal(result.exit, 3);
   assert.match(result.lines.at(-1), /not merged yet, queued, position 4: run calmer pr watch 7/);
   assert.equal(result.data.merged, false);
+});
+
+test("a merged pull request is done and a closed one is an error, read from the real snapshot, and neither is a queue entry or a merge call", async () => {
+  const ended = (change) => buildSnapshot(rawOf(change), contextOf());
+  const merged = world({ built: ended({ merged: true }) });
+  const done = await merge.run(["7"], merged.ctx);
+  assert.deepEqual([done.exit, done.lines.at(-1), done.data.merged], [0, "the pull request is already merged", true]);
+  const closed = world({ built: ended({ closed: true }) });
+  const stopped = await merge.run(["7"], closed.ctx);
+  assert.deepEqual([stopped.exit, stopped.lines.at(-1), stopped.data.merged], [1, "calmer: the pull request was closed without a merge", false]);
+  for (const { calls } of [merged, closed]) assert.deepEqual(calls.map(([name]) => name), ["snapshot"]);
 });
 
 test("stack status prints the stack and makes no write call, and says when there is none", async () => {

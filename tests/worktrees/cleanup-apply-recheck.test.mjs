@@ -26,6 +26,7 @@ async function goneChain(env, key, branch) {
   assert.equal((await release(env.kit(), { key })).exit, 0);
   sh(env.repo, "worktree", "remove", join(env.home, "worktrees/github.com/acme/widgets", branch));
   sh(env.repo, "branch", "-D", branch);
+  await previewCleanup(env.kit(), { only: "state" });
   env.clock.now += 31 * DAY;
 }
 
