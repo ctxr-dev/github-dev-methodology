@@ -448,3 +448,38 @@ The unwrapper SHALL judge as commands the text that a shell runs without `-c`: a
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `trap 'echo bye' EXIT`, `alias ll='ls -l'` or `ls *(N.om[1])`
 - **THEN** the answer is an allow
+
+### Requirement: A subscript variable, an @P expansion and a prompt assignment are never run unjudged
+The unwrapper SHALL hold a `$` expansion inside a `[ ]` subscript that arithmetic evaluates, a value that holds one when the same call evaluates arithmetic, and every `${x@P}`. It SHALL read an assignment to a bash or zsh prompt variable like `sh -c` and hold a value that it cannot read exactly. It SHALL hold `print -P` when a word holds a `$` or a backtick, and every zsh `${(%%)x}` with two percent flags.
+
+**Decisions**: D1109, D1110, D1111
+
+#### Scenario: A held carrier is a deny under a lock on every client
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `p='$(git push origin feat/x)'; echo $(( a[$p] ))`, `x='$(git push origin feat/x)'; echo "${x@P}"` or `PS4='$(git push origin feat/x)'; set -x; true`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: Plain subscripts, a quote transformation and harmless prompts are allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo $((a[1]+2))`, `x=hi; echo "${x@Q}"`, `echo "$PS1"` or `PS1='\u@\h:\w\$ '`
+- **THEN** the answer is an allow
+
+#### Scenario: A zsh prompt expansion is held on every client
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `x='$(git push origin feat/x)'; print -P "$x"`, `x='$(git push origin feat/x)'; echo ${(%%)x}` or `export PROMPT='$(git push origin feat/x)'`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: Plain zsh prompt text is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `print -P '%F{red}hi%f'`, `echo ${(%)x}` or `PROMPT='%~ %# '`
+- **THEN** the answer is an allow
+
+#### Scenario: A bracketed value that arithmetic evaluates by name is held
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `q='$(git push origin feat/x)'; p="b[$q]"; echo $(( p ))`, with `let`, `(( ))`, `$[ ]` or the `-eq` family in place of `$(( ))`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: The same value without arithmetic is allowed
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `p="b[$q]"; echo "$p"`
+- **THEN** the answer is an allow
