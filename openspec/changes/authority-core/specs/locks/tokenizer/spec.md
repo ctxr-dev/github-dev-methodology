@@ -554,6 +554,21 @@ The unwrapper SHALL record the files that a call writes (a redirect target, a `t
 - **WHEN** a call is `. ./x.sh`, `. "$p"` or `make 2> build.log; . ./env.sh`
 - **THEN** the answer is an allow
 
+#### Scenario: A redirect with an ampersand or a zsh clobber writes a file too
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo 'git push origin feat/x' >& f; . ./f`, or with `>! f` or `>>! f` in place of `>& f`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: A descriptor duplicate opens no file
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo 'git push origin feat/x' >&2; . ./2`
+- **THEN** the answer is an allow
+
+#### Scenario: A cat of a file in a pipe and a copy into a directory hold the written file
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo harmless | cat other > f; . ./f`, `cp other dir/; . ./dir/other`, `cp -t dir other; . ./dir/other` or `cp other second dir; . ./dir/other`
+- **THEN** the answer is an ask on Claude and a deny on Codex and OMP
+
 ### Requirement: A zsh equals substitution is read like a process substitution
 The lexer SHALL read a word that begins with `=(` as a substitution whose body is a command list, scanned like the body of `<(`. `source` and `.` of such a word SHALL be judged like `source <(…)`: literal text fed by `echo`, `printf` or `cat` is read like `eval`, and the text of other programs is the stated limit. An array assignment `a=(x y)` and `x==(…)` SHALL stay as they are.
 
