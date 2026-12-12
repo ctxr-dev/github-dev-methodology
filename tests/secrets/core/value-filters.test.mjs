@@ -40,6 +40,32 @@ test("a core rule that declares a filter, an anchored rule and a contextual rule
   assert.equal(passesFilters({ kind: "core", minEntropy: 0, minLength: 12 }, "short-value"), false);
 });
 
+test("an anchored rule with a registered vendor prefix keeps a value that starts with it, a placeholder word included, and keeps the length and entropy it declares", () => {
+  const vendor = { kind: "anchored", prefix: "ghp_", minEntropy: 0, minLength: 0 };
+  for (const word of ["fake", "FaKe", "example", "changeme", "REDACTED", "xxxxxxxxxxxx", "AAAAAAAAAAAA"]) assert.equal(passesFilters(vendor, `ghp_${word}`), true, word);
+  assert.equal(passesFilters({ ...vendor, minLength: 12 }, "ghp_fake"), false);
+  assert.equal(passesFilters({ ...vendor, minEntropy: 2.5 }, "ghp_AAAAAAAAAAAA"), false);
+});
+
+test("an anchored rule with no vendor prefix, or a secret that does not start with it, is a generic shape and still drops a placeholder", () => {
+  const generic = { kind: "anchored", prefix: null, minEntropy: 0, minLength: 0 };
+  for (const value of SHAPES) assert.equal(passesFilters(generic, value), false, `generic ${value}`);
+  assert.equal(passesFilters(generic, "https://deploy:SEEDpassw0rdSEED@example.test/x"), false);
+  assert.equal(passesFilters({ ...generic, prefix: "ghp_" }, "token=ghp_fakefakefake"), false);
+  assert.equal(passesFilters({ ...generic, prefix: "ghp_" }, "ghp_a1B2c3D4e5F6g7H8"), true);
+});
+
+test("a real ghp_ token whose body spells a placeholder word is a hit in both profiles and is masked", async (t) => {
+  const masker = v0Masker(t);
+  for (const word of ["fake", "FaKe", "dummy", "Sample", "example", "REPLACE", "insert"]) {
+    const token = `ghp_${body(36 - word.length)}${word}`;
+    const text = `token: ${token}\n`;
+    assert.equal((await masker.scan(text, { profile: "block" })).hits.some((hit) => hit.rule === "betterleaks/github-pat"), true, word);
+    assert.equal(await masker.mask(text), "token: ghp_****...(40)\n", word);
+    await assert.rejects(masker.assertSendable(text), /possible secret/, word);
+  }
+});
+
 test("a PEM block whose body holds a placeholder word is a hit over the whole body", async (t) => {
   const engine = engineOf(t, CORE_RULES);
   for (const word of PLANTED) {

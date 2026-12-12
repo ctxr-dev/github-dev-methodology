@@ -28,9 +28,9 @@
 
 ### Requirement: Apply recomputes and skips what changed
 
-Apply SHALL recompute the candidates and refuse on a mismatch with the preview. It SHALL re-read each candidate's head sha, cleanliness and lease epoch, and skip any that changed. It SHALL list partial failures with a retry command and exit non-zero.
+Apply SHALL recompute the candidates and refuse on a mismatch with the preview. It SHALL re-read each candidate's head sha, cleanliness, lease epoch and ignored files with their sizes, and skip any that changed. It SHALL remove a lease chain only if it is still a candidate. It SHALL list partial failures with a retry command and exit non-zero.
 
-**Decisions**: D003
+**Decisions**: D003, D1043
 
 #### Scenario: A candidate that changed is skipped
 - **GIVEN** a previewed worktree that gets a new commit before apply
@@ -41,6 +41,16 @@ Apply SHALL recompute the candidates and refuse on a mismatch with the preview. 
 - **GIVEN** a preview and a new merged worktree that appeared after it
 - **WHEN** `--apply <preview-id>` runs
 - **THEN** it refuses on the mismatch
+
+#### Scenario: An ignored file that appeared after the preview is skipped
+- **GIVEN** a previewed worktree that gets an ignored `.env` file before apply
+- **WHEN** `--apply <preview-id>` runs
+- **THEN** that worktree is skipped with "it changed after the preview", the file stays and the exit code is non-zero
+
+#### Scenario: A chain that was taken again is skipped
+- **GIVEN** a previewed lease chain whose key is taken with `calmer work` before apply
+- **WHEN** `--apply <preview-id>` runs
+- **THEN** no record of the chain is removed, the chain is skipped with "it changed after the preview" and the exit code is non-zero
 
 ### Requirement: Only worktrees with the Calmer lock reason are candidates
 
@@ -55,14 +65,19 @@ Only a worktree that carries the Calmer lock reason, or a released worktree that
 
 ### Requirement: A released worktree that Calmer made is a candidate
 
-A released worktree SHALL be a candidate when it has no lock, its lease head is `released`, it has the branch of the lease checked out, and it lies under the Calmer worktree folder of the repository. Every other rule of cleanup SHALL apply to it unchanged: merged, no unsaved file, the pin, two confirmations. A worktree locked by another tool, without a lease, with a held lease, outside that folder or on another branch SHALL be kept.
+A released worktree SHALL be a candidate when it has no lock, its lease head is `released`, it has the branch of the lease checked out, and it lies under a Calmer worktree folder of the repository, the one in use or the legacy `worktrees` folder of the Calmer home. Every other rule of cleanup SHALL apply to it unchanged. A worktree locked by another tool, without a lease, with a held lease, outside those folders or on another branch SHALL be kept.
 
-**Decisions**: D062, D068, D921
+**Decisions**: D062, D068, D921, D1046
 
 #### Scenario: A released worktree is removed after the pin
 - **GIVEN** a merged worktree that Calmer made, released with `calmer release`, with no unsaved file
 - **WHEN** `calmer cleanup` previews and the user confirms twice
 - **THEN** the preview lists it as a candidate with its lease `released@<epoch>`, the unpushed commits are pinned, and the worktree and the branch are removed
+
+#### Scenario: A released worktree in the legacy folder stays a candidate
+- **GIVEN** a merged, released worktree in the legacy `worktrees` folder of the Calmer home and a recorded `worktrees.root` elsewhere
+- **WHEN** `calmer cleanup` computes its candidates
+- **THEN** the worktree is a candidate, and a worktree outside both folders is kept
 
 #### Scenario: A released worktree with unsaved work stays
 - **GIVEN** a released worktree with an untracked file, or with commits that are not merged, or on another branch than its lease

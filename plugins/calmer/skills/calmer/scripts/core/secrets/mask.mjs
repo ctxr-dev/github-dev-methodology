@@ -20,6 +20,8 @@ const PEM_END = /-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----/i;
 const EDGE_LEAD = /^\r?\n/;
 const EDGE_TRAIL = /\r?\n$/;
 const LISTED_FINDINGS = 10;
+const ESCAPE = /\u001b\[[0-?]*[ -/]*[@-~]|\u009b[0-?]*[ -/]*[@-~]|\u001b[ -/]+[0-~]|\u001b[\\\]]/g;
+const ESCAPE_LEAD = /[\u001b\u009b]/;
 
 export function isMaskToken(value) {
   const text = String(value).trim();
@@ -91,10 +93,36 @@ function render(text, spans) {
   let output = "";
   let at = 0;
   for (const span of spans) {
-    output += text.slice(at, span.start) + span.token;
+    output += text.slice(at, span.start) + span.token + (span.kept ?? "");
     at = span.end;
   }
   return output + text.slice(at);
+}
+
+const identityView = (text) => ({ plain: text, locate: (start, end) => [start, end], restore: (span) => span });
+
+function withoutEscapes(text) {
+  if (!ESCAPE_LEAD.test(text)) return identityView(text);
+  const origin = new Int32Array(text.length + 1);
+  let plain = "";
+  let size = 0;
+  let at = 0;
+  const keep = (to) => {
+    for (let index = at; index < to; index += 1) origin[size++] = index;
+    plain += text.slice(at, to);
+  };
+  for (const match of text.matchAll(ESCAPE)) {
+    keep(match.index);
+    at = match.index + match[0].length;
+  }
+  keep(text.length);
+  origin[size] = text.length;
+  const locate = (start, end) => [origin[start], origin[end - 1] + 1];
+  const restore = (span, original) => {
+    const [start, end] = locate(span.start, span.end);
+    return { ...span, from: origin[span.from], start, end, kept: Array.from(original.slice(start, end).matchAll(ESCAPE), (match) => match[0]).join("") };
+  };
+  return { plain, locate, restore };
 }
 
 function unclosedPem(text) {
@@ -167,27 +195,28 @@ export function createMasker({ dataDir, env = {}, values = [], read, minRules = 
 
   async function analyse(text, profile) {
     const state = await ready();
-    const { hits, complete } = await state.engine.scan(text, { profile });
+    const view = withoutEscapes(text);
+    const { hits, complete } = await state.engine.scan(view.plain, { profile });
     const found = [];
     for (const hit of hits) {
-      const secret = text.slice(hit.secretStart, hit.secretEnd);
+      const secret = view.plain.slice(hit.secretStart, hit.secretEnd);
       if (secret.length === 0 || isMaskToken(secret)) continue;
       found.push({ rule: hit.rule, from: hit.start, start: hit.secretStart, end: hit.secretEnd });
     }
-    for (const span of state.exact.scan(text)) {
-      const secret = text.slice(span.start, span.end);
+    for (const span of state.exact.scan(view.plain)) {
+      const secret = view.plain.slice(span.start, span.end);
       if (!isMaskToken(secret)) found.push({ rule: EXACT_RULE, from: span.start, start: span.start, end: span.end });
     }
     found.sort((a, b) => a.start - b.start || b.end - a.end);
-    return { found, complete, state };
+    return { found, complete, state, view };
   }
 
   async function mask(text, { profile = "mask", stream = null, final = false } = {}) {
     const input = stream === null ? String(text) : stream.tail + String(text);
-    const { found, complete, state } = await analyse(input, profile);
+    const { found, complete, state, view } = await analyse(input, profile);
     if (stream !== null) stream.tail = "";
     if (!complete) return WITHHELD;
-    const spans = mergeSpans(found, input);
+    const spans = mergeSpans(found, view.plain).map((span) => view.restore(span, input));
     if (stream === null || final) return render(input, spans);
     const cut = safeCut(input, spans, Math.max(state.hold, state.exact.longest()));
     stream.tail = input.slice(cut);
@@ -196,9 +225,12 @@ export function createMasker({ dataDir, env = {}, values = [], read, minRules = 
 
   async function scan(text, { profile = "block" } = {}) {
     const input = String(text);
-    const { found, complete, state } = await analyse(input, profile);
+    const { found, complete, state, view } = await analyse(input, profile);
     const starts = found.length === 0 ? [0] : lineStarts(input);
-    const hits = found.map((item) => ({ rule: item.rule.id, label: item.rule.label, tier: item.rule.tier, start: item.start, end: item.end, line: lineOf(starts, item.start), length: item.end - item.start }));
+    const hits = found.map((item) => {
+      const [start, end] = view.locate(item.start, item.end);
+      return { rule: item.rule.id, label: item.rule.label, tier: item.rule.tier, start, end, line: lineOf(starts, start), length: item.end - item.start };
+    });
     return { hits, complete, mode: state.mode, warnings: state.problems.map((problem) => `secret dataset: ${problem}`) };
   }
 

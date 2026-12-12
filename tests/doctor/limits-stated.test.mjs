@@ -46,3 +46,8 @@ test("RV-950 and D457 S2: another plugin's hook that shows the model the unmaske
   const line = "Another plugin's hook for the same event can show the model the unmasked result of a tool.";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
 });
+
+test("RV-990 and D1076: a token that another byte than a terminal escape sequence splits is a limit line on every client, as the README says", (t) => {
+  const line = "A token in a tool result is masked through the colour and cursor codes of a terminal; a token with any other byte between its characters (a carriage return, a backspace, a null byte, a zero-width character, an escape byte that starts no code) is not masked.";
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
+});

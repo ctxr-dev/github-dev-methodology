@@ -95,9 +95,11 @@ export function isPlaceholder(value) {
 
 const isUnconditional = (rule) => rule.kind === "core" && !(rule.minEntropy > 0) && !(rule.minLength > 0);
 
+const hasVendorPrefix = (rule, value) => rule.kind === "anchored" && typeof rule.prefix === "string" && value.startsWith(rule.prefix);
+
 export function passesFilters(rule, value) {
   if (isUnconditional(rule)) return true;
-  if (value.length < rule.minLength || isPlaceholder(value)) return false;
+  if (value.length < rule.minLength || (!hasVendorPrefix(rule, value) && isPlaceholder(value))) return false;
   if (rule.minEntropy > 0 && (entropy(value) < rule.minEntropy || !hasMix(value))) return false;
   return true;
 }
