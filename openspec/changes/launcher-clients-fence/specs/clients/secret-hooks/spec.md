@@ -297,3 +297,19 @@ A text that a Bash or MCP call sends to the upstream repository while a `contrib
 - **GIVEN** no `contrib/<id>` record
 - **WHEN** the same call reaches PreToolUse
 - **THEN** this check does not stop it
+
+### Requirement: Secret hooks: the check of a send to the upstream reads the call once for all its pieces
+
+The check of the upstream target SHALL read the text of a call once and keep the repositories it names and the words of the send without their text flags for every further piece of the same call, so that the steps of a send grow with its length and a call of the text limit with many flags gets a decision before the hang guard of the hook.
+
+**Decisions**: D1199
+
+#### Scenario: A gh call of the text limit with many flags gets a decision
+- **GIVEN** a `gh api` call of 64 KiB with about 9,300 `-f a=b` flags and every lock set to `never`
+- **WHEN** the call reaches the hook process of Claude Code, Codex or OMP
+- **THEN** the hook answers with a decision before its hang guard, and no client gets a timeout
+
+#### Scenario: The pieces of one call share one reading
+- **GIVEN** a `gh api` call with 400 `-f` flags
+- **WHEN** the check of the upstream target runs for 21 text pieces of it
+- **THEN** it reads the words of the call about as often as it does for the first piece
