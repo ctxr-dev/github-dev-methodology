@@ -139,7 +139,7 @@ test("requests since ready: a team, a person, a removed request and the time of 
   assert.equal(snapshot.review.readyAt, "2026-12-01T09:00:00Z");
   assert.deepEqual(snapshot.review.asked.map((row) => [row.kind, row.login]), [["team", "acme/web"], ["human", "dana"]]);
   assert.deepEqual(snapshot.review.requestedTeams, [{ id: "t-web", slug: "acme/web" }]);
-  assert.deepEqual(snapshot.requested.map((row) => [row.who.login, row.at]), [["dana", "2026-12-01T09:05:00Z"]]);
+  assert.deepEqual(snapshot.requested.map((row) => [row.who.login, row.who.kind, row.at]), [["dana", "human", "2026-12-01T09:05:00Z"], ["acme/web", "unknown", "2026-12-01T09:00:01Z"]]);
   assert.deepEqual(checkSnapshot(snapshot), []);
 });
 
@@ -158,7 +158,7 @@ test("a bot is named login[bot] and a team org/slug in every part of the snapsho
     ] },
   });
   const snapshot = build(raw);
-  assert.deepEqual(snapshot.requested.map((row) => [row.who.id, row.who.login]), [["id-copilot-pull-request-reviewer", "copilot-pull-request-reviewer[bot]"]]);
+  assert.deepEqual(snapshot.requested.map((row) => [row.who.id, row.who.login]), [["id-copilot-pull-request-reviewer", "copilot-pull-request-reviewer[bot]"], ["t-leads", "acme/leads"]]);
   assert.deepEqual(snapshot.review.requestedTeams, [{ id: "t-leads", slug: "acme/leads" }]);
   assert.deepEqual(snapshot.review.asked.map((row) => [row.kind, row.login]), [["bot", "copilot-pull-request-reviewer[bot]"], ["team", "acme/leads"]]);
   assert.deepEqual([snapshot.author.login, snapshot.reviews[0].author.login, snapshot.threads[0].author.login], ["dependabot[bot]", "copilot-pull-request-reviewer[bot]", "review-bot[bot]"]);

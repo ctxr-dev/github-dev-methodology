@@ -22,17 +22,25 @@ function judge(entry, now) {
   return { active: true, until: new Date(until).toISOString() };
 }
 
-function readFile(home, read) {
+const KNOWN_KEYS = new Set(["v", ...SWITCH_KINDS]);
+const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const isUnderstood = (parsed) => isObject(parsed) && parsed.v === ON_DISK_VERSION && Object.keys(parsed).every((key) => KNOWN_KEYS.has(key));
+
+export const SWITCH_FILE_STATE = Object.freeze({ absent: "absent", understood: "understood", notUnderstood: "not-understood" });
+
+export function readSwitchFile({ home, read = readFileSync }) {
+  let parsed;
   try {
-    const parsed = JSON.parse(read(switchFile(home), "utf8"));
-    return parsed?.v === ON_DISK_VERSION ? parsed : null;
-  } catch {
-    return null;
+    parsed = JSON.parse(read(switchFile(home), "utf8"));
+  } catch (error) {
+    const missing = error?.code === "ENOENT";
+    return { state: missing ? SWITCH_FILE_STATE.absent : SWITCH_FILE_STATE.notUnderstood, value: null };
   }
+  return isUnderstood(parsed) ? { state: SWITCH_FILE_STATE.understood, value: parsed } : { state: SWITCH_FILE_STATE.notUnderstood, value: null };
 }
 
 export function readSwitches({ home, now = Date.now(), read = readFileSync }) {
-  const file = readFile(home, read);
+  const file = readSwitchFile({ home, read }).value;
   return Object.fromEntries(SWITCH_KINDS.map((kind) => [kind, judge(file?.[kind], now)]));
 }
 
@@ -51,6 +59,7 @@ export async function writeSwitch({ home, kind, action, duration, now = Date.now
   const path = switchFile(home);
   const current = atomic.readKind("switch", path);
   const next = { v: ON_DISK_VERSION, ...(current.status === "ok" ? current.value : {}) };
+  for (const key of Object.keys(next)) if (!KNOWN_KEYS.has(key)) delete next[key];
   if (action === "off") next[kind] = { until: new Date(now + parseDuration(duration)).toISOString() };
   else delete next[kind];
   await atomic.writeKind("switch", path, next);

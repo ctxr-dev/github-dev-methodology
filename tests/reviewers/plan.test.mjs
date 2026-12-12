@@ -78,6 +78,13 @@ test("people go before teams within the 15 pending requests: with 14 pending, th
   assert.deepEqual(full.userLogins, []);
 });
 
+test("a team that the snapshot lists as a requested row and as a requested team counts once toward the 15 pending requests", () => {
+  const team = { id: "team-acme/old", login: "acme/old", kind: "unknown", association: "none", writeAccess: false };
+  const pending = [...Array.from({ length: 13 }, (_, at) => requestedRow(person(`p${at}`))), requestedRow(team)];
+  const snapshot = snapshotOf({ requested: pending, review: { requestedTeams: [teamOf("acme/old")] } });
+  assert.deepEqual(plan([entryOf("dana")], snapshot).userLogins, ["dana"]);
+});
+
 test("teams are asked by slug and never expanded, bots go in botLogins, and one reviewer named twice is asked once", () => {
   const found = plan([teamEntry("acme/leads"), botEntry("review-bot"), entryOf("dana"), entryOf("dana2", { id: "id-dana", who: "dana" })]);
   assert.deepEqual([found.userLogins, found.botLogins, found.teamSlugs], [["dana"], ["review-bot[bot]"], ["acme/leads"]]);

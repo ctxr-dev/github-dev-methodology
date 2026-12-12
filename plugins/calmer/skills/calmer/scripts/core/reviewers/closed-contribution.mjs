@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
 import { UPSTREAM, listRecords } from "../contribute/record.mjs";
 import { EXIT } from "../output.mjs";
-import { openKit } from "../worktrees/command.mjs";
 import { runtimeOf } from "../worktrees/runtime.mjs";
-import { release } from "../worktrees/work.mjs";
+import { releaseThrough } from "./release-key.mjs";
 
 const COPY_FILE = new URL("../../../assets/contribute/copy.json", import.meta.url);
 
@@ -16,11 +15,6 @@ const CLOSED_QUEUE = Object.freeze({ position: 0, state: "closed" });
 function homeOf(ctx) {
   const built = runtimeOf(ctx);
   return built.failure === undefined && typeof built.runtime.home === "string" ? built.runtime.home : null;
-}
-
-async function releaseThrough(ctx, key) {
-  const opened = openKit(ctx);
-  return opened.failure ?? release(opened.kit, { key });
 }
 
 export function contributionWatchOf({ ctx, ref, releaseKey = (key) => releaseThrough(ctx, key) }) {
