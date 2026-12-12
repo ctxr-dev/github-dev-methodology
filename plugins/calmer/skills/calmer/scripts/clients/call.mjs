@@ -1,10 +1,38 @@
 const PATCH_PATH = /^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm;
 const MOVE_PATH = /^\*\*\* Move to: (.+)$/gm;
+const SECTION_PATH = /^\[(.+)#[0-9A-F]{4}\]\s*$/gm;
+const SECTION_MOVE = /^MV[ \t]+(.+?)[ \t]*$/gm;
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const isText = (value) => typeof value === "string" && value !== "";
 const FILE_STAND_IN = "edit";
-const PATH_FIELDS = ["file_path", "notebook_path", "path"];
-const directPaths = (input) => PATH_FIELDS.map((field) => input[field]).filter(isText);
+const UNREADABLE_PATH = "$(unreadable path field)";
+const PATH_FIELDS = ["file_path", "notebook_path", "path", "file", "rename"];
+const unquote = (text) => (text.length > 1 && "\"'".includes(text[0]) && text.endsWith(text[0]) ? text.slice(1, -1) : text);
+
+function listOf(value) {
+  if (value === undefined || value === null) return [];
+  if (Array.isArray(value)) return value.every(isText) ? value : [UNREADABLE_PATH];
+  if (typeof value !== "string") return [UNREADABLE_PATH];
+  if (value === "") return [];
+  if (!"[{".includes(value.trimStart()[0])) return [value];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) && parsed.every(isText) ? parsed : [UNREADABLE_PATH];
+  } catch {
+    return [value];
+  }
+}
+
+function directPaths(input) {
+  const moved = input.action === "rename_file" && isText(input.new_name) ? [input.new_name] : [];
+  return [...PATH_FIELDS.map((field) => input[field]).filter(isText), ...listOf(input.paths), ...moved];
+}
+
+function patchPaths(input) {
+  const patch = typeof input.command === "string" ? input.command : typeof input.input === "string" ? input.input : "";
+  const named = [...patch.matchAll(PATCH_PATH), ...patch.matchAll(MOVE_PATH), ...patch.matchAll(SECTION_PATH)].map((found) => found[1].trim());
+  return [...named, ...[...patch.matchAll(SECTION_MOVE)].map((found) => unquote(found[1]))];
+}
 
 function kindOf(adapter, tool, input) {
   if (adapter.tools.shell.includes(tool)) return "shell";
@@ -22,10 +50,7 @@ function shellText(payload, input) {
 function pathsOf(kind, input) {
   if (kind === "other") return directPaths(input);
   if (kind !== "file") return [];
-  const direct = directPaths(input);
-  if (direct.length > 0) return direct;
-  const patch = typeof input.command === "string" ? input.command : typeof input.input === "string" ? input.input : "";
-  return [...patch.matchAll(PATCH_PATH), ...patch.matchAll(MOVE_PATH)].map((found) => found[1].trim());
+  return [...directPaths(input), ...patchPaths(input)];
 }
 
 export function normalizeCall(adapter, payload, env = {}) {
@@ -53,6 +78,6 @@ export function engineCalls(call) {
   if (call.kind === "read") return [];
   if (call.kind === "shell") return [{ tool: "shell", text: call.text ?? "" }];
   if (call.kind === "file") return call.paths.map((path) => ({ tool: call.tool, path }));
-  const fileEngines = call.paths.map((path) => ({ tool: FILE_STAND_IN, path }));
+  const fileEngines = call.paths.map((path) => ({ tool: FILE_STAND_IN, path, scope: true }));
   return [...fileEngines, { tool: "mcp", name: call.name, fields: call.fields }];
 }
