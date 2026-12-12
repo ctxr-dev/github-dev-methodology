@@ -291,3 +291,15 @@ A registry key that reaches the session context (`tracker.hint` first) SHALL be 
 - **GIVEN** a `tracker.hint` value of 300 characters
 - **WHEN** it is written
 - **THEN** the question shows the filtered value cut at 200 characters
+
+### Requirement: A comment-only review is no verdict of a blocking person
+
+A review in the state `commented` by a blocking person SHALL NOT count as a review of the head and SHALL NOT turn that person's outcome green. The person stays owed until an approval or a change request lands.
+
+**Decisions**: D1212
+
+#### Scenario: A blocking person only comments
+
+- **GIVEN** a blocking person whose only review of the head is a comment
+- **WHEN** the outcomes are read
+- **THEN** the verdict is `waiting` with the reason `review_pending`
