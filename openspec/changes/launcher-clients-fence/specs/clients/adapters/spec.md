@@ -229,3 +229,46 @@ An OMP `debug` launch SHALL be judged as one simple shell command made of `progr
 - **GIVEN** the push lock set to Never
 - **WHEN** OMP calls `debug` with `stack_trace`, `set_breakpoint`, `continue`, or `evaluate` in the `watch` context
 - **THEN** the hook allows the call
+
+### Requirement: OMP: an edit is judged on every file that OMP resolves from its text and fields
+
+An OMP `edit` SHALL be judged on every file that it names in any of its six modes: the `path` and the `rename` of each entry of `edits`, the `path` and `paths` fields, the `@@:open <path>` lines of the sloppy mode, the `# <path>` lines of the magic mode, the `*** Update File`, `*** Add File`, `*** Delete File` and `*** Move to` lines of an apply_patch, and the `[path#tag]` sections and `MV` lines of the hashline mode. Each path SHALL be judged in every spelling that OMP resolves to one file: with and without a leading `@`, with and without a leading `:` before a root, home or relative path, inside or outside the bracket form `[path#HHHH]`, as a `file://` url, with a Unicode space read as a plain space, with a backslash before a space, a quote or a bracket removed, and with the spaces around it removed. A spelling that cannot be turned into a path (a `file://` url with a host other than `localhost` or with a broken escape) SHALL be an unreadable path. A call of a file tool from which no path can be read SHALL name an unreadable path, which asks, and Codex denies.
+
+**Decisions**: D1200
+
+#### Scenario: A sloppy or magic edit of a protected file is asked about in each spelling
+- **GIVEN** every lock set to Never and a protected file, such as the shell start-up file of the account
+- **WHEN** OMP calls `edit` with an `@@:open` line or a `# ` header that names the file with a leading `@`, a leading `:`, a bracket header, a `file://` url or a trailing no-break space
+- **THEN** the hook asks, and denies when the call has no UI, and the file is unchanged
+
+#### Scenario: A spelling that cannot be read fails closed
+- **GIVEN** any lock settings
+- **WHEN** OMP calls `edit` with a `file://` url of another host, with a `file://` url that has a broken escape, or with an `@@:open` line that names nothing
+- **THEN** the call names an unreadable path and the hook asks, and Codex denies the same call
+
+### Requirement: OMP: every op of the github tool is judged as the gh command that it runs
+
+Every op of the OMP `github` tool SHALL be judged as the `gh` command that it runs. `pr_update` SHALL be judged as `gh pr reopen` for `state: open`, `gh pr edit` for a title, body, base, reviewer, assignee or label, `gh pr ready` (with `--undo` for a draft) for `draft`, and `gh pr close` for `state: closed`; a `state` that is neither value SHALL be an unreadable call. Only the eight ops that the schema of OMP lists as reads SHALL pass as reads, and an op that no table lists SHALL be judged as its own `gh` verb and as an unreadable call, so an op that a later OMP adds is never allowed unseen.
+
+**Decisions**: D1201
+
+#### Scenario: A pull request close through pr_update is locked
+- **GIVEN** every lock set to Never
+- **WHEN** OMP calls `github` with the op `pr_update` and `state: closed`
+- **THEN** the hook answers with the deny that Bash gets for `gh pr close`
+
+#### Scenario: An op that the table does not list is asked about
+- **GIVEN** any lock settings
+- **WHEN** OMP calls `github` with an op that no table lists
+- **THEN** the hook asks, and denies when the call has no UI
+
+### Requirement: Adapters: the paths of a call are counted once each toward the file cap
+
+The paths of a tool call SHALL be made distinct before they are counted toward the cap of 512 paths and before they are judged, for a file tool and for any other tool, so that an OMP hashline `edit` that carries `path`, `paths` and the `[path#tag]` sections of its text counts each file once. A path that OMP can spell in more than one way counts once for each spelling.
+
+**Decisions**: D1202
+
+#### Scenario: A call of 300 files is not too large
+- **GIVEN** an OMP hashline `edit` with 300 sections, and `path` and `paths` that name the same files
+- **WHEN** the hook counts the paths
+- **THEN** the call names 300 paths and is not too large, and a call of 513 files is answered "too large to check"
