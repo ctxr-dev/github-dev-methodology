@@ -12,7 +12,8 @@ export const VANISHED = "worktree vanished while the lease was held";
 export const needsRepair = (head) => head !== null && (head.state === "pruning" || head.state === "creating");
 
 const tipOf = (kit, branch) => (branch === null ? null : kit.git.text(kit.repository.root, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]));
-const write = (kit, dir, head, state) => kit.chains.append(dir, { head, record: newRecord(stateRecord(kit, head, { state })) });
+const holderOf = (record) => (record === undefined ? {} : { client: record.client, sessionId: record.session_id });
+const write = (kit, dir, head, state, previous) => kit.chains.append(dir, { head, record: newRecord(stateRecord(kit, head, { state, ...holderOf(previous) })) });
 
 function creatorAlive(kit, head) {
   const start = processStart(kit.exec, head.creator_pid);
@@ -34,7 +35,7 @@ async function repairPruning(kit, dir, chain, result) {
   const registered = listWorktrees(kit.git, kit.repository.root).find((item) => real(item.path) === real(head.path));
   if (registered !== undefined) {
     if (!registered.locked) kit.git.run(kit.repository.root, ["worktree", "lock", "--reason", lockReasonOf(head.key), "--", head.path]);
-    await write(kit, dir, head, previous?.state ?? "released");
+    await write(kit, dir, head, previous?.state ?? "released", previous);
     result.actions.push(`${head.key}: a prune that never got past the pin was undone and the worktree is locked again`);
     return;
   }
@@ -42,16 +43,16 @@ async function repairPruning(kit, dir, chain, result) {
   const tip = tipOf(kit, head.branch);
   if (pin === null) {
     result.alerts.push(`${head.key}: ${VANISHED}`);
-    await write(kit, dir, head, "released");
+    await write(kit, dir, head, "released", previous);
     return;
   }
   if (tip === null || tip === pin.sha) {
     if (tip !== null) kit.git.run(kit.repository.root, ["branch", "-D", "--", head.branch]);
-    await write(kit, dir, head, "released");
+    await write(kit, dir, head, "released", previous);
     result.actions.push(`${head.key}: the prune was finished after its pin ${pin.ref}`);
     return;
   }
-  await write(kit, dir, head, "released");
+  await write(kit, dir, head, "released", previous);
   result.alerts.push(`${head.key}: the branch ${head.branch} moved after the pin ${pin.ref}, so it was kept`);
 }
 
