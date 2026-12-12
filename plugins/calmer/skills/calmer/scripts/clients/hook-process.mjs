@@ -1,3 +1,5 @@
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { END_TOKEN } from "../core/launcher-contract.mjs";
 import { createOutput } from "../core/output.mjs";
 import { ADAPTERS } from "./detect.mjs";
@@ -79,7 +81,9 @@ async function main(argv) {
   await output.line(END_TOKEN);
 }
 
-if (process.argv[1] !== undefined && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+const startedHere = process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+
+if (startedHere) {
   main(process.argv.slice(2)).then(
     () => process.exit(0),
     async (error) => {

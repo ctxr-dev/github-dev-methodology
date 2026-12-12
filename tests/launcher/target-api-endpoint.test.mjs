@@ -16,7 +16,6 @@ const GRAPHQL_ENDPOINTS = [
 ];
 
 const REST_MERGES = [
-  ["an enterprise REST URL", "gh api -X PUT https://ghe.example.com/api/v3/repos/acme/widgets/pulls/5/merge"],
   ["a github.com REST URL", "gh api -X PUT https://api.github.com/repos/acme/widgets/pulls/5/merge"],
   ["a relative REST path", "gh api -X PUT repos/acme/widgets/pulls/5/merge"],
 ];

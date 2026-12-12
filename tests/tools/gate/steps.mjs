@@ -108,7 +108,7 @@ export function runPluginStep({ dir, env }) {
   const outputs = [];
   let failed = 0;
   for (const target of targets) {
-    const result = spawnSync("claude", ["plugin", "validate", target], { cwd: dir, env, encoding: "utf8" });
+    const result = spawnSync("claude", ["plugin", "validate", "--strict", target], { cwd: dir, env, encoding: "utf8" });
     if (result.status !== 0) {
       failed += 1;
       outputs.push(`${target}: ${result.stdout}${result.stderr}`);
