@@ -16,3 +16,17 @@ The skill folder `plugins/calmer/skills/calmer/` SHALL hold a scripts folder and
 - **WHEN** the assets subfolders of the skill are read
 - **THEN** `data/secrets` holds the secret dataset: shards, manifest and notices
 - **AND** sinks holds one file per slice, documents holds `<slice>-*.graphql` and codex holds `calmer.rules`
+
+## ADDED Requirements
+
+### Requirement: The assets folder has no secrets folder of its own
+
+The assets folder of the skill SHALL NOT hold a subfolder `secrets` of its own: the secret dataset is in `data/secrets`.
+
+**Decisions**: D432, D260, D418
+
+#### Scenario: The assets folder has no secrets subfolder
+- **GIVEN** the repository after the rename
+- **WHEN** the assets folder of the skill is listed
+- **THEN** there is no `assets/secrets`
+- **AND** the secret dataset is in `assets/data/secrets`
