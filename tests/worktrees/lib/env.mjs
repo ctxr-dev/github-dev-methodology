@@ -17,6 +17,7 @@ export const publish = (repo) => git(repo, "update-ref", "refs/remotes/origin/ma
 
 export const SESSION_A = Object.freeze({ client: "claude", id: "sess-A", agentKind: "main", parentId: null });
 export const SESSION_B = Object.freeze({ client: "omp", id: "sess-B", agentKind: "main", parentId: null });
+export const GONE_PROCESS = Object.freeze({ pid: 2147483000, start: "gone" });
 
 let toolPaths = null;
 let seed = null;

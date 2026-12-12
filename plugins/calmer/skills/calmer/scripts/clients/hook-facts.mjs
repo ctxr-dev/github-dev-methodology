@@ -38,7 +38,7 @@ function gitFactsOf(parts) {
     const where = whereOf(parts.cwd, dirs);
     const folder = parts.reader.folderAt(where);
     if (folder === null) return null;
-    return { branch: folder.branch, defaultBranch: parts.reader.defaultBranchAt(where), leased: parts.leases.leaseAt(folder) !== null, detached: folder.branch === null };
+    return { branch: folder.branch, defaultBranch: parts.reader.defaultBranchAt(where), leased: parts.leases.leaseAt(folder) !== null, detached: folder.branch === null, remoteReading: (operand) => parts.reader.remoteAt(where, operand) };
   };
 }
 

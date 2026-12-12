@@ -29,6 +29,7 @@ function quarantineHead(kit, dir, head) {
 
 async function repairPruning(kit, dir, chain, result) {
   const head = chain.head;
+  if (creatorAlive(kit, head)) return;
   const previous = chain.records.slice(0, -1).findLast((record) => record.state === "held" || record.state === "released");
   const registered = listWorktrees(kit.git, kit.repository.root).find((item) => real(item.path) === real(head.path));
   if (registered !== undefined) {

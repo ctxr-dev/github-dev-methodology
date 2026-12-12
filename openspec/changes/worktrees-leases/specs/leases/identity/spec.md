@@ -87,14 +87,14 @@ A `cwd` inside the `.git` folder or outside any work tree SHALL be "no repo". A 
 
 ### Requirement: A lease chain holds one record file per epoch
 
-The chain of a key SHALL be `leases/<host>/<owner>/<repo>/<key>/<epoch>.json` in the home. A record SHALL be `{v, key, branch, path, common_dir, epoch, state: creating|held|pruning|released, client, session_id, created_at}`, plus `creator_pid` and `creator_start` in `creating` records only. There SHALL be no leases.json; `worktrees list` derives its table from the chains.
+The chain of a key SHALL be `leases/<host>/<owner>/<repo>/<key>/<epoch>.json` in the home. A record SHALL be `{v, key, branch, path, common_dir, epoch, state: creating|held|pruning|released, client, session_id, created_at}`, plus `creator_pid` and `creator_start` in `creating` and `pruning` records only. There SHALL be no leases.json; `worktrees list` derives its table from the chains.
 
-**Decisions**: D062, D067, D068
+**Decisions**: D062, D067, D068, D1123
 
-#### Scenario: Only a creating record has creator fields
-- **GIVEN** a chain with a `creating` record and a `held` record
+#### Scenario: Only a creating or pruning record has creator fields
+- **GIVEN** a chain with a `creating` record, a `held` record and a `pruning` record
 - **WHEN** the records are validated
-- **THEN** only the `creating` record has `creator_pid` and `creator_start`
+- **THEN** only the `creating` and the `pruning` records have `creator_pid` and `creator_start`
 
 ### Requirement: The holder is the root session id
 
