@@ -33,6 +33,10 @@ const BUDGET_STACK = killer(UNWRAP_TEST, "D1155: a call that nests quoted substi
 const BUDGET_OTHER = killer(UNWRAP_TEST, "D1155: an error that is not a scan limit still reaches the caller");
 const BUDGET_UNRESOLVED = killer(UNWRAP_TEST, "D1156: a long run of parentheses before a push is unresolved, keeps the whole text for the lock check and records a unit");
 const BUDGET_BENIGN = killer(UNWRAP_TEST, "D1156: arithmetic commands in a row and calls in a quoted script stay inside the budget and are not unresolved");
+const BUDGET_SPENT = killer(BUDGET_TEST, "D1157: the steps spent are readable, count what every scan is charged, also outside a scope and past a spent budget");
+const NEST_READ = killer(UNWRAP_TEST, "D1157: arithmetic expansions nested up to nine levels are read, and a deeper nest is unresolved with the whole text");
+const NEST_LINEAR = killer(UNWRAP_TEST, "D1157: the steps to read a nest of arithmetic expansions grow linearly with its depth");
+const SCAN_TIME_STEPS = killer("tests/authority/scan-time.test.mjs", "D1157: a run of parentheses stops at the step limit and every other shape stays under it and grows at most linearly from 4 KiB to the text limit, with the right verdict");
 
 const INLINE = killer(HOOK_TEST, "a token in the -c or -e text of an interpreter that sends it with its own library is denied on every client");
 const STDIN = killer(HOOK_TEST, "a token in the program text that an interpreter reads from standard input is denied on every client");
@@ -121,4 +125,7 @@ export const rows = [
   { id: "m2258-echo-text-is-read-only-as-typed", mutant: "M2258", defect: "only the text of echo as typed is judged, so echo -e 'git\\tpush origin feat/x' | source /dev/stdin runs a push unjudged", killedBy: [ZE.ECHO], edits: [swap(PRINTED, "return decoded === plain ? [plain] : [plain, decoded];", "return [plain];")] },
   { id: "m2259-only-the-first-echo-flag-is-skipped", mutant: "M2259", defect: "echo flags after the first are read as text, so echo -n -e 'git\\x20push origin feat/x' | source /dev/stdin runs a push unjudged", killedBy: [ZE.ECHO], edits: [swap(PRINTED, "while (at < args.length && ECHO_FLAG.test(args[at].value)) {", "if (at < args.length && ECHO_FLAG.test(args[at].value)) {")] },
   { id: "m2260-a-zero-octal-escape-is-not-decoded", mutant: "M2260", defect: "a \\0NNN escape in echo -e or printf is left as typed, so printf 'git\\040push origin feat/x' | source /dev/stdin runs a push unjudged", killedBy: [ZE.ECHO, ZE.PRINTF], edits: [swap(PRINTED, "if (zero !== undefined) return", "if (false) return")] },
+  { id: "m2261-nested-arithmetic-expansions-are-not-bounded", mutant: "M2261", defect: "the nesting of arithmetic expansions is not bounded, so a run of $[ is read once per level and the steps grow with the square of its length", killedBy: [NEST_READ, NEST_LINEAR, SCAN_TIME_STEPS], edits: [swap(UNWRAP, "if (nesting >= MAX_DEPTH && nested.length > 0)", "if (false && nested.length > 0)")] },
+  { id: "m2262-the-nesting-of-arithmetic-expansions-is-bounded-too-high", mutant: "M2262", defect: "arithmetic expansions are read to a thousand levels, so a run of $[ of 64 KiB spends the whole step budget instead of a few steps per character", killedBy: [SCAN_TIME_STEPS], edits: [swap(UNWRAP, "if (nesting >= MAX_DEPTH && nested.length > 0)", "if (nesting >= 1000 && nested.length > 0)")] },
+  { id: "m2263-the-steps-spent-are-not-counted", mutant: "M2263", defect: "the count of steps spent stays at zero, so a test that reads the steps of a scan sees nothing and every growth check passes", killedBy: [BUDGET_SPENT], edits: [swap(BUDGET_FILE, "spent += steps + 1;", "spent += 0;")] },
 ];

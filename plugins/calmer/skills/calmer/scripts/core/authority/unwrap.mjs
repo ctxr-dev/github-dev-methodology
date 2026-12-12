@@ -83,11 +83,13 @@ function visit(state, entry) {
   for (const site of computedCarrierSites(call)) unresolved(state, unit, "unresolved-carrier", site, false);
 }
 
-function visitSub(state, unit, sub) {
+function visitSub(state, unit, sub, nesting = 0) {
   if (sub.unsure) unresolved(state, unit, "unparsable", unit.text, true);
   if (sub.kind === "arith") {
     if (holdsSubscriptVariable(sub.text)) unresolved(state, unit, "unresolved-carrier", sub.text);
-    for (const nested of arithmeticSubstitutions(sub.text)) visitSub(state, unit, nested);
+    const nested = arithmeticSubstitutions(sub.text);
+    if (nesting >= MAX_DEPTH && nested.length > 0) return unresolved(state, unit, "unparsable", unit.text, true);
+    for (const inner of nested) visitSub(state, unit, inner, nesting + 1);
     return;
   }
   visit(state, child(unit, "inner", sub.kind, sub.text));
