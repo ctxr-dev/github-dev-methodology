@@ -104,14 +104,19 @@ There SHALL be no handoff command: `release` is the handoff.
 
 ### Requirement: Repair undoes a prune that never got past the pin
 
-When the head is `pruning` and the worktree is still registered in `git worktree list`, `repair` SHALL write back the previous state (`held` or `released`) and relock the worktree with the Calmer reason.
+When the head is `pruning` and the worktree is still registered in `git worktree list`, `repair` SHALL write back the previous state (`held` or `released`) and relock the worktree with the Calmer reason. Every record that `repair` writes SHALL carry the client and the session of the last `held` or `released` record before the `pruning` head, so that `repair` never changes the holder of a lease.
 
-**Decisions**: D222
+**Decisions**: D222, D1180
 
 #### Scenario: A kill between pruning and the pin
 - **GIVEN** a `pruning` head and a worktree that is still registered
 - **WHEN** `repair` runs
 - **THEN** the previous state is written as a new epoch and the worktree is locked with the Calmer reason
+
+#### Scenario: A repair by another session gives the lease back to its holder
+- **GIVEN** a lease held by session A, a `pruning` head written by session B whose process is gone, and a worktree that is still registered
+- **WHEN** session C runs `repair`
+- **THEN** the new epoch is `held` by session A, so that A releases its lease and C does not
 
 ### Requirement: Repair finishes a prune whose pin matches the branch tip
 
