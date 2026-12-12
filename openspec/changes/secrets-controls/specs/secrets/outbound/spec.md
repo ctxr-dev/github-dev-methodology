@@ -524,6 +524,30 @@ A push whose effective recurse mode (flag, else `push.recurseSubmodules`, else `
 - **AND** it denies the push as "could not read the push" when that object is missing or unreadable, and as "too large to check here" when the object is over 10 MB
 - **AND** a text that only looks like a pointer (no version line, no size line, or more than 1024 bytes) needs no object
 
+### Requirement: The push scan names a changed file by the NUL list of git and never by a header
+
+The push scan SHALL take the path of every file it reads from `git diff-tree -z --raw` and pair each entry with the patch block of the same call by position; a header line SHALL never name a file. A list that does not pair with the patch (count, mode, object id or status unsound) SHALL be denied as "could not read the push". A path shown to the owner SHALL escape control characters.
+
+**Decisions**: D1073, D1074
+
+#### Scenario: A path that holds " b/"
+
+- **GIVEN** a commit that adds an LFS pointer at `dir b/model.bin` whose local object holds a secret, and an ordinary file `model.bin` in the same commit
+- **WHEN** the push scan reads the commit
+- **THEN** it reads the pointer that the NUL list names for `dir b/model.bin`, scans its object and denies the push
+
+#### Scenario: A clean pointer at a path that git quotes
+
+- **GIVEN** a commit that adds a clean LFS pointer at `assets/modèle.bin`, whose header git writes with quotes and octal escapes
+- **WHEN** the push scan runs
+- **THEN** the push is allowed, and when the object is missing the refusal and `calmer secrets scan <id>` both say that the push could not be read
+
+#### Scenario: A list that does not pair with the patch
+
+- **GIVEN** a NUL list with one entry more, one entry less or a malformed entry than the patch has blocks
+- **WHEN** the push scan reads the commit
+- **THEN** the push is denied as "could not read the push" and no entry is read as clean
+
 ### Requirement: No installed scanner runs in 2.0.0
 
 The push scan SHALL use Calmer's own dataset only. No installed gitleaks, Betterleaks, TruffleHog, Kingfisher or Titus SHALL start in 2.0.0, because `core/exec` runs only git, gh and ps; the external engines are deferred to a later release, which needs its own security decision.

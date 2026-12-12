@@ -1,30 +1,12 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
 import { checkPush, scanById } from "../../../plugins/calmer/skills/calmer/scripts/core/secrets/pushscan.mjs";
 import { SEED } from "../../seams/lib/masker.mjs";
+import { oidOf, pointerCommit, pointerOf, putObject } from "./lfs-world.mjs";
 import { commitFile, git, scanArgs, setup, texts } from "./push-world.mjs";
 
 const CAP = 10 * 1024 * 1024;
-const oidOf = (content) => createHash("sha256").update(content).digest("hex");
-const pointerOf = (oid, size, version = "https://git-lfs.github.com/spec/v1") => `version ${version}\noid sha256:${oid}\nsize ${size}\n`;
-const storeAt = (dir, oid) => join(dir, "objects", oid.slice(0, 2), oid.slice(2, 4), oid);
-
-function putObject(dir, content, oid = oidOf(content)) {
-  const path = storeAt(dir, oid);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, content);
-  return oid;
-}
-
-function pointerCommit(world, content, { name = "prod.env", store = true } = {}) {
-  const oid = oidOf(content);
-  if (store) putObject(join(world.work, ".git", "lfs"), content, oid);
-  commitFile(world.work, name, pointerOf(oid, content.length));
-  return oid;
-}
 
 test("R2-SE-5: a pushed LFS pointer is scanned through its local object and a secret in it is denied", async () => {
   const world = setup();
