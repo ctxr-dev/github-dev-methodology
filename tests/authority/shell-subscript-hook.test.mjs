@@ -34,6 +34,11 @@ const SUBSCRIPTS = {
   "a brace group holding a bracket before a command substitution": "a[${y:-]}$(@)]",
   "a function substitution in a subscript": "a[${ @; }]",
   "a function substitution after a nested subscript": "a[b[1]${ @; }]",
+  "a function substitution after a quoted bracket": 'a["]"${ @; }]',
+  "a function substitution after an escaped bracket": "a[\\]${ @; }]",
+  "a brace group holding a bracket after a quoted bracket": 'a["]"${y:-]}$(@)]',
+  "a brace group holding a bracket after an escaped bracket": "a[\\]${y:-]}`@`]",
+  "a brace group holding a bracket after a single-quoted bracket": "a[']'${y:-]}$(@)]",
 };
 
 const FORMS = Object.fromEntries(
@@ -102,6 +107,6 @@ test("a brace group in a subscript that never closes is held", async (t) => {
 });
 
 test("a bracket inside a substitution does not deepen the subscript", async (t) => {
-  const plain = { "a bracket in a command substitution": "let '$(echo [)a[1]$(date)'", "a bracket in a backtick substitution": "let '`echo [`a[1]`date`'" };
+  const plain = { "a bracket in a command substitution": withPush("let '$(echo [)$(@)'"), "a bracket in a backtick substitution": withPush("let '`echo [``@`'") };
   assert.deepEqual(await allowed(t, plain), Object.keys(plain).flatMap((name) => ["claude", "codex", "omp"].map((client) => `${client}: ${name}`)));
 });

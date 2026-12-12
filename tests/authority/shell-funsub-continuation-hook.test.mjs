@@ -61,3 +61,17 @@ test("a split parameter expansion that is not a function substitution stays allo
   const found = await allowed(t, Object.fromEntries(Object.entries(plain).map(([name, form]) => [name, withPush(form)])));
   assert.equal(found.length, 3 * 3);
 });
+
+test("a substitution inside a parameter expansion with a split opener is judged", async (t) => {
+  const forms = {
+    "a split opener in a word": `echo \${${BS}x:-$(@)}`,
+    "a split opener in double quotes": `echo "\${${BS}x:-$(@)}"`,
+    "a split opener in double quotes with backticks": `echo "$${BS}{x:-\`@\`}"`,
+    "a split opener after the dollar in a word": `echo $${BS}{x:-$(@)}`,
+    "a split opener in an assignment": `x=$${BS}{y:-$(@)}`,
+    "a split opener in a here-document": `cat <<EOF\n$${BS}{x:-$(@)}\nEOF`,
+  };
+  const real = Object.fromEntries(Object.entries(forms).map(([name, form]) => [name, withPush(form)]).filter(([, form]) => ranBy(form).length > 0));
+  assert.ok(Object.keys(real).length >= 4);
+  assert.deepEqual(await allowed(t, real), []);
+});

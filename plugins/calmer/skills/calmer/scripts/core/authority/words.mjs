@@ -1,4 +1,4 @@
-import { backtickText, braceAfterDollar, bracketAfterDollar, bracketArithmetic, commandClose, decodeAnsi, dollarParen, funsubAt, matchClose, nestedSubstitutions, parenAfterDollar, skipAnsi, skipBacktick, skipSingle } from "./scan.mjs";
+import { backtickText, bracketAfterDollar, bracketArithmetic, commandClose, decodeAnsi, dollarParen, funsubAt, matchClose, nestedSubstitutions, parenAfterDollar, skipAnsi, skipBacktick, skipSingle } from "./scan.mjs";
 
 export const WORD_ENDS = new Set([" ", "\t", "\r", "\n", "|", "&", ";", "(", ")", "<", ">"]);
 const ESCAPES_IN_DOUBLE = new Set(['"', "\\", "$", "`"]);
@@ -74,10 +74,9 @@ function readDouble(text, at, word) {
       hasDollar = true;
       i = end + 1;
     } else {
-      const brace = c === "$" && braceAfterDollar(text, i) >= 0;
-      if (c === "$" && (VARIABLE_START.test(text[i + 1] ?? "") || brace)) {
+      if (c === "$" && (VARIABLE_START.test(text[i + 1] ?? "") || text[i + 1] === "{")) {
         hasDollar = true;
-        if (brace) word.flags.param = true;
+        if (text[i + 1] === "{") word.flags.param = true;
       }
       raw += c;
       i += 1;
@@ -105,10 +104,9 @@ function readBracket(text, at, word) {
 
 function readParam(text, at, word) {
   const funsub = funsubAt(text, at);
-  const open = braceAfterDollar(text, at);
-  const end = funsub === null ? matchClose(text, open + 1, "{", "}") : funsub.end;
+  const end = funsub === null ? matchClose(text, at + 2, "{", "}") : funsub.end;
   const stop = end < 0 ? text.length : end;
-  for (const sub of funsub === null ? nestedSubstitutions(text.slice(open + 1, stop)) : [funsub.sub]) word.subs.push(sub);
+  for (const sub of funsub === null ? nestedSubstitutions(text.slice(at + 2, stop)) : [funsub.sub]) word.subs.push(sub);
   word.parts.push({ kind: "bare", text: text.slice(at, stop + 1), live: true, param: true, from: at, to: stop + 1 });
   word.flags.dollar = true;
   word.flags.param = true;
@@ -160,7 +158,7 @@ export function readWord(text, at) {
       i = end + 1;
     } else if (c === "$" && text[i + 1] === '"') take(readDouble(text, i + 1, word));
     else if (c === "$" && parenAfterDollar(text, i) >= 0) take(readSubstitution(text, i, word));
-    else if (c === "$" && braceAfterDollar(text, i) >= 0) take(readParam(text, i, word));
+    else if (c === "$" && text[i + 1] === "{") take(readParam(text, i, word));
     else if (c === "$" && bracketAfterDollar(text, i) >= 0) take(readBracket(text, i, word));
     else if (c === "`") take(readBacktick(text, i, word));
     else {

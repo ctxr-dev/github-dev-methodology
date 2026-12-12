@@ -257,7 +257,7 @@ const openerAfterDollar = (opener) => (text, at) => {
 };
 
 export const parenAfterDollar = openerAfterDollar("(");
-export const braceAfterDollar = openerAfterDollar("{");
+const braceAfterDollar = openerAfterDollar("{");
 export const bracketAfterDollar = openerAfterDollar("[");
 
 export function commandClose(text, from) {
