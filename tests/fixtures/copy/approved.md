@@ -3825,3 +3825,69 @@ the stated-limit line of the README and `doctor`: "On OMP, no timer can stop a c
 ```
 the stated-limit line of the README and `doctor`: "A path that a tool call names in a field that Calmer does not read is not judged: Calmer reads file_path, notebook_path, path, file, rename and paths, the new name of an lsp rename_file, and the [path#tag] and MV lines of an OMP hashline edit, so a protected file that a tool names only in another field is not seen"
 ```
+
+## RV-1075 - `calmer pr watch`, `status` and `calmer merge`: the reason line while a person has not answered
+
+```
+Waiting for {who} since {time}.
+```
+
+## RV-1076 - `calmer pr watch`, `status` and `calmer merge`: the reason line when a reviewer asked for changes
+
+```
+{who} asked for changes.
+```
+
+## RV-1077 - `calmer pr watch`, `status` and `calmer merge`: the reason line for a draft
+
+```
+The pull request is still a draft.
+```
+
+## RV-1078 - `calmer pr watch`, `status` and `calmer merge`: the reason line for a merged pull request
+
+```
+Merged.
+```
+
+## RV-1079 - `calmer pr watch`, `status` and `calmer merge`: the reason line for a pull request that was closed
+
+```
+Closed without merging.
+```
+
+## RV-1080 - The README and `calmer doctor`: the text filter does not catch lookalike letters or some invisible letters and marks, and only a reply refuses the blank Braille cell
+
+```
+the stated-limit line of the README and `doctor`: "The text filter does not catch lookalike letters of another script or these invisible letters and marks: U+034F, U+115F, U+1160, U+17B4, U+17B5, U+180B to U+180D, U+180F, U+3164, U+FE00 to U+FE0F, U+FFA0 and U+E0100 to U+E01EF. Only a reply refuses the blank Braille cell (U+2800 to U+28FF). A character that a newer Unicode version assigns is refused as unassigned on every Node until the table is generated again at a release."
+```
+
+## RV-1081 - The README and `calmer doctor`: a private name of five or fewer characters is not found on its own
+
+```
+the stated-limit line of the README and `doctor`: "The private-strings check for a contribution finds a name from your machine (your user name, a git value, an owner, a repository, a login, a team, the tracker hint, a config key or a lease key) only as a whole token of six or more characters, so a private name of five or fewer characters is not found on its own. A home path, a host, an owner and repository pair and an address are found at any length."
+```
+
+## RV-1082 - `calmer contribute`: the line when a search failed
+
+```
+calmer: a search failed, so nothing is known and Calmer stops: {reason}
+```
+
+## RV-1083 - `calmer contribute send`: the private-strings line for the address of a code service that only the user uses
+
+```
+the address of a code service that only you use
+```
+
+## RV-1084 - `calmer contribute send` when the commits cannot be checked because the pattern list is damaged
+
+```
+Calmer could not check the commits because its secret-pattern list is missing or damaged. Nothing was sent. Run `calmer doctor` to repair it.
+```
+
+## RV-1085 - `calmer contribute send` when not every commit could be checked
+
+```
+Calmer could not check every commit, so nothing was sent. Make the change smaller, then try again.
+```
