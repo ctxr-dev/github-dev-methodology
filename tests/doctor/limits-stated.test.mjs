@@ -108,7 +108,7 @@ test("RV-1155 and D1155 to D1157: a call that the scanner cannot read within its
   ];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
-test("RV-1137 and D1162 to D1163: the text that a program prints when it runs is not read, a limit line on every client, as the README says", (t) => {
+test("RV-1137 and D1168: the text that a program prints when it runs is not read, a limit line on every client, as the README says", (t) => {
   const lines = [
     "The text that a program prints when it runs is not read, because the call does not show it: `source <(prog)` and `. <(prog)` run it with no question, whatever `prog` prints; `eval` and `bash -c` with a command substitution as their text (`$(prog)`) are asked about whatever `prog` prints, and Codex and OMP refuse them; a zle widget is not read, because it runs only in an interactive editor and not in a call of your agent",
   ];
