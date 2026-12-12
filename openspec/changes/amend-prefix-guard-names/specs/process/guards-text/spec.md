@@ -2,7 +2,7 @@
 
 ### Requirement: A branch stays inside the prefixes of its change
 
-`prefix` SHALL name the change of a branch `<type>/<rest>` as the longest id in `openspec/ownership` at the base tip that equals `<rest>` or is followed by `-` in it. It SHALL fail on a path in `<base>...HEAD` outside the base-tip prefixes of its change (ownership file, folder, generator and archive outputs), loading generators from a base-tip copy. It SHALL fail on a branch that names no change or is not `<type>/<name>`. A `chore/ownership-<suffix>` branch SHALL change only ownership files.
+`prefix` SHALL fail on a path in `<base>...HEAD` outside the base-tip prefixes of `openspec/ownership/<id>.json`, `openspec/changes/<id>/`, that file, the base-tip generator outputs and the archive outputs of `<id>` (its dated archive folder, `openspec/receipts/<id>.json`, the main specs of its capabilities), where `<id>` is the change that the branch names. It SHALL load those generators from a copy of the base tip, never from the checkout. A rename counts both paths.
 
 **Decisions**: D646, D664
 
@@ -20,26 +20,6 @@
 - **GIVEN** the branch `chore/skill-surfaces` that adds the dated archive folder, the receipt and the main spec of `skill-surfaces`, and the same three for `contribute-fix-back`
 - **WHEN** `prefix` runs
 - **THEN** it names only the three paths of `contribute-fix-back`
-
-#### Scenario: A suffixed branch is checked against the longest id
-- **GIVEN** the ids `contribute` and `contribute-fix-back`, and the branches `fix/contribute-fix-back-r1` and `fix/doctor-r1`, each with an edit outside the prefixes of the id it names
-- **WHEN** `prefix` runs
-- **THEN** the first is checked against `contribute-fix-back` and the second against `doctor`, and both fail and name the path
-
-#### Scenario: A branch that names no change fails
-- **GIVEN** the branches `fix/ghost`, `fix/doctors` and `integration/wave-2`, and no id that equals their name or starts it before a dash
-- **WHEN** `prefix` runs, whatever the branch changes and even when it changes nothing
-- **THEN** it fails and names the missing file, such as `openspec/ownership/ghost.json`
-
-#### Scenario: A branch without a type fails
-- **GIVEN** a branch named `doctor` or `fix/`
-- **WHEN** `prefix` runs
-- **THEN** it fails and says that the branch is not `<type>/<name>`
-
-#### Scenario: An ownership branch changes only ownership files
-- **GIVEN** the branch `chore/ownership-evals-starter` that edits `openspec/ownership/evals.json` and `src/a.txt`
-- **WHEN** `prefix` runs
-- **THEN** it names only `src/a.txt`, and the same branch with an empty diff fails
 
 #### Scenario: The generators come from a copy of the base tip
 - **GIVEN** a branch that edits a generator of the checkout and a file that the edited generator would write
