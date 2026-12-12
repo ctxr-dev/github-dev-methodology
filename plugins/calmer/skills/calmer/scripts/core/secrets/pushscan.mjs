@@ -3,17 +3,17 @@ import { homedir } from "node:os";
 import { allowDigest, ensureKey, loadAllowlist, loadKey, recordBlock } from "./allow.mjs";
 import { genericToken } from "./mask.mjs";
 import { lfsObjectParts } from "./pushlfs.mjs";
-import { changesGitlink, git, listRange, recurseMode, resolvePush, tagObjects } from "./pushrange.mjs";
+import { createCollector, namesArgs, pairParts } from "./pushnames.mjs";
+import { GIT_ENV, changesGitlink, git, listRange, recurseMode, resolvePush, tagObjects } from "./pushrange.mjs";
 import { clearPushRecord, exactDigestOf, fileValues, findClearedRecord, pluginVersion, readPushRecord, recordRemote, remoteStatus, scanEpoch, secretsTreeDigest, writePushRecord } from "./scanrecord.mjs";
 import { fill } from "./status.mjs";
-import { GIT_ENV } from "./pushrange.mjs";
 
 export const PART_CAP_BYTES = 10 * 1024 * 1024;
 export const DEADLINE_MS = 40000;
 const COMMIT_MESSAGE_FILE = "commit message";
 const TAG_MESSAGE_FILE = "tag message";
 const DIFF = ["diff-tree", "-r", "-p", "--root", "-c", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];
-const MERGE_DIFF = ["diff-tree", "-r", "-p", "--root", "-m", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];
+const PARENT_DIFF = ["diff-tree", "-r", "-p", "--no-renames", "--no-ext-diff", "--no-textconv", "--text"];
 const HUNK = /^(@{2,}) (.*?) @{2,}/;
 const NO_CONTENT = /^Subproject commit /;
 const TOO_LARGE_STATUS = 128;
@@ -30,15 +30,15 @@ export function createReader(emit, cap = PART_CAP_BYTES) {
     if (part !== null) emit(part);
     part = null;
   };
-  const begin = (file, combined) => {
+  const begin = (combined) => {
     finish();
-    part = { file, combined, binary: false, added: [], bytes: 0 };
+    part = { file: null, blob: null, combined, binary: false, added: [], bytes: 0 };
     inHunk = false;
   };
   function row(raw) {
     const text = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
-    if (text.startsWith("diff --git ")) return begin(text.slice(text.lastIndexOf(" b/") + 3), false);
-    if (text.startsWith("diff --cc ") || text.startsWith("diff --combined ")) return begin(text.slice(text.indexOf(" ", 7) + 1), true);
+    if (text.startsWith("diff --git ")) return begin(false);
+    if (text.startsWith("diff --cc ") || text.startsWith("diff --combined ")) return begin(true);
     if (part === null) return undefined;
     const hunk = HUNK.exec(text);
     if (hunk !== null) {
@@ -112,10 +112,21 @@ async function streamGit(ctx, args, reader) {
   return { overflow, status: result.status, stopped: result.stopped === true };
 }
 
-async function readCommit(ctx, args, commit) {
-  const parts = [];
-  const reader = createReader((part) => parts.push(part), ctx.cap);
-  return { parts, ...(await streamGit(ctx, [...args, commit], reader)) };
+async function readCommit(ctx, flags, ids) {
+  const patches = [];
+  const reader = createReader((part) => patches.push(part), ctx.cap);
+  const listing = createCollector(ctx.cap);
+  const [patch, names] = await Promise.all([streamGit(ctx, [...flags, ...ids], reader), streamGit(ctx, [...namesArgs(flags), ...ids], listing)]);
+  const read = { overflow: patch.overflow || names.overflow, status: patch.status === 0 ? names.status : patch.status, stopped: patch.stopped || names.stopped };
+  const named = read.overflow || read.stopped || read.status !== 0 ? [] : pairParts(patches, listing.text());
+  return { ...read, parts: named ?? [], mismatch: named === null };
+}
+
+async function readParents(ctx, commit) {
+  const reads = [];
+  for (const parent of commit.parents) reads.push(await readCommit(ctx, PARENT_DIFF, [parent, commit.id]));
+  const failed = reads.some((read) => read.status !== 0 || read.stopped || read.overflow || read.mismatch);
+  return { failed, parts: failed ? [] : reads.flatMap((read) => read.parts) };
 }
 
 function createMessageReader(cap, file) {
@@ -158,17 +169,17 @@ export async function scanRange(ctx, commits, tags = []) {
   const outcome = { findings: [], tooLarge: false, binaryMerge: false, unreadable: false };
   for (const commit of commits) {
     if (ctx.deadline?.() === true) return { ...outcome, tooLarge: true };
-    const [read, message] = await Promise.all([readCommit(ctx, DIFF, commit.id), readMessage(ctx, "commit", commit.id)]);
+    const [read, message] = await Promise.all([readCommit(ctx, DIFF, [commit.id]), readMessage(ctx, "commit", commit.id)]);
     if (read.overflow) return { ...outcome, tooLarge: true };
     if (read.status === TOO_LARGE_STATUS) return { ...outcome, tooLarge: true };
-    if (read.status !== 0 || read.stopped) return { ...outcome, unreadable: true };
+    if (read.status !== 0 || read.stopped || read.mismatch) return { ...outcome, unreadable: true };
     for (const part of read.parts) {
       let parts = [part];
       if (part.combined && part.binary) {
         if (!ctx.rereadMerges) return { ...outcome, binaryMerge: true };
-        const again = await readCommit(ctx, [...MERGE_DIFF], commit.id);
+        const again = await readParents(ctx, commit);
         parts = again.parts.filter((item) => item.file === part.file);
-        if (again.status !== 0 || parts.length === 0) return { ...outcome, unreadable: true };
+        if (again.failed || parts.length === 0) return { ...outcome, unreadable: true };
       }
       for (const item of parts) {
         const found = await scanPart(item, ctx);
@@ -176,7 +187,7 @@ export async function scanRange(ctx, commits, tags = []) {
         outcome.findings.push(...found.findings.map((finding) => ({ ...finding, commit: commit.id })));
       }
     }
-    const lfs = lfsObjectParts(ctx, commit.id, read.parts);
+    const lfs = lfsObjectParts(ctx, read.parts);
     if (lfs.status !== "ok") return { ...outcome, [lfs.status]: true };
     for (const item of lfs.parts) {
       const found = await scanPart(item, ctx);
