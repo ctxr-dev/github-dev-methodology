@@ -1,7 +1,12 @@
 {
   "capabilities": [],
   "prefixes": [
-    "tests/mutation/table/process-tooling-gate-sections.mjs"
+    "tests/gate/pre-push.test.mjs",
+    "tests/gate/record.test.mjs",
+    "tests/gate/verify-release.test.mjs",
+    "tests/gate/verify.test.mjs",
+    "tests/mutation/table/process-tooling-gate-sections.mjs",
+    "tests/tools/gate/verify.mjs"
   ],
   "wave": 0,
   "needs": [
