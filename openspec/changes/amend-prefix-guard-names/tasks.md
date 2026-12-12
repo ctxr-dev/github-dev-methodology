@@ -8,3 +8,4 @@
 - [x] 2.2 Fail `disjoint` on an `ownerMerge` entry that matches no file in `owner-merge-paths.mjs`, and name `contracts/*.json` in the list
 - [x] 2.3 Fail `ledger` on a requirement over 500 characters without its Decisions line in `requirement-length.mjs`
 - [x] 2.4 Add the mutation rows M1785 to M1797 in `tests/mutation/table/process-tooling.mjs`
+- [x] 3.1 Let an amend change add beside a MODIFIED requirement in `tests/tools/openspec/lib/ownership-rules.mjs` with the mutation rows M1812 to M1817 (pull request `fix/process-tooling-amend-adds`, D1093)
