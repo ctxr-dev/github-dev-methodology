@@ -24,3 +24,8 @@
 ## 4. Proof
 
 - [x] 4.1 Run the tests of the five areas and `npm run openspec:check`. Done: `node --test tests/seams tests/config tests/init tests/worktrees tests/doctor` gave 1421 tests, 1418 pass, 0 fail, 3 skipped; `node tests/tools/openspec/cli.mjs check` is all ok.
+
+## 5. Review round 3
+
+- [x] 5.1 The legacy folder test of `calmer init` (R3-WT-8, D1047): `core/init/legacy-work.mjs`, `tests/init/worktrees-root.test.mjs`, mutants M1605 to M1610 in `tests/mutation/table/init-harness.mjs`; pull request `fix/init-harness-r3wt8`.
+- [x] 5.2 The OMP `worktree.base` and the Codex worktree root in `calmer doctor` (R3-WT-6, D1048, D1049): `core/worktrees/client-roots.mjs`, `core/doctor-checks/worktrees-leases.mjs`, `tests/worktrees/client-roots.test.mjs`, mutants M1611 to M1614 in `tests/mutation/table/worktrees-leases.mjs`, copy item RV-945; pull requests `fix/worktrees-leases-r3wt6` and `docs/docs-readme-rv-945-949`.

@@ -18,7 +18,7 @@ You start it. Ask your agent to send a fix back, or say yes when it offers to af
 2. **Could it be a security problem?** If you say yes or you are not sure, Calmer prints the address of the private report page and a prepared text. You open the page yourself. Calmer does not file the report for you.
 3. **Duplicates.** Calmer searches for the same problem. If one exists, you can follow it instead. A search that fails stops the flow.
 4. **Issue or fix.** Calmer suggests a fix only if it can show a test that fails now and passes after, and the change is small. Otherwise it writes an issue only.
-5. **Your own copy.** For a fix, Calmer works in a separate copy under `~/.calmer`. Your own projects stay untouched. Nothing is public yet.
+5. **Your own copy.** For a fix, Calmer works in a separate copy in the folder for your working copies. Your own projects stay untouched. Nothing is public yet.
 6. **The fix.** The agent follows the method of the Calmer project: a failing test first, small commits, and the project's own check.
 7. **The proof.** Calmer runs the changed tests on a clean copy of the project before the fix, where they must fail, and after it, where they must pass. The numbers in the text come from that record.
 8. **The preview.** You see the exact title, the exact text, every commit message and the changes. Please read the changes yourself.
@@ -35,7 +35,7 @@ If a step of the check could not run on your machine, the pull request is a draf
 ## What Calmer will not do
 
 - Send, push or open anything you have not read.
-- Touch your own repositories, or write outside `~/.calmer`.
+- Touch your own repositories, or write anywhere except `~/.calmer` and the folder for your working copies.
 - Force-push, or change the default branch of your fork.
 - Ask a maintainer to review, add labels or ask you to sign anything.
 - Reopen or reply after the maintainers close it. It says so once, and then stops.

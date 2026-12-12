@@ -56,3 +56,13 @@ test("the user guide says that nothing is sent before the user says yes, and nam
     assert.ok(text.includes(phrase), phrase);
   }
 });
+
+test("R3-SU-3 and D852: the guide, CONTRIBUTING.md and the contribute reference say that the fix is worked on in the folder for working copies and that nothing is written outside ~/.calmer except there", () => {
+  const guide = read("docs/contribute.md");
+  assert.ok(guide.includes("works in a separate copy in the folder for your working copies."), "step 5 of the guide");
+  assert.ok(guide.includes("write anywhere except `~/.calmer` and the folder for your working copies."), "the list of what Calmer will not do");
+  assert.ok(!guide.includes("write outside `~/.calmer`."), "the old promise is still there");
+  assert.ok(read("CONTRIBUTING.md").includes("It works in a separate copy in the folder for your working copies"), "CONTRIBUTING.md");
+  const reference = read("plugins/calmer/skills/calmer/references/contributing.md");
+  assert.ok(reference.includes("The clone lives under `~/.calmer` and the working copy in the folder for the user's working copies"), "the contribute reference");
+});
