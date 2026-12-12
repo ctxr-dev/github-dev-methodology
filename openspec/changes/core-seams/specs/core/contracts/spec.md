@@ -286,6 +286,18 @@ exec.mjs SHALL run only the `git`, `gh` and `ps` binaries recorded in the tool-p
 - **WHEN** `clientAncestor()` runs
 - **THEN** it reports a client above and the terminal-only command refuses
 
+### Requirement: clientAncestor reads a row from the process table when ps gives none
+
+When the recorded `ps` runs but gives no row for a process, as BusyBox `ps` does because it rejects `-p`, `clientAncestor()` SHALL read that row (the parent and the program name) from the process table of the kernel, `/proc/<pid>/stat`. A `ps` that gives a row SHALL be believed and the table not asked, a missing or unusable `ps` record SHALL still count as a client above, and a process that neither gives a row for SHALL count as a client above.
+
+**Decisions**: D1170
+
+#### Scenario: A ps that cannot answer is replaced by the process table
+
+- **GIVEN** a recorded `ps` that exits 1 when it is given `-p` and a process table that shows a client above
+- **WHEN** `clientAncestor()` runs
+- **THEN** it reports that client, and with no client in the table it reports none, and with no readable table it reports a client above
+
 ### Requirement: The dispatcher finds commands by file name
 
 The dispatcher calmer.mjs SHALL find each command by its file name under the commands folder and read its `meta` from the command file, with no commands registry to edit.
