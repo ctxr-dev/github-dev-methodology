@@ -205,14 +205,14 @@ A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `pu
 - **THEN** the first three ask and the last two pass
 
 ### Requirement: The main checkout is judged only for a call that runs inside the repository
-The main checkout of a repository and its `.git/worktrees` folder SHALL be judged as a worktree removal only for a call whose working directory is inside that repository, because the lock hook learns the main checkout from there. The README and `calmer doctor` SHALL state this limit in the same words.
+The main checkout of a repository SHALL be judged as a worktree removal only for a call whose working directory is inside that repository or one of its leased worktrees, and its `.git` and `.git/worktrees` folders SHALL not be judged from any folder. The README and `calmer doctor` SHALL state both limits in the same words.
 
 **Decisions**: D1177
 
 #### Scenario: A call from another folder is not judged and the limit is stated
-- **GIVEN** a repository with a leased worktree and a working directory outside it
-- **WHEN** `rm -rf <main checkout>` and `rm -rf <main checkout>/.git/worktrees` are judged
-- **THEN** both pass, and the README, `calmer doctor` and the approved copy state this limit in the same words
+- **GIVEN** a repository with a leased worktree
+- **WHEN** `rm -rf <main checkout>` from a folder outside the repository and `rm -rf <main checkout>/.git/worktrees` from inside it are judged
+- **THEN** both pass, and the README, `calmer doctor` and the approved copy state both limits in the same words
 
 ### Requirement: Changing what Calmer takes a remote to have always asks
 `git update-ref` of a ref under `refs/remotes` (with or without `-d`), `git fetch`, `pull` and `push` with a refspec destination under `refs/remotes` (`.` as remote too), `git config` writes to `remote.*` (legacy and subcommand forms; a `rename-section` counts by old or new name), `git remote add`, `set-url`, `rename` and `remove`, and an Edit or Write of `<gitdir>/refs/remotes/**`, `packed-refs` or `<gitdir>/config` SHALL always ask (Codex: deny).
