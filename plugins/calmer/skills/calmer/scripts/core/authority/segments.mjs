@@ -1,4 +1,5 @@
 import { programName } from "./words.mjs";
+import { globQualifier } from "./glob-qualifier.mjs";
 
 const BOUNDARIES = new Set(["|", "|&", "&&", "||", ";", ";;", "&", "\n", "(", ")"]);
 const REDIRECTS = new Set(["<", ">", ">>", "<<", "<<-", "<<<", "<&", ">&", "&>", "&>>", ">|", ">!", ">>!", "<>"]);
@@ -30,16 +31,21 @@ function exportsVariables(words) {
 
 function splitGroups(tokens) {
   const groups = [];
-  let current = { tokens: [], before: null, indexes: [] };
-  tokens.forEach((token, index) => {
-    if (token.type === "op" && BOUNDARIES.has(token.op)) {
+  let current = { tokens: [], before: null, indexes: [], evaluates: false };
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    const qualifier = globQualifier(tokens, index);
+    if (qualifier?.evaluates) current.evaluates = true;
+    if (qualifier?.skip) {
+      index = qualifier.close;
+    } else if (token.type === "op" && BOUNDARIES.has(token.op)) {
       groups.push({ ...current, after: token.op });
-      current = { tokens: [], before: token.op, indexes: [] };
+      current = { tokens: [], before: token.op, indexes: [], evaluates: false };
     } else {
       current.tokens.push(token);
       current.indexes.push(index);
     }
-  });
+  }
   groups.push({ ...current, after: null });
   return groups.filter((group) => group.tokens.length > 0);
 }
@@ -99,6 +105,7 @@ function build(group, index, heredocs) {
     end: last.end,
     before: group.before,
     after: group.after,
+    evaluates: group.evaluates,
     prefix: split.prefix,
     vars,
     words: outcome.words,

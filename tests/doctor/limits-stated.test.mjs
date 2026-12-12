@@ -86,3 +86,7 @@ test("RV-1006 and D1096: on OMP no timer can stop a check while it runs, a limit
 test("RV-1007 and D1095: the line for a failed hook says that the hook fails before it answers, as the README says", () => {
   assert.equal(HUNG_NODE_LINE, "If the hook fails before it answers, file edits go through; only shell commands on Calmer's list are blocked.");
 });
+test("RV-1015 and D1101: a path in a field that Calmer does not read is not judged, a limit line on every client, as the README says", (t) => {
+  const line = "A path that a tool call names in a field that Calmer does not read is not judged: Calmer reads file_path, notebook_path, path, file, rename and paths, the new name of an lsp rename_file, and the [path#tag] and MV lines of an OMP hashline edit, so a protected file that a tool names only in another field is not seen";
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
+});
