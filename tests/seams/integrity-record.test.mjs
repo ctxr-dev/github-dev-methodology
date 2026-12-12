@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { bufferIo } from "../tools/gate/cli.mjs";
 import { describeCommit } from "../tools/gate/fingerprint.mjs";
-import { CHECK_STEPS, MATRIX_LEGS, SECTION_NAMES } from "../tools/gate/verify.mjs";
+import { CHECK_STEPS, CLIENTS, MATRIX_LEGS, SECTION_NAMES } from "../tools/gate/verify.mjs";
 import { EXIT, main } from "../tools/release/integrity.mjs";
 import { commitAll, gitIn, makeRepo } from "./lib/repo.mjs";
 import { writeFiles } from "./lib/tmp.mjs";
@@ -22,8 +22,8 @@ const completeRecord = ({ fingerprint, gateDigest }, overrides = {}) => ({
   check: CHECK_STEPS.map(passing),
   matrix: MATRIX_LEGS.map(passing),
   "e2e-live": [passing("live")],
-  "e2e-clients": [passing("clients")],
-  evals: [passing("evals")],
+  "e2e-clients": CLIENTS.map(passing),
+  evals: CLIENTS.map(passing),
   ...overrides,
 });
 
@@ -82,7 +82,7 @@ test("C133: every one of the five sections must be in the record", async (t) => 
 });
 
 test("C133: a section with a skipped test, a missing matrix leg and an old Node each fail", async (t) => {
-  const skipped = await verifyRecord(releaseRepo(t, { evals: [{ name: "evals", total: 4, failed: 0, skipped: 1 }] }));
+  const skipped = await verifyRecord(releaseRepo(t, { evals: CLIENTS.map((name, index) => ({ name, total: 4, failed: 0, skipped: index === 0 ? 1 : 0 })) }));
   assert.equal(skipped.code, EXIT.findings);
   assert.match(skipped.err, /evals: .*1 skipped/);
   const leg = MATRIX_LEGS.at(-1);
