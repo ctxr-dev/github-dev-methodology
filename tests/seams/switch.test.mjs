@@ -87,6 +87,15 @@ test("the writer turns a switch off until an end time and on again, one kind at 
   assert.deepEqual(JSON.parse(readFileSync(switchFile(home), "utf8")), { v: 2, secrets: { until: at(HOUR) } });
 });
 
+test("the writer drops a key that no switch uses, so the file it writes is one the readers understand", async (t) => {
+  const { home, base } = writer(t);
+  writeFiles(home, { "state/switch.json": JSON.stringify({ v: 2, secrets: { until: at(HOUR) }, extra: 1 }) });
+  await writeSwitch({ ...base, kind: "guard", action: "off", duration: "2h" });
+  const written = JSON.parse(readFileSync(switchFile(home), "utf8"));
+  assert.deepEqual(written, { v: 2, secrets: { until: at(HOUR) }, guard: { until: at(2 * HOUR) } });
+  assert.equal(readSwitches({ home, now: NOW }).guard.active, true);
+});
+
 test("the writer refuses under a client, with no terminal and for an unknown kind", async (t) => {
   const { base } = writer(t);
   await assert.rejects(() => writeSwitch({ ...base, kind: "guard", action: "off", ancestor: "claude" }), /refuses to run under a client/);
