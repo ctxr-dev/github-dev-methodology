@@ -2,9 +2,7 @@
 
 ### Requirement: A branch stays inside the prefixes of its change
 
-`prefix` SHALL name the change of a branch `<type>/<rest>` as the longest id in `openspec/ownership` at the base tip that equals `<rest>` or is followed by `-` in it (`fix/doctor-r1` names `doctor`, `docs/process-tooling-d768` names `process-tooling`). It SHALL fail on a path in `<base>...HEAD` outside the base-tip prefixes of `openspec/ownership/<id>.json`, `openspec/changes/<id>/`, that file, the base-tip generator outputs and the archive outputs of `<id>` (its dated archive folder, `openspec/receipts/<id>.json`, the main specs of its capabilities). It SHALL load those generators from a copy of the base tip, never from the checkout. A rename counts both paths.
-
-`prefix` SHALL fail on a branch whose name fits no id, and the finding SHALL name the ownership file that does not exist. It SHALL fail on a branch name that is not `<type>/<name>`. A branch `chore/ownership-<suffix>` SHALL pass only when every changed path is under `openspec/ownership/`; the finding names each other path, and an empty diff fails.
+`prefix` SHALL name the change of a branch `<type>/<rest>` as the longest id in `openspec/ownership` at the base tip that equals `<rest>` or is followed by `-` in it. It SHALL fail on a path in `<base>...HEAD` outside the base-tip prefixes of its change (ownership file, folder, generator and archive outputs), loading generators from a base-tip copy. It SHALL fail on a branch that names no change or is not `<type>/<name>`. A `chore/ownership-<suffix>` branch SHALL change only ownership files.
 
 **Decisions**: D646, D664
 
@@ -42,3 +40,13 @@
 - **GIVEN** the branch `chore/ownership-evals-starter` that edits `openspec/ownership/evals.json` and `src/a.txt`
 - **WHEN** `prefix` runs
 - **THEN** it names only `src/a.txt`, and the same branch with an empty diff fails
+
+#### Scenario: The generators come from a copy of the base tip
+- **GIVEN** a branch that edits a generator of the checkout and a file that the edited generator would write
+- **WHEN** `prefix` runs
+- **THEN** the generators that decide the outputs are loaded from a copy of the base tip and never from the checkout, so the file is named as outside the prefixes
+
+#### Scenario: A rename counts both paths
+- **GIVEN** a branch that renames a file from a path inside its prefixes to a path outside them, or the other way round
+- **WHEN** `prefix` runs
+- **THEN** it names the path outside the prefixes, whichever side of the rename it is on
