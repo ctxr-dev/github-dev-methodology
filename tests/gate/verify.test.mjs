@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CHECK_STEPS, MATRIX_LEGS, UNAVAILABLE_ALLOWED, entryProblems, entryShapeProblems, nodeAtLeast, verify } from "../tools/gate/verify.mjs";
+import { CHECK_STEPS, CLIENTS, MATRIX_LEGS, UNAVAILABLE_ALLOWED, entryProblems, entryShapeProblems, nodeAtLeast, verify } from "../tools/gate/verify.mjs";
 
 const FINGERPRINT = "a".repeat(64);
 const passing = (name) => ({ name, total: 4, failed: 0, skipped: 0 });
@@ -18,8 +18,8 @@ function completeRecord(overrides = {}) {
     check: CHECK_STEPS.map(passing),
     matrix: MATRIX_LEGS.map(passing),
     "e2e-live": [passing("live")],
-    "e2e-clients": [passing("clients")],
-    evals: [passing("evals")],
+    "e2e-clients": CLIENTS.map(passing),
+    evals: CLIENTS.map(passing),
     ...overrides,
   };
 }
@@ -126,9 +126,9 @@ test("an unavailable step does not fail a push record, and a plain not-run step 
 });
 
 test("a release refuses an unavailable step in any section, naming the step and the reason", () => {
-  const inCheck = verdict(completeRecord({ check: checkWith(unavailable("e2e:live", "no token")) }), true);
+  const inCheck = verdict(completeRecord({ check: checkWith(unavailable("plugin", "no token")) }), true);
   assert.equal(inCheck.ok, false);
-  assert.match(problemsText(inCheck), /check: e2e:live: unavailable \(no token\), and a release needs every step to run/);
+  assert.match(problemsText(inCheck), /check: plugin: unavailable \(no token\), and a release needs every step to run/);
   const inSection = verdict(completeRecord({ "e2e-live": [unavailable("live scenarios", "plan cannot run")] }), true);
   assert.match(problemsText(inSection), /e2e-live: live scenarios: unavailable \(plan cannot run\), and a release needs every step to run/);
 });
