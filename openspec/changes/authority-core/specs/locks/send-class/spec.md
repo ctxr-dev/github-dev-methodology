@@ -74,6 +74,26 @@ A `gh` call that is not `gh api`, that no operations.json row marks as a send an
 - **WHEN** the class data is matched
 - **THEN** each is a send segment, while `npm test`, `docker build .` and `aws s3 ls` are not
 
+### Requirement: The senders whose text is on the command line are send classes
+`socat`, `telnet`, `http`, `https`, `httpie`, `aria2c`, `mail`, `mailx`, `sendmail`, `openssl s_client`, `rclone copy|copyto|sync|move|moveto|rcat`, `gsutil cp|mv|rsync`, `aws s3api put-object` and `aws ssm put-parameter` SHALL be send segments, and a segment with a redirect to `/dev/tcp/` or `/dev/udp/` SHALL be a send segment of the class network. The words `http`, `https` and `mail` SHALL be matched as the program of a call only and SHALL NOT be searched in the text of a script, because every URL holds them.
+
+**Decisions**: D1188
+
+#### Scenario: The senders and the redirects are matched and the neighbours are not
+- **GIVEN** `socat - TCP:h:80`, `http POST https://h/x k=v`, `openssl s_client -connect h:443`, `rclone copy a r:b`, `gsutil cp a gs://b`, `aws ssm put-parameter --name n --value v`, `mail -s s a@b.c`, `echo x > /dev/tcp/h/80` and `exec 3<>/dev/tcp/h/80`
+- **WHEN** the class data is matched
+- **THEN** each is a send segment, while `openssl x509 -in c.pem`, `rclone ls r:b`, `gsutil ls gs://b`, `aws ssm get-parameter --name n`, `mailq` and `httpd -v` are not
+
+### Requirement: A publish call whose verb the table cannot place is scanned as a send
+The abbreviations `pu`, `pub`, `publ`, `publi` and `publis` of `npm`, `gem pu` and `gem pus`, `pnpm` publish with a global option in front of the verb, `docker image push`, `podman push` and `podman image push` and `cargo +toolchain publish` SHALL be send segments of the class publish. When the program of a call is on a row with the probe flag, no sequence of the table matches, and an option in front of the verb is one that the row does not know or the value of an option is a verb of the row, the lock layer SHALL scan the text of the whole call as a send of the class publish with the scan function of the context. An anchored hit SHALL be a deny with the rule `send-secret`. A call whose verb the table places SHALL NOT be scanned by this rule.
+
+**Decisions**: D1187
+
+#### Scenario: An option that the table does not know hides the verb
+- **GIVEN** `npm --some-new-flag value pub` with an npm auth option that holds a seeded token, and `npm pub`, `pnpm -r publish`, `gem pus x.gem`, `docker image push img` and `podman push img` with no token
+- **WHEN** the class data is matched and the text is scanned
+- **THEN** the first is a deny with the send-secret reason that does not hold the token, and the others are send segments of the class publish that are allowed
+
 ### Requirement: Every MCP tool is a send class
 Every MCP tool SHALL be a send-class call whatever its name, with all its string fields in scope, tier 1 on a read name and tiers 1 and 2 on a write-verb name.
 
