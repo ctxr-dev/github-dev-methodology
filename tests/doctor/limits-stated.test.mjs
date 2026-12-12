@@ -70,3 +70,8 @@ test("RV-981 and D1070: the wget option table is pinned to wget 1.25.0, a limit 
   const line = "The wget options that Calmer reads are the 172 long options of wget 1.25.0, so an option that a later wget adds is read as typed until the table is made again";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
 });
+
+test("RV-1015 and D1101: a path in a field that Calmer does not read is not judged, a limit line on every client, as the README says", (t) => {
+  const line = "A path that a tool call names in a field that Calmer does not read is not judged: Calmer reads file_path, notebook_path, path, file, rename and paths, the new name of an lsp rename_file, and the [path#tag] and MV lines of an OMP hashline edit, so a protected file that a tool names only in another field is not seen";
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
+});

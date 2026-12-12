@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { componentMatches, escapeLiteral, foldCase, hasWildcard, matchingPrefixes, patternMatchesComponents, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
+import { DYNAMIC_STAR, componentMatches, escapeLiteral, foldCase, hasWildcard, matchingPrefixes, patternMatchesComponents, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
 import { rootBases } from "./protected-roots.mjs";
 
 const TEMPLATE = /^\{(\w+)\}/;
@@ -167,6 +167,39 @@ export function patternMatches(set, alternatives) {
       const how = patternHow(entry, pattern);
       if (how !== null) found.set(`${entry.id}:${how}`, { id: entry.id, how, verdict: entry.verdict });
     }
+  }
+  return [...found.values()];
+}
+
+const WILD_START = /^[*?[]/;
+
+function hiddenTolerant(parts) {
+  return parts.map((part) => (part === "**" || !WILD_START.test(part) ? part : part[0] === "*" ? DYNAMIC_STAR + part.slice(1) : DYNAMIC_STAR));
+}
+
+function reaches(pattern, list) {
+  for (let length = 0; length <= list.length; length += 1) if (patternMatchesComponents(pattern, list.slice(0, length))) return true;
+  return false;
+}
+
+function tailReaches(project, components) {
+  const body = withoutGlobstar(project);
+  for (let length = 1; length <= Math.min(body.length, components.length); length += 1) {
+    if (patternMatchesComponents(body.slice(0, length), components.slice(components.length - length))) return true;
+  }
+  return false;
+}
+
+export function reachMatches(set, alternatives) {
+  const found = new Map();
+  for (const alternative of alternatives) {
+    const wide = alternative.pattern ? hiddenTolerant(alternative.components) : alternative.components;
+    const components = foldedParts(wide);
+    for (const entry of set.entries) {
+      const holds = [...entry.trees, ...entry.specs, ...entry.wholes].some((list) => reaches(components, list));
+      if (holds || (!alternative.pattern && entry.projects.some((project) => tailReaches(project, components)))) found.set(entry.id, { id: entry.id, how: "reach", verdict: entry.verdict });
+    }
+    if (alternative.pattern) for (const match of patternMatches(set, [wide])) found.set(match.id, match);
   }
   return [...found.values()];
 }

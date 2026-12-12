@@ -458,3 +458,28 @@ The match of a protected path against a word that holds wildcards SHALL cost tim
 - **GIVEN** a word of `**/` components that fills the text limit, followed by `; git branch -D feat/x`
 - **WHEN** the guard judges the call on Claude, Codex and OMP
 - **THEN** each client gets the answer of the plain `git branch -D feat/x` call inside the hook deadline
+
+### Requirement: A scope that holds protected files is judged as those files
+A file call that carries a scope, a folder or a glob, SHALL be judged as every protected file that the scope can reach, the strictest row winning: a folder above the files, a glob that may match one (a star may match a hidden folder), and a scope that holds the working folder, which holds the project settings. A scope that cannot be bounded SHALL ask. A call that names one file SHALL be judged on that path alone.
+
+**Decisions**: D1103
+
+#### Scenario: A folder or a glob above protected files is judged as the files
+- **GIVEN** a file call whose scope is `~/.omp`, `~/.claude`, `~/.omp/agent/**/*.ts`, `~/.calmer/state`, `~/.calmer` or `~`
+- **WHEN** each call is judged
+- **THEN** the first three ask by the protected-file rule, and the other three are denied, as the state folder, the switch file and the sentinel are
+
+#### Scenario: A scope that holds the working folder reaches its settings
+- **GIVEN** a repository that has `.omp/extensions`, and a file call whose scope is `.` or `**/*.ts` with the working folder of that repository
+- **WHEN** each call is judged
+- **THEN** each asks, and a scope that holds only ordinary files passes
+
+#### Scenario: A scope that cannot be bounded is never passed
+- **GIVEN** a file call whose scope is `$HOME/.omp` or `/work/repo/../../.omp/agent`
+- **WHEN** each call is judged
+- **THEN** neither is passed
+
+#### Scenario: A call that names one file is judged on that path alone
+- **GIVEN** a file call that names `~/.omp` and one that names `~/.omp/agent/extensions/e.ts`, neither as a scope
+- **WHEN** each call is judged
+- **THEN** the first passes and the second asks

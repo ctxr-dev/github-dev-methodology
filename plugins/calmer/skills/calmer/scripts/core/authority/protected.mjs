@@ -49,12 +49,13 @@ function shellVerdict(text, context) {
 }
 
 function fileVerdict(call, context) {
-  if (!isFileTool(call.tool) || typeof call.path !== "string" || call.path === "") return NOTHING;
+  const scope = call.scope === true;
+  if ((!scope && !isFileTool(call.tool)) || typeof call.path !== "string" || call.path === "") return NOTHING;
   const kit = createKit(context);
-  const [target] = kit.resolveWhole({ raw: call.path, plain: true });
+  const [target] = kit.resolveWhole(scope ? { raw: call.path } : { raw: call.path, plain: true });
   if (target === undefined) return NOTHING;
   if (target.kind !== "path") return { ...NOTHING, hits: [askHit("write-argument-unresolved", 0)] };
-  const found = kit.judge(target).filter((match) => match.how !== "ancestor");
+  const found = [...kit.judge(target).filter((match) => match.how !== "ancestor"), ...(scope ? kit.reach(target) : [])];
   const hits = found.map((match) => (NEVER_BY_FILE_TOOL.has(match.id) ? denyHit("sentinel-file-tool", 0, [match.id]) : askHit("policy-files", 0, [match.id])));
   return { ...NOTHING, hits: mergeHits(hits) };
 }
