@@ -8,7 +8,7 @@ import { processStart, stateRecord } from "../../plugins/calmer/skills/calmer/sc
 import { createPin } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/pin.mjs";
 import { VANISHED, repairKey } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/repair.mjs";
 import { work } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/work.mjs";
-import { git as sh, makeEnv, SESSION_A, SESSION_B } from "./lib/env.mjs";
+import { git as sh, GONE_PROCESS, makeEnv, SESSION_A, SESSION_B } from "./lib/env.mjs";
 
 const headOf = (env, key) => env.kit().chains.read(env.kit().chains.dirOf(env.kit().repository.identity, key));
 const tree = (env, folder) => join(env.home, "worktrees/github.com/acme/widgets", folder);
@@ -89,7 +89,7 @@ test("a worktree under another home folder with the same layout is adopted in pl
 test("a prune that never got past the pin is undone and the worktree is locked again", async (t) => {
   const env = makeEnv(t);
   await work(env.kit(), { key: "ABC-4", branch: "b4" });
-  await push(env, "ABC-4", { state: "pruning" });
+  await push(env, "ABC-4", { state: "pruning", creator: GONE_PROCESS });
   sh(env.repo, "worktree", "unlock", tree(env, "b4"));
   const result = await repairKey(env.kit(), "ABC-4");
   assert.equal(headOf(env, "ABC-4").head.state, "held");
@@ -106,7 +106,7 @@ test("a prune whose pin matches the branch tip is finished, and a moved branch i
     assert.equal(createPin(kit.git, env.repo, { branch, sha: tip, now: env.clock.now }).ok, true);
     sh(env.repo, "worktree", "unlock", tree(env, branch));
     sh(env.repo, "worktree", "remove", tree(env, branch));
-    await push(env, key, { state: "pruning" });
+    await push(env, key, { state: "pruning", creator: GONE_PROCESS });
     if (moved) sh(env.repo, "update-ref", `refs/heads/${branch}`, sh(env.repo, "commit-tree", "-p", tip, "-m", "later", `${tip}^{tree}`));
     const result = await repairKey(env.kit(), key);
     assert.equal(headOf(env, key).head.state, "released");
@@ -120,7 +120,7 @@ test("no pin and no worktree raises the vanished alert and writes released", asy
   await work(env.kit(), { key: "ABC-7", branch: "b7" });
   sh(env.repo, "worktree", "unlock", tree(env, "b7"));
   sh(env.repo, "worktree", "remove", tree(env, "b7"));
-  await push(env, "ABC-7", { state: "pruning" });
+  await push(env, "ABC-7", { state: "pruning", creator: GONE_PROCESS });
   const result = await repairKey(env.kit(), "ABC-7");
   assert.deepEqual(result.alerts, [`ABC-7: ${VANISHED}`]);
   assert.equal(headOf(env, "ABC-7").head.state, "released");
@@ -146,7 +146,7 @@ test("work repairs a stuck head first", async (t) => {
   await work(env.kit(), { key: "ABC-11", branch: "b11" });
   sh(env.repo, "worktree", "unlock", tree(env, "b11"));
   sh(env.repo, "worktree", "remove", tree(env, "b11"));
-  await push(env, "ABC-11", { state: "pruning" });
+  await push(env, "ABC-11", { state: "pruning", creator: GONE_PROCESS });
   const result = await work(env.kit(), { key: "ABC-11" });
   assert.equal(result.exit, 0, result.lines.join("\n"));
   assert.deepEqual(headOf(env, "ABC-11").records.map((record) => record.state), ["creating", "held", "pruning", "released", "creating", "held"]);

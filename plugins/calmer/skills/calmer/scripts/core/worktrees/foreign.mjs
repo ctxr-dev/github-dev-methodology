@@ -1,4 +1,5 @@
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { real } from "./repository.mjs";
@@ -21,6 +22,8 @@ export function resolveRoots({ roots, repoRoot, accountHome, env = {} }) {
   const baseOf = { repo: repoRoot, "codex-home": env.CODEX_HOME ?? join(accountHome, ".codex"), home: accountHome };
   return roots.map((root) => ({ owner: root.owner, dir: join(baseOf[root.base], root.path) }));
 }
+
+export const nativeRoots = (kit) => resolveRoots({ roots: loadForeignRoots(), repoRoot: kit.repository.mainRoot, accountHome: kit.accountHome ?? homedir(), env: kit.env ?? {} });
 
 export function dirSize(path, { limit = 200000 } = {}) {
   let total = 0;
@@ -47,6 +50,8 @@ export function dirSize(path, { limit = 200000 } = {}) {
 }
 
 const underRoot = (path, roots) => roots.find((root) => real(path) === real(root.dir) || real(path).startsWith(`${real(root.dir)}/`)) ?? null;
+
+export const nativeOwnerOf = (kit, path) => underRoot(path, nativeRoots(kit))?.owner ?? null;
 
 export function foreignTable({ registered, leasedPaths, mainRoot, roots, sizeOf = dirSize }) {
   const leased = new Set([...leasedPaths].map(real));
