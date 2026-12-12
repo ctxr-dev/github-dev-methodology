@@ -1,11 +1,12 @@
 import { checkedDecision, resultPatch } from "./answers.js";
 import { isReadTool, payloadOf, resultPayloadOf } from "./calls.js";
-import { withDeadline } from "./deadline.js";
+import { DeadlineExceeded, withDeadline } from "./deadline.js";
 
 export const CLIENT = "omp";
 export const WATCHDOG_MS = 50000;
 export const RESULT_DEADLINE_MS = 45000;
 export const BROKEN_REASON = "Calmer's hook is broken: run `calmer doctor` in a terminal";
+export const TOO_SLOW_REASON = "Calmer could not check this call in time: it is too slow to check.";
 export const DECLINED_REASON = "Calmer: the owner declined this call";
 export const UNCHECKED_RESULT = "Calmer could not check this result for secrets, so it is not shown. Run `calmer doctor` in a terminal.";
 
@@ -47,9 +48,9 @@ export function createHandlers({ portsOf, runHook, stamps, maskHost, escapeReaso
       const payload = payloadOf(event, ctx, env);
       const answer = checkedDecision(await withDeadline(runHook({ client: CLIENT, event: "PreToolUse", payload, env, ports: { ...ports, startedAt: now() } }), watchdogMs));
       return await applied(answer, ctx, ports.home);
-    } catch {
+    } catch (error) {
       stamps.failed(ports.home);
-      return blocked(BROKEN_REASON);
+      return blocked(error instanceof DeadlineExceeded ? TOO_SLOW_REASON : BROKEN_REASON);
     }
   }
 
