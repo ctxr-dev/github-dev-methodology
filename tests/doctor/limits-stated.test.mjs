@@ -42,8 +42,8 @@ test("RV-975: an interpreter outside the table is a limit line that names the ta
   assert.deepEqual(holdsAll(detailsOf(t), ["A program that runs the text that it is given and is not on the interpreter table of Calmer (core/authority/interpreters.mjs: node, python, ruby, perl, bun, deno, php, awk, sed, osascript, Rscript, lua, tclsh) is not read, so a command or a protected path inside that text is not seen"]), []);
 });
 
-test("RV-965 and D1058: a command that PowerShell runs through a script block or a wrapper is a limit line, as the README says", (t) => {
-  assert.deepEqual(holdsAll(detailsOf(t), ["A command that PowerShell runs inside a script block (ForEach-Object { }), through Invoke-Expression or iex, through Start-Process, or through pwsh -c or cmd /c is not read as a command, because Calmer reads PowerShell text as shell text, so a lock does not stop it; text that Calmer cannot read and that names a locked command is asked about or refused"]), []);
+test("RV-966 and D1106: a PowerShell cmdlet that Calmer does not read is a limit line that names the wrappers that it reads, as the README says", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t), ["A PowerShell cmdlet that starts a program or a script from text and that Calmer does not read (Invoke-WmiMethod and Invoke-Item, for example) is not read as a command, so a lock does not stop it; Calmer reads the commands inside pwsh and powershell with -c, -Command, -File or -EncodedCommand, inside cmd /c and /k, inside Invoke-Expression or iex, in Start-Process and in the script blocks of ForEach-Object, Invoke-Command and & { }, and text that it cannot read there (a variable, a value that PowerShell computes, a value that it cannot decode) that names a locked command is asked about or refused"]), []);
 });
 
 test("RV-950 and D457 S2: another plugin's hook that shows the model the unmasked result is a limit line on every client, as the README says", (t) => {
