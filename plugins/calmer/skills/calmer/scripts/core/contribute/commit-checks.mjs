@@ -6,6 +6,8 @@ const UTC_DATE = / \+0000$/;
 const SIGNATURE_HEADER = /^gpgsig(?:-sha256)? /m;
 const ANTHROPIC = "noreply@anthropic.com";
 const TRAILER_LINE = /^([A-Za-z][A-Za-z0-9-]*):[ \t]*(.*)$/;
+const ADDRESS_LIKE = /[^\s<>,;@]+@[^\s<>,;@]+\.[A-Za-z]{2,}/g;
+const ENDS_IN_ADDRESS = /<[^<>]+>\s*$/;
 const SIGNED_OFF_LINE = /^[ \t]*signed-off-by[ \t]*:/im;
 const SAFE_WORD = /^[A-Za-z0-9_./@:+=-]+$/;
 const MECHANICAL = Object.freeze(["identity", "signing", "date"]);
@@ -32,14 +34,16 @@ export function amendCommand({ failures, worktree }) {
   return `${utc ? "TZ=UTC " : ""}${words.join(" ")}`;
 }
 
+const addressesOf = (value) => value.match(ADDRESS_LIKE) ?? [];
+const allowedIn = (value, noreply) => addressesOf(value).every((address) => [ANTHROPIC, noreply.toLowerCase()].includes(address.toLowerCase()));
+
 function trailerProblem(line, noreply) {
   const found = TRAILER_LINE.exec(line);
   if (found === null) return true;
   const [, key, value] = found;
-  if (key.toLowerCase() === "assisted-by") return value.trim() === "";
+  if (key.toLowerCase() === "assisted-by") return value.trim() === "" || !allowedIn(value, noreply);
   if (key.toLowerCase() !== "co-authored-by") return true;
-  const address = /<([^<>]+)>\s*$/.exec(value)?.[1]?.trim().toLowerCase();
-  return address === undefined || ![ANTHROPIC, noreply.toLowerCase()].includes(address);
+  return !ENDS_IN_ADDRESS.test(value) || !allowedIn(value, noreply);
 }
 
 function failuresOf(commit, { noreply, requireAssistedBy }) {

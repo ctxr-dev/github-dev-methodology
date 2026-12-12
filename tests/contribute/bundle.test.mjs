@@ -76,3 +76,36 @@ test("the home path and the user name are removed even when they sit inside othe
   assert.equal(JSON.stringify(bundle).includes("patricia"), false);
   assert.equal(JSON.stringify(bundle).includes("/Users/pat"), false);
 });
+
+const outputOf = (output) => buildBundle({ ...FACTS, failing: { command: "calmer doctor", output } }, { who: WHO }).failing.output;
+const noneOf = (text, words) => words.forEach((word) => assert.equal(text.includes(word), false, `${word} in ${text}`));
+
+test("M7: a file URL of a Node stack frame is one path, whether it sits under the home or not", () => {
+  const stack = ["file:///Users/pat/clients/acme-corp/payroll/src/y.mjs:1", "Error: boom in payroll", "    at boom (file:///Users/pat/clients/acme-corp/payroll/src/y.mjs:1:25)", "    at file://localhost/opt/acme-corp/tool/y.mjs:7:3"].join("\n");
+  const text = outputOf(stack);
+  noneOf(text, ["acme-corp", "clients", "file://", "/Users/pat", "~/"]);
+  assert.equal(text, ["<path>:1", "Error: boom in payroll", "    at boom (<path>:1:25)", "    at <path>:7:3"].join("\n"));
+});
+
+test("M7: a file URL keeps a space as %20 and still counts as one path", () => {
+  const text = outputOf("at file:///Users/pat/My%20Clients/acme/y.mjs:2:1");
+  noneOf(text, ["Clients", "acme", "%20"]);
+  assert.equal(text, "at <path>:2:1");
+});
+
+test("M7: a quoted path with a space is one path, under the home or not", () => {
+  const text = outputOf(["Error: ENOENT: no such file or directory, open '/Users/pat/Documents/My Clients/acme/notes.txt'", 'cannot read "/Volumes/Big Disk/acme corp/plan.md" now', "tried `~/Q3 Payroll.xlsx/x`", "open '/Volumes/Big Disk/Q3 Payroll v2.xlsx' failed"].join("\n"));
+  noneOf(text, ["Clients", "acme", "notes", "Disk", "plan", "Payroll", "Documents", "v2"]);
+  assert.equal(text, ["Error: ENOENT: no such file or directory, open '<path>'", 'cannot read "<path>" now', "tried `<path>`", "open '<path>' failed"].join("\n"));
+});
+
+test("M7: an unquoted path under the home may hold spaces in any segment", () => {
+  const text = outputOf(["cwd=/Users/pat/Documents/My Clients/acme/src", "wrote /Users/pat/Documents/Q3 Payroll.xlsx", "at x (/Users/pat/My Clients/acme/y.mjs:4:2)", "then /opt/My Tools/acme/bin ran"].join("\n"));
+  noneOf(text, ["Clients", "acme", "Payroll", "Documents", "Tools"]);
+  assert.equal(text, ["cwd=<path>", "wrote <path>", "at x (<path>:4:2)", "then <path> ran"].join("\n"));
+});
+
+test("M7: words around a path stay readable and a plain path still gives one marker", () => {
+  assert.equal(outputOf("see /opt/acme/a and /opt/acme/b now"), "see <path> and <path> now");
+  assert.equal(outputOf("code 1 at /Users/pat/code/x.mjs: failed"), "code 1 at <path>: failed");
+});
