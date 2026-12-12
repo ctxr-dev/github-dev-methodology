@@ -37,8 +37,7 @@ const GO_TABLE = killer(GITHUB_OPS_TEST, "every op of the OMP github tool is a r
 const GO_UPDATE = killer(GITHUB_OPS_TEST, "pr_update names the gh verb of each change that it makes, in the order OMP runs them");
 const GO_UNKNOWN = killer(GITHUB_OPS_TEST, "an op that is not in the table is judged after its own verb and as an unreadable call");
 const GO_HOOK = killer(GITHUB_OPS_TEST, "through the hook, each pr_update change is answered as the gh verb that it runs, with every lock never");
-const EP_SPELLED = killer(EDIT_PATHS_TEST, "each spelling that OMP resolves to a file is listed as that file, in the sloppy and the magic form");
-const EP_UNNORMALISABLE = killer(EDIT_PATHS_TEST, "a spelling that cannot be turned into a file name is listed as an unreadable path, so the call is asked about");
+const [EP_SPELLED, EP_UNNORMALISABLE] = ["each spelling that OMP resolves to a file is listed as that file, in the sloppy and the magic form", "a spelling that cannot be turned into a file name is listed as an unreadable path, so the call is asked about"].map((name) => killer(EDIT_PATHS_TEST, name));
 const TARGET_STATE = `${CLIENTS_DIR}/target-state.mjs`;
 const TARGET_TEST = "tests/launcher/target-repo-locks.test.mjs";
 const NAMED_PLAIN = killer(TARGET_TEST, "every form that names a set-up repository is denied from a folder with no repository");
@@ -117,7 +116,6 @@ const DEBUG_UNREADABLE = killer(DEBUG_TEST, "a debug call that runs a raw debugg
 const DEBUG_SHELL_WORDS = killer(DEBUG_TEST, "the text of a debug launch is the program and its arguments as shell words, and a real shell runs exactly that command");
 const DEBUG_SHELL_CALL = killer(DEBUG_TEST, "the normalised call of a debug tool is a shell call whose text is the command that it runs, and a passive action has an empty text");
 const DEBUG_STAGE_ONE = killer(DEBUG_TEST, "the OMP first stage reads the command that a debug launch runs and nothing for a passive action");
-
 const SWITCH_CORE = "plugins/calmer/skills/calmer/scripts/core/switch.mjs";
 const SWITCH_HOOK = `${CLIENTS_DIR}/switches.mjs`;
 const DOCTOR_SENTINEL = "plugins/calmer/skills/calmer/scripts/core/doctor/sentinel.mjs";
