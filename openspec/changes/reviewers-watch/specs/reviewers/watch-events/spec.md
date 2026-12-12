@@ -311,3 +311,51 @@ The snapshot SHALL name every bot with the suffix [bot] and every team as org/sl
 - **GIVEN** an author with the type Bot and the login dependabot, and a requested team with the slug core in the organisation acme
 - **WHEN** the snapshot is built
 - **THEN** the author is dependabot[bot] and the team is acme/core, and a snapshot built again from those names changes nothing
+
+### Requirement: Watch: every reader of the composed change host sees the persisted head clock
+
+The composition root SHALL hand out the change host wrapped once in the persisted first-seen clock, so merge, round and status read the same `headPushedAt` as `pr watch`. The wrapper SHALL return a host it already wrapped, and a null host, unchanged.
+
+**Decisions**: D1209
+
+#### Scenario: A second wrap does not stack a clock
+
+- **GIVEN** a change host that the first-seen wrapper already wrapped
+- **WHEN** `pr watch` wraps it again
+- **THEN** it gets the same host back
+
+### Requirement: Watch: --json and --events print only JSON on stdout
+
+`pr watch` with the global `--json` or with `--events` SHALL print on stdout only JSON lines and the final envelope. Every text line, including the failure of a lease release, SHALL go to stderr.
+
+**Decisions**: D1210
+
+#### Scenario: A lease release fails under --json
+
+- **GIVEN** a watch that ends on people only and a lease release that fails
+- **WHEN** `pr watch --json` ends
+- **THEN** stdout holds only JSON and the failure text is on stderr
+
+### Requirement: Watch: a person nobody asked is the agent's turn
+
+When a configured blocking person has no review of the head and no open request, the watch SHALL NOT end as a wait on people only. It SHALL end with exit 3, keep the lease and print no "nothing for you" line.
+
+**Decisions**: D1211
+
+#### Scenario: A configured person was never asked
+
+- **GIVEN** a lease and a configured person who has no request and no review of the head
+- **WHEN** `pr watch` reads the snapshot
+- **THEN** it ends with exit 3 and the lease is kept
+
+### Requirement: Watch: a check row carries its failure class
+
+Each completed check run in the snapshot SHALL carry `failureClass`: `infra` for `timed_out` and `cancelled`, `test` for `failure`, and null for any other result, next to its `attempt`.
+
+**Decisions**: D1213
+
+#### Scenario: A timed out run
+
+- **GIVEN** a completed check run with the conclusion timed out on its first attempt
+- **WHEN** the snapshot is built
+- **THEN** the row has `failureClass` `infra` and `attempt` 1

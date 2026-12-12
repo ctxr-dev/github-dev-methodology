@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { guarded, runMain } from "./cli.mjs";
 import { EXIT } from "./errors.mjs";
-import { excuseSkips, loadImageSkips, skippedTests } from "./image-skips.mjs";
+import { SKIP_REPORTER, excuseSkips, loadImageSkips, skippedTests } from "./image-skips.mjs";
 import { packedTree } from "./matrix-pack.mjs";
 import { accountHome } from "./state.mjs";
 import { runScriptStep, tailOf } from "./steps.mjs";
@@ -51,7 +51,7 @@ const withConcurrency = (step, testConcurrency) =>
 
 const withSkipReport = (env, path) => ({
   ...env,
-  NODE_OPTIONS: [env.NODE_OPTIONS, "--test-reporter=junit", `--test-reporter-destination=${path}`].filter(Boolean).join(" "),
+  NODE_OPTIONS: [env.NODE_OPTIONS, `--test-reporter=${SKIP_REPORTER}`, `--test-reporter-destination=${path}`].filter(Boolean).join(" "),
 });
 
 const readSkipped = (path) => (existsSync(path) ? skippedTests(readFileSync(path, "utf8")) : []);
@@ -59,7 +59,7 @@ const readSkipped = (path) => (existsSync(path) ? skippedTests(readFileSync(path
 function excusing(run, imageSkips) {
   return (request) => {
     const work = mkdtempSync(join(tmpdir(), "leg-skips-"));
-    const path = join(work, "skips.xml");
+    const path = join(work, "skips.jsonl");
     try {
       const { entry, output } = run({ ...request, env: withSkipReport(request.env, path) });
       return { entry: excuseSkips(entry, readSkipped(path), imageSkips), output };

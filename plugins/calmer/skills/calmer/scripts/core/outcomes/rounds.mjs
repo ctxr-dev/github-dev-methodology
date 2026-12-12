@@ -1,4 +1,5 @@
 import { reviewDefaults } from "./defaults.mjs";
+import { RED_RESULTS } from "./checks.mjs";
 import { personMatches } from "./people.mjs";
 
 export const redHeadCount = (heads) => new Set(heads ?? []).size;
@@ -18,6 +19,11 @@ const headsWith = (heads, headSha, red) => redHeadCount([...(heads ?? []), ...(r
 
 const redReviewOnHead = (snapshot) => (snapshot.reviews ?? []).some((review) => review.state === "changes_requested" && review.sha === snapshot.headSha);
 
+const freeInfraRerun = (snapshot) => {
+  const red = (snapshot.checks ?? []).filter((check) => check.state === "completed" && RED_RESULTS.includes(check.result));
+  return red.length > 0 && red.every((check) => check.failureClass === "infra" && check.attempt === 1);
+};
+
 const ROUND_STATES = Object.freeze(["changes_requested", "commented"]);
 
 function gateRoundHeads({ snapshot, counted, reviewers }) {
@@ -29,7 +35,7 @@ export function budgetSpent({ snapshot, counted, caps, reviewers }) {
   const ciRed = counted.some((outcome) => outcome.domain === "ci" && outcome.state === "red_blocking" && outcome.reason === "ci_red");
   const reviewRed = counted.some((outcome) => outcome.domain === "review" && outcome.state === "red_blocking");
   const reviewHeads = [...(snapshot.history?.reviewRedHeads ?? []), ...gateRoundHeads({ snapshot, counted, reviewers })];
-  if (ciRed && headsWith(snapshot.history?.ciRedHeads, snapshot.headSha, true) > caps.ci) return "round_cap_ci";
+  if (ciRed && !freeInfraRerun(snapshot) && headsWith(snapshot.history?.ciRedHeads, snapshot.headSha, true) > caps.ci) return "round_cap_ci";
   if (reviewRed && headsWith(reviewHeads, snapshot.headSha, redReviewOnHead(snapshot)) > caps.review) return "round_cap_review";
   return null;
 }

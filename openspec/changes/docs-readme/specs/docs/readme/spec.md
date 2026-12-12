@@ -238,6 +238,18 @@ The README SHALL state that the failing output of a contribution hides a path ou
 - **WHEN** the secret-masking limits are read
 - **THEN** the three closers and the part of the last name that can stay are stated in the words of RV-1136
 
+### Requirement: The README states that a word with one slash is not hidden from the failing output
+
+The README SHALL state that the failing output of a contribution does not hide a word with one slash and nothing in front of it that marks a path, such as `clients/ACMECORP`, and that a folder name in such a path can stay, in the words of its approved sentence.
+
+**Decisions**: D1217
+
+#### Scenario: The single-slash word
+
+- **GIVEN** the README
+- **WHEN** the secret-masking limits are read
+- **THEN** the word with one slash and the folder name that can stay are stated in the words of RV-1166
+
 ### Requirement: The README states that typed pushes and data age are not covered
 
 The README SHALL state that a push typed by the user is not scanned, and that the secret and pattern data age between releases.

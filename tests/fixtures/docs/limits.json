@@ -47,6 +47,7 @@
     { "id": "text-filter-invisible-code-points-and-lookalikes", "approved": "RV-1080", "quotes": [0] },
     { "id": "private-name-of-five-or-fewer-characters", "approved": "RV-1081", "quotes": [0] },
     { "id": "unquoted-path-with-a-space-in-its-last-name", "approved": "RV-1136", "quotes": [0] },
+    { "id": "single-slash-word-is-not-a-path", "approved": "RV-1166", "quotes": [0] },
     { "id": "push-scan-trust", "approved": "RV-1102", "quotes": [0], "phrases": ["trusts the local remote-tracking refs and the cleared records", "exists only in the environment"] },
     { "id": "secret-covers", "approved": "RV-1103", "quotes": [0], "phrases": ["GitHub push protection", "`calmer secrets scan`"] },
     { "id": "typed-push-and-data-age", "approved": "RV-1104", "quotes": [0], "phrases": ["A push that you type yourself is not scanned", "age between releases"] },
@@ -54,7 +55,9 @@
     { "id": "scoped-wait-push-record", "approved": "RV-1093", "quotes": [0], "phrases": ["counts from the newest push that GitHub records for the head commit", "a repository with no checks leaves no record", "not how old the release is upstream"] },
     { "id": "masker-unreachable-traffic", "phrases": ["Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer"] },
     { "id": "plain-fetch-not-scanned", "phrases": ["A curl or wget call with no data option, no Authorization, Proxy-Authorization or Cookie header and no config file is not read as a send", "is not scanned, because a send must be a call of its own and a plain download in a pipe would be refused"] },
+    { "id": "programs-outside-the-send-list", "approved": "RV-1145", "quotes": [0] },
     { "id": "leased-worktree-fence", "approved": "RV-1035", "quotes": [0] },
+    { "id": "main-checkout-outside-the-repository", "approved": "RV-1141", "quotes": [0] },
     { "id": "scoped-push-remote-of-the-lease", "approved": "RV-1036", "quotes": [0] }
   ],
   "approvedSentences": [
