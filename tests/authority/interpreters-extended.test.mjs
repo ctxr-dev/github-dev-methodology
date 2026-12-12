@@ -55,13 +55,16 @@ const SCRIPTS = {
   "t.ts": `Bun.spawn(["gh", "pr", "merge", "5"])`,
   "p.awk": `BEGIN{system("${MERGE}")}`,
   "s.sed": `w ${PROTECTED}`,
+  "l.py": `import subprocess\nsubprocess.run(['gh', 'pr', 'merge', '5'])`,
+  "f.py": `import subprocess\nsubprocess.run(['git', 'push', '--force', 'origin', 'x'])`,
   "plain.php": "<?php echo 1;",
   "plain.ts": "console.log(1)",
   "plain.awk": "{print $1}",
   "plain.sed": "p",
+  "plain.py": "import subprocess\nsubprocess.run(['ls', '-l'])",
 };
 
-const SCRIPT_CALLS = ["php t.php", "lua t.lua", "Rscript t.R", "tclsh t.tcl", "bun t.ts", "bun run t.ts", "deno run t.ts", "deno run --allow-read t.ts", "awk -f p.awk f", "gawk --file p.awk f", "sed -f s.sed f", "sed --file=s.sed f", "php -f t.php"];
+const SCRIPT_CALLS = ["python3 l.py", "php t.php", "lua t.lua", "Rscript t.R", "tclsh t.tcl", "bun t.ts", "bun run t.ts", "deno run t.ts", "deno run --allow-read t.ts", "awk -f p.awk f", "gawk --file p.awk f", "sed -f s.sed f", "sed --file=s.sed f", "php -f t.php"];
 
 const LIST_FORMS = [
   `python3 -c "import subprocess;subprocess.run(['gh','pr','merge','5'])"`,
@@ -93,6 +96,7 @@ const PASSING = [
   "Rscript -e 'print(1)'",
   "osascript -e 'tell application \"Finder\" to activate'",
   "php plain.php",
+  "python3 plain.py",
   "bun plain.ts",
   "bun run plain.ts",
   "deno run plain.ts",
@@ -115,6 +119,7 @@ test("R3-AU2-3: the same programs with a lock-relevant command in plain text ask
 
 test("R3-AU2-3: a script file of those programs is read as program text, and a file that holds nothing locked passes", async () => {
   assert.deepEqual(await mismatchesPerAuthority(SCRIPT_CALLS, "ask", ports), []);
+  assert.deepEqual(await mismatches(["python3 f.py"], "deny", ports), []);
   assert.deepEqual(await mismatches(["php plain.php", "bun plain.ts", "bun run plain.ts", "deno run plain.ts", "awk -f plain.awk f", "sed -f plain.sed f"], "pass", ports), []);
 });
 
