@@ -1,4 +1,4 @@
-# Decisions: process (part 1 of 2)
+# Decisions: process (part 1 of 3)
 
 ## Stacked PRs (local://stacking-tools.md)
 

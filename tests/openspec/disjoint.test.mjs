@@ -117,3 +117,29 @@ test("the change option does not narrow the check", async (t) => {
   const root = makeTree(t, seededOwnershipFiles({ later: { wave: 3, prefixes: ["tests/fixtures/live/git"] } }));
   assert.equal((await check({ root, change: "skill-surfaces" })).length, 1);
 });
+
+const withOwnerMerge = (ownerMerge, extra = {}) => ({ ...ownershipFiles({ alpha: {} }, { ownerMerge }), ...extra });
+
+test("an ownerMerge entry that names no file fails and the finding names the entry", async (t) => {
+  const findings = await findingsFor(t, withOwnerMerge(["assets/contracts/clients.json"], { "assets/contracts/claude.json": "{}\n" }));
+  assert.deepEqual(findings, ['openspec/ownership/_lists.json: ownerMerge entry "assets/contracts/clients.json" matches no file']);
+});
+
+test("an ownerMerge glob passes when it matches one file and fails when it matches none", async (t) => {
+  const files = { "assets/contracts/claude.json": "{}\n" };
+  assert.deepEqual(await findingsFor(t, withOwnerMerge(["assets/contracts/*.json", "assets/contracts/**"], files)), []);
+  assert.match(text(await findingsFor(t, withOwnerMerge(["assets/other/*.json"], files))), /ownerMerge entry "assets\/other\/\*\.json" matches no file/);
+});
+
+test("every option of a brace entry must name a file", async (t) => {
+  const files = { "assets/contracts/claude.json": "{}\n", "assets/contracts/codex.json": "{}\n" };
+  assert.deepEqual(await findingsFor(t, withOwnerMerge(["assets/contracts/{claude,codex}.json"], files)), []);
+  const missing = await findingsFor(t, withOwnerMerge(["assets/contracts/{claude,omp}.json"], files));
+  assert.deepEqual(missing, ['openspec/ownership/_lists.json: ownerMerge entry "assets/contracts/{claude,omp}.json" matches no file for assets/contracts/omp.json']);
+});
+
+test("a file under node_modules or .git does not satisfy an ownerMerge entry", async (t) => {
+  const files = { "node_modules/x/a.json": "{}\n", ".git/info/a.json": "{}\n" };
+  assert.equal((await findingsFor(t, withOwnerMerge(["node_modules/**"], files))).length, 1);
+  assert.equal((await findingsFor(t, withOwnerMerge([".git/**"], files))).length, 1);
+});

@@ -54,6 +54,7 @@
       "class": "local",
       "programs": ["git"],
       "verb": "commit",
+      "longNames": "git",
       "when": [{"optionAny":["m","message","F","file"]}],
       "valueOptions": [
         "m",
@@ -90,6 +91,7 @@
       "class": "local",
       "programs": ["git"],
       "verb": "tag",
+      "longNames": "git",
       "when": [{"optionAny":["m","message","F","file"]}],
       "valueOptions": ["m","F","message","file","u","local-user"],
       "pairs": [["git","tag"]],
@@ -111,6 +113,7 @@
       "id": "curl-payload",
       "class": "network",
       "programs": ["curl"],
+      "longNames": "curl",
       "when": [
         {
           "optionAny": [
@@ -125,14 +128,31 @@
             "form-string",
             "T",
             "upload-file",
+            "u",
+            "user",
+            "U",
+            "proxy-user",
+            "oauth2-bearer",
+            "url-query",
+            "variable",
+            "b",
+            "cookie",
             "json",
             "K",
             "config"
           ]
         },
-        {"header":["H","header"],"prefix":"authorization:"}
+        {"header":["H","header","proxy-header"],"prefix":"authorization:"},
+        {"header":["H","header","proxy-header"],"prefix":"proxy-authorization:"},
+        {"header":["H","header","proxy-header"],"prefix":"cookie:"},
+        {"header":["H","header","proxy-header"],"prefix":"@"}
       ],
       "valueOptions": [
+        "U",
+        "proxy-user",
+        "url-query",
+        "variable",
+        "proxy-header",
         "d",
         "data",
         "data-raw",
@@ -179,6 +199,14 @@
       ],
       "pairs": [["curl",null]],
       "positives": [
+        ["curl","-u","user:pw","https://example.com"],
+        ["curl","--oauth2-bearer","tok","https://example.com"],
+        ["curl","-H","@h.txt","https://example.com"],
+        ["curl","--url-query","name@t.txt","https://example.com"],
+        ["curl","--variable","name@t.txt","--expand-data","{{name}}","https://example.com"],
+        ["curl","--expand-data","{{name}}","https://example.com"],
+        ["curl","--proxy-user","u:p","https://example.com"],
+        ["curl","-b","a=b","https://example.com"],
         ["curl","-d","@body.json","https://example.com"],
         ["curl","-H","Authorization: Bearer $T","https://example.com"],
         ["curl","--data-binary","@-","https://example.com"],
@@ -191,6 +219,10 @@
         ["curl","-sSK","c.txt","https://example.com"]
       ],
       "nearMisses": [
+        ["curl","--use","user:pw","https://example.com"],
+        ["curl","--data-b","x","https://example.com"],
+        ["curl","-c","jar.txt","https://example.com"],
+        ["curl","--expand-output","{{name}}.out","https://example.com"],
         ["curl","https://example.com"],
         ["curl","-sSL","-o","out.txt","https://example.com"],
         ["curl","-H","Accept: application/json","https://example.com"],
@@ -203,11 +235,25 @@
       "id": "wget-payload",
       "class": "network",
       "programs": ["wget"],
+      "longNames": "wget",
       "when": [
-        {"optionAny":["post-data","post-file","body-data","body-file"]},
-        {"header":["header"],"prefix":"authorization:"}
+        {"optionAny":["post-data","post-file","body-data","body-file","user","password","http-user","http-password","http-passwd","proxy-user","proxy-password","proxy-passwd","ftp-user","ftp-password","load-cookies"]},
+        {"header":["header"],"prefix":"authorization:"},
+        {"header":["header"],"prefix":"proxy-authorization:"},
+        {"header":["header"],"prefix":"cookie:"}
       ],
       "valueOptions": [
+        "user",
+        "password",
+        "http-user",
+        "http-password",
+        "http-passwd",
+        "proxy-user",
+        "proxy-password",
+        "proxy-passwd",
+        "ftp-user",
+        "ftp-password",
+        "load-cookies",
         "post-data",
         "post-file",
         "body-data",
@@ -230,11 +276,18 @@
       ],
       "pairs": [["wget",null]],
       "positives": [
+        ["wget","--post-f","t.txt","https://example.com"],
+        ["wget","--body-d=a=b","--method=PUT","https://example.com"],
+        ["wget","--hea","Authorization: Bearer x","https://example.com"],
+        ["wget","--user","bob","https://example.com"],
+        ["wget","--password=pw","https://example.com"],
         ["wget","--post-data","a=b","https://example.com"],
         ["wget","--header","Authorization: Bearer x","https://example.com"],
         ["wget","--body-file=b.json","https://example.com"]
       ],
       "nearMisses": [
+        ["wget","--pass=pw","https://example.com"],
+        ["wget","--user-a=x","https://example.com"],
         ["wget","https://example.com"],
         ["wget","-O","out","https://example.com"],
         ["wget","--header","Accept: x","https://example.com"]

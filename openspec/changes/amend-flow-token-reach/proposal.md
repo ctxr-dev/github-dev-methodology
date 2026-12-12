@@ -6,7 +6,7 @@ The requirement "The barrier against the agent is on the server" in `process/flo
 
 ## What changes
 
-- MODIFIED `process/flow`, requirement "The barrier against the agent is on the server": the README states where the guarantee ends (the agent's `gh` folder and the environment are checked; the default `gh` folder and the keychain are only warned about) and that the owner's admin login there is a stated limit. D746 is added to the decisions line.
+- MODIFIED `process/flow`, requirement "The barrier against the agent is on the server": the README states where the guarantee ends (the agent's `gh` folder and the environment are checked; the default `gh` folder and the keychain are only warned about). D746 is added to the decisions line. The narrow agent token and the owner's admin login as a stated limit are two ADDED requirements of this change in the same capability, because a requirement is at most 500 characters (D1087) and an amend change may add beside a MODIFIED requirement (D1093).
 - `tests/repo-rules/token-reach.test.mjs` pins the requirement against the README sentence, so the two cannot drift apart again.
 - The sibling fix for the release delta `release/sequence` (requirement "The agent's token is narrow and its settings folder is its own") lands in the pull request of the change `release`.
 

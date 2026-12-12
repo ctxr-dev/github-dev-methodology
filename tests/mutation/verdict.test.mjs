@@ -5,10 +5,21 @@ import { pristineProblems, verdictOf } from "./lib/verdict.mjs";
 
 const DIR = "/work/tree";
 
+const FAILURES = {
+  assertion: ["testCodeFailure", "boom", "[Error [ERR_TEST_FAILURE]: boom] {\n  code: 'ERR_TEST_FAILURE',\n  failureType: 'testCodeFailure',\n  cause: AssertionError [ERR_ASSERTION]: boom\n}"],
+  throws: ["testCodeFailure", "HOME is not defined", "[Error [ERR_TEST_FAILURE]: HOME is not defined] {\n  code: 'ERR_TEST_FAILURE',\n  failureType: 'testCodeFailure',\n  cause: ReferenceError [Error]: HOME is not defined\n}"],
+  timeout: ["testTimeoutFailure", "test timed out after 30ms", "[Error [ERR_TEST_FAILURE]: test timed out after 30ms] { code: 'ERR_TEST_FAILURE', failureType: 'testTimeoutFailure', cause: 'test timed out after 30ms' }"],
+};
+
+const failedCase = (attributes, kind) => {
+  const [type, message, body] = FAILURES[kind];
+  return `<testcase ${attributes} failure="${message}"><failure type="${type}" message="${message}">\n${body}\n</failure></testcase>`;
+};
+
 function reportOf(entries) {
-  const body = entries.map(({ file, name, classname = "test", failed = false, skipped = false, crash = false }) => {
+  const body = entries.map(({ file, name, classname = "test", failed = false, skipped = false, crash = false, kind = "assertion" }) => {
     const attributes = `name="${crash ? file : name}" time="0.1" classname="${classname}" file="${DIR}/${file}"`;
-    if (failed || crash) return `<testcase ${attributes} failure="boom"><failure type="testCodeFailure" message="boom">stack</failure></testcase>`;
+    if (failed || crash) return failedCase(attributes, crash ? "throws" : kind);
     return skipped ? `<testcase ${attributes}><skipped type="skipped" message="later"/></testcase>` : `<testcase ${attributes}/>`;
   });
   return `<testsuites>${body.join("")}</testsuites>`;
@@ -21,6 +32,35 @@ const a = (name, extra = {}) => ({ file: "tests/a.test.mjs", name, ...extra });
 test("a failing named test kills the mutant and the full name of the test is given", () => {
   const entries = [a("fine"), a("the guard holds when the input is empty", { failed: true })];
   assert.deepEqual(verdictOf(row(), run(entries), DIR), { status: "killed", by: "tests/a.test.mjs: the guard holds when the input is empty", reason: "" });
+});
+
+test("a named test that fails by an error and not by an assertion does not kill the mutant: the row is broken and the error is named", () => {
+  const entries = [a("the guard holds", { failed: true, kind: "throws" })];
+  const verdict = verdictOf(row(), run(entries), DIR);
+  assert.equal(verdict.status, "broken");
+  assert.equal(verdict.by, "");
+  assert.equal(verdict.reason, "the named test fails by an error, not by an assertion or a timeout that the row declares: tests/a.test.mjs: the guard holds: HOME is not defined");
+});
+
+test("a test timeout kills the mutant only when the row declares it for that killer, and it never excuses another error", () => {
+  const timeout = [a("the guard holds", { failed: true, kind: "timeout" })];
+  assert.equal(verdictOf(row(), run(timeout), DIR).status, "broken");
+  const declared = row({ killedBy: [{ file: "tests/a.test.mjs", test: "guard holds", timeout: true }] });
+  assert.deepEqual(verdictOf(declared, run(timeout), DIR), { status: "killed", by: "tests/a.test.mjs: the guard holds", reason: "" });
+  assert.equal(verdictOf(declared, run([a("the guard holds", { failed: true, kind: "throws" })]), DIR).status, "broken");
+  assert.equal(verdictOf(declared, run([a("the guard holds", { failed: true })]), DIR).status, "killed");
+  const other = row({ killedBy: [{ file: "tests/a.test.mjs", test: "guard holds" }, { file: "tests/b.test.mjs", test: "other", timeout: true }] });
+  assert.equal(verdictOf(other, run(timeout), DIR).status, "broken");
+});
+
+test("with two named tests an assertion failure of either kills, and when neither asserts the row is broken", () => {
+  const killers = [{ file: "tests/a.test.mjs", test: "first" }, { file: "tests/b.test.mjs", test: "second" }];
+  const mixed = [a("first check", { failed: true, kind: "throws" }), { file: "tests/b.test.mjs", name: "second check", failed: true }];
+  assert.equal(verdictOf(row({ killedBy: killers }), run(mixed), DIR).by, "tests/b.test.mjs: second check");
+  const neither = [a("first check", { failed: true, kind: "throws" }), { file: "tests/b.test.mjs", name: "second check" }];
+  const verdict = verdictOf(row({ killedBy: killers }), run(neither), DIR);
+  assert.equal(verdict.status, "broken");
+  assert.match(verdict.reason, /tests\/a\.test\.mjs: first check: HOME is not defined/);
 });
 
 test("a suite name is part of the name that a row matches and that the report shows", () => {

@@ -35,17 +35,23 @@ export async function hookWorld(t, { permissions = allLocks("scoped"), session =
   return { env, session, worktree: realpathSync(worktree), main: realpathSync(env.repo) };
 }
 
-const modeOf = (client) => CLIENTS.find((entry) => entry.client === client).mode;
+const modeOf = (client) => CLIENTS.find((entry) => entry.client === client)?.mode;
 
 export function payloadOf(client, command, { cwd, session }) {
   return { session_id: session.id, cwd, permission_mode: modeOf(client), hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, tool_use_id: "call-1" };
 }
 
-export function judge(world, client, command, { cwd = world.worktree, session = CLIENTS.find((entry) => entry.client === client).session, ports = {} } = {}) {
-  const { env } = world;
-  const base = { account: env.home, home: env.home, exec: env.exec, now: () => env.clock.now, deadlineMs: 600_000, script: "/p/scripts/calmer.mjs", masker };
-  return runHook({ client, event: "PreToolUse", payload: payloadOf(client, command, { cwd, session }), env: {}, ports: { ...base, ...ports } });
+const sessionFor = (client) => (CLIENTS.find((entry) => entry.client === client) ?? CLIENTS[0]).session;
+const portsOf = ({ env }, ports) => ({ account: env.home, home: env.home, exec: env.exec, now: () => env.clock.now, deadlineMs: 600_000, script: "/p/scripts/calmer.mjs", masker, ...ports });
+
+export const judgePayload = (world, client, payload, ports = {}) => runHook({ client, event: "PreToolUse", payload, env: {}, ports: portsOf(world, ports) });
+
+export function judgeCall(world, client, { tool, input, extra = {} }, { cwd = world.worktree, session = sessionFor(client), ports = {} } = {}) {
+  const payload = { ...payloadOf(client, "", { cwd, session }), tool_name: tool, tool_input: input, ...extra };
+  return judgePayload(world, client, payload, ports);
 }
+
+export const judge = (world, client, command, options) => judgeCall(world, client, { tool: "Bash", input: { command } }, options);
 
 export function countingExec(exec) {
   const calls = [];

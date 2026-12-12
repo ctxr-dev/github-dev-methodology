@@ -9,7 +9,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL = join(HERE, "..", "..", "plugins", "calmer", "skills", "calmer");
 const FIXTURE = join(HERE, "..", "fixtures", "live", "git", "git-options-2.56.1.json");
 const MODULES = ["options.mjs", "option-tables.mjs"];
-const GUARD_FILES = ["git-options.json", "gh-options.json"];
+const GUARD_FILES = ["git-options.json", "gh-options.json", "wget-options.json"];
 
 const MUTANTS = [
   { name: "the matcher needs three characters", file: "options.mjs", from: 'if (style !== "git") return UNKNOWN;', to: 'if (style !== "git" || base.length < 3) return UNKNOWN;' },

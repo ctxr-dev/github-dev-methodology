@@ -3718,6 +3718,18 @@ Calmer's locks and secret checks are on.
 the stated-limit line of the README and `doctor`: "a program that runs the text that it is given and is not on the interpreter table of Calmer (core/authority/interpreters.mjs: node, python, ruby, perl, bun, deno, php, awk, sed, osascript, Rscript, lua, tclsh) is not read, so a command or a protected path inside that text is not seen"
 ```
 
+## RV-965 - The README and `calmer doctor`: a command that PowerShell runs through a script block or a wrapper is not read
+
+```
+the stated-limit line of the README and `doctor`: "a command that PowerShell runs inside a script block (ForEach-Object { }), through Invoke-Expression or iex, through Start-Process, or through pwsh -c or cmd /c is not read as a command, because Calmer reads PowerShell text as shell text, so a lock does not stop it; text that Calmer cannot read and that names a locked command is asked about or refused"
+```
+
+## RV-966 - The README and `calmer doctor`: a PowerShell wrapper is read, and a cmdlet that Calmer does not read is not
+
+```
+the stated-limit line of the README and `doctor`: "a PowerShell cmdlet that starts a program or a script from text and that Calmer does not read (Invoke-WmiMethod and Invoke-Item, for example) is not read as a command, so a lock does not stop it; Calmer reads the commands inside pwsh and powershell with -c, -Command, -File or -EncodedCommand, inside cmd /c and /k, inside Invoke-Expression or iex, in Start-Process and in the script blocks of ForEach-Object, Invoke-Command and & { }, and text that it cannot read there (a variable, a value that PowerShell computes, a value that it cannot decode) that names a locked command is asked about or refused"
+```
+
 ## RV-990 - The README and `calmer doctor`: a token that another byte than a terminal escape sequence splits is not masked
 
 ```
@@ -3728,4 +3740,34 @@ the stated-limit line of the README and `doctor`: "A token in a tool result is m
 
 ```
 the stated-limit line of the README and `doctor`: "A gh call that no send row names and that is not on the read-only list of Calmer (assets/guard/send-forms.json) is scanned for the words and files that it names only: a body that gh reads from standard input or from a glob is asked about and not read, and `gh api` keeps its own rules."
+```
+
+## RV-970 - The README and `calmer doctor`: a repository named with a variable is judged by the session folder and the defaults
+
+```
+the stated-limit line of the README and `doctor`: "a call that names its repository or folder with a variable or a command substitution (gh -R $REPO, GH_REPO=$REPO, git -C $DIR) is judged by the stricter of the locks of the session folder and the built-in defaults, not by the locks that you set for the repository that it reaches"
+```
+
+## RV-1020 - The README and `calmer doctor`: a moved config or state folder is protected only from the environment of the client
+
+```
+the stated-limit line of the README and `doctor`: "A folder that XDG_CONFIG_HOME, XDG_STATE_HOME or GH_CONFIG_DIR moves is protected only when the variable is set in the environment of your client; a value that your shell start-up file or an earlier call sets later is not seen."
+```
+
+## RV-1021 - The README and `calmer doctor`: only the gh, fish and git folders below XDG_CONFIG_HOME are protected
+
+```
+the stated-limit line of the README and `doctor`: "Below XDG_CONFIG_HOME only the gh, fish and git folders are protected, so the folder of any other program there (for example anthropic) is not."
+```
+
+## RV-980 - The README and `calmer doctor`: a curl older than 8.6.0 reads an abbreviated option that Calmer does not
+
+```
+the stated-limit line of the README and `doctor`: "A curl older than 8.6.0 accepts a unique prefix of an option name (--user-ag for --user-agent), and Calmer reads curl option names as spelled, so an abbreviated option that carries a credential or a body is not scanned on such a curl"
+```
+
+## RV-981 - The README and `calmer doctor`: the wget option table is pinned to wget 1.25.0
+
+```
+the stated-limit line of the README and `doctor`: "The wget options that Calmer reads are the 172 long options of wget 1.25.0, so an option that a later wget adds is read as typed until the table is made again"
 ```
