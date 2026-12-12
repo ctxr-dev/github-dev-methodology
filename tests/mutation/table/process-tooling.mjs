@@ -17,13 +17,6 @@ const row = (id, mutant, defect, killedBy, edits) => ({ id, mutant, defect, kill
 const G = "tests/tools/gate/";
 const D = "tests/tools/dev/";
 
-const CONTAINER_CALL = killer("tests/gate/check-outside.test.mjs", "the container is offline, read-only, limited and fed the archive on stdin");
-const CLIENT_REFUSAL = killer("tests/dev/bootstrap.test.mjs", "under a client ancestor it refuses with exit 4, prints the terminal command and writes nothing");
-const OMP_CLIENT_REFUSAL = killer("tests/dev/omp-install.test.mjs", "under a client ancestor a plain run refuses with exit 4, prints the terminal command and installs nothing");
-const OMP_SENTINEL = killer("tests/dev/omp-install.test.mjs", "an install refuses before it reads or writes anything while the sentinel is missing");
-const INSTALL_COMMAND = killer("tests/dev/bootstrap.test.mjs", "bootstrap:check prints the install command for a tool that is not installed from its lockfile");
-const RELEASE_REFUSES = killer("tests/gate/record.test.mjs", "--release writes nothing for a partial, a stale or a missing record");
-
 const OWNERSHIP_RULES = "tests/tools/openspec/lib/ownership-rules.mjs";
 const DISJOINT_NAMES = "tests/openspec/disjoint-names.test.mjs";
 const ADD_BESIDE_MODIFIED = killer(DISJOINT_NAMES, "an amend change that adds to a capability where it also modifies a requirement passes");
@@ -31,7 +24,32 @@ const ADD_ALONE = killer(DISJOINT_NAMES, "an amend change that adds to a capabil
 const ADD_EMPTY_MODIFIED = killer(DISJOINT_NAMES, "an amend change whose MODIFIED section holds no requirement still cannot add");
 const REMOVE_RENAME_BESIDE_MODIFIED = killer(DISJOINT_NAMES, "an amend change that modifies and adds still fails on a REMOVED or RENAMED section");
 
+const CONTAINER_CALL = killer("tests/gate/check-outside.test.mjs", "the container is offline, read-only, limited and fed the archive on stdin");
+const CLIENT_REFUSAL = killer("tests/dev/bootstrap.test.mjs", "under a client ancestor it refuses with exit 4, prints the terminal command and writes nothing");
+const OMP_CLIENT_REFUSAL = killer("tests/dev/omp-install.test.mjs", "under a client ancestor a plain run refuses with exit 4, prints the terminal command and installs nothing");
+const OMP_SENTINEL = killer("tests/dev/omp-install.test.mjs", "an install refuses before it reads or writes anything while the sentinel is missing");
+const INSTALL_COMMAND = killer("tests/dev/bootstrap.test.mjs", "bootstrap:check prints the install command for a tool that is not installed from its lockfile");
+const RELEASE_REFUSES = killer("tests/gate/record.test.mjs", "--release writes nothing for a partial, a stale or a missing record");
+
 export const rows = [
+  row("m1812-an-amend-change-never-adds-beside-a-modified-requirement", "M1812",
+    "`disjoint` never lets an `amend-*` change add a requirement to a capability where it also modifies one, so the obligations that do not fit a requirement of at most 500 characters have no change to go in",
+    [ADD_BESIDE_MODIFIED], [swap(OWNERSHIP_RULES, "holdsModifiedRequirement(doc) ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE", "false ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE")]),
+  row("m1813-an-amend-change-adds-whatever-it-modifies", "M1813",
+    "`disjoint` lets an `amend-*` change add to every capability that it holds a delta for, whether or not it modifies a requirement there",
+    [ADD_ALONE], [swap(OWNERSHIP_RULES, "holdsModifiedRequirement(doc) ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE", "true ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE")]),
+  row("m1814-an-empty-modified-section-opens-adding", "M1814",
+    "`disjoint` reads a MODIFIED section that holds no requirement as a modified requirement, so an `amend-*` change adds to a capability that it modifies nothing in",
+    [ADD_EMPTY_MODIFIED], [swap(OWNERSHIP_RULES, "requirementBlocks(doc, section).blocks.length > 0", "requirementBlocks(doc, section).blocks.length >= 0")]),
+  row("m1815-any-section-with-requirements-opens-adding", "M1815",
+    "`disjoint` reads the requirements of any section as modified requirements, so the ADDED requirements of an `amend-*` change open the capability to themselves",
+    [ADD_ALONE], [swap(OWNERSHIP_RULES, "section.kind === \"modified\" &&", "true &&")]),
+  row("m1816-an-amend-change-removes-beside-a-modified-requirement", "M1816",
+    "`disjoint` lets an `amend-*` change that modifies a requirement also remove requirements of the capability",
+    [REMOVE_RENAME_BESIDE_MODIFIED], [swap(OWNERSHIP_RULES, "new Set([\"removed\", \"renamed\"])", "new Set([\"renamed\"])")]),
+  row("m1817-an-amend-change-renames-beside-a-modified-requirement", "M1817",
+    "`disjoint` lets an `amend-*` change that modifies a requirement also rename requirements of the capability",
+    [REMOVE_RENAME_BESIDE_MODIFIED], [swap(OWNERSHIP_RULES, "new Set([\"removed\", \"renamed\"])", "new Set([\"removed\"])")]),
   {
     id: "m651-the-table-check-never-reports-a-stale-count",
     mutant: "M651",
@@ -183,22 +201,4 @@ export const rows = [
   row("m158-bootstrap-writes-without-a-terminal", "M158",
     "`npm run dev:bootstrap` writes the records when standard input is not a terminal and no client is an ancestor, so a pipe or a scheduled job writes them",
     [killer("tests/dev/bootstrap.test.mjs", "without a terminal on standard input it refuses with exit 4 and writes nothing, though no client is an ancestor")], [swap(`${D}bootstrap.mjs`, "if (!(deps.stdinIsTTY ?? process.stdin.isTTY === true)) refuse(\"standard input is not a terminal\");", "")]),
-  row("m1812-an-amend-change-never-adds-beside-a-modified-requirement", "M1812",
-    "`disjoint` never lets an `amend-*` change add a requirement to a capability where it also modifies one, so the obligations that do not fit a requirement of at most 500 characters have no change to go in",
-    [ADD_BESIDE_MODIFIED], [swap(OWNERSHIP_RULES, "holdsModifiedRequirement(doc) ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE", "false ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE")]),
-  row("m1813-an-amend-change-adds-whatever-it-modifies", "M1813",
-    "`disjoint` lets an `amend-*` change add to every capability that it holds a delta for, whether or not it modifies a requirement there",
-    [ADD_ALONE], [swap(OWNERSHIP_RULES, "holdsModifiedRequirement(doc) ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE", "true ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE")]),
-  row("m1814-an-empty-modified-section-opens-adding", "M1814",
-    "`disjoint` reads a MODIFIED section that holds no requirement as a modified requirement, so an `amend-*` change adds to a capability that it modifies nothing in",
-    [ADD_EMPTY_MODIFIED], [swap(OWNERSHIP_RULES, "requirementBlocks(doc, section).blocks.length > 0", "requirementBlocks(doc, section).blocks.length >= 0")]),
-  row("m1815-any-section-with-requirements-opens-adding", "M1815",
-    "`disjoint` reads the requirements of any section as modified requirements, so the ADDED requirements of an `amend-*` change open the capability to themselves",
-    [ADD_ALONE], [swap(OWNERSHIP_RULES, "section.kind === \"modified\" &&", "true &&")]),
-  row("m1816-an-amend-change-removes-beside-a-modified-requirement", "M1816",
-    "`disjoint` lets an `amend-*` change that modifies a requirement also remove requirements of the capability",
-    [REMOVE_RENAME_BESIDE_MODIFIED], [swap(OWNERSHIP_RULES, "new Set([\"removed\", \"renamed\"])", "new Set([\"renamed\"])")]),
-  row("m1817-an-amend-change-renames-beside-a-modified-requirement", "M1817",
-    "`disjoint` lets an `amend-*` change that modifies a requirement also rename requirements of the capability",
-    [REMOVE_RENAME_BESIDE_MODIFIED], [swap(OWNERSHIP_RULES, "new Set([\"removed\", \"renamed\"])", "new Set([\"removed\"])")]),
 ];
