@@ -13,6 +13,18 @@ const CLIENTS_ONE = killer("an e2e-clients section that names one client fails a
 const EVALS_ONE = killer("an evals section that names one client fails a release and names the missing clients");
 const EXEMPT_EMPTY = killer("the list of clients a release lets be left out is empty");
 const EXEMPT_ONLY_THAT = killer("a client on the exempt list may be left out of a section, and only that client");
+const MATRIX_TESTS = "tests/gate/verify.test.mjs";
+const matrixKiller = (test) => ({ file: MATRIX_TESTS, test });
+const TARBALL_REQUIRED = matrixKiller("a release record whose matrix lacks the tarball entry fails");
+const GUARD_REQUIRED = matrixKiller("a release record whose matrix lacks the skills-exclusion guard fails");
+const BOTH_REQUIRED = matrixKiller("a release record whose matrix names only the legs fails and names both missing entries");
+const EVIDENCE_TESTS = "tests/gate/owner-merge-evidence.test.mjs";
+const evidenceKiller = (test) => ({ file: EVIDENCE_TESTS, test });
+const ON_OWNER_MERGE = evidenceKiller("every file that writes a section of the release record or judges it is on the owner-merge list");
+const IN_GATE_DIGEST = evidenceKiller("every file that writes a section of the release record or judges it, except the validate-release code, is under a gate prefix of process-tooling");
+const NO_DEAD_PREFIX = evidenceKiller("no gate prefix of process-tooling matches zero tracked files");
+const OWNER_LISTS = "openspec/ownership/_lists.json";
+const GATE_PREFIXES = "openspec/ownership/process-tooling.json";
 
 export const rows = [
   {
@@ -77,5 +89,54 @@ export const rows = [
     defect: "a client on the exempt list is still reported as missing",
     killedBy: [EXEMPT_ONLY_THAT],
     edits: [swap(" && !exempt.includes(client)", "")],
+  },
+  {
+    id: "m1955-a-release-matrix-needs-no-tarball-entry",
+    mutant: "M1955",
+    defect: "verify stops requiring the tarball entry of the matrix section, so a release record that the publish job refuses passes verify --release",
+    killedBy: [TARBALL_REQUIRED, BOTH_REQUIRED],
+    edits: [swap('[...MATRIX_LEGS, "tarball", "skills-exclusion"]', '[...MATRIX_LEGS, "skills-exclusion"]')],
+  },
+  {
+    id: "m1956-a-release-matrix-needs-no-skills-exclusion-guard",
+    mutant: "M1956",
+    defect: "verify stops requiring the skills-exclusion entry of the matrix section, so a release record that never ran the guard passes verify --release",
+    killedBy: [GUARD_REQUIRED, BOTH_REQUIRED],
+    edits: [swap('[...MATRIX_LEGS, "tarball", "skills-exclusion"]', '[...MATRIX_LEGS, "tarball"]')],
+  },
+  {
+    id: "m1957-the-matrix-section-requires-only-the-legs",
+    mutant: "M1957",
+    defect: "the required names of the matrix section go back to the legs alone, as before this change",
+    killedBy: [TARBALL_REQUIRED, GUARD_REQUIRED, BOTH_REQUIRED],
+    edits: [swap("matrix: MATRIX_ENTRIES }", "matrix: MATRIX_LEGS }")],
+  },
+  {
+    id: "m1963-the-owner-merge-list-omits-the-record-port",
+    mutant: "M1963",
+    defect: "e2e/clients/record-port.mjs, which writes the e2e sections of the release record, is not on the owner-merge list, so a change to it merges without the owner",
+    killedBy: [ON_OWNER_MERGE],
+    edits: [{ file: OWNER_LISTS, find: '    "e2e/clients/record-port.mjs",\n    "e2e/clients/run.mjs",', replace: '    "e2e/clients/run.mjs",' }],
+  },
+  {
+    id: "m1964-the-gate-prefixes-omit-the-mutation-library",
+    mutant: "M1964",
+    defect: "tests/mutation/lib, which writes and judges the mutation section of the release record, is not a gate prefix of process-tooling, so a change to it does not change the gate digest",
+    killedBy: [IN_GATE_DIGEST],
+    edits: [{ file: GATE_PREFIXES, find: '    "tests/mutation/lib",\n    "tests/tools/release"\n', replace: '    "tests/tools/release"\n' }],
+  },
+  {
+    id: "m1965-a-gate-prefix-names-a-workflow-file-that-does-not-exist",
+    mutant: "M1965",
+    defect: "the dead prefix .github/workflows/ci.yml is back among the gate prefixes of process-tooling and matches no tracked file",
+    killedBy: [NO_DEAD_PREFIX],
+    edits: [{ file: GATE_PREFIXES, find: '    ".omp/commands",\n    "e2e/clients/record-port.mjs",', replace: '    ".omp/commands",\n    ".github/workflows/ci.yml",\n    "e2e/clients/record-port.mjs",' }],
+  },
+  {
+    id: "m1966-the-gate-prefixes-omit-the-release-integrity-tools",
+    mutant: "M1966",
+    defect: "tests/tools/release, which judges the record of a release candidate, is not a gate prefix of process-tooling, so a change to it does not change the gate digest",
+    killedBy: [IN_GATE_DIGEST],
+    edits: [{ file: GATE_PREFIXES, find: '    "tests/mutation/lib",\n    "tests/tools/release"\n', replace: '    "tests/mutation/lib"\n' }],
   },
 ];
