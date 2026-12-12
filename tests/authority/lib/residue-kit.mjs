@@ -19,7 +19,7 @@ const MODE = { claude: "default", codex: "bypassPermissions", omp: "default" };
 const ASKED = { claude: "ask", codex: "deny", omp: "deny" };
 const ASK_RULES = new Set([CARRIER, "variable-command", UNRESOLVED_WRITE]);
 
-function answerOf(world, client, command) {
+export function answerOf(world, client, command) {
   const { env } = world;
   const payload = { session_id: world.session.id, cwd: world.worktree, permission_mode: MODE[client], hook_event_name: "PreToolUse", tool_name: SHELL_TOOL[client], tool_input: { command }, tool_use_id: "call-1" };
   const ports = { account: env.home, home: env.home, exec: env.exec, now: () => env.clock.now, deadlineMs: 600_000, script: "/p/scripts/calmer.mjs", masker };
