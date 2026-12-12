@@ -1,5 +1,5 @@
 import { runHook } from "../../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
-import { scanStepsSpent } from "../../../plugins/calmer/skills/calmer/scripts/core/authority/scan-budget.mjs";
+import { scanStepsSpent, scanTrips } from "../../../plugins/calmer/skills/calmer/scripts/core/authority/scan-budget.mjs";
 import { masker } from "../../launcher/lib/secret-env.mjs";
 
 const SHELL_TOOL = { claude: "Bash", codex: "Bash", omp: "bash" };
@@ -13,9 +13,10 @@ export function answerOf(world, client, command) {
 }
 
 export async function measured(world, client, command) {
-  const before = scanStepsSpent();
+  const stepsBefore = scanStepsSpent();
+  const tripsBefore = scanTrips();
   const answer = await answerOf(world, client, command);
-  return { answer, steps: scanStepsSpent() - before, length: command.length };
+  return { answer, steps: scanStepsSpent() - stepsBefore, trips: scanTrips() - tripsBefore, length: command.length };
 }
 
 export const shown = (answer) => JSON.stringify(answer).slice(0, 120);

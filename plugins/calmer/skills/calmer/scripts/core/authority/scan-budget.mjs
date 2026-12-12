@@ -6,13 +6,18 @@ export const isScanLimit = (error) => error instanceof ScanBudgetError || (error
 
 let remaining = Number.POSITIVE_INFINITY;
 let spent = 0;
+let tripped = 0;
 
 export const scanStepsSpent = () => spent;
+export const scanTrips = () => tripped;
 
 export function charge(steps, result) {
   spent += steps + 1;
   remaining -= steps + 1;
-  if (remaining < 0) throw new ScanBudgetError("the scan took more steps than the budget allows");
+  if (remaining < 0) {
+    tripped += 1;
+    throw new ScanBudgetError("the scan took more steps than the budget allows");
+  }
   return result;
 }
 

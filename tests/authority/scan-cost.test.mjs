@@ -6,7 +6,7 @@ import { globQualifier } from "../../plugins/calmer/skills/calmer/scripts/core/a
 import { holdsSegment } from "../../plugins/calmer/skills/calmer/scripts/core/authority/grouping.mjs";
 import { lex } from "../../plugins/calmer/skills/calmer/scripts/core/authority/lexer.mjs";
 import { callRewritesRemote } from "../../plugins/calmer/skills/calmer/scripts/core/authority/remote-rewrite.mjs";
-import { SCAN_STEP_LIMIT, ScanBudgetError, scanStepsSpent, withScanBudget } from "../../plugins/calmer/skills/calmer/scripts/core/authority/scan-budget.mjs";
+import { ScanBudgetError, charge, scanStepsSpent, scanTrips, withScanBudget } from "../../plugins/calmer/skills/calmer/scripts/core/authority/scan-budget.mjs";
 import { unwrap } from "../../plugins/calmer/skills/calmer/scripts/core/authority/unwrap.mjs";
 import { allLocks, hookWorld } from "../launcher/lib/hook-world.mjs";
 import { COST_SHAPES } from "./lib/cost-shapes.mjs";
@@ -21,7 +21,7 @@ const MIDDLE = 8192;
 const LARGE = SHELL_TEXT_LIMIT - 256;
 
 const keyOf = (entry) => JSON.stringify([entry.code, entry.unit, entry.conditional, entry.detail]);
-const stoppedRefused = (read) => read.steps >= SCAN_STEP_LIMIT && refused(read.answer);
+const stoppedRefused = (read) => read.trips > 0 && refused(read.answer);
 const countingReads = (target, names, tally) => new Proxy(target, { get(from, key, receiver) {
   if (names.test(String(key))) tally.reads += 1;
   return Reflect.get(from, key, receiver);
@@ -46,6 +46,14 @@ test("D1198: a scan of text in the decision phase is charged by the length of th
   assert.ok(short > 2, `${short} steps for 2500 chars`);
   assert.ok(long >= 3 * short, `${long} steps for 10000 chars, ${short} steps for 2500 chars`);
   assert.throws(() => withScanBudget(short, () => holdsSegment("x".repeat(10_000), { rows: [/y/] })), ScanBudgetError);
+});
+
+test("D1198: the budget counts one trip for each scan that passes its limit and none for a scan inside it", () => {
+  const before = scanTrips();
+  withScanBudget(10, () => charge(5, null));
+  assert.equal(scanTrips(), before);
+  assert.throws(() => withScanBudget(10, () => charge(50, null)), ScanBudgetError);
+  assert.equal(scanTrips(), before + 1);
 });
 
 test("D1198: an unresolved entry that the decision phase has no steps left to scan is refused, and an entry it finished is not", () => {
@@ -75,7 +83,7 @@ test("D1198: the check for a rewritten remote reads each unit once however many 
   assert.ok(tally.reads <= 6 * units.length, `${tally.reads} reads of the call of ${units.length} units`);
 });
 
-test("D1198: every shape gets the right verdict and grows at most linearly from 4 KiB to the text limit, or stops refused at the step limit", async (t) => {
+test("D1198: every shape gets the right verdict and grows at most linearly from 4 KiB to the text limit, or trips the budget and is refused", async (t) => {
   const world = await hookWorld(t, { permissions: allLocks("never") });
   const offenders = [];
   for (const [name, { make, expected }] of Object.entries(COST_SHAPES)) {
