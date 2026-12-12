@@ -688,3 +688,58 @@ A run of `(`, `$[`, `[`, `{`, quotes or backslashes of 64 KiB SHALL get the righ
 - **GIVEN** the push lock set to Never
 - **WHEN** a call is `echo ` and 21,760 `$[`, then `1`, then 21,760 `]`, alone or followed by `; git push origin feat/x`
 - **THEN** the answer is an allow when alone and an ask or a deny before the push, on Claude, Codex and OMP, and the scan spends fewer steps than the budget and at most 1.25 times the steps of a 4 KiB nest per unit of length
+
+### Requirement: A lone dash after a command position or a wrapper is skipped
+A lone `-` word that follows a command position, a prefix word (`exec`, `noglob`, `nocorrect`, `builtin`, `command`, `time`, `repeat N`, `coproc`) or `eval` SHALL be skipped, so the command behind it is judged like the same command without the dash, on Claude, Codex and OMP. A `-` anywhere else stays an ordinary word.
+
+**Decisions**: D1191
+
+#### Scenario: A zsh precommand modifier hides no command
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `exec - git push origin feat/x`, `noglob - git push origin feat/x`, `eval - git push origin feat/x` or `FOO=1 - git push origin feat/x`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: A dash that is an argument stays one
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `echo - git status` or `cat -`
+- **THEN** the answer is an allow
+
+### Requirement: A word that starts with an equals sign is the command it expands to
+A word that starts with `=` at a command position, or behind `env`, `nice`, `exec`, `command`, `timeout`, `nohup` or another wrapper, SHALL be read as the command that zsh expands it to, so `=git push origin feat/x` is a push. Behind `env` it SHALL be read both ways, as an env assignment and as that command.
+
+**Decisions**: D1192
+
+#### Scenario: An equals word behind a wrapper is a command
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `=git push origin feat/x`, `env =git push origin feat/x`, `nice env =git push origin feat/x` or `=bash -c 'git push origin feat/x'`
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+#### Scenario: An equals sign inside an assignment stays an assignment
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `env FOO=1 ls`, `env A==x ls` or `echo =git`
+- **THEN** the answer is an allow
+
+### Requirement: The words of a zpty call are read like the words of eval
+The words that follow the options and the name of a `zpty` call SHALL be joined, parsed and judged like the words of `eval`, on Claude, Codex and OMP.
+
+**Decisions**: D1193
+
+#### Scenario: A command run in a zsh pseudo-terminal is judged
+- **GIVEN** the push lock set to Never
+- **WHEN** a call is `zmodload zsh/zpty; zpty w git push origin feat/x; zpty -r w x` or the same with the command in single quotes
+- **THEN** the answer is a deny on Claude, Codex and OMP
+
+### Requirement: A wrapper chain past the depth limit is held when it holds a locked program word
+A call whose wrappers nest deeper than the depth limit SHALL NOT be judged on the part that was read. It SHALL be an ask or a deny when its raw text holds a program that a lock covers, after quotes and backslashes are removed, or holds a spelling that cannot be decoded (`$'…'`, `\x`, an octal escape, `$name`, a backquote). Any other call past the limit runs.
+
+**Decisions**: D1194
+
+#### Scenario: A quoted program word past the limit is held
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `env ` nine times, then `'gh' pr merge 12`, or `env ` nine times, then `git branch -D feat/x`
+- **THEN** the answer is an ask on Claude and OMP and a deny on Codex
+
+#### Scenario: A chain past the limit that holds no locked program runs
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `env ` nine times, then `ls` or `echo hello`
+- **THEN** the answer is an allow

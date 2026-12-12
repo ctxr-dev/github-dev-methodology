@@ -24,6 +24,7 @@ const SPECS = {
   nocorrect: { values: "", longValues: [], longFlags: [], numeric: false },
   coproc: { values: "", longValues: [], longFlags: [], numeric: false },
   repeat: { values: "", longValues: [], longFlags: [], numeric: false, operands: 1 },
+  zpty: { values: "", longValues: [], longFlags: [], numeric: false, operands: 1 },
 };
 
 export const WRAPPERS = new Set([...Object.keys(SPECS), "eval", "launchctl"]);
@@ -123,13 +124,15 @@ function asAssignment(word) {
 
 function settleEnv(rest, options, dirs) {
   const assignments = [];
+  const alternatives = [];
   let index = 0;
   while (index < rest.length && envText(rest[index]).includes("=")) {
+    if (envText(rest[index]).startsWith("=")) alternatives.push(rest.slice(index));
     const assignment = asAssignment(rest[index]);
     if (assignment !== null) assignments.push(assignment);
     index += 1;
   }
-  return { inner: [...assignments, ...rest.slice(index)], options, split: null, dirs, deep: false };
+  return { inner: [...assignments, ...rest.slice(index)], alternatives, options, split: null, dirs, deep: false };
 }
 
 function unwrapEnv(words) {
