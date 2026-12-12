@@ -3705,3 +3705,9 @@ Calmer's locks and secret checks are on.
 - `calmer config guard off` switches the locks off. `calmer config guard on` switches the locks and the secret checks on again.
 - `calmer secrets off` switches the secret checks off. They switch on again when the time ends, or when you type `calmer config guard on`.
 ```
+
+## RV-975 - The README and `calmer doctor`: an interpreter that is not on the table is not read
+
+```
+the stated-limit line of the README and `doctor`: "a program that runs the text that it is given and is not on the interpreter table of Calmer (core/authority/interpreters.mjs: node, python, ruby, perl, bun, deno, php, awk, sed, osascript, Rscript, lua, tclsh) is not read, so a command or a protected path inside that text is not seen"
+```
