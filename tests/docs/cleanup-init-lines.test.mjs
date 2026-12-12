@@ -8,7 +8,7 @@ import { holds } from "./lib/limits.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const pages = [README, ...CLIENTS.map((client) => `docs/install/${client}.md`)];
-const LINES = ["RV-885", "RV-886", "RV-887"];
+const LINES = ["RV-885", "RV-942", "RV-886", "RV-887"];
 
 for (const id of LINES) {
   for (const page of pages) {
