@@ -18,6 +18,18 @@ Outside a contributor's clone, `bootstrap:check` SHALL read the `gh` token class
 - **WHEN** `bootstrap:check` runs
 - **THEN** it exits 1, names the first read and the class, makes no Administration call for it and prints no token
 
+#### Scenario: A second read that finds no login passes
+
+- **GIVEN** the first read finds a refused fine-grained token and `gh` without `GH_CONFIG_DIR` has no login
+- **WHEN** `bootstrap:check` runs
+- **THEN** it reports no token problem and prints no warning
+
+#### Scenario: A login token in the second read fails
+
+- **GIVEN** the first read passes and `gh` without `GH_CONFIG_DIR` finds a `gho_` or `ghp_` token
+- **WHEN** `bootstrap:check` runs
+- **THEN** it does not fail: it exits 0 and prints one `warning:` line that names the default settings folder and the keychain, states the limit and names no owner step
+
 #### Scenario: A token that is allowed the Administration call fails
 
 - **GIVEN** the first read finds a fine-grained token and the deploy keys list answers HTTP 200
