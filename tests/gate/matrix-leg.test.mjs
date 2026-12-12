@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bufferIo } from "../tools/gate/cli.mjs";
 import { EXIT } from "../tools/gate/errors.mjs";
-import { LEG_STEPS, accountProblems, main, missingTools, runLeg } from "../tools/gate/matrix-leg.mjs";
+import { loadImageSkips } from "../tools/gate/image-skips.mjs";
+import { LEG_STEPS, REQUIRED_TOOLS, accountProblems, main, missingTools, runLeg } from "../tools/gate/matrix-leg.mjs";
 import { packRoot, packedTree } from "../tools/gate/matrix-pack.mjs";
+import { legEntry } from "../tools/gate/matrix.mjs";
 import { packFindings } from "../tools/release/integrity.mjs";
+import { entryProblems } from "../tools/gate/verify.mjs";
 import { put, tempDir } from "./helpers.mjs";
 
 const counted = ({ step }) => ({ entry: { name: step.name, total: 4, failed: 0, skipped: 0 }, output: "" });
@@ -56,6 +59,60 @@ test("a missing tool and a missing account entry are problems of the leg", () =>
   const report = leg({ env: { PATH: "" }, requiredTools: ["gh"], info: () => { throw new Error("none"); } });
   assert.equal(report.problems.length, 2);
   assert.match(report.problems.join("\n"), /gh is missing from the image[\s\S]*no account entry/);
+});
+
+test("a leg needs node, git and ps as the spec says, and a missing git or ps is still a problem", () => {
+  assert.deepEqual(REQUIRED_TOOLS, ["node", "git", "ps"]);
+  const full = tempDir("leg-tools-");
+  for (const tool of REQUIRED_TOOLS) put(full, tool, "#!/bin/sh\n", 0o755);
+  assert.deepEqual(leg({ env: { PATH: full }, requiredTools: REQUIRED_TOOLS }).problems, []);
+  const bare = tempDir("leg-bare-");
+  put(bare, "node", "#!/bin/sh\n", 0o755);
+  assert.deepEqual(leg({ env: { PATH: bare }, requiredTools: REQUIRED_TOOLS }).problems, ["git is missing from the image", "ps is missing from the image"]);
+});
+
+const junitOf = (skips) => `<testsuites>${skips.map(({ test: name, message }) => `<testcase name="${name}"><skipped type="skipped" message="${message}"/></testcase>`).join("")}<testcase name="plain"/></testsuites>`;
+
+function skippingRun(skips) {
+  return ({ step, env }) => {
+    const destination = /--test-reporter-destination=(\S+)/.exec(env.NODE_OPTIONS ?? "")?.[1];
+    const own = step.name === "unit" ? skips : [];
+    if (destination !== undefined) writeFileSync(destination, junitOf(own));
+    return { entry: { name: step.name, total: 4, failed: 0, skipped: own.length }, output: "" };
+  };
+}
+
+const packedLeg = (over) => leg({ packed: true, pack: () => ({ tree: ".", cleanup: quiet }), ...over });
+const listedSkip = (index) => ({ test: loadImageSkips()[index].test, message: "the program is not installed" });
+
+test("a packed leg counts a listed image-only skip as excused, names it in the report and passes verify", () => {
+  const skips = [listedSkip(0), listedSkip(1)];
+  const report = packedLeg({ run: skippingRun(skips) });
+  const unit = report.steps.find(({ name }) => name === "unit");
+  assert.equal(unit.skipped, 0);
+  assert.deepEqual(unit.excused.map(({ test: name }) => name), skips.map(({ test: name }) => name));
+  assert.ok(unit.excused.every(({ decision, spec, message }) => decision !== undefined && spec !== undefined && message !== ""));
+  assert.deepEqual(entryProblems(legEntry({ name: "node22", image: "sha256:abc", report }), { section: "matrix" }), []);
+});
+
+test("a packed leg keeps a skip that no list entry excuses, and verify refuses it", () => {
+  const report = packedLeg({ run: skippingRun([listedSkip(0), { test: "a test that nobody excused", message: "gh is not installed" }]) });
+  const unit = report.steps.find(({ name }) => name === "unit");
+  assert.equal(unit.skipped, 1);
+  assert.equal(unit.excused.length, 1);
+  assert.deepEqual(entryProblems(legEntry({ name: "node22", image: "sha256:abc", report }), { section: "matrix" }), ["node22: 1 skipped"]);
+});
+
+test("a native leg excuses no skip, even one that the list names", () => {
+  const report = leg({ packed: false, run: skippingRun([listedSkip(0)]) });
+  assert.equal(report.steps[0].skipped, 1);
+  assert.equal(report.steps[0].excused, undefined);
+});
+
+test("a packed leg keeps every skip when the report of skipped names cannot be read", () => {
+  const report = packedLeg({ run: ({ step }) => ({ entry: { name: step.name, total: 4, failed: 0, skipped: 2 }, output: "" }) });
+  assert.equal(report.steps[0].skipped, 2);
+  assert.equal(report.steps[0].excused, undefined);
 });
 
 test("the steps get the account folder, and the unit step gets the test concurrency", () => {

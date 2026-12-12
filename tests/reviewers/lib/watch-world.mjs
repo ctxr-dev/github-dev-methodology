@@ -17,9 +17,9 @@ export const sequence = (answers) => {
   return () => answers[Math.min(at++, answers.length - 1)];
 };
 
-export const waiting = (extra = {}) => ({ verdict: "agent", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")], ...extra });
+export const waiting = (extra = {}) => ({ verdict: "waiting", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")], ...extra });
 export const queued = (position) => ({ verdict: "waiting", event: "queue", reason: "queued", needs_you: false, exit: 3, position });
-export const merged = { verdict: "agent", event: "merged", reason: "merged", needs_you: false, exit: 0 };
+export const merged = { verdict: "done", event: "merged", reason: "merged", needs_you: false, exit: 0 };
 
 export const feed = (snapshots, asked = []) => {
   let at = 0;

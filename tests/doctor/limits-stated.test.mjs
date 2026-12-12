@@ -23,5 +23,5 @@ test("AC-14: the workdir of a Codex shell call is a limit line on a machine with
 });
 
 test("AC-15: a program that starts another program and is not on the wrapper list is a limit line", (t) => {
-  assert.deepEqual(holdsAll(detailsOf(t), ["A program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make) is read as that program, so the command that it starts is not checked"]), []);
+  assert.deepEqual(holdsAll(detailsOf(t), ["A program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make, script, arch, xcrun, chronic) is read as that program, so the command that it starts is not checked"]), []);
 });

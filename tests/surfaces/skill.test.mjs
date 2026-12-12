@@ -72,3 +72,11 @@ test("the review round reference documents the three wake wrappers per client, a
   assert.deepEqual(mentions(round, "ScheduleWakeup", "`async`", "`notify`", "bounded", "Calmer builds no wake-up command"), []);
   assert.deepEqual(forms.filter((form) => /wake/i.test(form)), []);
 });
+
+test("the skill and the round reference say that exit 3 is also the agent's own turn when the last line names a red, a conflict or a stale approval and has no waiting text", () => {
+  const line = skill.split("\n").find((entry) => /^\d+\. Run `calmer pr watch <pr> --bounded 540`/.test(entry));
+  assert.ok(line, "no watch line in the skill");
+  assert.deepEqual(mentions(line, "a red, a conflict or a stale approval", "(waiting ...)", "your own turn", "Exit 1 means stop and report"), []);
+  const round = read("references/review-round.md");
+  assert.deepEqual(mentions(round, "returns at once with exit 3", "a red, a conflict or a stale approval", "(waiting ...)", "Act on it, then call the watch again"), []);
+});

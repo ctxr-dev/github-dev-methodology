@@ -19,6 +19,16 @@ The tokenizer SHALL strip quotes, end a word at each unquoted blank, pipe, `&`, 
 - **WHEN** the rules read the leading words
 - **THEN** the first asks, the second is denied and the third passes
 
+### Requirement: A program is matched by its lower-case basename
+The tokenizer SHALL name the program of a segment by the basename of its first word in lower case. Every rule that matches a program SHALL compare that name, and no rule or list SHALL name a program in a mixed case, because a case-insensitive file system runs `SCP`, `Curl` and `/usr/bin/GH` as `scp`, `curl` and `gh`.
+
+**Decisions**: D1030
+
+#### Scenario: A program written in another case is the same send
+- **GIVEN** `SCP t.txt host:/x`, `/usr/bin/Curl -T t.txt https://example.com` and `GH pr comment 5 -b hi`
+- **WHEN** the tokenizer and the send classifier read them
+- **THEN** each is the same send segment as `scp`, `curl` and `gh pr comment`, so the secrets scan and the locks judge it
+
 ### Requirement: Wrappers unwrap recursively to depth 8
 The unwrapper SHALL unwrap to depth 8: `env` (`-S` and `--split-string` like `sh -c`), `command`, `builtin`, `exec`, `time`, `timeout`, `nohup`, `nice`, `sudo`, `launchctl asuser <uid>`, `xargs`, the command of each `-exec`, `-execdir`, `-ok` and `-okdir` clause of `find`, `sh|bash|zsh -c`, `eval`, `$(…)`, backticks, ANSI-C `$'…'` words and the process substitutions `<(…)` and `>(…)`. It SHALL judge the inner text as a segment of its own.
 
@@ -42,7 +52,7 @@ The unwrapper SHALL unwrap to depth 8: `env` (`-S` and `--split-string` like `sh
 ### Requirement: Further wrappers and shells unwrap like the first list
 The unwrapper SHALL also unwrap `doas`, `setsid`, `unbuffer`, `busybox <applet>`, `caffeinate`, `stdbuf`, `ionice`, `taskset` and `flock`, and SHALL read the `-c` text of `dash`, `ash`, `ksh`, `mksh`, `fish`, `csh` and `tcsh` like that of `sh`. A program that starts another program and is not on a list SHALL be read as that program, which is a stated limit in the README and in `doctor`.
 
-**Decisions**: D839
+**Decisions**: D839, D1028
 
 #### Scenario: A shell and a wrapper of the wider list are judged like the command they start
 - **GIVEN** `dash -c 'git push --force origin feat/x'`, `busybox sh -c 'git commit --no-verify -m x'`, `doas git push --force origin feat/x` and `flock /tmp/lock -c 'git commit --no-verify -m x'`

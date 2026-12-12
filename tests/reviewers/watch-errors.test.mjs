@@ -7,7 +7,7 @@ import { person, snapshotOf } from "./lib/snapshots.mjs";
 
 const identity = { host: "github.com", owner: "o", repo: "r" };
 const dana = { dana: { kind: "human", who: "dana", id: "id-dana", when: "always", rules: {} } };
-const waiting = { verdict: "agent", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] };
+const waiting = { verdict: "waiting", event: "review", reason: "review_pending", needs_you: false, exit: 3, since: "2026-12-01T09:00:00.000Z", who: [person("dana")] };
 
 const clock = () => {
   let time = 0;

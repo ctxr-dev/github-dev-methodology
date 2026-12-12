@@ -6,7 +6,7 @@ Slice D, wave 3b: the skill, the references and the surface generator. The READM
 
 - Claude Code: `/calmer:<cmd>` from plugin command files. OMP: `/calmer-<cmd>` as extension commands; `init` uses the native form dialog guarded by `ctx.hasUI`, with safe defaults preselected, and a numbered list without a UI. Codex: thin skills `calmer-<cmd>` in the plugin's one `skills/` folder beside the main skill, because the Codex manifest takes one skills path; invoked as `$calmer:calmer-<cmd>` (wave-0 fixture tests/fixtures/live/clients/item-07-codex.json).
 - The ten user commands are init, status, work, plan, pr, merge, release, config, cleanup and doctor. `split` and `contribute` are the two additions, both explicit only. `drift` is a CLI command and a skill flow; `secrets` and `config guard on|off` are CLI commands only, typed in a terminal.
-- One script, `tests/tools/gen/surfaces.mjs`, generates every surface and its description from the `meta{description, surfaces, needs}` that each command file exports. There is no second command table and no file that every slice must edit. `validate release` fails when a command lacks any of the three surfaces, unless its `meta` says `surfaces: none` (`drift`, `secrets`, `config guard`).
+- One script, `tests/tools/gen/surfaces.mjs`, generates every surface and its description from the `meta{description, surfaces, needs}` that each command file exports. There is no second command table and no file that every slice must edit. `validate release` fails when a command lacks any of the three surfaces, unless its `meta` says `surfaces: none` and its name is on the list of 16 in the check (D1010: `drift`, `secrets`, the five `pr-*` commands and nine CLI helpers).
 - v1 helper subagents are dropped from v2.0.0.
 
 ## Skill
