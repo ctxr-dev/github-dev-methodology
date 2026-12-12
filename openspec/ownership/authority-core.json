@@ -21,7 +21,8 @@
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/authority-core.mjs",
     "tests/mutation/table/authority-core.mjs",
     "tests/mutation/table/authority-core-2.mjs",
-    "tests/mutation/table/authority-core-3.mjs"
+    "tests/mutation/table/authority-core-3.mjs",
+    "tests/mutation/table/authority-core-4.mjs"
   ],
   "wave": 2,
   "needs": [
