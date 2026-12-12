@@ -19,6 +19,8 @@ export const API_WRITE_FLAGS = Object.freeze(["-X", "--method", "-f", "-F", "--f
 export const READ_TOOLS = Object.freeze(["Read", "Grep", "Glob"]);
 const COMMAND_FIELD_TOOLS = Object.freeze(["Monitor"]);
 export const WRAPPER_SHELL_TOOLS = Object.freeze([...new Set([...Object.values(ADAPTERS).flatMap((adapter) => adapter.tools.shell), ...COMMAND_FIELD_TOOLS])].sort());
+export const WRAPPER_SKIPPED_TOOLS = Object.freeze([...new Set(Object.values(ADAPTERS).flatMap((adapter) => [...adapter.tools.file, ...adapter.tools.read]))].sort());
+export const MCP_PREFIX = "mcp__";
 const CLIENT_TIMEOUT_SECONDS = 60;
 const MAX_WRAPPER_INPUT = 1048576;
 const JOIN_SH = "[[:space:]]+";
@@ -107,6 +109,11 @@ export function wrapperBody() {
     'esac',
     'deny() { cat >/dev/null; if [ "$F" = exit2 ]; then printf \'calmer: %s\\n\' "$1" >&2; exit 2; fi; printf \'%s\\n\' "' + JSON_LEAD + 'deny\\",\\"permissionDecisionReason\\":\\"$2\\"}}"; exit 0; }',
     `tool=0; printf %s "$p" | head -c 4096 | grep -Eq "\\"tool_name\\" *: *\\"(${WRAPPER_SHELL_TOOLS.join("|")})\\"" && tool=1`,
+    'if [ "$tool" = 0 ]; then',
+    '  skip=0',
+    `  printf %s "$p" | head -c 4096 | grep -Eq "\\"tool_name\\" *: *\\"(${WRAPPER_SKIPPED_TOOLS.join("|")}|${MCP_PREFIX}[^\\"]*)\\"" && skip=1`,
+    '  [ "$skip" = 1 ] || { printf %s "$p" | grep -Eq "\\"command\\" *:" && tool=1; }',
+    "fi",
     '[ "$tool" = 1 ] || { cat >/dev/null; exit 0; }',
     `[ "$big" = 0 ] || deny ${shQuote(TOO_LARGE_REASON)} ${shQuote(jsonReason(TOO_LARGE_REASON))}`,
     'n=$(printf %s "$p" | sed -e "$S" | tr -d "\\047\\042\\134\\044\\050\\051\\173\\175\\140")',

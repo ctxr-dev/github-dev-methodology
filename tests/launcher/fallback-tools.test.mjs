@@ -3,9 +3,11 @@ import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { spawnSync } from "node:child_process";
+import { FILE_TOOLS, READ_TOOLS } from "../../plugins/calmer/omp/calls.js";
+import { stageOneVerdict } from "../../plugins/calmer/omp/extension.js";
 import { normalizeCall } from "../../plugins/calmer/skills/calmer/scripts/clients/call.mjs";
 import { ADAPTERS } from "../../plugins/calmer/skills/calmer/scripts/clients/detect.mjs";
-import { BROKEN_REASON, WRAPPER_SHELL_TOOLS } from "../tools/gen/hook-wiring.mjs";
+import { BROKEN_REASON, MCP_PREFIX, WRAPPER_SHELL_TOOLS, WRAPPER_SKIPPED_TOOLS } from "../tools/gen/hook-wiring.mjs";
 import { HANG_GUARD_MS, copyProduct, pointAtAccount } from "./lib/sandbox.mjs";
 
 const CLIENTS = [["claude", "hooks.json", "CLAUDE_PLUGIN_ROOT"], ["codex", "codex-hooks.json", "PLUGIN_ROOT"]];
@@ -62,5 +64,66 @@ test("each command-field tool is a shell call for the healthy hook, so the list 
   for (const tool of COMMAND_FIELD_TOOLS) assert.equal(normalizeCall(ADAPTERS.claude, { tool_name: tool, tool_input: { command: "ls" }, cwd: "/w" }).kind, "shell", tool);
   for (const [client, adapter] of Object.entries(ADAPTERS)) {
     for (const tool of adapter.tools.shell) assert.equal(normalizeCall(adapter, { tool_name: tool, tool_input: { command: "ls" }, cwd: "/w" }).kind, "shell", `${client}: ${tool}`);
+  }
+});
+
+const UNKNOWN_TOOL = "Frobnicate";
+const PADDING = "x".repeat(6000);
+const brokenInput = ({ file, variable, tool, input }) => {
+  const env = { PATH: process.env.PATH, [variable]: product.plugin };
+  const body = JSON.stringify({ session_id: "s", cwd: "/tmp", hook_event_name: "PreToolUse", tool_name: tool, tool_input: input });
+  const result = spawnSync("sh", ["-c", commandOf(file)], { input: body, encoding: "utf8", env, timeout: HANG_GUARD_MS });
+  return [result.status, result.stdout];
+};
+
+for (const [client, file, variable] of CLIENTS) {
+  test(`${client}: with a broken launcher, a tool that no adapter lists is judged when its input has a command`, () => {
+    for (const command of LISTED_COMMANDS) {
+      assert.deepEqual(brokenInput({ file, variable, tool: UNKNOWN_TOOL, input: { command } }), [0, DENIED], command);
+      assert.deepEqual(brokenInput({ file, variable, tool: UNKNOWN_TOOL, input: { description: PADDING, command } }), [0, DENIED], `padded: ${command}`);
+    }
+    assert.deepEqual(brokenInput({ file, variable, tool: UNKNOWN_TOOL, input: { command: "ls -la" } }), [0, ""], "ls");
+  });
+
+  test(`${client}: with a broken launcher, a tool without a command, a file tool, a read tool and an MCP tool are not judged`, () => {
+    const push = LISTED_COMMANDS[0];
+    for (const [tool, input] of [[UNKNOWN_TOOL, { note: push }], ["Edit", { file_path: "/tmp/x", command: push }], ["apply_patch", { command: push }], ["Read", { command: push }], ["mcp__x__y", { command: push }]]) {
+      assert.deepEqual(brokenInput({ file, variable, tool, input }), [0, ""], tool);
+    }
+  });
+}
+
+const OMP_PUSH_INPUTS = Object.freeze({
+  bash: { command: "git push origin main" },
+  eval: { language: "js", code: "sh('git push origin main')" },
+  github: { op: "pr_push" },
+  gitlab: { op: "mr_push" },
+  debug: { action: "launch", program: "git", args: ["push", "origin", "main"] },
+});
+
+test("the OMP first stage blocks a push from every shell tool of the OMP adapter, and the list of inputs here covers the adapter", () => {
+  assert.deepEqual(Object.keys(OMP_PUSH_INPUTS).sort(), [...ADAPTERS.omp.tools.shell].sort());
+  for (const [toolName, input] of Object.entries(OMP_PUSH_INPUTS)) assert.equal(stageOneVerdict({ toolName, input })?.block, true, toolName);
+});
+
+test("the OMP first stage judges a tool that no adapter lists when its input has a command, and leaves file, read and MCP tools alone", () => {
+  assert.equal(stageOneVerdict({ toolName: UNKNOWN_TOOL, input: { command: "git push origin main" } })?.block, true);
+  assert.equal(stageOneVerdict({ toolName: UNKNOWN_TOOL, input: { command: "ls -la" } }), undefined);
+  for (const toolName of [...ADAPTERS.omp.tools.file, ...ADAPTERS.omp.tools.read, "mcp__x__y"]) assert.equal(stageOneVerdict({ toolName, input: { command: "git push origin main" } }), undefined, toolName);
+});
+
+test("the file and read tools that the OMP first stage skips are the file and read tools of the OMP adapter", () => {
+  assert.deepEqual([...FILE_TOOLS].sort(), [...ADAPTERS.omp.tools.file].sort());
+  assert.deepEqual([...READ_TOOLS].sort(), [...ADAPTERS.omp.tools.read].sort());
+});
+
+test("the shipped wrapper of each client skips exactly the file and read tools of the adapters and the MCP prefix", () => {
+  const expected = [...new Set(Object.values(ADAPTERS).flatMap((adapter) => [...adapter.tools.file, ...adapter.tools.read]))].sort();
+  assert.deepEqual([...WRAPPER_SKIPPED_TOOLS].sort(), expected);
+  for (const [, file] of CLIENTS) {
+    const found = commandOf(file).match(/\\"tool_name\\" \*: \*\\"\(([^)]*)\)\\"" && skip=1/);
+    assert.notEqual(found, null, file);
+    assert.deepEqual(found[1].split("|").filter((name) => !name.startsWith(MCP_PREFIX)).sort(), expected, file);
+    assert.ok(found[1].split("|").includes(`${MCP_PREFIX}[^\\"]*`), file);
   }
 });

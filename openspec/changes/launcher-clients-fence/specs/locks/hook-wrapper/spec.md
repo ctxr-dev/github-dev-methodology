@@ -90,3 +90,14 @@ The wrapper SHALL select every tool that an adapter lists as a shell tool (Claud
 - **GIVEN** a deleted launcher
 - **WHEN** any tool that an adapter lists as a shell tool calls `gh pr merge 5`
 - **THEN** the call is denied with the broken-hook reason
+
+### Requirement: Fallback: a tool with a command field is a shell call
+
+Like the hook, the wrapper and the OMP first stage SHALL treat a call as a shell call when its tool is no file, read or `mcp__` tool of an adapter and its input has a `command` field, wherever the field stands in the input. The wrapper reads the whole payload up to its cap for the field; the file and read tool names come from the adapters.
+
+**Decisions**: D1172
+
+#### Scenario: An unlisted tool with a command is denied while the hook is broken
+- **GIVEN** a deleted launcher
+- **WHEN** a tool that no adapter lists, with a long value before its `command`, runs `git push origin main`
+- **THEN** the push is denied with the broken-hook reason, and an `Edit`, an `apply_patch` and an `mcp__` call with a `command` key are not judged
