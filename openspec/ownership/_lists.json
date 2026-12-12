@@ -796,7 +796,7 @@
     "package.json",
     "plugins/calmer/skills/calmer/scripts/core/authority/**",
     "plugins/calmer/skills/calmer/assets/guard/**",
-    "plugins/calmer/skills/calmer/assets/contracts/clients.json",
+    "plugins/calmer/skills/calmer/assets/contracts/*.json",
     "plugins/calmer/skills/calmer/scripts/core/launcher-contract.mjs",
     "tests/fixtures/live/exit-table.md",
     "tests/repo-rules/exit-table.test.mjs",

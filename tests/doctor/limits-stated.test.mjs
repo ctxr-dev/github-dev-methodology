@@ -42,6 +42,10 @@ test("RV-975: an interpreter outside the table is a limit line that names the ta
   assert.deepEqual(holdsAll(detailsOf(t), ["A program that runs the text that it is given and is not on the interpreter table of Calmer (core/authority/interpreters.mjs: node, python, ruby, perl, bun, deno, php, awk, sed, osascript, Rscript, lua, tclsh) is not read, so a command or a protected path inside that text is not seen"]), []);
 });
 
+test("RV-965 and D1058: a command that PowerShell runs through a script block or a wrapper is a limit line, as the README says", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t), ["A command that PowerShell runs inside a script block (ForEach-Object { }), through Invoke-Expression or iex, through Start-Process, or through pwsh -c or cmd /c is not read as a command, because Calmer reads PowerShell text as shell text, so a lock does not stop it; text that Calmer cannot read and that names a locked command is asked about or refused"]), []);
+});
+
 test("RV-950 and D457 S2: another plugin's hook that shows the model the unmasked result is a limit line on every client, as the README says", (t) => {
   const line = "Another plugin's hook for the same event can show the model the unmasked result of a tool.";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
