@@ -31,6 +31,12 @@ const TARGET_TEST = "tests/launcher/target-repo-locks.test.mjs";
 const NAMED_PLAIN = killer(TARGET_TEST, "every form that names a set-up repository is denied from a folder with no repository");
 const NAMED_OTHER = killer(TARGET_TEST, "every form that names a set-up repository is denied from a repository that is not set up");
 const UNREADABLE_STRICT = killer(TARGET_TEST, "a target that cannot be read is judged by the stricter of the session folder and the defaults");
+const HOOK_GIT = `${CLIENTS_DIR}/hook-git.mjs`;
+const HOOK_FACTS = `${CLIENTS_DIR}/hook-facts.mjs`;
+const REMOTE_TEST = "tests/launcher/hook-git-remote.test.mjs";
+const REMOTE_PLUMBING = killer(REMOTE_TEST, "the git facts of a leased folder carry the reading of the remote that a push names");
+const REMOTE_PUSH_ALL = killer(REMOTE_TEST, "the reader gives every push address of a remote and prefers the push address over the fetch address");
+const REMOTE_FETCH_ORIGIN = killer(REMOTE_TEST, "the reader gives the fetch address of origin, never its push address, and the push address of the operand");
 const UNREADABLE_NOT_LOOSER = killer(TARGET_TEST, "a target that cannot be read is never judged looser than the session folder");
 const UNREADABLE_GLOBAL = killer(TARGET_TEST, "a target that cannot be read is judged by the global lock of the session folder when that is stricter than the defaults");
 const NAME_READING = killer(TARGET_TEST, "a repository name is read without regard to letter case and a host prefix");
@@ -123,4 +129,7 @@ export const rows = [
   { id: "m1857-a-quoted-hashline-destination-keeps-its-quotes", mutant: "M1857", defect: "the quotes of a quoted MV destination are kept, so a quoted protected destination is not recognised", killedBy: [PF_HASHLINE], edits: [swap(CALL, "map((found) => unquote(found[1]))", "map((found) => found[1])")] },
   { id: "m1858-an-unlisted-tool-hands-its-paths-as-files", mutant: "M1858", defect: "the paths of an unlisted tool reach the engine as single files, so a folder or glob above a protected file is not judged", killedBy: [PF_SCOPE], edits: [swap(CALL, "({ tool: FILE_STAND_IN, path, scope: true })", "({ tool: FILE_STAND_IN, path })")] },
   { id: "m1858-a-file-tool-hands-its-paths-as-scopes", mutant: "M1858", defect: "the paths of a file tool reach the engine as scopes, so a plain path that is a folder of the settings is asked about", killedBy: [PF_SCOPE], edits: [swap(CALL, "call.paths.map((path) => ({ tool: call.tool, path }))", "call.paths.map((path) => ({ tool: call.tool, path, scope: true }))")] },
+  { id: "m2002-the-remote-reading-is-not-handed-to-the-engine", mutant: "M2002", defect: "the git facts of a leased folder carry no reading of the remote that a push names, so the engine cannot tell the remote of the lease from another and a scoped push always asks", killedBy: [REMOTE_PLUMBING], edits: [swap(HOOK_FACTS, `, remoteReading: (operand) => parts.reader.remoteAt(where, operand) };`, ` };`)] },
+  { id: "m2003-only-one-push-address-of-a-remote-is-read", mutant: "M2003", defect: "the push addresses of a remote are read without --all, so a remote with a second push address of another repository shows one address of the lease and passes", killedBy: [REMOTE_PUSH_ALL], edits: [swap(HOOK_GIT, `["remote", "get-url", "--push", "--all", "--", operand]`, `["remote", "get-url", "--push", "--", operand]`)] },
+  { id: "m2004-the-repository-of-the-lease-is-read-from-the-push-address-of-origin", mutant: "M2004", defect: "the address that names the repository of the lease is the push address of origin, so a rewired push address of origin turns a push to that address into a push to the remote of the lease", killedBy: [REMOTE_FETCH_ORIGIN], edits: [swap(HOOK_GIT, `["remote", "get-url", "--", "origin"]`, `["remote", "get-url", "--push", "--", "origin"]`)] },
 ];
