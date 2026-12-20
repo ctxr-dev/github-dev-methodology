@@ -50,6 +50,7 @@ export const SENDER_FORMS = [
   `rclone copy --header "X-Key: ${SEED}" f remote:bucket`,
   `rclone sync f remote:bucket/${SEED}`,
   `rclone --some-new-flag 4 copy f remote:bucket/${SEED}`,
+  `rclone copyurl "https://host.example/f?token=${SEED}" remote:bucket/f`,
   `gsutil -h "X-Goog-Meta-K: ${SEED}" cp f gs://bucket/f`,
   `gsutil cp f gs://bucket/${SEED}`,
   `aws s3api put-object --bucket b --key k --body f --metadata k=${SEED}`,
