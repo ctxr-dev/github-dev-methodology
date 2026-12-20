@@ -27,7 +27,12 @@ function normalized(given) {
   };
 }
 
+let judged = 0;
+
+export const pathJudgmentsSpent = () => judged;
+
 function matchesOf(set, alternatives) {
+  judged += 1;
   const literal = alternatives.filter((alternative) => !alternative.pattern).flatMap((alternative) => literalMatches(set, alternative.components));
   const patterns = alternatives.filter((alternative) => alternative.pattern).map((alternative) => alternative.components);
   const found = new Map();
@@ -45,6 +50,7 @@ export function createKit(context) {
   const resolver = context.resolveTargets ?? resolveTargets;
   const resolved = new WeakSet();
   const memo = new Map();
+  const judgments = new Map();
 
   function resolve(source, options) {
     const cacheable = options === undefined && typeof source === "object";
@@ -57,7 +63,10 @@ export function createKit(context) {
 
   function judge(target) {
     if (!resolved.has(target)) throw new TypeError("protected: a word was judged that the resolver did not resolve");
-    return target.kind === "path" ? matchesOf(set, target.alternatives) : [];
+    if (target.kind !== "path") return [];
+    const key = JSON.stringify(target.alternatives);
+    if (!judgments.has(key)) judgments.set(key, matchesOf(set, target.alternatives));
+    return [...judgments.get(key)];
   }
 
   function reach(target) {
