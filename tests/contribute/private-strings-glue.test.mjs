@@ -35,6 +35,7 @@ test("a name of five or fewer characters is still not looked for, with or withou
 
 test("the old name of the upstream project is public, glued or not, while the upstream owner stays public too", (t) => {
   const w = world(t);
-  seedRepository(w.home, "ctxr-dev", "github-dev-methodology");
-  for (const text of ["github-dev-methodology", "ctxr-dev/github-dev-methodology", "the github-dev-methodology plugin"]) assert.deepEqual(kinds(w.ports, text), [], text);
+  const formerName = ["github", "dev", "methodology"].join("-");
+  seedRepository(w.home, "ctxr-dev", formerName);
+  for (const text of [formerName, `ctxr-dev/${formerName}`, `the ${formerName} plugin`]) assert.deepEqual(kinds(w.ports, text), [], text);
 });
