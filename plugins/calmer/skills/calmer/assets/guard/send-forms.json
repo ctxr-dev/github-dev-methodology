@@ -346,12 +346,13 @@
       "class": "network",
       "programs": ["openssl","rclone","gsutil"],
       "probe": true,
-      "when": [{"sequences":[["openssl","s_client"],["rclone","copy"],["rclone","copyto"],["rclone","sync"],["rclone","move"],["rclone","moveto"],["rclone","rcat"],["gsutil","cp"],["gsutil","mv"],["gsutil","rsync"]]}],
+      "when": [{"sequences":[["openssl","s_client"],["rclone","copy"],["rclone","copyurl"],["rclone","copyto"],["rclone","sync"],["rclone","move"],["rclone","moveto"],["rclone","rcat"],["gsutil","cp"],["gsutil","mv"],["gsutil","rsync"]]}],
       "valueOptions": ["config","header","transfers","checkers","bwlimit","log-file","log-level","exclude","include","filter","h","o"],
       "pairs": [["openssl","s_client"],["rclone",null],["gsutil",null]],
       "positives": [
         ["openssl","s_client","-connect","h:443"],
         ["rclone","copy","f","remote:b"],
+        ["rclone","copyurl","https://h/x","remote:b"],
         ["rclone","--config","c","sync","f","remote:b"],
         ["gsutil","cp","f","gs://b/f"],
         ["gsutil","-h","X: v","cp","f","gs://b/f"]

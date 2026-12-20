@@ -17,6 +17,7 @@ const SENDS = [
   [["sendmail", "-f", "a@b.c", "d@e.f"], "network"],
   [["openssl", "s_client", "-connect", "h:443"], "network"],
   [["rclone", "copy", "f", "remote:b"], "network"],
+  [["rclone", "copyurl", "https://h/x", "remote:b"], "network"],
   [["rclone", "--config", "c", "sync", "f", "remote:b"], "network"],
   [["gsutil", "-h", "X: v", "cp", "f", "gs://b/f"], "network"],
   [["aws", "s3api", "put-object", "--bucket", "b"], "publish"],
