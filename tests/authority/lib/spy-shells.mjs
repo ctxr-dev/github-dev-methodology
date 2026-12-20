@@ -10,6 +10,8 @@ export const SHELLS = [
   ["zsh 5.9", "/bin/zsh"],
 ].filter(([, path]) => existsSync(path));
 
+const NOHUP_STUB = '#!/bin/sh\nif [ "$1" = "--" ]; then shift; fi\nexec "$@"\n';
+
 export const hasZsh = () => SHELLS.some(([label]) => label === "zsh 5.9");
 
 export function pushRuns(shell, form, files = {}) {
@@ -21,6 +23,8 @@ export function pushRuns(shell, form, files = {}) {
   mkdirSync(work);
   writeFileSync(join(bin, "git"), `#!/bin/sh\necho "git $*" >> "${log}"\n`);
   chmodSync(join(bin, "git"), 0o755);
+  writeFileSync(join(bin, "nohup"), NOHUP_STUB);
+  chmodSync(join(bin, "nohup"), 0o755);
   for (const [name, body] of Object.entries(files)) {
     mkdirSync(dirname(join(work, name)), { recursive: true });
     writeFileSync(join(work, name), body);
