@@ -4,8 +4,10 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { runDoctor } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/run.mjs";
 import { gitConfigRecordPath } from "../../plugins/calmer/skills/calmer/scripts/core/authority/git-config-record.mjs";
+import { runDoctor } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/run.mjs";
+import { installMasker, resetMasker } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
+import { seededMasker } from "../seams/lib/masker.mjs";
 import { CALMER, GIT_ENV, SAFE_PATH, composeWorld } from "../seams/lib/compose-world.mjs";
 
 const INSTALL_LINE = "Calmer cannot find the home folder of this account, because the account database has no entry for it. Run Calmer as a named user that has a home folder.";
@@ -32,6 +34,16 @@ function doctorWithoutEntry(t, args = []) {
   return { exit: run.status, checks: JSON.parse(run.stdout).data.checks, err: run.stderr };
 }
 
+async function doctorOnScratchAccount(t, { isTerminal }) {
+  installMasker(seededMasker());
+  t.after(resetMasker);
+  const world = composeWorld(t);
+  assert.equal(existsSync(gitConfigRecordPath(world.home)), false);
+  const ctx = { ...(await world.context()), account: world.account, isTerminal };
+  const result = await runDoctor([], ctx);
+  return { world, checks: result.data.checks };
+}
+
 test("a doctor run for an account with no entry in the account database is red and gives the install line (R7-CI3-3)", (t) => {
   const { exit, checks } = doctorWithoutEntry(t);
   const row = checks.find((check) => check.id === "records.account");
@@ -54,20 +66,18 @@ test("a doctor run with --all names the checks that need the account as skipped 
 });
 
 test("calmer doctor in a terminal writes the git-config-files record, so the authority row is not red for a missing record (R7-CI3-4)", async (t) => {
-  const world = composeWorld(t);
-  const recordPath = gitConfigRecordPath(world.home);
-  assert.equal(existsSync(recordPath), false);
-  const ctx = { ...(await world.context()), isTerminal: true };
-  const result = await runDoctor([], ctx);
-  const authority = result.data.checks.find((check) => check.id === "authority");
-  assert.equal(existsSync(recordPath), true);
-  assert.doesNotMatch(authority?.message ?? "", /the record is missing/);
+  const { checks } = await doctorOnScratchAccount(t, { isTerminal: true });
+  const authority = checks.find((check) => check.id === "authority");
   assert.match(authority?.message ?? "", /git config files: the record names \d+ files and git reports the same/);
 });
 
+test("the record that a terminal doctor writes exists on disk (R7-CI3-4)", async (t) => {
+  const { world } = await doctorOnScratchAccount(t, { isTerminal: true });
+  assert.equal(existsSync(gitConfigRecordPath(world.home)), true);
+});
+
 test("calmer doctor outside a terminal writes no git-config-files record (R7-CI3-4)", async (t) => {
-  const world = composeWorld(t);
-  const ctx = { ...(await world.context()), isTerminal: false };
-  await runDoctor([], ctx);
+  const { world, checks } = await doctorOnScratchAccount(t, { isTerminal: false });
   assert.equal(existsSync(gitConfigRecordPath(world.home)), false);
+  assert.match(checks.find((check) => check.id === "authority")?.message ?? "", /the record is missing/);
 });
