@@ -20,7 +20,7 @@ const PEM_END = /-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----/i;
 const EDGE_LEAD = /^\r?\n/;
 const EDGE_TRAIL = /\r?\n$/;
 const LISTED_FINDINGS = 10;
-const ESCAPE = /\u001b\[[0-?]*[ -/]*[@-~]|\u009b[0-?]*[ -/]*[@-~]|\u001b[ -/]+[0-~]|\u001b[\\\]]/g;
+const ESCAPE = /\u001b\[[0-?]*[ -/]*[@-~]|\u009b[0-?]*[ -/]*[@-~]|\u001b[ -/]+[0-~]|\u001b[78=>Mc\\\]]/g;
 const ESCAPE_LEAD = /[\u001b\u009b]/;
 
 export function isMaskToken(value) {

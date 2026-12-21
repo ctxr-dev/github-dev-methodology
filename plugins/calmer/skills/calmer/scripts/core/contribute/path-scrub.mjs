@@ -17,9 +17,9 @@ const NOT_URL_SLASHES = "(?:(?<!:)|(?!\\/\\/))";
 const WINDOWS_DRIVE = `(?<![\\p{L}\\p{N}_])(?:[\\\\/]{2}[?.][\\\\/])?[A-Za-z]:${SEP}(?:${SEGMENT}${SEP})*(?:${LAST})?`;
 const UNC = `(?<![\\p{L}\\p{N}_:\\\\/.])(?:\\\\{2,4}|\\/\\/)(?:${SEGMENT}${SEP})*${LAST}`;
 const ROOTED = `${NOT_AFTER_NAME}${NOT_URL_SLASHES}(?:~[\\p{L}\\p{N}_.-]*)?\\/+(?:${SEGMENT}\\/+)+${LAST}`;
-const DOTTED = `${NOT_AFTER_NAME}${NOT_URL_SLASHES}(?:\\.{1,2}\\/+)+(?:${SEGMENT}\\/+)*${LAST}`;
-const VARIABLE = `${NOT_AFTER_NAME}(?:\\$\\{?[A-Za-z_]\\w*\\}?|%[A-Za-z_]\\w*%|~(?=\\\\))${SEP}(?:${SEGMENT}${SEP})*${LAST}`;
-const BARE = `(?<![\\p{L}\\p{N}_/.~$@%\\\\:-])(?:${NAME}\\/+){2,}${LAST}`;
+const DOTTED = `${NOT_AFTER_NAME}${NOT_URL_SLASHES}(?:\\.{1,2}${SEP})+(?:${SEGMENT}${SEP})*${LAST}`;
+const VARIABLE = `${NOT_AFTER_NAME}(?:\\$[Ee]nv:[A-Za-z_]\\w*|\\$\\{?[A-Za-z_]\\w*\\}?|%[A-Za-z_]\\w*%|~(?=\\\\))${SEP}(?:${SEGMENT}${SEP})*${LAST}`;
+const BARE = `(?<![\\p{L}\\p{N}_/.~$@%\\\\:-])(?:${NAME}${SEP}){2,}${LAST}`;
 
 const HOME_PATH_UNIT = "[^\\n\"'`()<>\\t :]|:(?![0-9])|(?=([ \\t]+))\\1|(?=(:[0-9]+(?::[0-9]+)*))\\2";
 const HOME_PATH = `(?<![\\w:/.~$-])~\\/(?:${HOME_PATH_UNIT})*?(?=(?::\\d+)*(?:[)"\`<>]|'(?![\\p{L}\\p{N}_])|[:,;][ \\t](?![^\\s/]*\\/)|[ \\t]*$))`;
@@ -94,7 +94,7 @@ export const unescapeSlashes = (text) => text.replace(/\\+\/|\\u002f/gi, "/");
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export function hideHome(text, forms) {
-  return forms.reduce((out, form) => out.replace(new RegExp(`(?<![\\p{L}\\p{N}_.~$/-])${escape(form)}(?![\\p{L}\\p{N}_@+=%-]|\\.[\\p{L}\\p{N}_-])`, "giu"), "~"), text);
+  return forms.reduce((out, form) => out.replace(new RegExp(`(?<![\\p{L}\\p{N}_.~$/-])${escape(form)}(?![\\p{L}\\p{N}_@+=%-]|~\\d|\\.[\\p{L}\\p{N}_-])`, "giu"), "~"), text);
 }
 
 export function scrubPaths(text) {
