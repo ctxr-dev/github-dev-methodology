@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { holdsHiddenWord, holdsLockedProgram, holdsLockedToken, pairRegex } from "../../plugins/calmer/skills/calmer/scripts/core/authority/raw-tokens.mjs";
+import { foldName } from "../../plugins/calmer/skills/calmer/scripts/core/authority/words.mjs";
 import { guardPatterns } from "../../plugins/calmer/skills/calmer/scripts/providers/github/guard/index.mjs";
 
 const PATTERNS = guardPatterns();
@@ -15,6 +16,29 @@ const NAMES = {
   "a quote before a continuation": "'g'\\\nh",
   "double quotes around a continuation": '"g\\\nh"',
   "an ANSI-C string in capitals": "$'\\x47H'",
+};
+
+const FOLDED_LETTERS = {
+  "\u00DF": "ss",
+  "\u1E9E": "ss",
+  "\u017F": "s",
+  "\u212A": "k",
+  "\uFB00": "ff",
+  "\uFB01": "fi",
+  "\uFB02": "fl",
+  "\uFB03": "ffi",
+  "\uFB04": "ffl",
+  "\uFB05": "st",
+  "\uFB06": "st",
+};
+
+const ALIASED_NAMES = {
+  "a long s in rsync": "r\u017Fync -a x h:y",
+  "a long s in scp": "\u017Fcp a h:b",
+  "a sharp s in ssh": "\u00DFh h id",
+  "a capital sharp s in ssh": "\u1E9Eh h id",
+  "a sharp s in openssl": "open\u00DFl s_client",
+  "a Kelvin sign in docker": "doc\u212Aer push example/image",
 };
 
 const PATHS = {
@@ -39,10 +63,12 @@ test("a locked program name is found behind an absolute or a relative path", () 
   }
 });
 
-test("a locked word with a long s is found like the same word with the plain letter", () => {
-  assert.equal(holdsLockedProgram("r\u017fync -a x h:y", PATTERNS), true);
-  assert.equal(holdsLockedToken("r\u017fync -a x h:y", PATTERNS), true);
-  assert.equal(holdsLockedToken("RSYNC -a x h:y", PATTERNS), true);
+test("a locked program name is found when a letter of it is spelled with a character that a case-folding file system runs as that letter", () => {
+  for (const [label, text] of Object.entries(ALIASED_NAMES)) {
+    assert.equal(holdsLockedProgram(text, PATTERNS), true, label);
+    assert.equal(holdsHiddenWord(text, PATTERNS), true, label);
+    assert.equal(holdsLockedToken(text, PATTERNS), true, label);
+  }
 });
 
 test("a backslash and a newline after a hash are not a continuation, so the next line is still a command", () => {
@@ -70,7 +96,9 @@ test("a GraphQL mutation name is found in the raw text of a held call", () => {
   assert.equal(holdsHiddenWord("mutation { somethingElse(input: {}) }", PATTERNS), false);
 });
 
-test("a Kelvin sign is the letter k to a case-folding file system, so the program name is found with it", () => {
-  assert.equal(holdsLockedProgram("doc\u212Aer push example/image", PATTERNS), true);
-  assert.equal(holdsLockedToken("doc\u212Aer push example/image", PATTERNS), true);
+test("every character that a case-folding file system runs as ASCII letters is folded to those letters", () => {
+  for (const [character, letters] of Object.entries(FOLDED_LETTERS)) {
+    assert.equal(foldName(character), letters, character.codePointAt(0).toString(16));
+  }
+  assert.equal(foldName("GiT"), "git");
 });

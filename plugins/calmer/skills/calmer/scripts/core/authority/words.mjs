@@ -201,7 +201,7 @@ function maskedPart(part) {
 
 const startsWithEquals = (word, masked) => masked.length > 1 && word.parts[0]?.kind === "bare" && word.parts[0].text.startsWith("=");
 
-export const foldName = (text) => text.toLowerCase().replace(/\u017f/g, "s");
+export const foldName = (text) => text.toLowerCase().toUpperCase().toLowerCase();
 
 export function programName(word) {
   const masked = word.parts.map(maskedPart).join("");

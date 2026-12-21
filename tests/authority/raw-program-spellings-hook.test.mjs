@@ -42,10 +42,13 @@ const SUBSTITUTIONS = {
   "eight levels, a name split by a backslash and a newline is read and denied": [nested(8, `g\\\nh ${MERGE}`), "one-simple-command"],
 };
 
-const LONG_S_LIKE_THE_PLAIN_LETTER = {
-  "rsync with a long s": ["r\u017fync -a x h:y", "rsync -a x h:y"],
-  "scp with a long s": ["\u017fcp a h:b", "scp a h:b"],
-  "rsync with a long s past the env limit": [`${ENV9}r\u017fync -a x h:y`, `${ENV9}rsync -a x h:y`],
+const FILE_SYSTEM_FOLDS = {
+  "rsync with a long s": ["r\u017Fync -a x h:y", "rsync -a x h:y"],
+  "scp with a long s": ["\u017Fcp a h:b", "scp a h:b"],
+  "docker with a Kelvin sign": ["doc\u212Aer push example/image", "docker push example/image"],
+  "rsync with a long s past the env limit": [`${ENV9}r\u017Fync -a x h:y`, `${ENV9}rsync -a x h:y`],
+  "ssh with a sharp s past the env limit": [`${ENV9}\u00DFh h id`, `${ENV9}ssh h id`],
+  "ssh with a capital sharp s past the env limit": [`${ENV9}\u1E9Eh h id`, `${ENV9}ssh h id`],
 };
 
 test("R6-AU-1: a call past the env limit is held when it holds a locked program spelled with a continuation, a capital or a path, on Claude, Codex and OMP", async (t) => {
@@ -60,6 +63,6 @@ test("R6-AU-2: a call nested nine levels in command substitutions is held when i
   assert.deepEqual(await mismatches(t, SUBSTITUTIONS), []);
 });
 
-test("a long s is the plain letter s to a case-folding file system, so the program name is read with it", async (t) => {
-  assert.deepEqual(await twinMismatches(t, LONG_S_LIKE_THE_PLAIN_LETTER), []);
+test("a letter that a case-folding file system runs as ASCII letters is read as those letters in a program name", async (t) => {
+  assert.deepEqual(await twinMismatches(t, FILE_SYSTEM_FOLDS), []);
 });
