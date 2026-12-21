@@ -11,15 +11,15 @@ const FAILURES = {
   timeout: ["testTimeoutFailure", "test timed out after 30ms", "[Error [ERR_TEST_FAILURE]: test timed out after 30ms] { code: 'ERR_TEST_FAILURE', failureType: 'testTimeoutFailure', cause: 'test timed out after 30ms' }"],
 };
 
-const failedCase = (attributes, kind) => {
+const failedCase = (attributes, kind, ended = "") => {
   const [type, message, body] = FAILURES[kind];
-  return `<testcase ${attributes} failure="${message}"><failure type="${type}" message="${message}">\n${body}\n</failure></testcase>`;
+  return `<testcase ${attributes} failure="${message}"><failure type="${type}" message="${message}">\n${body}${ended}\n</failure></testcase>`;
 };
 
 function reportOf(entries) {
-  const body = entries.map(({ file, name, classname = "test", failed = false, skipped = false, crash = false, kind = "assertion" }) => {
+  const body = entries.map(({ file, name, classname = "test", failed = false, skipped = false, crash = false, kind = "assertion", ended = "" }) => {
     const attributes = `name="${crash ? file : name}" time="0.1" classname="${classname}" file="${DIR}/${file}"`;
-    if (failed || crash) return failedCase(attributes, crash ? "throws" : kind);
+    if (failed || crash) return failedCase(attributes, crash ? "throws" : kind, ended);
     return skipped ? `<testcase ${attributes}><skipped type="skipped" message="later"/></testcase>` : `<testcase ${attributes}/>`;
   });
   return `<testsuites>${body.join("")}</testsuites>`;
@@ -148,4 +148,28 @@ test("a timeout or a missing report on the untouched tree names every row", () =
   const rows = [row({ id: "one" }), row({ id: "two" })];
   assert.deepEqual([...pristineProblems(rows, run([], { timedOut: true }), DIR).values()], ["timed out on the untouched tree", "timed out on the untouched tree"]);
   assert.deepEqual([...pristineProblems(rows, run([], { hasReport: false }), DIR).values()], ["wrote no report on the untouched tree", "wrote no report on the untouched tree"]);
+});
+
+const STDERR_LINES = Array.from({ length: 30 }, (_, index) => `stderr line ${index + 1}`).join("\n");
+
+test("a file that only crashed names how the child ended: exit code, signal and the last 20 lines of its stderr", () => {
+  const ended = " { code: 'ERR_TEST_FAILURE', failureType: 'testCodeFailure', cause: 'test failed', exitCode: null, signal: 'SIGKILL' }";
+  const killed = run([{ file: "tests/a.test.mjs", crash: true, ended }], { stderr: STDERR_LINES });
+  const verdict = verdictOf(row(), killed, DIR);
+  assert.equal(verdict.status, "broken");
+  assert.match(verdict.reason, /only crashed: tests\/a\.test\.mjs/);
+  assert.match(verdict.reason, /child ended: tests\/a\.test\.mjs exit code none, signal SIGKILL; runner exit code 1, signal none/);
+  assert.match(verdict.reason, /stderr line 30/);
+  assert.match(verdict.reason, /stderr line 11/);
+  assert.doesNotMatch(verdict.reason, /stderr line 10\b/);
+});
+
+test("a crash that exits by itself reports its exit code and no signal, and a silent child says so", () => {
+  const ended = " { cause: 'test failed', exitCode: 1, signal: null }";
+  const exited = run([{ file: "tests/a.test.mjs", crash: true, ended }], { stderr: "" });
+  assert.match(verdictOf(row(), exited, DIR).reason, /child ended: tests\/a\.test\.mjs exit code 1, signal none; runner exit code 1, signal none; stderr: empty/);
+});
+
+test("a crash whose report holds no exit record says the end is unknown", () => {
+  assert.match(verdictOf(row(), run([{ file: "tests/a.test.mjs", crash: true }]), DIR).reason, /child ended: unknown;/);
 });

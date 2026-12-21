@@ -87,3 +87,15 @@ The runner SHALL count a mutant as killed only when a named test fails by an ass
 - **GIVEN** a mutant whose named test throws a ReferenceError
 - **WHEN** `npm run mutate` runs
 - **THEN** the row is reported as broken and the step fails
+
+### Requirement: A crashed test file says how its child ended
+
+When the only report of a named test file is that the file crashed, the broken reason SHALL name how the child of that file ended (exit code and signal), the exit code and signal of the runner, and the last 20 lines of the stderr of the children. The runner MUST NOT retry the file.
+
+**Decisions**: D1245, D1246
+
+#### Scenario: An outside kill is told from a crash
+
+- **GIVEN** a test file whose process is ended by SIGKILL
+- **WHEN** `npm run mutate` judges a row that names a test of that file
+- **THEN** the broken reason names signal SIGKILL and the file is not run a second time
