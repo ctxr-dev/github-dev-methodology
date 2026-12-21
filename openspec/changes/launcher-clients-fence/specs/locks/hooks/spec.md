@@ -543,7 +543,7 @@ The hook SHALL judge every path that a tool call names in `file_path`, `notebook
 - **THEN** the first three are asked (Codex: denied), and the symbol rename names no file
 
 ### Requirement: Hook: the repository a call really targets is read from its folder and repository variables, and a target that cannot be read is held
-The hook SHALL judge a `gh` or `git` call by the repository it targets: the folder that `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR`, `--git-dir` or `--work-tree` names, or the repository that `GH_REPO` names, even behind `env` or `sudo`. A target that the shell builds, an empty value, `GIT_CONFIG_*`, `HOME` and `XDG_CONFIG_HOME`, and a call that the reader cannot read to the end SHALL hold the call like a call to the upstream (Claude: ask; Codex and OMP: deny). No limit on the length of a call applies. The private-name check of a send reads the same target.
+The hook SHALL judge a `gh` or `git` call by the repository it targets: the folder that `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR`, `--git-dir` or `--work-tree` names, or the repository that `GH_REPO` names. A target the shell builds, `GIT_CONFIG_*`, `HOME`, `XDG_CONFIG_HOME` and a call the reader cannot read to the end SHALL hold the call like one to the upstream. No limit on the length of a call applies. A send checks private names against the same target.
 
 **Decisions**: D1281
 
