@@ -1,9 +1,9 @@
 import { homedir, userInfo } from "node:os";
 import { transferFiles } from "./transfer-carriers.mjs";
 
-export const MAX_ALTERNATIVES = 256;
-export const HOLD_HOME = "a home folder that cannot be resolved";
-export const HOLD_BRACES = "a brace list that is too long to read";
+const MAX_ALTERNATIVES = 256;
+const HOLD_HOME = "a home folder that cannot be resolved";
+const HOLD_BRACES = "a brace list that is too long to read";
 
 const OVERFLOW = Symbol("overflow");
 const NUMBER = /^[+-]?\d+$/;
@@ -92,7 +92,7 @@ function firstGroup(text) {
   return null;
 }
 
-export function expandBraces(text) {
+function expandBraces(text) {
   const group = firstGroup(text);
   if (group === null) return [text];
   if (group === OVERFLOW) return OVERFLOW;
@@ -106,7 +106,7 @@ export function expandBraces(text) {
   return found;
 }
 
-export function wordVariants(words) {
+function wordVariants(words) {
   const variants = [words];
   for (let at = 1; at < words.length; at += 1) {
     if (!words[at].includes("{")) continue;
@@ -137,7 +137,7 @@ function tildeBase(name, env, cwd) {
   return name === loginName(env) ? homeOf(env) : null;
 }
 
-export function tildePaths(path, { env, cwd }) {
+function tildePaths(path, { env, cwd }) {
   if (!path.startsWith("~")) return { paths: [path], hold: null };
   const slash = path.indexOf("/");
   const base = tildeBase(slash < 0 ? path.slice(1) : path.slice(1, slash), env, cwd);
