@@ -109,3 +109,34 @@ test("the watch hands attention a snapshot whose queue is closed, and the real a
   const real = judge({ snapshot: snapshotOf({ queue: seen[0] }), reviewers: {}, policy: { timeout_min: 15, round_cap: 3 }, authority: "ask", lease: null, now: Date.parse("2026-12-01T10:00:00.000Z"), pollState: {} });
   assert.deepEqual([real.event, real.needs_you, real.exit], ["closed", false, 0]);
 });
+
+const FORMER_REPO = ["github", "dev", "methodology"].join("-");
+
+test("a contribution on the upstream is a contribution on any spelling of its host and by the former name of its repository", async (t) => {
+  const spellings = {
+    "a www host": { host: "www.github.com", owner: "ctxr-dev", repo: "calmer" },
+    "upper case": { host: "GitHub.com", owner: "CTXR-dev", repo: "Calmer" },
+    "the former name of the upstream": { host: "github.com", owner: "ctxr-dev", repo: FORMER_REPO },
+    "the former name on a www host": { host: "www.github.com", owner: "ctxr-dev", repo: FORMER_REPO },
+  };
+  for (const [name, identity] of Object.entries(spellings)) {
+    const w = world(t, { identity });
+    const result = await watch.run(["7", "--bounded", "60"], w.ctx);
+    assert.equal(result.exit, 0, name);
+    assert.deepEqual(w.released, ["FIX-1"], name);
+  }
+});
+
+test("a pull request on a host or in a repository that only looks like the upstream is no contribution", async (t) => {
+  const lookalikes = {
+    "a host that starts with the letters of github.com": { host: "github.com.evil.example", owner: "ctxr-dev", repo: "calmer" },
+    "a repository that starts with the name of the upstream": { host: "github.com", owner: "ctxr-dev", repo: "calmer-tools" },
+    "another owner": { host: "github.com", owner: "alex", repo: "calmer" },
+  };
+  for (const [name, identity] of Object.entries(lookalikes)) {
+    const w = world(t, { identity });
+    const result = await watch.run(["7", "--bounded", "60"], w.ctx);
+    assert.equal(result.exit, 3, name);
+    assert.deepEqual([w.reads, w.released], [[], []], name);
+  }
+});
