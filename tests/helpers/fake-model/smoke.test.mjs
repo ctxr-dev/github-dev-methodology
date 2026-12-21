@@ -29,6 +29,8 @@ test("the note of each client says the smoke proves the wire only, and the Codex
   assert.deepEqual(Object.keys(NOTES), ["claude", "omp", "codex"]);
   for (const note of Object.values(NOTES)) assert.match(note, /^the smoke proves the wire and the tool round trip only: /);
   assert.match(NOTES.codex, /plugin hooks trusted in \/hooks/);
-  assert.match(NOTES.codex, /skipped without a message/);
+  assert.match(NOTES.codex, /skips an untrusted hook until it is trusted/);
+  assert.match(NOTES.codex, /interactive CLI warns at startup and codex exec prints none/);
+  assert.doesNotMatch(NOTES.codex, /without a message/);
   for (const note of Object.values(NOTES)) assert.doesNotMatch(note, /\d+\.\d+\.\d+|older than|version/);
 });

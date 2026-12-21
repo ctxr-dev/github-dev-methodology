@@ -78,15 +78,21 @@ The Codex proof SHALL show that a hook fires on Codex with its plugin hooks trus
 
 ### Requirement: A Codex hook without a trust record is named as untrusted
 
-Codex skips a hook that has no trust record without a message, `codex exec` included, and the owner trusts the plugin hooks in `/hooks` again after every plugin update. The Codex proof MUST therefore name a missing trust as the reason of a failed run and never report it as a Codex defect.
+Codex skips a hook that has no trust record until the owner trusts it in `/hooks`, and the owner trusts the plugin hooks again after every plugin update. The interactive CLI warns at startup and `codex exec` prints none. The Codex proof MUST therefore name a missing trust as the reason of a failed run and never report it as a Codex defect; the note of the smoke on Codex says the same.
 
-**Decisions**: D201, D218
+**Decisions**: D201, D218, D1305
 
 #### Scenario: An untrusted Codex hook is named as untrusted
 
 - **GIVEN** a Codex client whose plugin hooks have no trust record
 - **WHEN** the Codex proof runs
 - **THEN** the run fails with the missing trust as its reason and asks the owner to trust the plugin hooks in `/hooks`
+
+#### Scenario: The smoke note on Codex says what Codex does with an untrusted hook
+
+- **GIVEN** the fake-model smoke on Codex
+- **WHEN** it prints its note
+- **THEN** the note says that a Codex hook fires only with the plugin hooks trusted in `/hooks`, that Codex skips an untrusted hook until it is trusted, and that the interactive CLI warns at startup and `codex exec` prints none
 
 ### Requirement: Request bodies are recorded and a seeded token never reaches the model
 
