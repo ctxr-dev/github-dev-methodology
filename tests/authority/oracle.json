@@ -156,6 +156,7 @@
     {"row": "ask-gh-workflow-run", "decision": "ask", "calls": ["gh workflow run ci.yml"], "nearMisses": ["gh workflow list"]},
     {"row": "ask-gh-repo-fork", "decision": "ask", "calls": ["gh repo fork a/b"], "nearMisses": ["gh repo view a/b"]},
     {"row": "ask-gh-issue-create", "decision": "ask", "calls": ["gh issue create --title x"], "nearMisses": ["gh issue list", "gh issue view 5"]},
+    {"row": "ask-gh-issue-transfer", "decision": "ask", "calls": ["gh issue transfer 7 o/r"], "nearMisses": ["gh issue list", "gh issue view 5"]},
     {"row": "ask-gh-auth-token", "decision": "ask", "calls": ["gh auth token"], "nearMisses": ["gh auth status"]},
     {"row": "ask-gh-autolink", "decision": "ask", "calls": ["gh repo autolink create FOO- https://x/<num> -R o/r", "gh repo autolink delete 1 -R o/r"], "nearMisses": ["gh repo autolink list -R o/r"]},
     {"row": "ask-gh-workflow-toggle", "decision": "ask", "calls": ["gh workflow enable ci.yml", "gh workflow disable ci.yml"], "nearMisses": ["gh workflow list"]},

@@ -170,6 +170,15 @@
       "nearMisses": [["gh", "issue", "list"], ["gh", "issue", "view", "5"]]
     },
     {
+      "id": "ask-gh-issue-transfer",
+      "label": "move an issue to another repository",
+      "effect": "This moves the issue and its comments into another repository, which can be a public one",
+      "paths": ["issue transfer"],
+      "pairs": [["gh", "issue"]],
+      "positives": [["gh", "issue", "transfer", "7", "o/r"]],
+      "nearMisses": [["gh", "issue", "list"], ["gh", "issue", "view", "5"]]
+    },
+    {
       "id": "ask-gh-auth-token",
       "label": "print the gh token",
       "effect": "This prints the token that gives access to your GitHub account",
