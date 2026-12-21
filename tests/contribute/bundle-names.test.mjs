@@ -18,7 +18,7 @@ test("a name of six or more characters is kept when a letter is glued to it, whi
 });
 
 test("a name of three to five characters keeps the whole token rule, so a digit glued to it is not a name", () => {
-  assert.equal(hidden("acme and acme2 and acme_x and acme-x"), "<name> and acme2 and acme_x and acme-x");
+  assert.equal(hidden("acme and acme2 and acme_x and acme-x"), "<name> and acme2 and acme_x and <name>-x");
 });
 
 test("a name of exactly six characters is held to the letter rule and one of five is not", () => {
