@@ -4,6 +4,20 @@ const OWNERSHIP_LONG = ["changes", "dereference", "no-dereference", "from", "no-
 export const RM = Object.freeze({ long: RM_LONG, cluster: /^-[A-Za-z]*[rR][A-Za-z]*$/ });
 export const OWNERSHIP = Object.freeze({ long: OWNERSHIP_LONG, cluster: /^-[A-Za-z]*R[A-Za-z]*$/ });
 
+export const CANONICAL_PROGRAM = Object.freeze({ grm: "rm", srm: "rm", gmv: "mv", grmdir: "rmdir", gunlink: "unlink", gshred: "shred", gfind: "find", gchmod: "chmod", gchown: "chown", gchgrp: "chgrp", rmtrash: "trash", gtrash: "trash" });
+export const GIO_VERBS = Object.freeze({ trash: "trash", remove: "unlink", move: "mv", rename: "mv" });
+
+const LOCAL_URI = /^file:\/\/(?:localhost)?(?=\/)/;
+
+export function fileOperand(word) {
+  if (!LOCAL_URI.test(word)) return word;
+  try {
+    return decodeURIComponent(word.replace(LOCAL_URI, ""));
+  } catch {
+    return word;
+  }
+}
+
 export const READ_ONLY_PROGRAMS = new Set(["grep", "egrep", "fgrep", "rg", "ls", "cat", "head", "tail", "wc", "file", "stat", "du", "md5", "md5sum", "shasum", "sha1sum", "sha256sum", "cksum", "test", "echo", "printf", "true", "false", "basename", "dirname", "readlink", "realpath", "diff", "cmp"]);
 
 const RSYNC_FLAGS = new Set([

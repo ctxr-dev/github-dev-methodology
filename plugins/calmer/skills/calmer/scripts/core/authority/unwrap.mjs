@@ -115,7 +115,7 @@ function visitSegment(state, unit, segment, inherited, previous = null) {
   else if (name === "alias") visitStrings(state, unit, name, aliasValues(segment), stdin);
   else if (isShellName(name)) visitShell(state, unit, segment, name, stdin);
   else if (isStringBuiltin(name)) visitBuiltin(state, unit, segment, name, stdin, previous);
-  else if (name === "find") visitFind(state, unit, segment, stdin);
+  else if (name === "find" || name === "gfind") visitFind(state, unit, segment, stdin);
   else if (powerShellKind(name) !== null) visitPowerShell(state, unit, segment, name, stdin);
   else if (readInterpreter(name, []) !== null && !segment.commands.some((command) => command.tool === "calmer")) visitInterpreter(state, unit, segment, name, stdin);
   else if (segment.words[0].value.includes("/")) watchRead(state, unit, segment.words[0], "shell", name);
