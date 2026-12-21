@@ -94,6 +94,8 @@ const GH_ASSIGNMENT_CALLS = [
   `GH_ENTERPRISE_TOKEN=${SEED} gh auth status`,
   `GH_ENTERPRISE_TOKEN=${SEED} sh -c 'gh api user'`,
   `export GH_ENTERPRISE_TOKEN=${SEED}; gh api user`,
+  `GH_ENTERPRISE_TOKEN=${SEED} gh api repos/o/r/issues/5/comments -f body=hi`,
+  `env GH_ENTERPRISE_TOKEN=${SEED} gh api repos/o/r/issues/5/comments -f body=hi`,
 ];
 
 const RAW_GH_TOKEN_CALLS = [`GH_TOKEN=${SEED} gh api user`, `env GH_TOKEN=${SEED} gh api user`, `GH_TOKEN=${SEED} gh issue list`];

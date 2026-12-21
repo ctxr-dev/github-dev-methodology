@@ -34,9 +34,9 @@ function stdinBody(segment, previous) {
   return LITERAL_PRODUCERS.has(previous?.program?.name) ? valuesOf(previous.words.slice(1)).join(" ") : null;
 }
 
-export function credentialTexts(unit) {
+export function credentialTexts(unit, isSend) {
   if (unit.call === null) return [];
-  const found = runsGh(unit) ? assignmentsOf(unit) : [];
+  const found = runsGh(unit) && !isSend ? assignmentsOf(unit) : [];
   for (const segment of unit.call.segments) {
     const words = valuesOf(segment.words);
     found.push(...words.filter((word) => URL_USERINFO.test(word)), ...packageAuthTexts(words));
