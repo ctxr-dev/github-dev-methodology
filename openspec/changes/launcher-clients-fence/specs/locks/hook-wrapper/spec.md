@@ -50,7 +50,7 @@ When the hook is broken, the wrapper SHALL deny a shell call in which `git` or `
 
 ### Requirement: Fallback: the calmer rules also read the node call of calmer.mjs while the hook is broken
 
-While the hook is broken, the fallback rules for `calmer merge`, `calmer pr request-reviews` and `calmer pr round` SHALL also match the node call of the script that SKILL.md gives, `node <skill-dir>/scripts/calmer.mjs merge 5`, with any node flags and any path, and a global flag (`--json`, `--fast`) between the words. The generator SHALL write this for Claude, Codex and the first stage of OMP.
+While the hook is broken, the fallback SHALL deny `calmer merge`, `config guard off`, `secrets`, `pr request-reviews`, `pr round` and, because no question can be shown, `init` and `contribute`, as the bare word `calmer` or as the node call of the script that SKILL.md gives, `node <skill-dir>/scripts/calmer.mjs merge 5`, with any node flags, any path and a global flag (`--json`, `--fast`) between the words. The generator SHALL write this for Claude, Codex and the first stage of OMP.
 
 **Decisions**: D1321, D1322
 
@@ -58,6 +58,11 @@ While the hook is broken, the fallback rules for `calmer merge`, `calmer pr requ
 - **GIVEN** a broken hook
 - **WHEN** a shell call `node --no-warnings /x/scripts/calmer.mjs --json merge 5` runs
 - **THEN** the wrapper denies it, and `node /x/scripts/calmer.mjs status` passes
+
+#### Scenario: The ask rows init and contribute are denied too
+- **GIVEN** a broken hook
+- **WHEN** a shell call `calmer init` or `node /x/scripts/calmer.mjs --json contribute send` runs
+- **THEN** the wrapper denies it with the broken-hook reason, and `npm init -y` passes
 
 ### Requirement: Fallback: a shell call over the read cap is denied while the hook is broken
 

@@ -46,6 +46,24 @@ const DENIED_FORMS = [
   `node ${SCRIPT} pr ${"--json ".repeat(300)}round 5 --apply 0123456789abcdef`,
   `echo start && node ${SCRIPT} merge 5`,
   `FORCE=1 node ${SCRIPT} merge 5`,
+  "calmer init",
+  "calmer --json init",
+  "calmer contribute",
+  "calmer --fast contribute send --apply 0123456789abcdef",
+  `node ${SCRIPT} init`,
+  `node "${SCRIPT}" init`,
+  `node --no-warnings ${SCRIPT} --json init`,
+  `node ${SCRIPT} init --preset team`,
+  `node ${SCRIPT} contribute`,
+  `node ${SCRIPT} contribute send --apply 0123456789abcdef`,
+  `node ${SCRIPT} --json contribute status`,
+  `node ${SCRIPT} contribute --push`,
+  "node scripts/calmer.mjs init",
+  "node calmer.mjs contribute send",
+  `cd /tmp/x && node ${SCRIPT} init`,
+  `FORCE=1 node ${SCRIPT} contribute send`,
+  `node ${SCRIPT} ${"--json ".repeat(300)}init`,
+  `node ${SCRIPT} ${"--json ".repeat(300)}contribute send`,
 ];
 
 const STILL_ALLOWED = [
@@ -67,6 +85,12 @@ const STILL_ALLOWED = [
   "git status",
   "ls -la",
   "npm test",
+  "npm init -y",
+  "node other.mjs init",
+  "node other.mjs contribute send",
+  `node ${SCRIPT} status init`,
+  `node ${SCRIPT} --json status contribute`,
+  "calmer status init",
 ];
 
 const commandOf = (file) => JSON.parse(readFileSync(join(PLUGIN_SOURCE, "hooks", file), "utf8")).hooks.PreToolUse[0].hooks[0].command;

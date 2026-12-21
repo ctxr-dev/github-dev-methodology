@@ -71,6 +71,13 @@ const ROUND_SH = String.raw`pr([[:space:]]+-[^[:space:]]*)*[[:space:]]+round|`;
 const ROUND_SH_NO_FLAGS = String.raw`pr[[:space:]]+round|`;
 const ROUND_JS = String.raw`pr(\\s+-\\S*)*\\s+round|`;
 const ROUND_JS_NO_FLAGS = String.raw`pr\\s+round|`;
+const INIT_SH = String.raw`calmer(\\.mjs)?([[:space:]]+-[^[:space:]]*)*[[:space:]]+init|`;
+const INIT_JS = String.raw`calmer(\\.mjs)?(\\s+-\\S*)*\\s+init|`;
+const CONTRIBUTE_SH = String.raw`calmer(\\.mjs)?([[:space:]]+-[^[:space:]]*)*[[:space:]]+contribute|`;
+const FAIL_CLOSED_WORDS = 'const FAIL_CLOSED_CALMER_WORDS = Object.freeze(["contribute", "init"]);';
+const FAIL_CLOSED_WORDS_EMPTY = "const FAIL_CLOSED_CALMER_WORDS = Object.freeze([]);";
+const FALLBACK_JSON = "plugins/calmer/skills/calmer/assets/guard/fallback.json";
+const FALLBACK_PAIRS = killer(WIRING_TEST, "the fallback list holds every pair of the pattern rows and the words of the administration data (C201, M55)");
 
 export const rows = [
   { id: "m2503-the-host-of-a-written-repository-is-not-folded", mutant: "M2503", defect: "the identity of a repository that a call writes keeps the host as written, so www.github.com or a subdomain of github.com is another repository than the one set up on github.com and a raw write to it is judged by the wrong layer", killedBy: [{ file: "tests/launcher/target-sibling-hosts.test.mjs", test: "a raw write to a repository on github.com is judged by the layer of that repository, whatever the spelling of its host" }], edits: [{ file: "plugins/calmer/skills/calmer/scripts/clients/target-state.mjs", find: "host: canonicalHost(host) ?? host.toLowerCase(),", replace: "host: host.toLowerCase()," }] },
@@ -129,4 +136,9 @@ export const rows = [
   { id: "m3188-omp-first-stage-reads-no-global-flag-inside-calmer-pr-round", mutant: "M3188", defect: "the first stage of the OMP extension matches calmer pr round only when no global flag stands between pr and round, so node calmer.mjs pr --json round 5 --apply passes when the launcher is broken", killedBy: [NODE_FORM_OMP], edits: [swap(STAGE1_FILE, ROUND_JS, ROUND_JS_NO_FLAGS)] },
   { id: "m3189-the-generator-leaves-the-script-suffix-out-of-the-calmer-pairs", mutant: "M3189", defect: "the generator builds the pair rules of calmer without the .mjs suffix of the script, so the fallback lists it writes lose the node call of calmer.mjs", killedBy: [STALE_CHECK], edits: [swap(GENERATOR, "[`${words[0]}(${escapeEre(CALMER_SCRIPT_SUFFIX)})?`, ", "[words[0], ")] },
   { id: "m3190-the-generator-joins-the-words-of-a-calmer-pair-without-the-flag-run", mutant: "M3190", defect: "the generator builds a pair of calmer with the plain space join, so the fallback lists it writes lose the skip of the global flags", killedBy: [STALE_CHECK], edits: [swap(GENERATOR, ".join(`${FLAG_RUN}${JOIN_SH}`);", ".join(JOIN_SH);")] },
+  { id: "m3191-claude-fallback-lists-no-calmer-init", mutant: "M3191", defect: "the Claude fallback list has no rule for calmer init, so calmer init, which the judge asks about, passes in every spelling when the launcher is broken", killedBy: [NODE_FORM_CLAUDE], edits: [swap(HOOKS_JSON, INIT_SH, "")] },
+  { id: "m3192-codex-fallback-lists-no-calmer-contribute", mutant: "M3192", defect: "the Codex fallback list has no rule for calmer contribute, so calmer contribute, which the judge asks about, passes in every spelling when the launcher is broken", killedBy: [NODE_FORM_CODEX], edits: [swap(CODEX_HOOKS_JSON, CONTRIBUTE_SH, "")] },
+  { id: "m3193-omp-first-stage-lists-no-calmer-init", mutant: "M3193", defect: "the first stage of the OMP extension has no rule for calmer init, so calmer init, which the judge asks about, passes in every spelling while the launcher is broken", killedBy: [NODE_FORM_OMP], edits: [swap(STAGE1_FILE, INIT_JS, "")] },
+  { id: "m3194-the-generator-lists-no-ask-word-of-calmer", mutant: "M3194", defect: "the generator holds no list of the calmer words that the judge asks about, so the fallback lists it writes lose calmer init and calmer contribute on all three clients", killedBy: [STALE_CHECK], edits: [swap(GENERATOR, FAIL_CLOSED_WORDS, FAIL_CLOSED_WORDS_EMPTY)] },
+  { id: "m3195-the-fallback-data-lists-no-calmer-contribute-pair", mutant: "M3195", defect: "the fallback data fallback.json has no pair calmer contribute, so the list that the doctor and the wiring read does not hold a word that the generator writes into the hook files", killedBy: [FALLBACK_PAIRS], edits: [swap(FALLBACK_JSON, '    "calmer contribute",\n', "")] },
 ];

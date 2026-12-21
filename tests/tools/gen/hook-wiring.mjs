@@ -31,6 +31,7 @@ const OPTION_PROGRAMS = Object.freeze(["git", "gh"]);
 const CALMER_PROGRAM = "calmer";
 const CALMER_SCRIPT_SUFFIX = ".mjs";
 const FLAG_RUN = `([[:space:]]+-${NOT_SPACE}*)*`;
+const FAIL_CLOSED_CALMER_WORDS = Object.freeze(["contribute", "init"]);
 export const OVERFLOW_WORDS = 200;
 const ERE_META = /[.+*?()[\]{}^$|\\]/g;
 const escapeEre = (word) => word.replace(ERE_META, (char) => `\\${char}`);
@@ -51,7 +52,7 @@ const tailOf = (route) => route.split("/").filter((part) => part !== "" && !part
 export function collectTerms(root) {
   const operations = readJson(root, `${SKILL}/scripts/providers/github/guard/operations.json`);
   const git = readJson(root, `${SKILL}/assets/guard/git-patterns.json`);
-  const pairs = [...pairsIn(git), ...operations.forms.filter((form) => form.form === "gh").map((form) => ["gh", ...form.path.split(" ")])];
+  const pairs = [...pairsIn(git), ...operations.forms.filter((form) => form.form === "gh").map((form) => ["gh", ...form.path.split(" ")]), ...FAIL_CLOSED_CALMER_WORDS.map((word) => [CALMER_PROGRAM, word])];
   const words = [];
   for (const row of operations.operations) {
     if (row.class !== "admin" && row.class !== "always-deny") continue;
