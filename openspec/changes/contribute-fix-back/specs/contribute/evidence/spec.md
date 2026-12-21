@@ -435,3 +435,15 @@ Private-name matching SHALL fold the dashes U+2010 to U+2015, U+2212, U+058A, U+
 - **GIVEN** a private name `payroll-service` and a text that spells its hyphen as U+2212
 - **WHEN** the private-strings check runs
 - **THEN** the name is found, and a text with a dash where the name has no hyphen stays clean
+
+### Requirement: A Windows relative path, a PowerShell variable path and an 8.3 alias are hidden like their slash forms
+
+The failing output and the command of a contribution SHALL hide whole a path that starts with `.\` or `..\`, a path of three or more names joined by backslashes with nothing in front of it, and a path that starts with `$env:NAME`, as it hides the same path with slashes or `%NAME%`. The home of the user SHALL not be cut out of an 8.3 short name `NAME~1` that follows it, so that the whole path is hidden.
+
+**Decisions**: D1294
+
+#### Scenario: A tsc line and a PowerShell path are hidden
+
+- **GIVEN** the output `ACMECORP\LEDGERX\src\a.ts(3,4): error TS2304` and the line `cd C:\Users\JDOE~1\secretproj` with the home `C:\Users\jdoe`
+- **WHEN** `contribute start` builds the bundle
+- **THEN** they read `<path>(3,4): error TS2304` and `cd <path>`, and `ACMECORP\a.js`, a name with one backslash, is a stated limit
