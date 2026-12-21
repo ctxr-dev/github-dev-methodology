@@ -112,3 +112,15 @@ test("the report tells an assertion failure from another error and from a test t
     passes: "passes other",
   });
 });
+
+test("a test file child that an outside kill ends is told from a crash by its signal, and its stderr is kept apart from its stdout", async (t) => {
+  const killed = 'process.stderr.write("marker on stderr\\n");\nconsole.log("marker on stdout");\nprocess.kill(process.pid, "SIGKILL");\n';
+  const thrown = 'throw new Error("load boom");\n';
+  const dir = writeTree(tmpDir(t), { "killed.test.mjs": killed, "thrown.test.mjs": thrown });
+  const run = await runTests({ dir, files: ["killed.test.mjs", "thrown.test.mjs"], env: { PATH: process.env.PATH }, timeoutMs: 60000 });
+  const endOf = (file) => run.cases.find((item) => item.file === join(dir, file) && item.fileLevel).ended;
+  assert.deepEqual(endOf("killed.test.mjs"), { exitCode: null, signal: "SIGKILL" });
+  assert.deepEqual(endOf("thrown.test.mjs"), { exitCode: 1, signal: null });
+  assert.match(run.stderr, /marker on stderr/);
+  assert.doesNotMatch(run.stderr, /marker on stdout/);
+});

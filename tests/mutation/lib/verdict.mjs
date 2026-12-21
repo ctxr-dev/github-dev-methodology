@@ -5,6 +5,17 @@ const firstLine = (text) => String(text).trim().split("\n")[0] || "no output";
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const broken = (reason) => ({ status: "broken", by: "", reason });
 
+const STDERR_TAIL_LINES = 20;
+
+const orNone = (value) => value ?? "none";
+
+function childEnd(run, dir, files) {
+  const ended = run.cases.filter((item) => item.fileLevel && item.failed && files.includes(item.file) && item.ended)
+    .map((item) => `${relative(dir, item.file)} exit code ${orNone(item.ended.exitCode)}, signal ${orNone(item.ended.signal)}`);
+  const lines = String(run.stderr ?? "").trim().split("\n").filter((line) => line !== "").slice(-STDERR_TAIL_LINES);
+  return `child ended: ${ended.length === 0 ? "unknown" : ended.join("; ")}; runner exit code ${orNone(run.status)}, signal ${orNone(run.signal)}; stderr: ${lines.length === 0 ? "empty" : lines.join(" | ")}`;
+}
+
 function stateOf(entry, cases, dir) {
   const file = join(dir, entry.file);
   const named = cases.filter((item) => item.file === file && !item.fileLevel && item.label.includes(entry.test));
@@ -46,7 +57,7 @@ export function verdictOf(row, run, dir) {
   if (errored !== null) return broken(errored);
   const files = states.map((state) => state.file);
   const crashed = crashedFiles(run.cases).filter((file) => files.includes(file));
-  if (crashed.length > 0) return broken(`no test judged the defect; only crashed: ${crashed.map((file) => relative(dir, file)).join(", ")}`);
+  if (crashed.length > 0) return broken(`no test judged the defect; only crashed: ${crashed.map((file) => relative(dir, file)).join(", ")} (${childEnd(run, dir, crashed)})`);
   const absent = states.find((state) => state.executed.length === 0);
   if (absent !== undefined) return broken(missingTest(absent));
   const other = run.cases.find((item) => item.failed && !item.fileLevel && files.includes(item.file));

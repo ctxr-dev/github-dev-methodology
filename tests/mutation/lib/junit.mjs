@@ -4,6 +4,7 @@ const TEST_START = /<testcase\b((?:[^>"]|"[^"]*")*)>/g;
 const FAILURE_ELEMENT = /<(?:failure|error)\b((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/(?:failure|error)>/;
 const ATTRIBUTE = /([A-Za-z_:][\w:.-]*)="([^"]*)"/g;
 const ASSERTION_CAUSE = /\n {2}cause: AssertionError \[ERR_ASSERTION\]/;
+const CHILD_END = /exitCode: (null|\d+), signal: (null|'[A-Z0-9]+')/;
 const TIMEOUT_TYPE = "testTimeoutFailure";
 const ROOT_SUITE = "test";
 const NO_FAILURE = Object.freeze({ type: "", text: "" });
@@ -28,6 +29,11 @@ function messageOf(attributes, body) {
   if (attributes.failure !== undefined) return attributes.failure;
   const element = /<(?:failure|error)\b((?:[^>"]|"[^"]*")*)>/.exec(body);
   return element === null ? "" : (attributesOf(element[1]).message ?? "");
+}
+
+function endOf(text) {
+  const found = CHILD_END.exec(text);
+  return found === null ? null : { exitCode: found[1] === "null" ? null : Number(found[1]), signal: found[2] === "null" ? null : found[2].slice(1, -1) };
 }
 
 function failureOf(body) {
@@ -55,7 +61,7 @@ export function parseJunit(xml) {
       message: failed ? messageOf(attributes, body) : "",
     };
     const failure = failed ? failureOf(body) : NO_FAILURE;
-    cases.push({ ...entry, fileLevel: isFileLevel(entry), label: labelOf(entry), assertion: ASSERTION_CAUSE.test(failure.text), timeout: failure.type === TIMEOUT_TYPE });
+    cases.push({ ...entry, fileLevel: isFileLevel(entry), label: labelOf(entry), assertion: ASSERTION_CAUSE.test(failure.text), timeout: failure.type === TIMEOUT_TYPE, ended: endOf(failure.text) });
   }
   return cases;
 }
