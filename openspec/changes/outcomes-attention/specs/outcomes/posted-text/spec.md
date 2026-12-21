@@ -201,3 +201,15 @@ The title and body of `contribute send` SHALL keep the text filter of `contribut
 - **GIVEN** a contribute body with a markdown list
 - **WHEN** it is checked under the contribute filter
 - **THEN** it passes and the same list is refused as a reply line
+
+### Requirement: An abbreviation or a dotted name does not end a sentence
+
+The sentence count of posted text and of a reply line SHALL NOT end a sentence at a stop inside `e.g.`, `i.e.`, a title, a dotted initialism or ellipsis before a lower case word, or a dotted name (a chain with two dots, a call, an upper case member). A stop with a closing mark before the space, or of another script, ends one. Both paths use one function.
+
+**Decisions**: D1234
+
+#### Scenario: An abbreviation and a dotted name are one sentence
+
+- **GIVEN** the reply lines `Used e.g. a map instead of a list.` and `Call foo.Bar() later.`
+- **WHEN** the reply grammar and the posted-text check count their sentences
+- **THEN** each line is one sentence, while `Used the U.S. Then renamed it.` is two

@@ -11,11 +11,47 @@ const LINK = /\[([^\]\n]*)\]\(([^)\s]*)\)/g;
 const URL_TOKEN = /\bhttps?:\/\/[^\s)\]>"'`]+/gi;
 const MENTION = /(?<![\w@])@([A-Za-z0-9][A-Za-z0-9-]*(?:\/[\w.-]+)?)/g;
 const CAPITALS = /(?<![A-Za-z])[A-Z]{4,}(?![A-Za-z])/g;
-const SENTENCE_BREAK = /(?<=[.!?])\s+|(?<=[\u3002\uFF01\uFF1F])|\n+/;
+const SENTENCE_BREAK = /(?<=[.!?\u061F\u06D4\u0964\u0965\u1362\u17D4\u17D5\u203D\u2E2E][)"'\]]*)\s+|(?<=[\u3002\uFF01\uFF1F])|\n+/g;
+const ABBREVIATIONS = new Set(["e.g.", "i.e.", "vs.", "cf.", "dr.", "mr.", "mrs.", "ms."]);
+const INITIALISM = /^(?:\p{L}\.){2,}$/u;
+const DOTTED_CHAIN = /[\p{L}\p{N}_]\.[\p{L}\p{N}_]+\.[\p{L}\p{N}_]/u;
+const DOTTED_CALL = /\.\p{Lu}[\p{L}\p{N}_]*\(/u;
+const DOTTED_ACRONYM = /\.\p{Lu}{2,}(?![\p{L}\p{N}_])/u;
 const ESCAPE = /[.*+?^${}()|[\]\\]/g;
 
 const isLetter = (char) => classify(char).startsWith("L");
 const isUpperLetter = (char) => classify(char) === "Lu";
+const startsLower = (word) => /^\p{Ll}/u.test(word);
+
+function continuesSentence(before, after) {
+  const word = (/\S+$/.exec(before) ?? [""])[0].replace(/^[^\p{L}]+/u, "");
+  if (ABBREVIATIONS.has(word.toLowerCase())) return true;
+  const next = /^\S+/.exec(after)?.[0] ?? "";
+  return startsLower(next) && (INITIALISM.test(word) || /\.{3}$/.test(word));
+}
+
+function splitStops(text) {
+  const pieces = [];
+  let start = 0;
+  for (const match of text.matchAll(SENTENCE_BREAK)) {
+    const end = match.index + match[0].length;
+    if (!match[0].includes("\n") && continuesSentence(text.slice(start, match.index), text.slice(end))) continue;
+    pieces.push(text.slice(start, match.index));
+    start = end;
+  }
+  pieces.push(text.slice(start));
+  return pieces;
+}
+
+function tokenAround(chars, at) {
+  let from = at;
+  while (from > 0 && !/\s/.test(chars[from - 1])) from -= 1;
+  let to = at + 1;
+  while (to < chars.length && !/\s/.test(chars[to])) to += 1;
+  return chars.slice(from, to).join("");
+}
+
+const isDottedName = (token) => DOTTED_CHAIN.test(token) || DOTTED_CALL.test(token) || DOTTED_ACRONYM.test(token);
 
 function splitGlued(piece) {
   const chars = [...piece];
@@ -23,7 +59,7 @@ function splitGlued(piece) {
   let start = 0;
   for (let at = 2; at < chars.length - 1; at += 1) {
     const glued = ".!?".includes(chars[at]) && isUpperLetter(chars[at + 1]) && isLetter(chars[at - 1]) && isLetter(chars[at - 2]);
-    if (!glued) continue;
+    if (!glued || isDottedName(tokenAround(chars, at))) continue;
     parts.push(chars.slice(start, at + 1).join(""));
     start = at + 1;
   }
@@ -31,7 +67,7 @@ function splitGlued(piece) {
   return parts;
 }
 
-const sentencesOf = (text) => text.split(SENTENCE_BREAK).flatMap(splitGlued).map((sentence) => sentence.trim()).filter((sentence) => sentence !== "");
+export const sentencesOf = (text) => splitStops(text).flatMap(splitGlued).map((sentence) => sentence.trim()).filter((sentence) => sentence !== "");
 
 const compile = ({ say, pattern, flags = "" }) => ({ say, test: new RegExp(pattern, flags) });
 
