@@ -298,6 +298,18 @@ When the recorded `ps` runs but gives no row for a process, as BusyBox `ps` does
 - **WHEN** `clientAncestor()` runs
 - **THEN** it reports that client, and with no client in the table it reports none, and with no readable table it reports a client above
 
+### Requirement: clientAncestor counts a walk that reaches its depth cap as a client above
+
+`clientAncestor()` SHALL read at most 64 processes. A walk that stops at that cap before it reaches the first process SHALL count as a client above, because the processes that it did not read could hold a client. A walk that reaches the first process with no client SHALL report none.
+
+**Decisions**: D1291
+
+#### Scenario: A chain longer than the cap counts as a client above
+
+- **GIVEN** a process table with a chain of 65 shells that reaches the first process, and a chain of 64 shells that reaches it, none holding a client
+- **WHEN** `clientAncestor()` runs on each
+- **THEN** the chain of 65 reports a client above, and the chain of 64 reports none
+
 ### Requirement: The dispatcher finds commands by file name
 
 The dispatcher calmer.mjs SHALL find each command by its file name under the commands folder and read its `meta` from the command file, with no commands registry to edit.
