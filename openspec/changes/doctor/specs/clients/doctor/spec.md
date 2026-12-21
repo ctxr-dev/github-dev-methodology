@@ -238,6 +238,17 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **WHEN** `doctor` runs
 - **THEN** it prints the approved sentence RV-1170
 
+### Requirement: Doctor: the limit of the missing roadmap roll-up
+
+`doctor` SHALL state, in the words of the README, that the `initiative-roadmap` profile does not roll rows up under a feature or an epic, that Calmer prints no summary of the issues and pull requests under one, and that each child is read on its own.
+
+**Decisions**: D1248
+
+#### Scenario: The limit is printed
+- **GIVEN** any client
+- **WHEN** `doctor` runs
+- **THEN** it prints the approved sentence RV-1172
+
 ### Requirement: Doctor: the recorded node, git and gh match the PATH
 
 `doctor` SHALL be red when the record in `state/node-path` differs from the `realpath` of the node on PATH, and when an entry of `git`, `gh` or a `ps` entry that came from the PATH differs from the `realpath` that PATH finds, naming both. It writes a missing record only from a terminal when no client is among its ancestors.

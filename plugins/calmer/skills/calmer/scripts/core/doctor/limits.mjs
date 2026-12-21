@@ -84,6 +84,7 @@ const STATED_LIMITS = Object.freeze([
   "GitHub push protection and `calmer secrets scan` are the cover for these gaps.",
   "A push that you type yourself is not scanned. The secret and pattern data age between releases.",
   "Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer.",
+  "The `initiative-roadmap` profile does not roll rows up under a feature or an epic: Calmer prints no summary of the issues and pull requests under a feature or an epic, so read each child on its own.",
 ]);
 const FOLDER_LIMIT = "A folder that a program changes for itself (make -C or npm --prefix) is not followed, and on a client whose shell keeps its folder between calls while its hook is not told, neither is a cd below the session folder: a relative path is then read against the folder where the session started, and the settings of the repository of that folder apply; calmer doctor names such a client.";
 const UNCOVERED_LIMIT = "When the hook itself is broken, only the rows that the fallback list covers still deny, and `doctor` names the rows that it does not cover and the paths that the list cannot hold because they are read at run time (the git config files, the recorded node, git, gh and ps, the OMP catalog and a client home that its variable moves).";
