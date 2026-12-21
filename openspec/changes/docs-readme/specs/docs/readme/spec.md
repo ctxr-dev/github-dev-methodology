@@ -382,6 +382,12 @@ The README SHALL state each limit in the same words as `doctor` and the approved
 - **WHEN** the docs tests run
 - **THEN** they fail and name the sentence
 
+#### Scenario: The publish-file and git-word limits
+
+- **GIVEN** the README
+- **WHEN** the limits are read
+- **THEN** the sentences RV-1261 and RV-1262 are stated in their words
+
 ### Requirement: The README states what the broken-hook fallback, the nested client and the OMP fallback list pass
 
 The README SHALL state which calls still deny when the hook is broken and which pass, what a client with another HOME or settings folder passes, and what the OMP fallback list judges while the hook has not loaded.
