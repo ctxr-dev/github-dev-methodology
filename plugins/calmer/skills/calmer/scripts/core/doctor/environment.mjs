@@ -4,7 +4,7 @@ import { DEFAULT_GUARD, launchEnvironmentLines } from "../context/session.mjs";
 import { codexRulesLines, rulesPath } from "../init/codex-rules.mjs";
 import { tokenClassLine, tokenClassOf } from "../init/token-line.mjs";
 import { codexCanaryGreen } from "./canary.mjs";
-import { ok, warn } from "./lines.mjs";
+import { GITHUB_TOKEN_HOST, ok, warn } from "./lines.mjs";
 
 const PREFIX_LENGTH = 12;
 const PREFIXES = new WeakMap();
@@ -24,7 +24,7 @@ export function launchLines(ports) {
 
 function readTokenPrefix(ports) {
   try {
-    const result = ports.exec.run("gh", ["auth", "token"], { cwd: ports.cwd, timeout: 60_000 });
+    const result = ports.exec.run("gh", ["auth", "token"], { cwd: ports.cwd, timeout: 60_000, env: GITHUB_TOKEN_HOST });
     return result.status === 0 ? String(result.stdout).trim().slice(0, PREFIX_LENGTH) : "";
   } catch {
     return "";
