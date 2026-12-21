@@ -76,7 +76,7 @@ export function reviewerOutcome({ name, reviewer, snapshot, now, policy = {}, ov
     if (asked === null || onHead) return record(mapSignal("review.approved", { head: "older" }), { person });
   }
   if (asked !== null && !onHead) return record(waitingState({ reviewer, mode, asked, snapshot, now, policy }), { requestedAt: asked.at, person });
-  if (reviews.some((review) => !verdictless(review)) || threads.length > 0) return record({ state: "green", reason: null }, { person });
+  if (reviews.some((review) => !verdictless(review)) || (reviews.length === 0 && threads.length > 0)) return record({ state: "green", reason: null }, { person });
   if (!owesVerdict(reviewer, blocking, snapshot)) return null;
   const owed = { at: snapshot.headPushedAt };
   return record(waitingState({ reviewer, mode, asked: owed, snapshot, now, policy }), { requestedAt: owed.at, person: { id: reviewer.id, login: reviewer.who, kind: reviewer.kind } });

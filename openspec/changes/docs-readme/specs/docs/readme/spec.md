@@ -238,6 +238,18 @@ The README SHALL state that the `initiative-roadmap` profile does not roll rows 
 - **WHEN** the limits are read
 - **THEN** the roadmap roll-up limit is stated in the words of the approved sentence RV-1172
 
+### Requirement: The README states that the main checkout is asked about only for a repository that holds a live lease
+
+The README SHALL state that Calmer asks before the main checkout of a repository is removed or moved only for a repository that holds a live lease and only when the call runs inside that repository or one of its leased worktrees, and that the main checkout of a repository with no live lease and the .git folders are not asked about from any folder, in the words of the approved sentence RV-1173.
+
+**Decisions**: D927, D1252
+
+#### Scenario: The live-lease condition
+
+- **GIVEN** the README
+- **WHEN** the limits are read
+- **THEN** the main checkout limit and its live-lease condition are stated in the words of the approved sentence RV-1173
+
 ### Requirement: The README states the limit of the path scrub of a contribution
 
 The README SHALL state that the failing output of a contribution hides a path outside the home of the user whole only when it is in quotes, when a line number or a closing bracket follows it, or when its last name ends in a file extension at the end of a line or before a colon, a comma or a semicolon, and that a path outside the home with a space in its last name that none of these closes can keep the part of the name after the space, in the words of its approved sentence.
