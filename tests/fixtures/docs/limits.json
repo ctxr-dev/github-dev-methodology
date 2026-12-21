@@ -28,7 +28,7 @@
     { "id": "value-built-out-of-sight-then-evaluated", "approved": "RV-1026", "quotes": [0] },
     { "id": "prompt-variable-set-outside-the-call", "approved": "RV-1027", "quotes": [0] },
     { "id": "prompt-expansion-held-whatever-its-value", "approved": "RV-1028", "quotes": [0] },
-    { "id": "call-too-large-to-check", "approved": "RV-920", "quotes": [0] },
+    { "id": "call-too-large-to-check", "approved": "RV-1190", "quotes": [0] },
     { "id": "path-in-a-field-calmer-does-not-read", "approved": "RV-1015", "quotes": [0] },
     { "id": "brace-word-over-the-limits", "approved": "RV-921", "quotes": [0] },
     { "id": "context-files-that-start-no-program", "approved": "RV-926", "quotes": [0] },
