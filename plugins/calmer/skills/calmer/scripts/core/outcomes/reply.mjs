@@ -1,4 +1,5 @@
 import { checkPostedText, loadPostedStyle, postedRules, postedTemplate, renderPosted } from "../posted-text.mjs";
+import { sentencesOf } from "./sentences.mjs";
 import { findRefused } from "../text-classes.mjs";
 
 export const REPLY_KINDS = Object.freeze(["fixed", "not_changed"]);
@@ -13,7 +14,6 @@ const FILE = /^([\w./@+-]+):([1-9]\d{0,8})$/;
 const NUMBER = /^[1-9]\d{0,8}$/;
 const MARKUP = /[<>[\]\\`]/;
 const ENTITY = /&[#A-Za-z0-9]+;/;
-const SENTENCE_BREAK = /(?<=[.!?])\s+/;
 
 const templateOf = (id) => postedTemplate(id).text;
 const link = (label, url) => "[" + label + "](" + url + ")";
@@ -54,7 +54,7 @@ function lineProblem(line) {
   if ([line, folded].some((copy) => MARKUP.test(copy) || ENTITY.test(copy)) || findRefused(line, { plain: true }).length > 0) return CHARACTER_REASON;
   const bare = line.replace(TOKEN, "ref");
   if (/[{}]/.test(bare)) return "a brace is only for a reference: " + TOKEN_HELP + ".";
-  if (bare.split(SENTENCE_BREAK).filter(Boolean).length > 1) return "the line must be one sentence.";
+  if (sentencesOf(bare).length > 1) return "the line must be one sentence.";
   return null;
 }
 
