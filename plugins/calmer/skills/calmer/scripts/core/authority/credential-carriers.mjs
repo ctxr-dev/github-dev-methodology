@@ -1,6 +1,6 @@
 import { stdinBody } from "./stdin-source.mjs";
 
-const URL_USERINFO = /[a-z][a-z0-9+.-]*:\/\/[^/\s?#]*@/i;
+const URL_USERINFO = /[a-z][a-z0-9+.-]*:\/\/.*@/i;
 const PACKAGE_AUTH = /^(?:--)?(?:\/\/[^=\s]*:)?_(?:authToken|auth|password)(=|$)/;
 const OPAQUE = /[$`]/;
 const WITH_TOKEN = /^--with-token(?:=.*)?$/;
