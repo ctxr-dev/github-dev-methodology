@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BROKEN_REASON, createHandlers } from "../../plugins/calmer/omp/handlers.js";
+import { BROKEN_REASON, TOO_SLOW_REASON, createHandlers } from "../../plugins/calmer/omp/handlers.js";
 import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
 import { GIT_READ_LIMIT_MS, GitReadCut } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-git.mjs";
 import { CLIENTS, countingExec, hookWorld, judge } from "./lib/hook-world.mjs";
@@ -76,4 +76,37 @@ test("every git and gh read that a judged call makes carries a time limit on OMP
   const reads = counted.calls.filter(({ tool }) => READ_TOOLS.includes(tool));
   assert.ok(reads.length > 0);
   for (const { tool, args, options } of reads) assert.ok(Number.isFinite(options?.timeout) && options.timeout > 0, `${tool} ${args.join(" ")}`);
+});
+
+const OMP_HOST_DEADLINE_MS = 40000;
+const OMP_HOST_HEADROOM_MS = 3000;
+const LONG_READ_MS = 60000;
+
+function slowGit(world, readMs) {
+  const { exec, clock } = world.env;
+  return Object.freeze({
+    ...exec,
+    run: (tool, args, options) => {
+      if (tool !== "git") return exec.run(tool, args, options);
+      const limit = options?.timeout ?? Number.POSITIVE_INFINITY;
+      clock.now += Math.min(limit, readMs);
+      return limit < readMs ? CUT_RESULT : exec.run(tool, args, options);
+    },
+  });
+}
+
+for (const readMs of [14000, 17000]) {
+  test(`a check of git reads of ${readMs / 1000} s each is blocked as too slow before the host deadline on OMP`, async (t) => {
+    const world = await hookWorld(t);
+    const startedAt = world.env.clock.now;
+    const answer = await handlersOver(world, slowGit(world, readMs)).toolCall(bashCall(PUSH_COMMAND), fakeCtx({ cwd: world.worktree }));
+    assert.deepEqual(answer, { block: true, reason: TOO_SLOW_REASON });
+    assert.ok(world.env.clock.now - startedAt <= OMP_HOST_DEADLINE_MS - OMP_HOST_HEADROOM_MS, `the check ran for ${world.env.clock.now - startedAt} ms`);
+  });
+}
+
+test("a single git read that waits for more than its own limit is blocked as broken on OMP", async (t) => {
+  const world = await hookWorld(t);
+  const answer = await handlersOver(world, slowGit(world, LONG_READ_MS)).toolCall(bashCall(PUSH_COMMAND), fakeCtx({ cwd: world.worktree }));
+  assert.deepEqual(answer, { block: true, reason: BROKEN_REASON });
 });
