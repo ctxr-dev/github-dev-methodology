@@ -48,7 +48,13 @@ export function gitEnvOverlay(env, accountHome) {
   return overlay;
 }
 
-export const normalize = (text) => String(text).normalize("NFKC").replace(/\p{Cf}/gu, "").replace(/\s+/g, " ").trim().toLowerCase();
+const DASHES = /[\u2010-\u2015\u2212\u058A\u05BE\u1806\u2E3A\u301C\u30A0\uFE31\uFE32\uFE58\uFE63\uFF0D]/gu;
+const LOW_LINES = /[\u203F\u2040\u2054\uFE33\uFE4D\uFF3F]/gu;
+const DOTS = /[\u2024\u3002\uFF0E]/gu;
+const SLASHES = /[\u2044\u2215\u29F8\uFF0F]/gu;
+
+export const normalize = (text) =>
+  String(text).normalize("NFKC").replace(/\p{Cf}/gu, "").replace(DASHES, "-").replace(LOW_LINES, "_").replace(DOTS, ".").replace(SLASHES, "/").replace(/\s+/g, " ").trim().toLowerCase();
 
 function real(path) {
   try {
