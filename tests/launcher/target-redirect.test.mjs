@@ -86,3 +86,17 @@ test("a call that changes the folder before it runs stays refused", async (t) =>
     }
   }
 });
+
+test("a long call is judged by its target like a short call", async (t) => {
+  const world = await targetWorld(t, { permissions: allLocks("ask") });
+  const clone = cloneOf(t, { origin: UPSTREAM_URL });
+  const own = cloneOf(t, { origin: OWN_URL });
+  const other = cloneOf(t, { origin: OTHER_URL });
+  const padding = `--body ${"x".repeat(20000)}`;
+  for (const caller of CALLERS) {
+    const expected = (await judgeFrom(world, caller, "gh pr merge 7", clone)).d;
+    assert.notEqual(expected, "allow", `${caller.client}: the control from the clone`);
+    assert.equal((await judgeFrom(world, caller, `GIT_DIR=${clone}/.git gh pr merge 7 ${padding}`, own)).d, expected, `${caller.client}: a long call aimed at the clone`);
+    assert.equal((await judgeFrom(world, caller, `GIT_DIR=${other}/.git gh pr merge 7 ${padding}`, own)).d, "allow", `${caller.client}: a long call aimed at another repository of the user`);
+  }
+});

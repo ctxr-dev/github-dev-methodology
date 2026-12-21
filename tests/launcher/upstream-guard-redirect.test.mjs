@@ -62,3 +62,14 @@ test("the hook answers a send aimed by a folder variable at the upstream clone a
   const claude = await answer("claude", "Bash", `GIT_DIR=${clone}/.git gh issue comment 7 -b "${SAY}"`);
   assert.equal(claude.r.includes(STOP), true, claude.r);
 });
+
+test("a long send is read like a short one: stopped when a variable aims it at the upstream, clean when it aims it at another repository of the user", async (t) => {
+  const world = await upstreamWorld(t);
+  const clone = gitRepo(t, { origin: `https://github.com/${UPSTREAM}.git`, label: "clone" });
+  const own = gitRepo(t, { origin: `https://github.com/${OWN_REPO}.git`, label: "own" });
+  const other = gitRepo(t, { origin: "https://github.com/alex/other-app.git", label: "other" });
+  const outbound = createOutbound({ client: "claude", ports: world.ports({ cwd: own }) });
+  const padded = `${SAY} ${"x ".repeat(10000)}`;
+  assert.equal(anchored(await outbound(ask(`GIT_DIR=${clone}/.git gh issue comment 7 -b "${padded}"`))), true);
+  assert.deepEqual(await outbound(ask(`GIT_DIR=${other}/.git gh issue comment 7 -b "${padded}"`)), { kind: "clean" });
+});

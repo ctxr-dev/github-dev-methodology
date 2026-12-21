@@ -29,7 +29,11 @@ test("a call without such a variable, a name that only ends like one and a text 
   for (const text of [null, undefined, 7, ""]) assert.deepEqual(read(text), none);
 });
 
-test("a text longer than the cap is unresolved without being read, so a padded call cannot slip past the reading", () => {
-  assert.equal(read(`gh pr merge 7 ${"x".repeat(20000)}`).unresolved, true);
-  assert.equal(read(`gh pr merge 7 ${"x".repeat(100)}`).unresolved, false);
+test("a long call is read like a short one, so a padded call is neither held for its length nor let through", () => {
+  for (const length of [20000, 60000]) {
+    const padding = "x".repeat(length);
+    assert.deepEqual(read(`GIT_DIR=/a/.git gh pr merge 7 ${padding}`), { dirs: ["/a"], repos: [], unresolved: false }, `${length}`);
+    assert.deepEqual(read(`gh pr merge 7 ${padding}`), { dirs: [], repos: [], unresolved: false }, `${length}`);
+    assert.equal(read(`GIT_DIR="$D" gh pr merge 7 ${padding}`).unresolved, true, `${length}`);
+  }
 });
