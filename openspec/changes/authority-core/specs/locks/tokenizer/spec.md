@@ -394,6 +394,16 @@ A word of a `git`, `gh` or `calmer` call that holds an unquoted `$`, backtick, b
 - **WHEN** the calls are judged
 - **THEN** the lock rows pass both, because `status` and `log` hold no row; the protected-path rule judges `git status $HOME` on its own and asks, because `$HOME` names an ancestor of the home and `git` is not a bare reader
 
+### Requirement: A brace expression and a tilde-plus are expanded before the rows judge the call
+The reader SHALL expand an unquoted brace list or sequence into the words that the shell builds and SHALL expand `~+` to the working folder, so that every row judges the expanded call. A form that it cannot expand with certainty, and `~-` and the stack forms of the tilde, SHALL stay unreadable and SHALL ask next to a leased worktree.
+
+**Decisions**: D1330, D1331, D1332
+
+#### Scenario: A locked verb or a leased root hidden in a list is judged
+- **GIVEN** `gh pr {merge,12}`, `git pu{sh,} origin`, `git {reset,--hard}` and `rm -rf <root>{,}` where `<root>` is the root of a leased worktree
+- **WHEN** the calls are judged on every client
+- **THEN** each gets the decision of its expanded call: the lock of the verb for the first three and the worktree ask for the last
+
 ### Requirement: A double-quoted variable takes the decision of a locked verb
 A word that holds `$` only inside double quotes SHALL be a plain operand and not unreadable when the verb has no locked or always-deny row. When the verb has one (`merge`, `push`, `commit`, `review` and the sends), every `"$X"` word SHALL take that row's decision, and a `"$X"` in the verb position SHALL be unreadable.
 
