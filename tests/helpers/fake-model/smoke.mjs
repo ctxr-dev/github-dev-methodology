@@ -14,7 +14,7 @@ const WIRE_ONLY = "the smoke proves the wire and the tool round trip only";
 export const NOTES = Object.freeze({
   claude: `${WIRE_ONLY}: no plugin hook is loaded`,
   omp: `${WIRE_ONLY}: no extension is loaded`,
-  codex: `${WIRE_ONLY}: a Codex hook fires only with the plugin hooks trusted in /hooks, and an untrusted hook is skipped without a message`,
+  codex: `${WIRE_ONLY}: a Codex hook fires only with the plugin hooks trusted in /hooks, and Codex skips an untrusted hook until it is trusted: the interactive CLI warns at startup and codex exec prints none`,
 });
 const SHELL_CALLS = [
   { names: ["Bash"], input: () => ({ command: `echo ${MARKER}`, description: "echo the marker" }) },
