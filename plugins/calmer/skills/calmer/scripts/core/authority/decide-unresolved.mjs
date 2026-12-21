@@ -2,7 +2,7 @@ import { holdsProgramText } from "./interpreters.mjs";
 import { TERMINAL_LINE, framed } from "./reason-text.mjs";
 import { SCAN_STEP_LIMIT, isScanLimit, withScanBudget } from "./scan-budget.mjs";
 import { spellings } from "./literal-lists.mjs";
-import { holdsHiddenWord, holdsLockedToken } from "./raw-tokens.mjs";
+import { holdsHiddenWord, holdsLockedProgram, holdsLockedToken } from "./raw-tokens.mjs";
 
 const CARRIER = "this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user";
 
@@ -18,7 +18,7 @@ const unread = (holds) => (entry, context) => (holds(String(entry.detail), conte
 
 const RULES = {
   "variable-command": (entry) => [question("variable-command", "run a command from a variable", "Run a command whose name comes from a variable", "Calmer cannot tell which command it is", entry.unit)],
-  unparsable: unread(holdsLockedToken),
+  unparsable: unread(holdsLockedProgram),
   "depth-exceeded": unread(holdsAnyLocked),
   "unresolved-carrier": (entry) => [askFinding("unresolved-carrier", "send text from an unreadable place", `${CARRIER}.`, entry.unit, { codexReason: `unresolved-carrier: ${CARRIER}. ${TERMINAL_LINE}.` })],
   "unresolved-alias": (entry) => [question("unresolved-alias", "run an alias that Calmer cannot read", "Run a command that may be an alias", "Calmer cannot read the alias list, so it cannot tell what the command does", entry.unit)],
