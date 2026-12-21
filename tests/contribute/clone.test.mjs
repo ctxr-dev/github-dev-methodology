@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { createExec } from "../../plugins/calmer/skills/calmer/scripts/core/exec.mjs";
 import { UPSTREAM_URL, cloneDir } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/record.mjs";
-import { contributionBranch, ensureRepoLayer, assertNoreply, prepareClone } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/clone.mjs";
+import { NO_PUSH_URL, contributionBranch, ensureRepoLayer, assertNoreply, prepareClone } from "../../plugins/calmer/skills/calmer/scripts/core/contribute/clone.mjs";
 import { createGit } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/git.mjs";
 import { git as plainGit, makeEnv } from "../worktrees/lib/env.mjs";
 
@@ -124,4 +124,32 @@ test("a global config that turns signing on still gives an unsigned commit with 
   assert.equal(committed.status, 0, committed.stderr);
   const logged = spawnSync("git", ["-C", made.path, "log", "-1", "--format=%G?%n%ae%n%ce"], { encoding: "utf8", env });
   assert.deepEqual(logged.stdout.trim().split("\n"), ["N", NOREPLY, NOREPLY]);
+});
+
+const FORMER_NAME = ["github", "dev", "methodology"].join("-");
+
+function cloneOfUpstream(t, label) {
+  const world = setUp(t);
+  const own = join(world.base, label);
+  assert.equal(world.exec.run("git", ["clone", "-q", UPSTREAM_URL, own], { cwd: world.base }).status, 0);
+  return { ...world, own };
+}
+
+test("a clone whose origin is the upstream under another spelling or its former name is used as the clone of the upstream", (t) => {
+  const { home, git, own } = cloneOfUpstream(t, "spelled-clone");
+  for (const origin of [`https://github.com/ctxr-dev/${FORMER_NAME}.git`, `git@github.com:ctxr-dev/${FORMER_NAME}.git`, "https://www.github.com/ctxr-dev/calmer.git", "https://github.com/CTXR-DEV/Calmer"]) {
+    plainGit(own, "config", "--local", "remote.origin.url", origin);
+    const made = prepareClone({ git, home, noreply: NOREPLY, clonePath: own });
+    assert.deepEqual({ origin, ok: made.ok, created: made.created }, { origin, ok: true, created: false });
+    assert.equal(configOf(own, "remote.origin.pushurl"), NO_PUSH_URL);
+  }
+});
+
+test("a clone whose origin only looks like the upstream is refused", (t) => {
+  const { home, git, own } = cloneOfUpstream(t, "lookalike-clone");
+  for (const origin of ["https://github.com/ctxr-dev/calmer-tools.git", "https://github.com/acme/calmer.git", "https://example.com/ctxr-dev/calmer.git", `https://github.com/acme/${FORMER_NAME}.git`]) {
+    plainGit(own, "config", "--local", "remote.origin.url", origin);
+    const refused = prepareClone({ git, home, noreply: NOREPLY, clonePath: own });
+    assert.deepEqual({ origin, ok: refused.ok }, { origin, ok: false });
+  }
 });

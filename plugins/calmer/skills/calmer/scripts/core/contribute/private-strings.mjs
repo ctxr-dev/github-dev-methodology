@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, realpathSync } from "node:fs";
 import { userInfo } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { parseRemote } from "../identity.mjs";
-import { UPSTREAM_TARGET } from "../ports.mjs";
+import { UPSTREAM_ALIASES, UPSTREAM_TARGET } from "../ports.mjs";
 
 export const MIN_TOKEN = 6;
 export const PRIVATE_KINDS = Object.freeze(["home-path", "user-name", "git-setting", "owner", "repository", "login", "team", "host", "tracker", "config-key", "work-key"]);
@@ -28,8 +28,7 @@ const GIT_INDEXED = /^GIT_CONFIG_(?:KEY|VALUE)_\d+$/;
 const GIT_KEYS = Object.freeze(["user.name", "user.email"]);
 const WORD = "[\\p{L}\\p{N}]";
 const LETTER = "\\p{L}";
-const FORMER_NAME = ["github", "dev", "methodology"].join("-");
-const RENAMED_FROM = Object.freeze([FORMER_NAME]);
+const RENAMED_FROM = Object.freeze(UPSTREAM_ALIASES.map((alias) => alias.split("/").at(-1)));
 const STARTS_WORD = new RegExp(`^${WORD}`, "u");
 const ENDS_WORD = new RegExp(`${WORD}$`, "u");
 const JOINER = "[-_.]";
@@ -130,7 +129,7 @@ function trackerEntries(settings) {
   return [{ kind: "tracker", value: hint }, ...(hint.match(URL_IN_TEXT) ?? []).map((value) => ({ kind: "tracker", value, exact: true }))];
 }
 
-function candidates(ports, upstream) {
+function candidates(ports, upstreams) {
   const facts = homeFacts(ports.home);
   const found = [{ kind: "user-name", value: ports.who.user }];
   for (const path of [ports.who.home, ports.home]) found.push({ kind: "home-path", value: path, exact: true }, { kind: "home-path", value: real(path), exact: true });
@@ -146,7 +145,7 @@ function candidates(ports, upstream) {
     for (const host of Array.isArray(settings["provider.github.hosts"]) ? settings["provider.github.hosts"] : []) found.push({ kind: "host", value: String(host), exact: true });
   }
   for (const { host, owner, repo, key } of facts.leaseKeys) {
-    const ownKey = host === upstream.host && owner === upstream.owner && repo === upstream.repo;
+    const ownKey = upstreams.some((own) => host === own.host && owner === own.owner && repo === own.repo);
     if (!ownKey && !/^\d+$/.test(key)) found.push({ kind: "work-key", value: key });
   }
   return found;
@@ -154,9 +153,10 @@ function candidates(ports, upstream) {
 
 function sourcesOf(ports) {
   const upstream = ports.upstream ?? parseRemote(`https://${UPSTREAM_TARGET}`);
+  const upstreams = [upstream, ...UPSTREAM_ALIASES.map((alias) => parseRemote(`https://${alias}`))];
   const left = new Set([upstream.host, upstream.owner, upstream.repo, `${upstream.owner}/${upstream.repo}`, ...RENAMED_FROM, ...RENAMED_FROM.map((name) => `${upstream.owner}/${name}`)].map(normalize));
   const sources = new Map(PRIVATE_KINDS.map((kind) => [kind, { exact: new Set(), loose: new Set() }]));
-  for (const { kind, value, exact } of candidates(ports, upstream)) {
+  for (const { kind, value, exact } of candidates(ports, upstreams)) {
     const text = normalize(value);
     if (text === "" || text === "/" || left.has(text) || (exact !== true && text.length < MIN_TOKEN)) continue;
     sources.get(kind)[exact === true ? "exact" : "loose"].add(text);
