@@ -260,7 +260,7 @@ When the head is `creating` and the recorded `creator_pid` is dead, or its start
 
 After the repair of the key, `release` and `adopt` SHALL exit with the stale exit and the repair-first message, and write no record, when the head is `creating` or `pruning` and its creator is alive, as `work` already does.
 
-**Decisions**: D1315
+**Decisions**: D1314
 
 #### Scenario: Release over a live creating head
 - **GIVEN** a `creating` head of this session whose creator is alive
