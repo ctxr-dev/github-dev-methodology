@@ -1,3 +1,5 @@
+import { guard } from "../authority/guard-store.mjs";
+import { matchSendForm, unlocatedVerb } from "../authority/send-forms.mjs";
 import { CLOSING_VERBS, SPECS } from "./carrier-forms.mjs";
 import { wgetFileOption } from "./option-names.mjs";
 
@@ -103,7 +105,7 @@ export function transferFiles(words) {
 const BARE_FLAGS = new Set(["-h", "--help", "--version"]);
 const NOT_PUSHING = /^(?:0|f|false)$/i;
 
-export const programName = (word) => word.replace(/^.*[/\\]/, "").toLowerCase();
+export const programName = (word) => word.replace(/^=(?![=(])/, "").replace(/^.*[/\\]/, "").toLowerCase();
 
 const isFlag = (word) => word.length > 1 && word.startsWith("-");
 const takesNext = (word) => !BARE_FLAGS.has(word) && !word.includes("=") && (word.startsWith("--") || word.length === 2);
@@ -122,3 +124,14 @@ export function ghRoute(given) {
 }
 
 export const pushesRepo = (words) => words.some((word) => word === "--push" || (word.startsWith("--push=") && !NOT_PUSHING.test(word.slice(7))));
+
+export const NETWORK_REDIRECT = /^\/dev\/(?:tcp|udp)\//;
+
+const SEND_TOOLS = new Set(["curl", "wget", "ssh", "scp", "rsync", "nc", "ncat"]);
+
+export function readsAsSend(words) {
+  const forms = guard().sendForms.forms;
+  const matched = matchSendForm(words, forms);
+  if (matched !== null) return forms.find((form) => form.id === matched.id).unread !== true;
+  return SEND_TOOLS.has(words[0]) || unlocatedVerb(words, forms);
+}

@@ -12,7 +12,7 @@ const ENGINES_TEST = "tests/secrets/controls/push-engines.test.mjs";
 const INVOCATION = `${SECRETS}/transfer-carriers.mjs`;
 const ENCODED = `${SECRETS}/carrier-forms.mjs`;
 const R2_FORMS_TEST = "tests/secrets/controls/outbound-r2-forms.test.mjs";
-const PROGRAM_NAME = String.raw`word.replace(/^.*[/\\]/, "").toLowerCase()`;
+const PROGRAM_NAME = String.raw`word.replace(/^=(?![=(])/, "").replace(/^.*[/\\]/, "").toLowerCase()`;
 
 const DATA_TEST = "tests/repo-rules/secrets-data.test.mjs";
 const REDOS_TEST = "tests/secrets/controls/dataset-redos.test.mjs";
@@ -226,8 +226,8 @@ export const rows = [
 
   { id: "m86-unreadable-event-is-not-deciding", mutant: "M86", defect: "a gh api write whose event cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "enforcement"]);')] },
   { id: "m86-unreadable-enforcement-is-not-deciding", mutant: "M86", defect: "a gh api write whose enforcement cannot be read is classified as an ordinary write", killedBy: [DECIDING_FIELD], edits: [swap(OUTBOUND, DECIDING_SET, 'const DECIDING = new Set(["query", "event"]);')] },
-  { id: "m1290-program-path-is-not-stripped", mutant: "M1290", defect: "a program given by its path is not matched by its name, so a send through /usr/bin/curl or /opt/homebrew/bin/gh skips the scan", killedBy: [PROGRAM_FORMS], edits: [swap(INVOCATION, PROGRAM_NAME, "word.toLowerCase()")] },
-  { id: "m1291-program-case-is-not-folded", mutant: "M1291", defect: "a program written in another case is not matched, so CURL or GH skips the scan on a case-insensitive disk", killedBy: [PROGRAM_FORMS], edits: [swap(INVOCATION, PROGRAM_NAME, String.raw`word.replace(/^.*[/\\]/, "")`)] },
+  { id: "m1290-program-path-is-not-stripped", mutant: "M1290", defect: "a program given by its path is not matched by its name, so a send through /usr/bin/curl or /opt/homebrew/bin/gh skips the scan", killedBy: [PROGRAM_FORMS], edits: [swap(INVOCATION, PROGRAM_NAME, String.raw`word.replace(/^=(?![=(])/, "").toLowerCase()`)] },
+  { id: "m1291-program-case-is-not-folded", mutant: "M1291", defect: "a program written in another case is not matched, so CURL or GH skips the scan on a case-insensitive disk", killedBy: [PROGRAM_FORMS], edits: [swap(INVOCATION, PROGRAM_NAME, String.raw`word.replace(/^=(?![=(])/, "").replace(/^.*[/\\]/, "")`)] },
   { id: "m1292-a-gh-flag-keeps-its-value-as-the-group", mutant: "M1292", defect: "a gh flag before the group or the verb does not take its value, so the value is read as the group and the verb is never found", killedBy: [GH_FLAG_ORDER], edits: [swap(INVOCATION, "at += takesNext(given[at]) ? 1 : 0;", "at += 0;")] },
   { id: "m1293-flags-after-the-verb-are-dropped", mutant: "M1293", defect: "the words that are not the group or the verb are dropped from a gh call, so no body flag is read", killedBy: [GH_FLAG_ORDER], edits: [swap(INVOCATION, "...named.map((at) => given[at]), ...rest]", "...named.map((at) => given[at])]")] },
   { id: "m1294-repo-create-push-is-not-refused", mutant: "M1294", defect: "gh repo create with --push sends the local history to a new repository without a scan", killedBy: [REPO_CREATE_PUSH], edits: [swap(OUTBOUND, 'if (sub === "repo" && verb === "create" && pushesRepo(words)) out.deny ??= ctx.texts.hiddenPush;', "")] },
