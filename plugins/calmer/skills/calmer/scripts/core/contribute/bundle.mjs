@@ -11,7 +11,7 @@ const SHORT = /^[a-z0-9_]{2,16}$/;
 const HTTPS_LINK = /^https:\/\/[A-Za-z0-9.-]+(?:\/[^\s@]*)?$/;
 const FILE_URL = /\bfile:\/\/(?:localhost)?(?=\/)/gi;
 const LINE_CAP = 300;
-const MIN_HIDDEN_LENGTH = 3;
+const MIN_HIDDEN_LENGTH = 2;
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const letterOnlyName = (name) => new RegExp(`(?<![A-Za-z])${escape(name)}(?![A-Za-z])`, "gi");
 
@@ -19,7 +19,7 @@ const matching = (pattern, value) => (typeof value === "string" && pattern.test(
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
 function scrubber({ who = {}, hide = [] }) {
-  const names = hide.filter((name) => typeof name === "string" && name.length >= MIN_HIDDEN_LENGTH).map((name) => (name.length >= MIN_TOKEN ? letterOnlyName(name) : new RegExp(`(?<![A-Za-z0-9_-])${escape(name)}(?![A-Za-z0-9_-])`, "gi")));
+  const names = hide.filter((name) => typeof name === "string" && name.length >= MIN_HIDDEN_LENGTH).map((name) => (name.length >= MIN_TOKEN ? letterOnlyName(name) : new RegExp(`(?<![A-Za-z0-9_])${escape(name)}(?![A-Za-z0-9_])`, "gi")));
   const homes = homeForms(who.home);
   const hidden = (text) => redactText(scrubPaths(hideHome(unescapeSlashes(text).replace(FILE_URL, ""), homes)), { user: who.user });
   return (text) => names.reduce((out, name) => out.replace(name, "<name>"), hidden(text));
