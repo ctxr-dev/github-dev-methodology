@@ -90,7 +90,8 @@ test("a machine with no OMP prints no OMP limit", (t) => {
 test("the rows that a broken hook does not cover are stated in the limits and listed with the run-time part of the protected set", (t) => {
   const { ports } = doctorWorld(t);
   const [limits, uncovered] = limitLines(ports);
-  assert.ok(limits.details.some((text) => text.startsWith("When the hook itself is broken, only the rows that the fallback list covers still deny, and `doctor` names the rows that it does not cover")));
+  assert.ok(limits.details.some((text) => text.startsWith("When the hook itself is broken, only the rows that the fallback list covers still deny (for example a push")));
+  assert.ok(limits.details.some((text) => text.includes("`doctor` names only the rows of the protected paths that the list does not cover and the paths that the list cannot hold because they are read at run time")));
   assert.match(uncovered.message, /^Not covered while the hook is broken: .*calmer doctor --all names them$/);
   const text = uncovered.details.join("\n");
   assert.match(text, /^The rows of the protected paths \(calmer-home/);
