@@ -159,6 +159,16 @@ An `export`, `declare -x` or `typeset -x` segment SHALL be judged as if its word
 - **WHEN** the calls are judged
 - **THEN** the first two are denied, the third asks and the last two pass
 
+### Requirement: The reason of a denied settings word names the prefix form
+The denied export of a settings word, in front of any program or alone, SHALL carry a reason that does not describe a git call and names the prefix form `HOME=/tmp/x npm test`; the export stays denied, because a shell that keeps its variables would carry it into a later git call. The price: the prefix form in front of a program that runs git itself passes unseen.
+
+**Decisions**: D1319, D1320
+
+#### Scenario: A scratch home for a test run is told the form that passes
+- **GIVEN** `export HOME=$(mktemp -d) && npm test` on Claude Code, Codex and OMP
+- **WHEN** the call is judged
+- **THEN** it is denied with the reason of RV-1275, and `HOME=/tmp/x npm test` passes
+
 ### Requirement: The secrets allowlist is out of the agent's reach
 `calmer secrets allow …` run by an agent in any form the tokenizer reads (the long form `node <skill-dir>/scripts/calmer.mjs secrets allow` and unwrapped shells included), and an Edit, Write or shell write aimed at `~/.calmer/secrets.key` or `~/.calmer/secrets-allow.json`, SHALL be always-deny, the reason ending with the terminal instruction.
 

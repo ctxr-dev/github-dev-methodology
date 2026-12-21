@@ -1,11 +1,12 @@
 const GIT_GLOBAL = "this git call starts with an option, an environment variable such as GIT_CONFIG_COUNT, GIT_DIR or HOME, or an option of env, that changes what git does before the command starts. Only -C <dir>, --no-pager (-P) and --no-optional-locks may come first. Take out any other option or variable and send the call again.";
+const GIT_ENV_WORD = "an export of a variable such as GIT_CONFIG_COUNT, GIT_DIR or HOME can stay in a shell and change what a later git call reads, and the same variable in front of git or an option of env changes it too. For a test run, put the variable in front of the program in one call, such as HOME=/tmp/x npm test.";
 
 export const DENY_SENTENCES = Object.freeze({
   "force-push": "this would overwrite sent history on GitHub by force, however it is written: a force option, a shortened force option such as --force-w, a plus sign before the branch name, or a setting on the command line that adds a plus sign. Other people's work can be lost, and it cannot be undone.",
   "skip-checks": "this would skip the checks git runs before a commit or a push, however it is written: the no-verify option or a shortened form such as --no-veri, the short -n on a commit, a different folder for those checks on the command line, or HUSKY=0 or SKIP=... in front of the command.",
   "empty-commit": "an empty commit has no changes. It is often used to restart automatic checks, which uses shared test time and hides why they failed.",
   "git-option": GIT_GLOBAL,
-  "git-env-word": GIT_GLOBAL,
+  "git-env-word": GIT_ENV_WORD,
   "plain-push": "run a plain git push: a push with its own git settings cannot be checked.",
   "review-approve": "approving or dismissing a review says that a person has checked the work, and an agent is not that person.",
   "comment-edit": "this would change or delete a comment that is already on GitHub. Others may have read it, and the record of the discussion would change.",
