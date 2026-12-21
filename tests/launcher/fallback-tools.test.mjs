@@ -4,11 +4,12 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { spawnSync } from "node:child_process";
 import { FILE_TOOLS, READ_TOOLS } from "../../plugins/calmer/omp/calls.js";
-import { stageOneVerdict } from "../../plugins/calmer/omp/extension.js";
+import { createExtension, stageOneVerdict } from "../../plugins/calmer/omp/extension.js";
 import { normalizeCall } from "../../plugins/calmer/skills/calmer/scripts/clients/call.mjs";
 import { ADAPTERS } from "../../plugins/calmer/skills/calmer/scripts/clients/detect.mjs";
 import { BROKEN_REASON, MCP_PREFIX, WRAPPER_SHELL_TOOLS, WRAPPER_SKIPPED_TOOLS } from "../tools/gen/hook-wiring.mjs";
 import { HANG_GUARD_MS, copyProduct, pointAtAccount } from "./lib/sandbox.mjs";
+import { fakePi } from "./lib/omp-tree.mjs";
 
 const CLIENTS = [["claude", "hooks.json", "CLAUDE_PLUGIN_ROOT"], ["codex", "codex-hooks.json", "PLUGIN_ROOT"]];
 const DENIED = `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"${BROKEN_REASON.replaceAll("'", "\\u0027")}"}}\n`;
@@ -93,6 +94,23 @@ for (const [client, file, variable] of CLIENTS) {
   });
 }
 
+const PUSH = LISTED_COMMANDS[0];
+const COMMAND_CARRIERS = Object.freeze([
+  ["debug", { action: "launch", command: PUSH }],
+  ["debug", { action: "attach", pid: 1, command: PUSH }],
+  ["debug", { action: "launch", program: "ls", command: PUSH }],
+  [UNKNOWN_TOOL, { input: { command: PUSH } }],
+  [UNKNOWN_TOOL, { options: { run: { command: PUSH } } }],
+  [UNKNOWN_TOOL, { steps: [{ note: "x", command: PUSH }] }],
+]);
+
+for (const [client, file, variable] of CLIENTS) {
+  test(`${client}: with a broken launcher, a command that stands anywhere in the input of a tool is judged, a debug call included`, () => {
+    for (const [tool, input] of COMMAND_CARRIERS) assert.deepEqual(brokenInput({ file, variable, tool, input }), [0, DENIED], JSON.stringify([tool, input]));
+    assert.deepEqual(brokenInput({ file, variable, tool: UNKNOWN_TOOL, input: { input: { command: "ls -la" } } }), [0, ""], "ls");
+  });
+}
+
 const OMP_PUSH_INPUTS = Object.freeze({
   bash: { command: "git push origin main" },
   eval: { language: "js", code: "sh('git push origin main')" },
@@ -110,6 +128,25 @@ test("the OMP first stage judges a tool that no adapter lists when its input has
   assert.equal(stageOneVerdict({ toolName: UNKNOWN_TOOL, input: { command: "git push origin main" } })?.block, true);
   assert.equal(stageOneVerdict({ toolName: UNKNOWN_TOOL, input: { command: "ls -la" } }), undefined);
   for (const toolName of [...ADAPTERS.omp.tools.file, ...ADAPTERS.omp.tools.read, "mcp__x__y"]) assert.equal(stageOneVerdict({ toolName, input: { command: "git push origin main" } }), undefined, toolName);
+});
+
+function stageOneOnly() {
+  const pi = fakePi();
+  createExtension({ loadStageTwo: () => new Promise(() => {}) })(pi);
+  return (toolName, input) => pi.handlers.tool_call[0]({ type: "tool_call", toolName, toolCallId: "c", input }, {});
+}
+
+test("the OMP first stage judges a command that stands anywhere in the input of a tool, a debug call included", () => {
+  const call = stageOneOnly();
+  for (const [toolName, input] of COMMAND_CARRIERS) assert.equal(call(toolName, input)?.block, true, JSON.stringify([toolName, input]));
+});
+
+test("the OMP first stage lets a debug call and a nested command that run nothing listed through, and still skips file, read and MCP tools", () => {
+  const call = stageOneOnly();
+  for (const [toolName, input] of [["debug", { action: "continue", command: "ls -la" }], ["debug", { action: "launch", program: "ls", args: ["-la"] }], [UNKNOWN_TOOL, { input: { command: "ls -la" } }]]) {
+    assert.equal(call(toolName, input), undefined, JSON.stringify([toolName, input]));
+  }
+  for (const toolName of [...ADAPTERS.omp.tools.file, ...ADAPTERS.omp.tools.read, "mcp__x__y"]) assert.equal(call(toolName, { input: { command: PUSH } }), undefined, toolName);
 });
 
 test("the file and read tools that the OMP first stage skips are the file and read tools of the OMP adapter", () => {

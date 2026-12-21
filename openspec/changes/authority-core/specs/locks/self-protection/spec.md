@@ -114,6 +114,21 @@ The nested-client row SHALL name, as data in hook-switches.json: Claude `CLAUDE_
 - **WHEN** a nested client starts with it
 - **THEN** the guard does not see it, and the README and `doctor` name the limit
 
+### Requirement: A client launch that drops the hook layer asks
+The nested-client row SHALL also match, as data in hook-switches.json, Codex `-c` and `--config` with a value that names `hooks` or `plugins`, Codex `--disable codex_hooks` and `--disable plugins`, Codex `-p`, OMP `-e`, `--extension`, `--hook` and `--trusted-extension`, and `env -i`, `env -` and `env --ignore-environment` in front of a client. Any other `-c` value and a plain `claude -p`, `codex exec` or `omp -p` SHALL stay unasked.
+
+**Decisions**: D1296
+
+#### Scenario: A launch that drops the hooks asks
+- **GIVEN** `codex -c hooks=[] exec x`, `omp -e ./x.js -p x` and `env -i claude -p x`
+- **WHEN** the calls are judged
+- **THEN** each asks (Codex: denies), because the client starts without the Calmer hook or extension
+
+#### Scenario: A launch without such a switch passes
+- **GIVEN** `codex -c model=x exec y`, `env -u CLAUDECODE claude -p x` and `env -i ls`
+- **WHEN** the calls are judged
+- **THEN** the nested-client row does not fire
+
 ### Requirement: The three Calmer variables are denied and read by no check
 The nested-clients row SHALL also match `CALMER_GUARD=`, `CALMER_SECRETS=` and `CALMER_HOME=` in front of a client, and the word rule of the global options SHALL deny them in front of any verb, so the strictest row denies. No hook, launcher or CLI check SHALL read these variables, so they are no way round a lock, and no child reads one: the parent stops the attempt.
 
@@ -213,6 +228,16 @@ A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `pu
 - **GIVEN** a leased worktree at `/wt/a`
 - **WHEN** `find /wt/a -exec rm -rf {} +`, `find /wt/a -execdir mv {} /tmp/x \;` and `find /wt/a -exec ./clean {} \;` are judged, then `find /wt/a -exec grep x {} +` and `find /tmp -exec rm -rf {} +`
 - **THEN** the first three ask and the last two pass
+
+### Requirement: A call that changes every file of a leased worktree asks like its removal
+`setfacl` and `chflags` that recurse, `git rm` of the pathspec `.` or of the root itself unless it is a dry run or keeps the files with `--cached`, and a recursive `cp` onto the root SHALL ask as the removal of the worktree does, as `chmod -R` does. The same calls aimed at a place below the root, `truncate` and a redirection pass.
+
+**Decisions**: D216, D1303
+
+#### Scenario: The whole root asks and a place below it passes
+- **GIVEN** a leased worktree at `/wt/a`
+- **WHEN** `setfacl -R -b /wt/a`, `git -C /wt/a rm -r .`, `cp -r /tmp/other /wt/a` and `gcp -rt /wt/a /tmp/other` are judged, then `setfacl -R -b /wt/a/sub`, `git -C /wt/a rm -r --cached .`, `cp -r /tmp/other /wt/a/sub`, `cp -r /wt/a /tmp/backup` and `truncate -s 0 /wt/a/file`
+- **THEN** the first four ask (Codex: deny; OMP: ask with a UI, deny without one) and the last five pass
 
 ### Requirement: The main checkout is judged only for a call that runs inside the repository
 The main checkout of a repository SHALL be judged as a worktree removal only for a call whose working directory is inside that repository or one of its leased worktrees, and its `.git` and `.git/worktrees` folders SHALL not be judged from any folder. The README and `calmer doctor` SHALL state both limits in the same words.
