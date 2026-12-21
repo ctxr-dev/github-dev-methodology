@@ -961,6 +961,72 @@
       "after": "process-tooling"
     },
     {
+      "path": "tests/helpers/fake-gh/cli-entry.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/cli.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/forbidden.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/gql-handler.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/rate-limit.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/repository.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/handlers/viewer.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/render.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/router.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/routes.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
+      "path": "tests/helpers/fake-gh/select.mjs",
+      "from": "process-tooling",
+      "to": "test-harness",
+      "after": "process-tooling"
+    },
+    {
       "path": "tests/helpers/fake-model",
       "from": "process-tooling",
       "to": "mutation-fake-model",
@@ -1063,7 +1129,7 @@
     "e2e/live/**",
     "e2e/scenarios/lib/**",
     "evals/{cases,graders,starter}/**",
-    "tests/helpers/fake-gh/{args,graphql,install,log,request,seed,world}.mjs",
+    "tests/helpers/fake-gh/**",
     "tests/helpers/fake-model/**",
     "tests/helpers/{footprint,live-guard,sandbox-env}.mjs",
     "tests/tools/secrets/readers/yaml-subset.mjs",

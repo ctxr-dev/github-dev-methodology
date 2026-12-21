@@ -57,8 +57,8 @@ async function execute(argv, io, { steps = defaultSteps, bootstrapCheck = bootst
       return result;
     });
     const entries = results.map((result) => result.entry);
-    const { path, fingerprint } = writeSection({ cwd, commit, state, section: "check", entries, env: io.env });
-    const { ok, problems } = verify({ record: readRecord(state, fingerprint), fingerprint });
+    const { path, fingerprint, gateDigest } = writeSection({ cwd, commit, state, section: "check", entries, env: io.env });
+    const { ok, problems } = verify({ record: readRecord(state, fingerprint), fingerprint, gateDigest });
     io.out(`record: ${path}\n`);
     if (!ok) io.err(`the record does not verify:\n${problems.map((line) => `  ${line}`).join("\n")}\n`);
     return ok ? EXIT.ok : EXIT.failed;

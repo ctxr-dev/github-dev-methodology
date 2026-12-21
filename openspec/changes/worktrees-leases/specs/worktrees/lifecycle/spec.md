@@ -298,6 +298,22 @@ A worktree that carries the Calmer lock SHALL survive `git worktree prune` and e
 - **WHEN** `moveRepositoryWork` runs
 - **THEN** it exits 1, the worktree is back at its old path and no lease path was written
 
+### Requirement: A repository move run outside its repository moves nothing
+
+`moveRepositoryWork` SHALL exit 5 before any change when a leased worktree folder of the moving repository exists but the worktree list that git gives for the working folder does not name it, because a move run outside the repository would move the lease records and leave the worktree. A leased folder that no longer exists SHALL NOT stop the move.
+
+**Decisions**: D1251
+
+#### Scenario: A move run from a folder that is not the repository
+- **GIVEN** a leased worktree under the old folder and a working folder that is not inside that repository
+- **WHEN** `moveRepositoryWork` runs
+- **THEN** it exits 5 naming the worktree, and no worktree, no chain and no folder has changed
+
+#### Scenario: A leased folder that is gone needs no repository
+- **GIVEN** a held lease whose worktree folder no longer exists and a working folder that is not inside the repository
+- **WHEN** `moveRepositoryWork` runs
+- **THEN** the lease chain moves and the move exits 0
+
 ### Requirement: A name that starts with a dash is refused
 
 A branch or worktree name that starts with `-` SHALL be refused by refname.mjs, and every git call that takes a name SHALL pass `--` or `--end-of-options` before it.

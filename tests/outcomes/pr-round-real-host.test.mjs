@@ -29,19 +29,20 @@ function realHostWorld(t) {
 const replies = (world) => world.repliesFile([
   { thread: "T1", kind: "fixed", line: "Moved the null check before the loop, see {file src/b.mjs:1} and {commit " + world.first + "} and {pr 12}" },
   { thread: "T2", kind: "not_changed", line: "The current order is needed because the cache is filled first" },
+  { thread: "B1", kind: "fixed", line: "Done" },
 ]);
 
 test("a round runs against the real github change host: preview, then apply, every call in the host's own shape", async (t) => {
   const { world, transport, ctx } = realHostWorld(t);
   const shown = await run([String(PULL), "--replies", replies(world)], ctx);
   assert.equal(shown.exit, 0, shown.lines.join("\n"));
-  assert.deepEqual(shown.data.steps, ["reply T1", "reply T2", "resolve B1", "re-request dana", "re-run 101"]);
+  assert.deepEqual(shown.data.steps, ["reply T1", "reply T2", "reply B1", "resolve B1", "re-request dana", "re-run 101"]);
   assert.match(shown.lines.join("\n"), /\(https:\/\/github\.com\/o\/r\/pull\/12\)/);
   const sent = await run([String(PULL), "--apply", shown.data.previewId], ctx);
   assert.equal(sent.exit, 0, sent.lines.join("\n"));
-  assert.equal(sent.data.sent, 5);
+  assert.equal(sent.data.sent, 6);
   const inputs = transport.calls.filter((call) => call.kind === "graphql").map((call) => call.args[1]?.input);
-  assert.deepEqual(inputs.filter((input) => input?.pullRequestReviewThreadId).map((input) => input.pullRequestReviewThreadId), ["T1", "T2"]);
+  assert.deepEqual(inputs.filter((input) => input?.pullRequestReviewThreadId).map((input) => input.pullRequestReviewThreadId), ["T1", "T2", "B1"]);
   assert.deepEqual(inputs.filter((input) => input?.threadId), [{ threadId: "B1" }]);
   assert.deepEqual(transport.calls.filter((call) => call.kind === "rest").map((call) => call.subject), ["POST repos/o/r/actions/runs/101/rerun-failed-jobs"]);
 });

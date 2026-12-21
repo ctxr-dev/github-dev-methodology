@@ -3,7 +3,7 @@ import { isAbsolute, join, sep } from "node:path";
 import { isReadOnlyGh, sweepGhWords } from "./gh-sweep.mjs";
 import { recordBlock } from "./allow.mjs";
 import { SPECS, decodeCarrier, decodedFields, fieldParts, ghSpec, separateAttached } from "./carrier-forms.mjs";
-import { GH_SENDS, NETWORK_REDIRECT, ghFileOperands, ghFlagKinds, ghRoute, ghVerb, programName, pushesRepo, readsAsSend, transferFiles } from "./transfer-carriers.mjs";
+import { GH_SENDS, NETWORK_REDIRECT, ghFileOperands, ghFlagKinds, ghRoute, ghVerb, leniently, programName, pushesRepo, readsAsSend, transferFiles } from "./transfer-carriers.mjs";
 import { genericToken } from "./mask.mjs";
 import { checkoutRoots, gitVerb, messageOperands } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
@@ -80,14 +80,14 @@ function insideCarrierRoots(real, ctx) {
   return roots.some((root) => real === root || real.startsWith(root.endsWith(sep) ? root : root + sep));
 }
 
-function readCarrier(path, ctx, confined) {
+function readCarrier(path, ctx, confined, lenient = false) {
   const full = isAbsolute(path) ? path : join(ctx.cwd, path);
   if (/[*?[]/.test(path) || path === "-") return { unresolved: `the operand ${path === "-" ? "standard input" : "a glob"}` };
   let stat;
   try {
     stat = ctx.stat(full);
   } catch {
-    return { unresolved: "a file that cannot be read" };
+    return lenient ? { text: "" } : { unresolved: "a file that cannot be read" };
   }
   if (!stat.isFile()) return { unresolved: "a file that is not a regular file" };
   if (confined) {
@@ -112,8 +112,8 @@ function readCarrier(path, ctx, confined) {
 
 const empty = () => ({ pieces: [], unresolved: [], tooLarge: false, push: false, deny: null, deciding: false });
 
-function addFile(out, path, ctx, deciding = false, confined = true) {
-  const found = readCarrier(path, ctx, confined);
+function addFile(out, path, ctx, deciding = false, confined = true, lenient = false) {
+  const found = readCarrier(path, ctx, confined, lenient);
   if (found.text !== undefined) out.pieces.push(found.text);
   else if (found.tooLarge) out.tooLarge = true;
   else if (found.outside) out.deny ??= ctx.texts.carrierOutside;
@@ -185,7 +185,7 @@ function extractGit(words, ctx, out) {
   for (const file of files) addFile(out, expand(file, ctx.env).text, ctx, false, false);
 }
 
-function extractWords(given, ctx, out) {
+function extractWords(given, ctx, out, forced = false) {
   const words = separateAttached(given, 1, SPECS[given[0]]);
   for (let at = 0; at < words.length; at += 1) {
     if (words[at] === "<") {
@@ -193,7 +193,8 @@ function extractWords(given, ctx, out) {
       at += 1;
     } else addValue(out, words[at], ctx);
   }
-  for (const path of transferFiles(words)) addFile(out, expand(path, ctx.env).text, ctx);
+  const lenient = leniently(words, forced);
+  for (const path of transferFiles(words, forced)) addFile(out, expand(path, ctx.env).text, ctx, false, !lenient, lenient);
 }
 
 function extract(words, ctx, forced = false) {
