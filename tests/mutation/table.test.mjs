@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { editTargetProblems, fileProblems, loadTable, mutantCount, rowProblems, tableProblems } from "./lib/table.mjs";
+import { editTargetProblems, fileProblems, loadTable, mutantCount, rowProblems, tableProblems, titleProblems } from "./lib/table.mjs";
+import { namesTitle, titlesOf } from "./lib/titles.mjs";
 import { MUTATION_DIR, REPO_ROOT, tmpDir, writeTree } from "./helpers.mjs";
 
 const good = (extra = {}) => ({
@@ -57,6 +58,67 @@ test("two rows with one id are refused and the id is named", () => {
   assert.deepEqual(tableProblems([good(), good({ id: "m1-other", edits: [{ file: "src/a.mjs", find: "return x;", replace: "return z;" }] })]), []);
 });
 
+test("rows of one table file may share a mutant, and one mutant in two table files is refused with both files and their first rows named", () => {
+  const row = (id, mutant, family) => ({ ...good({ id, mutant, edits: [{ file: "src/a.mjs", find: "return x;", replace: `return ${id};` }] }), family });
+  assert.deepEqual(tableProblems([row("a-one", "M1", "a-family"), row("a-two", "M1", "a-family"), row("b-one", "M2", "b-family")]), []);
+  assert.deepEqual(tableProblems([row("a-one", "M1", "a-family"), row("a-two", "M1", "a-family"), row("b-one", "M1", "b-family")]), ['the mutant "M1" is used in 2 table files: a-family ("a-one"), b-family ("b-one")']);
+  assert.deepEqual(tableProblems([row("a-one", "M1", "a"), row("b-one", "M1", "b"), row("c-one", "M1", "c"), row("c-two", "M2", "c")]), ['the mutant "M1" is used in 3 table files: a ("a-one"), b ("b-one"), c ("c-one")']);
+});
+
+test("the loader refuses a mutant that two table files share", async (t) => {
+  const dir = tmpDir(t);
+  const own = (id, mutant) => good({ id, mutant, edits: [{ file: "src/a.mjs", find: "return x;", replace: `return ${id};` }] });
+  writeFileSync(join(dir, "a-family.mjs"), asModule([own("a-one", "M1"), own("a-two", "M1")]));
+  writeFileSync(join(dir, "b-family.mjs"), asModule([own("b-one", "M1")]));
+  assert.deepEqual((await loadTable(dir)).problems, ['the mutant "M1" is used in 2 table files: a-family ("a-one"), b-family ("b-one")']);
+});
+
+const COMPUTED_TITLES = 'const names = ["a loop title"];\nfor (const name of names) test(name, () => {});\n';
+const STATIC_TITLES = 'test("a plain title", () => {});\n// test("in a comment", () => {});\nconst text = "test(\'in a string\', () => {})";\n';
+const TEMPLATE_TITLES = "test(`a wrapper named ${name} is refused`, () => {});\n";
+
+test("the static parse reads the titles of test, it, describe and suite calls and nothing else", () => {
+  const source = [
+    'import { test, describe, it } from "node:test";',
+    '// test("in a comment", () => {});',
+    "const text = \"test('in a string', () => {})\";",
+    "const pattern = /[\"']test\\(/;",
+    'test("a plain title", () => {});',
+    "it('a single quoted title', () => {});",
+    "test(`a template with ${kind} hole`, () => {});",
+    "test(`a template without a hole`, () => {});",
+    "describe('a suite', () => { it.skip('a skipped title', () => {}); });",
+    "test(name, () => {});",
+    'test("a " + "joined title", () => {});',
+    "latest('not a test', () => {});",
+    "assert.test('a member call', () => {});",
+  ].join("\n");
+  const { literals, templates, computed } = titlesOf(source);
+  assert.deepEqual(literals, ["a plain title", "a single quoted title", "a template without a hole", "a suite", "a skipped title"]);
+  assert.deepEqual(templates, [["a template with ", " hole"]]);
+  assert.equal(computed, 2);
+});
+
+test("a killer title is named by a title that holds it, by a template that expands to it, or by the data of a computed title", () => {
+  assert.equal(namesTitle(titlesOf(STATIC_TITLES), "plain title"), true);
+  assert.equal(namesTitle(titlesOf(STATIC_TITLES), "in a comment"), false);
+  assert.equal(namesTitle(titlesOf(STATIC_TITLES), "in a string"), false);
+  assert.equal(namesTitle(titlesOf(STATIC_TITLES), "a plain title that is longer"), false);
+  assert.equal(namesTitle(titlesOf(TEMPLATE_TITLES), "a wrapper named time is refused"), true);
+  assert.equal(namesTitle(titlesOf(TEMPLATE_TITLES), "a wrapper named"), true);
+  assert.equal(namesTitle(titlesOf(TEMPLATE_TITLES), "a wrapper is refused"), false);
+  assert.equal(namesTitle(titlesOf(COMPUTED_TITLES), "a loop title"), true);
+  assert.equal(namesTitle(titlesOf(COMPUTED_TITLES), "a title that no data holds"), false);
+});
+
+test("a killer title that its test file does not hold is named, and a missing file is left to the file check", (t) => {
+  const dir = writeTree(tmpDir(t), { "tests/a.test.mjs": 'test("masks a token", () => {});\n' });
+  const killer = (file, test) => ({ file, test });
+  assert.deepEqual(titleProblems(good({ killedBy: [killer("tests/a.test.mjs", "masks a token")] }), dir), []);
+  assert.deepEqual(titleProblems(good({ killedBy: [killer("tests/a.test.mjs", "masks"), killer("tests/a.test.mjs", "unmasks")] }), dir), ['tests/a.test.mjs has no test titled "unmasks"']);
+  assert.deepEqual(titleProblems(good({ killedBy: [killer("tests/gone.test.mjs", "masks")] }), dir), []);
+});
+
 test("two rows that make the same edits and name the same killers are one mutant counted twice, and the second is named", () => {
   const named = ['the row "m2-twin" makes the same edits and names the same killers as "m1-identity"'];
   assert.deepEqual(tableProblems([good(), good({ id: "m2-twin", mutant: "M2" })]), named);
@@ -89,7 +151,7 @@ test("the table files are loaded in name order, each row knows its family, and a
   const dir = tmpDir(t);
   mkdirSync(join(dir, "nested"));
   const own = (id, mutant) => good({ id, mutant, edits: [{ file: "src/a.mjs", find: "return x;", replace: `return ${id};` }] });
-  writeFileSync(join(dir, "b-family.mjs"), asModule([own("b-one", "M1")]));
+  writeFileSync(join(dir, "b-family.mjs"), asModule([own("b-one", "M3")]));
   writeFileSync(join(dir, "a-family.mjs"), asModule([own("a-one", "M1"), own("a-two", "M2")]));
   writeFileSync(join(dir, "notes.txt"), "not a table");
   const { rows, problems } = await loadTable(dir);
@@ -120,10 +182,12 @@ test("the files that a row names must exist in the tree", (t) => {
   assert.deepEqual(fileProblems(good({ killedBy: [{ file: "tests/gone.test.mjs", test: "masks" }] }), dir), ["tests/gone.test.mjs does not exist"]);
 });
 
-test("every table file of the repository loads, its rows are well formed, and the tests that kill them exist", async () => {
+test("every table file of the repository loads, its rows are well formed, and the tests that kill them exist and hold the titles that name them", async () => {
   const { rows, problems } = await loadTable(join(MUTATION_DIR, "table"));
   assert.deepEqual(problems, []);
   assert.deepEqual(rows.flatMap((row) => fileProblems(row, REPO_ROOT).map((problem) => `${row.id}: ${problem}`)), []);
+  const parsed = new Map();
+  assert.deepEqual(rows.flatMap((row) => titleProblems(row, REPO_ROOT, parsed).map((problem) => `${row.id}: ${problem}`)), []);
 });
 
 test("a find text that is missing or repeated, a missing target and a no-op replacement are each named", (t) => {
