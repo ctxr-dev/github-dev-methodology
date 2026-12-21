@@ -24,6 +24,9 @@ export const PUBLISH_FORMS = [
   `npm --some-new-flag value pub ${NPM_TOKEN}`,
   `npm --some-new-flag install ${NPM_TOKEN}`,
   `npm --another=1 run build ${NPM_TOKEN}`,
+  `npm --some-new-flag value pub --token ${SEED}`,
+  `npm --some-new-flag install --token ${SEED}`,
+  `npm --another=1 run build --token ${SEED}`,
   `cargo --some-new-flag publish --token ${SEED}`,
 ];
 
@@ -109,7 +112,7 @@ export const CLEAN_FORMS = [
 ];
 
 export const NOT_A_SEND = [
-  `npm install ${NPM_TOKEN}`,
+  `npm install ${SEED}`,
   "docker run -e X=1 img",
   "openssl enc -aes-256-cbc -k plain -in f -out g",
   `aws ssm get-parameter --name ${SEED}`,
