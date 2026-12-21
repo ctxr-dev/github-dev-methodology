@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { editTargetProblems, fileProblems, loadTable, mutantCount, rowProblems, tableProblems, titleProblems } from "./lib/table.mjs";
-import { namesTitle, titlesOf } from "./lib/titles.mjs";
+import { dataPaths, namesTitle, titlesOf } from "./lib/titles.mjs";
 import { MUTATION_DIR, REPO_ROOT, tmpDir, writeTree } from "./helpers.mjs";
 
 const good = (extra = {}) => ({
@@ -93,10 +93,9 @@ test("the static parse reads the titles of test, it, describe and suite calls an
     "latest('not a test', () => {});",
     "assert.test('a member call', () => {});",
   ].join("\n");
-  const { literals, templates, computed } = titlesOf(source);
-  assert.deepEqual(literals, ["a plain title", "a single quoted title", "a template without a hole", "a suite", "a skipped title"]);
-  assert.deepEqual(templates, [["a template with ", " hole"]]);
-  assert.equal(computed, 2);
+  const { literals, templates } = titlesOf(source);
+  assert.deepEqual(literals, ["a plain title", "a single quoted title", "a template without a hole", "a suite", "a skipped title", "a joined title"]);
+  assert.deepEqual(templates, [["a template with ", " hole"], ["", ""]]);
 });
 
 test("a killer title is named by a title that holds it, by a template that expands to it, or by the data of a computed title", () => {
@@ -107,8 +106,30 @@ test("a killer title is named by a title that holds it, by a template that expan
   assert.equal(namesTitle(titlesOf(TEMPLATE_TITLES), "a wrapper named time is refused"), true);
   assert.equal(namesTitle(titlesOf(TEMPLATE_TITLES), "a wrapper named"), true);
   assert.equal(namesTitle(titlesOf(TEMPLATE_TITLES), "a wrapper is refused"), false);
+  assert.equal(namesTitle(titlesOf(TEMPLATE_TITLES), "named time is refused"), true);
+  assert.equal(namesTitle(titlesOf(TEMPLATE_TITLES), "a wrapper named time is refus"), true);
+  assert.equal(namesTitle(titlesOf(TEMPLATE_TITLES), "a wrapper named time is refusedX"), false);
+  assert.equal(namesTitle(titlesOf(TEMPLATE_TITLES), "a wrapper named time"), false);
   assert.equal(namesTitle(titlesOf(COMPUTED_TITLES), "a loop title"), true);
   assert.equal(namesTitle(titlesOf(COMPUTED_TITLES), "a title that no data holds"), false);
+});
+
+test("a title with holes is named by a test that spells its static text in order, and a title with no static text is named only by data that the file holds", () => {
+  const loop = "for (const client of CLIENTS) test(`${client} answers when the plugin root is ${label}`, () => {});\n";
+  assert.equal(namesTitle(titlesOf(loop), "answers when the plugin root is inside a folder named a#b"), true);
+  assert.equal(namesTitle(titlesOf(loop), "claude answers when the plugin root is inside"), true);
+  assert.equal(namesTitle(titlesOf(loop), "answers when the plugin root was inside a folder named a#b"), false);
+  const concatenated = 'for (const name of ["dropping a veto"]) test("proof: " + name, () => {});\n';
+  assert.equal(namesTitle(titlesOf(concatenated), "proof: dropping a veto"), true);
+  assert.equal(namesTitle(titlesOf(concatenated), "evidence: dropping a veto"), false);
+  assert.equal(namesTitle(titlesOf("test(name, () => {});\n", '{"name": "a case"}'), "a case"), true);
+  assert.equal(namesTitle(titlesOf("test(name, () => {});\n", '{"name": "a case"}'), "another case"), false);
+  assert.deepEqual(dataPaths('readJson("tests/fixtures/a.json"); import("./lib/b.mjs"); const c = "plain";'), ["tests/fixtures/a.json", "./lib/b.mjs"]);
+});
+
+test("the scanner reads a regular expression inside a template hole and a title after it", () => {
+  const source = 'const quote = (text) => `"${text.replace(/[$"`\\\\]/g, "x")}"`;\ntest("after the regex", () => {});\n';
+  assert.deepEqual(titlesOf(source).literals, ["after the regex"]);
 });
 
 test("a killer title that its test file does not hold is named, and a missing file is left to the file check", (t) => {
