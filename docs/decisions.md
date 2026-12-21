@@ -72,7 +72,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |reviewers|[reviewers.md](decisions/reviewers.md)|D023 to D1288|30|28|0|0|2|
 |secrets|[secrets.md](decisions/secrets.md)|D300 to D1076|116|63|13|0|40|
 |secrets|[secrets-push.md](decisions/secrets-push.md)|D960 to D1074|6|6|0|0|0|
-|secrets|[secrets-send.md](decisions/secrets-send.md)|D1071 to D1260|14|13|1|0|0|
+|secrets|[secrets-send.md](decisions/secrets-send.md)|D1071 to D1263|17|16|1|0|0|
 |secrets|[secrets-mask.md](decisions/secrets-mask.md)|D1293 to D1293|1|1|0|0|0|
 |selfheal|[selfheal.md](decisions/selfheal.md)|D179 to D1219|9|9|0|0|0|
 |splitting|[splitting.md](decisions/splitting.md)|D021 to D151|2|2|0|0|0|
