@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { run } from "../../plugins/calmer/skills/calmer/scripts/commands/config.mjs";
@@ -59,6 +59,7 @@ test("config move moves the repository layer and the worktree paths to the new n
   const ctx = world(t, { exec });
   const oldWorktrees = join(ctx.home, "worktrees/github.com/acme/widgets/fix/1-x");
   let listed = oldWorktrees;
+  mkdirSync(oldWorktrees, { recursive: true });
   exec.run = ((original) => (tool, args = [], options = {}) => {
     const line = args.join(" ");
     if (tool === "git" && line.endsWith("worktree list --porcelain")) return { status: 0, stdout: `worktree ${ctx.cwd}\nHEAD abc\nbranch refs/heads/main\n\nworktree ${listed}\nHEAD def\nbranch refs/heads/fix/1-x\n`, stderr: "", error: null };
