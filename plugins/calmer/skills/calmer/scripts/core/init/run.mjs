@@ -4,6 +4,7 @@ import { isatty } from "node:tty";
 import { ASSETS_DIR, configContext } from "../config/context.mjs";
 import { failureResult } from "../config/failure.mjs";
 import { usageError } from "../config/layers.mjs";
+import { ACCOUNT_LINE } from "../doctor/records.mjs";
 import { createFsAtomic, loadSinks } from "../fs-atomic.mjs";
 import { EXIT } from "../output.mjs";
 import { accountFolder, defaultHome } from "../paths.mjs";
@@ -13,7 +14,7 @@ import { establishHome } from "./home.mjs";
 import { readHostFacts } from "./host-facts.mjs";
 import { menuResult, questionsResult } from "./menu.mjs";
 import { askedCategories, readSuggestions } from "./reviewer-suggest.mjs";
-import { firstRecordPs, probeAncestor, recordTools } from "./records.mjs";
+import { firstRecordPs, probeAncestor, recordGitConfig, recordTools } from "./records.mjs";
 import { chooseScope, initState } from "./state.mjs";
 import { establishWorktreesRoot } from "./worktrees-root.mjs";
 
@@ -75,8 +76,18 @@ function detectAncestor({ account, env, candidates, roots, probe = probeAncestor
   return first === null ? null : probe({ home: defaultHome(account), env, psPath: first.path });
 }
 
+function accountOf(ctx) {
+  if (ctx.account !== undefined) return ctx.account;
+  try {
+    return accountFolder();
+  } catch {
+    return null;
+  }
+}
+
 async function prepare(ctx) {
-  const account = ctx.account ?? accountFolder();
+  const account = accountOf(ctx);
+  if (account === null) return { stop: { exit: EXIT.needsUser, lines: [ACCOUNT_LINE], errors: [{ message: ACCOUNT_LINE }] } };
   const env = ctx.env ?? process.env;
   const isTerminal = ctx.isTerminal ?? (isatty(0) && isatty(1));
   const atomic = ctx.atomic ?? createFsAtomic({ sinks: loadSinks(join(ASSETS_DIR, "sinks")) });
@@ -84,8 +95,10 @@ async function prepare(ctx) {
   const home = await establishHome({ account, env, isTerminal, ancestor, atomic, ask: ctx.ask ?? askYesNo(ctx.output) });
   if (home.status === "refused" || home.status === "declined") return { stop: { exit: EXIT.needsUser, lines: home.lines, errors: home.lines.map((message) => ({ message })) } };
   const lines = home.status === "written" || home.status === "migrated" ? [`Calmer keeps its settings in ${home.home}.`] : [];
-  const records = isTerminal && ancestor === null ? await recordTools({ home: home.home, env, atomic, ...ctx.recordOptions }) : { lines: [] };
+  const recording = isTerminal && ancestor === null;
+  const records = recording ? await recordTools({ home: home.home, env, atomic, ...ctx.recordOptions }) : { lines: [] };
   const context = configContext({ ...ctx, home: home.home, atomic });
+  if (recording) await recordGitConfig(context);
   const worktrees = await establishWorktreesRoot({ account, home: home.home, isTerminal, ancestor, askRoot: ctx.askRoot ?? askFolder(ctx.output), atomic, registry: context.registry });
   const inputs = { account, facts: ctx.facts ?? {}, governanceOf: () => ctx.governance, transportOf: () => ctx.transport, processEnv: env, scriptPath: ctx.scriptPath, template: ctx.template, repoRoot: ctx.repoRoot, skillFiles: ctx.skillFiles ?? [] };
   return { lines: [...lines, ...worktrees.lines], warnings: records.lines, env: { ...context, ...inputs } };
