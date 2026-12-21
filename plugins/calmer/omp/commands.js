@@ -3,11 +3,14 @@ const ARGUMENT_END = /^\s*[,)]/;
 const QUOTES = ["\"\"\"", "'''", "\"", "'", "`"];
 const TEMPLATE_QUOTE = "`";
 const ESCAPE = /\\(?:x(?<hex>[0-9A-Fa-f]{2})|u(?<unicode>[0-9A-Fa-f]{4})|u\{(?<braced>[0-9A-Fa-f]+)\}|(?<octal>[0-3][0-7]{0,2}|[4-7][0-7]?)|(?<other>\r\n|[\s\S]))/g;
-const TEMPLATE_NEWLINE = /\r\n?/g;
+const LINE_BREAK = /\r\n?/g;
 const DECIMAL_DIGIT = /[0-9]/;
 const CHARACTER_ESCAPES = Object.freeze({ n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", v: "\v" });
 const LINE_CONTINUATIONS = Object.freeze(["\n", "\r", "\r\n", "\u2028", "\u2029"]);
 const MAX_CODE_POINT = 0x10ffff;
+const PYTHON_ONLY_ESCAPES = Object.freeze(["N", "U", "a"]);
+const PYTHON_LONG_OCTAL = /^[4-7][0-7]{2}$/;
+const KEPT_BY_PYTHON = /[^A-Za-z0-9\\'"]/;
 const GITHUB_READ_OPS = Object.freeze(["repo_view", "file_read", "search_issues", "search_prs", "search_code", "search_commits", "search_repos", "run_watch"]);
 const UNREADABLE_EVAL_CALL = "$(unreadable eval call)";
 const UNREADABLE_GITHUB_CALL = "$(unreadable github call)";
@@ -20,15 +23,18 @@ function decodedEscape({ hex, unicode, braced, octal, other }, inTemplate, nextC
     return codePoint > MAX_CODE_POINT ? null : String.fromCodePoint(codePoint);
   }
   if (octal !== undefined) {
+    if (PYTHON_LONG_OCTAL.test(octal + nextCharacter)) return null;
     const rejectedInTemplate = octal !== "0" || DECIMAL_DIGIT.test(nextCharacter);
     return inTemplate && rejectedInTemplate ? null : String.fromCharCode(Number.parseInt(octal, 8));
   }
   if (other === "x" || other === "u" || (inTemplate && (other === "8" || other === "9"))) return null;
+  if (PYTHON_ONLY_ESCAPES.includes(other)) return null;
   if (LINE_CONTINUATIONS.includes(other)) return "";
+  if (!inTemplate && KEPT_BY_PYTHON.test(other)) return null;
   return CHARACTER_ESCAPES[other] ?? other;
 }
 
-const sourceText = ({ quote, body }) => (quote === TEMPLATE_QUOTE ? body.replace(TEMPLATE_NEWLINE, "\n") : body);
+const sourceText = ({ body }) => body.replace(LINE_BREAK, "\n");
 
 function unescapeLiteral(literal) {
   const inTemplate = literal.quote === TEMPLATE_QUOTE;
