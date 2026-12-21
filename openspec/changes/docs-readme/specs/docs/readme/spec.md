@@ -357,3 +357,15 @@ All docs SHALL be written in English in plain language for readers who know none
 - **GIVEN** a doc that names a command that the CLI does not have
 - **WHEN** the prose-claims gate runs
 - **THEN** it fails and names the doc and the command
+
+### Requirement: The README states each limit in the words of doctor and of the approved copy
+
+The README SHALL state each limit in the same words as `doctor` and the approved copy, and a sentence that a probe shows to claim more or less than its check does SHALL be changed in the README, in `doctor`, in the approved copy and in the limits fixture together.
+
+**Decisions**: D1095
+
+#### Scenario: A limit sentence that drifted
+
+- **GIVEN** a README limit sentence that differs from the `doctor` line or from the approved copy
+- **WHEN** the docs tests run
+- **THEN** they fail and name the sentence
