@@ -389,6 +389,16 @@ A `gh` write of account or repository state that no operations row names SHALL a
 - **WHEN** `gh repo autolink delete 1 -R o/r`, `gh workflow disable ci.yml`, `gh ssh-key add k.pub` and `gh auth logout` are judged
 - **THEN** each asks by the row of its own (Codex: denies), while `gh repo autolink list`, `gh workflow list`, `gh ssh-key list` and `gh auth status` pass
 
+### Requirement: A gh issue transfer asks by a fixed row
+A `gh issue transfer` SHALL ask by a fixed row of its own under every authority value and read no setting, whatever repository it names as the destination, because it moves an issue with its comments into another repository, which can be a public one. `gh issue list`, `view` and `lock` stay allowed.
+
+**Decisions**: D1229
+
+#### Scenario: A transfer to the upstream asks
+- **GIVEN** the authority is `never`, `ask`, `scoped` or `autonomous`
+- **WHEN** `gh issue transfer 7 ctxr-dev/calmer` is judged
+- **THEN** it asks by the row `ask-gh-issue-transfer` (Codex: denies), while `gh issue view 7` passes
+
 ### Requirement: The lock matrix is expanded from a hand-written oracle
 The expected decisions SHALL be a hand-written oracle table oracle.json (per action class and authority value, with the Codex differences), and expand.mjs SHALL write the case list from it. Both live in `tests/` and are never imported from product code (an import-rule test). Each case SHALL assert decision and reason through the real launcher with recorded per-client payloads and the real pattern data; the tests print each size.
 
