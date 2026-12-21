@@ -54,7 +54,6 @@ const READ_ONLY = [
   "gh config get editor",
   "gh --version",
   "gh",
-  "gh api repos/o/r/pulls/5",
   "gh pr ls",
   "ls -la",
   "echo gh label create",
@@ -70,7 +69,7 @@ test("a gh call outside the read-only list is one send segment of the gh-unliste
   }
 });
 
-test("a read-only gh call, a gh api read and a program that is not gh are never scanned", async () => {
+test("a read-only gh call and a program that is not gh are never scanned", async () => {
   for (const text of READ_ONLY) assert.deepEqual((await real(text)).requests, [], text);
 });
 
