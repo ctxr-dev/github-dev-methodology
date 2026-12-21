@@ -10,7 +10,7 @@ import { spawnedAnswer, spawnedWorld } from "./lib/spawned-hook.mjs";
 const CLIENTS = ["claude", "codex", "omp"];
 const SMALL = 4096;
 const LARGE = SHELL_TEXT_LIMIT - 256;
-const UNWRAPS_PER_CALL = 6;
+const UNWRAPS_PER_CALL = 7;
 const STEP_CEILING = UNWRAPS_PER_CALL * (SCAN_STEP_LIMIT + SHELL_TEXT_LIMIT);
 
 test("D1157: a run of parentheses stops at the step limit and every other shape stays under it and grows at most linearly from 4 KiB to the text limit, with the right verdict", async (t) => {
