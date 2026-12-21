@@ -339,3 +339,13 @@ A force or a skipped check that comes from a git configuration file or from a sc
 - **GIVEN** `gh api -X PATCH repos/o/r/git/refs/heads/feature -F force=true`
 - **WHEN** the call is judged
 - **THEN** it asks as a generic API write
+
+### Requirement: A push to the fork is judged on the host that git reaches
+The fork of the upstream SHALL be named by the host that git and gh reach: a push url on `ssh.github.com`, `www.github.com` or another name under `github.com`, with a user, a port, a trailing dot, escapes in the path or `.GIT`, is the fork that the url on `github.com` is. A plain push to it SHALL be denied, never asked.
+
+**Decisions**: D1205
+
+#### Scenario: A push to the fork on ssh.github.com is denied
+- **GIVEN** a recorded fork `alex/calmer` and a remote with the url `ssh://git@ssh.github.com:443/alex/calmer.git`
+- **WHEN** an agent runs `git push` to that remote, or to that url
+- **THEN** the decision is deny and the reason names `calmer contribute send --apply`
