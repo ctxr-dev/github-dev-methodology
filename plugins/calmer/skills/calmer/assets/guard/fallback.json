@@ -11,6 +11,8 @@
   "brokenReason": "Calmer's hook is broken: run `calmer doctor` in a terminal",
   "tooLargeReason": "Calmer's hook is broken and this call is too large to check: run `calmer doctor` in a terminal",
   "pairs": [
+    "calmer contribute",
+    "calmer init",
     "calmer merge",
     "calmer pr request-reviews",
     "calmer pr round",
