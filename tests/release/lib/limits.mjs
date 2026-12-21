@@ -16,7 +16,7 @@ export const LIMITS = [
   { id: "reader-lookalike", says: "a program named like a reader earlier on the PATH can write protected files", fragments: ["A program that is named like a reader", "can write the files that Calmer protects"] },
   { id: "test-file-writes", says: "a test file or package script that writes a protected path is not read", fragments: ["A test file or a package script that writes a protected path is not read"] },
   { id: "text-from-file", says: "the question shows the command and not a text that comes from a file", fragments: ["the question that your client shows holds the command and not the text"] },
-  { id: "opaque-git", says: "the commands that git runs because of a leading word or an option are opaque values", fragments: ["GIT_EDITOR= or GIT_SEQUENCE_EDITOR=", "git rebase -x", "core.sshCommand", "is not checked"] },
+  { id: "opaque-git", says: "the commands that git runs because of a leading word or an option are opaque values", fragments: ["GIT_EDITOR=, GIT_SEQUENCE_EDITOR=", "git rebase -x", "core.sshCommand", "is not checked", "Calmer holds git -c, GIT_CONFIG_COUNT, EDITOR= and VISUAL= in front of a commit"] },
   { id: "startup-files", says: "a file that a startup file sources can set variables", fragments: ["A file that your shell startup files source can set variables in your launch environment"] },
   { id: "parallel-hook", says: "another plugin's hook for the same event can show the model the unmasked result", fragments: ["Another plugin's hook for the same event can show the model the unmasked result of a tool"] },
   { id: "race", says: "a background job or a second session can change a checked file or ref", fragments: ["through a background job or a second session"] },
