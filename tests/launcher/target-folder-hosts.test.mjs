@@ -62,14 +62,11 @@ test("a gh default that names another repository or another host is not the upst
 });
 
 test("a gh default that names the upstream by its former name is still the upstream", async (t) => {
-  const world = await targetWorld(t, { permissions: allLocks("ask") });
-  for (const value of [FORMER, `www.github.com/${FORMER}`]) {
-    const cwd = cloneOf(t, { origin: FORK_URL }, { resolved: { origin: value } });
-    for (const caller of CALLERS) assert.notEqual((await judgeFrom(world, caller, WRITE, cwd)).d, "allow", `${caller.client}: ${value}`);
-  }
+  const world = await targetWorld(t, { permissions: allLocks("ask"), siblings: STRICT_UPSTREAM });
+  for (const value of [FORMER, `www.github.com/${FORMER}`]) await assertDenied(world, cloneOf(t, { origin: FORK_URL }, { resolved: { origin: value } }), value);
 });
 
 test("a gh default that cannot be read as a repository leaves the clone to be judged by its remotes", async (t) => {
   const world = await targetWorld(t, { permissions: allLocks("ask"), siblings: STRICT_UPSTREAM });
-  for (const [name, value] of UNREADABLE) await assertDenied(world, cloneOf(t, { origin: UPSTREAM_URL }, { resolved: { origin: value } }), name);
+  for (const [name, value] of UNREADABLE) await assertDenied(world, cloneOf(t, { origin: FORK_URL, upstream: UPSTREAM_URL }, { resolved: { origin: value } }), name);
 });

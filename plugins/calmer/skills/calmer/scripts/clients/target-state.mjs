@@ -1,5 +1,6 @@
 import { resolve as resolvePath } from "node:path";
 import { canonicalHost, decodedSegments, isUpstream } from "../core/identity.mjs";
+import { UPSTREAM_TARGET } from "../core/ports.mjs";
 import { ExecRefused } from "../core/exec.mjs";
 import { repositoriesOfFolder } from "./folder-target.mjs";
 import { defaultState, identityOfDir, resolveState } from "./state.mjs";
@@ -84,8 +85,12 @@ function hintsOf(hit, origin) {
   return [];
 }
 
+const [UPSTREAM_HOST, UPSTREAM_OWNER, UPSTREAM_REPO] = UPSTREAM_TARGET.split("/");
+const UPSTREAM_IDENTITY = Object.freeze({ host: UPSTREAM_HOST, owner: UPSTREAM_OWNER, repo: UPSTREAM_REPO });
+const layerIdentityOf = (identity) => (isUpstream(identity) ? UPSTREAM_IDENTITY : identity);
+
 function configOfIdentity({ home, ports, identity }) {
-  const state = resolveState({ home, cwd: null, ports: { ...ports, identity } });
+  const state = resolveState({ home, cwd: null, ports: { ...ports, identity: layerIdentityOf(identity) } });
   return { setUp: state.setUp, permissions: state.permissions };
 }
 
