@@ -4131,3 +4131,9 @@ the stated-limit line of the README and `doctor`: "A client keeps an unmasked co
 ```
 the stated-limit line of the README and `doctor`: "On OMP, an `eval` cell runs shell commands that no `tool_call` event shows, except a command that the cell passes to `sh` as a quoted string or a template string, which Calmer reads like a shell command; a command that a cell builds in a variable, by joining text, with `Bun.$` or from Python is not read. An extension that loads after Calmer (`-e` or `config.yml`) can change a call after Calmer allowed it. The barrier is the token and the rulesets on the server."
 ```
+
+## RV-1235 - The README and `calmer doctor`: a word with one slash or one backslash and no path mark in front is not hidden from the failing output
+
+```
+the stated-limit line of the README and `doctor`: "The failing output of a contribution does not hide a word with one slash or one backslash and nothing in front of it that marks a path, such as clients/ACMECORP or ACMECORP\a.js, because it cannot be told from words like and/or and application/json. A folder name in such a path can stay in the failing output, so read the preview before you send."
+```
