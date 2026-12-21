@@ -153,19 +153,24 @@ When `~/.codex/rules/calmer.rules` exists, `doctor` SHALL print "Codex rules app
 
 ### Requirement: Doctor Codex lines: a red canary names the silent skip
 
-When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that has no trust record without a message (`codex exec` included), that a plugin update needs a new trust, and tell the owner to trust the hooks in `/hooks`; `--dangerously-bypass-hook-trust` SHALL NOT be offered as a fix.
+When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that has no trust record until the owner trusts it in `/hooks`, that the interactive CLI prints a warning at startup and `codex exec` prints none, that Codex fails open on a hook error and that a plugin update needs a new trust, and tell the owner to trust the hooks in `/hooks`; `--dangerously-bypass-hook-trust` SHALL NOT be offered as a fix.
 
 **Decisions**: D201, D218, D242
 
 #### Scenario: A red Codex canary tells the owner to trust the hooks
 - **GIVEN** a Codex client whose canary is red because its plugin hooks have no trust record (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json)
 - **WHEN** `doctor` runs
-- **THEN** the line says that Codex skips the hook without a message, that an update needs a new trust, and tells the owner to trust the hooks in `/hooks`
+- **THEN** the line says that Codex skips the hook until it is trusted in `/hooks`, that the interactive CLI warns at startup and `codex exec` does not, that Codex fails open on a hook error, that an update needs a new trust, and tells the owner to trust the hooks in `/hooks`
 
 #### Scenario: The bypass flag is not offered
 - **GIVEN** a red Codex canary
 - **WHEN** `doctor` prints its advice
 - **THEN** it does not name `--dangerously-bypass-hook-trust` as a fix
+
+#### Scenario: The advice of a red Codex canary holds the README sentence
+- **GIVEN** a red Codex canary and the README sentence on a hook that has no trust record (RV-1266)
+- **WHEN** `doctor` runs
+- **THEN** the hooks line holds that sentence character for character and goes on with the words of RV-1269
 
 ### Requirement: Doctor: the limits that no hook closes
 

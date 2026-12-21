@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { limitLines } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/limits.mjs";
+import { hooksLines } from "../../plugins/calmer/skills/calmer/scripts/core/doctor/hooks.mjs";
 import { doctorWorld } from "./lib/world.mjs";
 
 const README_PATH = new URL("../../README.md", import.meta.url);
@@ -52,3 +53,10 @@ for (const names of ONE_CLIENT_EACH) {
     assert.deepEqual(withoutMatch(doctorLines(t, names), readmeLimitBullets()), []);
   });
 }
+
+test("the advice of a red Codex canary holds the README bullet on the trust record character for character", (t) => {
+  const bullet = readmeLimitBullets().find((line) => line.startsWith("Codex skips a hook that has no trust record"));
+  assert.ok(bullet, "the README has a limit bullet on a hook that has no trust record");
+  const [line] = hooksLines(doctorWorld(t, { ancestor: "codex" }).ports);
+  assert.ok(line.message.includes(bullet), `the advice does not hold the README bullet: ${short(line.message)}`);
+});

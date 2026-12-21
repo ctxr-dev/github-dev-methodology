@@ -73,9 +73,10 @@ test("a Codex canary that is red says that Codex skips an untrusted hook, asks f
   const { ports } = doctorWorld(t, { ancestor: "codex" });
   const [line] = hooksLines(ports);
   assert.equal(line.level, "fail");
-  assert.match(line.message, /no trust record without a message/);
-  assert.match(line.message, /codex exec/);
-  assert.match(line.message, /update needs a new trust/);
+  assert.match(line.message, /no trust record until you trust it in \/hooks/);
+  assert.match(line.message, /codex exec prints none/);
+  assert.match(line.message, /A plugin update needs a new trust\. Trust the hooks of the plugin in \/hooks\.$/);
+  assert.doesNotMatch(line.message, /without a message/);
   assert.match(line.message, /\/hooks/);
   assert.doesNotMatch(line.message, /bypass/);
   assert.doesNotMatch(line.message, /--dangerously/);
