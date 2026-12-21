@@ -95,7 +95,7 @@ test("a passing run writes a record that verify accepts", async () => {
   const io = ioFor(repo);
   assert.equal(await runCheck([], io, { steps: stepsOf(CHECK_STEPS.map(passing)) }), 0, io.stderr());
   const { fingerprint, record } = recordOf(repo);
-  assert.deepEqual(verify({ record, fingerprint }), { ok: true, problems: [] });
+  assert.deepEqual(verify({ record, fingerprint, gateDigest: record.gateDigest }), { ok: true, problems: [] });
   assert.match(io.stdout(), /unit: 2 run, 0 failed, 0 skipped/);
 });
 
@@ -151,7 +151,7 @@ test("the real steps run npm scripts in the export and read their reports", asyn
   const { fingerprint, record } = recordOf(repo);
   assert.deepEqual(record.check.map((entry) => entry.name), CHECK_STEPS);
   assert.ok(record.check.every((entry) => entry.total > 0 && entry.failed === 0 && entry.skipped === 0));
-  assert.deepEqual(verify({ record, fingerprint }), { ok: true, problems: [] });
+  assert.deepEqual(verify({ record, fingerprint, gateDigest: record.gateDigest }), { ok: true, problems: [] });
 });
 
 test("a failing test of the real unit step is recorded as failed from the JUnit report", async () => {
@@ -170,8 +170,8 @@ test("an unavailable step is reported as unavailable and does not fail a local r
   assert.match(io.stdout(), /e2e:live: unavailable \(no token\)/);
   assert.doesNotMatch(io.stdout(), /not run/);
   const { fingerprint, record } = recordOf(repo);
-  assert.deepEqual(verify({ record, fingerprint }), { ok: true, problems: [] });
-  assert.equal(verify({ record, fingerprint, release: true }).ok, false);
+  assert.deepEqual(verify({ record, fingerprint, gateDigest: record.gateDigest }), { ok: true, problems: [] });
+  assert.equal(verify({ record, fingerprint, gateDigest: record.gateDigest, release: true }).ok, false);
 });
 
 test("the real steps record a runner that exits 3 as unavailable and the local run still passes", async () => {
@@ -182,7 +182,7 @@ test("the real steps record a runner that exits 3 as unavailable and the local r
   assert.match(io.stdout(), /e2e:live: unavailable \(no token\)/);
   const { fingerprint, record } = recordOf(repo);
   assert.deepEqual(record.check.find((entry) => entry.name === "e2e:live"), { name: "e2e:live", notRun: "unavailable: no token" });
-  assert.equal(verify({ record, fingerprint }).ok, true);
+  assert.equal(verify({ record, fingerprint, gateDigest: record.gateDigest }).ok, true);
 });
 
 test("the real steps record a runner that exits 1 as failed and the run fails", async () => {

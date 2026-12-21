@@ -91,12 +91,18 @@ export function sectionProblems(record, section, release) {
   ];
 }
 
-export function verify({ record, fingerprint, release = false }) {
+function gateDigestProblems(recorded, expected) {
+  if (!HEX64.test(String(recorded))) return ["the record has no gateDigest"];
+  if (!HEX64.test(String(expected))) return ["no gateDigest to compare the record with"];
+  return recorded === expected ? [] : ["the record is for another gate: its gateDigest differs from the tree's"];
+}
+
+export function verify({ record, fingerprint, gateDigest, release = false }) {
   if (typeof record !== "object" || record === null) return { ok: false, problems: ["no record covers this tree"] };
   const problems = [];
   if (record.v !== RECORD_VERSION) problems.push(`the record has version ${record.v}, not ${RECORD_VERSION}`);
   if (record.fingerprint !== fingerprint) problems.push("the record is for another tree: its fingerprint differs");
-  if (!HEX64.test(String(record.gateDigest))) problems.push("the record has no gateDigest");
+  problems.push(...gateDigestProblems(record.gateDigest, gateDigest));
   if (!nodeAtLeast(record.node ?? "0")) problems.push(`the record ran on Node ${record.node}, below ${MIN_NODE}`);
   for (const section of release ? SECTION_NAMES : ["check"]) problems.push(...sectionProblems(record, section, release));
   return { ok: problems.length === 0, problems };
