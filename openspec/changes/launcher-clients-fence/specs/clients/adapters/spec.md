@@ -277,3 +277,36 @@ The paths of a tool call SHALL be made distinct before they are counted toward t
 - **GIVEN** an OMP hashline `edit` with 300 sections, and `path` and `paths` that name the same files
 - **WHEN** the hook counts the paths
 - **THEN** the call names 300 paths and is not too large, and a call of 513 files is answered "too large to check"
+
+### Requirement: Adapters: a patch header behind blanks, or with no path, holds the whole call
+
+Every line of a patch SHALL be read for a header after the blanks and the case that the tool ignores are removed, so a `*** Update File:`, `*** Add File:`, `*** Delete File:` or `*** Move to:` line behind a space, a tab or another white-space character names its file. A header line that names no file SHALL list an unreadable path, so the whole call is asked about, or denied where the client cannot ask, whatever other hunks it holds.
+
+**Decisions**: D1272, D1274
+
+#### Scenario: An indented header beside an ordinary hunk is judged on its file
+- **GIVEN** every lock set to Never
+- **WHEN** Codex calls `apply_patch` with an ordinary hunk and a hunk whose header is indented by a tab and names a shell start-up file
+- **THEN** the hook denies the call, and Claude and OMP ask for the same edit
+
+### Requirement: Adapters: the OMP Edit File form and a lowercase hashline tag are read
+
+The files of an OMP `edit` SHALL be read from `*** Edit File:` headers and from `[path#tag]` headers whose tag has any hex case. A `# text` line SHALL never make an edit readable, and an edit whose text holds no header that can be read SHALL be asked about.
+
+**Decisions**: D1273
+
+#### Scenario: A lowercase tag and a comment line do not hide the file
+- **GIVEN** every lock set to Never
+- **WHEN** OMP calls `edit` with the section `[<shell start-up file>#ab12]` and a `# note` line in its body
+- **THEN** the hook asks, and denies when the call has no UI
+
+### Requirement: Adapters: a path that a tool may end at a carriage return or a line separator is judged in both readings
+
+The path of a patch header SHALL be judged as the line holds it and also as it reads up to its first carriage return, U+2028 or U+2029, so a tool that ends the path there and a tool that does not are both covered.
+
+**Decisions**: D1275
+
+#### Scenario: A path that goes on after a carriage return is judged on its file
+- **GIVEN** every lock set to Never
+- **WHEN** Codex calls `apply_patch` with a header whose path is a shell start-up file, a carriage return and more text
+- **THEN** the hook denies the call, and Claude and OMP ask for the same edit

@@ -249,6 +249,17 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **WHEN** `doctor` runs
 - **THEN** it prints the approved sentence RV-1172
 
+### Requirement: Doctor: the limit of the main checkout of a repository with no live lease
+
+`doctor` SHALL state, in the words of the README, that Calmer asks before the main checkout of a repository is removed or moved only for a repository that holds a live lease and only when the call runs inside that repository or one of its leased worktrees, and that the main checkout of a repository with no live lease and the .git folders are not asked about from any folder.
+
+**Decisions**: D927, D1252
+
+#### Scenario: The limit is printed
+- **GIVEN** any client
+- **WHEN** `doctor` runs
+- **THEN** it prints the approved sentence RV-1173
+
 ### Requirement: Doctor: the recorded node, git and gh match the PATH
 
 `doctor` SHALL be red when the record in `state/node-path` differs from the `realpath` of the node on PATH, and when an entry of `git`, `gh` or a `ps` entry that came from the PATH differs from the `realpath` that PATH finds, naming both. It writes a missing record only from a terminal when no client is among its ancestors.

@@ -12,6 +12,15 @@ This repository uses OpenSpec 1.14.1. The specs in `openspec/specs/` describe wh
 6. Merge with `npm run merge -- <pr>`, run from a checkout of the base branch, not from the pull request's own branch: a branch that edits the launcher closure (the nine launcher files under `tests/tools/gate/`, `.githooks/pre-push` or the `merge` script) can approve itself. A pull request that touches the owner-merge list is merged by the owner.
 7. Archive the change on its own pull request with `npm run openspec -- archive <id>`, then commit `openspec/`.
 
+## What the gate cannot stop
+
+The gate guards against mistakes. It does not stop a person who works around it.
+
+- The record guards against mistakes, not deliberate forging. `verify` and `node tests/tools/release/integrity.mjs --record` check every field that the tree gives back: the fingerprint of the tree and the digest of the gate files. A person who computes both can write a record by hand. `GATE_ACCOUNT_HOME` chooses where records are read.
+- The pre-push hook runs on this machine only. `git push --no-verify` or a `core.hooksPath` override skips it for a person or a program. The Calmer hook denies an agent that tries either.
+- The server rulesets guard `main` and the `v*` tags only; nothing on the server checks `feat/v2`, so a push there that skipped the hook is not refused. The release workflow re-checks the committed release record against the tagged tree.
+- The gate prefixes name the files of `tests/helpers/fake-gh` that no feature change owns, because the ownership check allows one owner for a path. The handlers that a feature change owns are on the owner-merge list and under no gate prefix, so a change to one of them is merged by the owner and leaves the `gateDigest` where it was.
+
 ## Commands
 
 |Command|What it does|
