@@ -592,3 +592,18 @@ The hook SHALL judge a `gh` call that a folder variable aims at a clone, and a s
 - **GIVEN** a session in a clone whose gh default repository is the upstream, and a text that holds the name of a private repository
 - **WHEN** `gh issue comment 7 -b "<text>"` is sent to the hook of Claude, Codex and OMP
 - **THEN** each send is stopped for the private name like a send that names the upstream, and the same send from a clone with no way to the upstream is not stopped for the name
+
+### Requirement: Hook: a push is judged by the repository it pushes to
+The hook SHALL judge a `git push`, `git send-pack` and `git http-push` by every repository that its push addresses reach: those of the remote the call names, or else of the remote git pushes to (`branch.<name>.pushRemote`, `remote.pushDefault`, `branch.<name>.remote`, then `origin`), read with `git remote get-url --push --all` and the rewrite settings of git, in the folder of the call (`git -C` included). A remote the shell builds SHALL hold the call like one to the upstream.
+
+**Decisions**: D1307
+
+#### Scenario: A push from a fork to the upstream is judged by the layer of the upstream
+- **GIVEN** a layer for `ctxr-dev/calmer` that holds the push lock at Never, and forks of the user whose remote named upstream, push address of origin, `remote.pushDefault` or `branch.<name>.pushRemote` is the upstream
+- **WHEN** `git push upstream HEAD:refs/heads/x`, `git push <the upstream address> HEAD:refs/heads/x`, `git -C <fork> push upstream HEAD:refs/heads/x` and a bare `git push` are sent to the hook of Claude, Codex and OMP
+- **THEN** each answer is a deny, and `git push origin HEAD:refs/heads/x` and a bare `git push` with `remote.pushDefault` set to the fork are allowed
+
+#### Scenario: With no layer for the upstream a push to it is a raw write to it
+- **GIVEN** no layer for `ctxr-dev/calmer`, and a fork with a remote named upstream
+- **WHEN** `git push upstream HEAD:refs/heads/x` or `git push "$UP" HEAD:refs/heads/x` is sent to the hook
+- **THEN** the answer is an ask on Claude and a deny with the terminal instruction on Codex and OMP
