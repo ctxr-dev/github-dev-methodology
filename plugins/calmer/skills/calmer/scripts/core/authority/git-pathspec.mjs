@@ -1,11 +1,12 @@
 import { isAbsolute } from "node:path";
-import { expandBraces, splitComponents, startsWithComponents } from "./path-glob.mjs";
+import { DYNAMIC_STAR, expandBraces, splitComponents, startsWithComponents } from "./path-glob.mjs";
 import { valueOf } from "./rows-kit.mjs";
 
 const SHORT_MAGIC = new Map([["/", "top"], ["!", "exclude"], ["^", "exclude"]]);
 const LONG_MAGIC = new Set(["top", "literal", "icase", "glob", "exclude", "attr"]);
-const GLOB_SYNTAX = new Set(["*", "?", "/", ".", ":"]);
+const GLOB_SYNTAX = new Set(["*", "?", "/", ".", ":", DYNAMIC_STAR]);
 const LIVE_TEXT = /[$`]/;
+const UNBOUNDED_BRACES = "*";
 const EVERYTHING_HERE = Object.freeze({ magic: new Set(), pattern: "." });
 const EVERYTHING_FROM_TOP = Object.freeze({ magic: new Set(["top"]), pattern: "" });
 
@@ -56,9 +57,10 @@ export function namesAFile(pattern) {
 }
 
 export function pathspecsOf(operands) {
-  return operands.filter((word) => !LIVE_TEXT.test(valueOf(word))).flatMap((word) => {
+  return operands.flatMap((word) => {
     const text = valueOf(word);
-    return word.flags?.brace === true ? (expandBraces(text) ?? [text]) : [text];
+    if (LIVE_TEXT.test(text)) return [];
+    return word.flags?.brace === true ? (expandBraces(text) ?? [UNBOUNDED_BRACES]) : [text];
   });
 }
 

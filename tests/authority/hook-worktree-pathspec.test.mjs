@@ -20,6 +20,8 @@ const HELD_AT_ROOT = (root) => [
   "git rm -rf --pathspec-from-file=list.txt", "git rm -rf --pathspec-from-file list.txt", "git rm -r --pathspec-from-file=- --pathspec-file-nul",
   "git rm -rf --pathspec-from=list.txt",
   "env git rm -rf '*'", "sudo git rm -rf '*'", "command git rm -rf '*'", "/usr/bin/git rm -rf '*'", "(git rm -rf '*')", "cd . && git rm -rf '*'", "git rm -rf '*' ; echo", "sh -c \"git rm -rf '*'\"", "bash -c 'git rm -rf *'", "git --no-pager rm -rf '*'", "git -C . rm -rf '*'",
+  "find . -exec git rm -rf {} +", "find . -maxdepth 1 -exec git rm -rf {} \\;", "find . -type f -exec git rm -f {} +", `find ${root} -mindepth 1 -maxdepth 1 -exec git rm -rf {} +`,
+  "git rm -rf {a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}*", "git rm -rf {,*}", "git rm -rf {1..300}", "git rm -rf {1..3}*", "git rm -rf {*..z}",
 ];
 
 const HELD_BELOW_ROOT = Object.freeze({
@@ -39,7 +41,9 @@ const KEPT = (root) => [
   "git rm -rf ':(icase)README*'", "git rm -rf ':!x' 'src'", "git rm -rf '\\*'", "git rm -rf README.md ':(exclude)x'", "git rm -rf ':(attr:foo)*.js'",
   "git rm -rf '*/..x'", "git rm -rf '*e'", "git rm file.txt", "git rm",
   `git -C ${root}/sub rm -r .`, `git -C ${root}/sub rm -rf '*'`, `git -C ${root}/sub rm -rf ':!x'`, `git -C ${root}/sub rm -rf ':(glob)**'`, `git -C ${root}/sub rm -rf --cached ':(top)'`,
-  `git rm -rf ${root}/src/*`, `git rm -rf ${root}/*.js`, `git rm -rf ${root}-other/*`, "git rm -rf /tmp/elsewhere/*",
+  `git rm -rf ${root}/src/*`, `git rm -rf ${root}/*.js`, `git rm -rf ${root}-other/*`, `git rm -rf ${dirname(root)}/elsewhere/*`,
+  "find sub -exec git rm -rf {} +", "find src -type f -exec git rm -f {} +", "find . -exec git rm -rf --cached {} +", "find . -exec git rm -n {} +",
+  "git rm -rf file{1..3}.txt", "git rm -rf {a,b}.js", "git rm -rf {src,docs}/*",
 ];
 
 const CONTROL = ["git status", "gh pr list", "timeout --bogus 5 git status", "ls", "npm test", "git diff --stat", "git log --oneline -3", "rm -rf node_modules"];

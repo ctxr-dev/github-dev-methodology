@@ -108,10 +108,11 @@ const keepsFiles = (command) => command.options.some((option) => isNamed(option,
 const readsPathspecFile = (command) => command.options.some((option) => isNamed(option, "", "pathspec-from-file"));
 
 function removesTrackedRoot(unit, context, fence) {
+  const roots = execRoots(unit, context);
   return gitReadings(unit).some(({ segment, command }) => {
     if (command.verb !== "rm" || isDryRun(command) || keepsFiles(command) || !isUnknownProgram(segment)) return false;
     const base = baseOf(command, context);
-    return fence.hits("lease", command.operands.map(valueOf), base) || fence.reachesByPathspec(command, base);
+    return fence.hits("lease", substituted(command.operands.map(valueOf), roots), base) || fence.reachesByPathspec(command, base);
   });
 }
 
