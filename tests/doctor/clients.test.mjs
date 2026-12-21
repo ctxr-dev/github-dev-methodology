@@ -58,7 +58,8 @@ test("a client whose denyForm is none is red with locks not enforced", (t) => {
 test("Codex results are stated as not masked, with the failed-call output", () => {
   const lines = maskingLines([codex]);
   assert.equal(lines.length, 2);
-  assert.match(lines[0], /no shell, patch or MCP result is masked/);
+  assert.match(lines[0], /Codex hooks mask no result: Codex ignores a replaced result/);
+  assert.match(lines[0], /Calmer sends no other reply that hides one, so shell, patch and MCP output reaches the model as it is/);
   assert.match(lines[0], /updatedToolOutput and updatedMCPToolOutput/);
   assert.match(lines[1], /output of a failed call is not masked on Codex/);
 });

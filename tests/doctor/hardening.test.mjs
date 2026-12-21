@@ -98,7 +98,7 @@ test("the folder clause names only a client whose shell keeps its folder while i
   const { ports } = doctorWorld(t);
   const text = (adapters) => limitLines({ ...ports, clients: new Map(adapters.map((adapter) => [adapter.id, adapter])) })[0].details.join("\n");
   const told = text([claude, codex, omp]);
-  assert.match(told, /A folder that a program changes for itself \(make -C or npm --prefix\) is not followed, and on a client whose shell keeps its folder between calls while its hook is not told, neither is a cd below the session folder/);
+  assert.match(told, /A folder that a program changes for itself \(env -C, git -C, make -C or npm --prefix\) is not followed, so a bare file name after it, as in env -C \.claude rm settings\.json, is not read as a file of that folder, while a path written in full in a command that Calmer reads, as in env -C sub rm \.claude\/settings\.json, is judged as it stands in the call; on a client whose shell keeps its folder between calls while its hook is not told, neither is a cd below the session folder/);
   assert.doesNotMatch(told, /its shell keeps its folder between calls/);
   const untold = { ...claude, id: "claude", payloadCwdFollows: false };
   assert.match(text([untold, codex, omp]), /Claude: its shell keeps its folder between calls while its hook is not told, so a cd below the session folder is not followed/);
