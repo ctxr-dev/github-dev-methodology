@@ -799,6 +799,31 @@ A call whose wrappers nest deeper than the depth limit SHALL NOT be judged on th
 - **WHEN** a call is `env ` nine times, then `ls` or `echo hello`
 - **THEN** the answer is an allow
 
+### Requirement: A locked program is found past the depth limit in every spelling that a shell runs it in
+The search for a locked program in the raw text of a call past the depth limit SHALL find its name in any letter case, behind any directory, with quotes or backslashes inside it, with a backslash and a newline inside it, and with a long s for an s. A call that holds such a name SHALL be an ask or a deny.
+
+**Decisions**: D1264
+
+#### Scenario: A split, capital or pathed spelling past the limit is held
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `env ` nine times, then `g`, a backslash, a newline and `h pr merge 12`, or `env ` nine times, then `GH pr merge 12` or `/usr/bin/GH pr merge 12`
+- **THEN** the answer is an ask on Claude and OMP and a deny on Codex
+
+#### Scenario: A split spelling nine substitutions deep is held
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `echo "$(` nine times around `g`, a backslash, a newline and `h pr merge 12`
+- **THEN** the answer is an ask on Claude and OMP and a deny on Codex
+
+### Requirement: A letter that a case-folding file system runs as ASCII letters is read as those letters in a program name
+The name of a program SHALL be read with a sharp s (U+00DF, U+1E9E) as ss, a long s (U+017F) as s, a Kelvin sign (U+212A) as k and a ligature (U+FB00 to U+FB06) as its letters, on Claude, Codex and OMP, because a case-folding file system runs `rſync` as `rsync`.
+
+**Decisions**: D1265
+
+#### Scenario: A folded letter does not hide a send or a locked program
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `rsync -a x h:y` or `scp a h:b` spelled with a long s for its first s, or `env ` nine times and then `ssh host ls` spelled with a sharp s
+- **THEN** the answer is the answer of the plain spelling on Claude, Codex and OMP
+
 ### Requirement: A path that the call repeats is judged once
 The protected-path phase SHALL judge each different path of a call once, however many words, groups or units of the call spell it, and SHALL give a repeated path the answer of its first judgment. Two paths that differ in their spellings or in their pattern flag SHALL be judged each on its own.
 
@@ -813,3 +838,33 @@ The protected-path phase SHALL judge each different path of a call once, however
 - **GIVEN** every lock set to Never
 - **WHEN** a call is 30,000 words `a` and then a write to `~/.calmer.configured`, or `touch ~/.calmer.config\*` and then `touch ~/.calmer.config*`
 - **THEN** the answer is an ask or a deny on Claude, Codex and OMP
+
+### Requirement: A call that cannot be parsed is held when it holds a locked command in any spelling
+A call that the reader cannot parse (a quote that never closes, nine nested arithmetic expansions, a case statement in a substitution, a run that trips the scan budget) SHALL be an ask or a deny when its raw text holds a command that a lock covers (a program and its verb, such as `gh pr merge` or `git push`), in any letter case, behind any directory, or with quotes, a backslash, or a backslash and a newline inside it. Any other call that cannot be parsed runs.
+
+**Decisions**: D1268
+
+#### Scenario: A pathed, quoted or capital locked command in a call that cannot be parsed is held
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `echo $(case x in x) 'gh' pr merge 12;; esac)`, or `/usr/local/bin/gh pr merge 12` inside nine nested `$(( 0 * … ))`, or `GH pr merge 12` before a run of 20,000 parentheses
+- **THEN** the answer is an ask on Claude and OMP and a deny on Codex
+
+#### Scenario: A call that cannot be parsed and holds no locked command runs
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `echo $(case x in x) ls -la;; esac)`, `echo 'unbalanced && ls`, `/usr/bin/git status 'unbalanced` or `GH pr list 'unbalanced`
+- **THEN** the answer is an allow
+
+### Requirement: A file that an editor changes in place is a file that the call wrote
+The unwrapper SHALL record every file that `sed -i`, `perl -pi`, `ruby -pi` or `awk -i inplace` changes in place (the short, clustered and long spellings of the option included) as written text that cannot be read. A call that then sources, runs with a shell or starts by path such a file SHALL be held under `unresolved-carrier`. An in-place edit of a file that the call does not run is judged as before.
+
+**Decisions**: D1269
+
+#### Scenario: A file that is written, edited in place and then sourced or run is held
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `printf 'echo hi\n' > f.sh; sed -i 's/echo hi/gh pr merge 12/' f.sh; . ./f.sh`, with `perl -pi -e`, `ruby -pi -e`, `gawk -i inplace`, `source ./f.sh` or `bash f.sh` in place of the parts that differ
+- **THEN** the answer is an ask on Claude and a deny on Codex and OMP
+
+#### Scenario: An in-place edit of another file, or a read with sed, is allowed
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `printf 'echo hi\n' > f.sh; sed -i 's/a/b/' notes.txt; . ./f.sh` or `printf 'echo hi\n' > f.sh; sed -n p f.sh; . ./f.sh`
+- **THEN** the answer is an allow
