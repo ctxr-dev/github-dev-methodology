@@ -18,7 +18,7 @@ function without(text, find) {
 
 const LIMIT_LINES = [
   ["hung-node", "hung node"],
-  ["codex-untrusted-hook", "skips a hook that has no trust record without a message"],
+  ["codex-untrusted-hook", "skips a hook that has no trust record until you trust it in /hooks"],
   ["unmasked-copy-on-disk", "unmasked copy of a large result"],
   ["omp-eval-and-later-extension", "`eval` cell"],
   ["timing-budgets", "timing budgets hold on a quiet machine"],

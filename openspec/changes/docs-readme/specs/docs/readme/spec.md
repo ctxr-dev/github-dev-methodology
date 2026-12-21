@@ -144,13 +144,13 @@ The README SHALL state that on Codex a write above the input-size limit has no y
 
 ### Requirement: The README states the limits of the Codex locks
 
-The README SHALL state that Codex skips a hook that has no trust record without a message and fails open on a hook error; that some Codex tools run no hook and the hook does not see the `workdir` of a shell call; and that Codex hooks mask no result, so shell, patch and MCP output reaches the model as it is.
+The README SHALL state that Codex skips a hook that has no trust record until the owner trusts it in `/hooks` and fails open on a hook error; that Codex runs no hook for a hosted tool, a direct call of an MCP App or the input of `write_stdin`, and the hook does not see the `workdir` of a shell call; and that Codex hooks mask no result and Calmer sends no other reply that hides one.
 
 **Decisions**: D347, D450
 
 #### Scenario: An untrusted Codex hook
 
-- **GIVEN** a README with no line that Codex skips an untrusted hook without a message
+- **GIVEN** a README with no line that Codex skips an untrusted hook until the owner trusts it
 - **WHEN** the docs guard compares it with the limit list
 - **THEN** it fails and names the missing limit
 
@@ -387,6 +387,12 @@ The README SHALL state each limit in the same words as `doctor` and the approved
 - **GIVEN** the README
 - **WHEN** the limits are read
 - **THEN** the sentences RV-1261 and RV-1262 are stated in their words
+
+#### Scenario: The send-text, folder, variable and Codex limits
+
+- **GIVEN** the README
+- **WHEN** the limits are read
+- **THEN** the sentences RV-1263, RV-1264, RV-1265, RV-1266, RV-1267 and RV-1268 are stated in their words
 
 ### Requirement: The README states what the broken-hook fallback, the nested client and the OMP fallback list pass
 
