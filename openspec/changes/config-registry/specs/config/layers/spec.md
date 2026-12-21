@@ -243,6 +243,24 @@ A registry key that reaches the SessionStart banner or the context pack (`tracke
 - **WHEN** it is written
 - **THEN** the question shows at most 200 filtered characters
 
+### Requirement: The session text filter returns a text that passes its own checks
+
+The filter SHALL return a text in which no class check finds a refused code point, a joiner that stands alone SHALL be written as an escape, and the cut SHALL count UTF-16 units, so that the value always meets the 200-unit limit of its row. A character that would cross the limit SHALL be dropped whole.
+
+**Decisions**: D1228
+
+#### Scenario: A hint of joined emoji
+
+- **GIVEN** a `tracker.hint` of 70 joined family emoji
+- **WHEN** it is filtered
+- **THEN** the result has no refused code point and the preview of the write can be applied
+
+#### Scenario: A hint of 300 characters outside the basic plane
+
+- **GIVEN** a `tracker.hint` of 300 letters outside the basic plane
+- **WHEN** it is filtered
+- **THEN** the result has 200 units and no lone surrogate
+
 ### Requirement: config move follows a repository rename
 
 `calmer config move <old> <new> --apply <preview-id>` SHALL move the repository layer, the stored fingerprint of the rules, the leases and the worktree paths after a repository rename. `doctor` SHALL find the rename through the GitHub node id in `<layer>/fingerprint.json` and offer this command.
