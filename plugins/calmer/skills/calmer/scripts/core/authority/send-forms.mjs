@@ -28,3 +28,28 @@ export function matchSendForm(words, forms) {
   }
   return null;
 }
+
+function verbWords(form, program) {
+  const words = new Set();
+  for (const condition of form.when) for (const sequence of condition.sequences ?? []) if (sequence[0] === program) words.add(sequence[sequence.length - 1]);
+  return words;
+}
+
+function leadingUnknownOption(args, takesValue) {
+  for (let at = 0; at < args.length; at += 1) {
+    const word = args[at];
+    if (word === "--" || !/^-./.test(word)) return false;
+    const name = word.replace(/^--?/, "").replace(/=.*$/s, "");
+    if (!takesValue.has(name)) return true;
+    if (!word.includes("=")) at += 1;
+  }
+  return false;
+}
+
+export function unlocatedVerb(words, forms) {
+  const form = forms.find((entry) => entry.probe === true && entry.programs.includes(words[0]));
+  if (form === undefined || matchSendForm(words, forms) !== null) return false;
+  const parsed = parseArgv(words.slice(1), { valueOptions: form.valueOptions, longName: longNameResolver(form) });
+  const verbs = verbWords(form, words[0]);
+  return parsed.options.some((option) => verbs.has(option.value)) || leadingUnknownOption(words.slice(1), new Set(form.valueOptions));
+}
