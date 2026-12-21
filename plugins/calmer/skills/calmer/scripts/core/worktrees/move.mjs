@@ -31,9 +31,10 @@ function relativeUnder(dirs, path) {
   return null;
 }
 
-function refusalText(refusal, { to }) {
+function refusalText(refusal, { to, cwd }) {
   if (refusal.kind === "locked") return `${refusal.path} is locked by something other than calmer, so it is not moved`;
   if (refusal.kind === "busy") return `the work item ${refusal.key} is ${refusal.state}: let it finish or run calmer worktrees repair`;
+  if (refusal.kind === "unseen") return `${refusal.path} is not a worktree of the repository in ${cwd}: run this from inside the repository, so that the worktree moves with its lease`;
   if (refusal.kind === "occupied") return `${refusal.path} already exists, so the worktree ${refusal.tree} is not moved there: remove or rename that folder`;
   return `${repoId(to)} already has a lease chain for ${refusal.key}`;
 }
@@ -70,13 +71,16 @@ export async function moveRepositoryWork({ home, exec, atomic, cwd, masker, fsTy
     return found === null ? null : join(newDir, found);
   };
   const trees = listWorktrees(git, cwd).filter((item) => !item.bare && targetOf(item.path) !== null);
+  const heads = chains.summary(from).map((summary) => summary.head);
+  const unseen = heads.filter((head) => head !== null && targetOf(head.path) !== null && occupied(head.path) && !trees.some((item) => real(item.path) === real(head.path)));
   const { plan, refusals } = planChainMove({ chains, home, fsType }, { from, to, rewritePath: (path) => targetOf(path) ?? path });
   const blocked = [
+    ...unseen.map((head) => ({ kind: "unseen", path: head.path })),
     ...trees.filter((item) => item.locked && !isOwnLock(item.lockReason)).map((item) => ({ kind: "locked", path: item.path })),
     ...trees.filter((item) => occupied(targetOf(item.path))).map((item) => ({ kind: "occupied", path: targetOf(item.path), tree: item.path })),
     ...refusals,
   ];
-  if (blocked.length > 0) throw new LeaseError(blocked.map((refusal) => refusalText(refusal, { to })).join("; "), CONFLICT);
+  if (blocked.length > 0) throw new LeaseError(blocked.map((refusal) => refusalText(refusal, { to, cwd })).join("; "), CONFLICT);
   const moved = [];
   for (const tree of trees) {
     const target = targetOf(tree.path);

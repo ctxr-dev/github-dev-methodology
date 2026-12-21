@@ -7,6 +7,13 @@ const PATH_FLAGS = { curl: ["-T", "--upload-file", "-K", "--config"] };
 const URL_QUERY_FLAGS = ["--url-query", "--expand-url-query"];
 const VARIABLE_FILE = /^[A-Za-z0-9_]+(?:\[[0-9]*-?[0-9]*\])?@(.*)$/s;
 const LONG_OPTION = /^--([^=]+)(?:=(.*))?$/s;
+const URL_WORD = /^[a-z][a-z0-9+.-]*:\/\//i;
+const SOCAT_FILE = /^(?:file|open|gopen):([^,]*)/i;
+const AWS_FILE = /^fileb?:\/\/(.*)$/s;
+const HTTPIE_DATA_FILE = /^[^=@:]+(?::=|==|=)@(.+)$/s;
+const HTTPIE_FORM_FILE = /^[^=@:]+@(.+)$/s;
+const MAIL_ATTACH = ["-A", "-a", "--attach", "--attachment"];
+export const LENIENT = new Set(["rclone", "gsutil", "aws", "socat", "mail", "mailx", "s-nail", "mutt", "http", "https", "xh"]);
 const FORM_FLAGS = ["-F", "--form"];
 const REMOTE_OPERAND = /^(?:[a-z][a-z0-9+.-]*:\/\/|(?:[^\s/@:]+@)?[^\s/:]+:)/i;
 const GH_BASE = { text: ["--body", "-b", "--notes", "-n", "--title", "-t", "--desc", "--message"], file: ["--body-file", "-F", "--notes-file", "--add"], value: [] };
@@ -85,10 +92,47 @@ function uploadedSources(words) {
   return operands.slice(0, -1).filter((operand) => !REMOTE_OPERAND.test(operand));
 }
 
-export function transferFiles(words) {
+const operandWords = (words) => words.slice(1).filter((word) => !word.startsWith("-") && !REMOTE_OPERAND.test(word));
+const socatFiles = (words) => words.flatMap((word) => SOCAT_FILE.exec(word)?.slice(1) ?? []);
+
+function awsFiles(words) {
+  const paths = [];
+  words.forEach((word, at) => {
+    const value = word.startsWith("--") && word.includes("=") ? word.slice(word.indexOf("=") + 1) : word;
+    const uri = AWS_FILE.exec(value);
+    if (uri !== null) paths.push(uri[1]);
+    else if (word === "--body" && words[at + 1] !== undefined) paths.push(words[at + 1]);
+    else if (word.startsWith("--body=")) paths.push(word.slice(7));
+  });
+  return paths;
+}
+
+function mailFiles(words) {
+  const paths = [];
+  words.forEach((word, at) => {
+    if (MAIL_ATTACH.includes(word) && words[at + 1] !== undefined) paths.push(words[at + 1]);
+    else if (/^--attach(?:ment)?=/.test(word)) paths.push(word.slice(word.indexOf("=") + 1));
+  });
+  return paths;
+}
+
+function httpieFiles(words) {
+  const form = words.some((word) => ["-f", "--form", "--multipart"].includes(word));
+  return words.slice(1).flatMap((word) => {
+    if (word.startsWith("-") || URL_WORD.test(word)) return [];
+    return (HTTPIE_DATA_FILE.exec(word) ?? (form ? HTTPIE_FORM_FILE.exec(word) : null))?.slice(1) ?? [];
+  });
+}
+
+const READERS = new Map([["aws", awsFiles], ["socat", socatFiles], ["mail", mailFiles], ["mailx", mailFiles], ["s-nail", mailFiles], ["mutt", mailFiles], ["http", httpieFiles], ["https", httpieFiles], ["xh", httpieFiles]]);
+
+export function transferFiles(words, forced = false) {
   const command = words[0];
   if (command === "scp" || command === "rsync") return uploadedSources(words);
   if (command === "wget") return wgetFiles(words);
+  const reader = READERS.get(command);
+  if (reader !== undefined) return reader(words);
+  if (leniently(words, forced)) return operandWords(words);
   const paths = [];
   words.forEach((word, at) => {
     const value = words[at + 1];
@@ -135,3 +179,5 @@ export function readsAsSend(words) {
   if (matched !== null) return forms.find((form) => form.id === matched.id).unread !== true;
   return SEND_TOOLS.has(words[0]) || unlocatedVerb(words, forms);
 }
+
+export const leniently = (words, forced) => LENIENT.has(words[0]) || (forced && !readsAsSend(words));
