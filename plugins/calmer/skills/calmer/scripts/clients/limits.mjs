@@ -5,8 +5,10 @@ export const SHELL_TEXT_LIMIT = 65536;
 export const CALL_PATH_LIMIT = 512;
 const WITHOUT_A_CHECK = "run this call without a check";
 
+const overShellLimit = (text) => text.length > 2 * SHELL_TEXT_LIMIT || (text.length > SHELL_TEXT_LIMIT && [...text].length > SHELL_TEXT_LIMIT);
+
 export function exceedsLimits(call) {
-  if (call.kind === "shell") return typeof call.text === "string" && call.text.length > SHELL_TEXT_LIMIT;
+  if (call.kind === "shell") return typeof call.text === "string" && overShellLimit(call.text);
   return call.paths.length > CALL_PATH_LIMIT;
 }
 
