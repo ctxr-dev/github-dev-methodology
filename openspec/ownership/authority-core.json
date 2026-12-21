@@ -23,6 +23,7 @@
     "tests/mutation/table/authority-core-2.mjs",
     "tests/mutation/table/authority-core-3.mjs",
     "tests/mutation/table/authority-core-4.mjs",
+    "tests/mutation/table/authority-core-r7d.mjs",
     "tests/mutation/table/authority-core-5.mjs",
     "tests/mutation/table/authority-core-6.mjs"
   ],
