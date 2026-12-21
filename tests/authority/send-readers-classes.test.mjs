@@ -42,7 +42,6 @@ const UNLOCATED = [
   ["npm", "--another=1", "run", "build"],
   ["npm", "-v"],
   ["pnpm", "--some-new-flag", "x", "publish"],
-  ["rclone", "--some-new-flag", "4", "copy", "f", "r:b"],
   ["npm", "--prefix", "publish", "install"],
 ];
 

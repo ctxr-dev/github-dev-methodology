@@ -89,6 +89,16 @@ A `gh` call that is not `gh api`, that no operations.json row marks as a send an
 - **WHEN** the hook judges the call on Claude, Codex or OMP
 - **THEN** it is allowed
 
+### Requirement: Every call of rclone and gsutil is a send, and so are the message and login verbs
+Every call of `rclone` and `gsutil` SHALL be a send segment of the class network, except a call whose verb is `ls`, `lsd`, `lsl`, `lsjson`, `size`, `about` or `version`. `openssl s_time`, `aws sns publish`, `aws sqs send-message`, `aws sqs send-message-batch`, `docker login` and `podman login` SHALL be send segments of the class network, also behind a global option before the verb.
+
+**Decisions**: D1259
+
+#### Scenario: Every verb is a send but the read-only ones
+- **GIVEN** `rclone bisync a r:b`, `rclone lsf --header h r:b`, `gsutil setmeta -h k:v gs://b/o`, `gsutil mb gs://b`, `openssl s_time -connect h:443`, `aws sns publish --message m` and `docker login -p p h`
+- **WHEN** the class data is matched
+- **THEN** each is a send segment, while `rclone lsjson r:b`, `gsutil version`, `aws sns list-topics` and `docker logout` are not
+
 ### Requirement: Every spelling of a publish verb is a send of the class publish
 The abbreviations `pu`, `pub`, `publ`, `publi` and `publis` of `npm`, `pnpm` and `yarn` publish, `gem pu` and `gem pus`, `docker image push`, `podman push`, `podman image push` and `cargo +toolchain publish` SHALL be send segments of the class publish, also behind a global option before the verb.
 

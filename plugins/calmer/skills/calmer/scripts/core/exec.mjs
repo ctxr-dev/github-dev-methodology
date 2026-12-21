@@ -183,7 +183,7 @@ export function createExec({ home, roots = [], env = process.env, read = readFil
       if (CLIENT_NAMES.includes(name)) return name;
       pid = row.ppid;
     }
-    return null;
+    return pid > 1 ? UNKNOWN_CLIENT : null;
   }
 
   return Object.freeze({ run, execStream, clientAncestor, binary, shellSyntax, nodeTest });
