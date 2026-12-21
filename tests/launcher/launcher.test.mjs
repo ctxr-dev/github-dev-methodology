@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { after, before, test } from "node:test";
@@ -114,6 +114,22 @@ test("a missing or non-executable node record is a node-stage failure", () => {
   writeFileSync(join(plain.state, "node-path"), `${join(product.root, "launcher-contract-not-there")}\n`);
   assert.equal(runLauncher({ launcher: plain.launcher, input: "{}" }).status, LAUNCHER_EXIT.broken);
 });
+
+for (const shell of SHELLS) {
+  test(`R5-SU-3: a dangling sentinel link is a node-stage failure with no shell error on standard error (${shell})`, () => {
+    const dangling = fresh(say('{"d":"allow"}', END_TOKEN));
+    rmSync(join(dangling.account, ".calmer.configured"));
+    symlinkSync(join(product.root, "nowhere-at-all"), join(dangling.account, ".calmer.configured"));
+    const result = runLauncher({ launcher: dangling.launcher, shell, input: "{}" });
+    assert.deepEqual([result.status, result.stdout, result.stderr], [LAUNCHER_EXIT.broken, "", ""]);
+  });
+
+  test(`R5-SU-3: a missing node record is a node-stage failure with no shell error on standard error (${shell})`, () => {
+    const unrecorded = fresh(null);
+    const result = runLauncher({ launcher: unrecorded.launcher, shell, input: "{}" });
+    assert.deepEqual([result.status, result.stdout, result.stderr], [LAUNCHER_EXIT.broken, "", ""]);
+  });
+}
 
 test("the recorded node runs and a stub node first on PATH does not (M20)", () => {
   const made = fresh(say('{"d":"allow"}', END_TOKEN));
