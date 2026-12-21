@@ -136,10 +136,18 @@ test("a legacy octal escape that spells a space or a letter of a push is decoded
 test("the escapes b, f and v are decoded to the characters that JavaScript makes of them", async (t) => {
   const world = await evalWorld(t);
   for (const escape of ["b", "f", "v"]) {
-    const literal = `"git push origin feat/x\\${escape}"`;
-    assert.equal(decoded(literal), `${PUSH}${decoded(`"\\${escape}"`)}`);
-    await assertJudgedAsTheDecodedText(world, literal);
-    await assertJudgedAsTheDecodedText(world, `"git\\${escape}push origin feat/x"`);
+    const control = decoded(`"\\${escape}"`);
+    for (const literal of [
+      `"git push\\${escape} origin feat/x"`,
+      `"git push origin\\${escape} feat/x"`,
+      `"git push origin feat/x\\${escape}"`,
+      `"git\\${escape}push origin feat/x"`,
+    ]) {
+      assert.ok(decoded(literal).includes(control), `${JSON.stringify(literal)} must pass the control character to sh`);
+      await assertJudgedAsTheDecodedText(world, literal);
+    }
+    const afterPush = await world.sh(`"git push\\${escape} origin feat/x"`);
+    assert.equal(afterPush.allowed, false, `a ${JSON.stringify(control)} right after push is not a harmless git command`);
   }
 });
 
@@ -188,6 +196,19 @@ test("a tagged template is read as written, because sh passes its text to the sh
   assert.deepEqual(await world.tagged(String.raw`git\x20push origin feat/x`), { allowed: true, asked: [] });
   const continued = await world.tagged(`git \\\npush origin feat/x`);
   assert.deepEqual(continued, await world.bash(`git \\\npush origin feat/x`));
-  assert.equal(continued.asked.length, 1);
-  assert.match(continued.asked[0], ASKS_ABOUT_PUSH);
+  assert.equal(continued.allowed, false, "a shell line continuation after git and a space is not a harmless command");
+});
+
+test("an octal escape in a template is held, and a carriage return in a template is judged as the line feed that JavaScript makes of it", async (t) => {
+  const world = await evalWorld(t);
+  for (const body of [String.raw`git\040push origin feat/x`, String.raw`git\1push origin feat/x`, String.raw`git\08push origin feat/x`, String.raw`git\8push origin feat/x`]) {
+    await assertHeld(world, `${TICK}${body}${TICK}`);
+  }
+  for (const end of ["\r", "\r\n"]) {
+    const verdict = await assertJudgedAsTheDecodedText(world, `${TICK}echo a${end}git push origin feat/x${TICK}`);
+    assert.equal(verdict.allowed, false, `${JSON.stringify(end)} in a template starts a second command, a push, so it is not allowed`);
+    const tagged = await world.tagged(`echo a${end}git push origin feat/x`);
+    assert.deepEqual(tagged, await world.bash("echo a\ngit push origin feat/x"));
+    assert.equal(tagged.allowed, false);
+  }
 });

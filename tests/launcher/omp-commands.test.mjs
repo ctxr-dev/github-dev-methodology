@@ -73,7 +73,7 @@ test("a tagged template is taken as written, because sh passes its text to the s
 });
 
 test("a string with an escape that JavaScript rejects is one unreadable command, and the other commands stay", () => {
-  const bodies = [String.raw`a\xZZb`, String.raw`a\x2b`, String.raw`a\x`, String.raw`a\u12b`, String.raw`a\u{}b`, String.raw`a\u{110000}b`, String.raw`a\u{20b`, String.raw`a\u{ZZ}b`, String.raw`a\uD83Db\u`];
+  const bodies = [String.raw`a\xZZb`, String.raw`a\x2gb`, String.raw`a\x`, String.raw`a\u12b`, String.raw`a\u{}b`, String.raw`a\u{110000}b`, String.raw`a\u{20b`, String.raw`a\u{ZZ}b`, String.raw`a\uD83Db\u`];
   for (const body of bodies) {
     for (const quote of ['"', "'", TICK]) {
       assert.throws(() => javaScriptValueOf(`${quote}${body}${quote}`), { name: "SyntaxError" }, body);
@@ -102,4 +102,24 @@ test("an operation that is not known is still judged as a gh command, and a read
   assert.equal(githubCommand({ op: "issue_close" }), "gh issue close\n$(unreadable github call)");
   for (const op of ["repo_view", "file_read", "run_watch", "search_issues", "search_prs", "search_code", "search_commits", "search_repos"]) assert.equal(githubCommand({ op, repo: "o/r" }), null, op);
   for (const input of [undefined, null, {}, { op: 5 }, { op: null }, { op: "" }]) assert.equal(githubCommand(input), null);
+});
+
+test("a carriage return or a carriage return with a line feed in a template is the line feed that JavaScript makes of it", () => {
+  for (const raw of ["\r", "\r\n"]) {
+    const literal = `${TICK}a${raw}b${TICK}`;
+    assert.deepEqual(readFromCallForm(literal), [javaScriptValueOf(literal)], JSON.stringify(raw));
+    assert.deepEqual(readFromCallForm(literal), ["a\nb"], JSON.stringify(raw));
+    assert.deepEqual(readFromTaggedForm(`a${raw}b`), ["a\nb"], JSON.stringify(raw));
+  }
+});
+
+test("a legacy octal escape or an escaped 8 or 9 in a template is one unreadable command, because JavaScript rejects it there", () => {
+  const bodies = [String.raw`a\040b`, String.raw`a\1b`, String.raw`a\7b`, String.raw`a\00b`, String.raw`a\01b`, String.raw`a\08b`, String.raw`a\09b`, String.raw`a\8b`, String.raw`a\9b`];
+  for (const body of bodies) {
+    assert.throws(() => javaScriptValueOf(`${TICK}${body}${TICK}`), { name: "SyntaxError" }, body);
+    assert.deepEqual(readFromCallForm(`${TICK}${body}${TICK}`), [UNREADABLE_EVAL], body);
+    assert.deepEqual(readFromCallForm(`"${body}"`), [javaScriptValueOf(`"${body}"`)], body);
+  }
+  assert.deepEqual(readFromCallForm(`${TICK}a\\0${TICK}`), ["a\0"]);
+  assert.deepEqual(readFromCallForm(`${TICK}a\\0b${TICK}`), ["a\0b"]);
 });
