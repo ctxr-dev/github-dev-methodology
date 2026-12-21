@@ -240,7 +240,7 @@ export const rows = [
     id: "worktree-removal",
     match(unit, context) {
       const fence = createFence(context);
-      return changesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || changesAclOfRoot(unit, context, fence) || removesTrackedRoot(unit, context, fence) || copiesOverRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) || holdsUnexpandable(unit, context, fence) ? ask("worktree-removal") : null;
+      return holdsUnexpandable(unit, context, fence) || changesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || changesAclOfRoot(unit, context, fence) || removesTrackedRoot(unit, context, fence) || copiesOverRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) ? ask("worktree-removal") : null;
     },
   },
 ];
