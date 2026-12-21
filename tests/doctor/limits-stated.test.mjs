@@ -19,7 +19,7 @@ test("AC-9: a branch history rewrite on a leased branch and the files of a publi
 });
 
 test("AC-14: the workdir of a Codex shell call is a limit line on a machine with Codex and no line on one without", (t) => {
-  assert.deepEqual(holdsAll(detailsOf(t), ["Some Codex tools run no hook, and the hook does not see the `workdir` of a shell call."]), []);
+  assert.deepEqual(holdsAll(detailsOf(t), ["Codex runs no hook for a hosted tool such as web search, for a direct call that an MCP App makes or for the input that write_stdin sends to a session that is already running, and the hook does not see the `workdir` of a shell call, so a relative path in that call is read against the session folder."]), []);
   assert.doesNotMatch(detailsOf(t, { names: ["claude", "omp"] }).join("\n"), /workdir/);
 });
 
