@@ -150,15 +150,21 @@ The private-strings check SHALL find the user name, a git value, an owner, a rep
 
 ### Requirement: The failing output hides a name by the same rule
 
-The failing output of a contribution SHALL hide a name of 6 or more characters that it was told to hide wherever no letter touches it, and a name of 3 to 5 characters only where no letter, digit, underscore or hyphen touches it.
+The failing output of a contribution SHALL hide a name of 6 or more characters that it was told to hide wherever no letter touches it, and a name of 2 to 5 characters only where no letter, digit or underscore touches it, the same boundary as the user name. A name of one character is not hidden.
 
-**Decisions**: D1218
+**Decisions**: D1218, D1349
 
 #### Scenario: A glued digit does not keep a name
 
 - **GIVEN** a repository name of eleven characters in a failing line as `name2`, `name_old` and `FIX-3-name`
 - **WHEN** the failing output is built
 - **THEN** the name is replaced in each and a name of four characters with a digit next to it is kept
+
+#### Scenario: A hyphen does not keep a short name
+
+- **GIVEN** a repository name of four characters and another of two, each in a failing line alone, as `acme-prod` and as `cli-ab`
+- **WHEN** the failing output is built
+- **THEN** the name is replaced in each, as the user name is, and a name with a letter, a digit or an underscore next to it is kept
 
 ### Requirement: The former name of the upstream repository is public
 
