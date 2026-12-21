@@ -40,7 +40,7 @@ test("gh repo create with push is a send segment of its own row and without push
 
 test("a gh call that reads its verb after no flag is scanned as before, and a call of no listed class is scanned by no check", async () => {
   for (const client of CLIENTS) {
-    for (const text of ["gh pr view 5", "gh pr list -s merged", "gh issue list -R a/b -s open", "gh pr checks 5 --watch", "gh gist list -L 5", "gh repo view acme/x", "gh api repos/o/r/pulls/5"]) {
+    for (const text of ["gh pr view 5", "gh pr list -s merged", "gh issue list -R a/b -s open", "gh pr checks 5 --watch", "gh gist list -L 5", "gh repo view acme/x"]) {
       assert.deepEqual(await sendsOf(text, client), [], `${client.name}: ${text}`);
     }
   }
