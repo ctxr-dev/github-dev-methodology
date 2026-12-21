@@ -577,3 +577,18 @@ The hook SHALL judge a `gh` or `git` call by the repository it targets: the fold
 - **GIVEN** a session in a clone of a repository of the user and a text that holds the name of a private repository
 - **WHEN** `gh issue comment 7 -b "<text>"; echo 'x` and the same send followed by an `echo` with a nest of forty `$(echo ` levels are sent to the hook
 - **THEN** each send is stopped for the private name like a send to the upstream, and the same send followed by `echo $(echo x)` is clean
+
+### Requirement: Hook: a call aimed at a folder, and a send from a folder, are judged by every repository that the folder resolves to
+The hook SHALL judge a `gh` call that a folder variable aims at a clone, and a send of a private name from a clone, by every repository the clone resolves to: each remote address, each push address and the gh default repository. A clone that the upstream is reachable from SHALL hold the call like the same call from inside it. A clone with no way to the upstream SHALL leave the call allowed.
+
+**Decisions**: D1307
+
+#### Scenario: A variable that aims a call at a clone the upstream is reachable from holds the call
+- **GIVEN** a session in a clone of a repository of the user, a layer that holds every lock at Ask, and three clones: a fork with a remote named upstream, a clone with only a remote named upstream, and a clone whose gh default repository is the upstream
+- **WHEN** `GIT_DIR=<clone>/.git gh pr merge 7`, `GIT_WORK_TREE=<clone> gh pr merge 7` and `env GIT_DIR=<clone>/.git gh pr merge 7` are sent to the hook of Claude, Codex and OMP
+- **THEN** each answer is as strict as the answer for `gh pr merge 7` from that clone, and the same calls aimed at clones with no way to the upstream are allowed
+
+#### Scenario: A private name is stopped from a clone whose gh default repository is the upstream
+- **GIVEN** a session in a clone whose gh default repository is the upstream, and a text that holds the name of a private repository
+- **WHEN** `gh issue comment 7 -b "<text>"` is sent to the hook of Claude, Codex and OMP
+- **THEN** each send is stopped for the private name like a send that names the upstream, and the same send from a clone with no way to the upstream is not stopped for the name
