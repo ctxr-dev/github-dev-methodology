@@ -152,7 +152,7 @@ The private-strings check SHALL find the user name, a git value, an owner, a rep
 
 The failing output of a contribution SHALL hide a name of 6 or more characters that it was told to hide wherever no letter touches it, and a name of 2 to 5 characters only where no letter, digit or underscore touches it, the same boundary as the user name. A name of one character is not hidden.
 
-**Decisions**: D1218, D1349
+**Decisions**: D1218, D1349, D1350
 
 #### Scenario: A glued digit does not keep a name
 
