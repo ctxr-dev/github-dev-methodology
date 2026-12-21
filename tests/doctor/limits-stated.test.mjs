@@ -138,8 +138,8 @@ test("RV-1136 and D1166: a path outside the home with a space in its last name t
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
 
-test("RV-1166 and D1217: a word with one slash and no path mark in front is not hidden from the failing output, a limit line on every client as the README says", (t) => {
-  const lines = ["The failing output of a contribution does not hide a word with one slash and nothing in front of it that marks a path, such as clients/ACMECORP, because it cannot be told from words like and/or and application/json. A folder name in such a path can stay in the failing output, so read the preview before you send."];
+test("RV-1235 and D1217: a word with one slash or one backslash and no path mark in front is not hidden from the failing output, a limit line on every client as the README says", (t) => {
+  const lines = ["The failing output of a contribution does not hide a word with one slash or one backslash and nothing in front of it that marks a path, such as clients/ACMECORP or ACMECORP\\a.js, because it cannot be told from words like and/or and application/json. A folder name in such a path can stay in the failing output, so read the preview before you send."];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
 

@@ -216,16 +216,16 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **WHEN** `doctor` runs
 - **THEN** it prints the approved sentence RV-1136
 
-### Requirement: Doctor: the limit of the word with one slash
+### Requirement: Doctor: the limit of the word with one slash or one backslash
 
-`doctor` SHALL state, in the words of the README, that the failing output of a contribution does not hide a word with one slash and nothing in front of it that marks a path, such as `clients/ACMECORP`, and that a folder name in such a path can stay.
+`doctor` SHALL state, in the words of the README, that the failing output of a contribution does not hide a word with one slash or one backslash and nothing in front of it that marks a path, such as `clients/ACMECORP` or `ACMECORP\a.js`, and that a folder name in such a path can stay.
 
 **Decisions**: D1217
 
 #### Scenario: The limit is printed
 - **GIVEN** any client
 - **WHEN** `doctor` runs
-- **THEN** it prints the approved sentence RV-1166
+- **THEN** it prints the approved sentence RV-1235
 
 ### Requirement: Doctor: the limit of a private name with a letter glued to it
 
