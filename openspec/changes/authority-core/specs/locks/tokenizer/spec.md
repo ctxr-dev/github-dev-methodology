@@ -395,7 +395,7 @@ A word of a `git`, `gh` or `calmer` call that holds an unquoted `$`, backtick, b
 - **THEN** the lock rows pass both, because `status` and `log` hold no row; the protected-path rule judges `git status $HOME` on its own and asks, because `$HOME` names an ancestor of the home and `git` is not a bare reader
 
 ### Requirement: A brace expression and a tilde-plus are expanded before the rows judge the call
-The reader SHALL expand an unquoted brace list or sequence into the words that the shell builds and SHALL expand `~+` to the working folder, so that every row judges the expanded call. A form that it cannot expand with certainty, and `~-` and the stack forms of the tilde, SHALL stay unreadable and SHALL ask next to a leased worktree.
+The reader SHALL expand an unquoted brace list or sequence into the words that the shell builds and SHALL expand `~+` to the working folder, so that every row judges the expanded call and the call as written, and the stricter decision wins. A form that it cannot expand with certainty, and `~-` and the stack forms of the tilde, SHALL stay unreadable and SHALL ask next to a leased worktree.
 
 **Decisions**: D1330, D1331, D1332
 
