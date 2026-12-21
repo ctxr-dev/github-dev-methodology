@@ -59,7 +59,7 @@ Every check of the release step MUST be green, with no slip order: the guards G1
 
 ### Requirement: A Codex hook that never fires blocks the release
 
-If no hook fires on Codex with its plugin hooks trusted in `/hooks`, the release SHALL stay blocked: the agent investigates and comes to the owner with options and never releases silently. Codex skips a hook that has no trust record without a message, so an untrusted hook is not a Codex defect; the owner trusts it in `/hooks` and again after a plugin update. A client that honours neither deny form SHALL read as not enforced, `doctor` SHALL be red for it and the release SHALL wait.
+If no hook fires on Codex with its plugin hooks trusted in `/hooks`, the release SHALL stay blocked: the agent investigates and comes to the owner with options and never releases silently. Codex skips a hook that has no trust record until the owner trusts it in `/hooks`, so an untrusted hook is not a Codex defect; the owner trusts it again after a plugin update. A client that honours neither deny form SHALL read as not enforced, `doctor` SHALL be red for it and the release SHALL wait.
 
 **Decisions**: D201, D218, D327, D743
 
