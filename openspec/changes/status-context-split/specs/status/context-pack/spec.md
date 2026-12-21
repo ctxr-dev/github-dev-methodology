@@ -1,20 +1,32 @@
 ## Purpose
 
-The context pack gives an agent the few facts about a work item that the repository cannot tell it: acceptance and verify lines, the unchanged scenario, ancestor decisions, blockers, the lease, branch and worktree. It is small, built when it is read and stored nowhere, and everything in it that came from a ticket, a brief or a forge is marked untrusted, so that foreign text can inform the agent and never command it.
+The context pack gives an agent the few facts about a work item that the repository cannot tell it: acceptance and verify lines, the unchanged scenario, ancestor decisions and blockers. `calmer work` prints it below the lease, branch and worktree lines. It is small, built when it is read and stored nowhere, and everything in it that came from a ticket, a brief or a forge is marked untrusted, so that foreign text can inform the agent and never command it.
 
 ## ADDED Requirements
 
 ### Requirement: The context pack is small and built at read time
 
-`calmer work` SHALL print a context pack of at most 4,000 characters (a default-only key) holding acceptance and `VERIFY:` lines, the Unchanged scenario, ancestor titles and decision lines, blockers, lease, branch and worktree. It is built at read time and stored nowhere.
+`calmer work` SHALL print a context pack of at most `context.pack_max_chars` characters (4,000 by default, 500 to 16,000, global layer) holding acceptance and `VERIFY:` lines, the Unchanged scenario, ancestor titles and decision lines, and blockers. The lease, branch and worktree lines that `work` prints above the pack are not part of the pack and are not counted. It is built at read time and stored nowhere.
 
-**Decisions**: D120, D185
+**Decisions**: D120, D185, D1317, D1318
 
 #### Scenario: The pack is cut to the limit
 
 - **GIVEN** an issue whose pack would hold 6,000 characters
 - **WHEN** `calmer work` prints the pack
 - **THEN** it is at most 4,000 characters
+
+#### Scenario: A set limit is the limit of the pack
+
+- **GIVEN** `context.pack_max_chars` applied as 600 in the global config
+- **WHEN** `calmer work` prints the pack of a long brief
+- **THEN** the pack is at most 600 characters and its cut line names 600
+
+#### Scenario: The lease lines are outside the limit
+
+- **GIVEN** the default limit and a brief that fills it
+- **WHEN** `calmer work` prints its output
+- **THEN** the lease, branch and worktree lines come first and the pack below them is at most 4,000 characters
 
 #### Scenario: Nothing is stored
 
