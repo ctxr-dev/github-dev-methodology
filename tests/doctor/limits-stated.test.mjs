@@ -157,3 +157,8 @@ test("RV-1172 and D1248: the roadmap profile rolls no row up under a feature or 
   const lines = ["The `initiative-roadmap` profile does not roll rows up under a feature or an epic: Calmer prints no summary of the issues and pull requests under a feature or an epic, so read each child on its own."];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
+
+test("RV-1173 and D1252: the main checkout is asked about only for a repository that holds a live lease, a limit line on every client as the README says", (t) => {
+  const lines = ["Calmer asks before the main checkout of a repository (the folder that holds its .git folder) is removed or moved only for a repository that holds a live lease, and only when the call runs inside that repository or inside one of its leased worktrees, so the same call from another folder runs with no question, the main checkout of a repository with no live lease is not asked about from any folder, and a removal of the .git folder or the .git/worktrees folder of that repository is not asked about from any folder."];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});

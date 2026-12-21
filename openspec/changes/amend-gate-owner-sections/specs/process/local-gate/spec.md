@@ -175,3 +175,81 @@ A skipped test of a packed leg SHALL be excused only when an entry of `tests/too
 - **GIVEN** an entry for a test name and its file and a skipped test of that name in that file
 - **WHEN** the leg is judged
 - **THEN** the skip is excused and listed with its reason
+
+### Requirement: Verify compares the gateDigest of a record with the digest of the tree
+
+`verify` SHALL compare the `gateDigest` of a record with the digest of the gate files of the commit that it judges, and SHALL fail when they differ or when its caller gives no digest. The record guards against mistakes, not deliberate forging: a person who computes the fingerprint and the digest can write a record by hand, and `GATE_ACCOUNT_HOME` chooses where records are read.
+
+**Decisions**: D1276
+
+#### Scenario: A record with another digest is refused
+
+- **GIVEN** a record with the fingerprint of the tree and a `gateDigest` that is not the digest of the tree
+- **WHEN** `verify` runs for a push, a merge or a release
+- **THEN** it fails with `its gateDigest differs from the tree's`
+
+#### Scenario: A call without a digest of the tree is refused
+
+- **GIVEN** a record that verifies against its tree
+- **WHEN** `verify` runs and its caller gives no `gateDigest`
+- **THEN** it fails with `no gateDigest to compare the record with`
+
+### Requirement: The owner-merge list covers the whole fake GitHub
+
+The `ownerMerge` list SHALL name `tests/helpers/fake-gh` by a directory pattern, so that a file under it, also one added later, is merged by the owner. The gate prefixes of `process-tooling` SHALL name every file under it that no feature change owns; a handler that a feature change owns is on `ownerMerge` only, because one path has one owner.
+
+**Decisions**: D1277
+
+#### Scenario: A file of the fake GitHub that no pattern covers fails the test
+
+- **GIVEN** `ownerMerge` without a pattern that matches `tests/helpers/fake-gh/handlers/added-later.mjs`
+- **WHEN** `tests/gate/owner-merge-fake-gh.test.mjs` runs
+- **THEN** it fails and names that file
+
+#### Scenario: A pull request that changes one file of the fake GitHub is merged by the owner
+
+- **GIVEN** a pull request that changes only `tests/helpers/fake-gh/cli.mjs`
+- **WHEN** `npm run merge` runs
+- **THEN** it exits 4 and does not call `gh pr merge`
+
+#### Scenario: A harness file that no gate prefix names fails the test
+
+- **GIVEN** the gate prefixes without `tests/helpers/fake-gh/cli.mjs`
+- **WHEN** `tests/gate/owner-merge-fake-gh.test.mjs` runs
+- **THEN** it fails and names that file
+
+### Requirement: The developer docs state what the gate cannot stop
+
+`docs/dev/openspec.md` SHALL say that the record guards against mistakes and not deliberate forging, that `GATE_ACCOUNT_HOME` chooses where records are read, that `git push --no-verify` or a `core.hooksPath` override skips the pre-push hook on this machine, that nothing on the server checks `feat/v2`, and that a handler of a feature change is under the owner-merge list only. `docs/dev/outside-pull-requests.md` SHALL say the first three.
+
+**Decisions**: D1278
+
+#### Scenario: A page without the limit fails the test
+
+- **GIVEN** `docs/dev/openspec.md` without the sentence that the record guards against mistakes, not deliberate forging
+- **WHEN** `tests/gate/gate-hygiene.test.mjs` runs
+- **THEN** it fails
+
+### Requirement: An offline step sees no git config of the caller
+
+A step that runs with a fresh `HOME` SHALL also run with `XDG_CONFIG_HOME` and `GIT_CONFIG_GLOBAL` inside that `HOME`, so that a config of the caller that signs tags or commits cannot reach its tests. The client and live steps keep the environment of the caller.
+
+**Decisions**: D1279
+
+#### Scenario: A caller whose git config signs tags does not turn the unit step red
+
+- **GIVEN** a caller whose environment names a `GIT_CONFIG_GLOBAL` that signs tags
+- **WHEN** an offline step runs
+- **THEN** the step sees a `GIT_CONFIG_GLOBAL` and an `XDG_CONFIG_HOME` inside its fresh `HOME`
+
+### Requirement: A record write removes the leftover of a killed writer
+
+`writeSection` SHALL remove a file `<fingerprint>.json.<pid>.tmp` of the evidence folder when no process with that pid runs, and SHALL keep one of a process that runs, because that writer is still writing.
+
+**Decisions**: D1279
+
+#### Scenario: A killed writer leaves a temporary file
+
+- **GIVEN** a `<fingerprint>.json.<pid>.tmp` file of a process that is gone, and another of a process that runs
+- **WHEN** a section is written
+- **THEN** the first file is removed and the second is kept

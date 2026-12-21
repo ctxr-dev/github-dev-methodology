@@ -5,8 +5,7 @@ import { foreignTable, nativeRoots } from "./foreign.mjs";
 import { listWorktrees } from "./git.mjs";
 import { stateRecord } from "./kit.mjs";
 import { branchLabel } from "./names.mjs";
-import { listPins } from "./pin.mjs";
-import { VANISHED } from "./repair.mjs";
+import { vanished, vanishedAlert } from "./repair.mjs";
 import { leaseForPath, real } from "./repository.mjs";
 
 const inside = (path, dir) => real(path) === real(dir) || real(path).startsWith(`${real(dir)}/`);
@@ -27,10 +26,7 @@ async function leasedRow(kit, summary, trees, alerts) {
   const observed = tree?.branch ?? head.branch;
   const changed = observed !== head.branch;
   const row = { key: summary.key, state: head.state, branch: observed, recordedBranch: head.branch, path: head.path, client: head.client, session: head.session_id, epoch: head.epoch, branchChanged: changed };
-  if (head.state === "held" && tree === null) {
-    const pin = head.branch === null ? undefined : listPins(kit.git, kit.repository.root, head.branch).at(-1);
-    alerts.push(`${head.key}: ${VANISHED}${pin ? `; newest pin ${pin.ref}` : ""}`);
-  }
+  if (head.state === "held" && vanished(head, trees)) alerts.push(vanishedAlert(kit, head));
   if (head.state === "held") alerts.push(...(await closedAlerts(kit, head)));
   if (!changed) return row;
   alerts.push(`${head.key}: branch changed: ${branchLabel(head.branch)} to ${branchLabel(observed)}`);

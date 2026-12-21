@@ -25,3 +25,11 @@
 - [x] 5.1 Make `tests/gate/owner-merge-evidence.test.mjs` read the import closure of every entry (relative `import`, `export ... from`, bare `import`, literal `import()` and `GUARD` paths, stopping at `plugins/`) and fail for a file of it that `ownerMerge` or, except for the validate-release code and what only it loads, the gate prefixes of `process-tooling` do not cover (D1183, D1184)
 - [x] 5.2 Add the mutation rows M2346 to M2351 in `tests/mutation/table/process-tooling-gate-sections.mjs`, one per list entry that the closure added
 - [x] 5.3 Add the requirements for the lock of the record write and for the file match of an image skip, which `tests/tools/gate/record-lock.mjs`, `tests/tools/gate/skip-reporter.mjs` and `tests/tools/gate/image-skips.mjs` implement (D1181, D1182)
+
+## 6. Round 6, area ha
+
+- [x] 6.1 Compare the `gateDigest` of a record with the digest that `verify` is given for the tree, fail closed without one, and pass it from `check`, `record --release`, the verdict that `merge` and the pre-push hook read, and `integrity.mjs --record` (D1276)
+- [x] 6.2 Name `tests/helpers/fake-gh` by a directory pattern in `ownerMerge`, name the files of it that no feature change owns in the gate prefixes of `process-tooling` with a handoff for each, and pin both with `tests/gate/owner-merge-fake-gh.test.mjs` (D1277)
+- [x] 6.3 State in `docs/dev/openspec.md` what the gate cannot stop: a record written by hand, `GATE_ACCOUNT_HOME`, `git push --no-verify`, a `core.hooksPath` override, a `feat/v2` that the server does not check and the handlers that only `ownerMerge` covers (D1278)
+- [x] 6.4 Add the mutation rows M2940 to M2949 in `tests/mutation/table/process-tooling.mjs`, and turn off tag signing in the git helper of the gate tests (low finding L2 of area ha)
+- [x] 6.5 Give an offline step a git config and a config folder of its own, remove the temporary file of a killed writer under the lock of the record write, and state the limits of the record on the page for outside pull requests, with the mutation rows M2950 to M2953 in `tests/mutation/table/process-tooling-gate-state.mjs` (D1278, D1279, low findings L1 and L2 of area ha)

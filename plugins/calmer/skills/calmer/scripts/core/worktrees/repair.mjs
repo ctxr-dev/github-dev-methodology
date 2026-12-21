@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { newRecord } from "../leases/record.mjs";
 import { processStart, stateRecord } from "./kit.mjs";
@@ -10,6 +10,13 @@ import { real } from "./repository.mjs";
 
 export const VANISHED = "worktree vanished while the lease was held";
 export const needsRepair = (head) => head !== null && (head.state === "pruning" || head.state === "creating");
+
+export const vanished = (head, trees) => !existsSync(head.path) || !trees.some((item) => real(item.path) === real(head.path));
+
+export function vanishedAlert(kit, head) {
+  const pin = head.branch === null ? undefined : listPins(kit.git, kit.repository.root, head.branch).at(-1);
+  return `${head.key}: ${VANISHED}${pin ? `; newest pin ${pin.ref}` : ""}`;
+}
 
 const tipOf = (kit, branch) => (branch === null ? null : kit.git.text(kit.repository.root, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]));
 const holderOf = (record) => (record === undefined ? {} : { client: record.client, sessionId: record.session_id });
@@ -68,7 +75,10 @@ export async function repairKey(kit, key) {
   const dir = kit.chains.dirOf(kit.repository.identity, key);
   const chain = kit.chains.read(dir);
   const result = { key, actions: [], alerts: [], untracked: [] };
-  if (!needsRepair(chain.head)) return result;
+  if (!needsRepair(chain.head)) {
+    if (chain.head?.state === "held" && vanished(chain.head, listWorktrees(kit.git, kit.repository.root))) result.alerts.push(vanishedAlert(kit, chain.head));
+    return result;
+  }
   if (chain.head.state === "pruning") await repairPruning(kit, dir, chain, result);
   else repairCreating(kit, dir, chain.head, result);
   return result;
