@@ -24,7 +24,8 @@
     "tests/mutation/table/authority-core-3.mjs",
     "tests/mutation/table/authority-core-4.mjs",
     "tests/mutation/table/authority-core-5.mjs",
-    "tests/mutation/table/authority-core-6.mjs"
+    "tests/mutation/table/authority-core-6.mjs",
+    "tests/mutation/table/authority-core-r7sea.mjs"
   ],
   "wave": 2,
   "needs": [
