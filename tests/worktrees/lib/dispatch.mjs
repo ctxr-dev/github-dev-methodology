@@ -12,7 +12,7 @@ export async function dispatch(env, argv, session = FIRST_SESSION) {
   const out = [];
   const err = [];
   const output = createOutput({ out: (text) => out.push(text), err: (text) => err.push(text), masker: { mask: (text) => text } });
-  const makeContext = (base) => ({ ...base, accountHome: env.account, cwd: env.repo, env: { CLAUDE_CODE_SESSION_ID: session } });
+  const makeContext = (base) => ({ ...base, home: env.home, accountHome: env.account, cwd: env.repo, env: { CLAUDE_CODE_SESSION_ID: session } });
   const code = await main(argv, { output, makeContext });
   return { code, out: out.join(""), err: err.join(""), text: out.join("") + err.join("") };
 }
