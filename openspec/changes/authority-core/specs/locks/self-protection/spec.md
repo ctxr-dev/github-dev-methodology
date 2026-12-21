@@ -174,6 +174,16 @@ A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `pu
 - **WHEN** `git worktree move /wt/a /tmp/c`, `git worktree remove a`, `rsync -a --delete /tmp/empty/ /wt/a/`, `trash /wt/a` and `chmod -R 000 /wt/a` are judged, then the same calls aimed at `/wt/other` and at `/wt/a/sub`
 - **THEN** the first five ask and the others pass
 
+### Requirement: A program that spells a deleter by another name asks like the deleter
+`grm`, `srm`, `gmv`, `grmdir`, `gunlink`, `gshred`, `gfind`, `gchmod`, `gchown`, `gchgrp`, `rmtrash`, `gtrash` and `gio trash`, `remove`, `move` and `rename` SHALL be judged as `rm`, `mv`, `rmdir`, `unlink`, `shred`, `find`, `chmod`, `chown`, `chgrp` and `trash` are, on every client, including a `file://` operand of `gio` and a `gfind -exec` clause.
+
+**Decisions**: D1242
+
+#### Scenario: A renamed deleter of a leased worktree asks and a subfolder passes
+- **GIVEN** a leased worktree at `/wt/a`
+- **WHEN** `grm -rf /wt/a`, `gio remove file:///wt/a`, `gfind /wt/a -delete` and `gmv /wt/a /tmp/c` are judged, then `grm -rf /wt/a/sub` and `gio trash /wt/a/sub`
+- **THEN** the first four ask (Codex: deny; OMP: ask with a UI, deny without one) and the last two pass
+
 ### Requirement: A folder that holds a leased worktree asks like the worktree does
 `rm -r`, `rmdir`, `find -delete`, `mv` and the other programs of the requirement above, aimed at a strict ancestor of a leased worktree's root (the repo, owner and host folders, the worktrees root, the legacy root), and `git clean` that forces twice in such a folder, SHALL ask as the removal of the worktree does, for a trailing slash, `.`, `..`, a symlink or another letter case.
 

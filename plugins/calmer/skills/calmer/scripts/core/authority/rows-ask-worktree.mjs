@@ -2,8 +2,8 @@ import { isAbsolute, resolve } from "node:path";
 import { foldCase, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
 import { ask } from "./reasons.mjs";
 import { createPhysical, nativeRealpath } from "./resolve-path.mjs";
-import { OWNERSHIP, READ_ONLY_PROGRAMS, RM, mayRecurse, readRsync } from "./fence-argv.mjs";
-import { gitReadings, programSegments, segmentsOf, valueOf, wordsOf } from "./rows-kit.mjs";
+import { CANONICAL_PROGRAM, GIO_VERBS, OWNERSHIP, READ_ONLY_PROGRAMS, RM, fileOperand, mayRecurse, readRsync } from "./fence-argv.mjs";
+import { gitReadings, segmentsOf, valueOf, wordsOf } from "./rows-kit.mjs";
 import { WRAPPERS } from "./wrappers.mjs";
 
 const UNRESOLVABLE = /[$`*?[\]{}\\]/;
@@ -147,10 +147,16 @@ function rsyncTargets(words) {
   return [...(removesSources ? operands.slice(0, -1) : []), ...(deleting ? operands.slice(-1) : [])];
 }
 
-function removedTargets(segment) {
+function invocationOf(segment) {
   const words = wordsOf(segment);
-  const rest = words.slice(1);
   const name = segment.program.name;
+  if (name !== "gio") return { name: CANONICAL_PROGRAM[name] ?? name, words };
+  const verb = GIO_VERBS[words[1]];
+  return verb === undefined ? { name, words } : { name: verb, words: [verb, ...words.slice(2).map(fileOperand)] };
+}
+
+function removedTargets({ name, words }) {
+  const rest = words.slice(1);
   if (name === "rm") return mayRecurse(rest, RM) ? operandsOf(rest) : [];
   if (DELETING_ALONE.has(name)) return operandsOf(rest);
   if (name === "mv") return moveSources(rest);
@@ -161,12 +167,12 @@ function removedTargets(segment) {
 
 const containsRun = (words, run) => run.length > 0 && words.some((_, at) => run.every((word, offset) => words[at + offset] === word));
 const KNOWN_EXEC_PROGRAMS = new Set([...REMOVING_PROGRAMS, ...WRAPPERS, ...READ_ONLY_PROGRAMS]);
-const isUnknownProgram = (segment) => segment.program === null || !KNOWN_EXEC_PROGRAMS.has(segment.program.name);
+const isUnknownProgram = (segment) => segment.program === null || !KNOWN_EXEC_PROGRAMS.has(invocationOf(segment).name);
 const substituted = (targets, roots) => (roots === null ? targets : targets.flatMap((target) => (target === "{}" ? roots : [target])));
 
 function rootsOfClause(parent, clauseUnit) {
   const clause = segmentsOf(clauseUnit).flatMap(wordsOf);
-  const finds = programSegments(parent, "find").map(wordsOf);
+  const finds = segmentsOf(parent).filter((segment) => segment.program !== null && invocationOf(segment).name === "find").map(wordsOf);
   const owners = finds.filter((words) => containsRun(words, clause));
   return (owners.length > 0 ? owners : finds).flatMap(findTargets);
 }
@@ -184,7 +190,7 @@ function execRoots(unit, context) {
 function removesRoot(unit, context, fence) {
   const base = context.cwd ?? "/";
   const roots = execRoots(unit, context);
-  const removes = REMOVING_PROGRAMS.some((name) => programSegments(unit, name).some((segment) => fence.hits("removal", substituted(removedTargets(segment), roots), base)));
+  const removes = segmentsOf(unit).filter((segment) => segment.program !== null).map(invocationOf).some((call) => REMOVING_PROGRAMS.includes(call.name) && fence.hits("removal", substituted(removedTargets(call), roots), base));
   return removes || (roots !== null && segmentsOf(unit).some(isUnknownProgram) && fence.hits("cleaning", roots, base));
 }
 

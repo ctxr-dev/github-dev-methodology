@@ -84,7 +84,7 @@ const CANARY_GUARD_OFF = killer(PAYLOAD_TEST, "with the guard switch on");
 const NODE_RUN = '  "$node" "$here/hook-process.mjs" --client "$client" --event "$event" <&3 2>/dev/null &';
 const NODE_RECORD_CHECKS = 'case $node in /*) ;; *) broken ;; esac\n[ -f "$node" ] && [ -x "$node" ] || broken';
 const NODE_RECORD_CASE = "case $node in /*) ;; *) broken ;; esac";
-const SENTINEL_READ = 'IFS= read -r home <"$sentinel" 2>/dev/null';
+const SENTINEL_READ = '{ IFS= read -r home <"$sentinel"; } 2>/dev/null';
 const SENTINEL_PATH = 'sentinel="$account/.calmer.configured"';
 
 const SWITCH_DEFAULT = "    switches: ports.switches ?? hookSwitches({ home, now: now() }),";

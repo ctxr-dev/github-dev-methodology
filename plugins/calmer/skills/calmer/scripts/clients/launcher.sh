@@ -39,9 +39,9 @@ case $account in /*) ;; *) exit 70 ;; esac
 sentinel="$account/.calmer.configured"
 [ -e "$sentinel" ] || [ -L "$sentinel" ] || exit 0
 
-IFS= read -r home <"$sentinel" 2>/dev/null
+{ IFS= read -r home <"$sentinel"; } 2>/dev/null
 case $home in /*) ;; *) home=; broken ;; esac
-IFS= read -r node <"$home/state/node-path" 2>/dev/null
+{ IFS= read -r node <"$home/state/node-path"; } 2>/dev/null
 case $node in /*) ;; *) broken ;; esac
 [ -f "$node" ] && [ -x "$node" ] || broken
 

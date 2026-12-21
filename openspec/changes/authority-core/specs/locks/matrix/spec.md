@@ -212,7 +212,7 @@ For `git push` the hook SHALL resolve the destination branch from the refspec (`
 ### Requirement: A push that rewrites its remote in the same call is not a push to the remote of the lease
 `permissions.push=scoped` SHALL NOT let a `git push` pass without a question when the same call carries a setting that can change the address that the hook read before the call: `git -c` or `--config-env`, a git environment variable such as `GIT_CONFIG_COUNT` or `HOME` set in front of git or of a shell, or a `git remote` or `git config` command earlier in the call. Such a push SHALL ask, and be denied under `permissions.push=never`.
 
-**Decisions**: D1121, D1124
+**Decisions**: D1121, D1124, D1240
 
 #### Scenario: A setting of remote.* or url.* in the call asks
 - **GIVEN** `permissions.push=scoped`, a leased work copy on the leased branch `feat/x` and an `origin` at `https://github.com/o/r.git`
@@ -224,10 +224,15 @@ For `git push` the hook SHALL resolve the destination branch from the refspec (`
 - **WHEN** `git push origin feat/x` is judged with `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`, `GIT_CONFIG_NOSYSTEM`, `GIT_DIR`, `GIT_COMMON_DIR`, `GIT_WORK_TREE`, `HOME` or `XDG_CONFIG_HOME` set in front of it, in front of a shell or a wrapper that runs it, or exported earlier in the call
 - **THEN** each asks
 
-#### Scenario: A push with no setting still passes
-- **GIVEN** `permissions.push=scoped` and a leased work copy on the leased branch `feat/x`
+#### Scenario: A push with no setting still passes from the leased folder
+- **GIVEN** `permissions.push=scoped`, a leased work copy on the leased branch `feat/x`, and a working folder that is that work copy
 - **WHEN** `git push origin feat/x`, `git push -u origin HEAD` and `git -C <leased folder> push origin feat/x` are judged
 - **THEN** each is allowed
+
+#### Scenario: The same push from the main checkout asks
+- **GIVEN** `permissions.push=scoped`, a leased work copy on the leased branch `feat/x`, and a working folder in the main checkout
+- **WHEN** `git -C <leased folder> push origin feat/x` is judged
+- **THEN** it asks (Codex: deny), because the branch of the push is read from the working folder
 
 ### Requirement: The merge row covers every merge-class form
 The merge row (`permissions.merge`) SHALL match `gh pr merge`, `gh stack merge`; REST `PUT /pulls/{n}/merge`, `/merge-async` and `POST /repos/{o}/{r}/merges`; GraphQL `mergePullRequest`, `mergeBranch`, `enqueuePullRequest`; commit, contents or ref writes to the default branch; `calmer merge`; and, only in a repository that holds `openspec/pin.json`, `npm run merge` (alone, with `--` arguments or through `npm exec`), but never `npm run merge-ready`.
