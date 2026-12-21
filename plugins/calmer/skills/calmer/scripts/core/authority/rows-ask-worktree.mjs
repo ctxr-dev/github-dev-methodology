@@ -2,7 +2,7 @@ import { isAbsolute, resolve } from "node:path";
 import { foldCase, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
 import { ask } from "./reasons.mjs";
 import { createPhysical, nativeRealpath } from "./resolve-path.mjs";
-import { CANONICAL_PROGRAM, GIO_VERBS, OWNERSHIP, READ_ONLY_PROGRAMS, RM, fileOperand, mayRecurse, readRsync } from "./fence-argv.mjs";
+import { CANONICAL_PROGRAM, CP, GIO_VERBS, OWNERSHIP, READ_ONLY_PROGRAMS, RM, copyDestinations, fileOperand, mayRecurse, readRsync } from "./fence-argv.mjs";
 import { gitReadings, segmentsOf, valueOf, wordsOf } from "./rows-kit.mjs";
 import { WRAPPERS } from "./wrappers.mjs";
 
@@ -13,6 +13,7 @@ const REMOVING_PROGRAMS = ["rm", "rmdir", "find", "mv", "unlink", "trash", "tras
 const DELETING_ALONE = new Set(["rmdir", "unlink", "trash", "trash-put", "shred"]);
 const RECURSIVE_OWNERSHIP = new Set(["chmod", "chown", "chgrp"]);
 const WORKTREE_VERBS = new Set(["remove", "move"]);
+const ACL_PROGRAMS = ["setfacl", "chflags"];
 
 const foldedParts = (parts) => parts.map(foldCase);
 const foldedRoot = (root) => foldedParts(splitComponents(resolve(root)));
@@ -30,6 +31,7 @@ const VERDICTS = {
   into: (target, { leased }) => leased.some((root) => sameComponents(root, target) || startsWithComponents(target, root)),
   removal: (target, { leased, main }) => leased.some((root) => sameComponents(root, target) || isAbove(target, root)) || main.some((root) => sameComponents(root, target)),
   cleaning: (target, { leased }) => leased.some((root) => isAbove(target, root)),
+  root: (target, { leased }) => leased.some((root) => sameComponents(root, target)),
 };
 
 function spelledPath(word, base, home) {
@@ -94,6 +96,15 @@ function cleansAboveLease(unit, context, fence) {
     if (command.verb !== "clean" || forceCount(command) < 2 || isDryRun(command)) return false;
     const pathspecs = command.operands.map(valueOf);
     return fence.hits("cleaning", pathspecs.length > 0 ? pathspecs : ["."], baseOf(command, context));
+  });
+}
+
+const keepsFiles = (command) => command.options.some((option) => isNamed(option, "", "cached"));
+
+function removesTrackedRoot(unit, context, fence) {
+  return gitReadings(unit).some(({ segment, command }) => {
+    if (command.verb !== "rm" || isDryRun(command) || keepsFiles(command) || !isUnknownProgram(segment)) return false;
+    return fence.hits("lease", command.operands.map(valueOf), baseOf(command, context));
   });
 }
 
@@ -194,12 +205,28 @@ function removesRoot(unit, context, fence) {
   return removes || (roots !== null && segmentsOf(unit).some(isUnknownProgram) && fence.hits("cleaning", roots, base));
 }
 
+const callsOf = (unit) => segmentsOf(unit).filter((segment) => segment.program !== null).map(invocationOf);
+
+function changesAclOfRoot(unit, context, fence) {
+  return callsOf(unit).some(({ name, words }) => {
+    const options = words.slice(1);
+    return ACL_PROGRAMS.includes(name) && mayRecurse(options, OWNERSHIP) && fence.hits("lease", operandsOf(options), context.cwd ?? "/");
+  });
+}
+
+function copiesOverRoot(unit, context, fence) {
+  return callsOf(unit).some(({ name, words }) => {
+    const options = words.slice(1);
+    return name === "cp" && mayRecurse(options, CP) && fence.hits("root", copyDestinations(options), context.cwd ?? "/");
+  });
+}
+
 export const rows = [
   {
     id: "worktree-removal",
     match(unit, context) {
       const fence = createFence(context);
-      return changesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) ? ask("worktree-removal") : null;
+      return changesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || changesAclOfRoot(unit, context, fence) || removesTrackedRoot(unit, context, fence) || copiesOverRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) ? ask("worktree-removal") : null;
     },
   },
 ];
