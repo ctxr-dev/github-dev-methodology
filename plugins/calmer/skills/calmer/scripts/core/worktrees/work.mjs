@@ -203,6 +203,7 @@ export async function release(kit, { key }) {
   const head = chain.head;
   if (head === null || head.state === "released") return { exit: EXIT.ok, lines: [`${key} is not held`], data: { lease: head } };
   if (head.session_id !== kit.holder.holder) return fail(EXIT.needsUser, `${key} is held by ${head.client} session ${head.session_id}: only that session releases it, or run calmer adopt ${key}`);
+  if (needsRepair(head)) return fail(STALE_EXIT, staleMessage(key));
   const tree = at(listWorktrees(git, repo.root), head.path);
   const observed = tree?.branch ?? head.branch;
   const lines = observed !== head.branch ? [`branch changed: ${branchLabel(head.branch)} to ${branchLabel(observed)}`] : [];

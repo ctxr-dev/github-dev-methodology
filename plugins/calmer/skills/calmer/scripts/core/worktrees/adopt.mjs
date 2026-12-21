@@ -74,6 +74,7 @@ export async function adopt(kit, { key, epoch = null, confirm = false, path = nu
   if (needsRepair(chain.head)) {
     await repairKey(kit, key);
     chain = chains.read(dir);
+    if (needsRepair(chain.head)) return fail(STALE_EXIT, staleMessage(key));
   }
   const head = chain.head;
   if (epoch !== null && (head?.epoch ?? 0) !== epoch) return fail(STALE_EXIT, staleMessage(key));
