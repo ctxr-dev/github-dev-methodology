@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { rulesOf } from "./protected-verdict-lib.mjs";
 import { PUSH, mismatches, twinMismatches } from "./lib/wrapper-hook-kit.mjs";
 
 const COMMANDS = Object.freeze([PUSH, "gh pr merge 12"]);
@@ -32,6 +33,8 @@ const LAUNCHES = {
   "genv - in front of a client": ["genv - codex exec hi", "nested-client"],
   "genv with HOME in front of a client": ["genv HOME=/tmp/x omp -p hi", "nested-client"],
   "gnohup genv -i in front of a client": ["gnohup genv -i claude -p hi", "nested-client"],
+  "gtimeout behind HOME in front of a client": ["HOME=/tmp/x gtimeout 5 claude -p hi", "nested-client"],
+  "genv behind HOME in front of a client": ["HOME=/tmp/x genv claude -p hi", "nested-client"],
 };
 
 const CONTROLS = {
@@ -64,4 +67,23 @@ test("R7-AU-11: a GNU-prefixed env keeps the environment words that the nested-c
 
 test("R7-AU-11: a GNU-prefixed wrapper in front of a read or of a client that keeps its environment stays allowed, on Claude, Codex and OMP", async (t) => {
   assert.deepEqual(await mismatches(t, CONTROLS), []);
+});
+
+const LOADER = "NODE_OPTIONS=--import=/tmp/e.mjs";
+
+const PROTECTED_TWINS = Object.freeze([
+  [`genv ${LOADER} calmer status`, `env ${LOADER} calmer status`],
+  [`genv -u FOO ${LOADER} calmer status`, `env -u FOO ${LOADER} calmer status`],
+  [`gtimeout 5 env ${LOADER} calmer status`, `timeout 5 env ${LOADER} calmer status`],
+  [`gtimeout 5 ${LOADER} calmer status`, `timeout 5 ${LOADER} calmer status`],
+  [`gnohup genv ${LOADER} calmer status`, `nohup env ${LOADER} calmer status`],
+  [`gnice -n 5 env ${LOADER} calmer status`, `nice -n 5 env ${LOADER} calmer status`],
+  [`gstdbuf -oL env ${LOADER} calmer status`, `stdbuf -oL env ${LOADER} calmer status`],
+]);
+
+test("R7-AU-11: a loader variable behind a GNU-prefixed wrapper keeps the calmer command out of the exemption, like the wrapper without the prefix", () => {
+  for (const [spelling, twin] of PROTECTED_TWINS) {
+    assert.deepEqual(rulesOf(twin), ["protected-any-verb:ask"], twin);
+    assert.deepEqual(rulesOf(spelling), rulesOf(twin), spelling);
+  }
 });

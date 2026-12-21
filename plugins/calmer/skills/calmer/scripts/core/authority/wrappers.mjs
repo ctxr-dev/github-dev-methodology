@@ -12,6 +12,9 @@ const SPECS = {
   sudo: { values: "CDgpRrTtUu", longValues: ["user", "group", "host", "prompt", "chdir", "close-from", "role", "type", "command-timeout", "other-user", "chroot", "login-class", "auth-type"], longFlags: ["askpass", "background", "bell", "edit", "help", "list", "login", "non-interactive", "no-update", "preserve-env", "preserve-groups", "remove-timestamp", "reset-timestamp", "set-home", "shell", "stdin", "validate", "version"], numeric: false, dirShort: "D", dirLong: ["chdir"] },
   xargs: { values: "IJnLPsdEaRS", longValues: ["max-args", "max-procs", "delimiter", "arg-file", "max-chars", "process-slot-var"], longFlags: ["max-lines", "eof", "replace", "exit", "interactive", "no-run-if-empty", "null", "open-tty", "show-limits", "verbose", "help", "version"], numeric: false },
   doas: { values: "uC", longValues: [], longFlags: [], numeric: false },
+  su: { values: "cgGsw", longValues: ["command", "session-command", "group", "supp-group", "shell", "whitelist-environment"], longFlags: ["login", "preserve-environment", "pty", "fast", "help", "version"], numeric: false, dashIsOption: true, splitShort: "c", splitLong: ["command", "session-command"], userFirst: true },
+  runuser: { values: "cgGsuw", longValues: ["command", "session-command", "group", "supp-group", "shell", "user", "whitelist-environment"], longFlags: ["login", "preserve-environment", "pty", "fast", "help", "version"], numeric: false, dashIsOption: true, splitShort: "c", splitLong: ["command", "session-command"], userFirst: true },
+  pkexec: { values: "u", longValues: ["user"], longFlags: ["keep-cwd", "disable-internal-agent", "help", "version"], numeric: false },
   setsid: { values: "", longValues: [], longFlags: ["ctty", "fork", "wait", "help", "version"], numeric: false },
   unbuffer: { values: "", longValues: [], longFlags: [], numeric: false },
   busybox: { values: "", longValues: [], longFlags: [], numeric: false },
@@ -26,6 +29,12 @@ const SPECS = {
   repeat: { values: "", longValues: [], longFlags: [], numeric: false, operands: 1 },
   zpty: { values: "", longValues: [], longFlags: [], numeric: false, operands: 1 },
 };
+
+const GNU_PREFIXED = new Map([["gtimeout", "timeout"], ["genv", "env"], ["gnohup", "nohup"], ["gnice", "nice"], ["gstdbuf", "stdbuf"]]);
+
+for (const [gnu, plain] of GNU_PREFIXED) SPECS[gnu] = SPECS[plain];
+
+export const canonicalWrapper = (name) => GNU_PREFIXED.get(name) ?? name;
 
 export const WRAPPERS = new Set([...Object.keys(SPECS), "eval", "launchctl"]);
 
@@ -152,11 +161,29 @@ function unwrapEnv(words) {
   return { inner: [], options, split: null, dirs, deep: true, unknownOption };
 }
 
+const namesUser = (options, spec) => options.some((option) => (option.startsWith("--") ? /^--user(?:=|$)/.test(option) : [...option.slice(1)].find((letter) => spec.values.includes(letter)) === "u"));
+
+function unwrapUserFirst(spec, args) {
+  const options = [];
+  let unknownOption = false;
+  let rest = args;
+  while (rest.length > 0) {
+    const found = scan(rest, spec);
+    options.push(...found.options);
+    unknownOption ||= found.unknown;
+    if (found.split !== null) return { inner: [], options, split: found.split, dirs: [], unknownOption };
+    if (namesUser(found.options, spec)) return { inner: rest.slice(found.index), options, split: null, dirs: [], unknownOption };
+    rest = rest.slice(found.index + 1);
+  }
+  return { inner: [], options, split: null, dirs: [], unknownOption };
+}
+
 export function unwrapWords(name, words) {
-  if (name === "env") return unwrapEnv(words);
+  if (canonicalWrapper(name) === "env") return unwrapEnv(words);
   const args = words.slice(1);
   if (name === "launchctl") return { inner: args[0]?.value === "asuser" ? args.slice(2) : [], options: [], split: null, dirs: [], unknownOption: false };
   const spec = SPECS[name];
+  if (spec.userFirst === true) return unwrapUserFirst(spec, args);
   const { index, options, split, dirs, unknown } = scan(args, spec);
   let inner = args.slice(index);
   if (spec.operands !== undefined && !options.some((option) => spec.operandsUnless?.test(option))) inner = inner.slice(spec.operands);

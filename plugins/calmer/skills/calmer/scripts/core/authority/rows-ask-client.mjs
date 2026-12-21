@@ -1,7 +1,7 @@
 import { shippedGuardData } from "./guard-shipped.mjs";
 import { nestedClientOf, nestedEnvHits, nestedFlagHits } from "./hook-data.mjs";
 import { ask } from "./reasons.mjs";
-import { envOptionsInFront, ghReadings, positionals, programSegments, segmentsOf, varsInFront, wordsOf } from "./rows-kit.mjs";
+import { ghReadings, launchFronts, positionals, programSegments, segmentsOf, shellVarsInFront, varsInFront, wordsOf } from "./rows-kit.mjs";
 
 const PLUGIN_VERBS = Object.freeze({
   claude: { direct: ["disable", "uninstall", "install", "add", "update"], marketplace: ["remove", "add", "update"] },
@@ -35,7 +35,15 @@ const devScript = (unit, context) => context.calmerRepo === true && programSegme
 
 const CLEARS_ENVIRONMENT = /^(?:-|--ignore-environment|-(?!-)[^uCSPa]*i.*)$/;
 
-const clearsEnvironment = (unit, context) => envOptionsInFront(unit, context).some((option) => CLEARS_ENVIRONMENT.test(option));
+const EXEC_CLEARS_ENVIRONMENT = /^-(?!-)[^a]*c/;
+const CLEARERS = new Map([["env", CLEARS_ENVIRONMENT], ["exec", EXEC_CLEARS_ENVIRONMENT]]);
+const USER_SWITCHERS = new Set(["sudo", "doas", "su", "runuser", "pkexec"]);
+
+const clearsEnvironment = (unit, context) => [...launchFronts(unit, context)].some(({ name, options }) => options.some((option) => CLEARERS.get(name)?.test(option) === true));
+
+const switchesUser = (unit, context) => [...launchFronts(unit, context)].some(({ name }) => USER_SWITCHERS.has(name));
+
+const namesBehindShells = (unit, context) => shellVarsInFront(unit, context).map((variable) => variable.name);
 
 function startsClientWithSwitch(unit, context) {
   const { hookSwitches } = shippedGuardData();
@@ -45,8 +53,9 @@ function startsClientWithSwitch(unit, context) {
     if (client === null) return false;
     if (nestedFlagHits(words, hookSwitches).hits.length > 0) return true;
     if (clearsEnvironment(unit, context)) return true;
+    if (switchesUser(unit, context)) return true;
     const names = varsInFront(unit, segment, context).map((variable) => variable.name);
-    return nestedEnvHits(names, client, hookSwitches).length > 0;
+    return nestedEnvHits([...names, ...namesBehindShells(unit, context)], client, hookSwitches).length > 0;
   });
 }
 

@@ -41,7 +41,17 @@ const TEXT_PREFIXES = Object.freeze([
   (text) => `HOME=/tmp/x bash -c ${text}`,
 ]);
 
-const held = (launch) => [...WORD_PREFIXES.map((prefix) => `${prefix} ${launch}`), ...TEXT_PREFIXES.map((build) => build(quoted(launch)))];
+const STDIN_PREFIXES = Object.freeze([
+  (text) => `env -i sh <<< ${text}`,
+  (text) => `HOME=/tmp/x sh <<< ${text}`,
+  (text) => `sudo sh <<< ${text}`,
+]);
+
+const held = (launch) => [
+  ...WORD_PREFIXES.map((prefix) => `${prefix} ${launch}`),
+  ...TEXT_PREFIXES.map((build) => build(quoted(launch))),
+  ...STDIN_PREFIXES.map((build) => build(quoted(launch))),
+];
 
 const kept = (launch) => [
   launch,
@@ -51,7 +61,11 @@ const kept = (launch) => [
   `env -u CLAUDECODE ${launch}`,
   `exec ${launch}`,
   `exec -a x ${launch}`,
+  `exec -ac ${launch}`,
+  `exec -a c ${launch}`,
   `exec -l ${launch}`,
+  `sh <<< ${quoted(launch)}`,
+  `FOO=1 sh <<< ${quoted(launch)}`,
   `sh -c ${quoted(launch)}`,
   `FOO=1 sh -c ${quoted(launch)}`,
   `env -u CLAUDECODE sh -c ${quoted(launch)}`,
@@ -75,6 +89,10 @@ const KEPT = Object.freeze([
   "pkexec --user other ls",
   "env -i ls",
   "env -i sh -c ls",
+  "env -i sh <<< ls",
+  "sudo sh <<< ls",
+  "su other",
+  "sudo -i",
   "env -i bash -c 'git status'",
   "HOME=/tmp/x sh -c ls",
   "sudo sh -c ls",
