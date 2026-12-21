@@ -1,3 +1,4 @@
+import { credentialTexts, readsLoginTokenBlind } from "./credential-carriers.mjs";
 import { askFinding } from "./decide-unresolved.mjs";
 import { guard } from "./guard-store.mjs";
 import { mcpTierOf, mcpTiers } from "./hook-data.mjs";
@@ -91,6 +92,12 @@ export async function sendFindings(units, context) {
       const verdict = await scan(context, { class: "mcp", id: "mcp", name: "interpreter-text", fields: { text: unit.text }, tiers: SCAN_TIERS, unit: unit.id });
       if (verdict !== null) found.push(...mapVerdict(verdict, { class: "mcp", unit: unit.id }));
     }
+    const carried = credentialTexts(unit);
+    if (carried.length > 0) {
+      const verdict = await scan(context, { class: "mcp", id: "credential-carrier", name: "credential-carrier", fields: { text: carried.join("\n") }, tiers: SCAN_TIERS, unit: unit.id });
+      if (verdict !== null) found.push(...mapVerdict(verdict, { class: "mcp", unit: unit.id }));
+    }
+    if (readsLoginTokenBlind(unit)) found.push(...mapVerdict({ kind: "unresolved" }, { class: "mcp", unit: unit.id }));
   }
   return found;
 }
