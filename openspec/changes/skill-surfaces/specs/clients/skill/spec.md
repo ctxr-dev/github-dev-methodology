@@ -120,12 +120,24 @@ The skill SHALL tell the agent to print `status`, `worktrees list`, previews and
 
 ### Requirement: The skill says what an exit 3 at once on review_pending means
 
-The skill and the review round reference SHALL say that the watch returns at once with exit 3 and `review_pending` when a gate bot did not answer in time or a configured person was never asked, that the move is `calmer pr request-reviews <pr>` and then the watch again, and that exit 0 for a wait on people holds only when every one of them was asked.
+The skill and the review round reference SHALL say that the watch returns at once with exit 3 and `review_pending` when a gate bot did not answer in time or a configured person was never asked, that the move is `calmer pr request-reviews <pr>` and then the watch again, and that exit 0 for a wait on people holds only when every one of them was asked or has left a comment-only review of the current head.
 
-**Decisions**: D1247
+**Decisions**: D1247, D1288
 
 #### Scenario: A gate bot that timed out
 
 - **GIVEN** a watch that returned at once with exit 3 and `review_pending` and no `(waiting ...)`
 - **WHEN** the agent follows the skill
 - **THEN** it runs `calmer pr request-reviews <pr>` and calls the watch again
+
+### Requirement: The prose lint reads the short comment flag as a raw read
+
+The prose lint SHALL name `gh pr view` with the short comment flag `-c`, alone or in a cluster of short flags, as a raw read of review text, as it does the long flag `--comments`. Other short flags of `gh pr view` stay safe reads.
+
+**Decisions**: D1289
+
+#### Scenario: The short flag in a skill line
+
+- **GIVEN** a skill line that says to run `gh pr view 5 -c`
+- **WHEN** the prose lint runs
+- **THEN** it names the line as a raw read
