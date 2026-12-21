@@ -9,7 +9,7 @@ This is a reference, not a spec. Each registry topic file belongs to the change 
 | `acceptance.form` | `{"enum":["scenarios-commands","commands","scenarios"]}` | global, org, repo | `"scenarios-commands"` | work-items | task-quality | work-items |
 | `active` | `boolean` | repo | `false` | - | work-structure | config-registry |
 | `claim.mode` | `{"enum":["warn","stop","none"]}` | global, org, repo | `"warn"` | work-items | transparency | change-host |
-| `context.pack_max_chars` | `{"type":"integer","minimum":1}` | global | `4000` | - | work-structure | config-registry |
+| `context.pack_max_chars` | `{"type":"integer","minimum":500,"maximum":16000}` | global | `4000` | - | work-structure | config-registry |
 | `disclosure.label` | `{"enum":["hidden","label"]}` | global, org, repo | `"hidden"` | change-host | transparency | change-host |
 | `disclosure.trailer` | `{"enum":["tool","assisted-by"]}` | global, org, repo | `"tool"` | - | transparency | change-host |
 | `issue_forms.generate` | `{"enum":["no","yes"]}` | global, org, repo | `"no"` | work-items | task-quality | work-items |
