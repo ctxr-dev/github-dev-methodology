@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runHook } from "../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
+import { ADAPTERS } from "../../plugins/calmer/skills/calmer/scripts/clients/detect.mjs";
+import { oversizeAnswer } from "../../plugins/calmer/skills/calmer/scripts/clients/hook-process.mjs";
 import { CALL_PATH_LIMIT, SHELL_TEXT_LIMIT } from "../../plugins/calmer/skills/calmer/scripts/clients/limits.mjs";
 import { REASONS } from "../../plugins/calmer/skills/calmer/scripts/clients/reasons.mjs";
 import { terminalReason } from "../../plugins/calmer/skills/calmer/scripts/core/authority/lock-reasons.mjs";
@@ -11,7 +13,8 @@ import { masker } from "./lib/secret-env.mjs";
 const CLIENTS = ["claude", "codex", "omp"];
 const SHELL_TOOL = { claude: "Bash", codex: "Bash", omp: "bash" };
 const MODE = { claude: "default", codex: "bypassPermissions", omp: "default" };
-const TOO_LARGE = { claude: "ask", codex: "deny", omp: "ask" };
+const TOO_LARGE = { claude: "deny", codex: "deny", omp: "deny" };
+const OVER_FILES = { claude: "ask", codex: "deny", omp: "ask" };
 const FAST_MS = 3000;
 
 function answerOf(world, client, toolInput, extra = {}) {
@@ -114,7 +117,24 @@ test("the limits are the measured ones: a patch of 500 files is judged and a pat
 
 test("Claude in a mode that cannot ask is denied for a call that is too large, with the terminal reason", async (t) => {
   const world = await hookWorld(t);
-  const command = `echo ${"a".repeat(SHELL_TEXT_LIMIT)}`;
-  const answer = await answerOf(world, "claude", { command }, { permission_mode: "bypassPermissions" });
+  const paths = Array.from({ length: CALL_PATH_LIMIT + 1 }, (_, i) => `${world.worktree}/f${i}.txt`);
+  const answer = await answerOf(world, "claude", { paths }, { permission_mode: "bypassPermissions", tool_name: "Frobnicate" });
   assert.deepEqual(answer, { d: "deny", r: terminalReason("too-large", "run this call without a check", "mode") });
+});
+
+test("an inline send body over the shell limit is denied on every client and in every mode of Claude, never asked", async (t) => {
+  const world = await hookWorld(t);
+  const command = `gh issue comment 5 -b "${"a".repeat(SHELL_TEXT_LIMIT)}"`;
+  for (const client of CLIENTS) assert.deepEqual(await answerOf(world, client, { command }), { d: "deny", r: REASONS.tooLarge }, client);
+  for (const mode of ["default", "acceptEdits", "bypassPermissions", "plan"]) {
+    assert.deepEqual(await answerOf(world, "claude", { command }, { permission_mode: mode }), { d: "deny", r: REASONS.tooLarge }, mode);
+  }
+});
+
+test("an input above the size limit is denied for every shell tool of every client, and any other tool keeps its ask", () => {
+  const headOf = (tool, mode) => `{"session_id":"sess-1","permission_mode":"${mode}","tool_name":"${tool}","tool_input":{"command":"`;
+  for (const client of CLIENTS) {
+    for (const tool of ADAPTERS[client].tools.shell) assert.deepEqual(oversizeAnswer(client, headOf(tool, MODE[client])), { d: "deny", r: REASONS.tooLarge }, `${client} ${tool}`);
+    assert.deepEqual(oversizeAnswer(client, headOf("Frobnicate", MODE[client])), { d: OVER_FILES[client], r: REASONS.tooLarge }, client);
+  }
 });
