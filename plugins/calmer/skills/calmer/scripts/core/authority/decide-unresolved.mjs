@@ -14,11 +14,13 @@ const unreadable = (entry) => question("unreadable-call", "run a command that Ca
 
 const holdsAnyLocked = (text, patterns) => holdsLockedToken(text, patterns) || holdsHiddenWord(text, patterns);
 
+const holdsLockedName = (text, patterns) => holdsLockedToken(text, patterns) || holdsLockedProgram(text, patterns);
+
 const unread = (holds) => (entry, context) => (holds(String(entry.detail), context.patterns) ? [unreadable(entry)] : []);
 
 const RULES = {
   "variable-command": (entry) => [question("variable-command", "run a command from a variable", "Run a command whose name comes from a variable", "Calmer cannot tell which command it is", entry.unit)],
-  unparsable: unread(holdsLockedProgram),
+  unparsable: unread(holdsLockedName),
   "depth-exceeded": unread(holdsAnyLocked),
   "unresolved-carrier": (entry) => [askFinding("unresolved-carrier", "send text from an unreadable place", `${CARRIER}.`, entry.unit, { codexReason: `unresolved-carrier: ${CARRIER}. ${TERMINAL_LINE}.` })],
   "unresolved-alias": (entry) => [question("unresolved-alias", "run an alias that Calmer cannot read", "Run a command that may be an alias", "Calmer cannot read the alias list, so it cannot tell what the command does", entry.unit)],
