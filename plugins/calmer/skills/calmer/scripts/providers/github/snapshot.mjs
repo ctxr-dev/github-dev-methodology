@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { botNamed, teamNamed } from "../../core/reviewers/identity.mjs";
 import { updateOf } from "./guard/scope-facts.mjs";
 import { textDigest } from "../../core/outcomes/round-apply.mjs";
@@ -36,7 +37,7 @@ export const SNAPSHOT_QUERY = String.raw`query Snapshot($owner: String!, $name: 
           ... on HeadRefForcePushedEvent { createdAt afterCommit { oid } beforeCommit { oid ${PAST_ROLLUP} } }
         }
       }
-      head: commits(last: 1) { nodes { commit { oid checkSuites(last: 100) { nodes { createdAt push { nextSha } } } statusCheckRollup { state contexts(first: 100) { pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion isRequired(pullRequestNumber: $number) checkSuite { workflowRun { runAttempt } } } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } }
+      head: commits(last: 1) { nodes { commit { oid checkSuites(last: 100) { nodes { createdAt push { nextSha } } } statusCheckRollup { state contexts(first: 100) { pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion summary isRequired(pullRequestNumber: $number) checkSuite { workflowRun { runAttempt } } } ... on StatusContext { context state isRequired(pullRequestNumber: $number) } } } } } } }
       recent: commits(last: 20) { nodes { commit { oid ${PAST_ROLLUP} } } }
       headMessage: commits(last: 1) { nodes { commit { oid message } } }
       mergeQueueEntry { position state }
@@ -98,12 +99,18 @@ function threadOf(thread, ctx) {
 }
 
 const INFRA_RESULTS = Object.freeze(["timed_out", "cancelled"]);
+const LOST_RUNNER = Object.freeze(JSON.parse(readFileSync(new URL("./mapping.json", import.meta.url), "utf8")).failure.lostRunner);
 
-const failureClassOf = (result) => (INFRA_RESULTS.includes(result) ? "infra" : result === "failure" ? "test" : null);
+function failureClassOf(result, summary) {
+  if (INFRA_RESULTS.includes(result)) return "infra";
+  if (result !== "failure") return null;
+  const text = String(summary ?? "").toLowerCase();
+  return LOST_RUNNER.some((phrase) => text.includes(phrase)) ? "infra" : "test";
+}
 
 function checkRunRow(node, ctx) {
   const result = node.status === "COMPLETED" ? mapped(ctx.mapping.checkResult, node.conclusion, "failure") : null;
-  return { name: node.name, required: node.isRequired === true, state: mapped(ctx.mapping.checkState, node.status, "running"), result, attempt: node.checkSuite?.workflowRun?.runAttempt ?? null, failureClass: failureClassOf(result) };
+  return { name: node.name, required: node.isRequired === true, state: mapped(ctx.mapping.checkState, node.status, "running"), result, attempt: node.checkSuite?.workflowRun?.runAttempt ?? null, failureClass: failureClassOf(result, node.summary) };
 }
 
 function checkRows(commit, ctx, required) {
