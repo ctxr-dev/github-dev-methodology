@@ -42,15 +42,21 @@ The preflight SHALL read `viewerPermission`, `pullRequestCreationPolicy`, `hasPu
 
 ### Requirement: A fine-grained token gets a web hand-off
 
-With a classic token, whose `X-Oauth-Scopes` header lists scopes, the flow SHALL use the API. With a token that cannot open a cross-fork pull request (a fine-grained token, expected 403 "Resource not accessible"; wave 0 verifies the facts) it SHALL fall back to a web hand-off: a prefilled compare URL that the user opens and clicks.
+With a classic token, whose `X-Oauth-Scopes` header lists scopes, the flow SHALL use the API. With a token that cannot open a cross-fork pull request (a fine-grained token, expected 403 "Resource not accessible"; wave 0 verifies the facts) it SHALL fall back to a web hand-off: a prefilled compare URL that the user opens and clicks. The class of the token SHALL be read from `gh auth token` with `GH_HOST` set to the host of the upstream, whatever host the shell holds.
 
-**Decisions**: D296
+**Decisions**: D296, D1238
 
 #### Scenario: A fine-grained token gets a compare URL
 
 - **GIVEN** a fine-grained token
 - **WHEN** the send is applied
 - **THEN** Calmer prints a prefilled compare URL and makes no pull request call
+
+#### Scenario: The shell host does not pick the token
+
+- **GIVEN** a shell that exports `GH_HOST` for another host
+- **WHEN** Calmer reads the class of the token
+- **THEN** `gh auth token` runs with `GH_HOST=github.com`
 
 ### Requirement: An issue sends title and body only
 

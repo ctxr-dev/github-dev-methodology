@@ -54,6 +54,8 @@ const LOOSE_MATCH = "loose: matcherOf(loose, LETTER)";
 const PAIR_EXEMPT = ", ...RENAMED_FROM.map((name) => `${upstream.owner}/${name}`)";
 const FORMER_NAME_LIST = 'const RENAMED_FROM = Object.freeze(UPSTREAM_ALIASES.map((alias) => alias.split("/").at(-1)));';
 const FLOOR_CHOICE = "name.length >= MIN_TOKEN ? letterOnlyName(name)";
+const UPSTREAM_FILE = "plugins/calmer/skills/calmer/scripts/providers/github/upstream.mjs";
+const TOKEN_HOST_PINNED = killer("tests/contribute/token-host.test.mjs", "R5-OU-34: the token class of the viewer is read with GH_HOST set to the host of the upstream");
 
 export const rows = [
   { id: "m2057-a-file-url-is-kept-before-the-path-scrub", mutant: "M2057", defect: "the bundle keeps the file:// part of a Node stack frame before the scrub, so the path that follows it is not read as a path and the folders of the user stay in the failing output", killedBy: [FILE_URL_ONE_PATH, FILE_URL_PERCENT_PATH], edits: [swap(BUNDLE_FILE, "unescapeSlashes(text).replace(FILE_URL, \"\")", "unescapeSlashes(text)")] },
@@ -110,4 +112,6 @@ export const rows = [
   { id: "m2513-a-clone-of-the-former-name-is-not-the-clone-of-the-upstream", mutant: "M2513", defect: "the origin of a clone is judged by the current repository name only, so a clone made under the name before the rename, or written with another spelling of the host, is refused as a clone of another repository", killedBy: [SPELLED_CLONE], edits: [swap(CLONE_FILE, "isUpstream(parseRemote(url))", "parseRemote(url)?.repo === \"calmer\"")] },
   { id: "m2514-the-former-name-of-the-upstream-is-a-private-repository", mutant: "M2514", defect: "the former repository name is left out of the private strings only as a pair with the owner, so a repository with that name in the home of the user stops a text that names the upstream", killedBy: [FORMER_NOT_PRIVATE], edits: [swap(STRINGS_FILE, "...RENAMED_FROM, ", "")] },
   { id: "m2515-a-lease-key-of-the-former-name-is-a-private-work-key", mutant: "M2515", defect: "a lease key under the repository name before the rename is judged as the key of another repository, so a key of the upstream is a private work key and stops the text", killedBy: [FORMER_KEY_NOT_PRIVATE], edits: [swap(STRINGS_FILE, "upstreams.some((own) =>", "upstreams.slice(0, 1).some((own) =>")] },
+  { id: "m2753-the-token-read-uses-the-shell-host", mutant: "M2753", defect: "the class of the upstream token is read with no host pin, so a GH_HOST of the shell makes the flow judge the token of an enterprise host and pick the API or the web hand-off for the wrong token", killedBy: [TOKEN_HOST_PINNED], edits: [swap(UPSTREAM_FILE, ", env: { GH_HOST: HOST } });", " });")] },
+  { id: "m2754-the-token-read-is-pinned-to-another-host", mutant: "M2754", defect: "the class of the upstream token is read with GH_HOST set to a host other than the upstream, so every token read asks another host", killedBy: [TOKEN_HOST_PINNED], edits: [swap(UPSTREAM_FILE, "env: { GH_HOST: HOST }", 'env: { GH_HOST: "ghe.example.invalid" }')] },
 ];
