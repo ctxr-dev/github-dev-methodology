@@ -112,6 +112,18 @@ Matching SHALL skip ANSI escape sequences (CSI with `ESC[` or the 8-bit `0x9B`, 
 - **WHEN** it is masked
 - **THEN** the token characters are replaced by `ghp_****...(40)` and the colour reset stays
 
+### Requirement: A cursor, reset or keypad code inside a token does not hide it
+
+Matching SHALL also skip the two-byte codes `ESC 7`, `ESC 8`, `ESC =`, `ESC >`, `ESC M` and `ESC c`, which a progress bar or a terminal reset writes, and keep them in the output. The text between an `ESC ]` or `ESC P` and its end is still read as output, so a token that such text splits is not masked, and the README states it.
+
+**Decisions**: D1293
+
+#### Scenario: A token split by a cursor save
+
+- **GIVEN** a tool result with a 41-character `ghp_` token that `ESC 7` splits, and the same token after a lone `ESC`
+- **WHEN** it is masked
+- **THEN** both are replaced by `ghp_****...(41)`, the first with the code kept in the output, and the lone `ESC` does not hide the first letter
+
 ### Requirement: The mask shows a vendor prefix and a length class only
 
 A mask SHALL be `<vendor prefix>****...(<n>)`, for example `ghp_****...(40)`: the registered type prefix (8 characters at most) up to its separator; the length exact for a fixed-length token, a class (about 16, 32, 64 or 128+) for a generic one and none for a variable structured token (routable GitLab, Sentry, Grafana `glc_`, PyPI, JWT). A URL SHALL mask only the password, a PEM SHALL keep its header line, a generic match SHALL show no prefix.
