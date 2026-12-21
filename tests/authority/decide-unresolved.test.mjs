@@ -19,12 +19,12 @@ test("a variable as the command word asks under every authority value and a plai
   assert.equal((await decideOf()("$X status", contextOf({ client: "codex" }))).decision, "deny");
 });
 
-test("an unparsable call asks only when its raw text holds a locked token", async () => {
+test("an unparsable call asks only when its raw text holds a word of a lock in any spelling", async () => {
   const held = await decideOf()("gh pr merge 5 'unbalanced", contextOf({ setUp: false, permissions: {} }));
   assert.ok(held.findings.some((entry) => entry.rule === "unreadable-call" && entry.decision === "ask"));
   assert.equal(held.decision, "ask");
-  assert.equal((await decideOf()("echo 'unbalanced && git status", contextOf({ setUp: false, permissions: {} }))).decision, "allow");
-  assert.equal((await decideOf()("ls && git status", contextOf({ setUp: false, permissions: {} }))).decision, "allow");
+  for (const text of ["echo 'unbalanced && ls", "echo 'unbalanced && git status", "'GIT' status 'unbalanced", "/usr/bin/git log 'unbalanced", "ls && git status"]) assert.equal((await decideOf()(text, contextOf({ setUp: false, permissions: {} }))).decision, "allow", text);
+  for (const text of ["'GH' pr merge 5 'unbalanced", "/usr/bin/gh pr merge 5 'unbalanced", "./GIT push origin feat/x 'unbalanced"]) assert.equal((await decideOf()(text, contextOf({ setUp: false, permissions: {} }))).decision, "ask", text);
   assert.equal((await decideOf()("gh pr merge 5 'unbalanced", contextOf({ setUp: false, permissions: {}, client: "codex" }))).decision, "deny");
 });
 

@@ -636,14 +636,14 @@ The outbound scan SHALL run for the send segments of the lock layer only. A `cur
 - **THEN** it lists a `curl` or `wget` call with no data option, no auth header and no config file, in the words of the README, and no limit for the text of an interpreter script
 
 ### Requirement: The outbound scan reads a closed list of programs
-The outbound scan SHALL read the calls of gh, git, the programs that a row of `assets/guard/send-forms.json` names, and every MCP tool. A program that sends text and is not on that list SHALL NOT be scanned for a secret, and the README and the doctor SHALL state that limit in the same words.
+The outbound scan SHALL read the calls of gh, git, the programs that a row of `assets/guard/send-forms.json` names, and every MCP tool. A call that is not read as a send SHALL be scanned only for the credential carriers of `locks/send-class`, a token that no word of a call holds SHALL NOT be scanned, and the README and the doctor SHALL state that limit in the same words.
 
-**Decisions**: D1189
+**Decisions**: D1189, D1263
 
 #### Scenario: The doctor lists the closed list as a limit
 - **GIVEN** a machine with any client
 - **WHEN** `calmer doctor` lists the stated limits
-- **THEN** it lists a program that sends text and is not on the send list, in the words of the README
+- **THEN** it lists a token that no word of a call holds and a call that is not read as a send, in the words of the README
 
 ### Requirement: The outbound scan reads every call that the send table lists
 The outbound scan SHALL read the words of every call that a row of `assets/guard/send-forms.json` matches, with the rules of the payload of any send, and SHALL NOT answer that it could not read such a call, except for a row that marks its payload as a file (`aws s3 cp` and `sync`). This holds for every spelling that the table lists, such as the abbreviations of the publish verbs and a global option or a `+toolchain` before the verb.
