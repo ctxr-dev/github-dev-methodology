@@ -50,7 +50,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 
 |Area|File|ID range|Rows|Active|History|Deferred|Readings|
 |---|---|---|---|---|---|---|---|
-|clients|[clients.md](decisions/clients.md)|D071 to D1305|45|43|1|1|0|
+|clients|[clients.md](decisions/clients.md)|D071 to D1313|47|45|1|1|0|
 |config|[config.md](decisions/config.md)|D001 to D1317|22|22|0|0|0|
 |contribute|[contribute.md](decisions/contribute.md)|D291 to D1350|48|45|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D1291|29|27|1|0|1|
