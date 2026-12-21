@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { expandedWords } from "../../plugins/calmer/skills/calmer/scripts/core/authority/brace-expand.mjs";
+import { expandedWords } from "../../plugins/calmer/skills/calmer/scripts/core/authority/brace-lists.mjs";
 import { readWord } from "../../plugins/calmer/skills/calmer/scripts/core/authority/words.mjs";
 
 const raws = (text, limit) => {
@@ -95,6 +95,7 @@ test("every alternative keeps the span of the word it came from", () => {
 
 test("a sequence far past the limit is held without being built", () => {
   for (const text of ["{1..4294967296}", "{a..z..0}", "{1..99999999999999999999}"]) {
+    assert.doesNotThrow(() => expandedWords(readWord(text, 0).word), text);
     const [kept, ...more] = expandedWords(readWord(text, 0).word);
     assert.equal(more.length, 0, text);
     assert.equal(kept.raw, text);

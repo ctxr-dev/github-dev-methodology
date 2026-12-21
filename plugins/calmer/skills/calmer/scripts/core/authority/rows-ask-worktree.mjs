@@ -222,11 +222,17 @@ function copiesOverRoot(unit, context, fence) {
   });
 }
 
-const FENCED_PROGRAMS = new Set([...REMOVING_PROGRAMS, ...ACL_PROGRAMS, "cp", "git"]);
+const FENCED_PROGRAMS = new Set([...REMOVING_PROGRAMS, ...ACL_PROGRAMS, "cp"]);
+const GIT_REMOVING_VERBS = new Set(["rm", "clean", "mv", "worktree"]);
+
+function isFencedCall(segment) {
+  const name = invocationOf(segment).name;
+  return FENCED_PROGRAMS.has(name) || (name === "git" && segment.words.some((word) => GIT_REMOVING_VERBS.has(valueOf(word))));
+}
 
 function holdsUnexpandable(unit, context, fence) {
   if (!fence.armed) return false;
-  return segmentsOf(unit).some((segment) => segment.program !== null && FENCED_PROGRAMS.has(invocationOf(segment).name) && segment.words.some((word) => word.flags.unexpandable === true));
+  return segmentsOf(unit).some((segment) => segment.program !== null && isFencedCall(segment) && segment.words.some((word) => word.flags.unexpandable === true));
 }
 
 export const rows = [

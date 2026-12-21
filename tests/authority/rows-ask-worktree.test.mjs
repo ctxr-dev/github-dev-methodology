@@ -75,6 +75,8 @@ test("worktree-removal: rm, rmdir and find -delete aimed at a leased root or the
     "sudo rm -rf /wt/a",
     "sh -c 'rm -rf /wt/a'",
     "env FOO=1 rm -rf /wt/a",
+    "rm -rf /wt/{a,b}",
+    "rm -rf /wt/a{,}",
   ], { ...FACTS, worktreeRoots: { leased: ["/wt/a", "/wt/b", "/home/user/wt/a"], main: "/work/repo" } });
 });
 
@@ -89,7 +91,6 @@ test("worktree-removal: a folder below a root, a file, a glob, a computed word a
     "rm -rf /wt/ab",
     "rm -rf $WT",
     "rm -rf ${WT}",
-    "rm -rf /wt/{a,b}",
     "find /wt/a -name x",
     "find /wt/a/sub -delete",
     "find /wt/a -type f -print",

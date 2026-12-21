@@ -1,4 +1,4 @@
-import { expandedWords } from "./brace-expand.mjs";
+import { expandedWords } from "./brace-lists.mjs";
 import { programName } from "./words.mjs";
 import { globQualifier } from "./glob-qualifier.mjs";
 
@@ -100,28 +100,33 @@ function exported(rest, vars) {
 function build(group, index, heredocs) {
   const { redirects, words } = sortRedirects(group, heredocs);
   const split = leading(words);
-  const vars = split.vars;
-  const outcome = exported(split.rest.flatMap((word) => expandedWords(word)), vars);
+  const expanded = split.rest.flatMap((word) => expandedWords(word));
+  const unchanged = expanded.length === split.rest.length && expanded.every((word, at) => word === split.rest[at]);
   const first = group.tokens[0];
   const last = group.tokens[group.tokens.length - 1];
-  return {
-    index,
-    start: first.start,
-    end: last.end,
-    before: group.before,
-    after: group.after,
-    evaluates: group.evaluates,
-    prefix: split.prefix,
-    vars,
-    words: outcome.words,
-    exports: outcome.exports,
-    redirects,
-    program: outcome.words.length === 0 ? null : programOf(outcome.words[0]),
+  const variant = (rest) => {
+    const vars = [...split.vars];
+    const outcome = exported(rest, vars);
+    return {
+      index,
+      start: first.start,
+      end: last.end,
+      before: group.before,
+      after: group.after,
+      evaluates: group.evaluates,
+      prefix: split.prefix,
+      vars,
+      words: outcome.words,
+      exports: outcome.exports,
+      redirects,
+      program: outcome.words.length === 0 ? null : programOf(outcome.words[0]),
+    };
   };
+  return unchanged ? [variant(split.rest)] : [variant(split.rest), variant(expanded)];
 }
 
 export function segmentsOf(lexed) {
-  return splitGroups(lexed.tokens).map((group, index) => build(group, index, lexed.heredocs));
+  return splitGroups(lexed.tokens).flatMap((group, index) => build(group, index, lexed.heredocs));
 }
 
 export function wordsOf(segment) {
