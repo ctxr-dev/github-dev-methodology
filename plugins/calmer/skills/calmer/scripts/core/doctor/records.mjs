@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { collectGitConfigFiles, writeGitConfigRecord } from "../authority/git-config-record.mjs";
 import { MISSING_RECORD_LINE, NO_PS_LINE, PS_CANDIDATES, findOnPath, firstRecordPs, isRunnable, recordTools } from "../init/records.mjs";
 import { nodePathFile, toolPathsFile } from "../paths.mjs";
 import { fail, ok, warn } from "./lines.mjs";
@@ -21,9 +22,22 @@ const differs = (tool, onPath, recorded, file) => `The ${tool} on the PATH is ${
 const psFromPathLine = (path) => `Calmer recorded the ps program that your PATH finds, because this machine has no /bin/ps and no /usr/bin/ps. Calmer runs ps to see whether another program started the client. A program that someone put on your PATH under the name ps before this first calmer doctor would have been recorded. Check that ${path} is the real ps. If it is not, remove state/tool-paths in a terminal, put the real ps on your PATH and run calmer doctor again.`;
 const psOtherLine = (recorded, path) => `Calmer uses the ps program ${recorded}. Your PATH finds another one, ${path}, which Calmer does not use. If ${recorded} is not the real ps, remove state/tool-paths in a terminal and run calmer doctor again.`;
 
+async function recordGitConfig(ports) {
+  try {
+    ports.exec.binary("git");
+    const git = (args, cwd) => ports.exec.run("git", args, { cwd });
+    const query = { git, cwd: ports.cwd, account: ports.account, exists: ports.exists };
+    if (collectGitConfigFiles(query).length > 0) await writeGitConfigRecord({ atomic: ports.atomic, home: ports.home, ...query });
+  } catch {
+    return;
+  }
+}
+
 export async function ensureRecords(ports) {
   if (ports.home === null || ports.account === null || ports.isTerminal !== true) return null;
-  return recordTools({ home: ports.home, env: ports.env, atomic: ports.atomic, roots: rootsOf(ports), candidates: candidatesOf(ports), ...(ports.probe === undefined ? {} : { probe: ports.probe }) });
+  const step = await recordTools({ home: ports.home, env: ports.env, atomic: ports.atomic, roots: rootsOf(ports), candidates: candidatesOf(ports), ...(ports.probe === undefined ? {} : { probe: ports.probe }) });
+  await recordGitConfig(ports);
+  return step;
 }
 
 export function readRecords(ports) {

@@ -28,6 +28,8 @@ async function loadCheck(dir, name) {
   return { run: loaded.doctorChecks, needs: needsOf(loaded, name) };
 }
 
+const NO_ACCOUNT_REASON = "the account database has no entry for this account, so Calmer cannot find its home folder";
+
 export async function runChecks({ dir = CHECKS_DIR, ports }) {
   const lines = [];
   const skipped = [];
@@ -38,7 +40,8 @@ export async function runChecks({ dir = CHECKS_DIR, ports }) {
       if (reason !== null) skipped.push({ name, reason });
       else lines.push(...normalizeLines(await check.run(ports), name));
     } catch (error) {
-      lines.push(fail(name, `the check ${name} could not run: ${error.message}`));
+      if (ports.account === null) skipped.push({ name, reason: NO_ACCOUNT_REASON });
+      else lines.push(fail(name, `the check ${name} could not run: ${error.message}`));
     }
   }
   return { lines, skipped };

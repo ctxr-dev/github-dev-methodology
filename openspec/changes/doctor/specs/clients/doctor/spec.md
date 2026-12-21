@@ -470,3 +470,27 @@ For the dropped PATH entry check, a worktree SHALL be any folder below a worktre
 - **GIVEN** a machine with OMP
 - **WHEN** `doctor` runs
 - **THEN** it prints the lines of RV-1239, RV-1240 and RV-1241, and on a machine without OMP it does not print the OMP line
+
+### Requirement: Doctor: an account with no entry hides no row and shows no raw error
+
+For an account with no entry in the account database, `doctor` SHALL keep the red account row with its install line and exit 1, and SHALL skip each check that cannot run without the account, with the reason that the account database has no entry for this account. No row SHALL show a raw system error. `--all` shows a skipped check.
+
+**Decisions**: D1344
+
+#### Scenario: No entry in the account database
+
+- **GIVEN** an account with no entry in the account database
+- **WHEN** `doctor` runs with `--all`
+- **THEN** it prints the red account row with the install line, exits 1, names `change-host`, `init-harness` and `work-items` as skipped for that reason, and prints no system error text
+
+### Requirement: Doctor: a terminal run writes the git config record
+
+`doctor` SHALL write the `git-config-files` record when it runs in a terminal that no agent started and git names at least one config file, so that the authority row is not red for a missing record after `init` and `doctor`. A run that an agent started SHALL write no record.
+
+**Decisions**: D1345
+
+#### Scenario: Doctor in a terminal writes the record
+
+- **GIVEN** no `git-config-files` record
+- **WHEN** `doctor` runs in a terminal
+- **THEN** the record exists and the authority row reports the files that git reports, and a run outside a terminal leaves the record missing
