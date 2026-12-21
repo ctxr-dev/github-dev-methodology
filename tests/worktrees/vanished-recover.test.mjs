@@ -59,3 +59,12 @@ test("adopt by the holder refuses a lease whose folder is gone", async (t) => {
   assert.match(taken.text, new RegExp(VANISHED));
   assert.equal(headOf(env).epoch, 2);
 });
+
+test("work by another session names the holder and not adopt when the folder is gone", async (t) => {
+  const env = await leasedThenDeleted(t);
+  const refused = await dispatch(env, ["work", "ABC-1", "--branch", "b1"], SECOND_SESSION);
+  assert.equal(refused.code, 4);
+  assert.match(refused.text, /its folder \S+ is gone: that session runs calmer work ABC-1/);
+  assert.doesNotMatch(refused.text, /run calmer adopt/);
+  assert.equal(headOf(env).epoch, 2);
+});

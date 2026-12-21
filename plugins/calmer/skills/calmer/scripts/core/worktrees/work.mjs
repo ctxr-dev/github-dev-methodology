@@ -14,7 +14,7 @@ import { stateRecord } from "./kit.mjs";
 import { branchLabel, checkRefName, folderOf, isCalmerLock, lockReasonOf } from "./names.mjs";
 import { contextLineOf, detachedPlan, ownKeyPath, ownRulesMode } from "./own-rules.mjs";
 import { listPins } from "./pin.mjs";
-import { needsRepair, repairKey } from "./repair.mjs";
+import { needsRepair, repairKey, vanished } from "./repair.mjs";
 import { real } from "./repository.mjs";
 import { startReadiness } from "./start-readiness.mjs";
 
@@ -27,6 +27,10 @@ const gitReason = (stderr) => {
 };
 
 const resurrectionMessage = (key, branch) => `${key} was already merged on ${branch} and is never resurrected: ask for ${key}-2`;
+
+const heldElsewhere = (key, head, gone) => (gone
+  ? `${key} is held by ${head.client} session ${head.session_id} and its folder ${head.path} is gone: that session runs calmer work ${key} to make the folder again, or calmer release ${key}`
+  : `${key} is held by ${head.client} session ${head.session_id} at ${head.path}: run calmer adopt ${key} to take it over`);
 
 function prunedBranchOf(kit, chain) {
   const cwd = kit.repository.root;
@@ -51,6 +55,8 @@ function addArguments({ key, branch, path, base, branchExists }) {
   const lock = ["worktree", "add", "--lock", "--reason", lockReasonOf(key)];
   return branchExists ? [...lock, "--end-of-options", path, branch] : [...lock, "-b", branch, "--end-of-options", path, base];
 }
+
+const overStaleEntry = (args) => ["worktree", "add", "-f", "-f", ...args.slice(2)];
 
 async function settle(kit, dir, head, state, extra = {}) {
   const record = newRecord(stateRecord(kit, head, { state, ...extra }));
@@ -136,10 +142,10 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   const head = chain.head;
   const worktrees = listWorktrees(git, repo.root);
   const live = head !== null && head.state !== "released";
-  if (live && head.session_id !== kit.holder.holder) return fail(EXIT.needsUser, `${key} is held by ${head.client} session ${head.session_id} at ${head.path}: run calmer adopt ${key} to take it over`);
+  if (live && head.session_id !== kit.holder.holder) return fail(EXIT.needsUser, heldElsewhere(key, head, head.state === "held" && vanished(head, worktrees)));
   if (needsRepair(head)) return fail(STALE_EXIT, staleMessage(key));
   if (!ownRules && head?.branch && branch !== null && branch !== head.branch) return fail(EXIT.error, `${key} already has the branch ${head.branch}: one key has one branch`);
-  if (live && at(worktrees, head.path) !== null) {
+  if (live && !vanished(head, worktrees)) {
     const contextLine = ownRules ? contextLineOf(kit, key) : null;
     const pack = await packLinesOf(kit, { key, path: head.path, briefFile });
     return { exit: EXIT.ok, lines: [leaseLine(head), `worktree: ${head.path}`, ...(contextLine === null ? [] : [contextLine]), ...pack], data: { lease: head, reused: true, contextLine } };
@@ -166,10 +172,12 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   if (claimed.asks !== undefined) return fail(EXIT.needsUser, ...claimed.asks);
   const claim = newRecord({ key, branch: wanted, path, commonDir: repo.commonDir, epoch: (head?.epoch ?? 0) + 1, state: "creating", client: kit.holder.client, sessionId: kit.holder.holder, now: kit.now(), creator: kit.creator() });
   if (!(await chains.append(dir, { head, record: claim })).ok) return fail(STALE_EXIT, staleMessage(key));
+  const stale = present !== null && !existsSync(path);
   let added = { status: 0, stderr: "" };
-  if (present === null) {
+  if (present === null || stale) {
     const branchExists = wanted !== null && git.ok(repo.root, ["rev-parse", "--verify", "--quiet", `refs/heads/${wanted}`]);
-    added = git.run(repo.root, planned.plan?.args ?? addArguments({ key, branch: wanted, path, base: base ?? defaultRefOf(git, repo.root) ?? "HEAD", branchExists }));
+    const args = planned.plan?.args ?? addArguments({ key, branch: wanted, path, base: base ?? defaultRefOf(git, repo.root) ?? "HEAD", branchExists });
+    added = git.run(repo.root, stale ? overStaleEntry(args) : args);
   } else if (!present.locked) git.run(repo.root, ["worktree", "lock", "--reason", lockReasonOf(key), "--", path]);
   if (added.status !== 0) {
     await settle(kit, dir, claim, "released");

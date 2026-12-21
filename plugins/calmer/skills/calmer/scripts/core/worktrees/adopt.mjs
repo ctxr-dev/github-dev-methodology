@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { STALE_EXIT, staleMessage } from "../leases/chain.mjs";
 import { newRecord } from "../leases/record.mjs";
 import { EXIT } from "../output.mjs";
@@ -6,7 +7,7 @@ import { nativeOwnerOf } from "./foreign.mjs";
 import { defaultRefOf, listWorktrees } from "./git.mjs";
 import { lockReasonOf } from "./names.mjs";
 import { ownKeyPath } from "./own-rules.mjs";
-import { needsRepair, repairKey } from "./repair.mjs";
+import { needsRepair, repairKey, vanishedAlert } from "./repair.mjs";
 import { real } from "./repository.mjs";
 import { fail, leaseLine } from "./work.mjs";
 
@@ -60,6 +61,12 @@ function findTree(kit, key, head, trees, path) {
   return byBranch.tree === null && byBranch.unclear === undefined ? { tree: at(trees, ownKeyPath(kit, key)) } : byBranch;
 }
 
+function goneRefusal(kit, key, head, tree) {
+  if (head === null || head.state === "released") return `nothing to adopt for ${key}: git lists ${tree.path} but the folder is gone; calmer work ${key} makes a new one`;
+  const who = head.session_id === kit.holder.holder ? "run" : `the ${head.client} session ${head.session_id} that holds the lease runs`;
+  return `${vanishedAlert(kit, head)}: nothing to adopt at ${tree.path}; ${who} calmer work ${key} to make the folder again`;
+}
+
 export async function adopt(kit, { key, epoch = null, confirm = false, path = null }) {
   const { chains, repository: repo, git } = kit;
   const dir = chains.dirOf(repo.identity, key);
@@ -76,6 +83,7 @@ export async function adopt(kit, { key, epoch = null, confirm = false, path = nu
   if (tree === null) return fail(EXIT.error, `nothing to adopt for ${key}: no worktree of it is registered`);
   const owner = nativeOwnerOf(kit, tree.path);
   if (owner !== null) return fail(EXIT.error, `a client-native worktree is never leased: ${owner} made ${tree.path} itself and keeps it`);
+  if (!existsSync(tree.path)) return fail(EXIT.error, goneRefusal(kit, key, head, tree));
   const pull = typeof kit.evidence?.pullFor === "function" ? await kit.evidence.pullFor({ branch: tree.branch }) : null;
   const assignee = typeof kit.claims?.assignee === "function" ? await kit.claims.assignee({ key }) : null;
   const decision = decide({ head, holder: kit.holder, tracked: head !== null, pull, login: loginOf(kit), assignee });
