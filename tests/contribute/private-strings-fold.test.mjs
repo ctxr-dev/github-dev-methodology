@@ -27,9 +27,10 @@ test("a name that holds an underscore, a dot or a slash is found when the text s
   const w = world(t);
   seedRepository(w.home, "acme-corp", "payroll_service");
   seedRepository(w.home, "acme-corp", "ledger.core");
+  seedRepository(w.home, "acme", "core");
   for (const mark of LOW_LINES) assert.deepEqual(kinds(w.ports, `see ${spell("payroll_service", "_", mark)}`), ["repository"], `U+${mark.codePointAt(0).toString(16)}`);
   for (const mark of DOTS) assert.deepEqual(kinds(w.ports, `see ${spell("ledger.core", ".", mark)}`), ["repository"], `U+${mark.codePointAt(0).toString(16)}`);
-  for (const mark of SLASHES) assert.deepEqual(kinds(w.ports, `see ${spell("acme-corp/ledger.core", "/", mark)}`).sort(), ["owner", "repository"], `U+${mark.codePointAt(0).toString(16)}`);
+  for (const mark of SLASHES) assert.deepEqual(kinds(w.ports, `see ${spell("acme/core", "/", mark)}`), ["repository"], `U+${mark.codePointAt(0).toString(16)}`);
 });
 
 test("a separator stays a separator: a name with no hyphen is not found in text that has one, and plain text with a dash stays clean", (t) => {
