@@ -1,5 +1,6 @@
 import { isAbsolute, resolve } from "node:path";
 import { foldCase, sameComponents, splitComponents, startsWithComponents } from "./path-glob.mjs";
+import { pathspecsOf, pathspecsReachRoot } from "./git-pathspec.mjs";
 import { ask } from "./reasons.mjs";
 import { createPhysical, nativeRealpath } from "./resolve-path.mjs";
 import { CANONICAL_PROGRAM, CP, GIO_VERBS, OWNERSHIP, READ_ONLY_PROGRAMS, RM, copyDestinations, fileOperand, mayRecurse, readRsync } from "./fence-argv.mjs";
@@ -57,6 +58,10 @@ function createFence(context) {
         return absolute !== null && spellingsOf(absolute).some((target) => verdict(target, rootsOf()));
       });
     },
+    reachesByPathspec(command, base) {
+      if (leased.length === 0) return false;
+      return pathspecsReachRoot({ pathspecs: pathspecsOf(command.operands), fromFile: readsPathspecFile(command), base, home: context.home, roots: rootsOf().leased, spellingsOf });
+    },
     namesSuffix(words) {
       if (leased.length === 0) return false;
       return words.some((word) => {
@@ -100,11 +105,13 @@ function cleansAboveLease(unit, context, fence) {
 }
 
 const keepsFiles = (command) => command.options.some((option) => isNamed(option, "", "cached"));
+const readsPathspecFile = (command) => command.options.some((option) => isNamed(option, "", "pathspec-from-file"));
 
 function removesTrackedRoot(unit, context, fence) {
   return gitReadings(unit).some(({ segment, command }) => {
     if (command.verb !== "rm" || isDryRun(command) || keepsFiles(command) || !isUnknownProgram(segment)) return false;
-    return fence.hits("lease", command.operands.map(valueOf), baseOf(command, context));
+    const base = baseOf(command, context);
+    return fence.hits("lease", command.operands.map(valueOf), base) || fence.reachesByPathspec(command, base);
   });
 }
 
