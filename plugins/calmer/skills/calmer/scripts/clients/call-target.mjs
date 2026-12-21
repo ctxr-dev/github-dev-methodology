@@ -6,6 +6,7 @@ const REPOSITORY_VARIABLE = "GH_REPO";
 const REROUTING_VARIABLE = /^(?:GIT_CONFIG_(?:COUNT|GLOBAL|SYSTEM|NOSYSTEM|PARAMETERS|KEY_\d+|VALUE_\d+)|HOME|XDG_CONFIG_HOME)$/;
 const BUILT_BY_SHELL = /^$|^~|[$`\\*?[\]{}]/;
 const FOLDER_FLAG = /^--(?:git-dir|work-tree)(?:=(.*))?$/;
+const TEXT_CAP = 16384;
 
 const isBuilt = (word) => word.unreadable === true || word.dynamic === true || BUILT_BY_SHELL.test(word.value);
 const folderOf = (path) => (basename(path) === ".git" ? dirname(path) : path);
@@ -39,7 +40,8 @@ function segmentsOf(text, cwd) {
 
 export function redirectsOf(text, cwd) {
   const found = { dirs: new Set(), repos: new Set(), unresolved: false };
-  if (typeof text === "string" && text !== "") {
+  if (typeof text === "string" && text.length > TEXT_CAP) found.unresolved = true;
+  else if (typeof text === "string" && text !== "") {
     const base = typeof cwd === "string" && cwd !== "" ? cwd : process.cwd();
     try {
       for (const segment of segmentsOf(text, base)) readSegment(segment, found, base);

@@ -28,3 +28,8 @@ test("a call without such a variable, a name that only ends like one and a text 
   for (const text of ["gh pr merge 7", "MY_GIT_DIR=/a gh pr merge 7", "gh pr merge 7 --body GIT_DIR", "echo https://x/?GIT_DIR=/a", "env -u GIT_DIR gh pr merge 7"]) assert.deepEqual(read(text), none, text);
   for (const text of [null, undefined, 7, ""]) assert.deepEqual(read(text), none);
 });
+
+test("a text longer than the cap is unresolved without being read, so a padded call cannot slip past the reading", () => {
+  assert.equal(read(`gh pr merge 7 ${"x".repeat(20000)}`).unresolved, true);
+  assert.equal(read(`gh pr merge 7 ${"x".repeat(100)}`).unresolved, false);
+});

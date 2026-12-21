@@ -6,7 +6,7 @@ import { createUpstreamTextCheck, repoFlagValue, targetsOf } from "../../core/co
 import { UPSTREAM_ALIASES, UPSTREAM_TARGET } from "../../core/ports.mjs";
 import { splitCommand } from "../../core/secrets/outbound.mjs";
 import { createGit } from "../../core/worktrees/git.mjs";
-import { redirectsOf } from "../call-target.mjs";
+import { redirectsOf as readRedirects } from "../call-target.mjs";
 
 const UPSTREAM_IDENTITIES = [UPSTREAM_TARGET, ...UPSTREAM_ALIASES].map((identity) => identity.toLowerCase());
 const UPSTREAM_IDENTITY = UPSTREAM_TARGET.toLowerCase();
@@ -92,6 +92,7 @@ const isSend = (call) => {
 export function createUpstreamGuard({ kit, ports, cwd }) {
   const reposOf = remembered(inlineRepos);
   const textlessOf = remembered(withoutTexts);
+  const redirectsOf = remembered((command) => readRedirects(command, cwd));
   const git = createGit({ exec: kit.exec });
   const records = once(() => listRecords({ home: kit.home }));
   const sessionRoot = once(() => git.text(cwd, ["rev-parse", "--show-toplevel"]));
@@ -127,7 +128,7 @@ export function createUpstreamGuard({ kit, ports, cwd }) {
   async function extraCheck({ text, words, env, call }) {
     if (!isSend(call)) return null;
     const inline = call?.kind === "bash" ? reposOf(call.command) : [];
-    const redirects = call?.kind === "bash" ? redirectsOf(call.command, cwd) : { dirs: [], repos: [], unresolved: false };
+    const redirects = call?.kind === "bash" ? redirectsOf(call.command) : { dirs: [], repos: [], unresolved: false };
     const named = [...new Set([...inline, ...redirects.repos])];
     const variants = [
       ...(named.length === 0 ? [env] : named.map((value) => ({ ...env, GH_REPO: value }))),
