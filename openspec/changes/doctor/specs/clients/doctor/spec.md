@@ -421,3 +421,14 @@ For the dropped PATH entry check, a worktree SHALL be any folder below a worktre
 - **GIVEN** a home config that records a folder inside the Calmer home as the worktrees root
 - **WHEN** `doctor` runs in a repository with an origin
 - **THEN** the line is red and names that folder, the home and `calmer config set --scope global worktrees.root`
+
+### Requirement: Doctor states each limit as exactly as its probe shows
+
+`doctor` SHALL state each limit in the same words as the README and the approved copy, and a limit sentence that a probe shows to claim more or less than its check does SHALL be changed in `doctor`, in the README, in the approved copy and in the limits fixture together.
+
+**Decisions**: D1095
+
+#### Scenario: A limit line that drifted
+- **GIVEN** a `doctor` limit line that differs from the README sentence or from the approved copy
+- **WHEN** the tests of the README and of `doctor` run together
+- **THEN** they fail and name the line

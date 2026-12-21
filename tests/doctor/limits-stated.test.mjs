@@ -15,7 +15,7 @@ test("AC-4: a command that the text does not show is a limit line, with the piec
 
 test("AC-9: a branch history rewrite on a leased branch and the files of a publish verb are limit lines", (t) => {
   const details = detailsOf(t);
-  assert.deepEqual(holdsAll(details, ["git checkout -B, git switch -C, git reset --hard, git rebase or git reflog expire with git gc --prune=now on a branch that a session leased is not matched", "The files that a publish verb uploads (npm publish, docker push, twine upload, cargo publish, gem push, aws s3 cp and aws s3 sync) are not read", "the network tools of a client itself (WebFetch and WebSearch) are not scanned"]), []);
+  assert.deepEqual(holdsAll(details, ["A git checkout -B, git switch -C, git rebase or git reflog expire with git gc --prune=now on a branch that a session leased is not matched, because the old tip stays in the reflog; a git reset --hard is matched only as a commit, so it follows the commit lock", "The files that a publish verb uploads (npm publish, docker push, twine upload, cargo publish, gem push, aws s3 cp and aws s3 sync) are not read", "the network tools of a client itself (WebFetch and WebSearch) are not scanned"]), []);
 });
 
 test("AC-14: the workdir of a Codex shell call is a limit line on a machine with Codex and no line on one without", (t) => {
@@ -36,7 +36,7 @@ test("RV-921: a brace word over the limits is a limit line with the numbers of t
 });
 
 test("RV-926: the files that add text to the context and start no program are a limit line", (t) => {
-  assert.deepEqual(holdsAll(detailsOf(t), ["A write to a skill, slash command, prompt template or instruction folder of OMP, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program"]), []);
+  assert.deepEqual(holdsAll(detailsOf(t), ["A write to a skill, slash command or prompt template, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program; Calmer does ask about the OMP rules, agents, tools and memories folders, about AGENTS.md, SYSTEM.md and RULES.md in the OMP account folder, and about .omp/rules and .omp/AGENTS.md in a project"]), []);
 });
 
 test("RV-975: an interpreter outside the table is a limit line that names the table", (t) => {
@@ -44,7 +44,7 @@ test("RV-975: an interpreter outside the table is a limit line that names the ta
 });
 
 test("RV-966 and D1106: a PowerShell cmdlet that Calmer does not read is a limit line that names the wrappers that it reads, as the README says", (t) => {
-  assert.deepEqual(holdsAll(detailsOf(t), ["A PowerShell cmdlet that starts a program or a script from text and that Calmer does not read (Invoke-WmiMethod and Invoke-Item, for example) is not read as a command, so a lock does not stop it; Calmer reads the commands inside pwsh and powershell with -c, -Command, -File or -EncodedCommand, inside cmd /c and /k, inside Invoke-Expression or iex, in Start-Process and in the script blocks of ForEach-Object, Invoke-Command and & { }, and text that it cannot read there (a variable, a value that PowerShell computes, a value that it cannot decode) that names a locked command is asked about or refused"]), []);
+  assert.deepEqual(holdsAll(detailsOf(t), ["A PowerShell cmdlet that starts a program or a script from text and that Calmer does not read (Invoke-WmiMethod, Invoke-CimMethod, Invoke-Item, `[scriptblock]::Create` and WScript.Shell, for example) is not read as a command, so a lock does not stop it; Calmer reads the commands inside pwsh and powershell with -c, -Command, -File or -EncodedCommand, inside cmd /c and /k, inside Invoke-Expression or iex, in Start-Process and in the script blocks of ForEach-Object, Invoke-Command, Start-Job and & { }, and text that it cannot read there (a variable, a value that PowerShell computes, a value that it cannot decode) that names a locked command is asked about or refused"]), []);
 });
 
 test("RV-950 and D457 S2: another plugin's hook that shows the model the unmasked result is a limit line on every client, as the README says", (t) => {
@@ -53,7 +53,7 @@ test("RV-950 and D457 S2: another plugin's hook that shows the model the unmaske
 });
 
 test("RV-990 and D1076: a token that another byte than a terminal escape sequence splits is a limit line on every client, as the README says", (t) => {
-  const line = "A token in a tool result is masked through the colour and cursor codes of a terminal; a token with any other byte between its characters (a carriage return, a backspace, a null byte, a zero-width character, an escape byte that starts no code) is not masked.";
+  const line = "A token in a tool result is masked through the colour and cursor codes that start with ESC [ or with the byte U+009B, through ESC ( B, and through ESC 7, ESC 8, ESC =, ESC >, ESC M, ESC c, ESC ] and the string terminator (ESC and a backslash); a token with any other byte between its characters (a carriage return, a line feed, a backspace, a null byte, a bell, a zero-width character, a soft hyphen, the text of an OSC or DCS string, or an escape sequence of another kind) is not masked.";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
 });
 
@@ -76,8 +76,8 @@ test("RV-981 and D1070: the wget option table is pinned to wget 1.25.0, a limit 
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
 });
 
-test("RV-1005 and D1095: a check that takes more than about 50 seconds is stopped and denied as too slow, a limit line on every client, as the README says", (t) => {
-  const line = "A check that takes more than about 50 seconds is stopped, and the call is denied as too slow. On Claude this is a deny and not a question.";
+test("RV-1225 and D1095: a slow git read or check is stopped and answered as too slow, and a hung node is stopped by the launcher, a limit line on every client, as the README says", (t) => {
+  const line = "A git read that waits for more than about 30 seconds, or a check that takes more than about 40 seconds in all, is stopped on Claude and Codex, and the call is answered as too slow: with a question on Claude in its default mode, and with a deny on Claude in acceptEdits or bypass mode and on Codex. A hung node (a Node.js process that stops answering) is stopped by the launcher of Claude and Codex after about 50 seconds, and the call is denied, even one that no lock covers.";
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
 });
 
@@ -110,7 +110,7 @@ test("RV-1138 and D1155 to D1157: a call that the scanner cannot read within its
 });
 test("RV-1157 and D1168: the text that a program prints when it runs is not read, also with zsh `=(prog)` and `print`, a limit line on every client, as the README says", (t) => {
   const lines = [
-    "The text that a program prints when it runs is not read, because the call does not show it: `source <(prog)` and `. <(prog)`, and in zsh `source =(prog)` and `. =(prog)`, run it with no question, whatever `prog` prints, also when `prog` is the zsh builtin `print` or a `cat` of another substitution; `eval` and `bash -c` with a command substitution as their text (`$(prog)`) are asked about whatever `prog` prints, and Codex and OMP refuse them; a zle widget is not read, because it runs only in an interactive editor and not in a call of your agent",
+    "The text that a program prints when it runs is not read, because the call does not show it: `source <(prog)` and `. <(prog)`, and in zsh `source =(prog)` and `. =(prog)`, run it with no question, whatever `prog` prints, also when `prog` is the zsh builtin `print` or a `cat` of another substitution, except an `echo` or `printf` that carries a word of a lock in its own arguments, which is refused; `eval` and `bash -c` with a command substitution as their text (`$(prog)`) are asked about whatever `prog` prints on Claude and on OMP with a screen, and refused on Codex and on OMP without a screen; a zle widget is not read, because it runs only in an interactive editor and not in a call of your agent",
   ];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
@@ -161,4 +161,12 @@ test("RV-1172 and D1248: the roadmap profile rolls no row up under a feature or 
 test("RV-1173 and D1252: the main checkout is asked about only for a repository that holds a live lease, a limit line on every client as the README says", (t) => {
   const lines = ["Calmer asks before the main checkout of a repository (the folder that holds its .git folder) is removed or moved only for a repository that holds a live lease, and only when the call runs inside that repository or inside one of its leased worktrees, so the same call from another folder runs with no question, the main checkout of a repository with no live lease is not asked about from any folder, and a removal of the .git folder or the .git/worktrees folder of that repository is not asked about from any folder."];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
+
+test("RV-1228 and RV-1229: the variables that move a folder and the folders below XDG_CONFIG_HOME that are protected are limit lines, as the README says", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t), ["A folder that XDG_CONFIG_HOME, XDG_STATE_HOME, GH_CONFIG_DIR, CLAUDE_CONFIG_DIR, CODEX_HOME, PI_CODING_AGENT_DIR, PI_CONFIG_DIR or ZDOTDIR moves is protected only when the variable is set in the environment of your client; a value that your shell start-up file or an earlier call sets later is not seen, and only an export of XDG_CONFIG_HOME in the same call is seen", "Below XDG_CONFIG_HOME only the gh, fish and git folders, and files named like an MCP or OpenCode config, are protected, so the folder of any other program there (for example anthropic, Code, nvim or systemd) is not"]), []);
+});
+
+test("RV-1234: on OMP an eval cell runs shell commands that no event shows, except a command that the cell passes to sh, a limit line on a machine with OMP, as the README says", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t, { names: ["omp"] }), ["On OMP, an `eval` cell runs shell commands that no `tool_call` event shows, except a command that the cell passes to `sh` as a quoted string or a template string, which Calmer reads like a shell command; a command that a cell builds in a variable, by joining text, with `Bun.$` or from Python is not read. An extension that loads after Calmer (`-e` or `config.yml`) can change a call after Calmer allowed it. The barrier is the token and the rulesets on the server."]), []);
 });
