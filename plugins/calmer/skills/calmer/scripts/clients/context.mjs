@@ -31,7 +31,7 @@ export function buildDecideContext({ client, call, ports, env, secretsOn, state 
     client,
     cap: { mode: call.mode, hasUI: call.hasUI },
     config,
-    targetConfigs: targetConfigsOf({ home: ports.home, cwd: call.cwd, ports, base: config }),
+    targetConfigs: targetConfigsOf({ home: ports.home, cwd: call.cwd, ports, base: config, text: call.kind === "shell" ? call.text : undefined }),
     patterns: patternsOf(ports),
     markers: ports.markers ?? [],
     lease: ports.lease ?? null,

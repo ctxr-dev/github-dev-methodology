@@ -42,12 +42,12 @@ test("a record is written through the sink and read back", async (t) => {
   assert.deepEqual(readRecord({ home, id: "FIX-1" }), RECORD);
 });
 
-test("a missing record reads as null and a file of another shape is no record", (t) => {
+test("a missing record reads as null and a file of another shape stops the reader instead of reading as absent", (t) => {
   const { home } = setUp(t);
   assert.equal(readRecord({ home, id: "FIX-9" }), null);
   mkdirSync(join(home, "contrib", "FIX-8"), { recursive: true });
   writeFileSync(join(home, "contrib", "FIX-8", "record.json"), "[1]");
-  assert.equal(readRecord({ home, id: "FIX-8" }), null);
+  assert.throws(() => readRecord({ home, id: "FIX-8" }), /cannot be read/);
 });
 
 test("a record that cannot be parsed or read stops the reader instead of reading as absent", (t) => {
@@ -64,7 +64,6 @@ test("the records list holds every contribution once and skips strangers", async
   await writeRecord({ atomic, home, record: RECORD });
   await writeRecord({ atomic, home, record: { ...RECORD, id: "42", key: "42", pull: 7 } });
   mkdirSync(join(home, "contrib", "stray"), { recursive: true });
-  writeFileSync(join(home, "contrib", "stray", "record.json"), "[1]");
   writeFileSync(join(home, "contrib", ".DS_Store"), "x");
   const records = listRecords({ home });
   assert.deepEqual(records.map((record) => record.id).sort(), ["42", "FIX-1"]);
