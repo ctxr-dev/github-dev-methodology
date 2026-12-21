@@ -1,6 +1,6 @@
-import { parseRemote } from "../identity.mjs";
+import { isUpstream, parseRemote } from "../identity.mjs";
 
-const sameRepository = (left, right) => left !== null && right !== null && left.host === right.host && left.owner === right.owner && left.repo === right.repo;
+const sameRepository = (left, right) => left !== null && right !== null && ((left.host === right.host && left.owner === right.owner && left.repo === right.repo) || (isUpstream(left) && isUpstream(right)));
 
 function readingOf(operand, facts) {
   try {
