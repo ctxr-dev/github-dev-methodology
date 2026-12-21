@@ -1073,6 +1073,12 @@
       "from": "process-tooling",
       "to": "core-seams",
       "after": "process-tooling"
+    },
+    {
+      "path": "tests/config/explain-move-guard.test.mjs",
+      "from": "config-registry",
+      "to": "worktrees-leases",
+      "after": "config-registry"
     }
   ],
   "ownerMerge": [
@@ -1137,6 +1143,11 @@
     "tests/mutation/run.mjs",
     "tests/mutation/lib/**",
     "tests/tools/release/**",
+    "tests/mutation/table/**",
+    "tests/fixtures/docs/**",
+    "tests/fixtures/copy/approved.md",
+    "evals/BARS.md",
+    "CHANGELOG.md",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release.mjs",
     "plugins/calmer/skills/calmer/scripts/commands/validate-release/**"
   ]
