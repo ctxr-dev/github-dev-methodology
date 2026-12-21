@@ -106,7 +106,7 @@ const FORCED_FETCH_DENIED = killer("tests/authority/rows-ref-fixtures.test.mjs",
 const PATTERN_DESTINATION = killer("tests/authority/ref-writes.test.mjs", "a forced refspec whose destination is a pattern can overwrite every branch");
 const FIND_EXEC_UNWRAPPED = killer("tests/authority/unwrap.test.mjs", "find runs the command of each -exec, -execdir, -ok and -okdir clause");
 const FIND_PUSH_JUDGED = killer("tests/authority/lock-rows.test.mjs", "find -exec runs a push");
-const FIND_BRANCH = 'else if (name === "find" || name === "gfind") visitFind(state, unit, segment, stdin);';
+const FIND_BRANCH = 'else if (name === "find" || name === "gfind") visitFind(state, scope, segment, stdin);';
 const FIND_PRIMARIES = 'new Set(["-exec", "-execdir", "-ok", "-okdir"])';
 const FIND_FIRST_CLAUSE = "if (FIND_EXEC.has(word.value)) clause = [];";
 const FIND_PLUS = ' || (word.value === "+" && clause.at(-1)?.value === "{}")';
