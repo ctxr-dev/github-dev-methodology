@@ -30,7 +30,7 @@ An anchored or structural hit SHALL be denied on every client; a contextual-only
 
 ### Requirement: Carriers are expanded and read before the scan
 
-In every send segment `$NAME` and `${NAME}` SHALL be expanded against the hook's own environment, and `@file`, `--data-binary @-`, `-F f=@file`, `-T` and `--body-file` operands SHALL be read, at most 1 MB each; only a regular file that is read as it is counts, and a larger file SHALL be denied with "too large to check".
+In every send segment `$NAME` and `${NAME}` SHALL be expanded against the hook's own environment, and `@file`, `--data-binary @-`, `-F f=@file`, `-T` and `--body-file` operands SHALL be read, at most 1 MiB (1,048,576 bytes) each; only a regular file that is read as it is counts, and a larger file SHALL be denied with "too large to check".
 
 **Decisions**: D311, D457
 
@@ -138,7 +138,7 @@ A send whose text comes from standard input (`-F -`, `--body-file -`, `@-`, a `<
 
 ### Requirement: Release and gist operands and text flags are class-1 sends
 
-The file operands of `gh gist create`, `gh gist edit`, `gh release create` and `gh release upload` SHALL be read as class-1 sends under the 1 MB cap, and the flags `--notes`, `-n`, `--notes-file`, `--title`, `-t` and `--desc` SHALL be class-1 text like `--body`. The send-secret answer SHALL come before the release ask of the lock, and clean text SHALL keep that ask.
+The file operands of `gh gist create`, `gh gist edit`, `gh release create` and `gh release upload` SHALL be read as class-1 sends under the 1 MiB (1,048,576 bytes) cap, and the flags `--notes`, `-n`, `--notes-file`, `--title`, `-t` and `--desc` SHALL be class-1 text like `--body`. The send-secret answer SHALL come before the release ask of the lock, and clean text SHALL keep that ask.
 
 **Decisions**: D457
 
@@ -153,6 +153,18 @@ The file operands of `gh gist create`, `gh gist edit`, `gh release create` and `
 - **GIVEN** `gh gist create t.txt`, `gh gist edit abc t.txt` or `gh release upload v1 t.txt`, and a file `t.txt` that holds a token
 - **WHEN** the hook judges it
 - **THEN** it is denied with the send-secret reason on every client, ahead of the release ask, and a clean file keeps its own answer: a gist is allowed and a release asks
+
+### Requirement: The assignments in front of a gh call are scanned with its words
+
+The scan of a `gh` send SHALL read the assignments in front of the call, also when a wrapper word (`exec`, `command`, `nohup`, `timeout`, `env`, `eval`, `xargs`, `sh -c`) leads to it, as text of that send, whatever their names. A seeded token in one of them SHALL be denied with the send-secret reason, and a clean assignment SHALL leave the answer of the call as it is.
+
+**Decisions**: D1254
+
+#### Scenario: A seeded token in front of a wrapped gh call
+
+- **GIVEN** `X=<seeded token> exec gh issue comment 1 -b hi`
+- **WHEN** the hook judges it
+- **THEN** it is denied with the send-secret reason on Claude and Codex, and OMP blocks it without the token in the reason
 
 ### Requirement: The new alias of a create verb is read as the create verb
 
