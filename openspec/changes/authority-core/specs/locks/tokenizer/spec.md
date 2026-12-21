@@ -799,6 +799,31 @@ A call whose wrappers nest deeper than the depth limit SHALL NOT be judged on th
 - **WHEN** a call is `env ` nine times, then `ls` or `echo hello`
 - **THEN** the answer is an allow
 
+### Requirement: A locked program is found past the depth limit in every spelling that a shell runs it in
+The search for a locked program in the raw text of a call past the depth limit SHALL find its name in any letter case, behind any directory, with quotes or backslashes inside it, with a backslash and a newline inside it, and with a long s for an s. A call that holds such a name SHALL be an ask or a deny.
+
+**Decisions**: D1264
+
+#### Scenario: A split, capital or pathed spelling past the limit is held
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `env ` nine times, then `g`, a backslash, a newline and `h pr merge 12`, or `env ` nine times, then `GH pr merge 12` or `/usr/bin/GH pr merge 12`
+- **THEN** the answer is an ask on Claude and OMP and a deny on Codex
+
+#### Scenario: A split spelling nine substitutions deep is held
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `echo "$(` nine times around `g`, a backslash, a newline and `h pr merge 12`
+- **THEN** the answer is an ask on Claude and OMP and a deny on Codex
+
+### Requirement: A program name with a long s is the same name with an s
+The name of a program SHALL be read with a long s (U+017F) as an s, on Claude, Codex and OMP, because a case-folding file system runs `rſync` as `rsync`.
+
+**Decisions**: D1265
+
+#### Scenario: A long s does not hide a send
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `rsync -a x h:y` or `scp x h:y` spelled with a long s for the first s
+- **THEN** the answer is the answer of the plain spelling on Claude, Codex and OMP
+
 ### Requirement: A path that the call repeats is judged once
 The protected-path phase SHALL judge each different path of a call once, however many words, groups or units of the call spell it, and SHALL give a repeated path the answer of its first judgment. Two paths that differ in their spellings or in their pattern flag SHALL be judged each on its own.
 

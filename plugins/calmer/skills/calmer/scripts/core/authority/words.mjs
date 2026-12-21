@@ -201,10 +201,12 @@ function maskedPart(part) {
 
 const startsWithEquals = (word, masked) => masked.length > 1 && word.parts[0]?.kind === "bare" && word.parts[0].text.startsWith("=");
 
+export const foldName = (text) => text.toLowerCase().replace(/\u017f/g, "s");
+
 export function programName(word) {
   const masked = word.parts.map(maskedPart).join("");
   const command = startsWithEquals(word, masked) ? masked.slice(1) : masked;
-  const tail = command.slice(command.lastIndexOf("/") + 1).toLowerCase();
+  const tail = foldName(command.slice(command.lastIndexOf("/") + 1));
   return { word, name: tail, dynamic: tail.includes(DYNAMIC_MARK) };
 }
 
