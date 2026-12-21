@@ -39,7 +39,7 @@ function expandGhAlias(expansion, args) {
 }
 
 function record(state, entry, call) {
-  const unit = { id: state.units.length, depth: entry.depth, via: entry.via, parent: entry.parent, kind: entry.kind, text: entry.text, call, wrapper: entry.wrapper ?? null, source: entry.source ?? null, flavor: entry.flavor ?? null };
+  const unit = { id: state.units.length, depth: entry.depth, via: entry.via, parent: entry.parent, kind: entry.kind, text: entry.text, call, wrapper: entry.wrapper ?? null, source: entry.source ?? null, flavor: entry.flavor ?? null, assigned: entry.assigned ?? [] };
   state.units.push(unit);
   return unit;
 }
@@ -52,7 +52,7 @@ function unresolved(state, unit, code, detail, conditional = false) {
   state.unresolved.push({ code, unit: unit.id, depth: unit.depth, via: unit.via, detail, conditional });
 }
 
-const child = (unit, kind, via, text, extra = {}) => ({ kind, via, text, depth: unit.depth + 1, parent: unit.id, ...extra });
+const child = (unit, kind, via, text, extra = {}) => ({ kind, via, text, depth: unit.depth + 1, parent: unit.id, assigned: unit.assigned, ...extra });
 
 function stdinOf(segment, inherited) {
   const heredoc = segment.redirects.find((redirect) => redirect.heredoc !== null && (redirect.fd === null || redirect.fd === "0"));
@@ -109,13 +109,14 @@ function visitSegment(state, unit, segment, inherited, previous = null) {
   if (segment.program === null || segment.program.dynamic) return;
   const name = segment.program.name;
   const stdin = stdinOf(segment, inherited);
+  const scope = { ...unit, assigned: [...unit.assigned, ...segment.vars.map((variable) => variable.raw)] };
   for (const command of segment.commands) resolveAlias(state, unit, command);
-  if (WRAPPERS.has(name)) visitWrapper(state, unit, segment, name, stdin);
+  if (WRAPPERS.has(name)) visitWrapper(state, scope, segment, name, stdin);
   else if (name === "trap") visitStrings(state, unit, name, trapActions(segment), stdin);
   else if (name === "alias") visitStrings(state, unit, name, aliasValues(segment), stdin);
-  else if (isShellName(name)) visitShell(state, unit, segment, name, stdin);
+  else if (isShellName(name)) visitShell(state, scope, segment, name, stdin);
   else if (isStringBuiltin(name)) visitBuiltin(state, unit, segment, name, stdin, previous);
-  else if (name === "find" || name === "gfind") visitFind(state, unit, segment, stdin);
+  else if (name === "find" || name === "gfind") visitFind(state, scope, segment, stdin);
   else if (powerShellKind(name) !== null) visitPowerShell(state, unit, segment, name, stdin);
   else if (readInterpreter(name, []) !== null && !segment.commands.some((command) => command.tool === "calmer")) visitInterpreter(state, unit, segment, name, stdin);
   else if (segment.words[0].value.includes("/")) watchRead(state, unit, segment.words[0], "shell", name);
