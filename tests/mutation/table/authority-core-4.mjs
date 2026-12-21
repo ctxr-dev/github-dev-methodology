@@ -7,6 +7,8 @@ const SCAN_TEST = "tests/authority/interpreter-secret-scan.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const BRACE_SEGMENT = `${AUTHORITY}/protected-segment.mjs`;
+const BRACE_TEST = "tests/authority/protected-brace-hook.test.mjs";
 const SB_FILE = `${AUTHORITY}/string-builtins.mjs`;
 const IF_FILE = `${AUTHORITY}/indirect-forms.mjs`;
 const FUNSUB_SCAN = `${AUTHORITY}/scan.mjs`;
@@ -292,4 +294,6 @@ export const rows = [
   { id: "m2853-aws-sns-publish-is-no-send", mutant: "M2853", defect: "aws sns publish is not a verb of the aws message row, so the message that it publishes to a topic is no send for the lock layer or the scan", killedBy: [BV.OTHER], edits: [swap(SEND_FORMS_DATA, '["aws","sns","publish"],', "")] },
   { id: "m2854-aws-sqs-send-message-is-no-send", mutant: "M2854", defect: "aws sqs send-message is not a verb of the aws message row, so the body that it queues is no send for the lock layer or the scan", killedBy: [BV.OTHER], edits: [swap(SEND_FORMS_DATA, '["aws","sqs","send-message"],', "")] },
   { id: "m2855-docker-login-is-no-send", mutant: "M2855", defect: "login is not a verb of the registry login row, so docker login and podman login with a token in the password option or the registry address send the token to the registry unscanned", killedBy: [BV.OTHER], edits: [swap(SEND_FORMS_DATA, '"when": [{"sequences":[["docker","login"],["podman","login"]]}],', '"when": [{"sequences":[["docker","logi"],["podman","logi"]]}],')] },
+  { id: "m3001-touch-and-mkdir-pass-a-brace-word-that-is-not-expanded", mutant: "M3001", defect: "touch and mkdir are not programs that the segment rule holds on a word that it cannot expand, so a brace word of more than 256 alternatives or more than 4,096 characters, with the sentinel or a client setting among its names, is judged as no path and passes with no question", killedBy: [killer(BRACE_TEST, "a brace word of more than 256 alternatives is held on touch and mkdir as on the other writers"), killer(BRACE_TEST, "the sentinel hidden among 257 alternatives is held on touch and mkdir"), killer(BRACE_TEST, "a brace word of more than 4,096 characters is held on touch and mkdir")], edits: [swap(BRACE_SEGMENT, 'const CREATORS = new Set(["touch", "mkdir"]);', "const CREATORS = new Set([]);")] },
+  { id: "m3002-a-variable-on-touch-and-mkdir-is-held-as-a-brace-word", mutant: "M3002", defect: "the segment rule holds every word of touch and mkdir that it cannot work out and not only a brace word that it cannot expand, so mkdir -p $dir and touch $name ask in every loop and script that builds a name", killedBy: [killer(BRACE_TEST, "touch and mkdir on a plain path, a variable or a substitution keep their answer, and the sentinel stays denied")], edits: [swap(BRACE_SEGMENT, 'entry.target.kind === "unresolved" && entry.target.why === "braces"', 'entry.target.kind === "unresolved"')] },
 ];
