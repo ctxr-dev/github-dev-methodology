@@ -52,7 +52,7 @@ const BUNDLE_PREVIEW = killer(NAMES_TEST, "an issue preview stores the output wi
 const LETTER_CLASS = String.raw`const LETTER = "\\p{L}";`;
 const LOOSE_MATCH = "loose: matcherOf(loose, LETTER)";
 const PAIR_EXEMPT = ", ...RENAMED_FROM.map((name) => `${upstream.owner}/${name}`)";
-const FORMER_NAME_LIST = "const RENAMED_FROM = Object.freeze([FORMER_NAME]);";
+const FORMER_NAME_LIST = 'const RENAMED_FROM = Object.freeze(UPSTREAM_ALIASES.map((alias) => alias.split("/").at(-1)));';
 const FLOOR_CHOICE = "name.length >= MIN_TOKEN ? letterOnlyName(name)";
 
 export const rows = [
