@@ -7,6 +7,7 @@ export const HARNESS_WORDS = Object.freeze([
 
 const RAW_READS = Object.freeze([
   /\bgh\s+pr\s+view\b[^\n]*--comments\b/,
+  /\bgh\s+pr\s+view\b[^\n]*\s-[A-Za-z]*c[A-Za-z]*(?![\w-])/,
   /\bgh\s+pr\s+view\b[^\n]*--json[= ]\S*\b(?:comments|reviews|latestReviews)\b/,
   /\bgh\s+api\b[^\n]*\/(?:comments|reviews)(?:\/[^\s"'`?/]+)?(?=[\s"'`?]|$)/,
   /\bgh\s+api\b[^\n]*\/actions\/[^\s"'`?]*\/logs(?=[\s"'`?]|$)/,

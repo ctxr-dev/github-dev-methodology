@@ -24,7 +24,8 @@ function completeRecord(overrides = {}) {
   };
 }
 
-const verdict = (record, release = false) => verify({ record, fingerprint: FINGERPRINT, release });
+const GATE_DIGEST = "b".repeat(64);
+const verdict = (record, release = false) => verify({ record, fingerprint: FINGERPRINT, gateDigest: GATE_DIGEST, release });
 const problemsText = (result) => result.problems.join("\n");
 
 test("a complete record passes for a push and for a release", () => {
@@ -33,7 +34,7 @@ test("a complete record passes for a push and for a release", () => {
 });
 
 test("a stale record fails: its fingerprint is for another tree", () => {
-  const result = verify({ record: completeRecord(), fingerprint: "c".repeat(64) });
+  const result = verify({ record: completeRecord(), fingerprint: "c".repeat(64), gateDigest: GATE_DIGEST });
   assert.equal(result.ok, false);
   assert.match(result.problems[0], /another tree/);
 });
@@ -169,4 +170,16 @@ test("a release record whose matrix names only the legs fails and names both mis
   const result = verdict(completeRecord({ matrix: MATRIX_LEGS.map(passing) }), true);
   assert.match(problemsText(result), /matrix: tarball is missing/);
   assert.match(problemsText(result), /matrix: skills-exclusion is missing/);
+});
+
+test("a record whose gateDigest is not the digest of the tree fails", () => {
+  const result = verdict(completeRecord({ gateDigest: "d".repeat(64) }));
+  assert.equal(result.ok, false);
+  assert.match(problemsText(result), /gateDigest differs/);
+});
+
+test("a verify call that gives no digest of the tree fails closed", () => {
+  const result = verify({ record: completeRecord(), fingerprint: FINGERPRINT });
+  assert.equal(result.ok, false);
+  assert.match(problemsText(result), /no gateDigest to compare/);
 });
