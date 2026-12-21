@@ -7,6 +7,11 @@ const INVARIANTS_TEST = "tests/outcomes/invariants.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const CONTRIBUTION_SOURCE = `${CORE}/outcomes/contribution.mjs`;
+const UPSTREAM_NAMES_TEST = "tests/outcomes/pr-round-contribute-upstream-names.test.mjs";
+const FORMER_NAME_REPLY = killer(UPSTREAM_NAMES_TEST, "C217: a reply is checked when the origin of the repository names the upstream by its former name");
+const REPLY_CHECK = "if (!isUpstream(kit.repository?.identity)) return null;";
+const REPLY_CHECK_AS_WRITTEN = 'if (`${kit.repository?.identity?.host}/${kit.repository?.identity?.owner}/${kit.repository?.identity?.repo}`.toLowerCase() !== "github.com/ctxr-dev/calmer") return null;';
 const proof = (name) => killer(DESIGN_TEST, "mutation proof: " + name);
 const attentionCase = (name) => killer(ATTENTION_TEST, "attention: " + name);
 const REASONS = "plugins/calmer/skills/calmer/assets/outcome-copy/reasons.json";
@@ -99,4 +104,5 @@ export const rows = [
   { id: "m2555-the-free-rerun-is-given-on-every-attempt", mutant: "M2555", defect: "the free rerun is given on any attempt, so a flake that repeats never reaches the CI cap", killedBy: [killer("tests/outcomes/round-ci-cap-infra.test.mjs", "a timed out run on its second attempt at the CI cap is the handoff, the free rerun is spent")], edits: [swap(`${CORE}/outcomes/rounds.mjs`, ' && check.attempt === 1);', ");")] },
   { id: "m2556-one-infra-flake-excuses-a-real-failure", mutant: "M2556", defect: "the free rerun is given when any red run is an infrastructure flake, so a real failure next to a flake gets a free rerun", killedBy: [killer("tests/outcomes/round-ci-cap-infra.test.mjs", "an infrastructure flake next to a real failure at the CI cap is the handoff")], edits: [swap(`${CORE}/outcomes/rounds.mjs`, "red.length > 0 && red.every(", "red.length > 0 && red.some(")] },
   { id: "m2557-a-real-failure-gets-a-free-rerun", mutant: "M2557", defect: "the free rerun ignores the failure class, so a failed run on its first attempt at the CI cap gets a free rerun", killedBy: [killer("tests/outcomes/round-ci-cap-infra.test.mjs", "a failed run at the CI cap is the handoff, a real failure gets no free rerun")], edits: [swap(`${CORE}/outcomes/rounds.mjs`, 'check.failureClass === "infra" && check.attempt === 1', "check.attempt === 1")] },
+  { id: "m2632-the-repository-of-a-reply-is-compared-with-the-upstream-as-written", mutant: "M2632", defect: "the identity of the repository is compared with the upstream as written, so an origin that names the upstream by its former name is not the upstream and a reply that holds a private name is posted unchecked", killedBy: [FORMER_NAME_REPLY], edits: [swap(CONTRIBUTION_SOURCE, REPLY_CHECK, REPLY_CHECK_AS_WRITTEN)] },
 ];
