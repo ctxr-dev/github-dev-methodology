@@ -34,6 +34,27 @@ export function strictExec(exec, ports) {
   });
 }
 
+export function hookExec(exec, ports) {
+  if (exec === undefined || exec === null) return exec;
+  const strict = strictExec(exec, ports);
+  let cut = null;
+  return Object.freeze({
+    ...exec,
+    run: (tool, args, options) => {
+      if (tool !== "git" || options?.timeout !== undefined) return exec.run(tool, args, options);
+      try {
+        return strict.run(tool, args, options);
+      } catch (error) {
+        if (error instanceof GitReadCut) cut ??= error;
+        throw error;
+      }
+    },
+    settled: () => {
+      if (cut !== null) throw cut;
+    },
+  });
+}
+
 function readFolder(git, where) {
   const lines = git.text(where, FOLDER_READ)?.split("\n");
   if (lines === undefined || lines.length !== 4) return null;

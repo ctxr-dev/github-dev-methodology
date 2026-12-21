@@ -9,6 +9,7 @@ import { engineCalls, normalizeCall } from "./call.mjs";
 import { buildDecideContext } from "./context.mjs";
 import { cappedState } from "./drift-cap.mjs";
 import { hookFactPorts } from "./hook-facts.mjs";
+import { hookExec } from "./hook-git.mjs";
 import { payloadVerdict } from "./hook-payload.mjs";
 import { providerPortsOf } from "./hook-providers.mjs";
 import { exceedsLimits, limitAnswer } from "./limits.mjs";
@@ -27,7 +28,7 @@ function withPorts(ports, env, payload) {
   const account = ports.account ?? accountFolder();
   const home = ports.home !== undefined ? ports.home : calmerHome(account);
   const now = ports.now ?? Date.now;
-  return {
+  const resolved = {
     ...ports,
     account,
     home,
@@ -42,6 +43,7 @@ function withPorts(ports, env, payload) {
     readFile: ports.readFile ?? readFileSync,
     exec: ports.exec ?? (typeof home === "string" ? createExec({ home }) : undefined),
   };
+  return { ...resolved, exec: hookExec(resolved.exec, resolved) };
 }
 
 const answerOf = (verdict) => ({ d: verdict.decision, r: verdict.reason });
@@ -109,11 +111,17 @@ async function preToolUse({ client, adapter, payload, env, ports }) {
   return isBareCall(call.text, "doctor", ports.script) ? { d: "allow", k: "doctor" } : { d: "allow" };
 }
 
+async function settled(answering, exec) {
+  const answer = await answering;
+  exec?.settled?.();
+  return answer;
+}
+
 export async function runHook({ client, event, payload, env = {}, ports = {} }) {
   const adapter = ADAPTERS[client];
   if (adapter === undefined) throw new Error(`calmer: no adapter for the client "${client}"`);
   const resolved = withPorts(ports, env, payload);
-  if (event === "PreToolUse") return preToolUse({ client, adapter, payload, env, ports: resolved });
+  if (event === "PreToolUse") return settled(preToolUse({ client, adapter, payload, env, ports: resolved }), resolved.exec);
   if (event === "PostToolUse" || event === "PostToolUseFailure") return { out: await resultOut({ client, event, payload, adapter, ports: resolved }) };
   if (event === "SessionStart") return { out: await sessionOut({ client, adapter, payload, env, ports: resolved }) };
   throw new Error(`calmer: unknown hook event "${event}"`);
