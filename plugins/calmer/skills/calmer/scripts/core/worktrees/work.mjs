@@ -21,7 +21,10 @@ import { startReadiness } from "./start-readiness.mjs";
 export const fail = (exit, ...lines) => ({ exit, lines, errors: lines.map((message) => ({ message })) });
 export const leaseLine = (record) => `lease: ${record.key} ${record.state} by ${record.client} session ${record.session_id} at ${record.path} (epoch ${record.epoch})`;
 const at = (worktrees, path) => worktrees.find((item) => real(item.path) === real(path)) ?? null;
-const firstLine = (text) => String(text).trim().split("\n")[0];
+const gitReason = (stderr) => {
+  const lines = String(stderr).split("\n").map((line) => line.trim()).filter(Boolean);
+  return lines.find((line) => /^(?:fatal|error):/.test(line)) ?? lines.at(-1) ?? "";
+};
 
 const resurrectionMessage = (key, branch) => `${key} was already merged on ${branch} and is never resurrected: ask for ${key}-2`;
 
@@ -57,7 +60,7 @@ async function settle(kit, dir, head, state, extra = {}) {
 function sayWhyGitRefused(message, branch, worktrees) {
   const other = branch === null ? undefined : worktrees.find((item) => item.branch === branch);
   if (other !== undefined && /already (?:checked out|used by worktree)/.test(message)) return `the branch ${branch} is checked out in ${other.path}, which another tool made: use that worktree or choose another branch`;
-  return firstLine(message);
+  return gitReason(message);
 }
 
 const copyLines = (copied) => [
@@ -112,7 +115,7 @@ async function workKeyless(kit, { base, listed }) {
   if (planned.failure) return planned.failure;
   const { plan } = planned;
   const added = git.run(repo.root, plan.args);
-  if (added.status !== 0) return fail(EXIT.error, firstLine(added.stderr));
+  if (added.status !== 0) return fail(EXIT.error, gitReason(added.stderr));
   const copied = copyIntoWorktree({ atomic: kit.atomic, sourceRoot: repo.mainRoot, destRoot: plan.path, listed });
   const lines = [`worktree: ${plan.path}`, "no lease: this worktree has no work key", ...copyLines(copied), plan.contextLine];
   return { exit: EXIT.ok, lines, data: { lease: null, path: plan.path, detached: true, contextLine: plan.contextLine, copied: copied.copied } };
@@ -134,6 +137,7 @@ export async function work(kit, { key = null, branch = null, base = null, briefF
   const worktrees = listWorktrees(git, repo.root);
   const live = head !== null && head.state !== "released";
   if (live && head.session_id !== kit.holder.holder) return fail(EXIT.needsUser, `${key} is held by ${head.client} session ${head.session_id} at ${head.path}: run calmer adopt ${key} to take it over`);
+  if (needsRepair(head)) return fail(STALE_EXIT, staleMessage(key));
   if (!ownRules && head?.branch && branch !== null && branch !== head.branch) return fail(EXIT.error, `${key} already has the branch ${head.branch}: one key has one branch`);
   if (live && at(worktrees, head.path) !== null) {
     const contextLine = ownRules ? contextLineOf(kit, key) : null;

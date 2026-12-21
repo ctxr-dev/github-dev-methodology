@@ -181,3 +181,35 @@ When the head is `creating` and the recorded `creator_pid` is dead, or its start
 - **GIVEN** a `creating` record whose pid and start time match a live process
 - **WHEN** `repair` runs
 - **THEN** the record is unchanged
+
+### Requirement: Work refuses a creating or pruning head that its own session holds
+
+`work` SHALL exit with the stale exit and the repair-first message, and write no record, when this session holds the head of the key and the head is `creating` or `pruning` after the repair of that key. A head of another session keeps the needs-user exit that names `adopt`. When `git worktree add` fails, `work` SHALL report the `fatal:` or `error:` line of git and not its `Preparing worktree` progress line.
+
+**Decisions**: D1249
+
+#### Scenario: A second work of one session meets its own creating head
+- **GIVEN** a `creating` head of this session whose creator is alive
+- **WHEN** this session runs `work` for the same key
+- **THEN** it exits with the stale exit and the repair-first message, and no record is written
+
+#### Scenario: Git refuses the worktree
+- **GIVEN** a branch that git refuses to check out in a new worktree
+- **WHEN** `work` runs
+- **THEN** the message is the `fatal:` line of git and not the `Preparing worktree` line
+
+### Requirement: A held lease whose worktree folder is gone raises the vanished alert
+
+`list`, `repair` and `status` SHALL raise "worktree vanished while the lease was held" for a `held` head whose worktree path does not exist or is not in the worktree list of git, the worktree that Calmer locked included, which git never marks as prunable. The alert names the newest pin of the branch when one exists, and the lease stays held.
+
+**Decisions**: D1250
+
+#### Scenario: A locked worktree whose folder was deleted
+- **GIVEN** a held lease whose worktree is locked by Calmer and whose folder was deleted by hand
+- **WHEN** `list`, `repair` or `status` runs
+- **THEN** each one raises the alert for the key and the lease is still held
+
+#### Scenario: A folder that is back raises nothing
+- **GIVEN** the folder of that worktree is back
+- **WHEN** `list` runs
+- **THEN** no vanished alert is raised
