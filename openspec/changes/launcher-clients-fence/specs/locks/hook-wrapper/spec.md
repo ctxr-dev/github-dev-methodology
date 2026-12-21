@@ -101,3 +101,14 @@ Like the hook, the wrapper and the OMP first stage SHALL treat a call as a shell
 - **GIVEN** a deleted launcher
 - **WHEN** a tool that no adapter lists, with a long value before its `command`, runs `git push origin main`
 - **THEN** the push is denied with the broken-hook reason, and an `Edit`, an `apply_patch` and an `mcp__` call with a `command` key are not judged
+
+### Requirement: Fallback: the OMP first stage reads a command at any depth and in a debug call
+
+The OMP first stage SHALL judge every `command` string that stands anywhere in the input of a tool that no adapter lists as a file, read or `mcp__` tool, and SHALL judge the `command` string of a debug call beside the command that the call launches.
+
+**Decisions**: D1172, D1295
+
+#### Scenario: A nested or debug command is denied while the extension is not loaded
+- **GIVEN** the OMP first stage, with the main extension not loaded
+- **WHEN** a debug call with `command` set to `git push origin main`, and an unlisted tool with the same text in `input.input.command`, are called
+- **THEN** both are blocked with the broken-hook reason, and the same two calls with `ls -la` pass
