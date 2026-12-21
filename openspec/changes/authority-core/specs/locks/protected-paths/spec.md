@@ -483,3 +483,13 @@ A file call that carries a scope, a folder or a glob, SHALL be judged as every p
 - **GIVEN** a file call that names `~/.omp` and one that names `~/.omp/agent/extensions/e.ts`, neither as a scope
 - **WHEN** each call is judged
 - **THEN** the first passes and the second asks
+
+### Requirement: A brace word over the limits is held on touch and mkdir
+A call to `touch` or `mkdir` that carries a brace word that the guard does not expand, because it has more than 256 alternatives or more than 4,096 characters, SHALL be held by `write-argument-unresolved`, as a call that removes, copies or writes to such a word is. A variable or a command substitution on those two programs SHALL still pass.
+
+**Decisions**: D1292
+
+#### Scenario: Touch and mkdir hold a word that cannot be expanded
+- **GIVEN** `touch $HOME/{f0,…,f256,.calmer.configured}` and `mkdir -p $HOME/{…}` written out with 257 names, and a brace word of 4,100 characters
+- **WHEN** each call is judged
+- **THEN** each is held by `write-argument-unresolved`, while the same word with 256 alternatives is expanded and judged, and `touch $X` passes
