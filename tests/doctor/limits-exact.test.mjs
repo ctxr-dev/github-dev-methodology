@@ -62,7 +62,7 @@ const doctorLines = (t) => limitLines(doctorWorld(t, { names: ALL_CLIENTS }).por
 
 const keyOf = (bullet) => bullet.slice(0, KEY_LENGTH);
 
-test("a README limit bullet is a doctor limit line character for character, backticks, link syntax and final period included, apart from the listed bullets that were written in other markup before this test", (t) => {
+test("a README limit bullet is a doctor limit line character for character, backticks, link syntax and final period included, apart from the bullets that were written in other markup before this test", (t) => {
   const lines = doctorLines(t);
   const keys = readmeBullets().filter((bullet) => !lines.includes(bullet)).map(keyOf);
   assert.deepEqual(
