@@ -145,6 +145,17 @@ The hook SHALL answer "too large to check" before it judges a shell text of more
 - **WHEN** the hook of Claude answers
 - **THEN** it denies with the terminal reason of the rule `too-large`
 
+### Requirement: Hook: the shell text limit counts characters
+
+The limit of 65,536 characters on a shell text SHALL count code points, so a text of 65,536 characters is judged also when each character takes two UTF-16 units (emoji), and a text of 65,537 characters is "too large to check" in any script.
+
+**Decisions**: D1256
+
+#### Scenario: A shell text of emoji is counted by character
+- **GIVEN** a shell text of exactly 65,536 emoji, and one of 65,537
+- **WHEN** each is sent to the hook of Claude, Codex and OMP
+- **THEN** the first is judged and the second is "too large to check"
+
 ### Requirement: Hook: a malformed shell payload is denied on every client
 
 A shell call whose command is not a non-empty string, and any call whose working folder is not a non-empty string, SHALL be denied with the payload canary reason on Claude, Codex and OMP, before the judge runs. An OMP eval whose `command_text` is the empty string holds no shell command and SHALL be judged.
