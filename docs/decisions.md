@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 1102 rows: 932 decisions (791 active, 129 history, 12 deferred) and 170 plan readings.
+The ledger holds 1105 rows: 935 decisions (794 active, 129 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -50,7 +50,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 
 |Area|File|ID range|Rows|Active|History|Deferred|Readings|
 |---|---|---|---|---|---|---|---|
-|clients|[clients.md](decisions/clients.md)|D071 to D1305|45|43|1|1|0|
+|clients|[clients.md](decisions/clients.md)|D071 to D1307|46|44|1|1|0|
 |config|[config.md](decisions/config.md)|D001 to D1317|22|22|0|0|0|
 |contribute|[contribute.md](decisions/contribute.md)|D291 to D1294|46|43|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D1291|29|27|1|0|1|
