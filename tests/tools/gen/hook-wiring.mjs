@@ -28,6 +28,9 @@ const NOT_SPACE = "[^[:space:]]";
 const NOT_DASH_SPACE = "[^-[:space:]]";
 const OPTION_RUN = `([[:space:]]+-${NOT_SPACE}*([[:space:]]+${NOT_DASH_SPACE}${NOT_SPACE}*)*)*`;
 const OPTION_PROGRAMS = Object.freeze(["git", "gh"]);
+const CALMER_PROGRAM = "calmer";
+const CALMER_SCRIPT_SUFFIX = ".mjs";
+const FLAG_RUN = `([[:space:]]+-${NOT_SPACE}*)*`;
 export const OVERFLOW_WORDS = 200;
 const ERE_META = /[.+*?()[\]{}^$|\\]/g;
 const escapeEre = (word) => word.replace(ERE_META, (char) => `\\${char}`);
@@ -60,6 +63,7 @@ export function collectTerms(root) {
 
 const pairRule = (pair) => {
   const words = pair.split(" ");
+  if (words[0] === CALMER_PROGRAM) return [`${words[0]}(${escapeEre(CALMER_SCRIPT_SUFFIX)})?`, ...words.slice(1).map(escapeEre)].join(`${FLAG_RUN}${JOIN_SH}`);
   return words.map(escapeEre).join(OPTION_PROGRAMS.includes(words[0]) ? `${OPTION_RUN}${JOIN_SH}` : JOIN_SH);
 };
 

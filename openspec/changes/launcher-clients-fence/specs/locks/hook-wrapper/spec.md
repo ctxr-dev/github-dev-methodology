@@ -48,6 +48,17 @@ When the hook is broken, the wrapper SHALL deny a shell call in which `git` or `
 - **WHEN** a shell call has `git` followed by 200 words, whatever they are
 - **THEN** the wrapper denies it, and `git status` with a few options passes
 
+### Requirement: Fallback: the calmer rules also read the node call of calmer.mjs while the hook is broken
+
+While the hook is broken, the fallback rules for `calmer merge`, `calmer pr request-reviews` and `calmer pr round` SHALL also match the node call of the script that SKILL.md gives, `node <skill-dir>/scripts/calmer.mjs merge 5`, with any node flags and any path, and a global flag (`--json`, `--fast`) between the words. The generator SHALL write this for Claude, Codex and the first stage of OMP.
+
+**Decisions**: D1321, D1322
+
+#### Scenario: The node call of the script is denied
+- **GIVEN** a broken hook
+- **WHEN** a shell call `node --no-warnings /x/scripts/calmer.mjs --json merge 5` runs
+- **THEN** the wrapper denies it, and `node /x/scripts/calmer.mjs status` passes
+
 ### Requirement: Fallback: a shell call over the read cap is denied while the hook is broken
 
 When the hook is broken and the payload of a shell call is over the 1 MB read cap of the wrapper, the fallback cannot inspect it, so the wrapper SHALL deny the call, in the client's `denyForm`, with "Calmer's hook is broken and this call is too large to check: run `calmer doctor` in a terminal". Under the cap the fallback behaves as before; an Edit, a Write and an MCP call over the cap still pass.
