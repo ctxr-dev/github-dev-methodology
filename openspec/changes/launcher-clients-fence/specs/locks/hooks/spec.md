@@ -557,3 +557,23 @@ The hook SHALL judge every path that a tool call names in `file_path`, `notebook
 - **GIVEN** an `ast_edit` call whose `paths` is a number, an object or a list that holds a list, and an lsp symbol `rename` with a `new_name`
 - **WHEN** each call is sent to the hook
 - **THEN** the first three are asked (Codex: denied), and the symbol rename names no file
+
+### Requirement: Hook: the repository a call really targets is read from its folder and repository variables, and a target that cannot be read is held
+The hook SHALL judge a `gh` or `git` call by the repository it targets: the folder that `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR`, `--git-dir` or `--work-tree` names, or the repository that `GH_REPO` names. A target the shell builds, `GIT_CONFIG_*`, `HOME`, `XDG_CONFIG_HOME` and a call the reader cannot read to the end SHALL hold the call like one to the upstream. No limit on the length of a call applies. A send checks private names against the same target.
+
+**Decisions**: D1281
+
+#### Scenario: A variable that names the upstream clone holds the call
+- **GIVEN** a session in a clone of a repository of the user, a clone of the upstream, and a layer that holds every lock at Ask
+- **WHEN** `GIT_DIR=<upstream clone>/.git gh pr merge 7`, `env GH_REPO=ctxr-dev/calmer gh pr merge 7` and `GIT_DIR="$FOLDER" gh pr merge 7` are sent to the hook of Claude, Codex and OMP
+- **THEN** each answer is as strict as the answer for `gh pr merge 7` from the upstream clone, and `GIT_DIR=<other clone of the user>/.git gh pr merge 7` is allowed
+
+#### Scenario: A long call is judged by its target like a short call
+- **GIVEN** a session in a clone of a repository of the user, a clone of the upstream, another clone of the user, and a layer that holds every lock at Ask
+- **WHEN** `GIT_DIR=<upstream clone>/.git gh pr merge 7` and `GIT_DIR=<other clone of the user>/.git gh pr merge 7`, each followed by a `--body` of 20,000 characters, are sent to the hook of Claude, Codex and OMP
+- **THEN** the first answer is as strict as the answer for `gh pr merge 7` from the upstream clone, and the second is allowed
+
+#### Scenario: A send in a call that cannot be read to the end is checked like a send to the upstream
+- **GIVEN** a session in a clone of a repository of the user and a text that holds the name of a private repository
+- **WHEN** `gh issue comment 7 -b "<text>"; echo 'x` and the same send followed by an `echo` with a nest of forty `$(echo ` levels are sent to the hook
+- **THEN** each send is stopped for the private name like a send to the upstream, and the same send followed by `echo $(echo x)` is clean

@@ -3,6 +3,7 @@ import { canonicalHost, decodedSegments, isUpstream } from "../core/identity.mjs
 import { UPSTREAM_TARGET } from "../core/ports.mjs";
 import { ExecRefused } from "../core/exec.mjs";
 import { repositoriesOfFolder } from "./folder-target.mjs";
+import { redirectsOf } from "./call-target.mjs";
 import { defaultState, identityOfDir, resolveState } from "./state.mjs";
 
 const DEFAULT_HOST = "github.com";
@@ -111,7 +112,7 @@ const namesUpstream = isUpstream;
 
 const upstreamNotSetUp = (hint, config) => config !== null && config.setUp === false && namesUpstream(hint.identity);
 
-export function targetConfigsOf({ home, cwd, ports, base }) {
+export function targetConfigsOf({ home, cwd, ports, base, text }) {
   if (home === null || home === undefined) return () => [base];
   const origin = cwd ?? process.cwd();
   const memo = new Map();
@@ -138,9 +139,23 @@ export function targetConfigsOf({ home, cwd, ports, base }) {
       return error instanceof ExecRefused ? [] : [{ key: `folder:${origin}`, identity: null }];
     }
   };
+  let redirected = null;
+  const redirectHints = () => {
+    if (redirected === null) {
+      const { dirs, repos, unresolved } = redirectsOf(text, origin);
+      redirected = [
+        ...dirs.map((dir) => hintOf(`dir:${dir}`, dirIdentity({ home, ports, dir }) ?? UPSTREAM_IDENTITY)),
+        ...repos.map((repo) => hintOf(`repo:${DEFAULT_HOST}:${repo}`, repoNamed(repo, DEFAULT_HOST) ?? UPSTREAM_IDENTITY)),
+        ...(unresolved ? [hintOf("hold:unresolved", UPSTREAM_IDENTITY)] : []),
+      ];
+    }
+    return redirected;
+  };
   return (hit) => {
-    const hints = hintsOf(hit, origin);
-    if (hints.length > 0) return configsOfHints(hints);
-    return hit.command?.tool === "gh" ? [...new Set([base, ...configsOfHints(folderHints())])] : [base];
+    const tool = hit.command?.tool;
+    const named = hintsOf(hit, origin);
+    const aimed = tool === "gh" || tool === "git" ? redirectHints() : [];
+    if (named.length > 0) return configsOfHints([...named, ...aimed]);
+    return [...new Set([base, ...configsOfHints([...(tool === "gh" ? folderHints() : []), ...aimed])])];
   };
 }

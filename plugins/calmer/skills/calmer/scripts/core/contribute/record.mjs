@@ -29,28 +29,32 @@ const UNREADABLE = "a file of a contribution in your Calmer home cannot be read,
 const unreadable = () => new FilesystemRefused(UNREADABLE);
 const absent = (error) => error.code === "ENOENT" || error.code === "ENOTDIR";
 
-function readObject(path) {
+function readJson(path) {
   let raw;
   try {
     raw = readFileSync(path, "utf8");
   } catch (error) {
-    if (absent(error)) return null;
+    if (absent(error)) return undefined;
     throw unreadable();
   }
   try {
-    const value = JSON.parse(raw);
-    return isObject(value) ? value : null;
+    return JSON.parse(raw);
   } catch {
     throw unreadable();
   }
 }
 
+function readObject(path) {
+  const value = readJson(path);
+  return isObject(value) ? value : null;
+}
+
 const isPullNumber = (value) => value === null || (Number.isInteger(value) && value > 0);
 
 export function readRecord({ home, id }) {
-  const record = readObject(recordFile(home, id));
-  if (record === null || typeof record.id !== "string") return null;
-  if (!isPullNumber(record.pull)) throw unreadable();
+  const record = readJson(recordFile(home, id));
+  if (record === undefined) return null;
+  if (!isObject(record) || typeof record.id !== "string" || !isPullNumber(record.pull)) throw unreadable();
   return record;
 }
 

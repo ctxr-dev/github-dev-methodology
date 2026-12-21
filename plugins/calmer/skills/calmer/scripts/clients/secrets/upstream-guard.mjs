@@ -6,12 +6,15 @@ import { createUpstreamTextCheck, repoFlagValue, targetsOf } from "../../core/co
 import { UPSTREAM_ALIASES, UPSTREAM_TARGET } from "../../core/ports.mjs";
 import { splitCommand } from "../../core/secrets/outbound.mjs";
 import { createGit } from "../../core/worktrees/git.mjs";
+import { redirectsOf as readRedirects } from "../call-target.mjs";
 
 const UPSTREAM_IDENTITIES = [UPSTREAM_TARGET, ...UPSTREAM_ALIASES].map((identity) => identity.toLowerCase());
 const UPSTREAM_IDENTITY = UPSTREAM_TARGET.toLowerCase();
 const UPSTREAM_SLUG = UPSTREAM_IDENTITY.split("/").slice(1).join("/");
 const GH_REPO = /^GH_REPO=(.*)$/;
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
+const AIMED_FOLDER = "CALMER_AIMED_FOLDER";
+const UNMAPPABLE = "?";
 const GITHUB_TOOL = /github/i;
 const READ_TOOL = /(?:^|_)(?:get|list|search)_/;
 const SENDERS = new Set(["gh", "curl", "wget"]);
@@ -59,7 +62,7 @@ const commandOf = (words) => {
 
 const programNormalised = (words) => (words.length === 0 ? words : [words[0].slice(words[0].lastIndexOf("/") + 1).toLowerCase(), ...words.slice(1)]);
 
-const inlineRepos = (command) => splitCommand(command).flatMap((words) => words.map((word) => GH_REPO.exec(word)?.[1]).filter((value) => value !== undefined));
+const reposIn = (pieces) => pieces.flatMap((words) => words.map((word) => GH_REPO.exec(word)?.[1]).filter((value) => value !== undefined));
 
 function repoInputs(words, env) {
   const values = [];
@@ -87,15 +90,17 @@ const isSend = (call) => {
 };
 
 export function createUpstreamGuard({ kit, ports, cwd }) {
-  const reposOf = remembered(inlineRepos);
+  const piecesOf = remembered(splitCommand);
+  const reposOf = (command) => reposIn(piecesOf(command));
   const textlessOf = remembered(withoutTexts);
+  const redirectsOf = remembered((command) => readRedirects(command, cwd));
   const git = createGit({ exec: kit.exec });
   const records = once(() => listRecords({ home: kit.home }));
   const sessionRoot = once(() => git.text(cwd, ["rev-parse", "--show-toplevel"]));
-  const remotes = once(() => {
-    const names = git.text(cwd, ["remote"]);
+  const remotesOf = remembered((folder) => {
+    const names = git.text(folder, ["remote"]);
     if (names === null || names === "") return [];
-    return names.split("\n").flatMap((name) => (git.text(cwd, ["remote", "get-url", "--all", name]) ?? "").split("\n")).map(identityOf).filter((identity) => identity !== null);
+    return names.split("\n").flatMap((name) => (git.text(folder, ["remote", "get-url", "--all", name]) ?? "").split("\n")).map(identityOf).filter((identity) => identity !== null);
   });
   const judged = new Map();
 
@@ -114,7 +119,7 @@ export function createUpstreamGuard({ kit, ports, cwd }) {
 
   function cwdSlug({ words, env }) {
     if (repoInputs(words, env).some(cannotMap)) return null;
-    const identities = remotes();
+    const identities = remotesOf(typeof env?.[AIMED_FOLDER] === "string" ? env[AIMED_FOLDER] : cwd);
     if (identities.length === 0) return null;
     return identities.some((identity) => UPSTREAM_IDENTITIES.includes(identity)) ? UPSTREAM_SLUG : identities[0];
   }
@@ -124,7 +129,13 @@ export function createUpstreamGuard({ kit, ports, cwd }) {
   async function extraCheck({ text, words, env, call }) {
     if (!isSend(call)) return null;
     const inline = call?.kind === "bash" ? reposOf(call.command) : [];
-    const variants = inline.length === 0 ? [env] : inline.map((value) => ({ ...env, GH_REPO: value }));
+    const redirects = call?.kind === "bash" ? redirectsOf(call.command) : { dirs: [], repos: [], unresolved: false };
+    const named = [...new Set([...inline, ...redirects.repos])];
+    const variants = [
+      ...(named.length === 0 ? [env] : named.map((value) => ({ ...env, GH_REPO: value }))),
+      ...redirects.dirs.map((dir) => ({ ...env, [AIMED_FOLDER]: dir })),
+      ...(redirects.unresolved ? [{ ...env, GH_REPO: UNMAPPABLE }] : []),
+    ];
     const subject = call?.kind === "mcp" ? stringsOf(call.input).join("\n") : text;
     try {
       for (const variant of variants) {
@@ -141,7 +152,7 @@ export function createUpstreamGuard({ kit, ports, cwd }) {
   async function heredocCheck(request) {
     if (request.class === "mcp" || typeof request.text !== "string") return null;
     const bodies = lex(request.text).heredocs.map((doc) => doc.body).filter((body) => body !== "");
-    const senders = splitCommand(request.text).map(commandOf).map(programNormalised).filter((words) => SENDERS.has(words[0]));
+    const senders = piecesOf(request.text).map(commandOf).map(programNormalised).filter((words) => SENDERS.has(words[0]));
     const call = { kind: "bash", command: request.text };
     for (const words of senders) {
       for (const body of bodies) {
