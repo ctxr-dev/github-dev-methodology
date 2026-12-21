@@ -303,3 +303,15 @@ A review in the state `commented` by a blocking person SHALL NOT count as a revi
 - **GIVEN** a blocking person whose only review of the head is a comment
 - **WHEN** the outcomes are read
 - **THEN** the verdict is `waiting` with the reason `review_pending`
+
+### Requirement: A thread of a comment-only person is no verdict
+
+A resolved or outdated thread of a blocking person whose reviews are all comments SHALL NOT turn that person's outcome green. A person with a thread and no review row keeps the earlier reading.
+
+**Decisions**: D1286
+
+#### Scenario: A blocking person comments and the thread is resolved
+
+- **GIVEN** a blocking person whose only review of the head is a comment and whose thread is resolved
+- **WHEN** the outcomes are read
+- **THEN** the verdict is `waiting` with the reason `review_pending`

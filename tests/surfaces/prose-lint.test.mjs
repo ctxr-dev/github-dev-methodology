@@ -108,3 +108,17 @@ test("the text lint joins the three rules and names the line of each problem", (
   assert.match(found[1], /raw read/);
   assert.match(found[2], /commit/);
 });
+
+test("the short comment flag of gh pr view is a raw read in every place and combination", () => {
+  for (const command of ["gh pr view 5 -c", "gh pr view -c 5", "gh pr view 5 -R o/r -c", "gh pr view 5 -wc", "gh pr view 5 -cw"]) {
+    assert.equal(rawReadProblems(`Read it with \`${command}\`.`).length, 1, command);
+  }
+  assert.equal(rawReadProblems("Use gh pr view 5 -c to read them.").length, 1);
+  assert.equal(rawReadProblems(fenced("gh pr view 5 -c")).length, 1);
+});
+
+test("the other short flags of gh pr view stay safe reads", () => {
+  for (const command of ["gh pr view 5 -R o/r", "gh pr view 5 -w", "gh pr view 5 -R o/cc --json title", "gh pr view 5 --repo o/r -q .title"]) {
+    assert.deepEqual(rawReadProblems(`Use \`${command}\`.`), [], command);
+  }
+});
