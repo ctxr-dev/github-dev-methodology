@@ -58,8 +58,11 @@ test("config move moves the repository layer and the worktree paths to the new n
   const exec = fakeExec({ outputs: {} });
   const ctx = world(t, { exec });
   const oldWorktrees = join(ctx.home, "worktrees/github.com/acme/widgets/fix/1-x");
+  let listed = oldWorktrees;
   exec.run = ((original) => (tool, args = [], options = {}) => {
-    if (tool === "git" && args.join(" ").endsWith("worktree list --porcelain")) return { status: 0, stdout: `worktree ${ctx.cwd}\nHEAD abc\nbranch refs/heads/main\n\nworktree ${oldWorktrees}\nHEAD def\nbranch refs/heads/fix/1-x\n`, stderr: "", error: null };
+    const line = args.join(" ");
+    if (tool === "git" && line.endsWith("worktree list --porcelain")) return { status: 0, stdout: `worktree ${ctx.cwd}\nHEAD abc\nbranch refs/heads/main\n\nworktree ${listed}\nHEAD def\nbranch refs/heads/fix/1-x\n`, stderr: "", error: null };
+    if (tool === "git" && line.includes("worktree move")) listed = args.at(-1);
     return original(tool, args, options);
   })(exec.run);
   write(repoFile(ctx.home), layerDoc(REPO_STAMP, { profile: "flow" }, { active: true }));
