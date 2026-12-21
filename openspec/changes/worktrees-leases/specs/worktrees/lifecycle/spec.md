@@ -391,3 +391,51 @@ A branch or worktree name that starts with `-` SHALL be refused by refname.mjs, 
 - **GIVEN** a repository whose settings layer is not valid JSON
 - **WHEN** `list` runs
 - **THEN** the table prints, the remote-only rows are empty, and one alert says that the remote-only pull requests of mine could not be listed and why
+
+### Requirement: A repository move forgets the git entry of a leased worktree whose folder is gone
+
+After every check has passed and before the first worktree moves, `config move` SHALL run `git worktree remove` for each worktree under the old folder whose folder does not exist, with `-f -f` only when the entry is locked, then move the worktrees that exist and the lease chains. A gone worktree that another tool locked SHALL stop the move with exit 5 before any change.
+
+**Decisions**: D1315
+
+#### Scenario: A held lease whose folder was deleted by hand
+- **GIVEN** two leased worktrees under the old folder and the folder of one deleted by hand, so that git still lists it locked by Calmer
+- **WHEN** the move is applied
+- **THEN** both lease chains move to the new identity, the worktree that exists moves, git lists no worktree under the old folder, and a later `work` for the gone key makes its folder under the new folder
+
+#### Scenario: A released lease whose folder is gone
+- **GIVEN** a released lease whose folder is gone and that git lists as prunable
+- **WHEN** the move is applied
+- **THEN** both chains move and git lists no worktree under the old folder
+
+#### Scenario: A gone worktree locked by another tool
+- **GIVEN** a gone worktree under the old folder that another tool locked
+- **WHEN** the move is applied
+- **THEN** the exit is 5, the message says that it is locked by something other than calmer, and no worktree and no chain has moved
+
+### Requirement: A move names a leftover folder that git does not list
+
+When the folder of a leased worktree exists but the worktree list of git does not name it, `config move` run inside the repository SHALL say that the folder exists, is not a worktree of this repository, and is to be removed or renamed. Run outside the repository it SHALL keep asking for a run from inside the repository.
+
+**Decisions**: D1315
+
+#### Scenario: A leftover folder met from inside the repository
+- **GIVEN** a leased folder that git does not list and that holds a file
+- **WHEN** the move is applied from inside the repository
+- **THEN** the exit is 5, the message names the folder and says to remove or rename it, and it does not ask for a run from inside the repository
+
+### Requirement: The doctor names a recorded worktrees root that is not an absolute folder
+
+`doctor` SHALL warn, naming the recorded value, the legacy folder in use and the `config set` command, when `worktrees.root` in the Calmer home config is not an absolute folder. `config set` SHALL refuse such a value at write time and store nothing, so the record can only come from an edit of the file by hand.
+
+**Decisions**: D1316
+
+#### Scenario: A recorded relative or tilde root
+- **GIVEN** a Calmer home config that records `Calmer/worktrees` or `~/Calmer/worktrees`
+- **WHEN** `doctor` runs
+- **THEN** it warns that the root is not an absolute folder, names the legacy folder in use, and does not say that no root is recorded
+
+#### Scenario: A terminal sets a relative root
+- **GIVEN** a terminal and no client above it
+- **WHEN** `config set --scope global worktrees.root Calmer/worktrees` runs
+- **THEN** it exits with the usage error and nothing is stored
