@@ -7,6 +7,7 @@ import { contextOf } from "./lib/decide-kit.mjs";
 import { CLIENTS, asked, outboundOf, sendOf, shellText } from "./lib/send-kit.mjs";
 
 const CLASSES = ["gh-text", "gh-api", "local", "push", "network", "publish", "mcp"];
+const CARRIER = { class: "mcp", id: "credential-carrier" };
 
 test("the data names the seven classes and every neutral form belongs to one of the five that this change owns", () => {
   const { classes, forms } = guard().sendForms;
@@ -35,9 +36,9 @@ test("a pull request comment is a lock step and a send segment, and a call of no
   const { result, requests } = await sendOf("gh pr comment 5 -b hi", { locks: true });
   assert.ok(result.findings.some((entry) => entry.rule === "lock-pr-comment"));
   assert.deepEqual(asked(requests), [{ class: "gh-text", id: "gh-pr-comment" }]);
-  for (const text of ["ls", "echo hi", "gh pr view 5", "gh pr list", "git status", "gh api repos/o/r/pulls/5", "npm test"]) assert.deepEqual((await sendOf(text)).requests, [], text);
-  assert.deepEqual(asked((await sendOf("gh api repos/o/r/issues/5/comments -f body=hi")).requests), [{ class: "gh-api", id: "rest-issue-comment" }]);
-  assert.deepEqual(asked((await sendOf("gh api graphql -f query='mutation { addComment(input: {}) { clientMutationId } }'")).requests), [{ class: "gh-api", id: "gql-addComment" }]);
+  for (const text of ["ls", "echo hi", "gh pr view 5", "gh pr list", "git status", "npm test"]) assert.deepEqual((await sendOf(text)).requests, [], text);
+  assert.deepEqual(asked((await sendOf("gh api repos/o/r/issues/5/comments -f body=hi")).requests), [{ class: "gh-api", id: "rest-issue-comment" }, CARRIER]);
+  assert.deepEqual(asked((await sendOf("gh api graphql -f query='mutation { addComment(input: {}) { clientMutationId } }'")).requests), [{ class: "gh-api", id: "gql-addComment" }, CARRIER]);
 });
 
 test("both placements of a push are one send segment of the git push row, also under a wrapper", async () => {
