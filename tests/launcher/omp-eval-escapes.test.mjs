@@ -39,6 +39,7 @@ async function evalWorld(t) {
     bash: (command) => judge("bash", { command }),
     sh: (argument) => judge("eval", { language: "js", code: `await sh(${argument})` }),
     tagged: (body) => judge("eval", { language: "js", code: `await sh${TICK}${body}${TICK}` }),
+    python: (argument) => judge("eval", { language: "py", code: `sh(${argument})` }),
   };
 }
 
@@ -67,6 +68,21 @@ async function assertHeld(world, literal) {
   assert.equal(verdict.allowed, false, `${JSON.stringify(literal)} is not allowed`);
   assert.equal(verdict.asked.length, 1, `${JSON.stringify(literal)} is asked about once`);
   assert.match(verdict.asked[0], HELD_AS_UNREADABLE, `${JSON.stringify(literal)} is held as unreadable, not judged as a push`);
+}
+
+async function assertHeldInEveryLanguage(world, literal) {
+  for (const verdict of [await world.sh(literal), await world.python(literal)]) {
+    assert.equal(verdict.allowed, false, `${JSON.stringify(literal)} is not allowed`);
+    assert.equal(verdict.asked.length, 1, `${JSON.stringify(literal)} is asked about once`);
+    assert.match(verdict.asked[0], HELD_AS_UNREADABLE, `${JSON.stringify(literal)} is held as unreadable, not judged as a text that only one language reads`);
+  }
+}
+
+async function assertPythonAsksAboutPush(world, literal) {
+  const verdict = await world.python(literal);
+  assert.equal(verdict.allowed, false, `${JSON.stringify(literal)} is not allowed in a Python cell`);
+  assert.equal(verdict.asked.length, 1, `${JSON.stringify(literal)} is asked about once in a Python cell`);
+  assert.match(verdict.asked[0], ASKS_ABOUT_PUSH, `${JSON.stringify(literal)} is asked about as a push in a Python cell`);
 }
 
 test("a plain push in a string or a template asks, a tab escape is decoded, and ls and git status are allowed", async (t) => {
@@ -178,6 +194,35 @@ test("an escape that JavaScript rejects makes the string unreadable, so it is he
     String.raw`${TICK}git\xZZpush origin feat/x${TICK}`,
     String.raw`${TICK}git\u{110000}push origin feat/x${TICK}`,
   ]) await assertHeld(world, literal);
+});
+
+test("an escape that only Python decodes makes the string unreadable, so a Python cell cannot hide a push behind it", async (t) => {
+  const world = await evalWorld(t);
+  for (const literal of [
+    String.raw`"git\N{SPACE}push origin feat/x"`,
+    String.raw`'git\N{SPACE}push origin feat/x'`,
+    String.raw`"""git\N{SPACE}push origin feat/x"""`,
+    String.raw`"git\U00000020push origin feat/x"`,
+    String.raw`"git push\a origin feat/x"`,
+    String.raw`${TICK}git\N{SPACE}push origin feat/x${TICK}`,
+    String.raw`${TICK}git\U00000020push origin feat/x${TICK}`,
+  ]) await assertHeldInEveryLanguage(world, literal);
+  for (const literal of ['"ls"', '"git status"', String.raw`"git\tstatus"`]) {
+    assert.deepEqual(await world.python(literal), { allowed: true, asked: [] }, `${literal} is allowed in a Python cell`);
+  }
+  for (const literal of [`"${PUSH}"`, String.raw`"git\x20push origin feat/x"`, String.raw`"git\u0020push origin feat/x"`]) {
+    await assertPythonAsksAboutPush(world, literal);
+  }
+});
+
+test("a three-digit octal escape that starts with 4 to 7 is held, because Python reads it as one character and JavaScript as two", async (t) => {
+  const world = await evalWorld(t);
+  for (const literal of [String.raw`"git\400push origin feat/x"`, String.raw`"git\477push origin feat/x"`, String.raw`'git\777push origin feat/x'`]) {
+    await assertHeldInEveryLanguage(world, literal);
+  }
+  for (const literal of [String.raw`"git\40push origin feat/x"`, String.raw`"git\040push origin feat/x"`]) {
+    await assertPythonAsksAboutPush(world, literal);
+  }
 });
 
 test("a tagged template is read as written, because sh passes its text to the shell without decoding it", async (t) => {
