@@ -106,13 +106,15 @@ function cleansAboveLease(unit, context, fence) {
 
 const keepsFiles = (command) => command.options.some((option) => isNamed(option, "", "cached"));
 const readsPathspecFile = (command) => command.options.some((option) => isNamed(option, "", "pathspec-from-file"));
+const handsOverFolder = (command) => command.operands.some((operand) => valueOf(operand) === "{}");
 
 function removesTrackedRoot(unit, context, fence) {
-  const roots = execRoots(unit, context);
+  const walked = execRoots(unit, context);
   return gitReadings(unit).some(({ segment, command }) => {
     if (command.verb !== "rm" || isDryRun(command) || keepsFiles(command) || !isUnknownProgram(segment)) return false;
     const base = baseOf(command, context);
-    return fence.hits("lease", substituted(command.operands.map(valueOf), roots), base) || fence.reachesByPathspec(command, base);
+    if (walked !== null && handsOverFolder(command) && fence.hits("lease", walked, base)) return true;
+    return fence.hits("lease", command.operands.map(valueOf), baseOf(command, context)) || fence.reachesByPathspec(command, base);
   });
 }
 
