@@ -14,11 +14,15 @@ function packageAuthTexts(words) {
   return found;
 }
 
-function ghReadings(segment) {
-  return segment.commands.filter((command) => command.tool === "gh").map((command) => valuesOf(command.args));
-}
+const ghCommands = (segment) => segment.commands.filter((command) => command.tool === "gh");
+
+const ghReadings = (segment) => ghCommands(segment).map((command) => valuesOf(command.args));
 
 const isLogin = (args) => args.includes("auth") && args.includes("login") && args.includes("--with-token");
+
+const runsGh = (unit) => unit.call.segments.some((segment) => ghCommands(segment).some((command) => !command.speculative));
+
+const assignmentsOf = (unit) => [...(unit.assigned ?? []), ...unit.call.segments.flatMap((segment) => segment.vars.map((variable) => variable.raw))];
 
 function stdinBody(segment, previous) {
   for (const redirect of segment.redirects) {
@@ -32,7 +36,7 @@ function stdinBody(segment, previous) {
 
 export function credentialTexts(unit) {
   if (unit.call === null) return [];
-  const found = [];
+  const found = runsGh(unit) ? assignmentsOf(unit) : [];
   for (const segment of unit.call.segments) {
     const words = valuesOf(segment.words);
     found.push(...words.filter((word) => URL_USERINFO.test(word)), ...packageAuthTexts(words));
