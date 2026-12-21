@@ -132,17 +132,20 @@ export function targetConfigsOf({ home, cwd, ports, base, text }) {
     }
     return configs;
   };
-  const folderHints = () => {
+  const upstreamRepositoriesOf = (dir) => {
     try {
-      return repositoriesOfFolder({ home, ports, dir: origin }).filter(namesUpstream).map((identity) => ({ key: `folder:${identity.host}/${identity.owner}/${identity.repo}`, identity }));
+      return repositoriesOfFolder({ home, ports, dir }).filter(namesUpstream).map((identity) => ({ key: `folder:${identity.host}/${identity.owner}/${identity.repo}`, identity }));
     } catch (error) {
-      return error instanceof ExecRefused ? [] : [{ key: `folder:${origin}`, identity: null }];
+      return error instanceof ExecRefused ? [] : [{ key: `folder:${dir}`, identity: null }];
     }
   };
+  const folderHints = () => upstreamRepositoriesOf(origin);
+  let redirects = null;
+  const redirectsOfCall = () => (redirects ??= redirectsOf(text, origin));
   let redirected = null;
   const redirectHints = () => {
     if (redirected === null) {
-      const { dirs, repos, unresolved } = redirectsOf(text, origin);
+      const { dirs, repos, unresolved } = redirectsOfCall();
       redirected = [
         ...dirs.map((dir) => hintOf(`dir:${dir}`, dirIdentity({ home, ports, dir }) ?? UPSTREAM_IDENTITY)),
         ...repos.map((repo) => hintOf(`repo:${DEFAULT_HOST}:${repo}`, repoNamed(repo, DEFAULT_HOST) ?? UPSTREAM_IDENTITY)),
@@ -151,11 +154,14 @@ export function targetConfigsOf({ home, cwd, ports, base, text }) {
     }
     return redirected;
   };
+  let aimedFolders = null;
+  const aimedFolderHints = () => (aimedFolders ??= redirectsOfCall().dirs.flatMap(upstreamRepositoriesOf));
   return (hit) => {
     const tool = hit.command?.tool;
     const named = hintsOf(hit, origin);
     const aimed = tool === "gh" || tool === "git" ? redirectHints() : [];
     if (named.length > 0) return configsOfHints([...named, ...aimed]);
-    return [...new Set([base, ...configsOfHints([...(tool === "gh" ? folderHints() : []), ...aimed])])];
+    const folders = tool === "gh" ? [...folderHints(), ...aimedFolderHints()] : [];
+    return [...new Set([base, ...configsOfHints([...folders, ...aimed])])];
   };
 }
