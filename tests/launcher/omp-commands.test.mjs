@@ -51,11 +51,12 @@ test("a quoted string or a template in the call form is decoded the way JavaScri
     String.raw`"\u{1F600}\uD83D\uDE00\u{10FFFF}x"`,
     String.raw`"a\bb\fc\vd\ne\tf\rg"`,
     String.raw`"\040\40\0\00\000\101\377\12x"`,
-    String.raw`"\400\477\8\9\08x"`,
-    String.raw`"a\qb\ c\\d\'e\"f\$g\/h"`,
+    String.raw`"\8\9\08x\408\478"`,
+    String.raw`"a\qb\\d\'e\"f"`,
     String.raw`'a\040b\'c'`,
     `${TICK}a\\x20b\\u{20}c\\u0020d${TICK}`,
     `${TICK}a\\\${b}c${TICK}`,
+    `${TICK}a\\ b\\.c\\#d\\$e\\\`f${TICK}`,
     ...LINE_ENDS.flatMap((end) => [`"a\\${end}b"`, `'a\\${end}b'`, `${TICK}a\\${end}b${TICK}`]),
   ];
   for (const literal of literals) assert.deepEqual(readFromCallForm(literal), [javaScriptValueOf(literal)], JSON.stringify(literal));
@@ -81,6 +82,22 @@ test("a string with an escape that JavaScript rejects is one unreadable command,
     }
   }
   assert.deepEqual(shellCommandsOfCode(String.raw`sh("ls"); sh("a\xZZ"); sh("git status")`), ["ls", UNREADABLE_EVAL, "git status"]);
+});
+
+test("an escape that Python reads another way than JavaScript is one unreadable command", () => {
+  const pythonOnly = [String.raw`a\N{SPACE}b`, String.raw`a\U00000020b`, String.raw`a\ab`, String.raw`a\400b`, String.raw`a\477b`, String.raw`a\777b`];
+  const keptByPython = [String.raw`a\#b`, String.raw`a\<b`, String.raw`a\ b`, String.raw`a\$b`, String.raw`a\/b`, String.raw`a\.b`, String.raw`a\-b`, String.raw`a\_b`];
+  for (const body of [...pythonOnly, ...keptByPython]) {
+    for (const quote of ['"', "'", '"""', "'''"]) assert.deepEqual(readFromCallForm(`${quote}${body}${quote}`), [UNREADABLE_EVAL], `${quote}${body}${quote}`);
+  }
+  for (const body of pythonOnly) assert.deepEqual(readFromCallForm(`${TICK}${body}${TICK}`), [UNREADABLE_EVAL], `${TICK}${body}${TICK}`);
+  for (const body of keptByPython) assert.deepEqual(readFromCallForm(`${TICK}${body}${TICK}`), [javaScriptValueOf(`${TICK}${body}${TICK}`)], `${TICK}${body}${TICK}`);
+});
+
+test("a carriage return in a triple-quoted string is read as the line feed that Python makes of it", () => {
+  for (const quote of ['"""', "'''"]) {
+    for (const end of ["\r", "\r\n"]) assert.deepEqual(readFromCallForm(`${quote}a${end}b${quote}`), ["a\nb"], `${quote} ${JSON.stringify(end)}`);
+  }
 });
 
 test("a github call becomes the gh or git command that it runs", () => {

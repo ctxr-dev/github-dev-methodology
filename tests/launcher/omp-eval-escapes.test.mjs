@@ -167,11 +167,14 @@ test("the escapes b, f and v are decoded to the characters that JavaScript makes
   }
 });
 
-test("any other escaped character stands for itself, so a push with such an escape asks and a harmless one is allowed", async (t) => {
+test("an escaped letter or digit, a quote or a backslash, and any escaped character in a template, stands for itself, so a push with such an escape asks and a harmless one is allowed", async (t) => {
   const world = await evalWorld(t);
-  await assertAsksAboutPush(world, String.raw`"git\ push origin feat/x"`);
   await assertAsksAboutPush(world, String.raw`"g\it push origin feat/x"`);
   await assertAsksAboutPush(world, String.raw`"git push origin feat/\x78"`);
+  await assertAsksAboutPush(world, String.raw`"git push origin feat/x #\9"`, "git push origin feat/x #9");
+  await assertAsksAboutPush(world, String.raw`"git push origin \"feat/x\""`, 'git push origin "feat/x"');
+  await assertAsksAboutPush(world, String.raw`'git push origin \'feat/x\''`, "git push origin 'feat/x'");
+  await assertAllowed(world, String.raw`${TICK}echo a \#b; git push origin feat/x${TICK}`);
   await assertAllowed(world, String.raw`"echo a\x20b"`);
   await assertAllowed(world, String.raw`"echo \u{41}"`);
   await assertAllowed(world, String.raw`"ls\x20-la"`);
@@ -222,6 +225,29 @@ test("a three-digit octal escape that starts with 4 to 7 is held, because Python
   }
   for (const literal of [String.raw`"git\40push origin feat/x"`, String.raw`"git\040push origin feat/x"`]) {
     await assertPythonAsksAboutPush(world, literal);
+  }
+});
+
+test("an escaped character that Python keeps as written is held, because JavaScript drops its backslash and the shell then reads another text", async (t) => {
+  const world = await evalWorld(t);
+  for (const literal of [
+    String.raw`"echo a \#b; git push origin feat/x"`,
+    String.raw`'echo a \#b; git push origin feat/x'`,
+    String.raw`"""echo a \#b; git push origin feat/x"""`,
+    String.raw`"cat \<\<EOF\ngit push origin feat/x"`,
+    String.raw`"git\ push origin feat/x"`,
+    String.raw`"echo \$HOME \. \/ \- \_ \:"`,
+  ]) await assertHeldInEveryLanguage(world, literal);
+});
+
+test("a carriage return in a triple-quoted string is judged as the line feed that Python makes of it", async (t) => {
+  const world = await evalWorld(t);
+  const lineFeed = await world.bash("echo a\ngit push origin feat/x");
+  assert.equal(lineFeed.allowed, false, "a push on the second line is not allowed");
+  for (const quote of ['"""', "'''"]) {
+    for (const end of ["\r", "\r\n"]) {
+      assert.deepEqual(await world.python(`${quote}echo a${end}git push origin feat/x${quote}`), lineFeed, `${JSON.stringify(end)} in ${quote} starts a second command, a push`);
+    }
   }
 });
 
