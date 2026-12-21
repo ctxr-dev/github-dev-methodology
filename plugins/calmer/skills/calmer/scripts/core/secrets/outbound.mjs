@@ -3,7 +3,8 @@ import { isAbsolute, join, sep } from "node:path";
 import { isReadOnlyGh, sweepGhWords } from "./gh-sweep.mjs";
 import { recordBlock } from "./allow.mjs";
 import { SPECS, decodeCarrier, decodedFields, fieldParts, ghSpec, separateAttached } from "./carrier-forms.mjs";
-import { GH_SENDS, NETWORK_REDIRECT, ghFileOperands, ghFlagKinds, ghRoute, ghVerb, leniently, programName, pushesRepo, readsAsSend, transferFiles } from "./transfer-carriers.mjs";
+import { GH_SENDS, NETWORK_REDIRECT, ghFileOperands, ghFlagKinds, ghRoute, ghVerb, leniently, programName, pushesRepo, readsAsSend } from "./transfer-carriers.mjs";
+import { carrierPaths } from "./brace-tilde.mjs";
 import { genericToken } from "./mask.mjs";
 import { checkoutRoots, gitVerb, messageOperands } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
@@ -194,7 +195,10 @@ function extractWords(given, ctx, out, forced = false) {
     } else addValue(out, words[at], ctx);
   }
   const lenient = leniently(words, forced);
-  for (const path of transferFiles(words, forced)) addFile(out, expand(path, ctx.env).text, ctx, false, !lenient, lenient);
+  for (const found of carrierPaths(words, { forced, lenient, ctx, expand: (text) => expand(text, ctx.env).text })) {
+    if (found.hold === undefined) addFile(out, found.path, ctx, false, !lenient, lenient);
+    else out.unresolved.push(found.hold);
+  }
 }
 
 function extract(words, ctx, forced = false) {
