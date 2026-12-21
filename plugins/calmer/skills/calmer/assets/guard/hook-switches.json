@@ -32,11 +32,12 @@
     "codex": {
       "binaries": ["codex"],
       "flags": [
-        {"flag":"--disable","effect":"hooks-off","values":["hooks"]},
-        {"flag":"-c","effect":"hooks-off","valuePattern":"^features\\.hooks\\s*=\\s*false$"},
-        {"flag":"--config","effect":"hooks-off","valuePattern":"^features\\.hooks\\s*=\\s*false$"},
+        {"flag":"--disable","effect":"hooks-off","values":["hooks","codex_hooks","plugins"]},
+        {"flag":"-c","effect":"hooks-off","valuePattern":"hooks|plugins"},
+        {"flag":"--config","effect":"hooks-off","valuePattern":"hooks|plugins"},
         {"flag":"--ignore-user-config","effect":"hooks-off"},
         {"flag":"--profile","effect":"hooks-off"},
+        {"flag":"-p","effect":"hooks-off"},
         {"flag":"--dangerously-bypass-hook-trust","effect":"none","planNamed":true},
         {"flag":"--yolo","effect":"answers-asks"},
         {"flag":"--dangerously-bypass-approvals-and-sandbox","effect":"answers-asks"},
@@ -60,6 +61,10 @@
       "binaries": ["omp"],
       "flags": [
         {"flag":"--no-extensions","effect":"hooks-off"},
+        {"flag":"-e","effect":"hooks-off"},
+        {"flag":"--extension","effect":"hooks-off"},
+        {"flag":"--hook","effect":"hooks-off"},
+        {"flag":"--trusted-extension","effect":"hooks-off"},
         {"flag":"--no-tools","effect":"hooks-off"},
         {"flag":"--no-rules","effect":"hooks-off"},
         {"flag":"--no-context-files","effect":"hooks-off"},

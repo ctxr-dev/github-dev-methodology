@@ -12,14 +12,30 @@ const isUnjudgedByName = (name) => typeof name !== "string" || isReadTool(name) 
 
 const stringOrNull = (value) => (typeof value === "string" ? value : null);
 
+function commandStringsOf(input) {
+  const found = [];
+  const pending = [input];
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (typeof value !== "object" || value === null) continue;
+    for (const [key, child] of Object.entries(value)) {
+      if (key === "command" && typeof child === "string") found.push(child);
+      else pending.push(child);
+    }
+  }
+  return found;
+}
+
+const joinedOrNull = (texts) => (texts.length === 0 ? null : texts.join("\n"));
+
 export function stageOneText(event) {
   const input = event?.input;
   if (event?.toolName === "bash") return stringOrNull(input?.command);
   if (event?.toolName === "eval") return stringOrNull(input?.code);
   if (event?.toolName === "github") return githubCommand(input);
   if (event?.toolName === "gitlab") return gitlabCommand(input);
-  if (event?.toolName === "debug") return debugCommand(input);
-  return isUnjudgedByName(event?.toolName) ? null : stringOrNull(input?.command);
+  if (event?.toolName === "debug") return joinedOrNull([debugCommand(input), ...commandStringsOf(input)].filter((text) => text !== null));
+  return isUnjudgedByName(event?.toolName) ? null : joinedOrNull(commandStringsOf(input));
 }
 
 function commandTextOf(event) {
