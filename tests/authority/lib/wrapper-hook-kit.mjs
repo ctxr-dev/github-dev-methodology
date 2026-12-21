@@ -30,3 +30,17 @@ export async function mismatches(t, table) {
   }
   return found;
 }
+
+export async function twinMismatches(t, pairs) {
+  const world = await hookWorld(t, { permissions: allLocks("never") });
+  const found = [];
+  for (const [name, [spelling, twin]] of Object.entries(pairs)) {
+    for (const client of CLIENTS) {
+      const want = ruleOf(await answerOf(world, client, twin));
+      const got = ruleOf(await answerOf(world, client, spelling));
+      if (want === null) found.push(`${client}: ${name}: the plain spelling is not held, so the pair proves nothing`);
+      else if (got !== want) found.push(`${client}: ${name}: expected ${want}, got ${got}`);
+    }
+  }
+  return found;
+}
