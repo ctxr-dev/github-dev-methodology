@@ -1,3 +1,4 @@
+import { expandedWords } from "./brace-expand.mjs";
 import { programName } from "./words.mjs";
 import { globQualifier } from "./glob-qualifier.mjs";
 
@@ -100,7 +101,7 @@ function build(group, index, heredocs) {
   const { redirects, words } = sortRedirects(group, heredocs);
   const split = leading(words);
   const vars = split.vars;
-  const outcome = exported(split.rest, vars);
+  const outcome = exported(split.rest.flatMap((word) => expandedWords(word)), vars);
   const first = group.tokens[0];
   const last = group.tokens[group.tokens.length - 1];
   return {

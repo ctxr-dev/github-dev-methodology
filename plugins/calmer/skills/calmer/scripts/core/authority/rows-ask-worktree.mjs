@@ -49,6 +49,7 @@ function createFence(context) {
   const rootsOf = () => (folded ??= { leased: leased.map(foldedRoot), main: main.map(foldedRoot) });
   const spellingsOf = (absolute) => [splitComponents(resolve(absolute)), physical(splitComponents(absolute))].map(foldedParts);
   return {
+    armed: leased.length + main.length > 0,
     hits(kind, words, base) {
       if (leased.length + main.length === 0) return false;
       const verdict = VERDICTS[kind];
@@ -221,12 +222,19 @@ function copiesOverRoot(unit, context, fence) {
   });
 }
 
+const FENCED_PROGRAMS = new Set([...REMOVING_PROGRAMS, ...ACL_PROGRAMS, "cp", "git"]);
+
+function holdsUnexpandable(unit, context, fence) {
+  if (!fence.armed) return false;
+  return segmentsOf(unit).some((segment) => segment.program !== null && FENCED_PROGRAMS.has(invocationOf(segment).name) && segment.words.some((word) => word.flags.unexpandable === true));
+}
+
 export const rows = [
   {
     id: "worktree-removal",
     match(unit, context) {
       const fence = createFence(context);
-      return changesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || changesAclOfRoot(unit, context, fence) || removesTrackedRoot(unit, context, fence) || copiesOverRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) ? ask("worktree-removal") : null;
+      return changesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || changesAclOfRoot(unit, context, fence) || removesTrackedRoot(unit, context, fence) || copiesOverRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) || holdsUnexpandable(unit, context, fence) ? ask("worktree-removal") : null;
     },
   },
 ];
