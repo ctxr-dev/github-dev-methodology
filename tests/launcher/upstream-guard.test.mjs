@@ -144,11 +144,11 @@ test("C222: a text that is not a send to GitHub is not an upstream text", async 
 
 const UNREADABLE = /^send-secret: A file of a contribution in your Calmer home cannot be read, so the private-strings check cannot run: run calmer doctor\./;
 
-test("C222: the record that a closed or any other state holds still counts, and a record folder that holds no record object does not", async (t) => {
+test("C222: the record that a closed or any other state holds still counts, and a record folder that holds no record file does not", async (t) => {
   const closed = await upstreamWorld(t, { records: [{ ...FIX_RECORD, state: "closed" }] });
   assert.equal(stopped(await judge(closed, FORMS[0])), true);
   const stray = await upstreamWorld(t, { records: [] });
-  put(join(stray.home, "contrib", "stray", "record.json"), "[1]");
+  put(join(stray.home, "contrib", "stray", "notes.txt"), "x");
   const answer = await judge(stray, FORMS[0]);
   assert.equal(stopped(answer), false);
   assert.doesNotMatch(answer.r, UNREADABLE);

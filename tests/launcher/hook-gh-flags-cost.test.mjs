@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SHELL_TEXT_LIMIT } from "../../plugins/calmer/skills/calmer/scripts/clients/limits.mjs";
 import { createUpstreamGuard } from "../../plugins/calmer/skills/calmer/scripts/clients/secrets/upstream-guard.mjs";
+import { lex } from "../../plugins/calmer/skills/calmer/scripts/core/authority/lexer.mjs";
 import { scanStepsSpent } from "../../plugins/calmer/skills/calmer/scripts/core/authority/scan-budget.mjs";
+import { splitCommand } from "../../plugins/calmer/skills/calmer/scripts/core/secrets/outbound.mjs";
 import { spawnedAnswer, spawnedWorld } from "../authority/lib/spawned-hook.mjs";
 import { allLocks, hookWorld, judgeCall } from "./lib/hook-world.mjs";
 import { contextualMasker } from "./lib/secret-env.mjs";
@@ -32,6 +34,23 @@ test("D1199: the upstream guard reads the text of a call once however many piece
   const later = await spent(LATER_PIECES);
   assert.ok(first > 100_000, `${first} steps to read ${call.command.length} characters`);
   assert.ok(later < first, `${later} steps for ${LATER_PIECES} more pieces, ${first} steps for the first`);
+});
+
+test("D1199: the upstream guard reads the text of a call once for its inline repositories and for its heredoc check", async (t) => {
+  const world = await hookWorld(t, { permissions: allLocks("never") });
+  const guard = createUpstreamGuard({ kit: { exec: world.env.exec, home: world.env.home, env: {} }, ports: {}, cwd: world.worktree });
+  const text = `gh api -f a=b; echo ${"(".repeat(PARENS)}`;
+  const spent = async (work) => {
+    const before = scanStepsSpent();
+    await work();
+    return scanStepsSpent() - before;
+  };
+  const splitting = await spent(async () => splitCommand(text));
+  const lexing = await spent(async () => lex(text));
+  await guard.extraCheck({ text: "b", words: ["gh", "api", "-f", "a=b"], env: {}, call: { kind: "bash", command: text } });
+  const heredoc = await spent(() => guard.heredocCheck({ class: "bash", text }));
+  assert.ok(splitting > 100_000, `${splitting} steps to split ${text.length} characters`);
+  assert.ok(heredoc < lexing + splitting / 2, `${heredoc} steps for the heredoc check after the first check, ${lexing} to lex the text and ${splitting} to split it`);
 });
 
 test("D1199: the upstream guard strips the text flags of a send once however many pieces of it are checked", async (t) => {
