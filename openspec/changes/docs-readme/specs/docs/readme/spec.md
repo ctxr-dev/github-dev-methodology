@@ -274,17 +274,17 @@ The README SHALL state that the failing output of a contribution hides a path ou
 - **WHEN** the secret-masking limits are read
 - **THEN** the three closers and the part of the last name that can stay are stated in the words of RV-1136
 
-### Requirement: The README states that a word with one slash is not hidden from the failing output
+### Requirement: The README states that a word with one slash or one backslash is not hidden from the failing output
 
-The README SHALL state that the failing output of a contribution does not hide a word with one slash and nothing in front of it that marks a path, such as `clients/ACMECORP`, and that a folder name in such a path can stay, in the words of its approved sentence.
+The README SHALL state that the failing output of a contribution does not hide a word with one slash or one backslash and nothing in front of it that marks a path, such as `clients/ACMECORP` or `ACMECORP\a.js`, and that a folder name in such a path can stay, in the words of its approved sentence.
 
 **Decisions**: D1217
 
-#### Scenario: The single-slash word
+#### Scenario: The single-separator word
 
 - **GIVEN** the README
 - **WHEN** the secret-masking limits are read
-- **THEN** the word with one slash and the folder name that can stay are stated in the words of RV-1166
+- **THEN** the word with one slash or one backslash and the folder name that can stay are stated in the words of RV-1235
 
 ### Requirement: The README states that typed pushes and data age are not covered
 
@@ -369,3 +369,15 @@ All docs SHALL be written in English in plain language for readers who know none
 - **GIVEN** a doc that names a command that the CLI does not have
 - **WHEN** the prose-claims gate runs
 - **THEN** it fails and names the doc and the command
+
+### Requirement: The README states each limit in the words of doctor and of the approved copy
+
+The README SHALL state each limit in the same words as `doctor` and the approved copy, and a sentence that a probe shows to claim more or less than its check does SHALL be changed in the README, in `doctor`, in the approved copy and in the limits fixture together.
+
+**Decisions**: D1095
+
+#### Scenario: A limit sentence that drifted
+
+- **GIVEN** a README limit sentence that differs from the `doctor` line or from the approved copy
+- **WHEN** the docs tests run
+- **THEN** they fail and name the sentence

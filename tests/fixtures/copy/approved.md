@@ -4077,3 +4077,69 @@ the stated-limit line of the README and `doctor`: "Calmer asks before the main c
 ```
 the stated-limit line of the README and `doctor`: "a call with more than 512 files is too large for Calmer to check and is not read: you are asked, and Codex refuses it. A call with more than 65,536 characters of shell text is too large for Calmer to check and is refused on every client"
 ```
+
+## RV-1225 - The README and `calmer doctor`: a slow git read or check is stopped and answered as too slow, and a hung node is stopped by the launcher
+
+```
+the stated-limit line of the README and `doctor`: "A git read that waits for more than about 30 seconds, or a check that takes more than about 40 seconds in all, is stopped on Claude and Codex, and the call is answered as too slow: with a question on Claude in its default mode, and with a deny on Claude in acceptEdits or bypass mode and on Codex. A hung node (a Node.js process that stops answering) is stopped by the launcher of Claude and Codex after about 50 seconds, and the call is denied, even one that no lock covers. On OMP, a git read that waits for more than about 30 seconds is denied, and the answer says that the hook is broken; a check that waits for more than about 50 seconds is denied as too slow; OMP asks no question in either case, also when a person is there to ask."
+```
+
+## RV-1226 - The README and `calmer doctor`: a git reset --hard on a leased branch follows the commit lock, and the other history rewrites are not matched
+
+```
+the stated-limit line of the README and `doctor`: "A git checkout -B, git switch -C, git rebase or git reflog expire with git gc --prune=now on a branch that a session leased is not matched, because the old tip stays in the reflog; a git reset --hard is matched only as a commit, so it follows the commit lock"
+```
+
+## RV-1227 - The README and `calmer doctor`: the PowerShell cmdlets that Calmer does not read and the script blocks that it reads
+
+```
+the stated-limit line of the README and `doctor`: "A PowerShell cmdlet that starts a program or a script from text and that Calmer does not read (Invoke-WmiMethod, Invoke-CimMethod, Invoke-Item, `[scriptblock]::Create` and WScript.Shell, for example) is not read as a command, so a lock does not stop it; Calmer reads the commands inside pwsh and powershell with -c, -Command, -File or -EncodedCommand, inside cmd /c and /k, inside Invoke-Expression or iex, in Start-Process and in the script blocks of ForEach-Object, Invoke-Command, Start-Job and & { }, and text that it cannot read there (a variable, a value that PowerShell computes, a value that it cannot decode) that names a locked command is asked about or refused"
+```
+
+## RV-1228 - The README and `calmer doctor`: the eight variables that move a settings folder count only when the client sets them
+
+```
+the stated-limit line of the README and `doctor`: "A folder that XDG_CONFIG_HOME, XDG_STATE_HOME, GH_CONFIG_DIR, CLAUDE_CONFIG_DIR, CODEX_HOME, PI_CODING_AGENT_DIR, PI_CONFIG_DIR or ZDOTDIR moves is protected only when the variable is set in the environment of your client; a value that your shell start-up file or an earlier call sets later is not seen, and only an export of XDG_CONFIG_HOME in the same call is seen"
+```
+
+## RV-1229 - The README and `calmer doctor`: below XDG_CONFIG_HOME only the gh, fish and git folders and the MCP and OpenCode config files are protected
+
+```
+the stated-limit line of the README and `doctor`: "Below XDG_CONFIG_HOME only the gh, fish and git folders, and files named like an MCP or OpenCode config, are protected, so the folder of any other program there (for example anthropic, Code, nvim or systemd) is not"
+```
+
+## RV-1230 - The README and `calmer doctor`: the text that a program prints when it runs, with the echo and printf exception and the answers for eval
+
+```
+the stated-limit line of the README and `doctor`: "The text that a program prints when it runs is not read, because the call does not show it: `source <(prog)` and `. <(prog)`, and in zsh `source =(prog)` and `. =(prog)`, run it with no question, whatever `prog` prints, also when `prog` is the zsh builtin `print` or a `cat` of another substitution, except an `echo` or `printf` that carries a word of a lock in its own arguments, which is refused; `eval` and `bash -c` with a command substitution as their text (`$(prog)`) are asked about whatever `prog` prints on Claude and on OMP with a screen, and refused on Codex and on OMP without a screen; a zle widget is not read, because it runs only in an interactive editor and not in a call of your agent"
+```
+
+## RV-1231 - The README and `calmer doctor`: a write to a skill, slash command, prompt template or instruction file is not asked about, and the OMP folders that are
+
+```
+the stated-limit line of the README and `doctor`: "A write to a skill, slash command or prompt template, or to an instruction file of a client (such as CLAUDE.md, the AGENTS.md of a project or .cursor/rules), is not asked about, because such a file adds text to the context and starts no program; Calmer does ask about the OMP rules, agents, tools and memories folders, about AGENTS.md, SYSTEM.md and RULES.md in the OMP account folder, and about .omp/rules and .omp/AGENTS.md in a project"
+```
+
+## RV-1232 - The README and `calmer doctor`: a token is masked through terminal codes and stops at any other byte
+
+```
+the stated-limit line of the README and `doctor`: "A token in a tool result is masked through the colour and cursor codes that start with ESC [ or with the byte U+009B, through ESC ( B, and through ESC 7, ESC 8, ESC =, ESC >, ESC M, ESC c, ESC ] and the string terminator (ESC and a backslash); a token with any other byte between its characters (a carriage return, a line feed, a backspace, a null byte, a bell, a zero-width character, a soft hyphen, the text of an OSC or DCS string, or an escape sequence of another kind) is not masked."
+```
+
+## RV-1233 - The README and `calmer doctor`: the unmasked copy of a large result is read only through a masked tool result
+
+```
+the stated-limit line of the README and `doctor`: "A client keeps an unmasked copy of a large result on disk (on Claude Code in `tool-results/<id>.txt`, on OMP in its session artifacts and the `details` of a result). A secret in the part of a long output that the client cut stays in that copy, and the model reads it only through a masked tool result (Read, Grep, a shell read or an MCP text result)."
+```
+
+## RV-1234 - The README and `calmer doctor`: on OMP an eval cell runs commands that no event shows, except a quoted or template sh text
+
+```
+the stated-limit line of the README and `doctor`: "On OMP, an `eval` cell runs shell commands that no `tool_call` event shows, except a command that the cell passes to `sh` as a quoted string or a template string, which Calmer reads like a shell command; a command that a cell builds in a variable, by joining text, with `Bun.$` or from Python is not read. An extension that loads after Calmer (`-e` or `config.yml`) can change a call after Calmer allowed it. The barrier is the token and the rulesets on the server."
+```
+
+## RV-1235 - The README and `calmer doctor`: a word with one slash or one backslash and no path mark in front is not hidden from the failing output
+
+```
+the stated-limit line of the README and `doctor`: "The failing output of a contribution does not hide a word with one slash or one backslash and nothing in front of it that marks a path, such as clients/ACMECORP or ACMECORP\a.js, because it cannot be told from words like and/or and application/json. A folder name in such a path can stay in the failing output, so read the preview before you send."
+```
