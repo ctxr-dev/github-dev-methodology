@@ -18,9 +18,13 @@ export const mcpTiers = (toolName, data) => data.tiers[mcpTierOf(toolName, data)
 
 export const nestedClientOf = (program, switches) => Object.keys(switches.clients).find((client) => switches.clients[client].binaries.includes(basename(program))) ?? null;
 
+const SHORT_FLAG = /^-[A-Za-z]$/;
+
 function flagValue(words, index, flag) {
-  if (words[index] === flag) return { found: true, value: words[index + 1] ?? null };
-  if (words[index].startsWith(flag + "=")) return { found: true, value: words[index].slice(flag.length + 1) };
+  const word = words[index];
+  if (word === flag) return { found: true, value: words[index + 1] ?? null };
+  if (word.startsWith(flag + "=")) return { found: true, value: word.slice(flag.length + 1) };
+  if (SHORT_FLAG.test(flag) && word.startsWith(flag)) return { found: true, value: word.slice(flag.length) };
   return { found: false, value: null };
 }
 
