@@ -10,6 +10,7 @@ function holds(condition, parsed, program) {
   if (condition.optionAny !== undefined) return parsed.options.some((option) => condition.optionAny.includes(option.name));
   if (condition.header !== undefined) return parsed.options.some((option) => condition.header.includes(option.name) && String(option.value ?? "").toLowerCase().startsWith(condition.prefix));
   if (condition.remoteOperand === true) return parsed.operands.some(isRemoteOperand);
+  if (condition.verbNotIn !== undefined) return !condition.verbNotIn.includes(parsed.operands[0]);
   if (condition.sequences !== undefined) {
     const toolchain = program === "cargo" && parsed.operands[0]?.startsWith("+") === true;
     const lead = [program, ...(toolchain ? parsed.operands.slice(1) : parsed.operands)];

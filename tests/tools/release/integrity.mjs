@@ -184,8 +184,8 @@ function readRecord(cwd) {
 
 export function recordFindings(cwd) {
   const { commit, record } = readRecord(cwd);
-  const { fingerprint } = describeCommit(cwd, commit);
-  return verify({ record, fingerprint, release: true }).problems;
+  const { fingerprint, gateDigest } = describeCommit(cwd, commit);
+  return verify({ record, fingerprint, gateDigest, release: true }).problems;
 }
 
 export function packedFiles(tarball, run, options = {}) {
