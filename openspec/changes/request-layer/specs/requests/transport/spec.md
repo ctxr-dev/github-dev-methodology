@@ -96,15 +96,21 @@ Every REST call SHALL send `X-GitHub-Api-Version: 2026-03-10`, taken from one co
 
 ### Requirement: Transport: a pure classifier turns a response into an outcome
 
-The classifier SHALL be a pure function of the parsed status, headers and body, and its outcome SHALL tell the scheduler whether to set a gate, retry or fail.
+The classifier SHALL be a pure function of the parsed status, headers and body, and its outcome SHALL tell the scheduler whether to set a gate, retry or fail. A `Retry-After` SHALL be read as seconds or as an HTTP-date, which is the wait from the response `Date` header to that date; with no readable `Date` the limit is secondary with no wait given.
 
-**Decisions**: D079
+**Decisions**: D079, D1236
 
 #### Scenario: The classifier has no side effect
 
 - **GIVEN** the same parsed response
 - **WHEN** it is classified twice
 - **THEN** both outcomes are equal and nothing was written
+
+#### Scenario: A retry-after given as a date is a wait
+
+- **GIVEN** a 429 whose `Retry-After` is an HTTP-date 10 minutes after its `Date` header
+- **WHEN** the classifier reads it
+- **THEN** the outcome is a secondary limit with a wait of 10 minutes
 
 ### Requirement: Transport: an error prints the status, the first error and the request id
 

@@ -18,9 +18,9 @@ The request scheduler is the generic pacer and rate-limit store that every GitHu
 
 ### Requirement: Scheduler: one rate-limit store per host and login
 
-The scheduler SHALL keep one `ratelimit.sqlite` per host and login, journal mode DELETE, with the table `pace(k,v)`, so that every process that uses one token shares one budget; it SHALL require a Node whose bundled SQLite has the WAL-reset fix (Node 22.22.3 or newer).
+The scheduler SHALL keep one `ratelimit.sqlite` per host and login, journal mode DELETE, with the table `pace(k,v)`, so that every process that uses one token shares one budget; it SHALL require a Node whose bundled SQLite has the WAL-reset fix (Node 22.22.3 or newer). Opening a file left in another journal mode SHALL switch it to DELETE, and a file that cannot be switched SHALL be refused as busy.
 
-**Decisions**: D034, D079, D082
+**Decisions**: D034, D079, D082, D1237
 
 #### Scenario: Two logins on one host use two stores
 
@@ -33,6 +33,12 @@ The scheduler SHALL keep one `ratelimit.sqlite` per host and login, journal mode
 - **GIVEN** four processes that use one login
 - **WHEN** all four write at the same time
 - **THEN** together they stay inside the write pacer's allowance
+
+#### Scenario: A file left in WAL is switched
+
+- **GIVEN** a `ratelimit.sqlite` whose journal mode is WAL
+- **WHEN** the store is opened
+- **THEN** its journal mode is DELETE, its rows are kept and no `-wal` or `-shm` file is left
 
 ### Requirement: Scheduler: the login read that names the store is not scheduled
 
@@ -84,9 +90,9 @@ The scheduler SHALL sleep in slices of at most 60 seconds, and a hook-path calle
 
 ### Requirement: Scheduler: writes are paced
 
-The write pacer SHALL admit a burst of 40 writes and then one write every 8 seconds, and two writes SHALL never be closer than 1 second; with `--fast` for one run the spacing SHALL be a flat 1 second.
+The write pacer SHALL admit a burst of 40 writes and then one write every 8 seconds, and two writes SHALL never be closer than 1 second; with `--fast` for one run the spacing SHALL be a flat 1 second, unless a secondary limit was answered in the last 30 minutes: then it SHALL double per strike, up to 8 seconds. A write that would be granted more than 256 seconds ahead SHALL be refused, never given a slot another write holds.
 
-**Decisions**: D079
+**Decisions**: D079, D1235, D1239
 
 #### Scenario: The burst ends at 40
 
@@ -105,6 +111,18 @@ The write pacer SHALL admit a burst of 40 writes and then one write every 8 seco
 - **GIVEN** a run started with `--fast`
 - **WHEN** writes are requested after the burst
 - **THEN** they are spaced by 1 second
+
+#### Scenario: A strike keeps the spacing under fast
+
+- **GIVEN** a run started with `--fast` and a secondary limit answered 5 minutes ago
+- **WHEN** writes are requested
+- **THEN** they are spaced by 2 seconds, and by 1 second once 30 minutes have passed since that answer
+
+#### Scenario: A full queue refuses instead of sharing a slot
+
+- **GIVEN** 150 writes requested at one instant
+- **WHEN** the pacer grants slots
+- **THEN** the granted slots are at least 1 second apart and at most 256 seconds ahead, and the rest are refused
 
 ### Requirement: Scheduler: at most three attempts and no write retry on server or transport errors
 

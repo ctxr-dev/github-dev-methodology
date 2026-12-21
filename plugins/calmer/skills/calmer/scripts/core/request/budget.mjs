@@ -2,7 +2,8 @@ import { TIMING } from "./timing.mjs";
 
 export function createBudget(kv, timing = TIMING) {
   const toleranceMs = (timing.burst - 1) * timing.sustainedMs;
-  const maxLeadMs = toleranceMs + timing.leadSustainedSteps * timing.sustainedMs;
+  const horizonMs = timing.leadSustainedSteps * timing.sustainedMs;
+  const maxLeadMs = toleranceMs + horizonMs;
   const capOf = (key) => (key === "gate:all" ? timing.secondaryCapMs : timing.primaryCapMs);
   const put = (key, value) => kv.set(key, Math.round(value));
   const clipped = (key, now) => Math.min(kv.get(key), now + capOf(key));
@@ -21,12 +22,14 @@ export function createBudget(kv, timing = TIMING) {
 
   function reserveWriteSlot(now, resource, { fast = false, maxWaitMs = Infinity } = {}) {
     return kv.transaction(() => {
-      const lastStart = Math.min(kv.get("write:last"), now + timing.lastClipMs);
+      const last = kv.get("write:last");
+      const lastStart = last > now + horizonMs + timing.staleMarginMs ? 0 : last;
       const arrival = Math.min(kv.get("write:tat"), now + maxLeadMs);
       const spacing = timing.spacingMs * 2 ** Math.min(timing.maxSpacingShift, recentStrikes(now));
       const credit = fast ? 0 : arrival - toleranceMs;
-      const slot = Math.max(now, gateFor(resource, now), lastStart + spacing, credit);
-      if (slot - now > maxWaitMs) return { slot, granted: false };
+      const paced = Math.max(lastStart + spacing, credit);
+      const slot = Math.max(now, gateFor(resource, now), paced);
+      if (paced - now > horizonMs || slot - now > maxWaitMs) return { slot, granted: false };
       put("write:last", slot);
       put("write:tat", Math.max(slot, arrival) + timing.sustainedMs);
       return { slot, granted: true };

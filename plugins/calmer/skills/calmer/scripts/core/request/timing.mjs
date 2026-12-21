@@ -12,7 +12,7 @@ export const TIMING = Object.freeze({
   secondaryCapMs: 15 * MINUTE,
   primaryCapMs: 65 * MINUTE,
   resetGraceMs: SECOND,
-  lastClipMs: MINUTE,
+  staleMarginMs: MINUTE,
   leadSustainedSteps: 32,
 });
 

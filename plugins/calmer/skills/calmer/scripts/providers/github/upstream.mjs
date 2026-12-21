@@ -113,7 +113,7 @@ export function createGithubUpstream({ transport, exec, target = UPSTREAM_TARGET
 
   function tokenKind() {
     try {
-      const found = exec.run("gh", ["auth", "token"], { timeout: TOKEN_TIMEOUT_MS });
+      const found = exec.run("gh", ["auth", "token"], { timeout: TOKEN_TIMEOUT_MS, env: { GH_HOST: HOST } });
       return TOKEN_KINDS[tokenClassOf(found.status === 0 ? String(found.stdout).trim().slice(0, TOKEN_PREFIX_LENGTH) : "")];
     } catch {
       return TOKEN_KINDS.unknown;

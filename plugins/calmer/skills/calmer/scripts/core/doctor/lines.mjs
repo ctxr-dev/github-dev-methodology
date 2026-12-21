@@ -1,3 +1,5 @@
+export const GITHUB_TOKEN_HOST = Object.freeze({ GH_HOST: "github.com" });
+
 export const LEVELS = Object.freeze(["ok", "warn", "fail"]);
 export const RANK = Object.freeze({ ok: 0, warn: 1, fail: 2 });
 
