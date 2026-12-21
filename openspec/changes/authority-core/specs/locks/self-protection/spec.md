@@ -230,14 +230,19 @@ A leading `VAR=value` word, or one given to `env`, in front of `git commit`, `pu
 - **THEN** the first three ask and the last two pass
 
 ### Requirement: A call that changes every file of a leased worktree asks like its removal
-`setfacl` and `chflags` that recurse, `git rm` of the pathspec `.` or of the root itself unless it is a dry run or keeps the files with `--cached`, and a recursive `cp` onto the root SHALL ask as the removal of the worktree does, as `chmod -R` does. The same calls aimed at a place below the root, `truncate` and a redirection pass.
+`setfacl` and `chflags` that recurse, `git rm` of the pathspec `.`, of the root itself or of any pathspec that matches every tracked file (a glob such as `*`, top magic, an exclude-only set, `--pathspec-from-file`) unless it is a dry run or keeps the files with `--cached`, and a recursive `cp` onto the root SHALL ask as the removal of the worktree does, as `chmod -R` does. The same calls aimed at a place below the root, `truncate` and a redirection pass.
 
-**Decisions**: D216, D1303
+**Decisions**: D216, D1303, D1333
 
 #### Scenario: The whole root asks and a place below it passes
 - **GIVEN** a leased worktree at `/wt/a`
 - **WHEN** `setfacl -R -b /wt/a`, `git -C /wt/a rm -r .`, `cp -r /tmp/other /wt/a` and `gcp -rt /wt/a /tmp/other` are judged, then `setfacl -R -b /wt/a/sub`, `git -C /wt/a rm -r --cached .`, `cp -r /tmp/other /wt/a/sub`, `cp -r /wt/a /tmp/backup` and `truncate -s 0 /wt/a/file`
 - **THEN** the first four ask (Codex: deny; OMP: ask with a UI, deny without one) and the last five pass
+
+#### Scenario: A pathspec that matches every tracked file asks and a narrow one passes
+- **GIVEN** a leased worktree at `/wt/a`
+- **WHEN** `git rm -rf '*'`, `git rm -rf ':(top)'`, `git rm -rf ':!x'` and `git rm -rf --pathspec-from-file=list.txt` run in `/wt/a`, then `git rm -rf 'src/*'`, `git rm -rf --cached '*'`, `git rm -n ':(top)'` in `/wt/a` and `git rm -rf '*'` in `/wt/a/sub`
+- **THEN** the first four ask (Codex: deny; OMP: ask with a UI, deny without one) and the last four pass
 
 ### Requirement: The main checkout is judged only for a call that runs inside the repository
 The main checkout of a repository SHALL be judged as a worktree removal only for a call whose working directory is inside that repository or one of its leased worktrees, and its `.git` and `.git/worktrees` folders SHALL not be judged from any folder. The README and `calmer doctor` SHALL state both limits in the same words.
