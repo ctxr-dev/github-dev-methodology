@@ -15,7 +15,7 @@ test("AC-4: a command that the text does not show is a limit line, with the piec
 
 test("AC-9: a branch history rewrite on a leased branch and the files of a publish verb are limit lines", (t) => {
   const details = detailsOf(t);
-  assert.deepEqual(holdsAll(details, ["A git checkout -B, git switch -C, git rebase or git reflog expire with git gc --prune=now on a branch that a session leased is not matched, because the old tip stays in the reflog; a git reset --hard is matched only as a commit, so it follows the commit lock", "The files that a publish verb uploads (npm publish, docker push, twine upload, cargo publish, gem push, aws s3 cp and aws s3 sync) are not read", "the network tools of a client itself (WebFetch and WebSearch) are not scanned"]), []);
+  assert.deepEqual(holdsAll(details, ["A git checkout -B, git switch -C, git rebase or git reflog expire with git gc --prune=now on a branch that a session leased is not matched, because the old tip stays in the reflog; a git reset --hard is matched only as a commit, so it follows the commit lock", "The files that a publish verb uploads (npm publish, docker push, twine upload, cargo publish, gem push, aws s3 cp and aws s3 sync) are not read for a secret"]), []);
 });
 
 test("AC-14: the workdir of a Codex shell call is a limit line on a machine with Codex and no line on one without", (t) => {
