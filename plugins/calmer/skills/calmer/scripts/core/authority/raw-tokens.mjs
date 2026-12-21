@@ -42,6 +42,10 @@ const stripped = (text) => foldName(decoded(text).replace(/['"\\]/g, ""));
 
 const joined = (text) => foldName(decoded(text).replace(/['"]|\\[\\\n]?/g, ""));
 
+const WORD_RUN = /[^\s;&|()<>`]+/g;
+
+const withoutDirectories = (text) => text.replace(WORD_RUN, (word) => word.slice(word.lastIndexOf("/") + 1));
+
 export function segmentTest(patterns) {
   if (!cache.has(patterns)) {
     const pairs = [...dataPairs(), ...hostPairs(patterns), ["gh", "api"]];
@@ -55,6 +59,12 @@ export function holdsLockedToken(text, patterns) {
   const test = segmentTest(patterns);
   const plain = joined(text);
   return holdsSegment(text, test) || (plain !== text && holdsSegment(plain, test));
+}
+
+export function holdsLockedCall(text, patterns) {
+  const plain = joined(text);
+  const bare = withoutDirectories(plain);
+  return holdsLockedToken(text, patterns) || (bare !== plain && holdsSegment(bare, segmentTest(patterns)));
 }
 
 export function holdsLockedProgram(text, patterns) {
