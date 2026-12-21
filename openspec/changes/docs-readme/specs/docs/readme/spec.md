@@ -226,6 +226,18 @@ The README SHALL state that the private-strings check finds a name from the mach
 - **WHEN** the secret-masking limits are read
 - **THEN** the floor of six characters, the rule that no letter touches a name and the names that are found at any length are stated in the words of the approved sentence RV-1170
 
+### Requirement: The README states that the roadmap profile rolls no row up
+
+The README SHALL state that the `initiative-roadmap` profile does not roll rows up under a feature or an epic, that Calmer prints no summary of the issues and pull requests under one, and that each child is read on its own, in the words of the approved sentence RV-1172.
+
+**Decisions**: D1248
+
+#### Scenario: The roll-up limit
+
+- **GIVEN** the README
+- **WHEN** the limits are read
+- **THEN** the roadmap roll-up limit is stated in the words of the approved sentence RV-1172
+
 ### Requirement: The README states the limit of the path scrub of a contribution
 
 The README SHALL state that the failing output of a contribution hides a path outside the home of the user whole only when it is in quotes, when a line number or a closing bracket follows it, or when its last name ends in a file extension at the end of a line or before a colon, a comma or a semicolon, and that a path outside the home with a space in its last name that none of these closes can keep the part of the name after the space, in the words of its approved sentence.

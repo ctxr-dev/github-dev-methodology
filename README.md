@@ -264,6 +264,10 @@ What the rulesets hold against an agent that gets past the hooks: a change to yo
 - A push that you type yourself is not scanned. The secret and pattern data age between releases.
 - Model-provider traffic outside tool results, client logs and Codex hosted tools are beyond Calmer.
 
+### Profiles
+
+- The `initiative-roadmap` profile does not roll rows up under a feature or an epic: Calmer prints no summary of the issues and pull requests under a feature or an epic, so read each child on its own.
+
 ### The checks of the tools that Calmer depends on
 
 Checks of the tools Calmer depends on catch about 1 in 5 changes before harm and 1 in 5 after the first failure; about 3 in 5 are invisible to probes. Locks, the hooks' inline fallback check and the evals do the real protecting.

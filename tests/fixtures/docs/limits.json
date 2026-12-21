@@ -48,6 +48,7 @@
     { "id": "private-name-of-five-or-fewer-characters", "approved": "RV-1170", "quotes": [0] },
     { "id": "unquoted-path-with-a-space-in-its-last-name", "approved": "RV-1136", "quotes": [0] },
     { "id": "single-slash-word-is-not-a-path", "approved": "RV-1166", "quotes": [0] },
+    { "id": "roadmap-profile-rolls-no-row-up", "approved": "RV-1172", "quotes": [0] },
     { "id": "push-scan-trust", "approved": "RV-1102", "quotes": [0], "phrases": ["trusts the local remote-tracking refs and the cleared records", "exists only in the environment"] },
     { "id": "secret-covers", "approved": "RV-1103", "quotes": [0], "phrases": ["GitHub push protection", "`calmer secrets scan`"] },
     { "id": "typed-push-and-data-age", "approved": "RV-1104", "quotes": [0], "phrases": ["A push that you type yourself is not scanned", "age between releases"] },
