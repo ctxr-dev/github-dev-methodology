@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tokenClassOf } from "../init/token-line.mjs";
-import { warn } from "./lines.mjs";
+import { GITHUB_TOKEN_HOST, warn } from "./lines.mjs";
 
 export const CALMER_PACKAGE = "@ctxr/calmer";
 export const WAVE0_TOKEN_RECORD = "tests/fixtures/live/token/ruleset-undo.json";
@@ -45,9 +45,9 @@ export function readWave0(root, read = readFileSync) {
 }
 
 export function readLogin(ports) {
-  const unset = Object.fromEntries(DEFAULT_FOLDER_ENV.map((name) => [name, undefined]));
+  const env = { ...Object.fromEntries(DEFAULT_FOLDER_ENV.map((name) => [name, undefined])), ...GITHUB_TOKEN_HOST };
   try {
-    const found = ports.exec.run("gh", ["auth", "token"], { cwd: ports.cwd, timeout: READ_TIMEOUT_MS, env: unset });
+    const found = ports.exec.run("gh", ["auth", "token"], { cwd: ports.cwd, timeout: READ_TIMEOUT_MS, env });
     if (found.status !== 0) return "none";
     return tokenClassOf(String(found.stdout).trim().slice(0, 12)) === "classic" ? "found" : "none";
   } catch {

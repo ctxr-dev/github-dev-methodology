@@ -321,14 +321,19 @@ The Secrets line SHALL show the date and age of the pattern list, a loud warning
 
 ### Requirement: Doctor: the Token line
 
-The Token line SHALL print the class of the token that `gh` uses, read in memory from the prefix of `gh auth token` and never kept, and never the token. A classic or login token gets a warning; the line is advice only, because what a fine-grained token may do cannot be read.
+The Token line SHALL print the class of the token that `gh` uses, read in memory from the prefix of `gh auth token` with `GH_HOST` set to github.com, and never kept, and never the token. A classic or login token gets a warning; the line is advice only, because what a fine-grained token may do cannot be read. The second read of the no-barrier line SHALL pin the host the same way.
 
-**Decisions**: D433, D463
+**Decisions**: D433, D463, D1238
 
 #### Scenario: A classic token warns
 - **GIVEN** a `gh` token with a classic prefix
 - **WHEN** `doctor` runs
 - **THEN** the line shows the class `classic` and a warning and never the token
+
+#### Scenario: The shell host does not change the token read
+- **GIVEN** a shell that exports `GH_HOST` for another host
+- **WHEN** `doctor` reads the token for the Token line or for the no-barrier line
+- **THEN** `gh auth token` runs with `GH_HOST=github.com`, so the class is the one of the github.com login
 
 ### Requirement: Doctor: the Plugin files line
 
