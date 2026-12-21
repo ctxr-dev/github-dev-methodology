@@ -1,12 +1,49 @@
 const CALL_START = /\bsh\s*(?:\(|`)/g;
 const ARGUMENT_END = /^\s*[,)]/;
 const QUOTES = ["\"\"\"", "'''", "\"", "'", "`"];
-const ESCAPES = Object.freeze({ n: "\n", t: "\t", r: "\r", "0": "\0" });
+const TEMPLATE_QUOTE = "`";
+const ESCAPE = /\\(?:x(?<hex>[0-9A-Fa-f]{2})|u(?<unicode>[0-9A-Fa-f]{4})|u\{(?<braced>[0-9A-Fa-f]+)\}|(?<octal>[0-3][0-7]{0,2}|[4-7][0-7]?)|(?<other>\r\n|[\s\S]))/g;
+const TEMPLATE_NEWLINE = /\r\n?/g;
+const DECIMAL_DIGIT = /[0-9]/;
+const CHARACTER_ESCAPES = Object.freeze({ n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", v: "\v" });
+const LINE_CONTINUATIONS = Object.freeze(["\n", "\r", "\r\n", "\u2028", "\u2029"]);
+const MAX_CODE_POINT = 0x10ffff;
 const GITHUB_READ_OPS = Object.freeze(["repo_view", "file_read", "search_issues", "search_prs", "search_code", "search_commits", "search_repos", "run_watch"]);
+const UNREADABLE_EVAL_CALL = "$(unreadable eval call)";
 const UNREADABLE_GITHUB_CALL = "$(unreadable github call)";
 const PULL_REQUEST_STATES = Object.freeze(["open", "closed"]);
 
-const unescapeLiteral = (body) => body.replace(/\\([\s\S])/g, (_, char) => ESCAPES[char] ?? char);
+function decodedEscape({ hex, unicode, braced, octal, other }, inTemplate, nextCharacter) {
+  const digits = hex ?? unicode ?? braced;
+  if (digits !== undefined) {
+    const codePoint = Number.parseInt(digits, 16);
+    return codePoint > MAX_CODE_POINT ? null : String.fromCodePoint(codePoint);
+  }
+  if (octal !== undefined) {
+    const rejectedInTemplate = octal !== "0" || DECIMAL_DIGIT.test(nextCharacter);
+    return inTemplate && rejectedInTemplate ? null : String.fromCharCode(Number.parseInt(octal, 8));
+  }
+  if (other === "x" || other === "u" || (inTemplate && (other === "8" || other === "9"))) return null;
+  if (LINE_CONTINUATIONS.includes(other)) return "";
+  return CHARACTER_ESCAPES[other] ?? other;
+}
+
+const sourceText = ({ quote, body }) => (quote === TEMPLATE_QUOTE ? body.replace(TEMPLATE_NEWLINE, "\n") : body);
+
+function unescapeLiteral(literal) {
+  const inTemplate = literal.quote === TEMPLATE_QUOTE;
+  const source = sourceText(literal);
+  let text = "";
+  let copiedUpTo = 0;
+  for (const escape of source.matchAll(ESCAPE)) {
+    const end = escape.index + escape[0].length;
+    const decoded = decodedEscape(escape.groups, inTemplate, source[end] ?? "");
+    if (decoded === null) return null;
+    text += source.slice(copiedUpTo, escape.index) + decoded;
+    copiedUpTo = end;
+  }
+  return text + source.slice(copiedUpTo);
+}
 
 function closingIndex(source, from, quote) {
   for (let at = from; at < source.length; at += 1) {
@@ -22,13 +59,15 @@ function literalAt(source, from, mustEndArgument) {
   const end = closingIndex(source, from + quote.length, quote);
   if (end === -1) return null;
   if (mustEndArgument && !ARGUMENT_END.test(source.slice(end + quote.length))) return null;
-  return unescapeLiteral(source.slice(from + quote.length, end));
+  return { quote, body: source.slice(from + quote.length, end) };
 }
 
 function commandAfter(code, match) {
   const tagged = match[0].endsWith("`");
   const from = match.index + match[0].length - (tagged ? 1 : 0);
-  return tagged ? literalAt(code, from, false) : literalAt(code, from + (/^\s*/.exec(code.slice(from))[0].length), true);
+  const literal = literalAt(code, tagged ? from : from + /^\s*/.exec(code.slice(from))[0].length, !tagged);
+  if (literal === null) return null;
+  return tagged ? sourceText(literal) : (unescapeLiteral(literal) ?? UNREADABLE_EVAL_CALL);
 }
 
 export function shellCommandsOfCode(code) {
