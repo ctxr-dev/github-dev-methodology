@@ -93,7 +93,7 @@ const TRANSFER_FILES = killer(FORMS_TEST, "F5: curl and wget file operands are r
 const TRANSFER_OUTSIDE = killer(FORMS_TEST, "C147: the new file forms are denied when the real path is outside the repository, through a symlink too, and read when it points inside");
 const UTF16_FILE = killer(FORMS_TEST, "CAND-C: a UTF-16 file with a byte-order mark is decoded and scanned, and a file full of NULs without one asks");
 const ATTACHED_SPLIT = "      return { parts: [...head, `-${letter}`, rest.startsWith(\"=\") ? rest.slice(1) : rest], takes: false };\n";
-const TRANSFER_READ = "  for (const path of transferFiles(words)) addFile(out, expand(path, ctx.env).text, ctx);\n";
+const TRANSFER_READ = "  const lenient = leniently(words, forced);\n  for (const path of transferFiles(words, forced)) addFile(out, expand(path, ctx.env).text, ctx, false, !lenient, lenient);\n";
 const UTF16_LE_READ = "  if (hasMark(bytes, UTF16_LE)) return { text: withoutNuls(utf16Body(bytes).toString(\"utf16le\")) };\n";
 const TRANSFER_CARRIERS = `${SECRETS}/transfer-carriers.mjs`;
 const TRANSFER_TEST = "tests/secrets/controls/outbound-transfer.test.mjs";

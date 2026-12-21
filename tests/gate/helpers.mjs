@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 
 export const REPO_ROOT = resolve(import.meta.dirname, "..", "..");
 export const FIXTURE_IDENTITY = { host: "github.com", owner: "ctxr-dev", repo: "gate-fixture" };
-const IDENTITY = ["-c", "user.name=Gate Test", "-c", "user.email=gate@example.test", "-c", "commit.gpgsign=false"];
+const IDENTITY = ["-c", "user.name=Gate Test", "-c", "user.email=gate@example.test", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"];
 
 export const git = (cwd, ...args) => execFileSync("git", [...IDENTITY, ...args], { cwd, encoding: "utf8" }).trim();
 

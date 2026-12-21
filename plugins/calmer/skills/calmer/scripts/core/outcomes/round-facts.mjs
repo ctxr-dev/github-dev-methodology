@@ -19,7 +19,7 @@ function closings({ snapshot, composed, resolvePersonThreads }) {
   const wanted = (thread) => {
     const kind = kinds.get(thread.id);
     if (thread.resolved === true || kind === "not_changed") return false;
-    if (BOT_KINDS.includes(thread.author?.kind)) return thread.outdated === true;
+    if (BOT_KINDS.includes(thread.author?.kind)) return kinds.has(thread.id) && thread.outdated === true;
     return resolvePersonThreads === true && kind === "fixed";
   };
   return snapshot.threads.filter(wanted).map((thread) => thread.id).sort();
