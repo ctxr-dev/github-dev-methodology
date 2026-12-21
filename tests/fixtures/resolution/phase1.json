@@ -157,13 +157,28 @@
         {
           "v": 2,
           "scope": "repo:github.com/acme/widgets",
-          "set": {
-            "active": true
-          }
+          "set": {},
+          "active": true
         }
       ],
       "expect": {
         "value": true,
+        "source": "repo"
+      }
+    },
+    {
+      "name": "active switched off on the repository layer",
+      "key": "active",
+      "layers": [
+        {
+          "v": 2,
+          "scope": "repo:github.com/acme/widgets",
+          "set": {},
+          "active": false
+        }
+      ],
+      "expect": {
+        "value": false,
         "source": "repo"
       }
     },
