@@ -99,5 +99,16 @@ test("the skill and the round reference say that exit 0 from the watch can mean 
   assert.ok(line, "no watch line in the skill");
   assert.deepEqual(mentions(line, "Exit 0 means done or a person or a team has it", "waits on", "nothing for you yet", "do not call the watch again"), []);
   const round = read("references/review-round.md");
-  assert.deepEqual(mentions(round, "exits 0 when every pending outcome is a person or a team", "waits on", "nothing for you yet", "releases the lease"), []);
+  assert.deepEqual(mentions(round, "every pending outcome is a person or a team", "waits on", "nothing for you yet", "releases the lease"), []);
+});
+
+test("the skill and the round reference say that an exit 3 at once on review_pending means a gate bot that timed out or a person nobody asked, and that request-reviews is the move", () => {
+  const line = skill.split("\n").find((entry) => /^\d+\. Run `calmer pr watch <pr> --bounded 540`/.test(entry));
+  assert.ok(line, "no watch line in the skill");
+  assert.deepEqual(mentions(line, "comes back at once with `review_pending`", "a gate bot did not answer in time", "a person nobody asked", "run `calmer pr request-reviews <pr>`", "then call the watch again"), []);
+  const round = read("references/review-round.md");
+  assert.deepEqual(mentions(round, "returns at once with `review_pending`", "a gate bot did not answer in time", "a person nobody asked", "run `calmer pr request-reviews <pr>`", "then call the watch again", "only when every pending person or team was asked"), []);
+  const reference = skill.split("\n").find((entry) => entry.startsWith("- `calmer pr request-reviews <pr>`"));
+  assert.ok(reference, "no request-reviews line in the quick reference");
+  assert.deepEqual(mentions(reference, "a gate bot that timed out", "a person nobody asked"), []);
 });

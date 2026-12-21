@@ -117,3 +117,15 @@ The skill SHALL tell the agent to print `status`, `worktrees list`, previews and
 - **GIVEN** `calmer doctor` printed a table for a warning row
 - **WHEN** the agent reports it
 - **THEN** the table is shown as printed
+
+### Requirement: The skill says what an exit 3 at once on review_pending means
+
+The skill and the review round reference SHALL say that the watch returns at once with exit 3 and `review_pending` when a gate bot did not answer in time or a configured person was never asked, that the move is `calmer pr request-reviews <pr>` and then the watch again, and that exit 0 for a wait on people holds only when every one of them was asked.
+
+**Decisions**: D1247
+
+#### Scenario: A gate bot that timed out
+
+- **GIVEN** a watch that returned at once with exit 3 and `review_pending` and no `(waiting ...)`
+- **WHEN** the agent follows the skill
+- **THEN** it runs `calmer pr request-reviews <pr>` and calls the watch again
