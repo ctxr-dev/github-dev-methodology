@@ -2,6 +2,7 @@ import { holdsSegment } from "./grouping.mjs";
 import { guard } from "./guard-store.mjs";
 import { gitPatterns } from "./patterns-git.mjs";
 import { decodeAnsi } from "./scan.mjs";
+import { foldName } from "./words.mjs";
 
 const WINDOW = 6;
 const LEAD = "(?:^|[^A-Za-z0-9_./-])";
@@ -12,7 +13,7 @@ const cache = new WeakMap();
 const PROGRAM_LEAD = "(?:^|[^A-Za-z0-9_-])";
 const ANSI_STRING = /\$'((?:\\[^]|[^'\\])*)'/g;
 
-export const pairRegex = (pair) => new RegExp(LEAD + pair.map(escaped).join(GAP) + TAIL);
+export const pairRegex = (pair) => new RegExp(LEAD + pair.map(escaped).join(GAP) + TAIL, "i");
 
 function hostPairs(patterns) {
   return patterns.flatMap((row) => {
@@ -35,19 +36,32 @@ function sendPairs(form) {
 
 const dataPairs = () => [...gitPatterns().forms.flatMap((form) => form.pairs), ...guard().sendForms.forms.flatMap(sendPairs)];
 
-const unquoted = (text) => text.replace(ANSI_STRING, (_whole, body) => decodeAnsi(body)).replace(/['"\\]/g, "");
+const decoded = (text) => text.replace(ANSI_STRING, (_whole, body) => decodeAnsi(body));
+
+const stripped = (text) => foldName(decoded(text).replace(/['"\\]/g, ""));
+
+const joined = (text) => foldName(decoded(text).replace(/['"]|\\[\\\n]?/g, ""));
 
 export function segmentTest(patterns) {
   if (!cache.has(patterns)) {
     const pairs = [...dataPairs(), ...hostPairs(patterns), ["gh", "api"]];
     const programs = [...new Set(pairs.map((pair) => pair[0]))];
-    cache.set(patterns, { rows: pairs.filter((pair) => pair.length > 1).map(pairRegex), words: [...new Set(pairs.filter((pair) => pair.length === 1).map((pair) => pair[0]))], program: new RegExp(`${PROGRAM_LEAD}(?:${programs.map(escaped).join("|")})${TAIL}`) });
+    cache.set(patterns, { rows: pairs.filter((pair) => pair.length > 1).map(pairRegex), words: [...new Set(pairs.filter((pair) => pair.length === 1).map((pair) => pair[0]))], program: new RegExp(`${PROGRAM_LEAD}(?:${programs.map(escaped).join("|")})${TAIL}`, "i") });
   }
   return cache.get(patterns);
 }
 
-export const holdsLockedToken = (text, patterns) => holdsSegment(text, segmentTest(patterns));
+export function holdsLockedToken(text, patterns) {
+  const test = segmentTest(patterns);
+  const plain = joined(text);
+  return holdsSegment(text, test) || (plain !== text && holdsSegment(plain, test));
+}
+
+export function holdsLockedProgram(text, patterns) {
+  const { program } = segmentTest(patterns);
+  return program.test(stripped(text)) || program.test(joined(text));
+}
 
 const UNDECODABLE = /\$['"({A-Za-z_]|\\x[0-9a-fA-F]|\\u[0-9a-fA-F]|\\[0-7]{3}|`/;
 
-export const holdsHiddenWord = (text, patterns) => segmentTest(patterns).program.test(unquoted(text)) || UNDECODABLE.test(text);
+export const holdsHiddenWord = (text, patterns) => holdsLockedProgram(text, patterns) || UNDECODABLE.test(text);
