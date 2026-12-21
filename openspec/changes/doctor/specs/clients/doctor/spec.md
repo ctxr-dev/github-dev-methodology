@@ -444,6 +444,11 @@ For the dropped PATH entry check, a worktree SHALL be any folder below a worktre
 - **WHEN** the tests of the README and of `doctor` run together
 - **THEN** they fail and name the line
 
+#### Scenario: The publish-file and git-word limits are the probed words
+- **GIVEN** the sentences of RV-1261 and RV-1262
+- **WHEN** `doctor` runs on a machine with every client
+- **THEN** it prints each of them in the characters of the README, backticks and final period included, and a test fails when a README limit bullet that was not on the list of older bullets differs from every `doctor` line in one character
+
 ### Requirement: Doctor: the broken-hook, nested-client and OMP fallback limits
 
 `doctor` SHALL state, in the words of the README, which calls still deny when the hook is broken and which pass, what a client with another HOME or settings folder passes, and what the OMP fallback list judges while the hook has not loaded; the OMP line is shown only on a machine with OMP.
