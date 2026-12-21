@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { REPO } from "../tools/classify-operations.mjs";
 import { ownerMergeHits } from "../tools/gate/owner-merge.mjs";
 import { put, tempDir } from "./helpers.mjs";
-import { IN_THE_GATE_DIGEST, RECORD_PORT, closureOf, everyJudge, gateJudges, trackedFiles } from "./judge-closure.mjs";
+import { IN_THE_GATE_DIGEST, RECORD_PORT, closureOf, everyJudge, gateJudges, releaseJudges, trackedFiles } from "./judge-closure.mjs";
 
 const JUDGES_NO_ENTRY_NAMES = Object.freeze([
   "e2e/clients/checks.mjs",
