@@ -57,6 +57,12 @@ test("a Codex patch header that Codex trims is read behind each blank that Codex
   }
 });
 
+test("a header behind a byte-order mark is read as the header of its file, as the trim of a JavaScript tool reads it", async (t) => {
+  const world = await guardedWorld(t);
+  const header = `\ufeff*** Update File: ${shellRcOf(world)}`;
+  await assertEveryClient(world, wrap(hunk(header), DECOY), "ask", "byte-order mark");
+});
+
 test("a header with a Codex or OMP spelling of the protected file in its case, spacing or tail is read as that file", async (t) => {
   const world = await guardedWorld(t);
   const file = shellRcOf(world);

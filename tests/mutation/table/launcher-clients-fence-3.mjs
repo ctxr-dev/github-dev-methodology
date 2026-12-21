@@ -18,7 +18,7 @@ const CLIENTS_DIR = "plugins/calmer/skills/calmer/scripts/clients";
 const HEADER_FORMS = `${CLIENTS_DIR}/edit-forms.mjs`;
 const HEADER_CALL = `${CLIENTS_DIR}/call.mjs`;
 const HEADERS_TEST = "tests/launcher/patch-headers.test.mjs";
-const [PH_INDENT, PH_SPELLINGS, PH_LINE_END, PH_HELD, PH_HASHLINE, PH_COMMENT, PH_ALLOWED, PH_PATHS, PH_INSIDE] = [
+const [PH_INDENT, PH_SPELLINGS, PH_LINE_END, PH_HELD, PH_HASHLINE, PH_COMMENT, PH_ALLOWED, PH_PATHS, PH_INSIDE, PH_MARK] = [
   "a Codex patch header that Codex trims is read behind each blank that Codex trims, beside a normal hunk",
   "a header with a Codex or OMP spelling of the protected file in its case, spacing or tail is read as that file",
   "a path that ends at a carriage return or a line separator is judged to that end as well",
@@ -28,6 +28,7 @@ const [PH_INDENT, PH_SPELLINGS, PH_LINE_END, PH_HELD, PH_HASHLINE, PH_COMMENT, P
   "an edit of an ordinary file stays allowed in each of these forms, with indented headers and comment lines",
   "the paths of a call list the header paths in the spelling that the tool resolves, and an unreadable path next to them",
   "a path with a carriage return or a line separator inside it is judged as the line is written",
+  "a header behind a byte-order mark is read as the header of its file, as the trim of a JavaScript tool reads it",
 ].map((name) => killer(HEADERS_TEST, name));
 
 export const rows = [
@@ -57,4 +58,5 @@ export const rows = [
   { id: "m2929-the-all-suffix-of-an-edit-header-stays-in-its-path", mutant: "M2929", defect: "the all suffix of an edit header is kept in the file name, so an edit of a protected file in the all form is allowed", killedBy: [PH_SPELLINGS], edits: [swap(HEADER_FORMS, 'texts: [text, trimBlanks(text).replace(ALL_SUFFIX, "")]', "texts: [text, trimBlanks(text)]")] },
   { id: "m2930-the-command-field-of-a-call-is-not-read-for-headers", mutant: "M2930", defect: "the patch text is read from the input field alone, so the command field of Codex apply_patch names no file", killedBy: [PH_ALLOWED], edits: [swap(HEADER_FORMS, "[input.command, input.input]", "[input.input]")] },
   { id: "m2931-a-line-of-a-patch-is-cut-at-its-first-line-separator", mutant: "M2931", defect: "each line of a patch is cut at its first carriage return or line separator before it is read, so a path that goes on after one is judged as another file than the one the tool resolves and an edit of a protected file behind such a character is allowed", killedBy: [PH_INSIDE], edits: [swap(HEADER_FORMS, "const line = trimBlanks(raw);", "const line = trimBlanks(raw.split(LINE_END, 1)[0]);")] },
+  { id: "m2932-a-byte-order-mark-is-not-a-blank-of-a-patch-line", mutant: "M2932", defect: "a byte-order mark before a header is not trimmed, so a header that a JavaScript tool trims names no file and a normal hunk beside it lets the call through", killedBy: [PH_MARK], edits: [swap(HEADER_FORMS, 'const isBlank = (char) => char === "\\u0085" || char.trim() === "";', 'const isBlank = (char) => char === "\\u0085" || (char.trim() === "" && char !== "\\ufeff");')] },
 ];
