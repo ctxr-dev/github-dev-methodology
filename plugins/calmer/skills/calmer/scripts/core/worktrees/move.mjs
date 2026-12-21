@@ -98,5 +98,5 @@ export async function moveRepositoryWork({ home, exec, atomic, cwd, masker, fsTy
     await moveOne({ git, cwd, atomic }, tree, target);
     moved.push({ from: tree.path, to: target });
   }
-  return { worktrees: moved, forgotten: gone.map((item) => item.path), chains: await applyChainMove({ atomic, masker }, plan) };
+  return { worktrees: moved, chains: await applyChainMove({ atomic, masker }, plan) };
 }
