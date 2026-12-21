@@ -31,7 +31,7 @@ test("a section is written to <state>/evidence/<fingerprint>.json with the recor
   assert.deepEqual(Object.keys(record), ["v", "fingerprint", "gateDigest", "at", "node", "os", "arch", "check"]);
   assert.equal(record.at, "2026-11-30T10:00:00.000Z");
   assert.equal(record.fingerprint, fingerprintOf(repo));
-  assert.deepEqual(verify({ record, fingerprint }), { ok: true, problems: [] });
+  assert.deepEqual(verify({ record, fingerprint, gateDigest: record.gateDigest }), { ok: true, problems: [] });
 });
 
 test("sections of other commands are kept and a rerun replaces only its own", () => {
@@ -58,6 +58,18 @@ test("the record is never written from inside a test", () => {
   const repo = makeRepo();
   assert.throws(() => write(repo, "check", undefined, { env: { NODE_TEST_CONTEXT: "child-v8" } }), /inside a test/);
   assert.equal(existsSync(join(repo.state, "evidence")), false);
+});
+
+test("a write removes the temporary file of a writer that is gone and keeps the one of a writer that still runs", () => {
+  const repo = makeRepo();
+  const gone = spawnSync(process.execPath, ["-e", ""]).pid;
+  const stale = `evidence/${fingerprintOf(repo)}.json.${gone}.tmp`;
+  const running = `evidence/${"a".repeat(64)}.json.${process.pid}.tmp`;
+  put(repo.state, stale, "{\"half\":");
+  put(repo.state, running, "{\"half\":");
+  write(repo, "check");
+  assert.equal(existsSync(join(repo.state, stale)), false);
+  assert.equal(existsSync(join(repo.state, running)), true);
 });
 
 test("a record from a dirty tree is refused, and so is any file under evidence/ but the release record", () => {

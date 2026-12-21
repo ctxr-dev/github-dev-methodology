@@ -42,7 +42,7 @@ const withoutTestContext = (env) => Object.fromEntries(Object.entries(env).filte
 function isolatedHomeEnv(work, env) {
   const home = join(work, "home");
   mkdirSync(home);
-  return { HOME: home, GATE_ACCOUNT_HOME: accountHome(env) };
+  return { HOME: home, XDG_CONFIG_HOME: join(home, ".config"), GIT_CONFIG_GLOBAL: join(home, ".gitconfig"), GATE_ACCOUNT_HOME: accountHome(env) };
 }
 
 export const tailOf = (output) => output.split("\n").slice(-TAIL_LINES).join("\n");

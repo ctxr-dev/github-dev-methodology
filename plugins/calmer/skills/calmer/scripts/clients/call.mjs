@@ -1,13 +1,8 @@
-import { UNREADABLE_PATH, headerPaths, pathSpellings } from "./edit-forms.mjs";
-const PATCH_PATH = /^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm;
-const MOVE_PATH = /^\*\*\* Move to: (.+)$/gm;
-const SECTION_PATH = /^\[(.+)#[0-9A-F]{4}\]\s*$/gm;
-const SECTION_MOVE = /^MV[ \t]+(.+?)[ \t]*$/gm;
+import { UNREADABLE_PATH, patchHeaders, pathSpellings } from "./edit-forms.mjs";
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 const isText = (value) => typeof value === "string" && value !== "";
 const FILE_STAND_IN = "edit";
 const PATH_FIELDS = ["file_path", "notebook_path", "path", "file", "rename"];
-const unquote = (text) => (text.length > 1 && "\"'".includes(text[0]) && text.endsWith(text[0]) ? text.slice(1, -1) : text);
 
 function listOf(value) {
   if (value === undefined || value === null) return [];
@@ -30,13 +25,6 @@ function directPaths(input) {
   return [...PATH_FIELDS.map((field) => input[field]).filter(isText), ...listOf(input.paths), ...editEntryPaths(input.edits), ...moved];
 }
 
-function patchTextPaths(patch) {
-  const named = [...patch.matchAll(PATCH_PATH), ...patch.matchAll(MOVE_PATH), ...patch.matchAll(SECTION_PATH)].map((found) => found[1].trim());
-  return [...named, ...[...patch.matchAll(SECTION_MOVE)].map((found) => unquote(found[1])), ...headerPaths(patch)];
-}
-
-const patchPaths = (input) => [input.command, input.input].filter((patch) => typeof patch === "string").flatMap(patchTextPaths);
-
 function kindOf(adapter, tool, input) {
   if (adapter.tools.shell.includes(tool)) return "shell";
   if (adapter.tools.file.includes(tool)) return "file";
@@ -55,8 +43,10 @@ const distinct = (paths) => [...new Set(paths.flatMap(pathSpellings))];
 function pathsOf(kind, input) {
   if (kind === "other") return distinct(directPaths(input));
   if (kind !== "file") return [];
-  const named = distinct([...directPaths(input), ...patchPaths(input)]);
-  return named.length === 0 ? [UNREADABLE_PATH] : named;
+  const direct = directPaths(input);
+  const headers = patchHeaders(input);
+  const unreadable = headers.unreadable || (direct.length === 0 && !headers.real);
+  return distinct([...direct, ...headers.paths, ...(unreadable ? [UNREADABLE_PATH] : [])]);
 }
 
 export function normalizeCall(adapter, payload, env = {}) {
