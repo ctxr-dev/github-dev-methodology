@@ -40,7 +40,7 @@ const decoded = (text) => text.replace(ANSI_STRING, (_whole, body) => decodeAnsi
 
 const stripped = (text) => foldName(decoded(text).replace(/['"\\]/g, ""));
 
-const joined = (text) => foldName(decoded(text).replace(/['"]|\\[\\\n]?/g, ""));
+export const joined = (text) => foldName(decoded(text).replace(/['"]|\\[\\\n]?/g, ""));
 
 const WORD_RUN = /[^\s;&|()<>`]+/g;
 
@@ -50,7 +50,8 @@ export function segmentTest(patterns) {
   if (!cache.has(patterns)) {
     const pairs = [...dataPairs(), ...hostPairs(patterns), ["gh", "api"]];
     const programs = [...new Set(pairs.map((pair) => pair[0]))];
-    cache.set(patterns, { rows: pairs.filter((pair) => pair.length > 1).map(pairRegex), words: [...new Set(pairs.filter((pair) => pair.length === 1).map((pair) => pair[0]))], program: new RegExp(`${PROGRAM_LEAD}(?:${programs.map(escaped).join("|")})${TAIL}`, "i") });
+    const chains = pairs.filter((pair) => pair.length > 1);
+    cache.set(patterns, { pairs: chains, rows: chains.map(pairRegex), words: [...new Set(pairs.filter((pair) => pair.length === 1).map((pair) => pair[0]))], program: new RegExp(`${PROGRAM_LEAD}(?:${programs.map(escaped).join("|")})${TAIL}`, "i") });
   }
   return cache.get(patterns);
 }
@@ -74,4 +75,6 @@ export function holdsLockedProgram(text, patterns) {
 
 const UNDECODABLE = /\$['"({A-Za-z_]|\\x[0-9a-fA-F]|\\u[0-9a-fA-F]|\\[0-7]{3}|`/;
 
-export const holdsHiddenWord = (text, patterns) => holdsLockedProgram(text, patterns) || UNDECODABLE.test(text);
+export const holdsUndecodable = (text) => UNDECODABLE.test(text);
+
+export const holdsHiddenWord = (text, patterns) => holdsLockedProgram(text, patterns) || holdsUndecodable(text);

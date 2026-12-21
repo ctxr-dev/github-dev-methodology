@@ -87,6 +87,8 @@ function fetchWrites({ options, operands }) {
 
 const HANDLERS = { branch: branchWrites, "update-ref": updateRefWrites, "symbolic-ref": symbolicRefWrites, push: pushWrites, fetch: fetchWrites, pull: fetchWrites };
 
+export const REF_WRITING_VERBS = Object.freeze(Object.keys(HANDLERS));
+
 export function refWrites(command) {
   if (command.tool !== "git" || command.verb === null) return NONE;
   const handler = HANDLERS[command.verb];
