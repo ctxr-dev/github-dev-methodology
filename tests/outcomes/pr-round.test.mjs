@@ -148,7 +148,7 @@ test("a text that another Node folds differently fails the re-check and gets a n
   const refused = await apply(world, data.previewId);
   t.mock.restoreAll();
   assert.equal(refused.exit, 1);
-  assert.match(refused.lines[0], /another normal form on this Node/);
+  assert.equal(refused.lines[0], "calmer: a reply text has another normal form on this Node than at the preview, so nothing was sent. This is the new preview:");
   assert.notEqual(/\*\*Preview (\S+), fingerprint/.exec(refused.lines.join("\n"))[1], data.previewId);
   assert.deepEqual(world.sends(), []);
 });
