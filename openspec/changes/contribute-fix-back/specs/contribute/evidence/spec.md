@@ -411,3 +411,27 @@ The failing output of the bundle SHALL hide a path whose slashes are written as 
 - **GIVEN** a failing output that holds a path with `\u002f` for every slash
 - **WHEN** `contribute start` builds the bundle
 - **THEN** the failing output holds `<path>` for it and none of its folder names
+
+### Requirement: A record that holds a wrong shape stops the private-strings check
+
+A contribution record whose file holds valid JSON that is not an object, an object with no text `id`, or a `pull` that is not null or a positive whole number SHALL stop the reader like a record that is not JSON, so the check of private strings never runs on an empty list and the hook refuses. A record file that is missing stays absent.
+
+**Decisions**: D1282
+
+#### Scenario: A record that holds null stops the check
+
+- **GIVEN** a contribution folder whose `record.json` holds `null`, `[1]`, `7`, `"x"`, `{}` or `{"id":7}`
+- **WHEN** a send to the upstream with a text is judged by the hook of Claude, Codex or OMP
+- **THEN** the hook refuses and the refusal says that a file of a contribution cannot be read, and a folder with no `record.json` is still skipped
+
+### Requirement: Look-alike separators fold before a private name is matched
+
+Private-name matching SHALL fold the dashes U+2010 to U+2015, U+2212, U+058A, U+05BE, U+1806, U+2E3A, U+301C, U+30A0, U+FE31, U+FE32, U+FE58, U+FE63 and U+FF0D to `-`, the low lines U+203F, U+2040, U+2054, U+FE33, U+FE4D and U+FF3F to `_`, the dots U+2024, U+3002 and U+FF0E to `.`, and the slashes U+2044, U+2215, U+29F8 and U+FF0F to `/`, in the name and in the text. A name with no such separator matches as before.
+
+**Decisions**: D1283
+
+#### Scenario: A hyphen written as a minus sign is found
+
+- **GIVEN** a private name `payroll-service` and a text that spells its hyphen as U+2212
+- **WHEN** the private-strings check runs
+- **THEN** the name is found, and a text with a dash where the name has no hyphen stays clean
