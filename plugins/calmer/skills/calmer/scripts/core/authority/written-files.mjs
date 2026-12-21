@@ -1,4 +1,5 @@
 import { echoedTexts, printfTexts } from "./printed-text.mjs";
+import { inPlaceOperands } from "./in-place-editors.mjs";
 import { tokenize } from "./tokenize.mjs";
 
 const STDOUT_OPS = new Set([">", ">>", ">|", ">!", ">>!", "&>", "&>>", ">&"]);
@@ -111,6 +112,13 @@ function mapfileWrites(state, segment) {
   if (key !== null) record(state, key, [firstWord(match[2])]);
 }
 
+function inPlaceWrites(state, segment, name) {
+  for (const operand of inPlaceOperands(name, segment.words.slice(1))) {
+    const key = keyOf(operand);
+    if (key !== null) record(state, key, null);
+  }
+}
+
 export function noteWrites(state, call) {
   call.segments.forEach((segment, index) => {
     mapfileWrites(state, segment);
@@ -118,6 +126,7 @@ export function noteWrites(state, call) {
     const name = segment.program?.name;
     if (name === "tee") teeWrites(state, call.segments, index);
     else if (name === "cp" || name === "mv") copyWrites(state, segment);
+    else inPlaceWrites(state, segment, name);
   });
 }
 

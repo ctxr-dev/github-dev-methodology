@@ -838,3 +838,33 @@ The protected-path phase SHALL judge each different path of a call once, however
 - **GIVEN** every lock set to Never
 - **WHEN** a call is 30,000 words `a` and then a write to `~/.calmer.configured`, or `touch ~/.calmer.config\*` and then `touch ~/.calmer.config*`
 - **THEN** the answer is an ask or a deny on Claude, Codex and OMP
+
+### Requirement: A call that cannot be parsed is held when it holds a locked command in any spelling
+A call that the reader cannot parse (a quote that never closes, nine nested arithmetic expansions, a case statement in a substitution, a run that trips the scan budget) SHALL be an ask or a deny when its raw text holds a command that a lock covers (a program and its verb, such as `gh pr merge` or `git push`), in any letter case, behind any directory, or with quotes, a backslash, or a backslash and a newline inside it. Any other call that cannot be parsed runs.
+
+**Decisions**: D1268
+
+#### Scenario: A pathed, quoted or capital locked command in a call that cannot be parsed is held
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `echo $(case x in x) 'gh' pr merge 12;; esac)`, or `/usr/local/bin/gh pr merge 12` inside nine nested `$(( 0 * … ))`, or `GH pr merge 12` before a run of 20,000 parentheses
+- **THEN** the answer is an ask on Claude and OMP and a deny on Codex
+
+#### Scenario: A call that cannot be parsed and holds no locked command runs
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `echo $(case x in x) ls -la;; esac)`, `echo 'unbalanced && ls`, `/usr/bin/git status 'unbalanced` or `GH pr list 'unbalanced`
+- **THEN** the answer is an allow
+
+### Requirement: A file that an editor changes in place is a file that the call wrote
+The unwrapper SHALL record every file that `sed -i`, `perl -pi`, `ruby -pi` or `awk -i inplace` changes in place (the short, clustered and long spellings of the option included) as written text that cannot be read. A call that then sources, runs with a shell or starts by path such a file SHALL be held under `unresolved-carrier`. An in-place edit of a file that the call does not run is judged as before.
+
+**Decisions**: D1269
+
+#### Scenario: A file that is written, edited in place and then sourced or run is held
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `printf 'echo hi\n' > f.sh; sed -i 's/echo hi/gh pr merge 12/' f.sh; . ./f.sh`, with `perl -pi -e`, `ruby -pi -e`, `gawk -i inplace`, `source ./f.sh` or `bash f.sh` in place of the parts that differ
+- **THEN** the answer is an ask on Claude and a deny on Codex and OMP
+
+#### Scenario: An in-place edit of another file, or a read with sed, is allowed
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `printf 'echo hi\n' > f.sh; sed -i 's/a/b/' notes.txt; . ./f.sh` or `printf 'echo hi\n' > f.sh; sed -n p f.sh; . ./f.sh`
+- **THEN** the answer is an allow
