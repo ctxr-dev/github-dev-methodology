@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 1052 rows: 882 decisions (741 active, 129 history, 12 deferred) and 170 plan readings.
+The ledger holds 1055 rows: 885 decisions (744 active, 129 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -50,11 +50,11 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 
 |Area|File|ID range|Rows|Active|History|Deferred|Readings|
 |---|---|---|---|---|---|---|---|
-|clients|[clients.md](decisions/clients.md)|D071 to D1172|38|36|1|1|0|
+|clients|[clients.md](decisions/clients.md)|D071 to D1247|39|37|1|1|0|
 |config|[config.md](decisions/config.md)|D001 to D1228|21|21|0|0|0|
 |contribute|[contribute.md](decisions/contribute.md)|D291 to D1233|43|40|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D1204|28|26|1|0|1|
-|docs|[docs.md](decisions/docs.md)|D329 to D1220|4|4|0|0|0|
+|docs|[docs.md](decisions/docs.md)|D329 to D1248|5|5|0|0|0|
 |init|[init.md](decisions/init.md)|D020 to D991|37|33|3|0|1|
 |leases|[leases.md](decisions/leases.md)|D005 to D891|27|25|1|1|0|
 |locks|[locks-1.md](decisions/locks-1.md)|D024 to D472|54|51|2|1|0|
@@ -62,7 +62,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |locks|[locks-3.md](decisions/locks-3.md)|D702 to D1242|116|98|0|0|18|
 |merge|[merge.md](decisions/merge.md)|D022 to D1039|19|16|1|2|0|
 |naming|[naming.md](decisions/naming.md)|D006 to D810|21|15|6|0|0|
-|outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D1214|25|21|2|0|2|
+|outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D1234|26|22|2|0|2|
 |posture|[posture.md](decisions/posture.md)|D026 to D576|10|7|0|1|2|
 |process|[process-1.md](decisions/process-1.md)|D055 to D409|85|43|42|0|0|
 |process|[process-2.md](decisions/process-2.md)|D415 to D1001|127|23|49|0|55|
