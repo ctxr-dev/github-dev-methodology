@@ -166,6 +166,18 @@ The failing output of a contribution SHALL hide a name of 6 or more characters t
 - **WHEN** the failing output is built
 - **THEN** the name is replaced in each, as the user name is, and a name with a letter, a digit or an underscore next to it is kept
 
+### Requirement: The private-strings check reads a backslash and a percent escape as a slash
+
+The private-strings check SHALL find an owner and repository pair of the machine of the user, at any length, when the text spells the slash between the names as a backslash, a run of slashes and backslashes, `%2F` or `%5C` in either case, as it does for the look-alikes of the slash. A dot, a hyphen or a space between the names is not a slash.
+
+**Decisions**: D1349
+
+#### Scenario: A pair with a backslash or a percent escape is found
+
+- **GIVEN** a repository `cd/ef` under the home of Calmer
+- **WHEN** a seeded diff holds `cd\ef`, `cd%2Fef` or `cd%5cef`, and another holds `cd.ef`
+- **THEN** the check stops the first three and passes the last
+
 ### Requirement: The former name of the upstream repository is public
 
 The private-strings check SHALL leave out the former name of the upstream repository, `github-dev-methodology`, alone and as a pair with the upstream owner, as it leaves out the upstream's own owner and repository.
