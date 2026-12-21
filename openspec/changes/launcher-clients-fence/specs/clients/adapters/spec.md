@@ -147,19 +147,24 @@ After stage 1 the extension SHALL load the pattern data, the shards and the oper
 
 ### Requirement: Codex: hooks fail open and the rules file is the second lock
 
-Codex fails open on a hook error, so Calmer SHALL treat `calmer.rules` as the second lock there. Codex skips a hook that has no trust record without a message, `codex exec` included, and `--dangerously-bypass-hook-trust` does nothing; a hook deny holds only after the owner has trusted the plugin hooks in `/hooks`, again after every plugin update. Codex locks are best effort until a hook has fired and the canary is green on the machine.
+Codex fails open on a hook error, so Calmer SHALL treat `calmer.rules` as the second lock there. Codex skips a hook that has no trust record until the owner trusts it in `/hooks` (the interactive CLI warns at startup, `codex exec` prints none), and `--dangerously-bypass-hook-trust` does nothing; a hook deny holds only after the trust, again after every plugin update. Codex locks are best effort until a hook has fired and the canary is green on the machine.
 
-**Decisions**: D069, D201, D218, D242
+**Decisions**: D069, D201, D218, D242, D1305
 
 #### Scenario: A silent Codex hook blocks the release
 - **GIVEN** a Codex hook that never fires
 - **WHEN** the release gate runs
 - **THEN** the release stays blocked and the owner gets options
 
-#### Scenario: An untrusted hook is skipped without a message
+#### Scenario: An untrusted hook is skipped and codex exec prints nothing
 - **GIVEN** Codex with plugin hooks that the owner has not trusted in `/hooks` (wave-0 fixture tests/fixtures/live/clients/codex-hooks.json)
 - **WHEN** `codex exec` runs a shell call
 - **THEN** no hook fires and Codex prints nothing, so the canary stays red and the Codex locks stay best effort
+
+#### Scenario: The interactive CLI warns at startup about an untrusted hook
+- **GIVEN** Codex with a new or changed plugin hook that the owner has not trusted in `/hooks`
+- **WHEN** the interactive CLI starts
+- **THEN** it prints a warning that tells the owner to open `/hooks`, and no hook fires until the owner trusts it
 
 ### Requirement: Adapters: a hook-off switch in a file is a stated limit
 
