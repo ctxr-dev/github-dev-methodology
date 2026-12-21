@@ -24,8 +24,9 @@ function record(overrides = {}) {
   };
 }
 
-const release = (value) => verify({ record: value, fingerprint: FINGERPRINT, release: true });
-const push = (value) => verify({ record: value, fingerprint: FINGERPRINT });
+const GATE_DIGEST = "b".repeat(64);
+const release = (value) => verify({ record: value, fingerprint: FINGERPRINT, gateDigest: GATE_DIGEST, release: true });
+const push = (value) => verify({ record: value, fingerprint: FINGERPRINT, gateDigest: GATE_DIGEST });
 const text = (result) => result.problems.join("\n");
 
 test("the three clients a release names are claude, codex and omp", () => {
