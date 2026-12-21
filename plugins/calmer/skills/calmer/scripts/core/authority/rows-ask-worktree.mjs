@@ -102,8 +102,8 @@ function cleansAboveLease(unit, context, fence) {
 const keepsFiles = (command) => command.options.some((option) => isNamed(option, "", "cached"));
 
 function removesTrackedRoot(unit, context, fence) {
-  return gitReadings(unit).some(({ command }) => {
-    if (command.verb !== "rm" || isDryRun(command) || keepsFiles(command)) return false;
+  return gitReadings(unit).some(({ segment, command }) => {
+    if (command.verb !== "rm" || isDryRun(command) || keepsFiles(command) || !isUnknownProgram(segment)) return false;
     return fence.hits("lease", command.operands.map(valueOf), baseOf(command, context));
   });
 }

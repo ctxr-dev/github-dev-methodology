@@ -8,6 +8,7 @@ const killer = (file, test) => ({ file, test });
 
 const CONTENT_HELD = killer(CONTENT_TEST, "a recursive ACL or flag change, a recursive git rm and a recursive copy over the root of a leased worktree are judged, on claude");
 const CONTENT_KEPT = killer(CONTENT_TEST, "the same calls below the root, a copy that reads the root, truncate and a redirection are not judged as a removal, on claude");
+const ANCESTORS_READS = killer("tests/authority/rows-ask-worktree-ancestors.test.mjs", "worktree-removal: a read, a copy, a creation and a move into an ancestor pass");
 
 export const rows = [
   { id: "m3019-setfacl-and-chflags-are-no-acl-programs", mutant: "M3019", defect: "setfacl and chflags are not programs of the ACL arm of the worktree row, so a recursive change of the ACL or of the file flags of a leased root passes without a question", killedBy: [CONTENT_HELD], edits: [swap(ROWS_WORKTREE, 'const ACL_PROGRAMS = ["setfacl", "chflags"];', "const ACL_PROGRAMS = [];")] },
@@ -21,4 +22,5 @@ export const rows = [
   { id: "m3027-cp-recursion-is-read-from-the-letter-r-only", mutant: "M3027", defect: "only a cluster with a small r is a recursive cp, so cp -R and cp -a over the root of a leased worktree pass", killedBy: [CONTENT_HELD], edits: [swap(FENCE_ARGV, "cluster: /^-[A-Za-z]*[rRa][A-Za-z]*$/ })", "cluster: /^-[A-Za-z]*r[A-Za-z]*$/ })")] },
   { id: "m3028-gcp-is-no-cp", mutant: "M3028", defect: "gcp is not read as cp, so the copy of GNU coreutils under its prefixed name over the root of a leased worktree passes", killedBy: [CONTENT_HELD], edits: [swap(FENCE_ARGV, ', gcp: "cp" }', " }")] },
   { id: "m3029-a-copy-below-the-root-is-judged-as-the-root", mutant: "M3029", defect: "the root verdict of the worktree row holds a destination below the leased root too, so cp -r <source> <root>/sub asks like the copy over the root", killedBy: [CONTENT_KEPT], edits: [swap(ROWS_WORKTREE, "root: (target, { leased }) => leased.some((root) => sameComponents(root, target)),", "root: (target, { leased }) => leased.some((root) => sameComponents(root, target) || startsWithComponents(target, root)),")] },
+  { id: "m3040-a-read-only-program-is-read-as-git-rm", mutant: "M3040", defect: "the git rm arm reads the speculative git reading of every program, so a read such as echo rm -rf <root> asks like the deletion of the root of a leased worktree", killedBy: [ANCESTORS_READS], edits: [swap(ROWS_WORKTREE, "keepsFiles(command) || !isUnknownProgram(segment)) return false;", "keepsFiles(command)) return false;")] },
 ];
