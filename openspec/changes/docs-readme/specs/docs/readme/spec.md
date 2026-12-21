@@ -150,7 +150,7 @@ The README SHALL state that Codex skips a hook that has no trust record until th
 
 #### Scenario: An untrusted Codex hook
 
-- **GIVEN** a README with no line that Codex skips an untrusted hook without a message
+- **GIVEN** a README with no line that Codex skips an untrusted hook until the owner trusts it
 - **WHEN** the docs guard compares it with the limit list
 - **THEN** it fails and names the missing limit
 

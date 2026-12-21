@@ -4239,3 +4239,15 @@ the stated-limit line of the README and `doctor`: "Codex runs no hook for a host
 ```
 the stated-limit line of the README and `doctor`: "Codex hooks mask no result: Codex ignores a replaced result (updatedToolOutput and updatedMCPToolOutput) and Calmer sends no other reply that hides one, so shell, patch and MCP output reaches the model as it is." This merges RV-802 and RV-803, which said the same in two sentences, into one, and leaves their text as it is. The probe through the real hook: the PostToolUse reply of Calmer on Codex is {} for a shell result, a patch result, an MCP result and a failed call, and on Claude Code it carries updatedToolOutput with the token masked.
 ```
+
+## RV-1269 - `calmer doctor`: the advice of a red Codex canary says what the README says about a hook that has no trust record
+
+```
+the advice line of `doctor` when the Codex hook canary is red: "Codex skips a hook that has no trust record until you trust it in /hooks: the interactive CLI prints a warning at startup that tells you to open /hooks and codex exec prints none, and Codex fails open on a hook error. A plugin update needs a new trust. Trust the hooks of the plugin in /hooks." This restates RV-169, which said that Codex skips a hook that has no trust record without a message, `codex exec` included, and that a plugin update needs a new trust, and leaves its text as it is. The first sentence is the stated-limit line of RV-1266 character for character, so the README and `doctor` say the same on this limit. The probe through the real Codex hook: a new or changed hook is skipped until it is trusted in /hooks, the interactive CLI prints a warning at startup that tells the user to open /hooks, `codex exec` prints nothing, and a hook that fails lets the call run. The second sentence and the third keep the claim and the advice of RV-169.
+```
+
+## RV-1270 - The README and the Codex install page: what Codex says about a hook that is not trusted
+
+```
+the Codex paragraph of the install section of the README and of docs/install/codex.md: "Codex runs a hook only after you trust it. When a hook is not trusted, the interactive CLI prints a warning at startup that tells you to open /hooks, and `codex exec` prints none. If `calmer doctor` reports that a Codex hook did not run, trust the Calmer hooks in Codex and run `calmer doctor` again." This restates the earlier paragraph, which said that Codex runs a hook only after you trust it and does not say so when a hook is not trusted. The probe through the real Codex hook, as in RV-1266: the interactive CLI prints a warning at startup that tells the user to open /hooks, and `codex exec` prints nothing. The advice to trust the Calmer hooks in Codex and to run `calmer doctor` again is as it was.
+```
