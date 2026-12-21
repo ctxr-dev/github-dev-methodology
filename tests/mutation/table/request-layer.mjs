@@ -54,6 +54,26 @@ const LOGIN_READ = killer(ENV_TESTS, "RL-11: the login read returns the login wh
 const PINNED = killer(ENV_TESTS, "RL-11: gh never colours, pages or prompts: no forced colour, no TTY, GH_PAGER is cat, PAGER is gone, NO_COLOR and GH_PROMPT_DISABLED are 1");
 const CLEAN_SHELL = killer(ENV_TESTS, "RL-11: a clean shell gives the same pinned environment, so the pin never depends on what the shell held");
 const TRANSPORT_FILE = `${SCOPE_DIR}/providers/github/transport.mjs`;
+const BUDGET_FILE = `${REQUEST}/budget.mjs`;
+const SPACING = "const spacing = timing.spacingMs * 2 ** Math.min(timing.maxSpacingShift, recentStrikes(now));";
+const JOURNAL_LINE = '  db.exec("PRAGMA journal_mode = DELETE");\n';
+const OVERFLOW = "tests/request/pacer-overflow.test.mjs";
+const overflow = (name) => killer(OVERFLOW, name);
+const FAST_STRIKES = overflow("R5-OU-31: a strike keeps the doubled spacing under --fast, and with no strike --fast is a flat second");
+const HERD_SPACED = overflow("R5-OU-35: 150 reservations at one instant never share a slot, never leave the horizon and the rest are refused");
+const FAST_HERD = overflow("R5-OU-35: a fast herd keeps one second between slots until the horizon and refuses the rest");
+const HEALS = overflow("R5-OU-35: a store whose last slot and next slot are days ahead heals, grants within the horizon and then keeps the spacing");
+const STALE_READER = overflow("R5-OU-35: a reader whose clock is one lock wait behind the writer never shares a slot with it");
+const DATE_TESTS = "tests/request/retry-after-date.test.mjs";
+const DATE_WAIT = killer(DATE_TESTS, "R5-OU-32: a retry-after that is an HTTP-date is the wait from the response date to that date");
+const DATE_PAST = killer(DATE_TESTS, "R5-OU-32: an HTTP-date in the past is a wait of zero and still a secondary limit");
+const DATE_NO_REFERENCE = killer(DATE_TESTS, "R5-OU-32: an HTTP-date with no readable response date is still a secondary limit, and the gate ladder sets the wait");
+const DATE_LOOSE = killer(DATE_TESTS, "R5-OU-32: a retry-after that is neither seconds nor an HTTP-date is still ignored, and so is a loose date");
+const DATE_THROUGH = killer(DATE_TESTS, "R5-OU-32: through the whole transport a 429 with an HTTP-date waits for that date before the second request");
+const JOURNAL_TESTS = "tests/request/store-journal.test.mjs";
+const WAL_SWITCHED = killer(JOURNAL_TESTS, "R5-OU-33: a store file left in WAL is switched to DELETE on open, keeps its rows and leaves no -wal or -shm file");
+const WAL_EMPTY = killer(JOURNAL_TESTS, "R5-OU-33: an empty file that was set to WAL before the table existed is switched too");
+const WAL_BUSY = killer(JOURNAL_TESTS, "R5-OU-33: a WAL store that another connection still holds open is refused as busy, never used in WAL");
 
 export const rows = [
   { id: "m760-an-unreadable-store-is-no-repair-candidate", mutant: "M760", defect: "cleanup does not offer a store that cannot be read, such as one with a stray journal, so doctor tells the user to run a repair that skips it", killedBy: [CANDIDATES], edits: [swap(STORE, REPAIRABLE, 'const REPAIRABLE = new Set(["damaged", "format"]);')] },
@@ -98,4 +118,13 @@ export const rows = [
   { id: "m2048-gh-pager-is-not-cat", mutant: "M2048", defect: "the overlay unsets GH_PAGER instead of setting it to cat, so gh uses the pager of the shell configuration", killedBy: [PINNED], edits: [swap(TRANSPORT_FILE, 'GH_PAGER: "cat"', "GH_PAGER: undefined")] },
   { id: "m2049-colour-is-not-switched-off", mutant: "M2049", defect: "the overlay does not set NO_COLOR, so a colour setting of the shell or the gh configuration can colour the output", killedBy: [PINNED, CLEAN_SHELL], edits: [swap(TRANSPORT_FILE, 'NO_COLOR: "1",', "")] },
   { id: "m2050-prompts-are-not-switched-off", mutant: "M2050", defect: "the overlay does not set GH_PROMPT_DISABLED, so gh may stop and wait for an answer that nobody gives", killedBy: [COLOUR_GRAPHQL, PINNED], edits: [swap(TRANSPORT_FILE, 'GH_PROMPT_DISABLED: "1",', "")] },
+  { id: "m2740-fast-ignores-the-strikes", mutant: "M2740", defect: "--fast spaces writes by a flat second even while a secondary limit was answered in the last 30 minutes, so the run keeps sending at full speed into a host that just asked it to slow down", killedBy: [FAST_STRIKES], edits: [swap(BUDGET_FILE, SPACING, "const spacing = fast ? timing.spacingMs : timing.spacingMs * 2 ** Math.min(timing.maxSpacingShift, recentStrikes(now));")] },
+  { id: "m2741-a-queue-past-the-horizon-is-granted", mutant: "M2741", defect: "the pacer grants a slot beyond the 256 second horizon, so a herd of processes ends on one shared slot and sends several writes at one instant", killedBy: [HERD_SPACED, FAST_HERD], edits: [swap(BUDGET_FILE, "paced - now > horizonMs || ", "")] },
+  { id: "m2742-a-last-slot-days-ahead-is-trusted", mutant: "M2742", defect: "the pacer trusts a last write slot that is days ahead, so a clock that jumped back refuses every write until it catches up", killedBy: [HEALS], edits: [swap(BUDGET_FILE, "const lastStart = last > now + horizonMs + timing.staleMarginMs ? 0 : last;", "const lastStart = last;")] },
+  { id: "m2743-the-stale-margin-is-gone", mutant: "M2743", defect: "the pacer treats a last slot as corrupt as soon as it is ahead of a clock that was read before a lock wait, so a late reader ignores a real slot and shares it", killedBy: [STALE_READER], edits: [swap(BUDGET_FILE, " + timing.staleMarginMs", "")] },
+  { id: "m2744-a-date-retry-after-is-ignored", mutant: "M2744", defect: "a Retry-After given as an HTTP-date is read as no wait at all, so the scheduler sends again into a block the server said lasts minutes", killedBy: [DATE_WAIT, DATE_THROUGH], edits: [swap(TRANSPORT_FILE, "if (!Number.isFinite(until)) return undefined;", "return undefined;")] },
+  { id: "m2745-a-past-date-is-a-negative-wait", mutant: "M2745", defect: "a Retry-After date before the response date gives a negative wait instead of none", killedBy: [DATE_PAST], edits: [swap(TRANSPORT_FILE, "Math.max(0, until - sent)", "until - sent")] },
+  { id: "m2746-a-date-with-no-response-date-sets-no-gate", mutant: "M2746", defect: "a Retry-After date with no readable response date is taken for no Retry-After, so a plain 403 is no gate and no retry", killedBy: [DATE_NO_REFERENCE], edits: [swap(TRANSPORT_FILE, "return Number.isFinite(sent) ? Math.max(0, until - sent) : null;", "return Number.isFinite(sent) ? Math.max(0, until - sent) : undefined;")] },
+  { id: "m2747-a-loose-date-is-read", mutant: "M2747", defect: "any text that Date.parse accepts is a Retry-After date, so a loose or guessed date sets a wait that the server never gave", killedBy: [DATE_LOOSE], edits: [swap(TRANSPORT_FILE, 'HTTP_DATE.test(text ?? "") ? Date.parse(text) : Number.NaN', "Date.parse(text)")] },
+  { id: "m2748-the-journal-mode-is-not-set", mutant: "M2748", defect: "opening the store never sets the journal mode, so a file left in WAL stays in WAL and grows -wal and -shm files beside it", killedBy: [WAL_SWITCHED, WAL_EMPTY, WAL_BUSY], edits: [swap(STORE, JOURNAL_LINE, "")] },
 ];
