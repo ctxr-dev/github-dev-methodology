@@ -218,6 +218,18 @@ The `ownerMerge` list SHALL name `tests/helpers/fake-gh` by a directory pattern,
 - **WHEN** `tests/gate/owner-merge-fake-gh.test.mjs` runs
 - **THEN** it fails and names that file
 
+### Requirement: The owner-merge list covers the data files that a judge loads
+
+The `ownerMerge` list SHALL name every data file outside `plugins/` that a judge reads by a literal path, and the files of `tests/fixtures/docs` and `tests/mutation/table` by a directory pattern. A document that the judges only judge, such as the README, is not on it.
+
+**Decisions**: D1325, D1326
+
+#### Scenario: A pull request that changes one data file of a judge is merged by the owner
+
+- **GIVEN** a pull request that changes only `tests/fixtures/docs/limits.json`, `tests/fixtures/copy/approved.md`, `tests/mutation/table/doctor.mjs` or `CHANGELOG.md`
+- **WHEN** `npm run merge` runs
+- **THEN** it exits 4 and does not call `gh pr merge`
+
 ### Requirement: The developer docs state what the gate cannot stop
 
 `docs/dev/openspec.md` SHALL say that the record guards against mistakes and not deliberate forging, that `GATE_ACCOUNT_HOME` chooses where records are read, that `git push --no-verify` or a `core.hooksPath` override skips the pre-push hook on this machine, that nothing on the server checks `feat/v2`, and that a handler of a feature change is under the owner-merge list only. `docs/dev/outside-pull-requests.md` SHALL say the first three.

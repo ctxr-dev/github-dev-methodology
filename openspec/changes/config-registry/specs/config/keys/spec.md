@@ -60,15 +60,21 @@ The registry SHALL hold keys that are never asked: the round caps (2 for CI fixe
 
 ### Requirement: The API budget, the pack size and the bot allowlist are rows pinned to the running constants
 
-The registry SHALL hold the global-only rows `request.api_budget`, `context.pack_max_chars` and `merge.bot_logins`, and a test SHALL fail when a default differs from the constant that the code runs on. The owning modules keep reading their own constants in v2.0.0.
+The registry SHALL hold the global-only rows `request.api_budget`, `context.pack_max_chars` (an integer from 500 to 16,000) and `merge.bot_logins`, and a test SHALL fail when a default differs from the constant that the code runs on. The context pack reads `context.pack_max_chars` through the config reader. The API budget and the bot allowlist are still read from their modules' constants in v2.0.0, a stated limit.
 
-**Decisions**: D886, D131
+**Decisions**: D886, D131, D1317
 
 #### Scenario: A row that drifts from its constant fails
 
 - **GIVEN** the row `context.pack_max_chars` and the constant `PACK_MAX_CHARS`
 - **WHEN** one of them changes alone
 - **THEN** the registry test fails and names the key
+
+#### Scenario: A pack size outside its bounds is refused
+
+- **GIVEN** the row `context.pack_max_chars`
+- **WHEN** `config set` gives 499 or 16001
+- **THEN** it is refused with the bounds and nothing is written
 
 ### Requirement: The five lock keys default to ask
 

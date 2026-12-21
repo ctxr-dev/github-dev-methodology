@@ -67,7 +67,8 @@
     "id": "context.pack_max_chars",
     "type": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 500,
+      "maximum": 16000
     },
     "layers": [
       "global"

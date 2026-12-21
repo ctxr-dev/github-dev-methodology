@@ -9,9 +9,12 @@ const LINES_TEST = "tests/status/lines.test.mjs";
 const PULL_TEST = "tests/status/pull-source.test.mjs";
 const LIMITS_TEST = "tests/status/pack-limits.test.mjs";
 const TEXT_FILE_TEST = "tests/status/text-file.test.mjs";
+const LIMIT_CONFIG_TEST = "tests/status/pack-limit-config.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (file, test) => ({ file, test });
+const APPLIED_LIMIT = killer(LIMIT_CONFIG_TEST, "an applied context.pack_max_chars is the limit of the pack that work prints");
+const LIMIT_READ = "Number.isInteger(value) && value > 0 ? value : PACK_MAX_CHARS";
 
 const READ_FLAGGED = killer(PACK_TEST, "C216: a VERIFY line of a collaborator with permission read, or of a triager, is flagged");
 const FAILED_FLAGGED = killer(PACK_TEST, "C216: a VERIFY line of an author whose permission read fails is flagged");
@@ -47,4 +50,7 @@ export const rows = [
   { id: "m855-the-pack-keeps-a-marker-that-never-closes", mutant: "M855", defect: "the pack does not strip a plan marker from a ticket body, so a forged marker that never closes reaches the agent", killedBy: [killer(PACK_TEST, "C123: a forged plan marker is stripped, in one line, over several lines and nested, and the text stays wrapped")], edits: [swap(PACK, "const clean = stripMarkers(text);", "const clean = text;")] },
   { id: "m1194-status-judges-with-the-plain-policy", mutant: "M1194", defect: "status judges a pull request with the plain policy, so an override the user logged for a gate thread leaves the row waiting", killedBy: [killer(OVERRIDES_TEST, "status judges a pull request with the overrides logged for it, so an overridden gate thread no longer blocks the row")], edits: [swap(SERVICES, "policy: inputs.policyFor(ref?.id),", "policy: inputs.policy,")] },
   { id: "m1195-status-judges-without-the-pull-request-reference", mutant: "M1195", defect: "the status builder judges a pull request without handing over its reference, so the override log of that pull request is never read", killedBy: [killer(OVERRIDES_TEST, "status judges a pull request with the overrides logged for it, so an overridden gate thread no longer blocks the row")], edits: [swap("plugins/calmer/skills/calmer/scripts/core/status/build.mjs", "services.judge(judged, holder, pull.ref)", "services.judge(judged, holder)")] },
+  { id: "m3156-the-pack-ignores-the-configured-limit", mutant: "M3156", defect: "the pack always cuts at 4,000 characters, so a limit applied with config set is reported as set and changes nothing", killedBy: [APPLIED_LIMIT], edits: [swap(PACK, `return ${LIMIT_READ};`, "return PACK_MAX_CHARS;")] },
+  { id: "m3157-the-cut-line-names-the-default", mutant: "M3157", defect: "the cut line of the pack names the default of 4,000 characters while the pack is cut at the configured limit", killedBy: [APPLIED_LIMIT], edits: [swap(PACK, "cut: the rest does not fit in ${limit} characters", "cut: the rest does not fit in ${PACK_MAX_CHARS} characters")] },
+  { id: "m3158-any-configured-value-is-a-limit", mutant: "M3158", defect: "the pack takes any configured value as its limit, so a text, zero or negative value leaves no room or no cut", killedBy: [killer(LIMIT_CONFIG_TEST, "a configured limit that is not a positive whole number is not used, and the default of 4,000 characters stays")], edits: [swap(PACK, LIMIT_READ, "value === undefined ? PACK_MAX_CHARS : value")] },
 ];

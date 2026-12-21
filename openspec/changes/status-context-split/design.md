@@ -10,7 +10,7 @@ Groups are ordered by who must act next: Needs you; Waiting on CI or review; Age
 
 ## Context pack
 
-`calmer work` prints at most 4,000 characters of what the repo cannot tell the agent: acceptance and `VERIFY:` lines, the Unchanged scenario, ancestor titles and decision lines, blockers, lease, branch and worktree. It is built at read time and stored nowhere. `core/context/pack.mjs` belongs to this slice (wave 3b); `work` (wave 2) reaches it through the optional `ctx.contextPack` capability and prints the lease lines only until it lands. With tracker `other` it is built from `--brief-file`; with tracker `none` and no brief it is the lease lines only.
+`calmer work` prints, below its lease, branch and worktree lines, at most `context.pack_max_chars` characters (4,000 by default) of what the repo cannot tell the agent: acceptance and `VERIFY:` lines, the Unchanged scenario, ancestor titles and decision lines, and blockers. The lease lines are not counted in the limit. It is built at read time and stored nowhere. `core/context/pack.mjs` belongs to this slice (wave 3b); `work` (wave 2) reaches it through the optional `ctx.contextPack` capability and prints the lease lines only until it lands. With tracker `other` it is built from `--brief-file`; with tracker `none` and no brief it is the lease lines only.
 
 ## Untrusted text
 

@@ -55,3 +55,7 @@
 ## Review round 5, low findings: the session text (rows R5-OU-21 and R5-OU-22, area ou)
 
 - **D1228** `active` The review of round 5 for config-registry (findings R5-OU-21 and R5-OU-22, low, area ou) keeps the session-text filter inside its limit and writes a stranded joiner as an escape. `core/config/session-text.mjs` cuts by UTF-16 units and drops a surrogate pair that would cross the limit, so a row never passes 200 units, and the refusal escape runs twice, so a zero-width joiner that a first pass leaves at the edge of an escaped character becomes an escape as well. Mutants M2718 to M2720.
+
+## Review round 7: the context pack size (row R7-WT-3, area wt)
+
+- **D1317** `active` The review of round 7 for config-registry (finding R7-WT-3, medium, area wt) amends D886 for one row. `config set --apply context.pack_max_chars 600` exited 0 and `config explain` printed 600 while the pack stayed at 4,000, because only D886 said that the key is not read. `core/context/pack.mjs` now reads `context.pack_max_chars` through the config reader, keeps the default of 4,000 for a value that is not a positive whole number, and names the limit it cut at in its cut line. The registry row takes an integer from 500 to 16,000, so `config set` refuses 499 or 16001 before it prints a preview. D886 stays in force for `request.api_budget` and `merge.bot_logins`, which are still read from their modules' constants, a stated limit. Mutants M3156 to M3160.
