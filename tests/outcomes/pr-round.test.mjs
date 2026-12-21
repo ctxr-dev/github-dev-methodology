@@ -12,6 +12,7 @@ import { NOW_MS, PULL, roundWorld } from "./lib/round-world.mjs";
 const ROUND = (world) => [
   { thread: "T1", kind: "fixed", line: "Moved the null check before the loop, see {file src/b.mjs:1} and {commit " + world.first + "}" },
   { thread: "T2", kind: "not_changed", line: "The current order is needed because the cache is filled first" },
+  { thread: "B1", kind: "fixed", line: "Done" },
 ];
 const preview = (world, list = ROUND(world), overrides = {}) => run([String(PULL), "--replies", world.repliesFile(list)], { ...world.ctx, ...overrides });
 const apply = (world, id, overrides = {}) => run([String(PULL), "--apply", id], { ...world.ctx, ...overrides });
@@ -23,13 +24,13 @@ test("a round is planned and shown in full and nothing is sent", async (t) => {
   const id = found.data.previewId;
   assert.match(found.lines[0], new RegExp("^\\*\\*Preview " + id + ", fingerprint [0-9a-f]{8}, valid until \\d\\d:\\d\\d \\(30 minutes\\)\\*\\*$"));
   assert.match(found.lines.at(-1), new RegExp("^\\*\\*End of preview " + id + "\\.\\*\\* Fingerprint [0-9a-f]{8}, valid until \\d\\d:\\d\\d\\. Nothing has been sent\\.$"));
-  assert.deepEqual(found.data.steps, ["reply T1", "reply T2", "resolve B1", "re-request dana", "re-run 101"]);
+  assert.deepEqual(found.data.steps, ["reply T1", "reply T2", "reply B1", "resolve B1", "re-request dana", "re-run 101"]);
   assert.match(found.lines.join("\n"), /Fixed in \[[0-9a-f]{7}\]\(https:\/\/fake\.example\/fake\/commit\/[0-9a-f]{40}\): Moved the null check before the loop, see \[src\/b\.mjs:1\]\(/);
   assert.match(found.lines.join("\n"), /Not changed: The current order is needed because the cache is filled first/);
   assert.deepEqual(world.sends(), []);
   const stored = JSON.parse(readFileSync(join(world.home, "previews", id + ".json"), "utf8"));
   assert.deepEqual([stored.kind, stored.pull, stored.repo, stored.reviewers, stored.failedRuns], ["pr-round", PULL, "github.com/o/r", ["dana"], ["101"]]);
-  assert.deepEqual(stored.touches.map((touch) => touch.ref), ["reply to thread T1", "reply to thread T2", "resolve thread B1", "re-request dana", "re-run check run 101"]);
+  assert.deepEqual(stored.touches.map((touch) => touch.ref), ["reply to thread T1", "reply to thread T2", "reply to thread B1", "resolve thread B1", "re-request dana", "re-run check run 101"]);
 });
 
 test("a new preview for the same pull request deletes the older one", async (t) => {
@@ -46,8 +47,8 @@ test("apply sends every step in order after one confirmation and says how to und
   const { data } = await preview(world);
   const found = await apply(world, data.previewId);
   assert.equal(found.exit, 0);
-  assert.deepEqual(world.sends(), ["changeHost.reply", "changeHost.reply", "changeHost.resolveThread", "changeHost.requestReviews", "changeHost.rerunChecks"]);
-  assert.equal(found.lines.length, 5);
+  assert.deepEqual(world.sends(), ["changeHost.reply", "changeHost.reply", "changeHost.reply", "changeHost.resolveThread", "changeHost.requestReviews", "changeHost.rerunChecks"]);
+  assert.equal(found.lines.length, 6);
   for (const line of found.lines) assert.match(line, /^sent .* \(undo: .*\)$/);
   const ref = { id: "github.com/o/r#7", host: "github.com", owner: "o", repo: "r", number: 7 };
   const aimed = { ...ref, nodeId: "PR_node_7" };
@@ -66,7 +67,7 @@ test("a person thread is never closed, a bot thread only when outdated, a declin
   const found = await preview(world, list);
   assert.deepEqual(found.data.steps.filter((step) => step.startsWith("resolve")), []);
   const open = roundWorld(t, { resolvePerson: true });
-  const fixed = await preview(open, [{ thread: "P1", kind: "fixed", line: "Done" }, { thread: "T2", kind: "not_changed", line: "Kept as it is" }]);
+  const fixed = await preview(open, [{ thread: "P1", kind: "fixed", line: "Done" }, { thread: "B1", kind: "fixed", line: "Done" }, { thread: "T2", kind: "not_changed", line: "Kept as it is" }]);
   assert.deepEqual(fixed.data.steps.filter((step) => step.startsWith("resolve")), ["resolve B1", "resolve P1"]);
 });
 
@@ -105,7 +106,7 @@ test("a failed step stops the round and a second apply resumes by read-back, nev
   const resumed = await apply(world, data.previewId);
   assert.equal(resumed.exit, 0);
   assert.equal(resumed.lines[0], "already sent reply T1");
-  assert.deepEqual(world.sends().slice(1), ["changeHost.reply", "changeHost.resolveThread", "changeHost.requestReviews", "changeHost.rerunChecks"]);
+  assert.deepEqual(world.sends().slice(1), ["changeHost.reply", "changeHost.reply", "changeHost.resolveThread", "changeHost.requestReviews", "changeHost.rerunChecks"]);
 });
 
 test("a reply line that breaks the grammar is refused and names its thread", async (t) => {
@@ -184,7 +185,7 @@ test("the terminal path refuses under a client, asks y or N, and sends nothing o
   const yes = await apply(world, data.previewId, { ...alone, prompt: async () => "y" });
   assert.equal(yes.exit, 0);
   assert.match(world.output.at(-1), new RegExp("End of preview " + data.previewId));
-  assert.equal(world.sends().length, 5);
+  assert.equal(world.sends().length, 6);
 });
 
 test("misuse: a missing number, a flag, both modes and no review host", async (t) => {
