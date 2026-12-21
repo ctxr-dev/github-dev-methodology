@@ -9,12 +9,17 @@ const DEFAULT_REF = "refs/remotes/origin/HEAD";
 const BRANCH_REF = "refs/heads/";
 const ORIGIN_PREFIX = /^origin\//;
 
-export class GitReadCut extends Error {}
+export class GitReadCut extends Error {
+  constructor(message, { budgetSpent = false } = {}) {
+    super(message);
+    this.budgetSpent = budgetSpent;
+  }
+}
 
 function readLimitMs(ports) {
   const left = scopeBudgetMs(ports);
   if (left === null) return GIT_READ_LIMIT_MS;
-  if (left <= 0) throw new GitReadCut("calmer: no time is left for a git read");
+  if (left <= 0) throw new GitReadCut("calmer: no time is left for a git read", { budgetSpent: true });
   return Math.min(GIT_READ_LIMIT_MS, left);
 }
 
@@ -23,12 +28,12 @@ const budgetedExec = (exec, ports) => Object.freeze({ ...exec, run: (tool, args,
 const timedOut = (result) => result.error?.code === "ETIMEDOUT" || result.signal === "SIGTERM";
 
 export function strictExec(exec, ports) {
-  const bounded = budgetedExec(exec, ports);
   return Object.freeze({
     ...exec,
     run: (tool, args, options) => {
-      const result = bounded.run(tool, args, options);
-      if (timedOut(result)) throw new GitReadCut("calmer: a git read ran out of time");
+      const limit = readLimitMs(ports);
+      const result = exec.run(tool, args, { ...options, timeout: limit });
+      if (timedOut(result)) throw new GitReadCut("calmer: a git read ran out of time", { budgetSpent: limit < GIT_READ_LIMIT_MS });
       return result;
     },
   });
