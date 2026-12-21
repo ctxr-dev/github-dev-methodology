@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, test } from "node:test";
 import { resetMasker } from "../../plugins/calmer/skills/calmer/scripts/core/output.mjs";
 import { VANISHED } from "../../plugins/calmer/skills/calmer/scripts/core/worktrees/repair.mjs";
-import { SECOND_SESSION, dispatch } from "./lib/dispatch.mjs";
+import { FIRST_SESSION, SECOND_SESSION, dispatch } from "./lib/dispatch.mjs";
 import { git as sh, makeEnv } from "./lib/env.mjs";
 
 afterEach(() => resetMasker());
@@ -49,6 +49,7 @@ test("adopt by another session refuses a lease whose folder is gone and leaves t
   const taken = await dispatch(env, ["adopt", "ABC-1", "--confirm"], SECOND_SESSION);
   assert.equal(taken.code, 1);
   assert.match(taken.text, new RegExp(VANISHED));
+  assert.match(taken.text, new RegExp(`the \\S+ session ${FIRST_SESSION} that holds the lease runs calmer work ABC-1 to make the folder again`));
   assert.deepEqual([headOf(env).epoch, headOf(env).session_id], [before.epoch, before.session_id]);
 });
 
@@ -67,4 +68,12 @@ test("work by another session names the holder and not adopt when the folder is 
   assert.match(refused.text, /its folder \S+ is gone: that session runs calmer work ABC-1/);
   assert.doesNotMatch(refused.text, /run calmer adopt/);
   assert.equal(headOf(env).epoch, 2);
+});
+
+test("adopt after release refuses a lease whose folder is gone and says that work makes a new one", async (t) => {
+  const env = await leasedThenDeleted(t);
+  assert.equal((await dispatch(env, ["release", "ABC-1"])).code, 0);
+  const taken = await dispatch(env, ["adopt", "ABC-1"], SECOND_SESSION);
+  assert.equal(taken.code, 1);
+  assert.match(taken.text, /nothing to adopt for ABC-1: git lists \S+ but the folder is gone; calmer work ABC-1 makes a new one/);
 });
