@@ -221,11 +221,11 @@ test("a not-configured account gives the same decision with and without the earl
   }
 });
 
-test("a 60 MB PreToolUse payload is never allowed: Claude asks and Codex denies", () => {
+test("a 60 MB PreToolUse payload is never allowed: a shell tool is denied on Claude and on Codex", () => {
   const made = makeAccount(product.root);
   const real = relaunch(made.account);
   const payload = JSON.stringify({ session_id: "s", cwd: made.account, tool_name: "Bash", tool_input: { command: `echo ${"x".repeat(60 * 1024 * 1024)}` } });
-  for (const [client, decision] of [["claude", "ask"], ["codex", "deny"]]) {
+  for (const [client, decision] of [["claude", "deny"], ["codex", "deny"]]) {
     const result = runLauncher({ launcher: real, args: ["--client", client], input: payload });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, new RegExp(`"permissionDecision":"${decision}"`), client);

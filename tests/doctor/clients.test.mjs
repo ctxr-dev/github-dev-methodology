@@ -79,7 +79,7 @@ test("the limits line is one line, and --all details hold the OMP, timing and co
   assert.equal(line.level, "ok");
   assert.match(line.message, /calmer doctor --all/);
   const text = line.details.join("\n");
-  for (const needle of ["`eval` cell runs shell commands that no `tool_call` event shows", "extension that loads after Calmer", "client switch in a file or in managed policy", "OMP `disabledExtensions`, a project `extensions` list", "quiet machine", "unmasked copy of a large result", "on Claude Code in `tool-results/<id>.txt`, on OMP in its session artifacts and the `details` of a result", "model reads it only through a masked Read result"]) assert.ok(text.includes(needle), needle);
+  for (const needle of ["`eval` cell runs shell commands that no `tool_call` event shows", "extension that loads after Calmer", "client switch in a file or in managed policy", "OMP `disabledExtensions`, a project `extensions` list", "quiet machine", "unmasked copy of a large result", "on Claude Code in `tool-results/<id>.txt`, on OMP in its session artifacts and the `details` of a result", "model reads it only through a masked tool result (Read, Grep, a shell read or an MCP text result)"]) assert.ok(text.includes(needle), needle);
 });
 
 test("a machine with no OMP prints no OMP limit", (t) => {

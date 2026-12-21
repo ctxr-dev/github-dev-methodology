@@ -47,6 +47,8 @@ export function probesVerb(unit) {
   return unit.call.segments.some((segment) => unlocatedVerb(wordsOf(segment, null), forms));
 }
 
+const requestText = (unit, send) => (unit.assigned?.length > 0 ? `${[...unit.assigned, ...send.segment.words.map((word) => word.raw)].join(" ")}\n${unit.call.text}` : unit.call.text);
+
 async function scan(context, request) {
   if (typeof context.outbound !== "function") return null;
   try {
@@ -80,7 +82,7 @@ export async function sendFindings(units, context) {
   const found = [];
   for (const unit of units) {
     for (const send of sendSegments(unit, context)) {
-      const request = { class: send.form.class, id: send.form.id, text: unit.call.text, tiers: SCAN_TIERS, unit: unit.id };
+      const request = { class: send.form.class, id: send.form.id, text: requestText(unit, send), tiers: SCAN_TIERS, unit: unit.id };
       const verdict = await scan(context, request);
       if (verdict !== null) found.push(...mapVerdict(verdict, { class: send.form.class, unit: unit.id }));
     }

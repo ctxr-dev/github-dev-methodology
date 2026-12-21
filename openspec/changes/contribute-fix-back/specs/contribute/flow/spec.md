@@ -125,6 +125,18 @@ A fix that has no drift group SHALL give the command and the first error line as
 - **THEN** it asks for the command and the first error line and makes no search
 - **AND** with `--command` and `--error` it searches by those two words
 
+### Requirement: The words of a fix with no drift group are counted in characters
+
+The flow SHALL refuse a `--command` or an `--error` of more than 4,096 characters, counted as code points, with the approved refusal line and nothing sent. A text of exactly 4,096 characters SHALL be read, also when each character takes two UTF-16 units.
+
+**Decisions**: D1256
+
+#### Scenario: A command of emoji is counted by character
+
+- **GIVEN** a `--command` of 4,096 emoji, and one of 4,097
+- **WHEN** the entry is read
+- **THEN** the first is read and the second is refused with the approved line, and nothing is sent
+
 ### Requirement: A fix and pull request need a failing test and a small diff
 
 A fix and pull request SHALL be offered only for a defect or a drift update that has a failing test (fixture-only, or docs only), of at most 400 lines and 20 files, and only when the upstream accepts pull requests from outsiders. Everything else, such as a wrong rule, a new idea, a missing repro or a diff too big, SHALL be an issue only, which needs no fork and no clone.

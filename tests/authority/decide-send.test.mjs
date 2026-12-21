@@ -98,16 +98,16 @@ test("a call that holds a send segment must be one simple command, and the refus
   assert.equal((await sendOf("echo hi && ls")).result.decision, "allow");
 });
 
-test("a unit that a row already denied is not scanned, and the other units still are", async () => {
+test("a unit that a row already denied is scanned too, and its decision stays the row that denied it", async () => {
   const denyPush = { rows: [{ id: "plain-push", match: (unit) => (unit.call?.text.includes("git push -c") ? { decision: "deny", rule: "plain-push", reason: "plain-push: blocked" } : null) }] };
   const decide = createDecider([lock, denyPush]);
   const outbound = outboundOf();
   const result = await decide("bash -c 'git push -c k=v origin x'", contextOf({ outbound }));
   assert.equal(result.rule, "plain-push");
-  assert.deepEqual(outbound.requests, []);
+  assert.equal(outbound.requests.length, 1);
   const other = await decide("bash -c 'git push origin x'", contextOf({ outbound }));
   assert.equal(other.rule, "lock-push");
-  assert.equal(outbound.requests.length, 1);
+  assert.equal(outbound.requests.length, 2);
 });
 
 test("a context with no scan function leaves every send segment unscanned and a quiet call never calls the scan", async () => {
@@ -124,13 +124,13 @@ test("a renamed copy of git is scanned as the git push it is, and a plain unknow
   for (const text of ["./make test", "echo hi", "./run.sh --push"]) assert.deepEqual((await sendOf(text)).requests, [], text);
 });
 
-test("a lock that already denies a commit or a push on this client leaves the scan out, and a lock that asks does not", async () => {
+test("a lock that already denies a commit or a push on this client still runs the scan, and a lock that asks runs it too", async () => {
   const denying = [{ client: CLIENTS[1] }, { client: CLIENTS[3] }, { client: CLIENTS[0], extra: { permissions: { commit: "never", push: "never", pr: "never", merge: "never", auto_merge: "never" } } }];
   for (const { client, extra } of denying) {
     for (const text of ["git commit -m x", "git push origin feature"]) {
       const { result, requests } = await sendOf(text, { client, extra, locks: true });
       assert.equal(result.decision, "deny", `${client.name}: ${text}`);
-      assert.deepEqual(requests, [], `${client.name}: ${text}`);
+      assert.equal(requests.length, 1, `${client.name}: ${text}`);
     }
   }
   for (const client of [CLIENTS[0], CLIENTS[2]]) {
