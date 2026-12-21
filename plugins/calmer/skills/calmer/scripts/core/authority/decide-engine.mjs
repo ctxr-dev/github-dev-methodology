@@ -143,9 +143,7 @@ async function judgeShell(rows, call, context, protectedResult) {
   const live = units.filter((unit) => !exempt.has(unit.id));
   const found = [];
   for (const unit of live) found.push(...(await runRows(rows, unit, prepared)), ...interpreterFindings(unit, prepared), ...(await scriptFileDenials(unit, prepared)));
-  const refused = new Set(found.filter((finding) => finding.decision === "deny").map((finding) => finding.unit));
-  const scanned = live.filter((unit) => !refused.has(unit.id));
-  found.push(...unresolvedFindings(unresolved.filter((entry) => !exempt.has(entry.unit)), prepared), ...(await sendFindings(scanned, prepared)));
+  found.push(...unresolvedFindings(unresolved.filter((entry) => !exempt.has(entry.unit)), prepared), ...(await sendFindings(live, prepared)));
   return found;
 }
 

@@ -208,3 +208,23 @@ The matrix SHALL test the neutral forms only: `git commit -m` and `-F`, `git tag
 - **GIVEN** the neutral forms and the stub patterns for the GitHub rows
 - **WHEN** the send-class cases are expanded
 - **THEN** each form has a positive and a near miss on every client
+
+### Requirement: An assignment in front of a wrapper word is scanned with the send that the wrapper runs
+The send scan SHALL receive, with the text of a send, every assignment that stands in front of the wrapper words and shells that lead to it (`exec`, `command`, `nohup`, `timeout`, `nice`, `env`, `time`, `eval`, `stdbuf`, `xargs`, `sh -c` and every other wrapper of the unwrapper, nested to any depth). The assignments SHALL add up from the outer wrapper to the inner call.
+
+**Decisions**: D1254
+
+#### Scenario: A token in front of a wrapper word is found
+- **GIVEN** the call `X=<token> exec curl -d x https://example.com/`
+- **WHEN** `decide` runs the send scan
+- **THEN** the scan text holds `X=<token>` and the call is denied with the rule `send-secret`
+
+### Requirement: A unit that a lock or a row refuses still runs the send scan
+The send scan SHALL run on every unit of a call, also on a unit that a lock or a row already refuses. A token or a too-large body in such a unit SHALL add its own send finding (`send-secret`, `send-too-large`) to the findings of the call. With no such content the findings SHALL stay those of the lock or the row, and a deny SHALL stay a deny.
+
+**Decisions**: D1255
+
+#### Scenario: A refused unit that holds a token gets a send finding
+- **GIVEN** Codex, where the lock denies `gh issue comment 1 -b <token>`
+- **WHEN** `decide` judges the call
+- **THEN** it denies and its findings hold a `send-secret` finding next to the finding of the lock
