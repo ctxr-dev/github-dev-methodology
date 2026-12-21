@@ -225,3 +225,27 @@ At its end `init` SHALL print one line, never a question, that recommends a sepa
 - **GIVEN** the user takes no action on the recommendation
 - **WHEN** init is run again
 - **THEN** it still finishes and activates the repository
+
+### Requirement: Init: an account with no entry in the account database stops the run
+
+`calmer init` SHALL, for an account with no entry in the account database, print the install line of the doctor copy item, write nothing and exit 4 (needs the user), and SHALL NOT end in a stack trace.
+
+**Decisions**: D941, D1346
+
+#### Scenario: No entry in the account database
+
+- **GIVEN** an account with no entry in the account database
+- **WHEN** `calmer init` runs
+- **THEN** it prints the install line, writes nothing, exits 4 and shows no system error text
+
+### Requirement: Init: a terminal run writes the git config record
+
+`calmer init` SHALL write the `git-config-files` record when it runs in a terminal that no agent started and git names at least one config file. A run that an agent started SHALL write no record.
+
+**Decisions**: D1345
+
+#### Scenario: Init in a terminal writes the record
+
+- **GIVEN** no `git-config-files` record
+- **WHEN** `calmer init` runs in a terminal
+- **THEN** the record exists, and a run outside a terminal leaves it missing

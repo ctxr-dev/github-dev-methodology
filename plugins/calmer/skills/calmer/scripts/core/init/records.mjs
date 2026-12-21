@@ -1,6 +1,7 @@
-import { accessSync, constants, realpathSync, statSync } from "node:fs";
+import { accessSync, constants, existsSync, realpathSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
+import { collectGitConfigFiles, writeGitConfigRecord } from "../authority/git-config-record.mjs";
 import { cleanPath, createExec } from "../exec.mjs";
 import { ON_DISK_VERSION } from "../fs-atomic.mjs";
 import { nodePathFile, toolPathsFile } from "../paths.mjs";
@@ -71,4 +72,14 @@ export async function recordTools({ home, env = process.env, atomic, candidates,
     wrote.push("node");
   }
   return { status: "written", wrote, psFromPath: first?.fromPath === true, lines: [] };
+}
+
+export async function recordGitConfig({ atomic, home, account, cwd, exec, exists = existsSync }) {
+  try {
+    const git = (args, where) => exec.run("git", args, { cwd: where });
+    const query = { git, cwd, account, exists };
+    if (collectGitConfigFiles(query).length > 0) await writeGitConfigRecord({ atomic, home, ...query });
+  } catch {
+    return;
+  }
 }
