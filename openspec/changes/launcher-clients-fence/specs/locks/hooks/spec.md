@@ -502,7 +502,7 @@ The hook SHALL judge a call that names the upstream of Calmer, `github.com/ctxr-
 
 ### Requirement: Hook: the host and the name of a repository are read with one fold
 
-The hook SHALL read the repository that a raw `gh` write names (arguments, `GH_HOST`, the clone origin, the `gh` default of the folder) with the host fold and decoded path of D1204: a subdomain of `github.com`, a port, a user and a trailing dot are `github.com`, an escaped character is that character, and the former name of the upstream is the upstream. A host that only starts or ends like `github.com` stays another host. A `gh` default that is no repository leaves the clone to its remotes.
+The hook SHALL read the repository that a raw `gh` write names (arguments, `GH_HOST`, the clone origin, the `gh` default) with the host fold and decoded path of D1204: a subdomain of `github.com`, a port, a user and a trailing dot are `github.com`, an escaped character is that character, and the former name of the upstream is the upstream. A host that only starts or ends like `github.com` is another host. A `gh` default that is no repository leaves the clone to its remotes.
 
 **Decisions**: D1206
 
