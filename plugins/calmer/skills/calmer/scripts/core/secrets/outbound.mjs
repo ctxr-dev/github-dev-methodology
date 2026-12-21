@@ -202,13 +202,15 @@ function extract(words, ctx, forced = false) {
   const rest = start < 0 ? [] : [programName(words[start]), ...words.slice(start + 1)];
   const prefixed = start < 0 ? words : words.slice(0, start);
   const command = rest[0] ?? "";
-  if (command === "gh") extractGh(rest, ctx, out);
-  else if (command === "git") {
+  if (command === "gh") {
+    for (const assignment of prefixed) addValue(out, assignment, ctx);
+    extractGh(rest, ctx, out);
+  } else if (command === "git") {
     extractGit(rest, ctx, out);
     if (out.push && prefixed.some((word) => HIDDEN_PUSH.test(word))) out.deny = ctx.texts.hiddenPush;
   } else if (rest.length > 0 && (forced || readsAsSend(rest))) {
     for (const assignment of prefixed) addValue(out, assignment, ctx);
-    extractWords(rest, ctx, out);
+    extractWords(rest, ctx, out, forced);
   }
   return { ...out, command, words: rest };
 }
