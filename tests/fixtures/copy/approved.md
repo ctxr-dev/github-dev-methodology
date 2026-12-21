@@ -4075,7 +4075,7 @@ the stated-limit line of the README and `doctor`: "Calmer asks before the main c
 ## RV-1225 - The README and `calmer doctor`: a slow git read or check is stopped and answered as too slow, and a hung node is stopped by the launcher
 
 ```
-the stated-limit line of the README and `doctor`: "A git read that waits for more than about 30 seconds, or a check that takes more than about 40 seconds in all, is stopped on Claude and Codex, and the call is answered as too slow: with a question on Claude in its default mode, and with a deny on Claude in acceptEdits or bypass mode and on Codex. A hung node (a Node.js process that stops answering) is stopped by the launcher of Claude and Codex after about 50 seconds, and the call is denied, even one that no lock covers."
+the stated-limit line of the README and `doctor`: "A git read that waits for more than about 30 seconds, or a check that takes more than about 40 seconds in all, is stopped on Claude and Codex, and the call is answered as too slow: with a question on Claude in its default mode, and with a deny on Claude in acceptEdits or bypass mode and on Codex. A hung node (a Node.js process that stops answering) is stopped by the launcher of Claude and Codex after about 50 seconds, and the call is denied, even one that no lock covers. On OMP, a git read that waits for more than about 30 seconds is denied, and the answer says that the hook is broken; a check that waits for more than about 50 seconds is denied as too slow; OMP asks no question in either case, also when a person is there to ask."
 ```
 
 ## RV-1226 - The README and `calmer doctor`: a git reset --hard on a leased branch follows the commit lock, and the other history rewrites are not matched
