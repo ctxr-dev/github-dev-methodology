@@ -27,13 +27,13 @@ test("RV-801: the output of a failed call is not masked on Codex, in the README 
   assert.equal(stated(doctorDetails(t, ["claude", "omp"]), quote("RV-801")), false);
 });
 
-test("RV-802: the README says that Codex hooks mask no result", () => {
-  assert.equal(holds(readme, quote("RV-802")), true);
+test("RV-1268: the README says that Codex hooks mask no result", () => {
+  assert.equal(holds(readme, quote("RV-1268")), true);
 });
 
-test("RV-803: doctor says that Codex ignores a replaced result and names no other client in that line", (t) => {
-  assert.equal(stated(doctorDetails(t, ["codex"]), quote("RV-803")), true);
-  assert.equal(stated(doctorDetails(t, ["claude", "omp"]), quote("RV-803")), false);
+test("RV-1268: doctor says the same on Codex and names no other client in that line", (t) => {
+  assert.equal(stated(doctorDetails(t, ["codex"]), quote("RV-1268")), true);
+  assert.equal(stated(doctorDetails(t, ["claude", "omp"]), quote("RV-1268")), false);
 });
 
 test("RV-1232: a token is masked through terminal codes and stops at any other byte, in the README and in doctor on every client", (t) => {
@@ -48,6 +48,6 @@ test("RV-804: doctor says that a client with no result hook masks no result", ()
 
 test("a README and a doctor that drop the statements fail the checks above", (t) => {
   assert.equal(holds("", quote("RV-800")), false);
-  assert.equal(stated([], quote("RV-803")), false);
+  assert.equal(stated([], quote("RV-1268")), false);
   assert.equal(stated(maskingLines([]), quote("RV-801")), false);
 });
