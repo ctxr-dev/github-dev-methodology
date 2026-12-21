@@ -20,9 +20,9 @@ Use this page when `calmer pr watch` shows a red CI or a red review. One round i
 
 ## Waiting between polls
 
-`calmer pr watch <pr> --bounded 540` returns after the bound and exits 3 while the pull request is not ready. It also returns at once with exit 3 when the next move is yours: the last line names a red, a conflict or a stale approval and has no `(waiting ...)`. Act on it, then call the watch again. Calmer builds no wake-up command. The client's own tool does the waiting, and you call the watch again when it returns.
+`calmer pr watch <pr> --bounded 540` returns after the bound and exits 3 while the pull request is not ready. It also returns at once with exit 3 when the next move is yours: the last line names a red, a conflict or a stale approval and has no `(waiting ...)`. Act on it, then call the watch again. It also returns at once with `review_pending` as the reason when a gate bot did not answer in time or a person nobody asked: run `calmer pr request-reviews <pr>`, then call the watch again. Calmer builds no wake-up command. The client's own tool does the waiting, and you call the watch again when it returns.
 
-The watch exits 0 when every pending outcome is a person or a team. It prints that the pull request waits on them since a time, with "nothing for you yet", and releases the lease. Nothing is left for you: do not call the watch again, and tell the user who has the pull request.
+The watch exits 0 only when every pending person or team was asked and every pending outcome is a person or a team. It prints that the pull request waits on them since a time, with "nothing for you yet", and releases the lease. Nothing is left for you: do not call the watch again, and tell the user who has the pull request.
 
 - Claude Code: run the watch as a background command, or end the turn and call `ScheduleWakeup` for the next call.
 - OMP: run the watch through the `bash` tool with `async` and `notify`, and act on the notification.
