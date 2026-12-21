@@ -1,0 +1,24 @@
+const AUTHORITY = "plugins/calmer/skills/calmer/scripts/core/authority";
+const ROWS_WORKTREE = `${AUTHORITY}/rows-ask-worktree.mjs`;
+const FENCE_ARGV = `${AUTHORITY}/fence-argv.mjs`;
+const CONTENT_TEST = "tests/authority/hook-worktree-content.test.mjs";
+
+const swap = (file, find, replace) => ({ file, find, replace });
+const killer = (file, test) => ({ file, test });
+
+const CONTENT_HELD = killer(CONTENT_TEST, "a recursive ACL or flag change, a recursive git rm and a recursive copy over the root of a leased worktree are judged, on claude");
+const CONTENT_KEPT = killer(CONTENT_TEST, "the same calls below the root, a copy that reads the root, truncate and a redirection are not judged as a removal, on claude");
+
+export const rows = [
+  { id: "m3019-setfacl-and-chflags-are-no-acl-programs", mutant: "M3019", defect: "setfacl and chflags are not programs of the ACL arm of the worktree row, so a recursive change of the ACL or of the file flags of a leased root passes without a question", killedBy: [CONTENT_HELD], edits: [swap(ROWS_WORKTREE, 'const ACL_PROGRAMS = ["setfacl", "chflags"];', "const ACL_PROGRAMS = [];")] },
+  { id: "m3020-a-setfacl-without-recursion-is-judged", mutant: "M3020", defect: "the ACL arm does not read the recursion of the call, so setfacl on the root without a recursive option asks like the recursive call", killedBy: [CONTENT_KEPT], edits: [swap(ROWS_WORKTREE, "ACL_PROGRAMS.includes(name) && mayRecurse(options, OWNERSHIP) && ", "ACL_PROGRAMS.includes(name) && ")] },
+  { id: "m3021-git-rm-of-the-root-is-not-judged", mutant: "M3021", defect: "the git rm arm is not part of the worktree row, so git rm -r with the pathspec . or the root of a leased worktree deletes its tracked files without a question", killedBy: [CONTENT_HELD], edits: [swap(ROWS_WORKTREE, " || removesTrackedRoot(unit, context, fence)", " || false")] },
+  { id: "m3022-a-dry-run-of-git-rm-is-judged", mutant: "M3022", defect: "the git rm arm does not skip a dry run, so git rm -rn . in a leased worktree asks although it deletes nothing", killedBy: [CONTENT_KEPT], edits: [swap(ROWS_WORKTREE, 'command.verb !== "rm" || isDryRun(command) || keepsFiles(command)', 'command.verb !== "rm" || keepsFiles(command)')] },
+  { id: "m3023-git-rm-cached-is-judged", mutant: "M3023", defect: "the git rm arm does not skip --cached, so git rm -r --cached . asks although it only takes the files out of the index and keeps them on disk", killedBy: [CONTENT_KEPT], edits: [swap(ROWS_WORKTREE, 'command.verb !== "rm" || isDryRun(command) || keepsFiles(command)', 'command.verb !== "rm" || isDryRun(command)')] },
+  { id: "m3024-git-rm-ignores-the-folder-of-the-call", mutant: "M3024", defect: "the pathspecs of git rm are resolved against the working folder of the hook and not against the folder that -C names, so git -C <root> rm -r . is not judged and git -C <root>/sub rm -r . is judged as the root", killedBy: [CONTENT_HELD, CONTENT_KEPT], edits: [swap(ROWS_WORKTREE, 'fence.hits("lease", command.operands.map(valueOf), baseOf(command, context))', 'fence.hits("lease", command.operands.map(valueOf), context.cwd ?? "/")')] },
+  { id: "m3025-a-copy-without-recursion-is-judged", mutant: "M3025", defect: "the copy arm does not read the recursion of the call, so cp of one file to the root of a leased worktree asks like cp -r", killedBy: [CONTENT_KEPT], edits: [swap(ROWS_WORKTREE, 'name === "cp" && mayRecurse(options, CP) && ', 'name === "cp" && ')] },
+  { id: "m3026-the-target-directory-of-cp-is-not-read", mutant: "M3026", defect: "the destination of cp is always its last operand, so cp -r -t <root> <source> passes and cp -t <other> -r <root> asks as a copy over the root", killedBy: [CONTENT_HELD, CONTENT_KEPT], edits: [swap(FENCE_ARGV, "return named.length > 0 ? named : operands.slice(-1);", "return operands.slice(-1);")] },
+  { id: "m3027-cp-recursion-is-read-from-the-letter-r-only", mutant: "M3027", defect: "only a cluster with a small r is a recursive cp, so cp -R and cp -a over the root of a leased worktree pass", killedBy: [CONTENT_HELD], edits: [swap(FENCE_ARGV, "cluster: /^-[A-Za-z]*[rRa][A-Za-z]*$/ })", "cluster: /^-[A-Za-z]*r[A-Za-z]*$/ })")] },
+  { id: "m3028-gcp-is-no-cp", mutant: "M3028", defect: "gcp is not read as cp, so the copy of GNU coreutils under its prefixed name over the root of a leased worktree passes", killedBy: [CONTENT_HELD], edits: [swap(FENCE_ARGV, ', gcp: "cp" }', " }")] },
+  { id: "m3029-a-copy-below-the-root-is-judged-as-the-root", mutant: "M3029", defect: "the root verdict of the worktree row holds a destination below the leased root too, so cp -r <source> <root>/sub asks like the copy over the root", killedBy: [CONTENT_KEPT], edits: [swap(ROWS_WORKTREE, "root: (target, { leased }) => leased.some((root) => sameComponents(root, target)),", "root: (target, { leased }) => leased.some((root) => sameComponents(root, target) || startsWithComponents(target, root)),")] },
+];
