@@ -1,4 +1,4 @@
-import { parseRemote } from "../core/identity.mjs";
+import { canonicalHost, decodedSegments, parseRemote } from "../core/identity.mjs";
 import { createExec } from "../core/exec.mjs";
 import { createGit } from "../core/worktrees/git.mjs";
 import { strictExec } from "./hook-git.mjs";
@@ -6,19 +6,15 @@ import { strictExec } from "./hook-git.mjs";
 const REMOTE_ROW = /^(\S+)\t(.*) \((fetch|push)\)$/;
 const RESOLVED_ROW = /^remote\.(.+)\.gh-resolved (.*)$/;
 const DEFAULT_HOST = "github.com";
-
-const foldHost = (host) => (host === DEFAULT_HOST || host.endsWith(`.${DEFAULT_HOST}`) ? DEFAULT_HOST : host);
-
-function identityOfUrl(url) {
-  const parsed = parseRemote(url);
-  return parsed === null ? null : { ...parsed, host: foldHost(parsed.host) };
-}
+const DOT_NAMES = new Set(["", ".", ".."]);
 
 function identityOfFullName(text) {
-  const parts = text.toLowerCase().split("/");
-  if (parts.length === 2) return parts.every((part) => part !== "") ? { host: DEFAULT_HOST, owner: parts[0], repo: parts[1] } : null;
-  if (parts.length === 3) return parts.every((part) => part !== "") ? { host: foldHost(parts[0]), owner: parts[1], repo: parts[2] } : null;
-  return null;
+  const segments = decodedSegments(text);
+  if (segments === null || segments.length < 2 || segments.length > 3) return null;
+  const host = segments.length === 3 ? canonicalHost(segments[0]) : DEFAULT_HOST;
+  const [owner, repo] = segments.slice(-2).map((part) => part.toLowerCase());
+  if (host === null || DOT_NAMES.has(owner) || DOT_NAMES.has(repo)) return null;
+  return { host, owner, repo: repo.replace(/\.git$/, "") };
 }
 
 function remotesOf(text) {
@@ -48,7 +44,7 @@ function unique(identities) {
   return [...seen.values()];
 }
 
-const identitiesOfRemote = (urls) => [identityOfUrl(urls?.fetch), identityOfUrl(urls?.push)];
+const identitiesOfRemote = (urls) => [parseRemote(urls?.fetch), parseRemote(urls?.push)];
 
 const overrideOf = (name, value, remotes) => (value === "base" ? identitiesOfRemote(remotes.get(name)) : [identityOfFullName(value)]);
 
