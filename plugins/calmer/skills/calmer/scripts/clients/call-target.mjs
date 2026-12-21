@@ -6,6 +6,7 @@ const REPOSITORY_VARIABLE = "GH_REPO";
 const REROUTING_VARIABLE = /^(?:GIT_CONFIG_(?:COUNT|GLOBAL|SYSTEM|NOSYSTEM|PARAMETERS|KEY_\d+|VALUE_\d+)|HOME|XDG_CONFIG_HOME)$/;
 const BUILT_BY_SHELL = /^$|^~|[$`\\*?[\]{}]/;
 const FOLDER_FLAG = /^--(?:git-dir|work-tree)(?:=(.*))?$/;
+const UNREAD_CODES = new Set(["unparsable", "depth-exceeded"]);
 
 const isBuilt = (word) => word.unreadable === true || word.dynamic === true || BUILT_BY_SHELL.test(word.value);
 const folderOf = (path) => (basename(path) === ".git" ? dirname(path) : path);
@@ -33,8 +34,10 @@ function readSegment(segment, found, cwd) {
   if (segment.program?.name === "git") for (const word of flagFolders(segment.words ?? [])) place(found.dirs, word, (value) => folderOf(resolve(cwd, value)));
 }
 
-function segmentsOf(text, cwd) {
-  return unwrap(text, { cwd }).units.filter((unit) => unit.call !== null).flatMap((unit) => unit.call.segments);
+function readCall(text, cwd, found) {
+  const read = unwrap(text, { cwd });
+  if (read.unresolved.some((entry) => UNREAD_CODES.has(entry.code))) found.unresolved = true;
+  for (const unit of read.units) for (const segment of unit.call?.segments ?? []) readSegment(segment, found, cwd);
 }
 
 export function redirectsOf(text, cwd) {
@@ -42,7 +45,7 @@ export function redirectsOf(text, cwd) {
   if (typeof text === "string" && text !== "") {
     const base = typeof cwd === "string" && cwd !== "" ? cwd : process.cwd();
     try {
-      for (const segment of segmentsOf(text, base)) readSegment(segment, found, base);
+      readCall(text, base, found);
     } catch {
       found.unresolved = true;
     }

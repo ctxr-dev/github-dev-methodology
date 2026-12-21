@@ -37,3 +37,11 @@ test("a long call is read like a short one, so a padded call is neither held for
     assert.equal(read(`GIT_DIR="$D" gh pr merge 7 ${padding}`).unresolved, true, `${length}`);
   }
 });
+
+test("a call that the reader cannot read to the end holds its target: a run that trips the scan budget, a nest beyond the depth limit and an unbalanced quote", () => {
+  const nest = `${"$(echo ".repeat(40)}x${")".repeat(40)}`;
+  for (const tail of [`echo ${"(".repeat(8000)}`, `echo ${nest}`, "echo 'x"]) {
+    assert.equal(read(`GIT_DIR=/a/.git gh pr merge 7; ${tail}`).unresolved, true, tail.slice(0, 30));
+  }
+  assert.deepEqual(read("GIT_DIR=/a/.git gh pr merge 7; echo $(echo x)"), { dirs: ["/a"], repos: [], unresolved: false });
+});

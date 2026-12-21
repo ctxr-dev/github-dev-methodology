@@ -73,3 +73,12 @@ test("a long send is read like a short one: stopped when a variable aims it at t
   assert.equal(anchored(await outbound(ask(`GIT_DIR=${clone}/.git gh issue comment 7 -b "${padded}"`))), true);
   assert.deepEqual(await outbound(ask(`GIT_DIR=${other}/.git gh issue comment 7 -b "${padded}"`)), { kind: "clean" });
 });
+
+test("a send in a call that the reader cannot read to the end is checked like a send to the upstream", async (t) => {
+  const world = await upstreamWorld(t);
+  const own = gitRepo(t, { origin: `https://github.com/${OWN_REPO}.git`, label: "own" });
+  const outbound = createOutbound({ client: "claude", ports: world.ports({ cwd: own }) });
+  const nest = `${"$(echo ".repeat(40)}x${")".repeat(40)}`;
+  for (const tail of [`echo ${nest}`, "echo 'x"]) assert.equal(anchored(await outbound(ask(`gh issue comment 7 -b "${SAY}"; ${tail}`))), true, tail.slice(0, 30));
+  assert.deepEqual(await outbound(ask(`gh issue comment 7 -b "${SAY}"; echo $(echo x)`)), { kind: "clean" });
+});
