@@ -4059,3 +4059,9 @@ the stated-limit line of the README and `doctor`: "The failing output of a contr
 ```
 the stated-limit line of the README and `doctor`: "The private-strings check for a contribution finds a name from your machine (your user name, a git value, an owner, a repository, a login, a team, the tracker hint, a config key or a lease key) only as a token of six or more characters that no letter touches, so a private name of five or fewer characters is not found on its own, and a longer name with a letter glued to it, such as ACMECORPs or xACMECORP, is not found. The failing output of a contribution hides your user name and the name of your repository by the same rule, and a name of five or fewer characters only where no letter, digit or underscore touches it. A home path, a host, an owner and repository pair and an address are found at any length."
 ```
+
+## RV-1172 - The README and `calmer doctor`: the roadmap profile rolls no row up under a feature or an epic
+
+```
+the stated-limit line of the README and `doctor`: "The `initiative-roadmap` profile does not roll rows up under a feature or an epic: Calmer prints no summary of the issues and pull requests under a feature or an epic, so read each child on its own."
+```
