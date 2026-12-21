@@ -43,6 +43,7 @@ export async function readInput(stream, limit) {
 export function oversizeAnswer(client, head) {
   const tool = TOOL_NAME.exec(head)?.[1] ?? "";
   if (ADAPTERS[client].tools.read.includes(tool)) return { d: "allow" };
+  if (ADAPTERS[client].tools.shell.includes(tool)) return { d: "deny", r: REASONS.tooLarge };
   return limitAnswer(client, PERMISSION_MODE.exec(head)?.[1] ?? null, "too-large", REASONS.tooLarge);
 }
 

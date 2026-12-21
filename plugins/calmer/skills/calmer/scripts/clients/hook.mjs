@@ -80,7 +80,10 @@ async function denyProbe({ client, adapter, call, payload, env, ports }) {
 async function preToolUse({ client, adapter, payload, env, ports }) {
   const call = normalizeCall(adapter, payload, env);
   if (isBareCall(call.text, "probe", ports.script)) return denyProbe({ client, adapter, call, payload, env, ports });
-  if (exceedsLimits(call)) return limitAnswer(client, call.mode, "too-large", REASONS.tooLarge);
+  if (exceedsLimits(call)) {
+    if (call.kind === "shell") return { d: "deny", r: REASONS.tooLarge };
+    return limitAnswer(client, call.mode, "too-large", REASONS.tooLarge);
+  }
   const malformed = await payloadVerdict({ client, call, payload, ports });
   if (malformed !== null) return malformed;
   const paused = ports.switches.guard.active === true;
