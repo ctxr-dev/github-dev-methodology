@@ -8,7 +8,7 @@ import { escapeRefused } from "../text-classes.mjs";
 export const PACK_MAX_CHARS = 4000;
 export const BRIEF_TOO_LONG = "the brief file is longer than 64 KB, so it was not read: shorten it";
 
-const CUT_NOTE = `cut: the rest does not fit in ${PACK_MAX_CHARS} characters`;
+const PACK_LIMIT_KEY = "context.pack_max_chars";
 const MAX_ANCESTORS = 5;
 const MAX_DECISIONS = 5;
 const MAX_ITEM_CHARS = 400;
@@ -175,8 +175,14 @@ function sectionsOf(source, parts, key) {
 const PRIORITY = Object.freeze(["header", "blockers", "unchanged", "verify", "acceptance", "ancestors", "comments", "leftOut", "advice"]);
 const DISPLAY = Object.freeze(["header", "blockers", "acceptance", "unchanged", "verify", "ancestors", "comments", "leftOut", "advice"]);
 
-function assemble(sections, notes) {
-  let budget = PACK_MAX_CHARS - size([CUT_NOTE]);
+const limitOf = (config) => {
+  const value = config(PACK_LIMIT_KEY);
+  return Number.isInteger(value) && value > 0 ? value : PACK_MAX_CHARS;
+};
+
+function assemble(sections, notes, limit) {
+  const cutNote = `cut: the rest does not fit in ${limit} characters`;
+  let budget = limit - size([cutNote]);
   let cut = false;
   const fitted = {};
   for (const id of PRIORITY) {
@@ -189,7 +195,7 @@ function assemble(sections, notes) {
   const extra = fitLines(notes, budget);
   cut = cut || extra.cut;
   const lines = [...DISPLAY.flatMap((id) => fitted[id]), ...extra.lines];
-  return cut ? [...lines, CUT_NOTE] : lines;
+  return cut ? [...lines, cutNote] : lines;
 }
 
 async function build({ config, workItems, permissionOf, readFile }, { key, briefFile }) {
@@ -199,7 +205,7 @@ async function build({ config, workItems, permissionOf, readFile }, { key, brief
   if (source.body === undefined) return [`context for ${labelOf(key)}: ${source.notes.join(" ")}`];
   const parts = bodyParts(source.body);
   const notes = [...(parts.tooLong ? [source.tooLong] : []), ...source.notes, ...source.comments.notes];
-  return assemble(sectionsOf(source, parts, key), notes);
+  return assemble(sectionsOf(source, parts, key), notes, limitOf(config));
 }
 
 export function createContextPack({ config, workItems = null, permissionOf = null, readFile = readBriefFile }) {
