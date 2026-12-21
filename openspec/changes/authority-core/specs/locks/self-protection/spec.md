@@ -129,6 +129,21 @@ The nested-client row SHALL also match, as data in hook-switches.json, Codex `-c
 - **WHEN** the calls are judged
 - **THEN** the nested-client row does not fire
 
+### Requirement: A client behind a user switch or a cleared environment asks
+The nested-client row SHALL also match a client behind `sudo`, `doas`, `su`, `runuser` or `pkexec` in any form, behind `exec -c`, and behind `env -i`, `env -` or a variable such as `HOME=` in front of `sh -c` or a shell that reads its text from input. The `-c` text of `su` and `runuser` SHALL be read as a nested command. A user switch in front of a program that is no client SHALL stay unasked.
+
+**Decisions**: D1334, D1296
+
+#### Scenario: A launch under another user or after a cleared environment asks
+- **GIVEN** `sudo -u other -- claude -p x`, `su other -c claude`, `runuser -u other -- codex exec x`, `exec -c omp -p x`, `env -i sh -c claude` and `HOME=/tmp/x sh -c claude`
+- **WHEN** the calls are judged
+- **THEN** each asks (Codex: denies), because the client starts under another user or home, or with no environment, so no hook settings load
+
+#### Scenario: A switch in front of a program that is no client passes
+- **GIVEN** `sudo ls`, `su other -c ls`, `exec -a x claude -p x` and `env -i sh -c ls`
+- **WHEN** the calls are judged
+- **THEN** the nested-client row does not fire
+
 ### Requirement: The three Calmer variables are denied and read by no check
 The nested-clients row SHALL also match `CALMER_GUARD=`, `CALMER_SECRETS=` and `CALMER_HOME=` in front of a client, and the word rule of the global options SHALL deny them in front of any verb, so the strictest row denies. No hook, launcher or CLI check SHALL read these variables, so they are no way round a lock, and no child reads one: the parent stops the attempt.
 

@@ -59,6 +59,16 @@ The unwrapper SHALL also unwrap `doas`, `setsid`, `unbuffer`, `busybox <applet>`
 - **WHEN** the unwrapper reads them
 - **THEN** each is denied like the same command typed alone, and `flock /tmp/lock -c 'git status'` passes
 
+### Requirement: A wrapper with the GNU prefix is read as the wrapper without it
+The unwrapper SHALL read `gtimeout`, `genv`, `gnohup`, `gnice` and `gstdbuf`, which GNU coreutils installs under a prefix, as `timeout`, `env`, `nohup`, `nice` and `stdbuf`. No other name SHALL take the prefix. It SHALL also read `su`, `runuser` and `pkexec` as wrappers of the command that follows the user.
+
+**Decisions**: D1335, D1334
+
+#### Scenario: A wrapper with the prefix is judged like the command it starts
+- **GIVEN** `gtimeout 5 git push --force origin feat/x`, `genv gh pr merge 12`, `gnohup git push origin feat/x` and `/opt/homebrew/bin/gtimeout 5 gh pr merge 12`
+- **WHEN** the unwrapper reads them
+- **THEN** each is judged like the same command behind the wrapper without the prefix, and `gtimeout 5 git status` passes
+
 ### Requirement: Eval runs the words after one leading pair of dashes
 The unwrapper SHALL read `eval -- <words>` as `eval <words>`: one leading `--` ends the options of `eval` in bash and zsh, and the words after it are joined by one space and run. A second `--` is a command name, so `eval -- -- git push origin feat/x` runs a program named `--` and SHALL NOT be judged as a push.
 
