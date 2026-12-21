@@ -81,7 +81,8 @@ function mapVerdict(verdict, send) {
 export async function sendFindings(units, context) {
   const found = [];
   for (const unit of units) {
-    for (const send of sendSegments(unit, context)) {
+    const sends = sendSegments(unit, context);
+    for (const send of sends) {
       const request = { class: send.form.class, id: send.form.id, text: requestText(unit, send), tiers: SCAN_TIERS, unit: unit.id };
       const verdict = await scan(context, request);
       if (verdict !== null) found.push(...mapVerdict(verdict, { class: send.form.class, unit: unit.id }));
@@ -94,7 +95,7 @@ export async function sendFindings(units, context) {
       const verdict = await scan(context, { class: "mcp", id: "mcp", name: "interpreter-text", fields: { text: unit.text }, tiers: SCAN_TIERS, unit: unit.id });
       if (verdict !== null) found.push(...mapVerdict(verdict, { class: "mcp", unit: unit.id }));
     }
-    const carried = credentialTexts(unit);
+    const carried = credentialTexts(unit, sends.length > 0);
     if (carried.length > 0) {
       const verdict = await scan(context, { class: "mcp", id: "credential-carrier", name: "credential-carrier", fields: { text: carried.join("\n") }, tiers: SCAN_TIERS, unit: unit.id });
       if (verdict !== null) found.push(...mapVerdict(verdict, { class: "mcp", unit: unit.id }));
