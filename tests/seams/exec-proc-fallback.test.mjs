@@ -78,3 +78,22 @@ test("a ps that answers is believed, and the process table is not asked", (t) =>
   const home = homeWithPs(t, ['case "$4" in', '100) echo "   20 node";;', '20) echo "    1 sh";;', "esac", ""].join("\n"));
   assert.equal(ancestorOf(home, procTable(t, CHAIN)), null);
 });
+
+const unbrokenChain = (length) => Object.fromEntries(Array.from({ length }, (_, i) => [i + 2, stat(i + 2, "sh", i + 1)]));
+const ancestorFrom = (home, procRoot, start) => createExec({ home, procRoot, env: { PATH: SAFE_PATH } }).clientAncestor({ start });
+
+test("a chain of 64 processes that reaches the first process with no client gives no client", (t) => {
+  const home = homeWithPs(t, BUSYBOX_PS);
+  assert.equal(ancestorFrom(home, procTable(t, unbrokenChain(64)), 65), null);
+});
+
+test("a chain of more than 64 processes is not walked to its end, so it counts as a client above", (t) => {
+  const home = homeWithPs(t, BUSYBOX_PS);
+  assert.equal(ancestorFrom(home, procTable(t, unbrokenChain(65)), 66), UNKNOWN_CLIENT);
+});
+
+test("a client that sits beyond the depth cap is never met, and the chain counts as a client above", (t) => {
+  const home = homeWithPs(t, BUSYBOX_PS);
+  const rows = { ...unbrokenChain(70), 2: stat(2, "claude", 1) };
+  assert.equal(ancestorFrom(home, procTable(t, rows), 71), UNKNOWN_CLIENT);
+});
