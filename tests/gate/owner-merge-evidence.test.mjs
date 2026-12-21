@@ -1,33 +1,12 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { REPO } from "../tools/classify-operations.mjs";
 import { ownerMergeHits } from "../tools/gate/owner-merge.mjs";
 import { put, tempDir } from "./helpers.mjs";
+import { IN_THE_GATE_DIGEST, RECORD_PORT, closureOf, everyJudge, gateJudges, releaseJudges, trackedFiles } from "./judge-closure.mjs";
 
-const SCRIPTS = "plugins/calmer/skills/calmer/scripts";
-const RECORD_PORT = "e2e/clients/record-port.mjs";
-const IN_THE_GATE_DIGEST = Object.freeze([
-  RECORD_PORT,
-  "e2e/clients/run.mjs",
-  "e2e/live/run.mjs",
-  "evals/run.mjs",
-  "tests/mutation/run.mjs",
-  "tests/mutation/lib/execute.mjs",
-  "tests/mutation/lib/report.mjs",
-  "tests/tools/gate/record.mjs",
-  "tests/tools/gate/matrix.mjs",
-  "tests/tools/gate/steps.mjs",
-  "tests/tools/gate/verify.mjs",
-  "tests/tools/release/integrity.mjs",
-]);
-const VALIDATE_RELEASE = Object.freeze([
-  `${SCRIPTS}/commands/validate-release.mjs`,
-  `${SCRIPTS}/commands/validate-release/release.mjs`,
-  `${SCRIPTS}/commands/validate-release/docs-readme.mjs`,
-]);
 const JUDGES_NO_ENTRY_NAMES = Object.freeze([
   "e2e/clients/checks.mjs",
   "e2e/clients/prove.mjs",
@@ -44,42 +23,15 @@ const JUDGES_THE_RELEASE_CODE_LOADS = Object.freeze([
   "tests/release/lib/problems.mjs",
   "tests/docs/lib/problems.mjs",
 ]);
-const IMPORT = /(?:import|export)\s[^'"`;]*?from\s*["']([^"']+)["']|import\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g;
-const GUARD = /\bconst\s+GUARD\s*=\s*["']([^"']+\.mjs)["']/g;
 
 const readJson = (path) => JSON.parse(readFileSync(join(REPO, path), "utf8"));
 const ownerMerge = () => readJson("openspec/ownership/_lists.json").ownerMerge;
 const gatePrefixes = () => readJson("openspec/ownership/process-tooling.json").prefixes;
-const tracked = () => execFileSync("git", ["ls-files"], { cwd: REPO, encoding: "utf8" }).split("\n").filter(Boolean);
+const tracked = () => trackedFiles(REPO);
 const covers = (prefix, path) => path === prefix || path.startsWith(`${prefix}/`);
 const offTheList = (patterns, paths) => paths.filter((path) => ownerMergeHits(patterns, [path]).length === 0);
 const outsideThePrefixes = (prefixes, paths) => paths.filter((path) => !prefixes.some((prefix) => covers(prefix, path)));
 const deadPrefixes = (prefixes, files) => prefixes.filter((prefix) => !files.some((file) => covers(prefix, file)));
-const isFile = (root, path) => existsSync(join(root, path)) && statSync(join(root, path)).isFile();
-const productCode = (path) => path.startsWith("plugins/");
-
-function edgesOf(root, file) {
-  const text = readFileSync(join(root, file), "utf8");
-  const imported = [...text.matchAll(IMPORT)].map(([, from, bare, dynamic]) => from ?? bare ?? dynamic).filter((spec) => spec.startsWith("."));
-  const guards = [...text.matchAll(GUARD)].map(([, path]) => path);
-  return [...imported.map((spec) => join(dirname(file), spec)), ...guards];
-}
-
-function closureOf(roots, root = REPO) {
-  const seen = new Set();
-  const pending = [...roots];
-  for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
-    if (seen.has(file) || !isFile(root, file)) continue;
-    seen.add(file);
-    if (file.endsWith(".mjs")) pending.push(...edgesOf(root, file));
-  }
-  return [...seen].sort();
-}
-
-const judgesOf = (roots) => closureOf(roots).filter((path) => !productCode(path));
-const gateJudges = () => judgesOf(IN_THE_GATE_DIGEST);
-const releaseJudges = () => judgesOf(VALIDATE_RELEASE);
-const everyJudge = () => [...new Set([...gateJudges(), ...releaseJudges(), ...VALIDATE_RELEASE])].sort();
 
 test("every file that writes a section of the release record or judges it is on the owner-merge list", () => {
   assert.deepEqual(offTheList(ownerMerge(), everyJudge()), []);
