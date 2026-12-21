@@ -213,3 +213,61 @@ When the head is `creating` and the recorded `creator_pid` is dead, or its start
 - **GIVEN** the folder of that worktree is back
 - **WHEN** `list` runs
 - **THEN** no vanished alert is raised
+
+### Requirement: Work makes the folder again for a lease whose worktree folder is gone
+
+`work` SHALL claim again, and run `git worktree add -f -f` over the entry that git still lists, when the head is `held` by this session or `released` and the folder of its worktree does not exist, so that the folder exists before `held` is written. When another session holds such a lease, `work` SHALL name that session and not `adopt`.
+
+**Decisions**: D1314
+
+#### Scenario: The holder works again after its folder was deleted by hand
+- **GIVEN** a held lease of this session whose worktree is locked by Calmer and whose folder was deleted by hand
+- **WHEN** this session runs `work` for the key
+- **THEN** the folder exists with a checkout, git lists it once and locked, and the head is `held`
+
+#### Scenario: A released lease whose folder is still gone
+- **GIVEN** the same lease after `release`, with the folder still gone
+- **WHEN** this session runs `work` for the key
+- **THEN** the folder exists again and the head is `held`
+
+#### Scenario: Another session meets the lease
+- **GIVEN** a held lease of another session whose folder is gone
+- **WHEN** this session runs `work` for the key
+- **THEN** the exit is needs-user, the message names the holding session and its `work`, and no record is written
+
+### Requirement: Adopt refuses a worktree whose folder is gone
+
+`adopt` SHALL exit with an error and write no record when git lists the worktree of the key and its folder does not exist. The message names the vanished alert and the session that runs `work`, or says that `work` makes a new worktree when the head is `released` or absent.
+
+**Decisions**: D1314
+
+#### Scenario: Another session adopts a vanished lease
+- **GIVEN** a held lease of session A whose folder was deleted by hand
+- **WHEN** session B runs `adopt --confirm` for the key
+- **THEN** the exit is an error, the message names session A and its `work`, and the head is unchanged
+
+#### Scenario: The holder adopts its own vanished lease
+- **GIVEN** the same lease
+- **WHEN** session A runs `adopt`
+- **THEN** the exit is an error and the head is unchanged
+
+#### Scenario: A released lease whose folder is gone
+- **GIVEN** a released lease whose folder is gone and that git still lists
+- **WHEN** `adopt` runs
+- **THEN** the message says that nothing is adopted and that `work` makes a new worktree
+
+### Requirement: Release and adopt refuse a head that a live creator or pruner holds
+
+After the repair of the key, `release` and `adopt` SHALL exit with the stale exit and the repair-first message, and write no record, when the head is `creating` or `pruning` and its creator is alive, as `work` already does.
+
+**Decisions**: D1315
+
+#### Scenario: Release over a live creating head
+- **GIVEN** a `creating` head of this session whose creator is alive
+- **WHEN** this session runs `release` for the key
+- **THEN** it exits with the stale exit and the repair-first message, and no record is written
+
+#### Scenario: Adopt over a live pruning head
+- **GIVEN** a `pruning` head of another session whose pruner is alive
+- **WHEN** this session runs `adopt --confirm` for the key
+- **THEN** it exits with the stale exit and the repair-first message, and no record is written
