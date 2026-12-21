@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { runMain } from "./cli.mjs";
 import { EXIT, GateError } from "./errors.mjs";
@@ -55,6 +55,24 @@ function writeAtomically(path, text) {
   renameSync(temporary, path);
 }
 
+const LEFTOVER = /\.json\.(\d+)\.tmp$/;
+
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code !== "ESRCH";
+  }
+}
+
+function removeLeftovers(directory) {
+  for (const name of readdirSync(directory)) {
+    const pid = LEFTOVER.exec(name)?.[1];
+    if (pid !== undefined && !isRunning(Number(pid))) rmSync(join(directory, name), { force: true });
+  }
+}
+
 export function writeSection({
   cwd, commit, state, section, entries, env = process.env, now = new Date(),
   runtime = { node: process.versions.node, os: process.platform, arch: process.arch }, lockWaitMs = LOCK_WAIT_MS,
@@ -68,22 +86,23 @@ export function writeSection({
   const fields = { v: RECORD_VERSION, fingerprint, gateDigest, at: now.toISOString(), ...runtime };
   const path = recordPath(state, fingerprint);
   withRecordLock(`${path}.lock`, () => {
+    removeLeftovers(dirname(path));
     const current = readRecord(state, fingerprint);
     const sections = Object.fromEntries(SECTION_NAMES.map((name) => [name, current?.[name]]));
     sections[section] = entries;
     writeAtomically(path, `${JSON.stringify(orderedRecord(fields, sections), null, 2)}\n`);
   }, lockWaitMs);
-  return { path, fingerprint };
+  return { path, fingerprint, gateDigest };
 }
 
 export function writeRelease({ cwd, state, env = process.env }) {
   refuseRunner(env);
   refuseInsideTest(env);
   refuseDirtyTree(cwd);
-  const { fingerprint } = describeCommit(cwd, resolveCommit(cwd, "HEAD"));
+  const { fingerprint, gateDigest } = describeCommit(cwd, resolveCommit(cwd, "HEAD"));
   const record = readRecord(state, fingerprint);
   if (record === null) throw new GateError(`no record covers the release tree ${fingerprint.slice(0, 12)}: run npm run check first`);
-  const { ok, problems } = verify({ record, fingerprint, release: true });
+  const { ok, problems } = verify({ record, fingerprint, gateDigest, release: true });
   if (!ok) throw new GateError(`the record does not verify for a release:\n${problems.map((line) => `  ${line}`).join("\n")}`);
   const target = join(cwd, RELEASE_RECORD);
   mkdirSync(dirname(target), { recursive: true });

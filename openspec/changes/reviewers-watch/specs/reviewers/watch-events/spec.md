@@ -350,7 +350,7 @@ When a configured blocking person has no review of the head and no open request,
 
 ### Requirement: Watch: a check row carries its failure class
 
-Each completed check run in the snapshot SHALL carry `failureClass`: `infra` for `timed_out` and `cancelled`, `test` for `failure`, and null for any other result, next to its `attempt`.
+Each completed check run in the snapshot SHALL carry `failureClass`: `infra` for `timed_out`, `cancelled` and a `failure` that lost its runner, `test` for any other `failure`, and null for any other result, next to its `attempt`.
 
 **Decisions**: D1213
 
@@ -401,3 +401,27 @@ At the first sighting of a head the clock SHALL remove every record that no sigh
 - **GIVEN** one record written 31 days ago and one written 29 days ago
 - **WHEN** another head is seen for the first time
 - **THEN** the 31-day record is removed and the 29-day record stays
+
+### Requirement: Watch: a failed run that lost its runner is infra
+
+A completed check run with the conclusion `failure` whose summary holds a phrase of the lost-runner list of `mapping.json` SHALL have `failureClass` `infra`, in the snapshot as in `checks`. The snapshot SHALL ask GitHub for the summary of each check run of the head.
+
+**Decisions**: D1287
+
+#### Scenario: A runner that lost communication
+
+- **GIVEN** a failed check run on its first attempt whose summary says the runner lost communication with the server
+- **WHEN** the snapshot is built
+- **THEN** the row has `failureClass` `infra` and the failure does not spend the CI round cap
+
+### Requirement: Watch: a comment on the head counts as asked
+
+When a configured blocking person has a review of the head that carries no verdict, the watch SHALL treat the person as asked: with only such people pending it SHALL end with exit 0 as a wait on them, and `pr request-reviews` SHALL NOT ask them again.
+
+**Decisions**: D1288
+
+#### Scenario: A person commented on the head
+
+- **GIVEN** a configured person whose only review of the head is a comment and who holds no open request
+- **WHEN** `pr watch --bounded 540` reads the snapshot
+- **THEN** it ends with exit 0, prints that the pull request waits on that person, and releases the lease

@@ -31,6 +31,7 @@ Run these in a plain worktree and never in your primary checkout. Read the chang
 - Run `npm run merge -- N` from a checkout of the base branch. It needs your own record for the head.
 - A pull request from a fork always exits 4: the owner merges it. A pull request that edits the owner-merge list in `openspec/ownership/_lists.json` exits 4 as well. The list holds the lock code, the hook code, the client data, the launcher, and the contribute core and assets, which are controls on outgoing text.
 - An outside pull request is not checked by the `prefix` guard, because no change names its branch. The owner-merge list carries that safety.
+- The record guards against mistakes, not deliberate forging: `npm run merge` recomputes the digest of the gate files and compares it with the one in the record, but a person who computes the fingerprint and the digest can write a record. `GATE_ACCOUNT_HOME` chooses where records are read, so do not set it for a merge. `git push --no-verify` skips the pre-push hook. [What the gate cannot stop](openspec.md#what-the-gate-cannot-stop) lists the rest.
 - After the merge, archive the OpenSpec change of the contribution with `npm run openspec -- archive ID`. The contributor does not archive.
 
 ## When you decline
