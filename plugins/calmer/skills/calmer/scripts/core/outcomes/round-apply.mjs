@@ -21,10 +21,22 @@ export function doneSteps(steps, { snapshot, runs, login, texts = new Map() }) {
   return done;
 }
 
+export const NORMAL_FORM_DRIFT = "a reply text has another normal form on this Node";
+const NORMAL_FORM_REFUSAL = NORMAL_FORM_DRIFT + " than at the preview";
+
+export function driftRefusal(problems) {
+  const changed = problems.filter((problem) => problem !== NORMAL_FORM_DRIFT);
+  const reasons = [];
+  if (changed.length > 0) reasons.push("the pull request changed since the preview (" + changed.join("; ") + ")");
+  if (changed.length < problems.length) reasons.push(NORMAL_FORM_REFUSAL);
+  const message = changed.length > 0 ? "the pull request changed since the preview" : NORMAL_FORM_REFUSAL;
+  return { head: "calmer: " + reasons.join(", and ") + ", so nothing was sent. This is the new preview:", message };
+}
+
 export function drift({ preview, fresh, done }) {
   const problems = [];
   if (fresh.headSha !== preview.headSha) problems.push("the branch has a new commit");
-  if (JSON.stringify(fresh.replies) !== JSON.stringify(preview.replies)) problems.push("a reply text has another normal form on this Node");
+  if (JSON.stringify(fresh.replies) !== JSON.stringify(preview.replies)) problems.push(NORMAL_FORM_DRIFT);
   const touched = new Set([...done].map((step) => splitStep(step)[1]));
   const before = new Map(preview.threads.map((thread) => [thread.id, thread]));
   for (const thread of fresh.threads) {
