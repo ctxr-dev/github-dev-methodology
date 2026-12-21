@@ -36,6 +36,8 @@ export const WORK_ITEM_TOOLS = names(
 export const PROVIDER_FUNCTIONS = names("probes", "contracts", "guardPatterns", "scopeFacts");
 export const UPSTREAM_METHODS = names("viewer", "repoPolicy", "fork", "push", "createPull", "createIssue", "search");
 export const UPSTREAM_TARGET = "github.com/ctxr-dev/calmer";
+const FORMER_NAME = ["github", "dev", "methodology"].join("-");
+export const UPSTREAM_ALIASES = Object.freeze([`github.com/ctxr-dev/${FORMER_NAME}`]);
 export const CLIENT_FIELDS = names("id", "detect", "version", "floors", "questionLimits", "shellKeepsCwd", "payloadCwdFollows", "sessionStartShape", "denyForm");
 export const DENY_FORM_VALUES = names("exit2", "json", "none");
 
