@@ -94,6 +94,20 @@ test("nested-client: a client started with its hooks off, moved or auto-answerin
     "bash -c 'HOME=/tmp/h claude -p x'",
     "CALMER_GUARD=off claude -p x",
     "CALMER_HOME=/tmp/h omp -p x",
+    "codex -c hooks=[] exec x",
+    "codex --config hooks=[] exec x",
+    "codex -chooks=[] exec x",
+    "codex -c features.plugins=false exec x",
+    "codex --disable codex_hooks exec x",
+    "codex -p other exec x",
+    "omp -e ./x.js -p x",
+    "omp --extension=./x.js -p x",
+    "omp --hook ./x.js -p x",
+    "omp --trusted-extension /x.js -p x",
+    "env -i claude -p x",
+    "env --ignore-environment codex exec x",
+    "env - omp -p x",
+    "env -iv claude -p x",
   ]);
 });
 
@@ -110,6 +124,10 @@ test("nested-client: a client with no switch and other programs pass", () => {
     "claudex --bare -p x",
     "HOME=/tmp/h ls",
     "ls",
+    "codex -cmodel=x exec y",
+    "env -u CLAUDECODE claude -p x",
+    "env -C /tmp omp -p x",
+    "env -i ls",
   ]);
 });
 
@@ -119,7 +137,7 @@ test("nested-client: the words are the data of hook-switches.json, so every reco
   for (const [client, spec] of Object.entries(clients)) {
     const binary = spec.binaries[0];
     for (const flag of spec.flags) {
-      const value = flag.values?.[0] ?? (flag.valuePattern === undefined ? null : { "^features\\.hooks\\s*=\\s*false$": "features.hooks=false", "^approval_policy\\s*=\\s*never$": "approval_policy=never" }[flag.valuePattern]);
+      const value = flag.values?.[0] ?? (flag.valuePattern === undefined ? null : { "hooks|plugins": "features.hooks=false", "^approval_policy\\s*=\\s*never$": "approval_policy=never" }[flag.valuePattern]);
       const text = value === null ? `${binary} ${flag.flag} x` : `${binary} ${flag.flag} ${value} x`;
       assert.ok(hitBy(rows, "nested-client", text) !== null, `${client}: ${text}`);
       checked += 1;

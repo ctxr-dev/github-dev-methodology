@@ -114,6 +114,21 @@ The nested-client row SHALL name, as data in hook-switches.json: Claude `CLAUDE_
 - **WHEN** a nested client starts with it
 - **THEN** the guard does not see it, and the README and `doctor` name the limit
 
+### Requirement: A client launch that drops the hook layer asks
+The nested-client row SHALL also match, as data in hook-switches.json, Codex `-c` and `--config` with a value that names `hooks` or `plugins`, Codex `--disable codex_hooks` and `--disable plugins`, Codex `-p`, OMP `-e`, `--extension`, `--hook` and `--trusted-extension`, and `env -i`, `env -` and `env --ignore-environment` in front of a client. Any other `-c` value and a plain `claude -p`, `codex exec` or `omp -p` SHALL stay unasked.
+
+**Decisions**: D1296
+
+#### Scenario: A launch that drops the hooks asks
+- **GIVEN** `codex -c hooks=[] exec x`, `omp -e ./x.js -p x` and `env -i claude -p x`
+- **WHEN** the calls are judged
+- **THEN** each asks (Codex: denies), because the client starts without the Calmer hook or extension
+
+#### Scenario: A launch without such a switch passes
+- **GIVEN** `codex -c model=x exec y`, `env -u CLAUDECODE claude -p x` and `env -i ls`
+- **WHEN** the calls are judged
+- **THEN** the nested-client row does not fire
+
 ### Requirement: The three Calmer variables are denied and read by no check
 The nested-clients row SHALL also match `CALMER_GUARD=`, `CALMER_SECRETS=` and `CALMER_HOME=` in front of a client, and the word rule of the global options SHALL deny them in front of any verb, so the strictest row denies. No hook, launcher or CLI check SHALL read these variables, so they are no way round a lock, and no child reads one: the parent stops the attempt.
 
