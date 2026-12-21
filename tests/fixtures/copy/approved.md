@@ -4071,3 +4071,9 @@ the stated-limit line of the README and `doctor`: "The `initiative-roadmap` prof
 ```
 the stated-limit line of the README and `doctor`: "Calmer asks before the main checkout of a repository (the folder that holds its .git folder) is removed or moved only for a repository that holds a live lease, and only when the call runs inside that repository or inside one of its leased worktrees, so the same call from another folder runs with no question, the main checkout of a repository with no live lease is not asked about from any folder, and a removal of the .git folder or the .git/worktrees folder of that repository is not asked about from any folder."
 ```
+
+## RV-1190 - The README and `calmer doctor`: a call with a shell text that is too large to check is refused on every client
+
+```
+the stated-limit line of the README and `doctor`: "a call with more than 512 files is too large for Calmer to check and is not read: you are asked, and Codex refuses it. A call with more than 65,536 characters of shell text is too large for Calmer to check and is refused on every client"
+```

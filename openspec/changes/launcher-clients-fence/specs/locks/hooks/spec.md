@@ -126,24 +126,40 @@ Node SHALL anchor one deadline of about 40 s at the start of its process, as a b
 
 ### Requirement: Hook: the work of the judge is bounded before it starts
 
-The hook SHALL answer "too large to check" before it judges a shell text of more than 65,536 characters or a call that names more than 512 files (patch paths and file-tool paths), because the deadline is a timer and the judge is synchronous. Claude asks, or denies with the terminal reason in a mode that cannot ask; Codex denies; OMP asks. A text of exactly 65,536 characters and a patch of exactly 512 files SHALL be judged. These two limits are a stated limit.
+The hook SHALL answer "too large to check" before it judges a shell text of more than 65,536 characters or a call that names more than 512 files (patch and file-tool paths). A shell text over the limit SHALL be denied on every client, never asked, as it may be a send. For files Claude asks (denies with the terminal reason in a mode that cannot ask), Codex denies, OMP asks. A text of exactly 65,536 characters and a patch of exactly 512 files SHALL be judged. These two limits are a stated limit.
 
-**Decisions**: D1020, D1024, D702
+**Decisions**: D1020, D1024, D1258, D702
 
 #### Scenario: A shell text over the limit is never judged
 - **GIVEN** a shell text of 65,537 characters, and one of exactly 65,536 characters
 - **WHEN** each is sent to the hook of Claude, Codex and OMP
-- **THEN** the first is asked (Codex: denied) with "too large to check" in seconds, whatever its shape, and the second is judged
+- **THEN** the first is denied, never asked, with "too large to check" in seconds, whatever its shape, and the second is judged
 
 #### Scenario: A patch that names too many files is never judged
 - **GIVEN** a Codex patch that adds 600 files, and one that adds 500
 - **WHEN** each is sent to the hook
 - **THEN** the first is denied with "too large to check" and the second is judged
 
-#### Scenario: Claude in a mode that cannot ask denies
-- **GIVEN** a shell text over the limit in `bypassPermissions` mode
+#### Scenario: Claude in a mode that cannot ask denies a call with too many files
+- **GIVEN** a call that names 513 files in `bypassPermissions` mode
 - **WHEN** the hook of Claude answers
 - **THEN** it denies with the terminal reason of the rule `too-large`
+
+#### Scenario: An inline send body over the limit is denied, never asked
+- **GIVEN** `gh issue comment 5 -b` with a body that takes the shell text over 65,536 characters
+- **WHEN** the hook of Claude (in any mode), Codex and OMP answers
+- **THEN** each denies with "too large to check", and none asks
+
+### Requirement: Hook: the shell text limit counts characters
+
+The limit of 65,536 characters on a shell text SHALL count code points, so a text of 65,536 characters is judged also when each character takes two UTF-16 units (emoji), and a text of 65,537 characters is "too large to check" in any script.
+
+**Decisions**: D1256
+
+#### Scenario: A shell text of emoji is counted by character
+- **GIVEN** a shell text of exactly 65,536 emoji, and one of 65,537
+- **WHEN** each is sent to the hook of Claude, Codex and OMP
+- **THEN** the first is judged and the second is "too large to check"
 
 ### Requirement: Hook: a malformed shell payload is denied on every client
 

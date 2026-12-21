@@ -260,6 +260,17 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **WHEN** `doctor` runs
 - **THEN** it prints the approved sentence RV-1173
 
+### Requirement: Doctor: the limit of a call that is too large to check
+
+`doctor` SHALL state, in the words of the README, that a call with more than 512 files is too large for Calmer to check and is not read (you are asked, and Codex refuses it), and that a call with more than 65,536 characters of shell text is too large for Calmer to check and is refused on every client.
+
+**Decisions**: D1258
+
+#### Scenario: The limit is printed
+- **GIVEN** any client
+- **WHEN** `doctor` runs
+- **THEN** it prints the approved sentence RV-1190
+
 ### Requirement: Doctor: the recorded node, git and gh match the PATH
 
 `doctor` SHALL be red when the record in `state/node-path` differs from the `realpath` of the node on PATH, and when an entry of `git`, `gh` or a `ps` entry that came from the PATH differs from the `realpath` that PATH finds, naming both. It writes a missing record only from a terminal when no client is among its ancestors.

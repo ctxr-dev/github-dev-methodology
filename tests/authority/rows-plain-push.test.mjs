@@ -129,11 +129,11 @@ test("plain-push: the row is final on every client under every authority value, 
   }
 });
 
-test("plain-push: the call is denied before the outbound scan reads anything", async () => {
+test("plain-push: the call is denied, and the outbound scan still reads it", async () => {
   const outbound = outboundOf({ kind: "clean" });
   const result = await decide("git push --repo=https://example.test/x.git", contextOf({ outbound, config: { setUp: true, permissions: withPermissions("scoped") } }));
   assert.equal(result.decision, "deny");
-  assert.deepEqual(outbound.requests, []);
+  assert.equal(outbound.requests.length, 1);
 });
 
 test("plain-push: a plain push stays a lock and a send, and -C still decides the repository", async () => {

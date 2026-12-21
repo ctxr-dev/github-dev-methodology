@@ -27,8 +27,8 @@ test("AC-15: a program that starts another program and is not on the wrapper lis
   assert.deepEqual(holdsAll(detailsOf(t), ["A program that starts another program and is not on the wrapper list of Calmer (chroot, parallel, watch, strace, ssh, a container run, npx, make, script, arch, xcrun, chronic) is read as that program, so the command that it starts is not checked"]), []);
 });
 
-test("RV-920: a call that is too large to check is a limit line with the numbers of the guard", (t) => {
-  assert.deepEqual(holdsAll(detailsOf(t), ["A call with more than 65,536 characters of shell text or more than 512 files is too large for Calmer to check and is not read: you are asked, and Codex refuses it"]), []);
+test("RV-1190: a call with too many files and a call with a shell text that is too large are limit lines with the numbers and the answer of the guard", (t) => {
+  assert.deepEqual(holdsAll(detailsOf(t), ["A call with more than 512 files is too large for Calmer to check and is not read: you are asked, and Codex refuses it. A call with more than 65,536 characters of shell text is too large for Calmer to check and is refused on every client"]), []);
 });
 
 test("RV-921: a brace word over the limits is a limit line with the numbers of the guard", (t) => {
