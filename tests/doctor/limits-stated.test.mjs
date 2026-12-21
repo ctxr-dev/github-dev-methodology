@@ -81,8 +81,8 @@ test("RV-1225 and D1095: a slow git read or check is stopped and answered as too
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), [line]), [], String(names));
 });
 
-test("RV-1006 and D1096: on OMP no timer can stop a check while it runs, a limit line on a machine with OMP and none on one without, as the README says", (t) => {
-  const line = "On OMP, no timer can stop a check while it runs. Fixed limits keep each check short: 65,536 characters of shell text, 512 files, and a path match that takes time in proportion to the pattern times the path. A slow case that these limits miss would hold OMP until the check ends. Report it as a defect.";
+test("RV-1236 and D1096: on OMP a timer stops a check that waits and none stops a check that is busy, a limit line on a machine with OMP and none on one without, as the README says", (t) => {
+  const line = "On OMP, a check that waits is stopped within about 50 seconds and the call is denied, but no timer can stop a check that is busy in code that never gives control back. Fixed limits keep each check short: 65,536 characters of shell text, 512 files, and a path match that takes time in proportion to the pattern times the path. A busy case that these limits miss would hold OMP until the check ends. Report it as a defect.";
   assert.deepEqual(holdsAll(detailsOf(t, { names: ["omp"] }), [line]), []);
   assert.doesNotMatch(detailsOf(t, { names: ["claude", "codex"] }).join("\n"), /no timer can stop a check/);
 });
@@ -124,7 +124,7 @@ test("RV-1026 to RV-1028 and D1109 to D1111: the forms that a call builds out of
 });
 
 test("RV-1080 and D1143: the text filter passes lookalike letters and some invisible letters and marks, and only a reply refuses the blank Braille cell, a limit line on every client as the README says", (t) => {
-  const lines = ["The text filter does not catch lookalike letters of another script or these invisible letters and marks: U+034F, U+115F, U+1160, U+17B4, U+17B5, U+180B to U+180D, U+180F, U+3164, U+FE00 to U+FE0F, U+FFA0 and U+E0100 to U+E01EF. Only a reply refuses the blank Braille cell (U+2800 to U+28FF). A character that a newer Unicode version assigns is refused as unassigned on every Node until the table is generated again at a release."];
+  const lines = ["The text filter does not catch lookalike letters of another script or these invisible letters and marks: U+034F, U+115F, U+1160, U+17B4, U+17B5, U+180B to U+180D, U+180F, U+3164, U+FE00 to U+FE0F, U+FFA0 and U+E0100 to U+E01EF. It passes a run of up to four of these marks and refuses the fifth, passes the letters U+115F, U+1160, U+3164 and U+FFA0 in a run, and passes one U+200C or U+200D between two letters. Only a reply refuses the blank Braille cell (U+2800 to U+28FF). A character that a newer Unicode version assigns is refused as unassigned on every Node until the table is generated again at a release."];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
 });
 
@@ -144,8 +144,19 @@ test("RV-1235 and D1217: a word with one slash or one backslash and no path mark
 });
 
 test("RV-1035 and D1121: the fence of a leased worktree and what it does not judge is a limit line on every client, as the README says", (t) => {
-  const lines = ["Calmer asks before a leased worktree is moved, removed, emptied or locked (git worktree move or remove, rm -rf, rsync with --delete or --remove-source-files, trash, shred, unlink, and chmod, chown or chgrp with -R), and it reads the words of the call. A path that a variable or a command substitution builds, a link that the same call makes, and a worktree that git registered under another path than the lease record names are not judged, and when the lease records cannot be read there is no leased worktree to protect."];
+  const lines = ["Calmer asks before a leased worktree is moved, removed or has all its files changed (git worktree move or remove, rm -r, rmdir, mv, find with -delete, rsync with --delete or --remove-source-files, trash, shred, unlink, git rm of the whole worktree except with -n or --cached, a recursive cp onto its root, and chmod, chown, chgrp, setfacl or chflags with -R), and it reads the words of the call. It does not ask before a git worktree lock, a truncate or a redirection onto one file, or a call of these forms that works on a place below the root, such as rm -rf with a glob inside it. A path that a variable, a command substitution or a glob builds, a link that the same call makes, and a worktree that git registered under another path than the lease record names are not judged against the lease, and when the lease records cannot be read there is no leased worktree to protect."];
   for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
+
+test("RV-1239 and D1295: a client with another HOME or settings folder, what is asked about and what is not seen, is a limit line on every client, as the README says", (t) => {
+  const lines = ["A client that your agent starts with another HOME or settings folder reads the settings that it finds there. Calmer asks when HOME, CLAUDE_CONFIG_DIR, CODEX_HOME or PI_CODING_AGENT_DIR stands in front of the client, or when the client starts under `env -i`, and it reads a script that `sh` or `bash` runs from a file. It does not see an `export` of CLAUDE_CONFIG_DIR, CODEX_HOME or PI_CODING_AGENT_DIR earlier in the call, a HOME that an assignment sets and `export HOME` passes on, a script that runs by its path or is sourced or piped to a shell, or a program that sets the variable itself."];
+  for (const names of [undefined, ["claude"], ["omp"], ["codex"]]) assert.deepEqual(holdsAll(detailsOf(t, names ? { names } : undefined), lines), [], String(names));
+});
+
+test("RV-1241 and D1295: on OMP the fallback list judges named tools and every command string and reads no shell text under another key, a limit line on a machine with OMP and none on one without, as the README says", (t) => {
+  const line = "On OMP, while Calmer's hook has not loaded or has failed to load, only the fallback list judges a call: it reads the `command` of a `bash` call, the code of an `eval` call as shell text, a `github` or `gitlab` call, a `debug` call by the program that it launches with its arguments and by every `command` string in its input, and every `command` string, at any depth, in the input of any other tool except `read`, `grep`, `glob`, `edit`, `write` and the `mcp__` tools. Shell text under a key other than `command`, such as `script` or `cmd`, is not read.";
+  assert.deepEqual(holdsAll(detailsOf(t, { names: ["omp"] }), [line]), []);
+  assert.doesNotMatch(detailsOf(t, { names: ["claude", "codex"] }).join("\n"), /only the fallback list judges a call/);
 });
 
 test("RV-1036 and D1121: a scoped push passes only to the remote of the lease, read before the call, a limit line on every client as the README says", (t) => {

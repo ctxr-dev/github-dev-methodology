@@ -443,3 +443,15 @@ For the dropped PATH entry check, a worktree SHALL be any folder below a worktre
 - **GIVEN** a `doctor` limit line that differs from the README sentence or from the approved copy
 - **WHEN** the tests of the README and of `doctor` run together
 - **THEN** they fail and name the line
+
+### Requirement: Doctor: the broken-hook, nested-client and OMP fallback limits
+
+`doctor` SHALL state, in the words of the README, which calls still deny when the hook is broken and which pass, what a client with another HOME or settings folder passes, and what the OMP fallback list judges while the hook has not loaded; the OMP line is shown only on a machine with OMP.
+
+**Decisions**: D1010, D1295
+
+#### Scenario: The fallback limits are printed
+
+- **GIVEN** a machine with OMP
+- **WHEN** `doctor` runs
+- **THEN** it prints the lines of RV-1239, RV-1240 and RV-1241, and on a machine without OMP it does not print the OMP line
