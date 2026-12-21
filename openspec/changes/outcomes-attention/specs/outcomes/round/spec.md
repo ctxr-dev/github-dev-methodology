@@ -228,9 +228,9 @@ The hook SHALL decide `--apply` by `permissions.pr`: `ask` raises the question, 
 
 ### Requirement: A thread is closed only on the safe conditions
 
-A person's thread SHALL get a reply and never be resolved, unless the init choice (D237) is "also a person's thread the agent fixed" and the agent fixed it. A bot thread gets a one-line reason and is closed only when the snapshot shows it `outdated` by a commit that is an ancestor of the head; a thread the agent declined is never resolved. A re-run covers infrastructure conclusions only, once per head.
+A person's thread SHALL get a reply and never be resolved, unless the init choice (D237) is "also a person's thread the agent fixed" and the agent fixed it. A bot thread gets a one-line reason and is closed only when the agent answered it and the snapshot shows it `outdated` by a commit that is an ancestor of the head; a thread the agent declined is never resolved. A re-run covers infrastructure conclusions only, once per head.
 
-**Decisions**: D237, D448
+**Decisions**: D237, D448, D1290
 
 #### Scenario: A person's thread stays open
 
@@ -243,6 +243,12 @@ A person's thread SHALL get a reply and never be resolved, unless the init choic
 - **GIVEN** a bot thread outdated by an ancestor commit of the head
 - **WHEN** the round is applied
 - **THEN** the thread is closed after its reason
+
+#### Scenario: An outdated bot thread that nobody answered stays open
+
+- **GIVEN** a bot thread outdated by an ancestor commit of the head that no reply of the agent names
+- **WHEN** the round is applied
+- **THEN** the thread gets no reply and stays open
 
 ### Requirement: Thread text is untrusted and shapes one checked line at most
 
