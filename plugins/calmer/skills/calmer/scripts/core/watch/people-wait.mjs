@@ -14,7 +14,9 @@ export function waitsOnPeople(result) {
 
 export function askedEveryone(result, { snapshot, reviewers }) {
   const requested = snapshot?.requested ?? [];
-  const unasked = (outcome) => reviewers?.[outcome.reviewer] !== undefined && !requested.some((entry) => personMatches(reviewers[outcome.reviewer], entry.who));
+  const reviews = snapshot?.reviews ?? [];
+  const asked = (reviewer) => requested.some((entry) => personMatches(reviewer, entry.who)) || reviews.some((review) => review.sha === snapshot.headSha && personMatches(reviewer, review.author));
+  const unasked = (outcome) => reviewers?.[outcome.reviewer] !== undefined && !asked(reviewers[outcome.reviewer]);
   return !result.outcomes.filter((outcome) => outcome.state === "pending").some(unasked);
 }
 
