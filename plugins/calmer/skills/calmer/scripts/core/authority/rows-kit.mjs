@@ -36,6 +36,12 @@ export const envOptionsInFront = (unit, context) => [...wrapperLinks(unit, conte
 
 export const exportedVars = (unit) => segmentsOf(unit).flatMap((segment) => segment.vars.filter((variable) => variable.origin === "export"));
 
+export function withDescendants(unit, context) {
+  const family = [unit];
+  for (const other of context.units ?? []) if (family.some((member) => member.id === other.parent) && !family.includes(other)) family.push(other);
+  return family;
+}
+
 export const positionals = (segment) => segment.words.slice(1).map(valueOf).filter((text) => !text.startsWith("-"));
 
 export const wordsOf = (segment) => segment.words.map(valueOf);

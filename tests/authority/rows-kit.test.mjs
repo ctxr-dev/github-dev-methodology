@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { unwrap } from "../../plugins/calmer/skills/calmer/scripts/core/authority/unwrap.mjs";
 import { optionsNamed } from "../../plugins/calmer/skills/calmer/scripts/core/authority/options.mjs";
-import { calmerReadings, envOptionsInFront, everyGitReading, exportedVars, ghReadings, gitReadings, hasNamed, positionals, segmentsOf, valueOf, varsInFront } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-kit.mjs";
+import { calmerReadings, envOptionsInFront, everyGitReading, exportedVars, ghReadings, gitReadings, hasNamed, positionals, segmentsOf, valueOf, varsInFront, withDescendants } from "../../plugins/calmer/skills/calmer/scripts/core/authority/rows-kit.mjs";
 
 const gitUnit = (text) => {
   const { units } = unwrap(text);
@@ -74,4 +74,13 @@ test("exported variables and positional words are read from the segment", () => 
   assert.deepEqual(exportedVars(units[0]).map((variable) => variable.name), ["HUSKY", "LEFTHOOK"]);
   const segment = unwrap("claude --debug plugin marketplace add x").units[0].call.segments[0];
   assert.deepEqual(positionals(segment), ["plugin", "marketplace", "add", "x"]);
+});
+
+test("a unit and every unit below it are one family, and a sibling or a missing list is not", () => {
+  const { units } = unwrap("export HOME=$(mktemp -d); bash -c 'sh -c \"git status\"'");
+  const [root] = units;
+  assert.deepEqual(withDescendants(root, { units }).map((member) => member.id), units.map((member) => member.id));
+  const child = units.find((unit) => unit.parent === root.id);
+  assert.ok(withDescendants(child, { units }).every((member) => member.id !== root.id));
+  assert.deepEqual(withDescendants(root, {}), [root]);
 });

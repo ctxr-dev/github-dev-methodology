@@ -150,7 +150,7 @@ A leading `CALMER_GUARD=`, `CALMER_SECRETS=` or `CALMER_HOME=` word, the same wo
 - **THEN** they are not read, because a list of spellings has no end and no check relies on the variables
 
 ### Requirement: An export segment is judged for the names that matter
-An `export`, `declare -x` or `typeset -x` segment SHALL be judged as if its words stood in front of a git call, for the names that matter: `HUSKY`, `SKIP` and the settings words (denied) and the known hook switches of hook-switches.json (ask). Any other name SHALL pass, because applying the hook allow-list to every export would make each setup file ask.
+An `export`, `declare -x` or `typeset -x` segment SHALL be judged as if its words stood in front of a git call, for the names that matter: `HUSKY`, `SKIP` and the settings words (denied, the settings words as the next requirement says) and the known hook switches of hook-switches.json (ask). Any other name SHALL pass, because applying the hook allow-list to every export would make each setup file ask.
 
 **Decisions**: D512, D513
 
@@ -158,6 +158,16 @@ An `export`, `declare -x` or `typeset -x` segment SHALL be judged as if its word
 - **GIVEN** `export HUSKY=0`, `export GIT_CONFIG_COUNT=1`, `export LEFTHOOK=0`, `export TZ=UTC` and `export PATH=$HOME/bin:$PATH`
 - **WHEN** the calls are judged
 - **THEN** the first two are denied, the third asks and the last two pass
+
+### Requirement: An exported settings word is denied where a call can read it
+An `export`, `declare -x` or `typeset -x` of a settings word SHALL be denied on every client when the export stands alone in its call, or when its call, or a call that its call starts, holds a git call, a gh call or the start of a client; in front of any other program it SHALL pass, as the prefix form `HOME=/tmp/x npm test` does. The price: a persistent shell keeps the variable for a later call that no row reads, and a program that runs git itself reads it unseen.
+
+**Decisions**: D1319, D1320
+
+#### Scenario: A scratch HOME for a test run passes
+- **GIVEN** `export HOME=$(mktemp -d) && npm test`, `export XDG_CONFIG_HOME=/tmp/c && make test` and `export GIT_DIR=/x && ls`
+- **WHEN** the calls are judged
+- **THEN** they pass, and `export HOME=/tmp/x && git status`, `export GIT_DIR=/x; bash -c 'git status'`, `export HOME=/tmp/x && gh pr view 7`, `export HOME=/tmp/x && claude -p hi` and `export HOME=/tmp/x` alone are denied
 
 ### Requirement: The secrets allowlist is out of the agent's reach
 `calmer secrets allow …` run by an agent in any form the tokenizer reads (the long form `node <skill-dir>/scripts/calmer.mjs secrets allow` and unwrapped shells included), and an Edit, Write or shell write aimed at `~/.calmer/secrets.key` or `~/.calmer/secrets-allow.json`, SHALL be always-deny, the reason ending with the terminal instruction.

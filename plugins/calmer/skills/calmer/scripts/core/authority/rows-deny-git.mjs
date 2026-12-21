@@ -1,9 +1,10 @@
 import { contributionPush } from "./contribute-push.mjs";
 import { shippedGuardData } from "./guard-shipped.mjs";
+import { nestedClientOf } from "./hook-data.mjs";
 import { shippedTables } from "./option-tables.mjs";
 import { pushTransport } from "./patterns-git.mjs";
 import { deny } from "./reasons.mjs";
-import { envOptionsInFront, everyGitReading, exportedVars, gitReadings, hasNamed, valueOf, varsInFront } from "./rows-kit.mjs";
+import { envOptionsInFront, everyGitReading, exportedVars, ghReadings, gitReadings, hasNamed, segmentsOf, valueOf, varsInFront, withDescendants, wordsOf } from "./rows-kit.mjs";
 
 const FORCE_NAMES = ["force", "force-with-lease", "force-if-includes"];
 const HOOK_VERBS = ["commit", "push", "merge", "rebase", "pull", "am"];
@@ -15,6 +16,7 @@ const GIT_ONLY_OPTIONS = ["-c", "--config-env", "--git-dir", "--work-tree", "--n
 const PUSH_REDIRECTS = new Set(["repo", "receive-pack", "exec"]);
 const GIT_WORD = /^GIT_/;
 const FORCE_SPELLINGS = new Set([...FORCE_NAMES, "f"]);
+const EXPORT_PROGRAMS = new Set(["export", "declare", "typeset"]);
 
 const spelledForce = (command) => command.options.some((option) => FORCE_SPELLINGS.has(option.base));
 const isForce = (command) => hasNamed(command, ...FORCE_NAMES) || spelledForce(command) || command.operands.some((word) => valueOf(word).startsWith("+"));
@@ -35,10 +37,19 @@ function skipsChecks(unit, context) {
   return exportedVars(unit).some((variable) => HOOKS_OFF_WORDS.has(variable.name));
 }
 
+const standsAlone = (unit) => segmentsOf(unit).every((segment) => segment.program === null || EXPORT_PROGRAMS.has(segment.program.name));
+
+function startsClient(unit) {
+  const { hookSwitches } = shippedGuardData();
+  return segmentsOf(unit).some((segment) => nestedClientOf(wordsOf(segment)[0] ?? "", hookSwitches) !== null);
+}
+
+const readsExport = (unit, context) => standsAlone(unit) || withDescendants(unit, context).some((member) => gitReadings(member).length > 0 || ghReadings(member).length > 0 || startsClient(member));
+
 function changesWhatGitSees(unit, context) {
   const readings = gitReadings(unit);
   if (readings.some(({ segment }) => varsInFront(unit, segment, context).some((variable) => SETTINGS_WORD.test(variable.name)))) return true;
-  if (exportedVars(unit).some((variable) => SETTINGS_WORD.test(variable.name))) return true;
+  if (exportedVars(unit).some((variable) => SETTINGS_WORD.test(variable.name)) && readsExport(unit, context)) return true;
   const options = readings.length > 0 ? envOptionsInFront(unit, context) : [];
   return options.some((option) => option !== "-S" && !option.startsWith("--split-string"));
 }
