@@ -121,7 +121,7 @@ test("a contribution on the upstream is a contribution on any spelling of its ho
   };
   for (const [name, identity] of Object.entries(spellings)) {
     const w = world(t, { identity });
-    const result = await watch.run(["7"], w.ctx);
+    const result = await watch.run(["7", "--bounded", "60"], w.ctx);
     assert.equal(result.exit, 0, name);
     assert.deepEqual(w.released, ["FIX-1"], name);
   }
