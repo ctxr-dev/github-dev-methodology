@@ -81,6 +81,7 @@ export async function moveRepositoryWork({ home, exec, atomic, cwd, masker, fsTy
   const gone = trees.filter((item) => !occupied(item.path));
   const heads = chains.summary(from).map((summary) => summary.head);
   const common = git.text(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  const anchor = common ?? cwd;
   const inside = (head) => common !== null && real(common) === real(head.common_dir);
   const unseen = heads.filter((head) => head !== null && targetOf(head.path) !== null && occupied(head.path) && !trees.some((item) => real(item.path) === real(head.path)));
   const { plan, refusals } = planChainMove({ chains, home, fsType }, { from, to, rewritePath: (path) => targetOf(path) ?? path });
@@ -91,11 +92,11 @@ export async function moveRepositoryWork({ home, exec, atomic, cwd, masker, fsTy
     ...refusals,
   ];
   if (blocked.length > 0) throw new LeaseError(blocked.map((refusal) => refusalText(refusal, { to, cwd })).join("; "), CONFLICT);
-  for (const tree of gone) forgetGone({ git, cwd }, tree);
+  for (const tree of gone) forgetGone({ git, cwd: anchor }, tree);
   const moved = [];
   for (const tree of present) {
     const target = targetOf(tree.path);
-    await moveOne({ git, cwd, atomic }, tree, target);
+    await moveOne({ git, cwd: anchor, atomic }, tree, target);
     moved.push({ from: tree.path, to: target });
   }
   return { worktrees: moved, chains: await applyChainMove({ atomic, masker }, plan) };
