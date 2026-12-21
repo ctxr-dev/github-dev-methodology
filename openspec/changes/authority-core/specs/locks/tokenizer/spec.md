@@ -839,19 +839,19 @@ The protected-path phase SHALL judge each different path of a call once, however
 - **WHEN** a call is 30,000 words `a` and then a write to `~/.calmer.configured`, or `touch ~/.calmer.config\*` and then `touch ~/.calmer.config*`
 - **THEN** the answer is an ask or a deny on Claude, Codex and OMP
 
-### Requirement: A call that cannot be parsed is held when it holds a locked program name in any spelling
-A call that the reader cannot parse (a quote that never closes, nine nested arithmetic expansions, a case statement in a substitution, a run that trips the scan budget) SHALL be an ask or a deny when its raw text holds the name of a program that a lock covers, in any letter case, behind any directory, or with quotes, a backslash, or a backslash and a newline inside it. Any other call that cannot be parsed runs.
+### Requirement: A call that cannot be parsed is held when it holds a locked command in any spelling
+A call that the reader cannot parse (a quote that never closes, nine nested arithmetic expansions, a case statement in a substitution, a run that trips the scan budget) SHALL be an ask or a deny when its raw text holds a command that a lock covers (a program and its verb, such as `gh pr merge` or `git push`), in any letter case, behind any directory, or with quotes, a backslash, or a backslash and a newline inside it. Any other call that cannot be parsed runs.
 
 **Decisions**: D1268
 
-#### Scenario: A pathed, quoted or capital program in a call that cannot be parsed is held
+#### Scenario: A pathed, quoted or capital locked command in a call that cannot be parsed is held
 - **GIVEN** every lock set to Never
 - **WHEN** a call is `echo $(case x in x) 'gh' pr merge 12;; esac)`, or `/usr/local/bin/gh pr merge 12` inside nine nested `$(( 0 * … ))`, or `GH pr merge 12` before a run of 20,000 parentheses
 - **THEN** the answer is an ask on Claude and OMP and a deny on Codex
 
-#### Scenario: A call that cannot be parsed and holds no locked program runs
+#### Scenario: A call that cannot be parsed and holds no locked command runs
 - **GIVEN** every lock set to Never
-- **WHEN** a call is `echo $(case x in x) ls -la;; esac)` or `echo 'unbalanced && ls`
+- **WHEN** a call is `echo $(case x in x) ls -la;; esac)`, `echo 'unbalanced && ls`, `/usr/bin/git status 'unbalanced` or `GH pr list 'unbalanced`
 - **THEN** the answer is an allow
 
 ### Requirement: A file that an editor changes in place is a file that the call wrote

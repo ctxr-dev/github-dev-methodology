@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mismatches } from "./lib/wrapper-hook-kit.mjs";
+import { HIDDEN, mismatches } from "./lib/wrapper-hook-kit.mjs";
 
 const HELD = "unreadable-call";
 const MERGE = "pr merge 12 --squash";
@@ -29,13 +29,13 @@ const SHAPES = {
 const BUDGET_SHAPE = "a run of parentheses that trips the scan budget";
 const BUDGET_SPELLINGS = ["single quotes", "an absolute path", "capitals", "a backslash and a newline inside"];
 
-function heldRows(program, rest, only = null) {
+function spelledRows(program, rest, rule, only = null) {
   const rows = {};
   for (const [shapeName, shape] of Object.entries(SHAPES)) {
     for (const [spelling, spell] of Object.entries(SPELLINGS)) {
       if (shapeName === BUDGET_SHAPE && !BUDGET_SPELLINGS.includes(spelling)) continue;
       if (only !== null && !only.includes(spelling)) continue;
-      rows[`${shapeName}: ${program} in ${spelling}`] = [shape(`${spell(program)} ${rest}`), HELD];
+      rows[`${shapeName}: ${program} ${rest} in ${spelling}`] = [shape(`${spell(program)} ${rest}`), rule];
     }
   }
   return rows;
@@ -48,13 +48,18 @@ const FREE_ROWS = {
   "a case statement in a substitution that runs echo": ["echo $(case x in x) echo hello;; esac)", null],
 };
 
+const OTHER_SPELLINGS = ["single quotes", "an absolute path", "capitals"];
+
 test("R6-AU-3, R6-AU-4, R6-AU-5: a call that cannot be read is held when it holds gh in quotes, with a backslash, with a path or in capitals, on Claude, Codex and OMP", async (t) => {
-  assert.deepEqual(await mismatches(t, heldRows("gh", MERGE)), []);
+  assert.deepEqual(await mismatches(t, spelledRows("gh", MERGE, HELD)), []);
 });
 
 test("R6-AU-3, R6-AU-4, R6-AU-5: a call that cannot be read is held when it holds git or curl in another spelling, on Claude, Codex and OMP", async (t) => {
-  const spellings = ["single quotes", "an absolute path", "capitals"];
-  assert.deepEqual(await mismatches(t, { ...heldRows("git", "status", spellings), ...heldRows("curl", "https://example.com", spellings) }), []);
+  assert.deepEqual(await mismatches(t, { ...spelledRows("git", "push origin feat/x", HIDDEN, OTHER_SPELLINGS), ...spelledRows("curl", "https://example.com", HELD, OTHER_SPELLINGS) }), []);
+});
+
+test("R4-AU-2: a call that cannot be read and holds git status or gh pr list, which no lock covers, runs in any spelling, on Claude, Codex and OMP", async (t) => {
+  assert.deepEqual(await mismatches(t, { ...spelledRows("git", "status", null, OTHER_SPELLINGS), ...spelledRows("gh", "pr list", null, OTHER_SPELLINGS) }), []);
 });
 
 test("R6-AU-3, R6-AU-4, R6-AU-5: a call that cannot be read and holds no word that a lock covers runs", async (t) => {
