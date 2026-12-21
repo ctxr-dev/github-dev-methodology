@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { FilesystemRefused } from "../doctor-checks/core-seams.mjs";
 import { parseRemote, repoId } from "../identity.mjs";
 import { safeSegment } from "../paths.mjs";
 import { UPSTREAM_TARGET } from "../ports.mjs";
@@ -24,7 +25,8 @@ export const proofFile = (home, id) => join(contribDir(home, id), "proof.json");
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
-const UNREADABLE = "calmer: a file of a contribution in your Calmer home cannot be read, so the private-strings check cannot run: run calmer doctor";
+const UNREADABLE = "a file of a contribution in your Calmer home cannot be read, so the private-strings check cannot run: run calmer doctor";
+const unreadable = () => new FilesystemRefused(UNREADABLE);
 const absent = (error) => error.code === "ENOENT" || error.code === "ENOTDIR";
 
 function readObject(path) {
@@ -33,19 +35,23 @@ function readObject(path) {
     raw = readFileSync(path, "utf8");
   } catch (error) {
     if (absent(error)) return null;
-    throw new Error(UNREADABLE);
+    throw unreadable();
   }
   try {
     const value = JSON.parse(raw);
     return isObject(value) ? value : null;
   } catch {
-    throw new Error(UNREADABLE);
+    throw unreadable();
   }
 }
 
+const isPullNumber = (value) => value === null || (Number.isInteger(value) && value > 0);
+
 export function readRecord({ home, id }) {
   const record = readObject(recordFile(home, id));
-  return record !== null && typeof record.id === "string" ? record : null;
+  if (record === null || typeof record.id !== "string") return null;
+  if (!isPullNumber(record.pull)) throw unreadable();
+  return record;
 }
 
 function isSafeName(name) {
@@ -63,7 +69,7 @@ export function listRecords({ home }) {
     names = readdirSync(contribRoot(home)).sort();
   } catch (error) {
     if (absent(error)) return [];
-    throw new Error(UNREADABLE);
+    throw unreadable();
   }
   return names.filter(isSafeName).map((name) => readRecord({ home, id: name })).filter((record) => record !== null);
 }

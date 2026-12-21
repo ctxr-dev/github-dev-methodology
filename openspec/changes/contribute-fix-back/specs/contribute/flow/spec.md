@@ -275,6 +275,30 @@ When the maintainers close a contribution unmerged the flow SHALL stop: no reope
 - **WHEN** `contribute start` begins another contribution
 - **THEN** it prints no warning
 
+### Requirement: A contribution file that cannot be read is a typed refusal
+
+A record or bundle file of a contribution that cannot be read, is not valid JSON, or holds a `pull` that is neither `null` nor a whole number above zero SHALL stop the flow with one typed refusal that names `calmer doctor`. The command SHALL print it on one line with exit 1 and no stack, and a record SHALL NOT read as absent.
+
+**Decisions**: D1230
+
+#### Scenario: A damaged record stops the round
+
+- **GIVEN** a record file of a contribution that is not valid JSON
+- **WHEN** `pr round` reads the records of the contributions
+- **THEN** it stops with that one line and exit 1, and stores no preview
+
+### Requirement: An apply that finds the pull request closed says so and stops
+
+When `send --apply` finds the pull request of the contribution already closed or merged, the flow SHALL save that state in the record and print one line that names the address and the state. It SHALL NOT print an `opened:` line or the `pr watch` hint, and SHALL NOT reopen the pull request or send anything more.
+
+**Decisions**: D1231
+
+#### Scenario: An apply meets a closed pull request
+
+- **GIVEN** a pull request of the contribution that is closed
+- **WHEN** `send --apply` runs
+- **THEN** it prints one line with the address and the word closed, no `opened:` line and no watch hint, and exits 0
+
 ### Requirement: Contribute follows the locks and not the reviewer scheme
 
 The locks of the authority core SHALL apply: the fork and the issue ask, a pull request from a fork always asks because `scoped` cannot hold when the head repository is not the base repository, and `send --apply` always asks. The reviewer scheme of the reviewer rules SHALL NOT apply to a contribution.

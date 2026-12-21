@@ -66,6 +66,7 @@ async function openPull({ deps, pre, preview, record }) {
     return { exit: EXIT.ok, lines: handoffLines(posted, preview), data: { stage: "handoff", url: posted.url } };
   }
   await save({ state: posted.state === "open" ? "opened" : posted.state, pull: posted.number, url: posted.url });
+  if (posted.state !== "open") return { exit: EXIT.ok, lines: [`the pull request ${posted.url} is ${posted.state}: it was not reopened and nothing more was sent`], data: { stage: posted.state, pull: posted.number, url: posted.url } };
   const follow = `to follow it, run in ${record.worktree}: calmer pr watch ${posted.number} --bounded`;
   return { exit: EXIT.ok, lines: [`opened: ${posted.url}`, follow], data: { stage: "opened", pull: posted.number, url: posted.url } };
 }

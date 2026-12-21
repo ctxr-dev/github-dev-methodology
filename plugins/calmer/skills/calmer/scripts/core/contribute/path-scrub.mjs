@@ -89,7 +89,7 @@ export function homeForms(home) {
   return [...forms].filter((form) => form.length > 1).sort((a, b) => b.length - a.length);
 }
 
-export const unescapeSlashes = (text) => text.replace(/\\\//g, "/");
+export const unescapeSlashes = (text) => text.replace(/\\+\/|\\u002f/gi, "/");
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
