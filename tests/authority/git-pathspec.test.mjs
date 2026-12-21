@@ -38,14 +38,13 @@ test("namesAFile is false for a pattern whose only characters are wildcards, bra
   for (const pattern of ["", "*", "**", "?*", "*?", "*/", "*/*", ".", "./", ".*", ":", "[!x]*", "[^x]*", "*[!x]", "[a-z]*", "[[:alpha:]]*", "[]]*"]) {
     assert.equal(namesAFile(pattern), false, pattern);
   }
-  for (const pattern of ["*.js", "src/*", "*e", "\\*", "a", "[", "[a", "{a}", "README*"]) {
+  for (const pattern of ["*.js", "src/*", "*e", "\\*", "a", "[", "[a", "{a}", "README*", "$X", "*$X", "`ls`"]) {
     assert.equal(namesAFile(pattern), true, pattern);
   }
 });
 
-test("pathspecsOf expands a brace word, skips a word that a shell fills in and holds a brace word that is too large", () => {
+test("pathspecsOf expands a brace word and holds a brace word that is too large", () => {
   assert.deepEqual(pathspecsOf(["a", { value: "*", flags: {} }]), ["a", "*"]);
-  assert.deepEqual(pathspecsOf(["$X", "`ls`", "*$X", "ok"]), ["ok"]);
   assert.deepEqual(pathspecsOf([brace("{*,x}")]), ["*", "x"]);
   assert.deepEqual(pathspecsOf([brace("{1..3}*")]), [`${DYNAMIC_STAR}*`]);
   assert.deepEqual(pathspecsOf([brace(`${"{a,b}".repeat(9)}*`)]), ["*"]);

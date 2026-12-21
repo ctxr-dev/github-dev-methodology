@@ -10,7 +10,7 @@ const NO_LEASE = { ...AT_ROOT, worktreeRoots: { leased: [], main: "/work/repo" }
 const EVERYTHING = [
   "git rm -rf '*'", "git rm -rf '**'", "git rm -rf '?*'", "git rm -rf '[!x]*'", "git rm -rf '*/'", "git rm -rf '.*'", "git rm -rf *", "git rm -rf ./*",
   "git rm -rf ':(top)'", "git rm -rf ':(glob)**'", "git rm -rf ':(icase)*'", "git rm -rf ':(attr:foo)*'", "git rm -rf ':'", "git rm -rf '::'", "git rm -rf ':!x'", "git rm -rf ':(exclude)x'",
-  "git rm -rf --pathspec-from-file=list.txt", "git rm -rf {*,x}", "git rm -rf {1..3}*", "find . -exec git rm -rf {} +", "find /wt/a -mindepth 1 -maxdepth 1 -exec git rm -rf {} +",
+  "git rm -rf --pathspec-from-file=list.txt", "git rm -rf {*,x}", "git rm -rf {1..3}*", "git rm -rf {a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}*", "find . -exec git rm -rf {} +", "find /wt/a -mindepth 1 -maxdepth 1 -exec git rm -rf {} +",
 ];
 
 const NARROW = [
@@ -34,7 +34,7 @@ test("worktree-removal: from below the root only a magic or a path that climbs t
 
 test("worktree-removal: from outside the root a path or a -C directory that names the root asks", () => {
   assertHits(rows, "worktree-removal", "ask", ["git rm -rf /wt/a/*", "git -C /wt/a rm -rf '*'", "git -C /wt/a rm -rf ':(top)'", "git -C /wt/a/sub rm -rf '../*'"], OUTSIDE);
-  assertMisses(rows, "worktree-removal", ["git rm -rf '*'", "git rm -rf /wt/a/src/*", "git -C /wt/a/sub rm -rf '*'", "git -C /wt/a rm -rf --cached '*'"], OUTSIDE);
+  assertMisses(rows, "worktree-removal", ["git rm -rf '*'", "git rm -rf ':(top)'", "git rm -rf ':!x'", "git rm -rf --pathspec-from-file=list.txt", "git rm -rf /wt/a/src/*", "git -C /wt/a/sub rm -rf '*'", "git -C /wt/a rm -rf --cached '*'"], OUTSIDE);
 });
 
 test("worktree-removal: no pathspec asks when no worktree is leased", () => {
