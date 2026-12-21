@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import vm from "node:vm";
 import { githubCommand, shellCommandsOfCode } from "../../plugins/calmer/omp/commands.js";
 
 test("a command string is taken from every sh() literal of an eval cell", () => {
@@ -32,6 +33,54 @@ test("a name that only ends in sh is not the sh helper", () => {
 
 test("a non-string code value gives no command and never throws", () => {
   for (const code of [undefined, null, 5, {}, ["sh('ls')"]]) assert.deepEqual(shellCommandsOfCode(code), []);
+});
+
+const TICK = "`";
+const UNREADABLE_EVAL = "$(unreadable eval call)";
+const LINE_ENDS = Object.freeze(["\n", "\r\n", "\r", "\u2028", "\u2029"]);
+const javaScriptValueOf = (literal) => vm.runInNewContext(literal);
+const readFromCallForm = (literal) => shellCommandsOfCode(`sh(${literal})`);
+const readFromTaggedForm = (body) => shellCommandsOfCode(`sh${TICK}${body}${TICK}`);
+
+test("a quoted string or a template in the call form is decoded the way JavaScript decodes it", () => {
+  const literals = [
+    String.raw`"a\x20b\x7Ac"`,
+    String.raw`'a\x20b'`,
+    String.raw`"a\u0020b\u007Ac"`,
+    String.raw`"a\u{20}b\u{7a}c\u{0000000020}d"`,
+    String.raw`"\u{1F600}\uD83D\uDE00\u{10FFFF}x"`,
+    String.raw`"a\bb\fc\vd\ne\tf\rg"`,
+    String.raw`"\040\40\0\00\000\101\377\12x"`,
+    String.raw`"\400\477\8\9\08x"`,
+    String.raw`"a\qb\ c\\d\'e\"f\$g\/h"`,
+    String.raw`'a\040b\'c'`,
+    `${TICK}a\\x20b\\u{20}c\\u0020d${TICK}`,
+    `${TICK}a\\\${b}c${TICK}`,
+    ...LINE_ENDS.flatMap((end) => [`"a\\${end}b"`, `'a\\${end}b'`, `${TICK}a\\${end}b${TICK}`]),
+  ];
+  for (const literal of literals) assert.deepEqual(readFromCallForm(literal), [javaScriptValueOf(literal)], JSON.stringify(literal));
+});
+
+test("a tagged template is taken as written, because sh passes its text to the shell without decoding it", () => {
+  const bodies = [
+    String.raw`a\x20b\u0020c\040d\ne\"f\\g\ h`,
+    String.raw`echo \"; git push origin feat/x; echo \"`,
+    String.raw`echo \\; git push origin feat/x`,
+    String.raw`a\xZZb\u{110000}c\u{20d`,
+    "a \\\nb ${c} d",
+  ];
+  for (const body of bodies) assert.deepEqual(readFromTaggedForm(body), [body], JSON.stringify(body));
+});
+
+test("a string with an escape that JavaScript rejects is one unreadable command, and the other commands stay", () => {
+  const bodies = [String.raw`a\xZZb`, String.raw`a\x2b`, String.raw`a\x`, String.raw`a\u12b`, String.raw`a\u{}b`, String.raw`a\u{110000}b`, String.raw`a\u{20b`, String.raw`a\u{ZZ}b`, String.raw`a\uD83Db\u`];
+  for (const body of bodies) {
+    for (const quote of ['"', "'", TICK]) {
+      assert.throws(() => javaScriptValueOf(`${quote}${body}${quote}`), { name: "SyntaxError" }, body);
+      assert.deepEqual(readFromCallForm(`${quote}${body}${quote}`), [UNREADABLE_EVAL], `${quote}${body}${quote}`);
+    }
+  }
+  assert.deepEqual(shellCommandsOfCode(String.raw`sh("ls"); sh("a\xZZ"); sh("git status")`), ["ls", UNREADABLE_EVAL, "git status"]);
 });
 
 test("a github call becomes the gh or git command that it runs", () => {
