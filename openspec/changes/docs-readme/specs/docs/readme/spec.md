@@ -212,7 +212,7 @@ The README SHALL state that the text filter does not catch lookalike letters or 
 
 - **GIVEN** the README
 - **WHEN** the secret-masking limits are read
-- **THEN** the invisible code points of the approved sentence RV-1080 and the Braille rule are stated in its words
+- **THEN** the invisible code points of the approved sentence RV-1237 and the Braille rule are stated in its words
 
 ### Requirement: The README states the floor of a private name
 
@@ -381,3 +381,15 @@ The README SHALL state each limit in the same words as `doctor` and the approved
 - **GIVEN** a README limit sentence that differs from the `doctor` line or from the approved copy
 - **WHEN** the docs tests run
 - **THEN** they fail and name the sentence
+
+### Requirement: The README states what the broken-hook fallback, the nested client and the OMP fallback list pass
+
+The README SHALL state which calls still deny when the hook is broken and which pass, what a client with another HOME or settings folder passes, and what the OMP fallback list judges while the hook has not loaded.
+
+**Decisions**: D1010, D1295
+
+#### Scenario: The fallback limits
+
+- **GIVEN** the README
+- **WHEN** the limits are read
+- **THEN** the sentences RV-1239, RV-1240 and RV-1241 are stated in their words
