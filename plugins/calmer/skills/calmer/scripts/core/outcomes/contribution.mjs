@@ -1,12 +1,6 @@
 import { listRecords } from "../contribute/record.mjs";
 import { checkPrivateStrings } from "../contribute/private-strings.mjs";
-import { UPSTREAM_TARGET } from "../ports.mjs";
-
-const UPSTREAM = UPSTREAM_TARGET.toLowerCase();
-
-const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isUpstream = (identity) => isObject(identity) && `${identity.host}/${identity.owner}/${identity.repo}`.toLowerCase() === UPSTREAM;
+import { isUpstream } from "../identity.mjs";
 
 const coversPull = (record, pull) => record.pull === pull || (record.state === "handoff" && record.pull === null);
 
