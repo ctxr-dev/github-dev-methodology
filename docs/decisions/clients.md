@@ -104,3 +104,7 @@
 ## Review round 5 (skill text)
 
 - **D1247** `active` The review of round 5 for skill-surfaces (finding R5-OU-20, low, area ou) makes the skill and the review round reference say what the watch exit codes mean after R5-OU-1 and R5-OU-7. An exit 3 at once with `review_pending` and no `(waiting ...)` means that a gate bot did not answer in time or that a configured person was never asked, and the move is `calmer pr request-reviews <pr>` and then the watch again; the text named only a red, a conflict and a stale approval as the agent's own turn, so an agent called the watch again in a loop. Exit 0 for a wait on people holds only when every one of them was asked. Tests: tests/surfaces/skill.test.mjs; mutant M2739.
+
+## Review round 6 (skill text)
+
+- **D1289** `active` The review of round 6 for skill-surfaces (finding R6-OU-8, medium, area ou) makes the prose lint name the short comment flag of `gh pr view` as a raw read. The lint knew `--comments` and not `-c`, so a skill line that said `gh pr view 5 -c` or `gh pr view 5 -wc` passed and sent the agent to read every comment raw. The lint now takes `-c` alone or inside a cluster of short flags, and the other short flags of `gh pr view` stay safe reads. The skill and the round reference say that a wait on people holds when every one of them was asked or left a comment-only review of the current head. Tests: tests/surfaces/prose-lint.test.mjs, tests/surfaces/skill.test.mjs; mutants M2987 and M2988. Cites D1247.
