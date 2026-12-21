@@ -399,3 +399,15 @@ Every sentence that the code of the contribute flow prints, apart from the instr
 - **GIVEN** a refusal line in the code that holds a jargon-ban word
 - **WHEN** the refusal copy test runs
 - **THEN** it fails and names the file and the line
+
+### Requirement: A path whose slashes are written as escapes is hidden in the bundle
+
+The failing output of the bundle SHALL hide a path whose slashes are written as one or more backslashes and a slash, or as `\u002f`, the way it hides the same path with plain slashes.
+
+**Decisions**: D1232
+
+#### Scenario: A path written with unicode escapes is hidden
+
+- **GIVEN** a failing output that holds a path with `\u002f` for every slash
+- **WHEN** `contribute start` builds the bundle
+- **THEN** the failing output holds `<path>` for it and none of its folder names

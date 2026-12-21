@@ -357,3 +357,15 @@ A record in the state `handoff` whose `pull` is null SHALL be read as naming eve
 - **GIVEN** a handoff record with a null `pull` and a reply that holds a private name
 - **WHEN** `pr round 7` runs in the upstream
 - **THEN** it stops on the private string and sends nothing
+
+### Requirement: A reply text that folds differently on this Node is named as that
+
+The re-check of an apply SHALL name a reply text with another normal form on this Node in a sentence of its own, and SHALL NOT call it a change of the pull request. A real change of the pull request keeps its own sentence, and both can stand in one line.
+
+**Decisions**: D1233
+
+#### Scenario: Only the normal form differs
+
+- **GIVEN** a preview of a round and a Node that folds a reply text another way
+- **WHEN** `calmer pr round <pr> --apply <id>` re-checks the preview
+- **THEN** the first line says that a reply text has another normal form on this Node than at the preview, it does not say that the pull request changed, and nothing is sent

@@ -7,7 +7,7 @@ import { EXIT, currentMasker } from "../output.mjs";
 import { buildPreview, readStoredPreview, verifyApply, writePreview } from "../preview.mjs";
 import { withLoggedOverrides } from "./override.mjs";
 import { composeReply } from "./reply.mjs";
-import { doneSteps, drift, sendSteps } from "./round-apply.mjs";
+import { doneSteps, drift, driftRefusal, sendSteps } from "./round-apply.mjs";
 import { previewLines, roundFacts, touchOf } from "./round-facts.mjs";
 
 export const MAX_REPLIES = 200;
@@ -150,7 +150,8 @@ export async function applyRound(env, id) {
   const problems = drift({ preview, fresh: fresh.facts, done });
   if (problems.length > 0) {
     const renewed = await writeRound(env, { ...state, composed, repliesFile: preview.repliesFile ?? null });
-    return { exit: EXIT.error, lines: ["calmer: the pull request changed since the preview (" + problems.join("; ") + "), so nothing was sent. This is the new preview:", ...previewLines(renewed)], errors: [{ message: "the pull request changed since the preview" }], data: { previewId: renewed.id } };
+    const refusal = driftRefusal(problems);
+    return { exit: EXIT.error, lines: [refusal.head, ...previewLines(renewed)], errors: [{ message: refusal.message }], data: { previewId: renewed.id } };
   }
   if (env.isTerminal && !(await confirmed(env, preview))) return { exit: EXIT.ok, lines: ["Nothing was sent."], data: { sent: 0 } };
   const aimed = { ...env.ref, nodeId: state.snapshot.review?.nodeId };
