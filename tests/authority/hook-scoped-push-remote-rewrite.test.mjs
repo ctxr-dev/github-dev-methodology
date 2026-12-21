@@ -49,15 +49,29 @@ test("a scoped push that rewrites its remote in the same call is never allowed o
   for (const { client, command, answer } of await answersOnEveryClient(t, allLocks("scoped"))) assert.notEqual(answer.d, "allow", `${client}: ${command}`);
 });
 
+const GIT_SETTING_CALLS = NESTED_SETTING_CALLS.filter((command) => command.includes("GIT_CONFIG_"));
+const OTHER_ENVIRONMENT_CALLS = NESTED_SETTING_CALLS.filter((command) => !command.includes("GIT_CONFIG_"));
+
 test("a scoped push under a setting of git, put in front of a shell, is held back by the push lock on claude, codex and omp, and the plain push of the leased branch is allowed", async (t) => {
   for (const client of CLIENT_NAMES) {
     const world = await worldFor(t, client, allLocks("scoped"));
-    for (const command of NESTED_SETTING_CALLS) {
+    for (const command of OTHER_ENVIRONMENT_CALLS) {
       const answer = await answerOf(world, client, command);
       assert.equal(answer.d, client === "codex" ? "deny" : "ask", `${client}: ${command}`);
       assert.match(answer.r, /^lock-push:/, `${client}: ${command}`);
     }
     assert.deepEqual(await answerOf(world, client, "git push origin feat/x"), { d: "allow" }, client);
+  }
+});
+
+test("a scoped push under a GIT_CONFIG setting, put in front of a shell, is denied by the send scan on claude, codex and omp, as the same push without the shell is", async (t) => {
+  for (const client of CLIENT_NAMES) {
+    const world = await worldFor(t, client, allLocks("scoped"));
+    for (const command of GIT_SETTING_CALLS) {
+      const answer = await answerOf(world, client, command);
+      assert.equal(answer.d, "deny", `${client}: ${command}`);
+      assert.match(answer.r, /^send-secret:/, `${client}: ${command}`);
+    }
   }
 });
 
