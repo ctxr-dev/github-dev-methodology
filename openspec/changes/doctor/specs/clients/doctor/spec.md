@@ -216,16 +216,16 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **WHEN** `doctor` runs
 - **THEN** it prints the approved sentence RV-1136
 
-### Requirement: Doctor: the limit of the word with one slash
+### Requirement: Doctor: the limit of the word with one slash or one backslash
 
-`doctor` SHALL state, in the words of the README, that the failing output of a contribution does not hide a word with one slash and nothing in front of it that marks a path, such as `clients/ACMECORP`, and that a folder name in such a path can stay.
+`doctor` SHALL state, in the words of the README, that the failing output of a contribution does not hide a word with one slash or one backslash and nothing in front of it that marks a path, such as `clients/ACMECORP` or `ACMECORP\a.js`, and that a folder name in such a path can stay.
 
 **Decisions**: D1217
 
 #### Scenario: The limit is printed
 - **GIVEN** any client
 - **WHEN** `doctor` runs
-- **THEN** it prints the approved sentence RV-1166
+- **THEN** it prints the approved sentence RV-1235
 
 ### Requirement: Doctor: the limit of a private name with a letter glued to it
 
@@ -259,6 +259,17 @@ When the Codex canary is red, `doctor` SHALL say that Codex skips a hook that ha
 - **GIVEN** any client
 - **WHEN** `doctor` runs
 - **THEN** it prints the approved sentence RV-1173
+
+### Requirement: Doctor: the limit of a call that is too large to check
+
+`doctor` SHALL state, in the words of the README, that a call with more than 512 files is too large for Calmer to check and is not read (you are asked, and Codex refuses it), and that a call with more than 65,536 characters of shell text is too large for Calmer to check and is refused on every client.
+
+**Decisions**: D1258
+
+#### Scenario: The limit is printed
+- **GIVEN** any client
+- **WHEN** `doctor` runs
+- **THEN** it prints the approved sentence RV-1190
 
 ### Requirement: Doctor: the recorded node, git and gh match the PATH
 
@@ -421,3 +432,14 @@ For the dropped PATH entry check, a worktree SHALL be any folder below a worktre
 - **GIVEN** a home config that records a folder inside the Calmer home as the worktrees root
 - **WHEN** `doctor` runs in a repository with an origin
 - **THEN** the line is red and names that folder, the home and `calmer config set --scope global worktrees.root`
+
+### Requirement: Doctor states each limit as exactly as its probe shows
+
+`doctor` SHALL state each limit in the same words as the README and the approved copy, and a limit sentence that a probe shows to claim more or less than its check does SHALL be changed in `doctor`, in the README, in the approved copy and in the limits fixture together.
+
+**Decisions**: D1095
+
+#### Scenario: A limit line that drifted
+- **GIVEN** a `doctor` limit line that differs from the README sentence or from the approved copy
+- **WHEN** the tests of the README and of `doctor` run together
+- **THEN** they fail and name the line
