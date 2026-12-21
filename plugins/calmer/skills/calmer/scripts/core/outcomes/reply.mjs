@@ -1,4 +1,5 @@
-import { checkPostedText, loadPostedStyle, postedRules, postedTemplate, renderPosted, sentencesOf } from "../posted-text.mjs";
+import { checkPostedText, loadPostedStyle, postedRules, postedTemplate, renderPosted } from "../posted-text.mjs";
+import { sentencesOf } from "./sentences.mjs";
 import { findRefused } from "../text-classes.mjs";
 
 export const REPLY_KINDS = Object.freeze(["fixed", "not_changed"]);
