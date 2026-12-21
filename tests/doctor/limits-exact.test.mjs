@@ -7,7 +7,7 @@ import { doctorWorld } from "./lib/world.mjs";
 const README_PATH = new URL("../../README.md", import.meta.url);
 const SECTION = "## The honest limit";
 const ALL_CLIENTS = Object.freeze(["claude", "codex", "omp"]);
-const BULLETS_STILL_IN_OTHER_MARKUP = 41;
+const BULLETS_STILL_IN_OTHER_MARKUP = 38;
 const LINK_SYNTAX = /\[[^\]]+\]\([^)\s]+\)/;
 
 const readmeBullets = () => {
