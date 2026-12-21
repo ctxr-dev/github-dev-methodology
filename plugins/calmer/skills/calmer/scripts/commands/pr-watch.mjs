@@ -60,7 +60,7 @@ export async function run(args, ctx) {
   if (result.peopleOnly === true) {
     const held = await leaseOfPull(ctx.lease ?? null);
     const released = held === null ? { exit: EXIT.ok, lines: [] } : await (ctx.releaseKey ?? ((key) => releaseThrough(ctx, key)))(held.key);
-    if (!json) await print(peopleWaitWords({ pr: ref.number, result: result.last.result }));
+    if (!json) await print(peopleWaitWords({ pr: ref.number, result: result.last.result, snapshot: result.last.snapshot, reviewers: inputs.reviewers }));
     if (released.exit !== EXIT.ok) for (const text of released.lines) await printText(text);
     return { exit: released.exit, lines: printed, data: { last: result.last.result } };
   }
