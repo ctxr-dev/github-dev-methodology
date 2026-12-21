@@ -814,14 +814,14 @@ The search for a locked program in the raw text of a call past the depth limit S
 - **WHEN** a call is `echo "$(` nine times around `g`, a backslash, a newline and `h pr merge 12`
 - **THEN** the answer is an ask on Claude and OMP and a deny on Codex
 
-### Requirement: A program name with a long s is the same name with an s
-The name of a program SHALL be read with a long s (U+017F) as an s, on Claude, Codex and OMP, because a case-folding file system runs `rſync` as `rsync`.
+### Requirement: A letter that a case-folding file system runs as ASCII letters is read as those letters in a program name
+The name of a program SHALL be read with a sharp s (U+00DF, U+1E9E) as ss, a long s (U+017F) as s, a Kelvin sign (U+212A) as k and a ligature (U+FB00 to U+FB06) as its letters, on Claude, Codex and OMP, because a case-folding file system runs `rſync` as `rsync`.
 
 **Decisions**: D1265
 
-#### Scenario: A long s does not hide a send
+#### Scenario: A folded letter does not hide a send or a locked program
 - **GIVEN** every lock set to Never
-- **WHEN** a call is `rsync -a x h:y` or `scp x h:y` spelled with a long s for the first s
+- **WHEN** a call is `rsync -a x h:y` or `scp a h:b` spelled with a long s for its first s, or `env ` nine times and then `ssh host ls` spelled with a sharp s
 - **THEN** the answer is the answer of the plain spelling on Claude, Codex and OMP
 
 ### Requirement: A path that the call repeats is judged once
