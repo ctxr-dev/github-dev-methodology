@@ -4149,3 +4149,9 @@ the stated-limit line of the README and `doctor`: "The failing output of a contr
 ```
 the stated-limit line of the README and `doctor`: "A token that no word of a call holds goes out unread, as in GH_HOST=evil.example gh api user and gh api user --hostname evil.example, where gh reads the token from GH_ENTERPRISE_TOKEN, and a call that Calmer does not read as a send (git fetch, gh repo clone, npm install, any program that no row of assets/guard/send-forms.json names) has only a URL with a user part, an _authToken, _auth or _password option, a word of gh api and the text that gh auth login --with-token reads scanned for a secret, so a token in the path or the query of a URL, or in any other argument, goes out unread."
 ```
+
+## RV-1196 - The README and `calmer doctor`: an assignment in a call that Calmer reads as gh is scanned for a token, and a token that no word of the call holds, or that is in the path or the query of a URL or in another argument, goes out unread
+
+```
+the stated-limit line of the README and `doctor`: "A token that no word of a call holds goes out unread, as in GH_HOST=evil.example gh api user and gh api user --hostname evil.example, where gh reads the token from GH_ENTERPRISE_TOKEN, and a call that Calmer does not read as a send (git fetch, gh repo clone, npm install, any program that no row of assets/guard/send-forms.json names) has only a URL with a user part, an _authToken, _auth or _password option, a word of gh api, an assignment in a call that Calmer reads as gh and the text that gh auth login --with-token reads scanned for a secret, so a token in the path or the query of a URL, or in any other argument, goes out unread."
+```
