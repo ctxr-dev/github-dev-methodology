@@ -344,20 +344,35 @@
     {
       "id": "named-verb-senders",
       "class": "network",
-      "programs": ["openssl","rclone","gsutil"],
+      "programs": ["openssl"],
       "probe": true,
-      "when": [{"sequences":[["openssl","s_client"],["rclone","copy"],["rclone","copyurl"],["rclone","copyto"],["rclone","sync"],["rclone","move"],["rclone","moveto"],["rclone","rcat"],["gsutil","cp"],["gsutil","mv"],["gsutil","rsync"]]}],
-      "valueOptions": ["config","header","transfers","checkers","bwlimit","log-file","log-level","exclude","include","filter","h","o"],
-      "pairs": [["openssl","s_client"],["rclone",null],["gsutil",null]],
+      "when": [{"sequences":[["openssl","s_client"],["openssl","s_time"]]}],
+      "valueOptions": [],
+      "pairs": [["openssl","s_client"],["openssl","s_time"]],
       "positives": [
         ["openssl","s_client","-connect","h:443"],
+        ["openssl","s_time","-connect","h:443","-www","/p"]
+      ],
+      "nearMisses": [["openssl","enc","-aes-256-cbc"],["openssl","x509","-in","c"]]
+    },
+    {
+      "id": "bucket-senders",
+      "class": "network",
+      "programs": ["rclone","gsutil"],
+      "when": [{"verbNotIn":["ls","lsd","lsl","lsjson","size","about","version"]}],
+      "valueOptions": ["config","header","transfers","checkers","bwlimit","log-file","log-level","exclude","include","filter","h","o"],
+      "pairs": [["rclone",null],["gsutil",null]],
+      "positives": [
         ["rclone","copy","f","remote:b"],
         ["rclone","copyurl","https://h/x","remote:b"],
         ["rclone","--config","c","sync","f","remote:b"],
+        ["rclone","bisync","f","remote:b"],
+        ["rclone","lsf","--header","X: v","remote:b"],
         ["gsutil","cp","f","gs://b/f"],
-        ["gsutil","-h","X: v","cp","f","gs://b/f"]
+        ["gsutil","-h","X: v","cp","f","gs://b/f"],
+        ["gsutil","setmeta","-h","k:v","gs://b/o"]
       ],
-      "nearMisses": [["openssl","enc","-aes-256-cbc"],["openssl","x509","-in","c"],["rclone","ls","remote:"],["rclone","config"],["gsutil","ls","gs://b"],["gsutil","cat","gs://b/f"]]
+      "nearMisses": [["rclone","ls","remote:"],["rclone","lsjson","remote:"],["rclone","version"],["gsutil","ls","gs://b"],["gsutil","version"]]
     },
     {
       "id": "rsync-remote",
@@ -497,6 +512,34 @@
         ["aws","--profile","x","s3","cp","a","s3://b/a"]
       ],
       "nearMisses": [["aws","s3","ls"],["aws","s3","mb","s3://b"]]
+    },
+    {
+      "id": "aws-message-verbs",
+      "class": "network",
+      "programs": ["aws"],
+      "when": [{"sequences":[["aws","sns","publish"],["aws","sqs","send-message"],["aws","sqs","send-message-batch"]]}],
+      "valueOptions": ["profile","region","endpoint-url","output","query","color","ca-bundle","cli-read-timeout","cli-connect-timeout","cli-binary-format"],
+      "pairs": [["aws",null]],
+      "positives": [
+        ["aws","sns","publish","--message","m"],
+        ["aws","--profile","p","sqs","send-message","--message-body","m"],
+        ["aws","sqs","send-message-batch","--entries","e"]
+      ],
+      "nearMisses": [["aws","sns","list-topics"],["aws","sqs","receive-message","--queue-url","q"]]
+    },
+    {
+      "id": "registry-login",
+      "class": "network",
+      "programs": ["docker","podman"],
+      "when": [{"sequences":[["docker","login"],["podman","login"]]}],
+      "valueOptions": ["config","context","host","log-level","tlscacert","tlscert","tlskey","H","c","l"],
+      "pairs": [["docker",null],["podman",null]],
+      "positives": [
+        ["docker","login","-u","u","-p","p","h"],
+        ["docker","--context","x","login","h"],
+        ["podman","login","h"]
+      ],
+      "nearMisses": [["docker","logout"],["docker","ps"],["podman","pull","img"]]
     }
   ]
 }
