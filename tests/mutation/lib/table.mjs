@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { editProblems } from "./edits.mjs";
+import { dataPaths, namesTitle, titlesOf } from "./titles.mjs";
 
 export const NO_ROWS = "the table holds no mutant, so a pass would prove nothing";
 const MUTANT_ID = /^M[1-9]\d*$/;
@@ -45,6 +46,17 @@ const canonical = (value) => {
 
 const shapeOf = (row) => JSON.stringify(canonical({ edits: row.edits, killedBy: row.killedBy.map((entry) => JSON.stringify(canonical(entry))).sort() }));
 
+function sharedMutantProblems(rows) {
+  const holders = new Map();
+  for (const row of rows) {
+    const families = holders.get(row.mutant) ?? new Map();
+    if (!families.has(row.family)) families.set(row.family, row.id);
+    holders.set(row.mutant, families);
+  }
+  return [...holders].filter(([, families]) => families.size > 1)
+    .map(([mutant, families]) => `the mutant "${mutant}" is used in ${families.size} table files: ${[...families].map(([family, id]) => `${family} ("${id}")`).join(", ")}`);
+}
+
 export function tableProblems(rows) {
   if (rows.length === 0) return [NO_ROWS];
   const firstOfId = new Map();
@@ -61,13 +73,31 @@ export function tableProblems(rows) {
     if (firstOfShape.has(shape)) twins.push(`the row "${row.id}" makes the same edits and names the same killers as "${firstOfShape.get(shape).id}"`);
     else firstOfShape.set(shape, row);
   }
-  return [...[...twice].map((id) => `the id "${id}" is used by two rows`), ...twins];
+  return [...[...twice].map((id) => `the id "${id}" is used by two rows`), ...twins, ...sharedMutantProblems(rows)];
 }
 
 export const mutantCount = (rows) => new Set(rows.map((row) => row.mutant)).size;
 
 export function fileProblems(row, dir) {
   return row.killedBy.filter((entry) => !existsSync(join(dir, entry.file))).map((entry) => `${entry.file} does not exist`);
+}
+
+function dataOf(dir, file, source) {
+  const named = dataPaths(source).flatMap((path) => [join(dir, path), join(dir, dirname(file), path)]);
+  return named.filter((path) => existsSync(path) && statSync(path).isFile()).map((path) => readFileSync(path, "utf8")).join("\n");
+}
+
+function parsedFile(dir, file, parsed) {
+  if (!parsed.has(file)) {
+    const source = readFileSync(join(dir, file), "utf8");
+    parsed.set(file, titlesOf(source, dataOf(dir, file, source)));
+  }
+  return parsed.get(file);
+}
+
+export function titleProblems(row, dir, parsed = new Map()) {
+  return row.killedBy.filter((entry) => existsSync(join(dir, entry.file)) && !namesTitle(parsedFile(dir, entry.file, parsed), entry.test))
+    .map((entry) => `${entry.file} has no test titled "${entry.test}"`);
 }
 
 const occurrences = (text, find) => text.split(find).length - 1;
