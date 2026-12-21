@@ -58,7 +58,8 @@ export function reviewerOutcome({ name, reviewer, snapshot, now, policy = {}, ov
   const asked = (snapshot.requested ?? []).find((entry) => mine(entry.who)) ?? null;
   const decisive = latest(reviews.filter((review) => DECISIVE.includes(review.state)));
   const verdictless = (review) => blocking && reviewer.kind === "human" && review.state === "commented";
-  const onHead = reviews.some((review) => review.sha === snapshot.headSha && review.state !== "pending" && review.state !== "dismissed" && !verdictless(review));
+  const counts = (review) => review.state !== "pending" && review.state !== "dismissed" && !verdictless(review);
+  const onHead = reviews.some((review) => review.sha === snapshot.headSha && counts(review));
   const person = asked?.who ?? threads[0]?.author ?? decisive?.author ?? null;
   const open = threads.filter((thread) => threadOpen(thread, mode, onHead, overrides));
   const reds = open.map((thread) => mapSignal("thread.open", { mode, severity: thread.severity }));
@@ -76,7 +77,7 @@ export function reviewerOutcome({ name, reviewer, snapshot, now, policy = {}, ov
     if (asked === null || onHead) return record(mapSignal("review.approved", { head: "older" }), { person });
   }
   if (asked !== null && !onHead) return record(waitingState({ reviewer, mode, asked, snapshot, now, policy }), { requestedAt: asked.at, person });
-  if (reviews.some((review) => !verdictless(review)) || (reviews.length === 0 && threads.length > 0)) return record({ state: "green", reason: null }, { person });
+  if (reviews.some(counts) || (reviews.length === 0 && threads.length > 0)) return record({ state: "green", reason: null }, { person });
   if (!owesVerdict(reviewer, blocking, snapshot)) return null;
   const owed = { at: snapshot.headPushedAt };
   return record(waitingState({ reviewer, mode, asked: owed, snapshot, now, policy }), { requestedAt: owed.at, person: { id: reviewer.id, login: reviewer.who, kind: reviewer.kind } });

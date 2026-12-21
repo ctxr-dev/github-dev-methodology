@@ -315,3 +315,21 @@ A resolved or outdated thread of a blocking person whose reviews are all comment
 - **GIVEN** a blocking person whose only review of the head is a comment and whose thread is resolved
 - **WHEN** the outcomes are read
 - **THEN** the verdict is `waiting` with the reason `review_pending`
+
+### Requirement: A dismissed or pending review is no verdict
+
+A review in the state `dismissed` or `pending` SHALL NOT count as a verdict and SHALL NOT turn the outcome of its reviewer green. A reviewer who owes a verdict stays owed until an approval or a change request lands, and a thread of that reviewer does not stand in for it.
+
+**Decisions**: D1310
+
+#### Scenario: A blocking person's review is dismissed
+
+- **GIVEN** a blocking person whose only review of the head is dismissed
+- **WHEN** the outcomes are read
+- **THEN** the verdict is `waiting` with the reason `review_pending`
+
+#### Scenario: A blocking person has only a pending review
+
+- **GIVEN** a blocking person whose only review of the head is pending, not yet submitted
+- **WHEN** the outcomes are read
+- **THEN** the verdict is `waiting` with the reason `review_pending`
