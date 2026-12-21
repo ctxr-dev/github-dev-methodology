@@ -2,7 +2,7 @@
 
 This is the index of the ledger of binding decisions of Calmer v2. Every decision of the plan decision log has exactly one row, and so has every accepted reading of the plan. The rows live in `docs/decisions/<area>.md`; an area with more rows than fit in 300 lines is split into `<area>-1.md`, `<area>-2.md` and so on. A requirement in an OpenSpec delta cites ledger rows on its `**Decisions**:` line.
 
-The ledger holds 1040 rows: 870 decisions (729 active, 129 history, 12 deferred) and 170 plan readings.
+The ledger holds 1045 rows: 875 decisions (734 active, 129 history, 12 deferred) and 170 plan readings.
 
 ## ID scheme
 
@@ -51,7 +51,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |Area|File|ID range|Rows|Active|History|Deferred|Readings|
 |---|---|---|---|---|---|---|---|
 |clients|[clients.md](decisions/clients.md)|D071 to D1172|38|36|1|1|0|
-|config|[config.md](decisions/config.md)|D001 to D947|20|20|0|0|0|
+|config|[config.md](decisions/config.md)|D001 to D1228|21|21|0|0|0|
 |contribute|[contribute.md](decisions/contribute.md)|D291 to D1218|39|36|1|0|2|
 |core|[core.md](decisions/core.md)|D002 to D1204|28|26|1|0|1|
 |docs|[docs.md](decisions/docs.md)|D329 to D1220|4|4|0|0|0|
@@ -59,7 +59,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |leases|[leases.md](decisions/leases.md)|D005 to D891|27|25|1|1|0|
 |locks|[locks-1.md](decisions/locks-1.md)|D024 to D472|54|51|2|1|0|
 |locks|[locks-2.md](decisions/locks-2.md)|D479 to D701|87|45|0|0|42|
-|locks|[locks-3.md](decisions/locks-3.md)|D702 to D1221|112|94|0|0|18|
+|locks|[locks-3.md](decisions/locks-3.md)|D702 to D1229|113|95|0|0|18|
 |merge|[merge.md](decisions/merge.md)|D022 to D1039|19|16|1|2|0|
 |naming|[naming.md](decisions/naming.md)|D006 to D810|21|15|6|0|0|
 |outcomes|[outcomes.md](decisions/outcomes.md)|D223 to D1214|25|21|2|0|2|
@@ -69,7 +69,7 @@ Every requirement of a delta spec has one line `**Decisions**: D264, D268` with 
 |process|[process-3.md](decisions/process-3.md)|D1080 to D1246|23|23|0|0|0|
 |release|[release.md](decisions/release.md)|D007 to D1050|16|12|1|0|3|
 |requests|[requests.md](decisions/requests.md)|D032 to D1239|15|15|0|0|0|
-|reviewers|[reviewers.md](decisions/reviewers.md)|D023 to D1213|25|23|0|0|2|
+|reviewers|[reviewers.md](decisions/reviewers.md)|D023 to D1227|28|26|0|0|2|
 |secrets|[secrets.md](decisions/secrets.md)|D300 to D1076|116|63|13|0|40|
 |secrets|[secrets-push.md](decisions/secrets-push.md)|D960 to D1074|6|6|0|0|0|
 |secrets|[secrets-send.md](decisions/secrets-send.md)|D1071 to D1189|10|9|1|0|0|
