@@ -1,12 +1,11 @@
 import { readFileSync } from "node:fs";
-import { UPSTREAM, listRecords } from "../contribute/record.mjs";
+import { listRecords } from "../contribute/record.mjs";
+import { isUpstream } from "../identity.mjs";
 import { EXIT } from "../output.mjs";
 import { runtimeOf } from "../worktrees/runtime.mjs";
 import { releaseThrough } from "./release-key.mjs";
 
 const COPY_FILE = new URL("../../../assets/contribute/copy.json", import.meta.url);
-
-const sameRepo = (identity) => ["host", "owner", "repo"].every((part) => String(identity?.[part]).toLowerCase() === UPSTREAM[part].toLowerCase());
 
 export const closedWords = () => JSON.parse(readFileSync(COPY_FILE, "utf8")).texts["CT-CLOSED"];
 
@@ -18,7 +17,7 @@ function homeOf(ctx) {
 }
 
 export function contributionWatchOf({ ctx, ref, releaseKey = (key) => releaseThrough(ctx, key) }) {
-  if (!sameRepo(ref) || !sameRepo(ctx.identity)) return null;
+  if (!isUpstream(ref) || !isUpstream(ctx.identity)) return null;
   const home = homeOf(ctx);
   const record = home === null ? undefined : listRecords({ home }).find((entry) => entry.pull === ref.number);
   if (record === undefined) return null;

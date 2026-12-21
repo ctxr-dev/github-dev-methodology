@@ -70,6 +70,7 @@ let sqlite = null;
 const loadSqlite = () => (sqlite ??= withoutExperimentalWarning(() => import("node:sqlite")));
 
 function bootstrap(db, path) {
+  db.exec("PRAGMA journal_mode = DELETE");
   const version = db.prepare("PRAGMA user_version").get().user_version;
   if (version !== 0 && version !== SCHEMA_VERSION) throw new StoreUnavailable("format", SAYING.format(path));
   if (version === SCHEMA_VERSION) {

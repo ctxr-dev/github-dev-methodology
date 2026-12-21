@@ -511,6 +511,17 @@ The hook SHALL judge a call that names the upstream of Calmer, `github.com/ctxr-
 - **WHEN** the hook judges `gh pr view 7 -R ctxr-dev/calmer` or `gh pr create --repo someone/else --head alex:fix/x --title x --body y`
 - **THEN** the answer is an allow
 
+### Requirement: Hook: the host and the name of a repository are read with one fold
+
+The hook SHALL read the repository that a raw `gh` write names (arguments, `GH_HOST`, the clone origin, the `gh` default) with the host fold and decoded path of D1204: a subdomain of `github.com`, a port, a user and a trailing dot are `github.com`, an escaped character is that character, and the former name of the upstream is the upstream. A host that only starts or ends like `github.com` is another host. A `gh` default that is no repository leaves the clone to its remotes.
+
+**Decisions**: D1206
+
+#### Scenario: A gh default on another spelling of the upstream is the upstream
+- **GIVEN** a clone of a fork whose `gh` default is `www.github.com/ctxr-dev/calmer`, `github.com:443/ctxr-dev/calmer`, `ctxr-dev%2Fcalmer` or the former name of the upstream, and a layer of the upstream that holds every lock at Never
+- **WHEN** the hook judges `gh pr create --title x --body y --head alex:fix/x` there
+- **THEN** the answer is a deny that names the Never setting on Claude, Codex and OMP, and the same call with a default on `github.com.evil.example` or `evilgithub.com` is not judged by that layer
+
 ### Requirement: Hook: every path field of a tool call is judged
 The hook SHALL judge every path that a tool call names in `file_path`, `notebook_path`, `path`, `file`, `rename` or `paths` (a list, the JSON text of a list, or one path), in the new name of an lsp `rename_file`, and in the `[path#tag]` and `MV` lines of an OMP hashline edit. A tool that is not a file tool hands each path to the engine as a scope. A `paths` value of another shape SHALL ask (Codex: deny). A path in a field outside this list is a stated limit.
 

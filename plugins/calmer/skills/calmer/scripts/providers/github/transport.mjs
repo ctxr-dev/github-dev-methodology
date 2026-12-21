@@ -53,10 +53,17 @@ export function parseResponse(stdout) {
   return { status: Number(head[1]), headers, body: split === null ? null : bodyOf(rest.slice(split.index + split[0].length)) };
 }
 
+const HTTP_DATE = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+const httpDateMs = (text) => (HTTP_DATE.test(text ?? "") ? Date.parse(text) : Number.NaN);
+
 function retryAfterMs(headers) {
   const raw = headers["retry-after"];
   const seconds = raw === undefined || raw === "" ? Number.NaN : Number(raw);
-  return Number.isFinite(seconds) && seconds >= 0 ? Math.round(seconds * 1000) : null;
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1000);
+  const until = httpDateMs(raw);
+  if (!Number.isFinite(until)) return undefined;
+  const sent = httpDateMs(headers.date);
+  return Number.isFinite(sent) ? Math.max(0, until - sent) : null;
 }
 
 function resetAtMs(headers) {
@@ -70,7 +77,7 @@ export function classify({ status, headers = {}, body = null }) {
   const quota = { resource: headers["x-ratelimit-resource"] ?? null, resetAtMs: resetAtMs(headers) };
   if (status === 403 || status === 429) {
     const wait = retryAfterMs(headers);
-    if (wait !== null) return verdictOf("secondary", { retryAfterMs: wait });
+    if (wait !== undefined) return verdictOf("secondary", { retryAfterMs: wait });
     if (headers["x-ratelimit-remaining"] === "0") return verdictOf("primary", quota);
     return SECONDARY_PATTERN.test(message) || status === 429 ? verdictOf("secondary") : verdictOf("forbidden");
   }
@@ -80,7 +87,7 @@ export function classify({ status, headers = {}, body = null }) {
   const errors = Array.isArray(body?.errors) ? body.errors : [];
   if (errors.length === 0) return verdictOf("ok");
   if (errors.some((error) => error?.type === "RATE_LIMITED")) return verdictOf("primary", { ...quota, resource: quota.resource ?? "graphql" });
-  if (errors.some((error) => SECONDARY_PATTERN.test(String(error?.message ?? "")))) return verdictOf("secondary", { retryAfterMs: retryAfterMs(headers) });
+  if (errors.some((error) => SECONDARY_PATTERN.test(String(error?.message ?? "")))) return verdictOf("secondary", { retryAfterMs: retryAfterMs(headers) ?? null });
   return verdictOf("graphql");
 }
 
