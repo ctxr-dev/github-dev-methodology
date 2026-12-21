@@ -282,7 +282,7 @@ The paths of a tool call SHALL be made distinct before they are counted toward t
 
 Every line of a patch SHALL be read for a header after the blanks and the case that the tool ignores are removed, so a `*** Update File:`, `*** Add File:`, `*** Delete File:` or `*** Move to:` line behind a space, a tab or another white-space character names its file. A header line that names no file SHALL list an unreadable path, so the whole call is asked about, or denied where the client cannot ask, whatever other hunks it holds.
 
-**Decisions**: D1272
+**Decisions**: D1272, D1274
 
 #### Scenario: An indented header beside an ordinary hunk is judged on its file
 - **GIVEN** every lock set to Never
@@ -299,3 +299,14 @@ The files of an OMP `edit` SHALL be read from `*** Edit File:` headers and from 
 - **GIVEN** every lock set to Never
 - **WHEN** OMP calls `edit` with the section `[<shell start-up file>#ab12]` and a `# note` line in its body
 - **THEN** the hook asks, and denies when the call has no UI
+
+### Requirement: Adapters: a path that a tool may end at a carriage return or a line separator is judged in both readings
+
+The path of a patch header SHALL be judged as the line holds it and also as it reads up to its first carriage return, U+2028 or U+2029, so a tool that ends the path there and a tool that does not are both covered.
+
+**Decisions**: D1275
+
+#### Scenario: A path that goes on after a carriage return is judged on its file
+- **GIVEN** every lock set to Never
+- **WHEN** Codex calls `apply_patch` with a header whose path is a shell start-up file, a carriage return and more text
+- **THEN** the hook denies the call, and Claude and OMP ask for the same edit
