@@ -32,10 +32,15 @@ export function writeHits(view, unit) {
   return hits;
 }
 
+const CREATORS = new Set(["touch", "mkdir"]);
+const isUnexpanded = (entry) => entry.target.kind === "unresolved" && entry.target.why === "braces";
+const hasUnexpandedWord = (view) => [...view.entries.values()].some((list) => list.some(isUnexpanded));
+
 export function anyVerbHits(view, unit, readers) {
   if (isReader(view, readers)) return [];
   const ids = matchedEntries(view).flatMap((entry) => matchIds(entry.matches));
-  return ids.length === 0 ? [] : [askHit("protected-any-verb", unit.id, ids)];
+  if (ids.length > 0) return [askHit("protected-any-verb", unit.id, ids)];
+  return CREATORS.has(view.eff.name) && hasUnexpandedWord(view) ? [askHit("write-argument-unresolved", unit.id)] : [];
 }
 
 export function segmentHits(view, unit, readers) {
