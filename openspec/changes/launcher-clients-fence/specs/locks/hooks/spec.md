@@ -237,6 +237,17 @@ The launcher, the hook and the OMP extension SHALL take the Calmer home from the
 - **WHEN** a hook judges the call
 - **THEN** it reads the home that the sentinel names
 
+### Requirement: Launcher: a sentinel or a node record that cannot be read is a node-stage failure
+
+The launcher SHALL read the sentinel and the node record inside a brace group whose standard error goes to `/dev/null`, so that a sentinel that is a symlink to nothing, or a missing node record, ends in exit 70 and prints nothing on standard error. The message of the shell never reaches the client.
+
+**Decisions**: D1241
+
+#### Scenario: A dangling sentinel link and a missing node record print no shell message
+- **GIVEN** a sentinel that is a symlink to a path that does not exist, or a sentinel with no node record in the state folder
+- **WHEN** the launcher runs a PreToolUse call in `dash`, `bash` or `sh`
+- **THEN** it exits 70 with empty standard output and empty standard error
+
 ### Requirement: Stamps: one number per file, written after END
 
 After it has read `END` the launcher SHALL write, best effort, one file per fact in `<home>/state/`, each holding one time as a number, by a temporary file and a rename: `hook-pre.<client>` only after an `allow`, `hook-doctor.<client>` instead of it when node marked the call `{"d":"allow","k":"doctor"}`, and `hook-post.<client>` for the result entries. A failed write never changes a decision and a corrupt file reads as absent.

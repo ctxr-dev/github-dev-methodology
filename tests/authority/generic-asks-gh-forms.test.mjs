@@ -16,6 +16,7 @@ const FORMS = [
   { id: "ask-gh-project-delete", paths: ["project delete"], calls: ["gh project delete 1 --owner o"], misses: ["gh project list", "gh project view 1"] },
   { id: "ask-gh-repo-create", paths: ["repo create"], calls: ["gh repo create x --private", "gh repo new x"], misses: ["gh repo view o/r", "gh repo list o"] },
   { id: "ask-gh-gist-delete", paths: ["gist delete"], calls: ["gh gist delete abc123"], misses: ["gh gist list", "gh gist view abc123"] },
+  { id: "ask-gh-issue-transfer", paths: ["issue transfer"], calls: ["gh issue transfer 7 ctxr-dev/calmer", "gh issue transfer 7 o/r -R x/y"], misses: ["gh issue list", "gh issue view 7", "gh issue lock 7"] },
 ];
 
 const AUTHORITIES = ["never", "ask", "scoped", "autonomous"];

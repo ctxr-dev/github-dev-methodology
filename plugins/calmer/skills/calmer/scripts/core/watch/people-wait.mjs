@@ -18,15 +18,25 @@ export function askedEveryone(result, { snapshot, reviewers }) {
   return !result.outcomes.filter((outcome) => outcome.state === "pending").some(unasked);
 }
 
-function namesOf(result) {
-  const logins = result.who.map((person) => person.login);
-  return (logins.length > 0 ? logins : result.outcomes.filter((outcome) => outcome.state === "pending").map((outcome) => outcome.reviewer)).join(", ");
+function waitersOf({ result, snapshot, reviewers }) {
+  const requested = snapshot?.requested ?? [];
+  return result.outcomes
+    .filter((outcome) => outcome.state === "pending")
+    .map((outcome) => {
+      const entry = reviewers?.[outcome.reviewer];
+      const asked = entry === undefined ? undefined : requested.find((row) => personMatches(entry, row.who));
+      return { name: asked?.who?.login ?? outcome.reviewer, at: asked?.at ?? null };
+    });
 }
+
+const oldestOf = (times) => times.reduce((first, time) => (first === null || Date.parse(time) < Date.parse(first) ? time : first), null);
 
 export const peopleWaitTemplate = () => JSON.parse(readFileSync(COPY_FILE, "utf8")).texts["PW-WAITS"];
 
-export function peopleWaitWords({ pr, result }) {
+export function peopleWaitWords({ pr, result, snapshot, reviewers }) {
   const template = peopleWaitTemplate();
-  const values = { pr, who: namesOf(result), time: clockOf(result.since) };
+  const waiters = waitersOf({ result, snapshot, reviewers });
+  const since = oldestOf(waiters.map((waiter) => waiter.at).filter((at) => typeof at === "string"));
+  const values = { pr, who: [...new Set(waiters.map((waiter) => waiter.name))].join(", "), time: clockOf(since ?? result.since) };
   return template.replace(/\{(\w+)\}/g, (_, name) => values[name]);
 }

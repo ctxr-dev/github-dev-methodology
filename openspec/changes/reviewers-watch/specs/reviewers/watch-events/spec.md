@@ -359,3 +359,45 @@ Each completed check run in the snapshot SHALL carry `failureClass`: `infra` for
 - **GIVEN** a completed check run with the conclusion timed out on its first attempt
 - **WHEN** the snapshot is built
 - **THEN** the row has `failureClass` `infra` and `attempt` 1
+
+### Requirement: Watch: the people-only line names every waiting party
+
+When `pr watch` ends on people, the line SHALL name in `{who}` every person and team that holds an open request, in the order of the pending outcomes, and `{time}` SHALL be the oldest of their request times.
+
+**Decisions**: D1225
+
+#### Scenario: Two people and a team are asked
+
+- **GIVEN** dana asked at 09:05, eve at 09:02 and team acme/core at 09:10
+- **WHEN** `pr watch` ends on people
+- **THEN** it prints "PR 7 waits on dana, eve, acme/core since 2026-12-01 09:02 UTC, nothing for you yet."
+
+### Requirement: Watch: a damaged head clock never stops the watch
+
+The head clock SHALL read a record that holds no time (null, a list, a folder at its path) as absent and SHALL keep the per-process clock when it cannot write the record. The watch SHALL go on in every case.
+
+**Decisions**: D1226
+
+#### Scenario: A record that holds null
+
+- **GIVEN** a clock record that holds `null`
+- **WHEN** the head is seen
+- **THEN** the record is replaced by the time of the head and the watch goes on
+
+#### Scenario: A folder where the record belongs
+
+- **GIVEN** a folder at the path of the record
+- **WHEN** the head is seen
+- **THEN** the per-process time of the head is used and no error stops the watch
+
+### Requirement: Watch: the head clock folder is bounded
+
+At the first sighting of a head the clock SHALL remove every record that no sighting wrote for 30 days. A record that is only read SHALL stay.
+
+**Decisions**: D1227
+
+#### Scenario: Two old records
+
+- **GIVEN** one record written 31 days ago and one written 29 days ago
+- **WHEN** another head is seen for the first time
+- **THEN** the 31-day record is removed and the 29-day record stays
