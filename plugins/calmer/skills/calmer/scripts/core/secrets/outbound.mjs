@@ -3,7 +3,7 @@ import { isAbsolute, join, sep } from "node:path";
 import { isReadOnlyGh, sweepGhWords } from "./gh-sweep.mjs";
 import { recordBlock } from "./allow.mjs";
 import { SPECS, decodeCarrier, decodedFields, fieldParts, ghSpec, separateAttached } from "./carrier-forms.mjs";
-import { GH_SENDS, ghFileOperands, ghFlagKinds, ghRoute, ghVerb, programName, pushesRepo, transferFiles } from "./transfer-carriers.mjs";
+import { GH_SENDS, NETWORK_REDIRECT, ghFileOperands, ghFlagKinds, ghRoute, ghVerb, programName, pushesRepo, readsAsSend, transferFiles } from "./transfer-carriers.mjs";
 import { genericToken } from "./mask.mjs";
 import { checkoutRoots, gitVerb, messageOperands } from "./pushrange.mjs";
 import { fill } from "./status.mjs";
@@ -15,8 +15,6 @@ export const SEND_CAP_BYTES = 1024 * 1024;
 export const DEADLINE_MS = 40000;
 export const INPUT_LIMIT_BYTES = 24 * 1024 * 1024;
 const CONTEXTUAL_TIER = 2;
-const SEND_TOOLS = new Set(["curl", "wget", "ssh", "scp", "rsync", "nc", "ncat"]);
-const PUBLISH = [["npm", "publish"], ["pnpm", "publish"], ["yarn", "publish"], ["cargo", "publish"], ["twine", "upload"], ["docker", "push"], ["gem", "push"]];
 const FIELD_FLAGS = new Set(["-f", "-F", "--field", "--raw-field"]);
 const DECIDING = new Set(["query", "event", "enforcement"]);
 const HIDDEN_PUSH = /^(?:-c|--git-dir|--work-tree|--namespace|--repo|--receive-pack|--exec)(?:=|$)|^GIT_[A-Z0-9_]+=/;
@@ -34,7 +32,9 @@ function segmentWords(segment) {
   return [...assignments, ...segment.words.map((word) => word.value), ...inputs];
 }
 
-const sendsForm = (segment) => segment.program !== null && segment.program.name !== "git" && matchSendForm([segment.program.name, ...segment.words.slice(1).map((word) => word.value)], guard().sendForms.forms) !== null;
+const sendsForm = (segment) => segment.program !== null && segment.program.name !== "git" && matchSendForm([programName(segment.program.name), ...segment.words.slice(1).map((word) => word.value)], guard().sendForms.forms) !== null;
+
+const hasNetworkRedirect = (segment) => segment.redirects.some((redirect) => NETWORK_REDIRECT.test(redirect.target?.value ?? ""));
 
 export function readCall(command, ports = {}) {
   let units;
@@ -43,7 +43,9 @@ export function readCall(command, ports = {}) {
   } catch {
     return [{ send: true, segments: [] }];
   }
-  return units.filter((unit) => unit.call).map((unit) => ({ send: unit.call.segments.some(sendsForm), segments: unit.call.segments.map(segmentWords).filter((words) => words.length > 0) }));
+  const calls = units.filter((unit) => unit.call);
+  const network = calls.some((unit) => unit.call.segments.some(hasNetworkRedirect));
+  return calls.map((unit) => ({ send: unit.call.segments.some(sendsForm), network, segments: unit.call.segments.map(segmentWords).filter((words) => words.length > 0) }));
 }
 
 export const splitCommand = (command, ports) => readCall(command, ports).flatMap((unit) => unit.segments);
@@ -194,7 +196,7 @@ function extractWords(given, ctx, out) {
   for (const path of transferFiles(words)) addFile(out, expand(path, ctx.env).text, ctx);
 }
 
-function extract(words, ctx) {
+function extract(words, ctx, forced = false) {
   const out = empty();
   const start = words.findIndex((word) => !/^[A-Za-z_]\w*\+?=/.test(word));
   const rest = start < 0 ? [] : [programName(words[start]), ...words.slice(start + 1)];
@@ -204,7 +206,7 @@ function extract(words, ctx) {
   else if (command === "git") {
     extractGit(rest, ctx, out);
     if (out.push && prefixed.some((word) => HIDDEN_PUSH.test(word))) out.deny = ctx.texts.hiddenPush;
-  } else if (SEND_TOOLS.has(command) || PUBLISH.some(([tool, verb]) => command === tool && rest[1] === verb)) {
+  } else if (rest.length > 0 && (forced || readsAsSend(rest))) {
     for (const assignment of prefixed) addValue(out, assignment, ctx);
     extractWords(rest, ctx, out);
   }
@@ -249,7 +251,7 @@ const isRelevant = (send) => send.pieces.length > 0 || send.unresolved.length > 
 
 function commandSends(command, ctx) {
   return readCall(command, { cwd: ctx.cwd }).flatMap((unit) => {
-    const found = unit.segments.map((words) => extract(words, ctx));
+    const found = unit.segments.map((words) => extract(words, ctx, unit.network === true));
     if (!unit.send || found.some(isRelevant)) return found;
     return [...found, { ...empty(), unresolved: [UNREAD_SEND], command: "send", words: unit.segments[0] ?? ["send"] }];
   });

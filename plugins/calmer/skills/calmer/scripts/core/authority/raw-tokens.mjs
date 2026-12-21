@@ -24,6 +24,7 @@ function hostPairs(patterns) {
 const isWord = (text) => typeof text === "string" && /^[A-Za-z][A-Za-z0-9-]*$/.test(text);
 
 function sendPairs(form) {
+  if (form.rawText === false) return [];
   return form.pairs.flatMap(([program, verb]) => {
     if (verb !== null) return [[program, verb]];
     if (form.class !== "publish") return [[program]];
