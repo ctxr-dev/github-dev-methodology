@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { runHook } from "../../../plugins/calmer/skills/calmer/scripts/clients/hook.mjs";
@@ -33,7 +33,7 @@ const READERS = [
 function places() {
   const home = tempDir("tilde-home");
   const work = tempDir("tilde-work");
-  for (const [dir, names] of [[home, ["only-home.txt", "seq2.txt", "dot.txt"]], [work, ["only-here.txt", "list-b.txt"]]]) {
+  for (const [dir, names] of [[home, ["only-home.txt", "seq2.txt", "dot.txt"]], [work, ["only-here.txt", "list-b.txt", "pad02.txt"]]]) {
     for (const name of names) writeFileSync(join(dir, name), `line ${SEED}\n`);
   }
   for (const [dir, names] of [[home, ["ok.txt", "seq1.txt", "seq3.txt"]], [work, ["list-a.txt", "plain.txt"]]]) {
@@ -98,11 +98,12 @@ test("R7-SE-4: a ~ word or a brace list that holds only clean files, names no fi
 
 test("R7-SE-4: a ~ word of another user and a brace list too long to read ask on Claude and deny on Codex and OMP", async () => {
   const where = places();
-  for (const file of ["~nosuchuser-zz/x.txt", "{1..100000}.txt", "{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}.txt", "~+2/x.txt"]) {
+  for (const file of ["~nosuchuser-zz/x.txt", "{1..100000}.txt", "{1..99999999999}.txt", "{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}.txt", "~+2/x.txt"]) {
     for (const form of READERS) {
-      assert.equal((await decideIn(where, form(file))).decision, "ask", form(file));
-      assert.equal((await decideIn(where, form(file), "codex")).decision, "deny", form(file));
-      assert.equal((await decideIn(where, form(file), "omp")).decision, "deny", form(file));
+      for (const [client, decision] of [["claude", "ask"], ["codex", "deny"], ["omp", "deny"]]) {
+        const result = await decideIn(where, form(file), client).catch((error) => ({ decision: `failed: ${error.message}` }));
+        assert.equal(result.decision, decision, `${client}: ${form(file)}`);
+      }
     }
   }
 });
@@ -134,4 +135,21 @@ test("R7-SE-4: the real hook entry denies a token behind ~ and a brace list on C
     const clean = await ask(client, "rclone copy ~/ok.txt remote:bucket");
     assert.ok(!String(clean.r ?? "").startsWith("send-secret:"), `${client}: ${clean.r}`);
   }
+});
+
+test("R7-SE-4: a number sequence is read with its padding, direction and step, and a letter sequence with its letters", async () => {
+  const where = places();
+  for (const file of ["pad{01..03}.txt", "~/seq{3..1}.txt", "~/seq{0..4..2}.txt", "list-{a..b}.txt"]) {
+    for (const form of READERS) assert.equal((await decideIn(where, form(file))).decision, "deny", form(file));
+  }
+  for (const file of ["~/seq{1..5..2}.txt", "~/seq{4..8}.txt", "pad{03..05}.txt"]) {
+    for (const form of READERS) assert.equal((await decideIn(where, form(file))).decision, "allow", form(file));
+  }
+});
+
+test("R7-SE-4: a ~ word that the shell did not expand is read as it stands, as a path under a folder named ~", async () => {
+  const where = places();
+  mkdirSync(join(where.work, "~"));
+  writeFileSync(join(where.work, "~", "lit.txt"), `line ${SEED}\n`);
+  for (const form of READERS) assert.equal((await decideIn(where, form("~/lit.txt"))).decision, "deny", form("~/lit.txt"));
 });
