@@ -1,4 +1,4 @@
-import { identityOf } from "../../core/authority/contribute-facts.mjs";
+import { repoId } from "../../core/identity.mjs";
 import { lex } from "../../core/authority/lexer.mjs";
 import { listRecords } from "../../core/contribute/record.mjs";
 import { checkPrivateStrings, privateStringsReason } from "../../core/contribute/private-strings.mjs";
@@ -7,6 +7,7 @@ import { UPSTREAM_ALIASES, UPSTREAM_TARGET } from "../../core/ports.mjs";
 import { splitCommand } from "../../core/secrets/outbound.mjs";
 import { createGit } from "../../core/worktrees/git.mjs";
 import { redirectsOf as readRedirects } from "../call-target.mjs";
+import { repositoriesOfFolder } from "../folder-target.mjs";
 
 const UPSTREAM_IDENTITIES = [UPSTREAM_TARGET, ...UPSTREAM_ALIASES].map((identity) => identity.toLowerCase());
 const UPSTREAM_IDENTITY = UPSTREAM_TARGET.toLowerCase();
@@ -97,11 +98,7 @@ export function createUpstreamGuard({ kit, ports, cwd }) {
   const git = createGit({ exec: kit.exec });
   const records = once(() => listRecords({ home: kit.home }));
   const sessionRoot = once(() => git.text(cwd, ["rev-parse", "--show-toplevel"]));
-  const remotesOf = remembered((folder) => {
-    const names = git.text(folder, ["remote"]);
-    if (names === null || names === "") return [];
-    return names.split("\n").flatMap((name) => (git.text(folder, ["remote", "get-url", "--all", name]) ?? "").split("\n")).map(identityOf).filter((identity) => identity !== null);
-  });
+  const repositoriesOf = remembered((folder) => repositoriesOfFolder({ home: kit.home, ports, dir: folder }).map(repoId));
   const judged = new Map();
 
   function privateReason(text) {
@@ -119,7 +116,7 @@ export function createUpstreamGuard({ kit, ports, cwd }) {
 
   function cwdSlug({ words, env }) {
     if (repoInputs(words, env).some(cannotMap)) return null;
-    const identities = remotesOf(typeof env?.[AIMED_FOLDER] === "string" ? env[AIMED_FOLDER] : cwd);
+    const identities = repositoriesOf(typeof env?.[AIMED_FOLDER] === "string" ? env[AIMED_FOLDER] : cwd);
     if (identities.length === 0) return null;
     return identities.some((identity) => UPSTREAM_IDENTITIES.includes(identity)) ? UPSTREAM_SLUG : identities[0];
   }

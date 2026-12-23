@@ -4,6 +4,7 @@ import { UPSTREAM_TARGET } from "../core/ports.mjs";
 import { ExecRefused } from "../core/exec.mjs";
 import { repositoriesOfFolder } from "./folder-target.mjs";
 import { redirectsOf } from "./call-target.mjs";
+import { pushDestinationsOf } from "./push-destination.mjs";
 import { defaultState, identityOfDir, resolveState } from "./state.mjs";
 
 const DEFAULT_HOST = "github.com";
@@ -132,17 +133,20 @@ export function targetConfigsOf({ home, cwd, ports, base, text }) {
     }
     return configs;
   };
-  const folderHints = () => {
+  const upstreamRepositoriesOf = (dir) => {
     try {
-      return repositoriesOfFolder({ home, ports, dir: origin }).filter(namesUpstream).map((identity) => ({ key: `folder:${identity.host}/${identity.owner}/${identity.repo}`, identity }));
+      return repositoriesOfFolder({ home, ports, dir }).filter(namesUpstream).map((identity) => ({ key: `folder:${identity.host}/${identity.owner}/${identity.repo}`, identity }));
     } catch (error) {
-      return error instanceof ExecRefused ? [] : [{ key: `folder:${origin}`, identity: null }];
+      return error instanceof ExecRefused ? [] : [{ key: `folder:${dir}`, identity: null }];
     }
   };
+  const folderHints = () => upstreamRepositoriesOf(origin);
+  let redirects = null;
+  const redirectsOfCall = () => (redirects ??= redirectsOf(text, origin));
   let redirected = null;
   const redirectHints = () => {
     if (redirected === null) {
-      const { dirs, repos, unresolved } = redirectsOf(text, origin);
+      const { dirs, repos, unresolved } = redirectsOfCall();
       redirected = [
         ...dirs.map((dir) => hintOf(`dir:${dir}`, dirIdentity({ home, ports, dir }) ?? UPSTREAM_IDENTITY)),
         ...repos.map((repo) => hintOf(`repo:${DEFAULT_HOST}:${repo}`, repoNamed(repo, DEFAULT_HOST) ?? UPSTREAM_IDENTITY)),
@@ -151,11 +155,32 @@ export function targetConfigsOf({ home, cwd, ports, base, text }) {
     }
     return redirected;
   };
+  let aimedFolders = null;
+  const aimedFolderHints = () => (aimedFolders ??= redirectsOfCall().dirs.flatMap(upstreamRepositoriesOf));
+  const pushed = new WeakMap();
+  const destinationHints = (command) => {
+    const dir = (command.global?.dirs ?? []).reduce((from, word) => resolvePath(from, word.value), origin);
+    try {
+      const { identities, unresolved } = pushDestinationsOf({ home, ports, dirs: [...new Set([dir, ...redirectsOfCall().dirs])], command });
+      const hints = identities.map((identity) => hintOf(`push:${identity.host}/${identity.owner}/${identity.repo}`, identity));
+      return unresolved ? [...hints, hintOf("hold:unresolved", UPSTREAM_IDENTITY)] : hints;
+    } catch (error) {
+      return error instanceof ExecRefused ? [] : [hintOf(`push:${dir}`, null)];
+    }
+  };
+  const pushHintsOf = (hit) => {
+    const command = hit.command;
+    if (hit.action !== "push" || command?.tool !== "git") return [];
+    if (!pushed.has(command)) pushed.set(command, destinationHints(command));
+    return pushed.get(command);
+  };
   return (hit) => {
     const tool = hit.command?.tool;
     const named = hintsOf(hit, origin);
     const aimed = tool === "gh" || tool === "git" ? redirectHints() : [];
-    if (named.length > 0) return configsOfHints([...named, ...aimed]);
-    return [...new Set([base, ...configsOfHints([...(tool === "gh" ? folderHints() : []), ...aimed])])];
+    const destinations = pushHintsOf(hit);
+    if (named.length > 0) return configsOfHints([...named, ...aimed, ...destinations]);
+    const folders = tool === "gh" ? [...folderHints(), ...aimedFolderHints()] : [];
+    return [...new Set([base, ...configsOfHints([...folders, ...aimed, ...destinations])])];
   };
 }
