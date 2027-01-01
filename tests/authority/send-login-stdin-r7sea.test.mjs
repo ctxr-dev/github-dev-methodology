@@ -59,6 +59,12 @@ const WRAPPED_TOKEN = {
   "printf with a format piped into the login": `printf %s ${TOKEN} | ${LOGIN}`,
 };
 
+const WORD_TOKEN = {
+  "the hostname of a login with a harmless here-string": `gh auth login --hostname ${TOKEN}.example --with-token <<< hello`,
+  "the hostname of a login with no standard input": `gh auth login --with-token --hostname ${TOKEN}.example`,
+  "the hostname of a login inside sh -c": `sh -c 'gh auth login --hostname ${TOKEN}.example --with-token' <<< hello`,
+};
+
 const BLIND_STDIN = {
   "a here-string then a file": `${LOGIN} <<< decoy < tok.txt`,
   "a heredoc then a file": `${LOGIN} <<EOF < tok.txt\ndecoy\nEOF`,
@@ -116,4 +122,8 @@ test("a login whose standard input comes from a file, a descriptor, a pipe or a 
 
 test("the same logins with no standard input or a harmless text stay allowed on every client", async (t) => {
   assert.deepEqual(await mismatches(t, QUIET, ALLOWED), []);
+});
+
+test("a token in a word of a gh auth login call other than its standard input is denied on every client", async (t) => {
+  assert.deepEqual(await mismatches(t, WORD_TOKEN, DENIED), []);
 });
