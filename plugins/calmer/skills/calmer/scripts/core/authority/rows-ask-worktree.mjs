@@ -235,12 +235,43 @@ function holdsUnexpandable(unit, context, fence) {
   return segmentsOf(unit).some((segment) => segment.program !== null && isFencedCall(segment) && segment.words.some((word) => word.flags.unexpandable === true));
 }
 
+const isDynamicWord = (word) => typeof word !== "string" && (word.flags.dollar || word.holdsLive || word.quotedVariable);
+const isRecursive = (command) => command.options.some((option) => isNamed(option, "r", "recursive"));
+
+function removesOrMovesWorkingCopy(command) {
+  if (command.verb === "worktree") return WORKTREE_VERBS.has(valueOf(command.operands[0] ?? ""));
+  return command.verb === "rm" && isRecursive(command) && !isDryRun(command) && !keepsFiles(command);
+}
+
+function holdsDynamicGitWord(unit) {
+  return gitReadings(unit).some(({ command }) => removesOrMovesWorkingCopy(command) && [...command.global.words, ...command.operands].some(isDynamicWord));
+}
+
+function dynamicTargetsOf(call) {
+  const options = call.words.slice(1);
+  if (ACL_PROGRAMS.includes(call.name)) return mayRecurse(options, OWNERSHIP) ? operandsOf(options) : [];
+  if (call.name === "cp") return mayRecurse(options, CP) ? copyDestinations(options) : [];
+  return REMOVING_PROGRAMS.includes(call.name) ? removedTargets(call) : [];
+}
+
+const ASKED_BY_THE_WRITE_ROW = new Set(["rm", "rmdir", "unlink", "trash", "chmod", "chown", "cp", "rsync", "mv", "find"]);
+
+function holdsDynamicProgramWord(unit) {
+  return segmentsOf(unit).some((segment) => {
+    if (segment.program === null || ASKED_BY_THE_WRITE_ROW.has(segment.program.name)) return false;
+    const dynamic = new Set(segment.words.filter(isDynamicWord).map(valueOf));
+    return dynamic.size > 0 && dynamicTargetsOf(invocationOf(segment)).some((target) => dynamic.has(target));
+  });
+}
+
+const holdsDynamicWord = (unit, fence) => fence.armed && (holdsDynamicGitWord(unit) || holdsDynamicProgramWord(unit));
+
 export const rows = [
   {
     id: "worktree-removal",
     match(unit, context) {
       const fence = createFence(context);
-      return holdsUnexpandable(unit, context, fence) || changesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || changesAclOfRoot(unit, context, fence) || removesTrackedRoot(unit, context, fence) || copiesOverRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) ? ask("worktree-removal") : null;
+      return holdsUnexpandable(unit, context, fence) || holdsDynamicWord(unit, fence) || changesWorktree(unit, context, fence) || removesRoot(unit, context, fence) || changesAclOfRoot(unit, context, fence) || removesTrackedRoot(unit, context, fence) || copiesOverRoot(unit, context, fence) || cleansAboveLease(unit, context, fence) ? ask("worktree-removal") : null;
     },
   },
 ];

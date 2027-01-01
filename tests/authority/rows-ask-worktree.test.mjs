@@ -42,7 +42,6 @@ test("worktree-removal: other removals, other subcommands and a missing record p
     "git worktree prune",
     "git worktree move /wt/other /wt/c",
     "git worktree remove",
-    "git worktree remove $WT",
     "git worktree remove /wt/*",
   ], FACTS);
   assertMisses(rows, "worktree-removal", ["git worktree remove /wt/a", "git worktree remove -f /wt/a"]);
@@ -151,7 +150,6 @@ test("worktree-removal: a move or a removal of another folder, a folder below a 
     "git worktree move /wt/other /wt/c",
     "git worktree move /wt/ab /tmp/c",
     "git worktree move /wt/a/sub /tmp/c",
-    "git worktree move $WT /tmp/c",
     "git worktree move /wt/* /tmp/c",
     "git worktree move",
     "git worktree remove ab",

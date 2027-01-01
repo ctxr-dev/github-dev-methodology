@@ -404,6 +404,16 @@ The reader SHALL expand an unquoted brace list or sequence into the words that t
 - **WHEN** the calls are judged on every client
 - **THEN** each gets the decision of its expanded call: the lock of the verb for the first three and the worktree ask for the last
 
+### Requirement: A variable or a command substitution next to a removal of a leased worktree is held
+A word that holds a variable or a command substitution, next to `git rm -r`, `git worktree remove` or `move`, a recursive `setfacl`, `chflags` or `chgrp`, `trash-put`, `shred` or an alias of a removing program, SHALL ask while a leased or main worktree exists. `git rm` without `-r`, with `--cached` or with `-n`, a non-recursive `setfacl` and `git worktree add` SHALL stay allowed.
+
+**Decisions**: D1331, D1332
+
+#### Scenario: A variable that may name the root is held
+- **GIVEN** `git rm -r $PWD`, `git worktree remove "$(pwd)"` and `setfacl -R -b $OLDPWD` run from a leased worktree, and `git rm -r --cached $PWD`
+- **WHEN** the calls are judged on every client
+- **THEN** the first three ask on Claude and OMP and are denied on Codex, and the last passes
+
 ### Requirement: A double-quoted variable takes the decision of a locked verb
 A word that holds `$` only inside double quotes SHALL be a plain operand and not unreadable when the verb has no locked or always-deny row. When the verb has one (`merge`, `push`, `commit`, `review` and the sends), every `"$X"` word SHALL take that row's decision, and a `"$X"` in the verb position SHALL be unreadable.
 
