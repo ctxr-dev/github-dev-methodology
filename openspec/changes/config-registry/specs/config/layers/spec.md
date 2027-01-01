@@ -370,3 +370,35 @@ The repository identity SHALL be host, owner and repo from the common git config
 - **GIVEN** a main checkout and a linked worktree of one clone
 - **WHEN** each resolves the repository layer
 - **THEN** both resolve the same layer
+
+### Requirement: config move checks the stored fingerprint files before anything moves
+
+`config move` SHALL read the stored fingerprint files of both names before it changes anything. A file that is valid JSON but not a record of the current version SHALL not be carried and SHALL stay where it is, with exit 0. A file that a newer calmer wrote, at either name, SHALL stop the move with exit 6 and leave every layer, lease, worktree and file where it was.
+
+**Decisions**: D1355
+
+#### Scenario: A fingerprint file that is not a record
+- **GIVEN** a `<layer>/fingerprint.json` under the old name that holds `[1,2,3]`
+- **WHEN** the move is applied
+- **THEN** the exit is 0, the layer is under the new name, the file stays under the old name and nothing is carried
+
+#### Scenario: A fingerprint file of a newer version at the new name
+- **GIVEN** a stored fingerprint under the old name and a file with `"v": 3` under the new name
+- **WHEN** the move is applied
+- **THEN** the exit is 6 and the layer, the leases, the worktrees and both files are where they were
+
+### Requirement: config move refuses a symlinked layer or fingerprint file
+
+`config move` SHALL look at the layer file and the fingerprint file of both names, without following links, before it changes anything. A symlink at any of the four, dangling or not, SHALL stop the move with exit 5 and a message that names it, and no layer, lease, worktree or file SHALL change.
+
+**Decisions**: D1355
+
+#### Scenario: A symlinked fingerprint file at the old name
+- **GIVEN** a leased worktree and an old `fingerprint.json` that is a symlink to a valid record
+- **WHEN** the move is applied
+- **THEN** the exit is 5, the message names the link, and the layer, the lease, the worktree and the link are where they were
+
+#### Scenario: A dangling symlink at the new name
+- **GIVEN** a dangling symlink at the `config.json` or the `fingerprint.json` of the new name
+- **WHEN** the move is applied
+- **THEN** the exit is 5 and nothing has moved
