@@ -360,6 +360,7 @@
       "class": "network",
       "programs": ["rclone","gsutil"],
       "when": [{"verbNotIn":["ls","lsd","lsl","lsjson","size","about","version"]}],
+      "probe": true,
       "valueOptions": ["config","header","transfers","checkers","bwlimit","log-file","log-level","exclude","include","filter","h","o"],
       "pairs": [["rclone",null],["gsutil",null]],
       "positives": [
