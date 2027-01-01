@@ -65,8 +65,7 @@ function holdsHiddenPair(text, pairs, singles) {
   return singles.some((element) => charge(cost) !== null && spelledAlone(words, element));
 }
 
-export function holdsCouldBeLocked(text, patterns, extraPairs = []) {
+export function holdsCouldBeLocked(text, patterns) {
   const test = segmentTest(patterns);
-  const pairs = [...test.pairs, ...extraPairs];
-  return [...readingsOf(text)].some((reading) => holdsLockedCall(reading, patterns) || holdsHiddenPair(joined(reading), pairs, test.words));
+  return [...readingsOf(text)].some((reading) => holdsLockedCall(reading, patterns) || holdsHiddenPair(joined(reading), test.pairs, test.words));
 }

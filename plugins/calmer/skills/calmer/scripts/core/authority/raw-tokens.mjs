@@ -75,6 +75,4 @@ export function holdsLockedProgram(text, patterns) {
 
 const UNDECODABLE = /\$['"({A-Za-z_]|\\x[0-9a-fA-F]|\\u[0-9a-fA-F]|\\[0-7]{3}|`/;
 
-export const holdsUndecodable = (text) => UNDECODABLE.test(text);
-
-export const holdsHiddenWord = (text, patterns) => holdsLockedProgram(text, patterns) || holdsUndecodable(text);
+export const holdsHiddenWord = (text, patterns) => holdsLockedProgram(text, patterns) || UNDECODABLE.test(text);

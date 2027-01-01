@@ -2,9 +2,8 @@ import { holdsProgramText } from "./interpreters.mjs";
 import { TERMINAL_LINE, framed } from "./reason-text.mjs";
 import { SCAN_STEP_LIMIT, isScanLimit, withScanBudget } from "./scan-budget.mjs";
 import { spellings } from "./literal-lists.mjs";
-import { holdsLockedToken, holdsUndecodable } from "./raw-tokens.mjs";
+import { holdsHiddenWord, holdsLockedToken } from "./raw-tokens.mjs";
 import { holdsCouldBeLocked } from "./raw-wildcards.mjs";
-import { REF_WRITING_VERBS } from "./ref-writes.mjs";
 import { holdsProtectedPath } from "./unreadable-paths.mjs";
 
 const CARRIER = "this text comes from a place that cannot be read here: put it in a file and send the file, or ask the user";
@@ -15,11 +14,11 @@ const question = (rule, action, what, why, unit) => askFinding(rule, action, `${
 
 const unreadable = (entry) => question("unreadable-call", "run a command that Calmer cannot read", "Run this call", "Calmer cannot read all of it, and it holds a command that Calmer locks", entry.unit);
 
-const REF_WRITER_PAIRS = REF_WRITING_VERBS.map((verb) => ["git", verb]);
+const holdsAnyLocked = (text, patterns) => holdsLockedToken(text, patterns) || holdsHiddenWord(text, patterns);
 
 const holdsUnparsable = (text, context) => holdsCouldBeLocked(text, context.patterns) || holdsProtectedPath(text, context);
 
-const holdsTooDeep = (text, context) => holdsCouldBeLocked(text, context.patterns, REF_WRITER_PAIRS) || holdsUndecodable(text) || holdsProtectedPath(text, context);
+const holdsTooDeep = (text, context) => holdsAnyLocked(text, context.patterns) || holdsUnparsable(text, context);
 
 const unread = (holds) => (entry, context) => (holds(String(entry.detail), context) ? [unreadable(entry)] : []);
 

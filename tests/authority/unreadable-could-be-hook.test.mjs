@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { mismatches } from "./lib/wrapper-hook-kit.mjs";
 
 const HELD = "unreadable-call";
+const PAST_THE_LIMIT = "nine nested wrappers";
 const RUN = "(".repeat(60000);
 const SETTINGS = "~/.claude/settings.json";
 
@@ -10,10 +11,10 @@ const SHAPES = {
   "a run of parentheses that trips the scan budget": (call) => `${call}\n${RUN}`,
   "ten nested arithmetic expansions": (call) => `echo ${"$(( ".repeat(10)}$(${call})${" ))".repeat(10)}`,
   "a case statement in a substitution": (call) => `echo $(case x in x) ${call};; esac)`,
-  "nine nested wrappers": (call) => `${"env ".repeat(9)}${call}`,
+  [PAST_THE_LIMIT]: (call) => `${"env ".repeat(9)}${call}`,
 };
 
-const OUTSIDE_THE_CASE = ["a run of parentheses that trips the scan budget", "ten nested arithmetic expansions", "nine nested wrappers"];
+const OUTSIDE_THE_CASE = ["a run of parentheses that trips the scan budget", "ten nested arithmetic expansions", PAST_THE_LIMIT];
 
 const SPELLINGS = {
   "a variable inside the program": "E=; g${E}h pr merge 12",
@@ -27,11 +28,14 @@ const SPELLINGS = {
   "a variable for the verb": "gh pr ${V} 12",
   "a glob inside the verb": "gh pr mer* 12",
   "a variable inside the git verb": "git pu${S} origin feat/x",
+  "a global option between the program and the verb": "g[h] -R o/r pr merge 12",
+  "a program that could be gh and no verb": "g[h] --version",
 };
 
 const CONTROLS = ["git status", "gh pr list", "timeout --bogus 5 git status", "ls", "npm test"];
+const READABLE_CONTROLS = [...CONTROLS, "ls .", "ls $A $B"];
 
-const PATH_WRITERS = [`tee ${SETTINGS} </dev/null`, `rm ${SETTINGS}`, `echo hi > $HOME/.claude/settings.json`, `cat \${HOME}/.claude/settings.json`, `tee "$ROOT/.claude/settings.json"`, "tee ~/.claude/set*"];
+const PATH_WRITERS = [`tee ${SETTINGS} </dev/null`, `rm ${SETTINGS}`, `echo hi > $HOME/.claude/settings.json`, `cat \${HOME}/.claude/settings.json`, `tee "$ROOT/.claude/settings.json"`, "tee ~/.claude/set*", "cd ~/.claude && tee settings.json </dev/null", "cd ~/.claude; rm settings.json", "cd ~ && cd .claude && tee settings.json </dev/null"];
 const OTHER_RULE = {
   "nine nested wrappers: a variable inside the program": "variable-command",
   "nine nested wrappers: echo hi > $HOME/.claude/settings.json": "policy-files",
@@ -58,7 +62,13 @@ test("an unreadable call that names a protected path, however it is spelled, is 
   assert.deepEqual(await mismatches(t, table), []);
 });
 
-test("an unreadable call that holds no lock and no protected path still runs on every client, nine wrappers included", async (t) => {
-  const table = rows(Object.keys(SHAPES), CONTROLS.map((command) => [command, command]), null);
+test("an unreadable call that holds no lock and no protected path still runs on every client", async (t) => {
+  const readable = Object.keys(SHAPES).filter((shape) => shape !== PAST_THE_LIMIT);
+  const table = { ...rows(readable, READABLE_CONTROLS.map((command) => [command, command]), null), ...rows([PAST_THE_LIMIT], [["ls", "ls"], ["ls .", "ls ."]], null) };
+  assert.deepEqual(await mismatches(t, table), []);
+});
+
+test("a call past the wrapper depth limit that names a locked program in a plain spelling stays held on every client", async (t) => {
+  const table = rows([PAST_THE_LIMIT], ["git status", "gh pr list", "timeout --bogus 5 git status", "npm test"].map((command) => [command, command]), HELD);
   assert.deepEqual(await mismatches(t, table), []);
 });
