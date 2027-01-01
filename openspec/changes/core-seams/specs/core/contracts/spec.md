@@ -198,9 +198,9 @@ The OpenSpec gate SHALL keep its ownership loader, `tests/tools/openspec/lib/own
 
 ### Requirement: exec.mjs is the one runner of local processes
 
-exec.mjs SHALL run only the `git`, `gh` and `ps` binaries recorded in the tool-path record and SHALL drop relative PATH entries and entries below the repo, a worktree or the temp folder. A missing or non-executable entry SHALL make the seam refuse. It SHALL always pipe a child's output into the output seam and never inherit it.
+exec.mjs SHALL run the `git`, `gh` and `ps` binaries recorded in the tool-path record and SHALL drop relative PATH entries and entries below the repo, a worktree or the temp folder. It SHALL also run `claude`, `codex` and `omp` by name on that PATH, only with an argument list that `core/drift/allowlist.mjs` names. A missing or non-executable entry, another argument list or another program SHALL make the seam refuse. It SHALL always pipe a child's output into the output seam and never inherit it.
 
-**Decisions**: D626, D536, D321
+**Decisions**: D626, D536, D321, D1351
 
 #### Scenario: A planted binary is never run
 
@@ -213,6 +213,12 @@ exec.mjs SHALL run only the `git`, `gh` and `ps` binaries recorded in the tool-p
 - **GIVEN** no recorded `gh`
 - **WHEN** a command spawns `gh`
 - **THEN** the seam refuses and the caller's failure path applies
+
+#### Scenario: A client runs only its read-only forms
+
+- **GIVEN** `claude` on the PATH
+- **WHEN** a command spawns `claude --version` and then `claude -p hello`
+- **THEN** the first runs and the second is refused with no process started
 
 ### Requirement: exec checks the syntax of a shell script and never runs it
 
