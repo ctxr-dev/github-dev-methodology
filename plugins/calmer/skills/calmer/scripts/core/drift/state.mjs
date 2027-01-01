@@ -61,7 +61,11 @@ function recordFinding(state, result, now) {
   const created = state.groups[id] === undefined;
   const group = state.groups[id] ?? (state.groups[id] = createGroup(state, result, observed, now));
   const reopened = group.status === "resolved";
-  if (reopened) Object.assign(group, { status: "open", resolved_at: null });
+  if (reopened) {
+    Object.assign(group, { status: "open", resolved_at: null });
+    delete group.noticed_at;
+    delete group.dismissed_at;
+  }
   group.rows[result.row.id] = { severity: result.status === "broken" ? "broken" : "warn", cause: result.cause ?? "changed", detail: clip(result.detail, DETAIL_LIMIT) ?? "", output: clip(result.output, OUTPUT_LIMIT) };
   Object.assign(group, { last_seen: now, seen: group.seen + 1 });
   if (created) return [{ type: "new", id }];
