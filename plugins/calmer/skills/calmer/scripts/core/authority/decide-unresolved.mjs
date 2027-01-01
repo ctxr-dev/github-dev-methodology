@@ -14,11 +14,9 @@ const question = (rule, action, what, why, unit) => askFinding(rule, action, `${
 
 const unreadable = (entry) => question("unreadable-call", "run a command that Calmer cannot read", "Run this call", "Calmer cannot read all of it, and it holds a command that Calmer locks", entry.unit);
 
-const holdsAnyLocked = (text, patterns) => holdsLockedToken(text, patterns) || holdsHiddenWord(text, patterns);
-
 const holdsUnparsable = (text, context) => holdsCouldBeLocked(text, context.patterns) || holdsProtectedPath(text, context);
 
-const holdsTooDeep = (text, context) => holdsAnyLocked(text, context.patterns) || holdsUnparsable(text, context);
+const holdsTooDeep = (text, context) => holdsHiddenWord(text, context.patterns) || holdsUnparsable(text, context);
 
 const unread = (holds) => (entry, context) => (holds(String(entry.detail), context) ? [unreadable(entry)] : []);
 

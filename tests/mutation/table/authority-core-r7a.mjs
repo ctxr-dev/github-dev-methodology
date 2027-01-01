@@ -4,9 +4,11 @@ const WILDCARDS = `${AUTHORITY}/raw-wildcards.mjs`;
 const PATHS = `${AUTHORITY}/unreadable-paths.mjs`;
 const RAW_TOKENS = `${AUTHORITY}/raw-tokens.mjs`;
 const HOOK_TEST = "tests/authority/unreadable-could-be-hook.test.mjs";
+const DEPTH_TEST = "tests/authority/wrapper-depth-overflow-hook.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });
 const killer = (test) => ({ file: HOOK_TEST, test });
+const DEPTH_HELD = { file: DEPTH_TEST, test: "a env chain past the depth limit is held when it holds a git or gh word, however the word is spelled" };
 
 const SPELLED = killer("an unreadable call that spells a locked program or verb through an expansion or a glob is held on every client");
 const PAST_THE_LIMIT = killer("a depth-exceeded call that hides the program behind a glob or an env -S space escape is held on every client");
@@ -15,14 +17,14 @@ const CONTROLS_RUN = killer("an unreadable call that holds no lock and no protec
 const PLAIN_STAYS_HELD = killer("a call past the wrapper depth limit that names a locked program in a plain spelling stays held on every client");
 
 const UNPARSABLE_READER = "const holdsUnparsable = (text, context) => holdsCouldBeLocked(text, context.patterns) || holdsProtectedPath(text, context);";
-const DEEP_READER = "const holdsTooDeep = (text, context) => holdsAnyLocked(text, context.patterns) || holdsUnparsable(text, context);";
+const DEEP_READER = "const holdsTooDeep = (text, context) => holdsHiddenWord(text, context.patterns) || holdsUnparsable(text, context);";
 const TRIGGER = "const TRIGGER = /[$`[?*{]/;";
 
 export const rows = [
   { id: "m3241-an-unparsable-call-is-not-tested-for-a-word-that-could-be-locked", mutant: "M3241", defect: "the reader of an unparsable call looks only for a protected path, so g${E}h pr merge, g[h], g? and {gh,pr,merge} behind 60,000 unclosed parentheses, ten nested arithmetic expansions or a case statement in a substitution run with no question", killedBy: [SPELLED], edits: [swap(UNRESOLVED, UNPARSABLE_READER, "const holdsUnparsable = (text, context) => holdsProtectedPath(text, context);")] },
   { id: "m3242-an-unparsable-call-is-not-tested-for-a-protected-path", mutant: "M3242", defect: "the reader of an unparsable call looks only for a word that could be locked, so tee or rm of ~/.claude/settings.json inside ten nested arithmetic expansions runs with no question", killedBy: [PATH_HELD], edits: [swap(UNRESOLVED, UNPARSABLE_READER, "const holdsUnparsable = (text, context) => holdsCouldBeLocked(text, context.patterns);")] },
-  { id: "m3243-a-call-past-the-depth-limit-is-not-tested-for-a-word-that-could-be-locked", mutant: "M3243", defect: "the reader of a call past the wrapper depth limit keeps only the test of a locked program in a plain spelling, so g[h], g? and env -S 'gh\\_pr\\_merge' behind nine wrappers run with no question", killedBy: [PAST_THE_LIMIT], edits: [swap(UNRESOLVED, DEEP_READER, "const holdsTooDeep = (text, context) => holdsAnyLocked(text, context.patterns);")] },
-  { id: "m3244-a-call-past-the-depth-limit-forgets-the-locked-program-in-any-spelling", mutant: "M3244", defect: "the reader of a call past the wrapper depth limit drops the test of a locked program in any spelling and keeps the could-be test, so git status, gh pr list and npm test behind nine wrappers run with no question although every earlier release held them", killedBy: [PLAIN_STAYS_HELD], edits: [swap(UNRESOLVED, DEEP_READER, "const holdsTooDeep = (text, context) => holdsUnparsable(text, context);")] },
+  { id: "m3243-a-call-past-the-depth-limit-is-not-tested-for-a-word-that-could-be-locked", mutant: "M3243", defect: "the reader of a call past the wrapper depth limit keeps only the test of a locked program in a plain spelling, so g[h], g? and env -S 'gh\\_pr\\_merge' behind nine wrappers run with no question", killedBy: [PAST_THE_LIMIT], edits: [swap(UNRESOLVED, DEEP_READER, "const holdsTooDeep = (text, context) => holdsHiddenWord(text, context.patterns);")] },
+  { id: "m3244-a-call-past-the-depth-limit-forgets-the-locked-program-in-any-spelling", mutant: "M3244", defect: "the reader of a call past the wrapper depth limit drops the test of a locked program in any spelling and keeps only the pair tests, so a git branch delete, checkout or restore, whose verbs are in no pattern pair, runs behind nine wrappers with no question", killedBy: [PLAIN_STAYS_HELD, DEPTH_HELD], edits: [swap(UNRESOLVED, DEEP_READER, "const holdsTooDeep = (text, context) => holdsUnparsable(text, context);")] },
   { id: "m3245-a-bracket-does-not-make-a-word-a-could-be", mutant: "M3245", defect: "a word with a bracket is read as written, so g[h] pr merge, whose bracket the shell expands to gh, is not found in a call that cannot be read", killedBy: [SPELLED, PAST_THE_LIMIT], edits: [swap(WILDCARDS, TRIGGER, "const TRIGGER = /[$`?*{]/;")] },
   { id: "m3246-a-question-mark-does-not-make-a-word-a-could-be", mutant: "M3246", defect: "a word with a question mark is read as written, so g? pr merge, whose question mark the shell expands to gh, is not found in a call that cannot be read", killedBy: [SPELLED, PAST_THE_LIMIT], edits: [swap(WILDCARDS, TRIGGER, "const TRIGGER = /[$`[*{]/;")] },
   { id: "m3247-a-star-does-not-make-a-word-a-could-be", mutant: "M3247", defect: "a word with a star is read as written, so gh pr mer* 12, whose star the shell expands to merge, is not found in a call that cannot be read", killedBy: [SPELLED], edits: [swap(WILDCARDS, TRIGGER, "const TRIGGER = /[$`[?{]/;")] },
