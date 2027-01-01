@@ -246,7 +246,7 @@ The tests SHALL include the cap-file cases (a missing, a corrupt and a newer fil
 
 ### Requirement: Drift: the doctor tier fills the plugin folder and the Codex rules file
 
-The doctor drift check SHALL pass `{plugin_root}`, the folder that holds the plugin, as `calmer drift` and the session tier do, and `{rules_file}`, the Codex rules file that init writes (`calmer.rules` under `CODEX_HOME` or the account's `.codex`), when that file exists. Without the file the row SHALL read as not checked.
+The doctor drift check, `calmer drift check` and the session tier SHALL fill with the same code `{plugin_root}`, the folder that holds the plugin, and `{rules_file}`, the Codex rules file that init writes (`calmer.rules` under `CODEX_HOME` or the account's `.codex`), when that file exists. Without the file the row SHALL read as not checked.
 
 **Decisions**: D1352
 
@@ -255,6 +255,12 @@ The doctor drift check SHALL pass `{plugin_root}`, the folder that holds the plu
 - **GIVEN** a Codex rules file at the path that init writes
 - **WHEN** the doctor drift check runs
 - **THEN** `codex execpolicy check` is asked about that file and `claude plugin validate` about the plugin folder
+
+#### Scenario: The drift command fills the same values as doctor
+
+- **GIVEN** a Codex rules file under `CODEX_HOME`
+- **WHEN** `calmer drift check` runs
+- **THEN** `codex execpolicy check` is asked about that file and no `{rules_file}` is listed as missing
 
 ### Requirement: Drift: a relapse is announced again and a reported group asks for no report
 
