@@ -253,8 +253,6 @@ async function judgeText(text, ctx, label, words) {
 
 const isRelevant = (send) => send.pieces.length > 0 || send.unresolved.length > 0 || send.push || send.deny !== null || send.tooLarge;
 
-const mcpSend = (call, env) => withCarrier(call, env, { pieces: strings(call.input), unresolved: [], tooLarge: false, push: false, deny: null, command: "mcp", words: ["mcp"] });
-
 function commandSends(command, ctx) {
   return readCall(command, { cwd: ctx.cwd }).flatMap((unit) => {
     const found = unit.segments.map((words) => extract(words, ctx, unit.network === true));
@@ -266,7 +264,7 @@ function commandSends(command, ctx) {
 export async function decideOutbound({ client, hasUi = false, call, env = {}, cwd = process.cwd(), masker, texts, block = null, pushCheck = null, extraCheck = null, startedAt = Date.now(), now = Date.now, deadlineMs = DEADLINE_MS, read = readFileSync, stat = statSync, real = realpathSync }) {
   const ctx = { client, hasUi, env, cwd, masker, texts, block, read, stat, real };
   const quiet = { decision: "allow", reason: null, send: false };
-  const sends = call.kind === "mcp" ? [mcpSend(call, env)] : commandSends(call.command, ctx);
+  const sends = call.kind === "mcp" ? [withCarrier(call, env, { pieces: strings(call.input), unresolved: [], tooLarge: false, push: false, deny: null, command: "mcp", words: ["mcp"] })] : commandSends(call.command, ctx);
   const relevant = sends.filter(isRelevant);
   if (relevant.length === 0) return quiet;
   const mode = (await masker.status()).mode;
