@@ -99,3 +99,27 @@ When the only report of a named test file is that the file crashed, the broken r
 - **GIVEN** a test file whose process is ended by SIGKILL
 - **WHEN** `npm run mutate` judges a row that names a test of that file
 - **THEN** the broken reason names signal SIGKILL and the file is not run a second time
+
+### Requirement: A mutant id belongs to the rows of one table file
+
+A table whose rows in two table files carry one mutant id MUST be refused, and the problem MUST name the mutant, each file and the first row of each. Rows of one table file MAY share a mutant, because that file belongs to the one change that owns it.
+
+**Decisions**: D1323
+
+#### Scenario: One mutant in two table files is refused
+
+- **GIVEN** the rows `a-one` and `a-two` in one table file, and the row `b-one` in another, all with the mutant `M1`
+- **WHEN** the table is loaded
+- **THEN** the load fails with one problem that names `M1`, both files, and the rows `a-one` and `b-one`
+
+### Requirement: A killer title is held by a test title of its file
+
+The table test SHALL parse each killer file statically and refuse a killer whose title no `test`, `it`, `describe` or `suite` title of that file holds. A title with holes is held when a test spells its static text in order; a title with no static text is held only by data that the file, or a file that it names by path, holds.
+
+**Decisions**: D1324
+
+#### Scenario: A renamed killer title is refused
+
+- **GIVEN** a row whose killer names the title `masks a token` in a file that holds only the title `masks a secret`
+- **WHEN** the table test runs
+- **THEN** it fails and names the file and the title
