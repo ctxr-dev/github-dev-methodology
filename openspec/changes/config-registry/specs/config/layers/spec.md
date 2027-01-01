@@ -370,3 +370,19 @@ The repository identity SHALL be host, owner and repo from the common git config
 - **GIVEN** a main checkout and a linked worktree of one clone
 - **WHEN** each resolves the repository layer
 - **THEN** both resolve the same layer
+
+### Requirement: config move checks the stored fingerprint files before anything moves
+
+`config move` SHALL read the stored fingerprint files of both names before it changes anything. A file that is valid JSON but not a record of the current version SHALL not be carried and SHALL stay where it is, with exit 0. A file that a newer calmer wrote, at either name, SHALL stop the move with exit 6 and leave every layer, lease, worktree and file where it was.
+
+**Decisions**: D1355
+
+#### Scenario: A fingerprint file that is not a record
+- **GIVEN** a `<layer>/fingerprint.json` under the old name that holds `[1,2,3]`
+- **WHEN** the move is applied
+- **THEN** the exit is 0, the layer is under the new name, the file stays under the old name and nothing is carried
+
+#### Scenario: A fingerprint file of a newer version at the new name
+- **GIVEN** a stored fingerprint under the old name and a file with `"v": 3` under the new name
+- **WHEN** the move is applied
+- **THEN** the exit is 6 and the layer, the leases, the worktrees and both files are where they were

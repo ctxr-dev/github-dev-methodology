@@ -7,7 +7,7 @@ import { moveRepositoryWork } from "../worktrees/move.mjs";
 import { openPreview } from "./apply-preview.mjs";
 import { usageResult } from "./failure.mjs";
 import { ConfigError, LAYER_KIND, layerPath, stampOf, usageError, writeLayer } from "./layers.mjs";
-import { carryFingerprint, storedFingerprint } from "./move-fingerprint.mjs";
+import { carryFingerprint, fingerprintToCarry } from "./move-fingerprint.mjs";
 import { MOVE_KIND, holdsSettings, writeMovePreview } from "./move-preview.mjs";
 
 const MOVE_USAGE = "usage: calmer config move <host/owner/repo> <host/owner/repo>  |  calmer config move <host/owner/repo> <host/owner/repo> --apply <preview-id>";
@@ -66,10 +66,10 @@ async function applyMove({ env, from, to, id }) {
   if (opened.stored.from !== repoId(from) || opened.stored.to !== repoId(to)) return { exit: EXIT.error, lines: [`calmer: this preview moves ${opened.stored.from} to ${opened.stored.to}, not ${repoId(from)} to ${repoId(to)}`] };
   const { layer, written } = movableLayer(env, from, to, { resume: true });
   if (!holdsSettings(layer, opened.stored)) return { exit: EXIT.error, lines: [`calmer: the settings of ${repoId(from)} changed since the preview: make a new one`] };
-  const stored = storedFingerprint(env, from);
+  const carry = fingerprintToCarry(env, from, to);
   const moved = await moveWork({ env, from, to });
   if (!written) await writeLayer({ home: env.home, scope: "repo", identity: to, atomic: env.atomic, layer: withScope(layer, to) });
-  const carried = await carryFingerprint({ env, from, to, stored });
+  const carried = carryFingerprint({ env, from, to, carry });
   env.atomic.removeKind(LAYER_KIND, layerPath(env.home, "repo", from));
   env.atomic.removeKind("preview", previewFile(env.home, id));
   const lines = [
