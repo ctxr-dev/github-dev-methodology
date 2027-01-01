@@ -577,3 +577,33 @@ The hook SHALL judge a `gh` or `git` call by the repository it targets: the fold
 - **GIVEN** a session in a clone of a repository of the user and a text that holds the name of a private repository
 - **WHEN** `gh issue comment 7 -b "<text>"; echo 'x` and the same send followed by an `echo` with a nest of forty `$(echo ` levels are sent to the hook
 - **THEN** each send is stopped for the private name like a send to the upstream, and the same send followed by `echo $(echo x)` is clean
+
+### Requirement: Hook: a call aimed at a folder, and a send from a folder, are judged by every repository that the folder resolves to
+The hook SHALL judge a `gh` call that a folder variable aims at a clone, and a send of a private name from a clone, by every repository the clone resolves to: each remote address, each push address and the gh default repository. A clone that the upstream is reachable from SHALL hold the call like the same call from inside it. A clone with no way to the upstream SHALL leave the call allowed.
+
+**Decisions**: D1307
+
+#### Scenario: A variable that aims a call at a clone the upstream is reachable from holds the call
+- **GIVEN** a session in a clone of a repository of the user, a layer that holds every lock at Ask, and three clones: a fork with a remote named upstream, a clone with only a remote named upstream, and a clone whose gh default repository is the upstream
+- **WHEN** `GIT_DIR=<clone>/.git gh pr merge 7`, `GIT_WORK_TREE=<clone> gh pr merge 7` and `env GIT_DIR=<clone>/.git gh pr merge 7` are sent to the hook of Claude, Codex and OMP
+- **THEN** each answer is as strict as the answer for `gh pr merge 7` from that clone, and the same calls aimed at clones with no way to the upstream are allowed
+
+#### Scenario: A private name is stopped from a clone whose gh default repository is the upstream
+- **GIVEN** a session in a clone whose gh default repository is the upstream, and a text that holds the name of a private repository
+- **WHEN** `gh issue comment 7 -b "<text>"` is sent to the hook of Claude, Codex and OMP
+- **THEN** each send is stopped for the private name like a send that names the upstream, and the same send from a clone with no way to the upstream is not stopped for the name
+
+### Requirement: Hook: a push is judged by the repository it pushes to
+The hook SHALL judge a `git push`, `git send-pack` and `git http-push` by every repository that its push addresses reach: those of the remote the call names, or else of the remote git pushes to (`branch.<name>.pushRemote`, `remote.pushDefault`, `branch.<name>.remote`, then `origin`), read with `git remote get-url --push --all` and the rewrite settings of git, in the folder of the call (`git -C` included). A remote the shell builds SHALL hold the call like one to the upstream.
+
+**Decisions**: D1307
+
+#### Scenario: A push from a fork to the upstream is judged by the layer of the upstream
+- **GIVEN** a layer for `ctxr-dev/calmer` that holds the push lock at Never, and forks of the user whose remote named upstream, push address of origin, `remote.pushDefault` or `branch.<name>.pushRemote` is the upstream
+- **WHEN** `git push upstream HEAD:refs/heads/x`, `git push <the upstream address> HEAD:refs/heads/x`, `git -C <fork> push upstream HEAD:refs/heads/x` and a bare `git push` are sent to the hook of Claude, Codex and OMP
+- **THEN** each answer is a deny, and `git push origin HEAD:refs/heads/x` and a bare `git push` with `remote.pushDefault` set to the fork are allowed
+
+#### Scenario: With no layer for the upstream a push to it is a raw write to it
+- **GIVEN** no layer for `ctxr-dev/calmer`, and a fork with a remote named upstream
+- **WHEN** `git push upstream HEAD:refs/heads/x` or `git push "$UP" HEAD:refs/heads/x` is sent to the hook
+- **THEN** the answer is an ask on Claude and a deny with the terminal instruction on Codex and OMP

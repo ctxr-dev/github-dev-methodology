@@ -8,7 +8,7 @@ const BUILT_BY_SHELL = /^$|^~|[$`\\*?[\]{}]/;
 const FOLDER_FLAG = /^--(?:git-dir|work-tree)(?:=(.*))?$/;
 const UNREAD_CODES = new Set(["unparsable", "depth-exceeded"]);
 
-const isBuilt = (word) => word.unreadable === true || word.dynamic === true || BUILT_BY_SHELL.test(word.value);
+export const isBuilt = (word) => word.unreadable === true || word.dynamic === true || BUILT_BY_SHELL.test(word.value);
 const folderOf = (path) => (basename(path) === ".git" ? dirname(path) : path);
 
 function flagFolders(words) {
