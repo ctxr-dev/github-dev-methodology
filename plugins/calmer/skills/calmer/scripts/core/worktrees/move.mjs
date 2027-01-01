@@ -1,5 +1,5 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { repoId } from "../identity.mjs";
 import { applyChainMove, planChainMove } from "../leases/move.mjs";
 import { createChains } from "../leases/chain.mjs";
@@ -21,6 +21,8 @@ const occupied = (path) => {
   }
 };
 
+const boundTo = (git, gitDir) => gitDir === null ? git : { ...git, run: (cwd, args, options) => git.run(cwd, [`--git-dir=${gitDir}`, ...args], options) };
+
 const spelledOnDisk = (path) => {
   try {
     return realpathSync.native(path);
@@ -33,7 +35,7 @@ function linked({ git, anchor, common }, tree) {
   const adminDir = git.text(anchor, ["-C", tree.path, "rev-parse", "--path-format=absolute", "--git-dir"]);
   if (adminDir === null || common === null || dirname(real(adminDir)) !== join(real(common), "worktrees")) return false;
   try {
-    return real(dirname(readFileSync(join(adminDir, "gitdir"), "utf8").trim())) === real(tree.path);
+    return real(dirname(resolve(adminDir, readFileSync(join(adminDir, "gitdir"), "utf8").trim()))) === real(tree.path);
   } catch {
     return false;
   }
@@ -102,6 +104,7 @@ export async function moveRepositoryWork({ home, exec, atomic, cwd, masker, fsTy
   const heads = chains.summary(from).map((summary) => summary.head);
   const common = git.text(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
   const anchor = common ?? cwd;
+  const store = boundTo(git, common);
   const inside = (head) => common !== null && real(common) === real(head.common_dir);
   const unseen = heads.filter((head) => head !== null && targetOf(head.path) !== null && occupied(head.path) && !trees.some((item) => real(item.path) === real(head.path)));
   const { plan, refusals } = planChainMove({ chains, home, fsType }, { from, to, rewritePath: (path) => targetOf(path) ?? path });
@@ -113,11 +116,11 @@ export async function moveRepositoryWork({ home, exec, atomic, cwd, masker, fsTy
     ...refusals,
   ];
   if (blocked.length > 0) throw new LeaseError(blocked.map((refusal) => refusalText(refusal, { to, cwd })).join("; "), CONFLICT);
-  for (const tree of gone) forgetGone({ git, cwd: anchor }, tree);
+  for (const tree of gone) forgetGone({ git: store, cwd: anchor }, tree);
   const moved = [];
   for (const tree of present) {
     const target = targetOf(tree.path);
-    await moveOne({ git, cwd: anchor, atomic }, tree, target);
+    await moveOne({ git: store, cwd: anchor, atomic }, tree, target);
     moved.push({ from: tree.path, to: target });
   }
   return { worktrees: moved, chains: await applyChainMove({ atomic, masker }, plan) };

@@ -442,7 +442,7 @@ When the folder of a leased worktree exists but the worktree list of git does no
 
 ### Requirement: A repository move works from inside a worktree of the repository
 
-`config move --apply` SHALL give the same result when it runs from the main checkout, from a folder inside it or from inside any worktree of the repository, including one that the move relocates. Its git calls run from the common git folder of the repository, so a relocated working folder never makes one of them fail or leaves a half move.
+`config move --apply` SHALL give the same result when it runs from the main checkout, from a folder inside it or from inside any worktree of the repository, including one that the move relocates. Its git calls run from the common git folder of the repository, and its move and forget commands name that folder with `--git-dir`, so neither a relocated working folder nor `safe.bareRepository=explicit` on a bare repository makes one of them fail or leaves a half move.
 
 **Decisions**: D1354
 
@@ -451,9 +451,14 @@ When the folder of a leased worktree exists but the worktree list of git does no
 - **WHEN** the move is applied with the working folder inside one of the two worktrees
 - **THEN** the exit is 0, both worktrees and both lease chains are under the new name, and git lists both there
 
+#### Scenario: A bare repository that git does not discover on its own
+- **GIVEN** a bare repository with leased worktrees under the old name and `safe.bareRepository=explicit`
+- **WHEN** the move is applied with the working folder inside one of the worktrees
+- **THEN** the exit is 0, the worktrees and the lease chains are under the new name, and git has forgotten a listed worktree whose folder is gone
+
 ### Requirement: A move refuses a listed worktree folder that is not linked to git
 
-When git lists a worktree whose folder exists but does not lead back to the entry that names it (no `.git` file, a `.git` file that leads nowhere, to another worktree or to another clone), `config move` SHALL stop in its checks with exit 5 and a message that names the folder, and nothing SHALL move. The same preview SHALL finish once the folder is restored or removed.
+When git lists a worktree whose folder exists but does not lead back to the entry that names it (no `.git` file, a `.git` file that leads nowhere, to another worktree or to another clone), `config move` SHALL stop in its checks with exit 5, name the folder and move nothing. A relative git link SHALL be read against the folder of the entry. The same preview SHALL finish once the folder is restored or removed.
 
 **Decisions**: D1354
 
@@ -461,6 +466,11 @@ When git lists a worktree whose folder exists but does not lead back to the entr
 - **GIVEN** a leased worktree that git lists and whose `.git` file was deleted
 - **WHEN** the move is applied
 - **THEN** the exit is 5, the message names the folder, and no worktree, no lease chain and no layer has moved
+
+#### Scenario: A worktree that git links by relative paths
+- **GIVEN** leased worktrees of a repository with `worktree.useRelativePaths=true`, repaired so that both links are relative
+- **WHEN** the move is applied
+- **THEN** the exit is 0 and every worktree and lease chain is under the new name
 
 #### Scenario: The same preview after the folder is removed
 - **GIVEN** the refusal above and the broken folder removed

@@ -14,8 +14,9 @@ export const chainKeys = (env, id) => (existsSync(join(env.home, "leases", id)) 
 export const listed = (env) => sh(env.repo, "worktree", "list", "--porcelain");
 export const layerAt = (env, id) => existsSync(join(env.home, "repos", id, "config.json"));
 
-export async function withLeases(t) {
+export async function withLeases(t, prepare = () => {}) {
   const env = makeEnv(t);
+  prepare(env);
   write(repoFile(env.home), layerDoc(REPO_STAMP, { "size.mode": "off" }, { active: true }));
   for (const key of KEYS) assert.equal((await dispatch(env, ["work", key, "--branch", `feat/${key.toLowerCase()}`])).code, 0);
   sh(env.repo, "remote", "set-url", "origin", "https://github.com/acme/gadgets.git");
