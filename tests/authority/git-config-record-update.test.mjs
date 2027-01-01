@@ -77,6 +77,7 @@ test("it asks git each question once and always from the folder it was given", a
 test("it answers false and throws nothing when git cannot be run", async () => {
   const home = tmp();
   const exec = { run: () => { throw new Error("git is not recorded"); } };
-  assert.equal(await update(home, exec), false);
+  const outcome = await update(home, exec).then((wrote) => ({ wrote }), (error) => ({ error: error.message }));
+  assert.deepEqual(outcome, { wrote: false });
   assert.equal(recorded(home).status, "missing");
 });
