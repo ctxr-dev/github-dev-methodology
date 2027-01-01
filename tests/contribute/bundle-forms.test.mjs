@@ -58,7 +58,7 @@ test("R5-OU-11: a symlinked home is also hidden by its real path, and the privat
 });
 
 test("R5-OU-13: a relative path that starts with ./ or ../, and a path with a shell variable or ~name in front, is hidden", () => {
-  const shapes = ["Error: ENOENT, open '../../client/ACMECORP/payroll/x.js'", "open ./ACMECORP/LEDGERX/x.js now", "cat ../alice/ACMECORP/LEDGERX/notes.md", "cat $HOME/clients/ACMECORP/LEDGERX/notes.md", "cat ${HOME}/clients/ACMECORP/LEDGERX/notes.md", "see ~other-person/ACMECORP/ledger/books.csv", "cat $PWD/ACMECORP/LEDGERX/x", "cat %USERPROFILE%\\ACMECORP\\LEDGERX\\x.txt"];
+  const shapes = ["Error: ENOENT, open '../../client/ACMECORP/payroll/x.js'", "open ./ACMECORP/LEDGERX/x.js now", "cat ../alice/ACMECORP/LEDGERX/notes.md", "cat $HOME/clients/ACMECORP/LEDGERX/notes.md", "cat ${HOME}/clients/ACMECORP/LEDGERX/notes.md", "see ~other-person/ACMECORP/ledger/books.csv", "cat $PWD/ACMECORP/LEDGERX/x", "cat %USERPROFILE%\\ACMECORP\\LEDGERX\\x.txt", "cat $HOME/ACMECORP", "cd %USERPROFILE%\\ACMECORP"];
   for (const shape of shapes) noMarker(outputOf(shape), shape);
   assert.equal(outputOf("run ./build.sh now"), "run <path> now");
   assert.equal(outputOf("in ../../client/payroll/x.js:3:4 it broke"), "in <path>:3:4 it broke");
