@@ -1,4 +1,6 @@
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { rulesPath } from "../init/codex-rules.mjs";
 import { loadRows } from "../drift/contracts.mjs";
 import { fill, loadCopy } from "../drift/copy.mjs";
 import { describeGroup } from "../drift/notice.mjs";
@@ -8,6 +10,14 @@ import { runDoctorCheck, tableOf } from "../drift/tiers.mjs";
 import { toolListResults } from "../drift/tool-list.mjs";
 
 const dirsOf = (skillDir) => ({ contracts: join(skillDir, "assets", "contracts"), copy: join(skillDir, "assets", "drift-copy"), data: join(skillDir, "assets", "data", "secrets") });
+
+function rulesFileVar({ account, env = {}, exists = existsSync }) {
+  if (typeof account !== "string" || account === "") return {};
+  const path = rulesPath({ account, env });
+  return exists(path) ? { rules_file: path } : {};
+}
+
+const varsOf = (ports, skillDir) => ({ plugin_root: join(skillDir, "..", ".."), cwd: ports.cwd, ...rulesFileVar(ports) });
 
 async function loadState({ atomic, home }) {
   return atomic === undefined ? loadDriftState(home) : (await repairDriftState({ atomic, home })).loaded;
@@ -34,6 +44,7 @@ export async function driftCheck({ home, skillDir, now, exec, probes = [], vars 
 
 export async function doctorChecks(ports) {
   if (ports.home === null) return [];
-  const found = await driftCheck({ home: ports.home, skillDir: dirname(ports.assetsDir), now: new Date(ports.now).toISOString(), exec: ports.exec, atomic: ports.atomic, probes: ports.probes?.() ?? [], vars: { cwd: ports.cwd }, ...(ports.tools === undefined ? {} : { tools: ports.tools }) });
+  const skillDir = dirname(ports.assetsDir);
+  const found = await driftCheck({ home: ports.home, skillDir, now: new Date(ports.now).toISOString(), exec: ports.exec, atomic: ports.atomic, probes: ports.probes?.() ?? [], vars: varsOf(ports, skillDir), ...(ports.tools === undefined ? {} : { tools: ports.tools }) });
   return { id: found.id, level: found.level, message: found.lines[0] ?? found.message, ...(found.lines.length > 1 ? { details: found.lines } : {}) };
 }
