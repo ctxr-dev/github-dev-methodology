@@ -19,13 +19,14 @@ function fit(text, copy, vars) {
   return text.length <= NOTICE_LIMIT ? text : fill(copy.notice.short, vars);
 }
 
-function reportOffer(group, rows, copy) {
+function changeText(group, rows, copy) {
   const vars = { tool: group.surface, version: group.observed };
   const row = worstRow(group, rows);
   const what = fill(row?.plain.what ?? copy.runtime.what, vars);
   const affects = fill(row?.plain.affects ?? copy.runtime.affects, vars);
   const options = copy.notice.options.map((option, at) => `${at + 1}. ${option}`).join("  ");
-  return fit(`${fill(copy.notice.changed, { ...vars, what, affects })} ${copy.notice.ask} ${options}`, copy, vars);
+  const question = group.status === "reported" ? "" : ` ${copy.notice.ask} ${options}`;
+  return fit(`${fill(copy.notice.changed, { ...vars, what, affects })}${question}`, copy, vars);
 }
 
 export function describeGroup(group, rows, copy) {
@@ -35,7 +36,7 @@ export function describeGroup(group, rows, copy) {
     return { id: group.id, offersReport: false, text: fill(copy.tooOld, { client: group.surface, floor }) };
   }
   if (isUntested(group)) return { id: group.id, offersReport: false, text: fill(copy.untested, { client: group.surface, version: group.observed }) };
-  return { id: group.id, offersReport: true, text: reportOffer(group, rows, copy) };
+  return { id: group.id, offersReport: true, text: changeText(group, rows, copy) };
 }
 
 export function noticeDue(group, now) {
