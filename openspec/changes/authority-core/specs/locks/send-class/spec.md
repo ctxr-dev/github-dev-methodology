@@ -120,7 +120,7 @@ A `gh auth login --with-token` call SHALL be scanned as a whole, with the pipe, 
 - **THEN** the first two are denied with the rule `send-secret` and the last two are held with the rule `send-unresolved-carrier`, while `echo hi | gh auth login --with-token` is allowed
 
 ### Requirement: A gh auth login is held for every spelling of its token flag and for every standard input that the hook cannot prove harmless
-A `gh auth login` call SHALL be read as a login that takes a token when a word is `--with-token` or `--with-token=` and a value, or when a word expands (`$FLAG`, `$(…)`) and may be that flag. Its standard input is the last redirect of the call, else that of the wrapper, group, subshell or `exec` that leads to it, else the pipe into it. A source other than a here-string, a heredoc or a pipe from `echo` or `printf`, or a text with `$` or a backtick, SHALL be held with `send-unresolved-carrier`.
+A `gh auth login` call SHALL be read as a login that takes a token when a word is `--with-token`, starts with `--with-token=` or expands and may be that flag. Its standard input is its last input redirect, else the pipe into it, else the redirect of a group, subshell or `exec` around it, else what a wrapper passes down. A source other than a here-string, a heredoc or a pipe from `echo` or `printf` SHALL be held with `send-unresolved-carrier`, and so SHALL such a text with `$` or a backtick.
 
 **Decisions**: D1336
 
