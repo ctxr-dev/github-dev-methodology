@@ -29,6 +29,11 @@ function ranked(layers) {
   return [...layers].sort((left, right) => RANK[layerKind(left)] - RANK[layerKind(right)]);
 }
 
+function entryOf(layer, row) {
+  if (row.id === "active") return typeof layer.active === "boolean" ? { value: layer.active } : undefined;
+  return Object.hasOwn(layer.set ?? {}, row.id) ? { value: layer.set[row.id] } : undefined;
+}
+
 export function layered(layers, row, { profileDefault = {} } = {}) {
   let value = structuredClone(row.default);
   let source = "default";
@@ -38,8 +43,9 @@ export function layered(layers, row, { profileDefault = {} } = {}) {
   }
   for (const layer of ranked(layers)) {
     const kind = layerKind(layer);
-    if (!row.layers.includes(kind) || !Object.hasOwn(layer.set ?? {}, row.id)) continue;
-    value = mergeValue(value, layer.set[row.id]);
+    const entry = row.layers.includes(kind) ? entryOf(layer, row) : undefined;
+    if (entry === undefined) continue;
+    value = mergeValue(value, entry.value);
     source = kind;
   }
   return { value, source };

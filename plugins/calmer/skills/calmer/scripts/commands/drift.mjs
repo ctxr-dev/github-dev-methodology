@@ -1,4 +1,4 @@
-import { homedir, userInfo } from "node:os";
+import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createExec } from "../core/exec.mjs";
@@ -40,7 +40,7 @@ function dependencies(ctx = {}) {
     exec: ctx.exec ?? (home === null ? null : createExec({ home })),
     vars: { plugin_root: join(SKILL, "..", ".."), ...(ctx.vars ?? {}) },
     dataDir: ctx.dataDir ?? join(SKILL, "assets", "data", "secrets"),
-    who: ctx.who ?? { home: homedir(), user: userInfo().username },
+    who: ctx.who ?? { home: accountFolder(), user: userInfo().username },
   };
 }
 

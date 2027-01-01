@@ -27,3 +27,7 @@
 ## Review round 5 (selfheal-drift)
 
 - **D1219** `active` The review of round 5 for selfheal-drift (finding R5-OU-1) widens what the redactor of `core/drift/redact.mjs` hides, so that the failing output of a contribution and a drift report leave no name of a person in them. The user and the password of an address with a scheme become `://<user>@`, unless the user part is a token that the redactor already named. The login after a tilde that no word character or digit precedes and no digit follows becomes `~<user>`, so `~other-person/src` is hidden and `~1.2.3`, `HEAD~3` and `~/` stay. A user name of six or more characters is hidden wherever no letter touches it, in any case, and a shorter user name keeps the whole-word rule. Cites D191.
+
+## Review round 7 (selfheal-drift)
+
+- **D1342** `active` The review of round 7 for selfheal-drift (finding R7-CI3-2) takes the home path that `calmer drift report` redacts from the account database, through `accountFolder()` of `core/paths.mjs`, and never from `HOME`. The default of the redactor was `os.homedir()`, which follows `HOME`, so with `HOME` moved away from the account home (sudo -E, su without the dash, a container, CI, launchd) the report kept the account home path. The default branch with no injected `who` is now tested with `HOME` moved. Stated limit: this row changes the drift command only. Cites D191 and D1219. Row M3392. No RV row.

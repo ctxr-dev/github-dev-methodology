@@ -83,3 +83,18 @@ test("a refusal prints its reason as a line, through the dispatcher and in the r
   assert.equal(result.status, EXIT.error);
   assert.match(`${result.stdout}${result.stderr}`, /unknown name: ticket/);
 });
+
+test("a hash transform in a branch pattern is refused with its reason by render, check and the dispatcher, and no name is changed silently", async () => {
+  const template = "<type>/<key:hash>-<title>";
+  const rendered = await run(["render", "branch", "--template", template, "--key", "42", "--type", "fix", "--title", "null check"], ctx);
+  assert.equal(rendered.exit, EXIT.error);
+  assert.deepEqual(rendered.lines, [rendered.errors[0].message]);
+  assert.match(rendered.errors[0].message, /the hash transform cannot be used in a branch pattern, because a branch name cannot hold #; use <key> for the digits/);
+  const checked = await run(["check", "branch", "--template", template], ctx);
+  assert.equal(checked.exit, EXIT.error);
+  assert.ok(checked.lines.some((line) => /cannot be used in a branch pattern/.test(line)), checked.lines.join("\n"));
+  const result = spawnSync(process.execPath, [join(SCRIPTS_DIR, "calmer.mjs"), "naming", "render", "branch", "--template", template, "--key", "42", "--type", "fix", "--title", "null check"], { encoding: "utf8" });
+  assert.equal(result.status, EXIT.error);
+  assert.match(`${result.stdout}${result.stderr}`, /cannot be used in a branch pattern/);
+  assert.equal((await run(["render", "title", "--template", "<key:hash> <title>", "--key", "42", "--title", "null check"], ctx)).lines[0], "#42 null check");
+});
