@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { ON_DISK_VERSION } from "../fs-atomic.mjs";
 import { stateFile } from "../paths.mjs";
@@ -86,4 +87,27 @@ export function compareGitConfigRecord(record, current) {
   const added = current.filter((file) => !recorded.has(file));
   const removed = record.files.filter((file) => !live.has(file));
   return { same: record.status === "ok" && added.length === 0 && removed.length === 0, added, removed };
+}
+
+function remembered(git) {
+  const seen = new Map();
+  return (args, where) => {
+    const key = [where, ...args].join("\0");
+    if (!seen.has(key)) seen.set(key, git(args, where));
+    return seen.get(key);
+  };
+}
+
+export async function updateGitConfigRecord({ atomic, home, exec, cwd, account, exists = existsSync, wasCut = () => false }) {
+  try {
+    const query = { git: remembered((args, where) => exec.run("git", args, { cwd: where })), cwd, account, exists };
+    const current = collectGitConfigFiles(query);
+    if (current.length === 0 || wasCut()) return false;
+    const record = loadGitConfigRecord({ atomic, home });
+    if (record.status === "ok" && compareGitConfigRecord(record, current).same) return false;
+    await writeGitConfigRecord({ atomic, home, ...query });
+    return true;
+  } catch {
+    return false;
+  }
 }

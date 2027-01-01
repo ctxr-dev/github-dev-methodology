@@ -493,3 +493,15 @@ A call to `touch` or `mkdir` that carries a brace word that the guard does not e
 - **GIVEN** `touch $HOME/{f0,…,f256,.calmer.configured}` and `mkdir -p $HOME/{…}` written out with 257 names, and a brace word of 4,100 characters
 - **WHEN** each call is judged
 - **THEN** each is held by `write-argument-unresolved`, while the same word with 256 alternatives is expanded and judged, and `touch $X` passes
+
+### Requirement: One function writes the git-config-files record
+
+`init`, `doctor` and the session-start hook SHALL write the `git-config-files` record through one function, which writes only when git names at least one config file and the run was not cut, leaves a record that already matches git, and does not throw when git cannot be run.
+
+**Decisions**: D1345
+
+#### Scenario: One writer, three callers
+
+- **GIVEN** git names `~/.gitconfig` and the record is missing
+- **WHEN** `init` or `doctor` runs in a terminal, or a client session starts
+- **THEN** the record names the files that git reports, and the next call with the same files writes nothing
