@@ -1,5 +1,5 @@
-import { lstatSync } from "node:fs";
-import { basename, isAbsolute, join, relative } from "node:path";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { repoId } from "../identity.mjs";
 import { applyChainMove, planChainMove } from "../leases/move.mjs";
 import { createChains } from "../leases/chain.mjs";
@@ -21,6 +21,26 @@ const occupied = (path) => {
   }
 };
 
+const boundTo = (git, gitDir) => gitDir === null ? git : { ...git, run: (cwd, args, options) => git.run(cwd, [`--git-dir=${gitDir}`, ...args], options) };
+
+const spelledOnDisk = (path) => {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return path;
+  }
+};
+
+function linked({ git, anchor, common }, tree) {
+  const adminDir = git.text(anchor, ["-C", tree.path, "rev-parse", "--path-format=absolute", "--git-dir"]);
+  if (adminDir === null || common === null || dirname(real(adminDir)) !== join(real(common), "worktrees")) return false;
+  try {
+    return real(dirname(resolve(adminDir, readFileSync(join(adminDir, "gitdir"), "utf8").trim()))) === real(tree.path);
+  } catch {
+    return false;
+  }
+}
+
 function relativeUnder(dirs, path) {
   for (const dir of dirs) {
     for (const candidate of [path, real(path)]) {
@@ -36,6 +56,7 @@ function refusalText(refusal, { to, cwd }) {
   if (refusal.kind === "busy") return `the work item ${refusal.key} is ${refusal.state}: let it finish or run calmer worktrees repair`;
   if (refusal.kind === "unseen") return refusal.inside ? `${refusal.path} exists but is not a worktree of this repository: remove or rename it` : `${refusal.path} is not a worktree of the repository in ${cwd}: run this from inside the repository, so that the worktree moves with its lease`;
   if (refusal.kind === "occupied") return `${refusal.path} already exists, so the worktree ${refusal.tree} is not moved there: remove or rename that folder`;
+  if (refusal.kind === "unlinked") return `${refusal.path} is listed as a worktree of this repository, but its folder is not linked to it any more: restore the folder or remove it, then run this again`;
   return `${repoId(to)} already has a lease chain for ${refusal.key}`;
 }
 
@@ -70,7 +91,8 @@ function forgetGone({ git, cwd }, tree) {
 export async function moveRepositoryWork({ home, exec, atomic, cwd, masker, fsType, from, to }) {
   const git = createGit({ exec });
   const chains = createChains({ atomic, home, fsType, masker });
-  const oldDirs = [worktreesDir(home, from), worktreesDir(real(home), from)];
+  const typedDir = worktreesDir(home, from);
+  const oldDirs = [typedDir, worktreesDir(real(home), from), spelledOnDisk(typedDir)];
   const newDir = worktreesDir(home, to);
   const targetOf = (path) => {
     const found = relativeUnder(oldDirs, path);
@@ -81,21 +103,24 @@ export async function moveRepositoryWork({ home, exec, atomic, cwd, masker, fsTy
   const gone = trees.filter((item) => !occupied(item.path));
   const heads = chains.summary(from).map((summary) => summary.head);
   const common = git.text(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  const anchor = common ?? cwd;
+  const store = boundTo(git, common);
   const inside = (head) => common !== null && real(common) === real(head.common_dir);
   const unseen = heads.filter((head) => head !== null && targetOf(head.path) !== null && occupied(head.path) && !trees.some((item) => real(item.path) === real(head.path)));
   const { plan, refusals } = planChainMove({ chains, home, fsType }, { from, to, rewritePath: (path) => targetOf(path) ?? path });
   const blocked = [
     ...unseen.map((head) => ({ kind: "unseen", path: head.path, inside: inside(head) })),
     ...trees.filter((item) => item.locked && !isOwnLock(item.lockReason)).map((item) => ({ kind: "locked", path: item.path })),
+    ...present.filter((item) => !linked({ git, anchor, common }, item)).map((item) => ({ kind: "unlinked", path: item.path })),
     ...present.filter((item) => occupied(targetOf(item.path))).map((item) => ({ kind: "occupied", path: targetOf(item.path), tree: item.path })),
     ...refusals,
   ];
   if (blocked.length > 0) throw new LeaseError(blocked.map((refusal) => refusalText(refusal, { to, cwd })).join("; "), CONFLICT);
-  for (const tree of gone) forgetGone({ git, cwd }, tree);
+  for (const tree of gone) forgetGone({ git: store, cwd: anchor }, tree);
   const moved = [];
   for (const tree of present) {
     const target = targetOf(tree.path);
-    await moveOne({ git, cwd, atomic }, tree, target);
+    await moveOne({ git: store, cwd: anchor, atomic }, tree, target);
     moved.push({ from: tree.path, to: target });
   }
   return { worktrees: moved, chains: await applyChainMove({ atomic, masker }, plan) };
