@@ -209,6 +209,27 @@ The text of a `PowerShell` or `Monitor` call SHALL be read by the same POSIX she
 - **WHEN** a `PowerShell` call has the text `Write-Output 'unclosed; git push origin feat/x`
 - **THEN** the hook does not allow the call
 
+### Requirement: Adapters: an OMP eval cell is judged by the text that JavaScript passes to its sh calls
+
+On OMP the code of an `eval` cell SHALL be judged as the text that each `sh()` call with one quoted or template string passes, decoded as JavaScript decodes it (`\x`, `\u`, `\u{}`, octal, line continuations) and a tagged template as written. A string that JavaScript rejects, or that has an escape Python reads another way (`\N{}`, `\U`, `\a`, a three-digit octal from 4 to 7, a kept backslash), SHALL be held as unreadable.
+
+**Decisions**: D1312, D1313
+
+#### Scenario: A push spelled with an escape asks like a plain push
+- **GIVEN** the push lock set to Ask
+- **WHEN** OMP calls `eval` with the code `await sh("git\x20push origin feat/x")`, and again with `await sh("ls")`
+- **THEN** the hook asks about the push exactly as it does for `git push origin feat/x`, and allows `ls`
+
+#### Scenario: A string that JavaScript rejects is held
+- **GIVEN** the push lock set to Ask
+- **WHEN** OMP calls `eval` with the code `await sh("git\xZZpush origin feat/x")`
+- **THEN** the hook asks about a command that Calmer cannot read, and does not allow the call
+
+#### Scenario: An escape that only Python decodes is held
+- **GIVEN** the push lock set to Ask
+- **WHEN** OMP calls `eval` with the Python code `sh("git\N{SPACE}push origin feat/x")`, and again with `sh("ls")`
+- **THEN** the hook asks about a command that Calmer cannot read for the first call, and allows `ls`
+
 ### Requirement: Adapters: an OMP debug launch is judged as the command that it starts
 
 An OMP `debug` launch SHALL be judged as one simple shell command made of `program` and `args`, each a quoted word. A launch whose `program` or `args` is not text, a `custom_request`, and an `evaluate` in the `repl` context (the default) SHALL take the unresolved rule, because they start a program or run a debugger command that the call does not show. Every other action stays allowed.
