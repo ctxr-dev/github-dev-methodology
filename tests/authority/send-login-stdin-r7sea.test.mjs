@@ -53,6 +53,10 @@ const WRAPPED_TOKEN = {
   "subshell with a here-string": `( ${LOGIN} ) <<< ${TOKEN}`,
   "eval with a here-string": `eval "${LOGIN}" <<< ${TOKEN}`,
   "a boolean spelling inside sh -c": `sh -c 'gh auth login --with-token=true' <<< ${TOKEN}`,
+  "echo piped through stderr into sh -c": `echo ${TOKEN} |& sh -c '${LOGIN}'`,
+  "printf piped through stderr into env": `printf %s ${TOKEN} |& env ${LOGIN}`,
+  "echo piped through stderr into the login": `echo ${TOKEN} |& ${LOGIN}`,
+  "printf with a format piped into the login": `printf %s ${TOKEN} | ${LOGIN}`,
 };
 
 const BLIND_STDIN = {
@@ -76,6 +80,7 @@ const BLIND_STDIN = {
   "a producer other than echo": `cat tok.txt | ${LOGIN}`,
   "a nested wrapper with a file": `sh -c 'env ${LOGIN}' < tok.txt`,
   "a group fed by a pipe": `cat tok.txt | { ${LOGIN}; }`,
+  "a file piped through stderr into sh -c": `cat tok.txt |& sh -c '${LOGIN}'`,
 };
 
 const QUIET = {
@@ -89,6 +94,8 @@ const QUIET = {
   "an unrelated pipe before the login": `cat notes.txt | grep todo; ${LOGIN} <<< hello`,
   "a wrapper that reads a file and no login": "sh -c 'ls' < tok.txt",
   "an unrelated gh call with a file": "gh pr list < tok.txt",
+  "echo piped through stderr into sh -c": `echo hello |& sh -c '${LOGIN}'`,
+  "printf piped into the login": `printf %s hello | ${LOGIN}`,
 };
 
 test("a gh auth login whose token flag is spelled with a boolean value is scanned when a token is in its here-string, on every client", async (t) => {
