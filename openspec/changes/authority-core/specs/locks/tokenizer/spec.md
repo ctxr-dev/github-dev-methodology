@@ -785,9 +785,9 @@ The words that follow the options and the name of a `zpty` call SHALL be joined,
 - **THEN** the answer is a deny on Claude, Codex and OMP
 
 ### Requirement: A wrapper chain past the depth limit is held when it holds a locked program word
-A call whose wrappers nest deeper than the depth limit SHALL NOT be judged on the part that was read. It SHALL be an ask or a deny when its raw text holds a program that a lock covers, after quotes and backslashes are removed, or holds a spelling that cannot be decoded (`$'…'`, `\x`, an octal escape, `$name`, a backquote). Any other call past the limit runs.
+A call whose wrappers nest deeper than the depth limit SHALL NOT be judged on the part that was read. It SHALL be an ask or a deny when its raw text holds a program that a lock covers, after quotes and backslashes are removed, or holds a spelling that cannot be decoded (`$'…'`, `\x`, an octal escape, `$name`, a backquote), or could spell a locked command after expansion, or names a protected path. Any other call past the limit runs. A program word alone stays a reason to hold past the limit, although it is no reason at any other place, because a lock covers verbs (a branch delete, a checkout that drops work) that no pair of a program and a verb names.
 
-**Decisions**: D1194
+**Decisions**: D1194, D1327, D1328, D1329
 
 #### Scenario: A quoted program word past the limit is held
 - **GIVEN** every lock set to Never
@@ -840,9 +840,9 @@ The protected-path phase SHALL judge each different path of a call once, however
 - **THEN** the answer is an ask or a deny on Claude, Codex and OMP
 
 ### Requirement: A call that cannot be parsed is held when it holds a locked command in any spelling
-A call that the reader cannot parse (a quote that never closes, nine nested arithmetic expansions, a case statement in a substitution, a run that trips the scan budget) SHALL be an ask or a deny when its raw text holds a command that a lock covers (a program and its verb, such as `gh pr merge` or `git push`), in any letter case, behind any directory, or with quotes, a backslash, or a backslash and a newline inside it. Any other call that cannot be parsed runs.
+A call that the reader cannot parse (a quote that never closes, nine nested arithmetic expansions, a case statement in a substitution, a run that trips the scan budget) SHALL be an ask or a deny when its raw text holds a command that a lock covers (a program and its verb, such as `gh pr merge` or `git push`), in any letter case, behind any directory, or with quotes, a backslash, or a backslash and a newline inside it, or could spell such a command after expansion, or names a protected path. Any other call that cannot be parsed runs.
 
-**Decisions**: D1268
+**Decisions**: D1268, D1327, D1328
 
 #### Scenario: A pathed, quoted or capital locked command in a call that cannot be parsed is held
 - **GIVEN** every lock set to Never
@@ -853,6 +853,31 @@ A call that the reader cannot parse (a quote that never closes, nine nested arit
 - **GIVEN** every lock set to Never
 - **WHEN** a call is `echo $(case x in x) ls -la;; esac)`, `echo 'unbalanced && ls`, `/usr/bin/git status 'unbalanced` or `GH pr list 'unbalanced`
 - **THEN** the answer is an allow
+
+### Requirement: A call that cannot be read is held when it could spell a locked command after expansion
+For a call that cannot be parsed or that passes the wrapper depth limit, a word that holds `$`, a backquote, `[`, `?`, `*` or `{` SHALL count as every locked program or verb that its plain letters allow. `$IFS`, `\_` and the braces and commas of a brace list SHALL also be read as spaces. The call SHALL be an ask or a deny when such words can spell a locked program with its verb, with at least one of the two in plain letters, or when a word with plain letters could be a locked program that a lock names alone. A pair whose words hold no plain letters does not hold the call.
+
+**Decisions**: D1327
+
+#### Scenario: An expansion or a glob does not hide a locked command
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `g$()h pr merge 12`, `gh${IFS}pr${IFS}merge${IFS}12`, `/p/g? pr merge 12`, `{gh,pr,merge} 12` or `gh pr ${V} 12`, each behind 60,000 unclosed parentheses, inside ten nested `$(( … ))`, in a case statement in a substitution or behind nine `env` words
+- **THEN** the answer is an ask on Claude and OMP and a deny on Codex
+
+#### Scenario: Words with no plain letters do not make a pair
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `ls $A $B` or `npm test` inside ten nested `$(( … ))`
+- **THEN** the answer is an allow
+
+### Requirement: A call that cannot be read is held when it names a protected path
+A call that cannot be parsed or that passes the wrapper depth limit SHALL be an ask or a deny when its raw text names a protected path or a folder that holds one: as written, from the account folder when the path is relative or starts with a variable or a substitution, and as a bare `~`, `$HOME` or `${HOME}`.
+
+**Decisions**: D1328
+
+#### Scenario: A write to a protected file is not hidden by nesting
+- **GIVEN** every lock set to Never
+- **WHEN** a call is `tee ~/.claude/settings.json`, `rm ~/.claude/settings.json`, `tee "$ROOT/.claude/settings.json"` or `cd ~ && cd .claude && tee settings.json`, each inside ten nested `$(( … ))` or behind 60,000 unclosed parentheses
+- **THEN** the answer is an ask on Claude and OMP and a deny on Codex
 
 ### Requirement: A file that an editor changes in place is a file that the call wrote
 The unwrapper SHALL record every file that `sed -i`, `perl -pi`, `ruby -pi` or `awk -i inplace` changes in place (the short, clustered and long spellings of the option included) as written text that cannot be read. A call that then sources, runs with a shell or starts by path such a file SHALL be held under `unresolved-carrier`. An in-place edit of a file that the call does not run is judged as before.
