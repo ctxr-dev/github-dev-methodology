@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { CHECK_FAILED, FALLBACK_BUDGET_MS, answerLine } from "../../plugins/calmer/skills/calmer/scripts/clients/drift-session.mjs";
@@ -39,9 +39,9 @@ async function setUp(t, { state = "missing" } = {}) {
   return home;
 }
 
-async function session(home, { exec = fakeExec(), at = NOW, over = {} } = {}) {
+async function session(home, { exec = fakeExec(), at = NOW, over = {}, env = {} } = {}) {
   const ports = { account: home, home, identity: IDENTITY, now: () => at, switches: hookSwitches({ home }), script: "/p/scripts/calmer.mjs", exec, driftRows: ROWS, providers: [], ...over };
-  const out = await runHook({ client: "claude", event: "SessionStart", payload: { session_id: "s1", cwd: home }, env: {}, ports });
+  const out = await runHook({ client: "claude", event: "SessionStart", payload: { session_id: "s1", cwd: home }, env, ports });
   return { text: out.out.hookSpecificOutput?.additionalContext ?? "", exec };
 }
 
@@ -52,6 +52,21 @@ test("a first session runs the session check, records the date and adds no notic
   assert.equal(loadDriftState(home).state.session_checked_at, new Date(NOW).toISOString());
   assert.doesNotMatch(text, /relies on|calmer drift/);
 });
+
+const CODEX_ROWS = loadRows(join(ASSETS_DIR, "contracts")).filter((row) => ["codex.version", "codex.rules-engine"].includes(row.id));
+
+for (const moved of [false, true]) {
+  test(`the session check of a changed Codex asks the Codex rules check about the rules file ${moved ? "under CODEX_HOME" : "of the account"}`, async (t) => {
+    const home = await setUp(t);
+    const codexHome = moved ? tmpDir(t, "drift-session-codex-") : join(home, ".codex");
+    mkdirSync(join(codexHome, "rules"), { recursive: true });
+    writeFileSync(join(codexHome, "rules", "calmer.rules"), "rules\n");
+    const exec = fakeExec({ codex: answer("codex-cli 0.150.0\n") });
+    await session(home, { exec, env: moved ? { CODEX_HOME: codexHome } : {}, over: { driftRows: CODEX_ROWS } });
+    const asked = exec.calls.find((call) => call.args[0] === "execpolicy");
+    assert.deepEqual(asked?.args.slice(0, 4), ["execpolicy", "check", "--rules", join(codexHome, "rules", "calmer.rules")]);
+  });
+}
 
 test("a second session within a day runs no check, and one a day later runs it again", async (t) => {
   const home = await setUp(t);
