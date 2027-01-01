@@ -1,5 +1,5 @@
 const SECRETS = "plugins/calmer/skills/calmer/scripts/core/secrets";
-const EXPAND = `${SECRETS}/carrier-expand.mjs`;
+const EXPAND = `${SECRETS}/carrier-variables.mjs`;
 const VARS_TEST = "tests/secrets/controls/outbound-carrier-vars-r7sea.test.mjs";
 
 const swap = (file, find, replace) => ({ file, find, replace });

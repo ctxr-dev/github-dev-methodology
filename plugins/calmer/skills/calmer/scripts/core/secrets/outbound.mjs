@@ -2,7 +2,7 @@ import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { isReadOnlyGh, sweepGhWords } from "./gh-sweep.mjs";
 import { recordBlock } from "./allow.mjs";
-import { withCarrier } from "./carrier-expand.mjs";
+import { withCarrier } from "./carrier-variables.mjs";
 import { SPECS, decodeCarrier, decodedFields, fieldParts, ghSpec, separateAttached } from "./carrier-forms.mjs";
 import { GH_SENDS, NETWORK_REDIRECT, ghFileOperands, ghFlagKinds, ghRoute, ghVerb, leniently, programName, pushesRepo, readsAsSend, transferFiles } from "./transfer-carriers.mjs";
 import { genericToken } from "./mask.mjs";
