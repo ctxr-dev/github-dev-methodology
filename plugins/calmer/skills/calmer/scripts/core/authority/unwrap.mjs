@@ -9,6 +9,7 @@ import { wordsOf } from "./segments.mjs";
 import { aliasValues, subscriptSubstitutions, trapActions, zshFlagEvaluates } from "./shell-hidden.mjs";
 import { tokenize } from "./tokenize.mjs";
 import { WRAPPERS, unwrapWords } from "./wrappers.mjs";
+import { carriedStdin } from "./stdin-source.mjs";
 import { assignedTexts, builtinActions, isStringBuiltin } from "./string-builtins.mjs";
 import { fileState, noteWrites, settleReads, watchRead } from "./written-files.mjs";
 
@@ -39,7 +40,7 @@ function expandGhAlias(expansion, args) {
 }
 
 function record(state, entry, call) {
-  const unit = { id: state.units.length, depth: entry.depth, via: entry.via, parent: entry.parent, kind: entry.kind, text: entry.text, call, wrapper: entry.wrapper ?? null, source: entry.source ?? null, flavor: entry.flavor ?? null, assigned: entry.assigned ?? [] };
+  const unit = { id: state.units.length, depth: entry.depth, via: entry.via, parent: entry.parent, kind: entry.kind, text: entry.text, call, wrapper: entry.wrapper ?? null, source: entry.source ?? null, flavor: entry.flavor ?? null, assigned: entry.assigned ?? [], stdinSource: entry.stdinSource ?? null };
   state.units.push(unit);
   return unit;
 }
@@ -52,7 +53,7 @@ function unresolved(state, unit, code, detail, conditional = false) {
   state.unresolved.push({ code, unit: unit.id, depth: unit.depth, via: unit.via, detail, conditional });
 }
 
-const child = (unit, kind, via, text, extra = {}) => ({ kind, via, text, depth: unit.depth + 1, parent: unit.id, assigned: unit.assigned, ...extra });
+const child = (unit, kind, via, text, extra = {}) => ({ kind, via, text, depth: unit.depth + 1, parent: unit.id, assigned: unit.assigned, stdinSource: unit.stdinSource ?? null, ...extra });
 
 function stdinOf(segment, inherited) {
   const heredoc = segment.redirects.find((redirect) => redirect.heredoc !== null && (redirect.fd === null || redirect.fd === "0"));
@@ -109,7 +110,7 @@ function visitSegment(state, unit, segment, inherited, previous = null) {
   if (segment.program === null || segment.program.dynamic) return;
   const name = segment.program.name;
   const stdin = stdinOf(segment, inherited);
-  const scope = { ...unit, assigned: [...unit.assigned, ...segment.vars.map((variable) => variable.raw)] };
+  const scope = { ...unit, assigned: [...unit.assigned, ...segment.vars.map((variable) => variable.raw)], stdinSource: carriedStdin(segment, previous, unit.stdinSource ?? null) };
   for (const command of segment.commands) resolveAlias(state, unit, command);
   if (WRAPPERS.has(name)) visitWrapper(state, scope, segment, name, stdin);
   else if (name === "trap") visitStrings(state, unit, name, trapActions(segment), stdin);
