@@ -79,7 +79,7 @@ test("config move moves the repository layer and the worktree paths to the new n
   assert.equal(existsSync(repoFile(ctx.home)), false);
   const moved = join(ctx.home, "repos/github.com/acme/calmer/config.json");
   assert.deepEqual(read(moved), layerDoc("repo:github.com/acme/calmer", { profile: "flow" }, { active: true }));
-  assert.deepEqual(exec.calls.filter((call) => call.includes("move")), [["git", ...HOOKLESS, "worktree", "move", "--", oldWorktrees, join(ctx.home, "worktrees/github.com/acme/calmer/fix/1-x")]]);
+  assert.deepEqual(exec.calls.filter((call) => call.includes("move")), [["git", ...HOOKLESS, `--git-dir=${common}`, "worktree", "move", "--", oldWorktrees, join(ctx.home, "worktrees/github.com/acme/calmer/fix/1-x")]]);
 });
 
 test("config move refuses a missing source, an existing target, a bad name and the same name", async (t) => {
