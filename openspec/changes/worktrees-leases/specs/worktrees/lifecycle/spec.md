@@ -439,3 +439,41 @@ When the folder of a leased worktree exists but the worktree list of git does no
 - **GIVEN** a terminal and no client above it
 - **WHEN** `config set --scope global worktrees.root Calmer/worktrees` runs
 - **THEN** it exits with the usage error and nothing is stored
+
+### Requirement: A repository move works from inside a worktree of the repository
+
+`config move --apply` SHALL give the same result when it runs from the main checkout, from a folder inside it or from inside any worktree of the repository, including one that the move relocates. Its git calls run from the common git folder of the repository, so a relocated working folder never makes one of them fail or leaves a half move.
+
+**Decisions**: D1354
+
+#### Scenario: A move applied from inside a worktree that moves
+- **GIVEN** two leased worktrees under the old name and a preview made in the repository
+- **WHEN** the move is applied with the working folder inside one of the two worktrees
+- **THEN** the exit is 0, both worktrees and both lease chains are under the new name, and git lists both there
+
+### Requirement: A move refuses a listed worktree folder that is not linked to git
+
+When git lists a worktree whose folder exists but does not lead back to the entry that names it (no `.git` file, a `.git` file that leads nowhere, to another worktree or to another clone), `config move` SHALL stop in its checks with exit 5 and a message that names the folder, and nothing SHALL move. The same preview SHALL finish once the folder is restored or removed.
+
+**Decisions**: D1354
+
+#### Scenario: A listed folder that lost its git link
+- **GIVEN** a leased worktree that git lists and whose `.git` file was deleted
+- **WHEN** the move is applied
+- **THEN** the exit is 5, the message names the folder, and no worktree, no lease chain and no layer has moved
+
+#### Scenario: The same preview after the folder is removed
+- **GIVEN** the refusal above and the broken folder removed
+- **WHEN** the same preview is applied again
+- **THEN** the exit is 0 and every lease chain and the remaining worktrees are under the new name
+
+### Requirement: A move finds the worktrees of the old name as the disk spells it
+
+`config move` SHALL find the worktrees folder of the old name the way the layer lookup finds its folder: an old name typed in another letter case than the folder on disk moves the layer, the leases and every worktree, and the folder of the new name stays lower case.
+
+**Decisions**: D1356
+
+#### Scenario: An old name typed with capitals
+- **GIVEN** a repository whose layer, leases and worktrees sit under lower-case names and a move typed as `github.com/Acme/Widgets`
+- **WHEN** the move is planned and applied
+- **THEN** the exit is 0 and the layer, the lease chains and the worktrees are under the new lower-case name
