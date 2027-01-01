@@ -13,6 +13,7 @@ export class Word {
     this.start = 0;
     this.end = 0;
     this.raw = "";
+    this.atoms = [];
   }
 
   get value() {
@@ -138,6 +139,8 @@ export function readWord(text, at) {
   };
   while (i < text.length && !WORD_ENDS.has(text[i])) {
     const c = text[i];
+    const begin = i;
+    let plain = null;
     if (c === "\\" && text[i + 1] === "\n") {
       word.flags.continuation = true;
       i += 2;
@@ -166,8 +169,10 @@ export function readWord(text, at) {
       if (c === "*" || c === "?" || c === "[") word.flags.glob = true;
       if (c === "{" || c === "}") word.flags.brace = true;
       bare(c, i, i + 1);
+      plain = c;
       i += 1;
     }
+    word.atoms.push({ raw: text.slice(begin, i), char: plain });
   }
   word.start = at;
   word.end = i;

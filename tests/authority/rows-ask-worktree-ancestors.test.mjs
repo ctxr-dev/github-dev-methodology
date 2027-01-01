@@ -195,12 +195,12 @@ test("worktree-removal: a glob, a variable and a substitution are not judged, as
   assertMisses(rows, RULE, [
     `rm -rf ${REPO}/*`,
     `rm -rf ${OWNER}/wid*`,
-    `rm -rf ${HOST}/{acme,other}`,
     "rm -rf $ROOT/github.com",
     `rm -rf "$(dirname ${LEASED})"`,
     `mv ${OWNER}/wid* /dst`,
   ], CONTEXT);
   assertMisses(rows, RULE, [`rm -rf ${LEASED}/*`, "rm -rf $LEASED"], CONTEXT);
+  assertHits(rows, RULE, "ask", [`rm -rf ${HOST}/{acme,other}`, `rm -rf ${REPO}{,}`], CONTEXT);
 });
 
 test("worktree-removal: the move words are read as sources, a suffix value and a target directory included", () => {

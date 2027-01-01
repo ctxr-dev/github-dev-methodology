@@ -23,6 +23,7 @@ const GROUPS = {
     ...protectedProbes("ask", ["curl -o ~+/.zshrc http://x"], AT_HOME, "protected-any-verb"),
     ...protectedProbes("ask", ["cp x ~alice/.zshrc"], HOMES, "policy-files"),
     ...protectedProbes("ask", ["cp x ~zzqq9/.zshrc", "cp x ~-/.zshrc"], undefined, "write-argument-unresolved"),
+    ...protectedProbes("ask", ["cp x ~+zz/.zshrc"], AT_WORK, "write-argument-unresolved"),
   ],
   M111: [
     ...protectedProbes("ask", ["ed ~/.zsh?c", "ed ~/.zsh*"], undefined, "protected-any-verb"),
