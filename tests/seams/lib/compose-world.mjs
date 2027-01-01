@@ -66,9 +66,9 @@ export function composeWorld(t, { configured = true, record = true, layer = SOLO
     const exit = await main(argv, { output, loadMasker: async () => seededMasker(), makeContext: productionContext(seams(cwd)) });
     return { exit, out: written.out.join(""), err: written.err.join("") };
   }
-  function asProcess(argv, { cwd = repo, withAccount = true, path = SAFE_PATH, entry = CALMER } = {}) {
+  function asProcess(argv, { cwd = repo, withAccount = true, path = SAFE_PATH, entry = CALMER, env: extraProcessEnv = {} } = {}) {
     const preload = withAccount ? ["--import", PRELOAD] : [];
-    const processEnv = { PATH: path, ...GIT_ENV, ...fake.env, ...(withAccount ? { CALMER_TEST_ACCOUNT: account } : {}) };
+    const processEnv = { PATH: path, ...GIT_ENV, ...fake.env, ...(withAccount ? { CALMER_TEST_ACCOUNT: account } : {}), ...extraProcessEnv };
     const result = spawnSync(process.execPath, [...preload, entry, ...argv], { cwd, env: processEnv, encoding: "utf8", timeout: 60000 });
     return { exit: result.status, out: result.stdout, err: result.stderr };
   }

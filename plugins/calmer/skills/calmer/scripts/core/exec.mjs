@@ -3,6 +3,7 @@ import { accessSync, constants, readFileSync, realpathSync, statSync } from "nod
 import { tmpdir } from "node:os";
 import { basename, delimiter, isAbsolute, join, sep } from "node:path";
 import { toolPathsFile } from "./paths.mjs";
+import { commandAllowed } from "./drift/allowlist.mjs";
 
 export const ALLOWED_TOOLS = Object.freeze(["git", "gh", "ps"]);
 export const SHELL = "/bin/sh";
@@ -60,6 +61,11 @@ function recordedBinary(home, tool, read) {
   return path;
 }
 
+function clientCommand(tool, args) {
+  if (!commandAllowed([tool, ...args]).allowed) throw new ExecRefused(`${tool} runs only with the read-only arguments that calmer drift lists`);
+  return tool;
+}
+
 const asksToInherit = (stdio) => stdio !== undefined && JSON.stringify(stdio).includes("inherit");
 
 function checkedScript(path) {
@@ -90,11 +96,12 @@ function checkedTestFolder(home, dir) {
 
 export function createExec({ home, roots = [], env = process.env, read = readFileSync, procRoot = "/proc", spawnSyncImpl = spawnSync, spawnImpl = spawn } = {}) {
   const binary = (tool) => recordedBinary(home, tool, read);
+  const commandFor = (tool, args) => (CLIENT_NAMES.includes(tool) ? clientCommand(tool, args) : binary(tool));
   const childEnv = (overlay = {}) => ({ ...env, ...overlay, PATH: cleanPath(overlay.PATH ?? env.PATH, { roots: [...roots, tmpdir()] }) });
 
   function run(tool, args = [], { cwd, input, timeout, env: overlay, stdio } = {}) {
     if (asksToInherit(stdio)) throw new ExecRefused("a child's output is always piped, never inherited");
-    const result = spawnSyncImpl(binary(tool), args, {
+    const result = spawnSyncImpl(commandFor(tool, args), args, {
       cwd, input, timeout, env: childEnv(overlay), encoding: "utf8", maxBuffer: MAX_BUFFER, stdio: ["pipe", "pipe", "pipe"],
     });
     return { status: result.status, signal: result.signal ?? null, stdout: result.stdout ?? "", stderr: result.stderr ?? "", error: result.error ?? null };
