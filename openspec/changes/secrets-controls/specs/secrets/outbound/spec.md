@@ -580,9 +580,9 @@ The push scan SHALL take the path of every file it reads from `git diff-tree -z 
 
 ### Requirement: No installed scanner runs in 2.0.0
 
-The push scan SHALL use Calmer's own dataset only. No installed gitleaks, Betterleaks, TruffleHog, Kingfisher or Titus SHALL start in 2.0.0, because `core/exec` runs only git, gh and ps; the external engines are deferred to a later release, which needs its own security decision.
+The push scan SHALL use Calmer's own dataset only. No installed gitleaks, Betterleaks, TruffleHog, Kingfisher or Titus SHALL start in 2.0.0, because `core/exec` starts no program but the recorded `git`, `gh` and `ps` and the clients `claude`, `codex` and `omp` with the argument lists of `core/drift/allowlist.mjs`, so no scanner can start; the external engines are deferred to a later release, which needs its own security decision.
 
-**Decisions**: D304, D315, D752
+**Decisions**: D304, D315, D752, D1351
 
 #### Scenario: Kingfisher on the path
 
