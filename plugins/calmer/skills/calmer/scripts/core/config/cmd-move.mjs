@@ -1,8 +1,10 @@
+import { lstatSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { EXIT } from "../output.mjs";
 import { previewFile, safeSegment } from "../paths.mjs";
 import { repoId } from "../identity.mjs";
 import { LeaseError } from "../leases/record.mjs";
+import { fingerprintFile } from "../merge/governance-record.mjs";
 import { moveRepositoryWork } from "../worktrees/move.mjs";
 import { openPreview } from "./apply-preview.mjs";
 import { usageResult } from "./failure.mjs";
@@ -51,6 +53,12 @@ function movableLayer(env, from, to, { resume = false } = {}) {
   throw new ConfigError(`${repoId(to)} already has a repository layer`, "conflict");
 }
 
+function refuseLinks(home, names) {
+  const files = names.flatMap((name) => [layerPath(home, "repo", name), fingerprintFile(home, name)]);
+  const link = files.find((file) => lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink());
+  if (link !== undefined) throw new ConfigError(`${link} is a symlink, so nothing is moved: put a regular file there or remove it, then run this again`, "conflict");
+}
+
 async function moveWork({ env, from, to }) {
   try {
     return await moveRepositoryWork({ home: env.home, exec: env.exec, atomic: env.atomic, cwd: env.cwd, masker: env.masker, from, to });
@@ -66,6 +74,7 @@ async function applyMove({ env, from, to, id }) {
   if (opened.stored.from !== repoId(from) || opened.stored.to !== repoId(to)) return { exit: EXIT.error, lines: [`calmer: this preview moves ${opened.stored.from} to ${opened.stored.to}, not ${repoId(from)} to ${repoId(to)}`] };
   const { layer, written } = movableLayer(env, from, to, { resume: true });
   if (!holdsSettings(layer, opened.stored)) return { exit: EXIT.error, lines: [`calmer: the settings of ${repoId(from)} changed since the preview: make a new one`] };
+  refuseLinks(env.home, [from, to]);
   const carry = fingerprintToCarry(env, from, to);
   const moved = await moveWork({ env, from, to });
   if (!written) await writeLayer({ home: env.home, scope: "repo", identity: to, atomic: env.atomic, layer: withScope(layer, to) });

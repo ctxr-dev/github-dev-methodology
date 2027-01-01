@@ -386,3 +386,19 @@ The repository identity SHALL be host, owner and repo from the common git config
 - **GIVEN** a stored fingerprint under the old name and a file with `"v": 3` under the new name
 - **WHEN** the move is applied
 - **THEN** the exit is 6 and the layer, the leases, the worktrees and both files are where they were
+
+### Requirement: config move refuses a symlinked layer or fingerprint file
+
+`config move` SHALL look at the layer file and the fingerprint file of both names, without following links, before it changes anything. A symlink at any of the four, dangling or not, SHALL stop the move with exit 5 and a message that names it, and no layer, lease, worktree or file SHALL change.
+
+**Decisions**: D1355
+
+#### Scenario: A symlinked fingerprint file at the old name
+- **GIVEN** a leased worktree and an old `fingerprint.json` that is a symlink to a valid record
+- **WHEN** the move is applied
+- **THEN** the exit is 5, the message names the link, and the layer, the lease, the worktree and the link are where they were
+
+#### Scenario: A dangling symlink at the new name
+- **GIVEN** a dangling symlink at the `config.json` or the `fingerprint.json` of the new name
+- **WHEN** the move is applied
+- **THEN** the exit is 5 and nothing has moved
