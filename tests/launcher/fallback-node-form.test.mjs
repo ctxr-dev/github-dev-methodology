@@ -10,7 +10,7 @@ import { stage1 } from "../../plugins/calmer/omp/stage1.generated.mjs";
 const CLIENTS = [["claude", "hooks.json", "CLAUDE_PLUGIN_ROOT"], ["codex", "codex-hooks.json", "PLUGIN_ROOT"]];
 const BROKEN_ROOT = "/nonexistent/calmer-plugin-root";
 const DENIED = `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"${BROKEN_REASON.replaceAll("'", "\\u0027")}"}}\n`;
-const SCRIPT = "/home/user/.claude/plugins/cache/gdm/calmer/2.0.0/skills/calmer/scripts/calmer.mjs";
+const SCRIPT = "/home/user/.claude/plugins/cache/calmer/calmer/2.0.0/skills/calmer/scripts/calmer.mjs";
 
 const DENIED_FORMS = [
   "calmer merge 5",
