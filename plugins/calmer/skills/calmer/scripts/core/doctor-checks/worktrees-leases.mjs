@@ -1,9 +1,19 @@
-import { legacyWorktreesRoot, worktreesDir, worktreesRoot, worktreesRootOverlap } from "../paths.mjs";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { WORKTREES_ROOT_KEY, legacyWorktreesRoot, recordedWorktreesRoot, worktreesDir, worktreesRoot, worktreesRootOverlap } from "../paths.mjs";
 import { clientWorktreeRoots } from "../worktrees/client-roots.mjs";
 import { movedFolderChecks } from "../worktrees/orphan-layers.mjs";
 
 const real = (text) => String(text ?? "").replace(/\/+$/, "");
 const inside = (path, root) => real(path) === real(root) || real(path).startsWith(`${real(root)}/`);
+
+function recordedValue(home) {
+  try {
+    return JSON.parse(readFileSync(join(home, "config.json"), "utf8"))?.set?.[WORKTREES_ROOT_KEY];
+  } catch {
+    return undefined;
+  }
+}
 
 export function worktreeOverrideCheck(repository) {
   if (repository?.worktreeOriginDiffers !== true) return { id: "worktree-origin", level: "ok", message: "this worktree reads the same origin as the common config" };
@@ -30,6 +40,8 @@ export function snippetsFor({ home, identity }) {
 export function worktreesRootCheck({ home }) {
   const root = worktreesRoot(home);
   if (worktreesRootOverlap(home, root) !== null) return { id: "worktrees-root", level: "fail", message: `worktrees root ${root} overlaps the Calmer home ${home}: set a folder that is not inside it and does not hold it with calmer config set --scope global worktrees.root <absolute folder>` };
+  const recorded = recordedValue(home);
+  if (recorded !== undefined && recordedWorktreesRoot(home) === null) return { id: "worktrees-root", level: "warn", message: `the recorded worktrees root ${JSON.stringify(recorded)} is not an absolute folder, so worktrees live in ${root}, the legacy folder inside the Calmer home: set an absolute folder with calmer config set --scope global worktrees.root <absolute folder>` };
   const where = root === legacyWorktreesRoot(home) ? "the legacy folder inside the Calmer home: no root is recorded" : "the root recorded in the Calmer home config";
   return { id: "worktrees-root", level: "ok", message: `worktrees live in ${root} (${where})` };
 }

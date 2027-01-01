@@ -36,10 +36,10 @@ const OWNER_MERGE_NAMES_NO_FILE = killer("tests/openspec/disjoint.test.mjs", "an
 const REQUIREMENT_OVER_LIMIT = killer("tests/openspec/requirement-length.test.mjs", "a requirement of exactly 500 characters passes and one of 501 fails and names its place");
 
 export const rows = [
-  row("m1812-an-amend-change-never-adds-beside-a-modified-requirement", "M1812",
+  row("m1812-an-amend-change-never-adds-beside-a-modified-requirement", "M3204",
     "`disjoint` never lets an `amend-*` change add a requirement to a capability where it also modifies one, so the obligations that do not fit a requirement of at most 500 characters have no change to go in",
     [ADD_BESIDE_MODIFIED], [swap(OWNERSHIP_RULES, "holdsModifiedRequirement(doc) ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE", "false ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE")]),
-  row("m1813-an-amend-change-adds-whatever-it-modifies", "M1813",
+  row("m1813-an-amend-change-adds-whatever-it-modifies", "M3205",
     "`disjoint` lets an `amend-*` change add to every capability that it holds a delta for, whether or not it modifies a requirement there",
     [ADD_ALONE], [swap(OWNERSHIP_RULES, "holdsModifiedRequirement(doc) ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE", "true ? REFUSED_BESIDE_MODIFIED : REFUSED_ALONE")]),
   row("m1814-an-empty-modified-section-opens-adding", "M1814",
