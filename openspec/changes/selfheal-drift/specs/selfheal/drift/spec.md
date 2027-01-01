@@ -243,3 +243,33 @@ The tests SHALL include the cap-file cases (a missing, a corrupt and a newer fil
 - **GIVEN** a mutant that lets the cap raise an authority
 - **WHEN** the mutation proof runs
 - **THEN** a test fails and the mutant is killed
+
+### Requirement: Drift: the doctor tier fills the plugin folder and the Codex rules file
+
+The doctor drift check, `calmer drift check` and the session tier SHALL fill with the same code `{plugin_root}`, the folder that holds the plugin, and `{rules_file}`, the Codex rules file that init writes (`calmer.rules` under `CODEX_HOME` or the account's `.codex`), when that file exists. Without the file the row SHALL read as not checked.
+
+**Decisions**: D1352
+
+#### Scenario: The Codex rules row runs on the file that init wrote
+
+- **GIVEN** a Codex rules file at the path that init writes
+- **WHEN** the doctor drift check runs
+- **THEN** `codex execpolicy check` is asked about that file and `claude plugin validate` about the plugin folder
+
+#### Scenario: The drift command fills the same values as doctor
+
+- **GIVEN** a Codex rules file under `CODEX_HOME`
+- **WHEN** `calmer drift check` runs
+- **THEN** `codex execpolicy check` is asked about that file and no `{rules_file}` is listed as missing
+
+### Requirement: Drift: a relapse is announced again and a reported group asks for no report
+
+A group that resolves and breaks again SHALL reopen with no `noticed_at` and no `dismissed_at`, so the session notice is due once more. `calmer drift` SHALL list a group in status `reported` without the question whether to write a report.
+
+**Decisions**: D1353
+
+#### Scenario: A relapse is announced once more
+
+- **GIVEN** a noticed group that resolved and broke again
+- **WHEN** the session tier looks for a notice
+- **THEN** it shows the group, and a listing of a reported group holds no question

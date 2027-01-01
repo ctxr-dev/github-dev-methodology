@@ -7,6 +7,7 @@ import { loadCopy } from "../core/drift/copy.mjs";
 import { markNoticed, pendingNotice } from "../core/drift/notice.mjs";
 import { loadDriftState, saveDriftState } from "../core/drift/store.mjs";
 import { runSessionCheck, tableOf } from "../core/drift/tiers.mjs";
+import { driftVars } from "../core/drift/vars.mjs";
 import { boundedExec } from "../core/exec.mjs";
 import { driftMembersOf, scopeBudgetMs } from "./hook-providers.mjs";
 import { sharedAtomicOf } from "./probe.mjs";
@@ -28,9 +29,9 @@ async function within(work, ms) {
   }
 }
 
-async function checkedState({ loaded, table, members, ports, bounded, now, assetsDir }) {
+async function checkedState({ loaded, table, members, ports, env, bounded, now, assetsDir }) {
   if (!sessionCheckDue(loaded, now)) return { state: loaded.state, ran: false };
-  const vars = { plugin_root: join(dirname(assetsDir), "..", ".."), cwd: ports.cwd };
+  const vars = { ...driftVars({ skillDir: dirname(assetsDir), account: ports.account, env }), cwd: ports.cwd };
   const work = runSessionCheck({ rows: table, probes: members.probes, loaded, vars, exec: bounded, now, dataDir: join(assetsDir, "data", "secrets") });
   const done = await within(work, bounded.left());
   if (done === CUT || bounded.wasCut()) return { state: null, ran: false };
@@ -50,7 +51,7 @@ export async function driftNotice({ ports, state, env }) {
   const bounded = boundedExec(ports.exec, scopeBudgetMs(ports) ?? FALLBACK_BUDGET_MS);
   const members = await driftMembersOf({ ports, state, env, exec: bounded });
   const table = tableOf(ports.driftRows ?? loadRows(join(assetsDir, "contracts")), members.probes);
-  const checked = await checkedState({ loaded, table, members, ports, bounded, now, assetsDir });
+  const checked = await checkedState({ loaded, table, members, ports, env, bounded, now, assetsDir });
   const current = checked.state ?? savedState(ports.home);
   if (current === null) return [];
   const pending = pendingNotice(current, table, loadCopy(join(assetsDir, "drift-copy")), now);

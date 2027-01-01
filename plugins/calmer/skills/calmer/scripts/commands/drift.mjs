@@ -12,6 +12,7 @@ import { writeReport } from "../core/drift/report.mjs";
 import { GROUP_ID, attentionGroups, setStatus } from "../core/drift/state.mjs";
 import { loadDriftState, saveDriftState } from "../core/drift/store.mjs";
 import { runDoctorCheck, runSessionCheck, tableOf } from "../core/drift/tiers.mjs";
+import { driftVars } from "../core/drift/vars.mjs";
 import { sessionCheckDue } from "../core/drift/cap.mjs";
 
 export const meta = {
@@ -29,6 +30,7 @@ const refusal = (text, exit = EXIT.usage) => ({ exit, errors: [{ message: text }
 function dependencies(ctx = {}) {
   const home = ctx.home ?? calmerHome(accountFolder());
   const probes = ctx.probes?.() ?? [];
+  const account = ctx.account ?? accountFolder();
   return {
     home,
     atomic: ctx.atomic ?? (home === null ? null : createFsAtomic({ sinks: loadSinks(join(SKILL, "assets", "sinks")) })),
@@ -38,7 +40,7 @@ function dependencies(ctx = {}) {
     probes,
     rows: tableOf(ctx.rows ?? loadRows(join(SKILL, "assets", "contracts")), probes),
     exec: ctx.exec ?? (home === null ? null : createExec({ home })),
-    vars: { plugin_root: join(SKILL, "..", ".."), ...(ctx.vars ?? {}) },
+    vars: { ...driftVars({ skillDir: SKILL, account, env: ctx.env ?? process.env }), ...(ctx.vars ?? {}) },
     dataDir: ctx.dataDir ?? join(SKILL, "assets", "data", "secrets"),
     who: ctx.who ?? { home: accountFolder(), user: userInfo().username },
   };
