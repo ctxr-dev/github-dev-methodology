@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { KEYS, OLD, apply, assertMoved, assertNothingMoved, chainKeys, listed, plan, treeOf, withLeases } from "./lib/move-world.mjs";
+import { git as sh } from "./lib/env.mjs";
+import { KEYS, NEW, OLD, apply, assertMoved, assertNothingMoved, chainKeys, listed, plan, treeOf, withLeases } from "./lib/move-world.mjs";
 
 const emptied = (path) => {
   rmSync(path, { recursive: true });
@@ -17,6 +18,12 @@ const BREAKS = {
     rmSync(path, { recursive: true });
     writeFileSync(path, "x\n");
   },
+  "its .git file points at the folder of another worktree": (path, env) => writeFileSync(join(path, ".git"), readFileSync(join(treeOf(env, OLD, "ABC-1"), ".git"))),
+  "its folder is a worktree of another clone": (path, env) => {
+    rmSync(path, { recursive: true });
+    sh(env.base, "clone", "-q", env.bare, "other");
+    sh(join(env.base, "other"), "worktree", "add", "--detach", path);
+  },
 };
 
 const REFUSAL = (path) => new RegExp(`${path} is listed as a worktree of this repository, but its folder is not linked to it any more: restore the folder or remove it, then run this again`);
@@ -25,7 +32,7 @@ for (const [name, breakIt] of Object.entries(BREAKS)) {
   test(`a held worktree whose folder is not linked to git (${name}) stops the whole move before anything moves`, async (t) => {
     const env = await withLeases(t);
     const broken = treeOf(env, OLD, "ABC-2");
-    breakIt(broken);
+    breakIt(broken, env);
     const refused = await apply(env, await plan(env));
     assert.equal(refused.code, 5, refused.text);
     assert.match(refused.text, REFUSAL(broken));
