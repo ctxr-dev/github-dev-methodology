@@ -211,7 +211,7 @@ The text of a `PowerShell` or `Monitor` call SHALL be read by the same POSIX she
 
 ### Requirement: Adapters: an OMP eval cell is judged by the text that JavaScript passes to its sh calls
 
-On OMP the code of an `eval` cell SHALL be judged as the shell text of each `sh()` call whose one argument is a quoted or template string, decoded the way JavaScript decodes it: `\x`, `\u`, `\u{}`, line continuations, `\b`, `\f`, `\v`, any other escaped character, and legacy octal in a quoted string. A string that JavaScript rejects SHALL be held as unreadable, and a tagged template SHALL be read as written.
+On OMP the code of an `eval` cell SHALL be judged as the text that each `sh()` call with one quoted or template string passes, decoded as JavaScript decodes it (`\x`, `\u`, `\u{}`, octal, line continuations) and a tagged template as written. A string that JavaScript rejects, or that has an escape Python reads another way (`\N{}`, `\U`, `\a`, a three-digit octal from 4 to 7, a kept backslash), SHALL be held as unreadable.
 
 **Decisions**: D1312, D1313
 
@@ -224,6 +224,11 @@ On OMP the code of an `eval` cell SHALL be judged as the shell text of each `sh(
 - **GIVEN** the push lock set to Ask
 - **WHEN** OMP calls `eval` with the code `await sh("git\xZZpush origin feat/x")`
 - **THEN** the hook asks about a command that Calmer cannot read, and does not allow the call
+
+#### Scenario: An escape that only Python decodes is held
+- **GIVEN** the push lock set to Ask
+- **WHEN** OMP calls `eval` with the Python code `sh("git\N{SPACE}push origin feat/x")`, and again with `sh("ls")`
+- **THEN** the hook asks about a command that Calmer cannot read for the first call, and allows `ls`
 
 ### Requirement: Adapters: an OMP debug launch is judged as the command that it starts
 

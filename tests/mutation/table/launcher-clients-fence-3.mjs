@@ -54,23 +54,29 @@ const OMP_COMMAND_ANYWHERE = killer(FALLBACK_TOOLS_TEST, "the OMP first stage ju
 const OMP_READER = "plugins/calmer/omp/commands.js";
 const READER_TEST = "tests/launcher/omp-commands.test.mjs";
 const ESCAPES_TEST = "tests/launcher/omp-eval-escapes.test.mjs";
-const [READER_DECODES, READER_TAGGED, READER_HOLDS, READER_TEMPLATE_NEWLINE, READER_TEMPLATE_OCTAL] = [
+const [READER_DECODES, READER_TAGGED, READER_HOLDS, READER_TEMPLATE_NEWLINE, READER_TEMPLATE_OCTAL, READER_PYTHON, READER_PYTHON_NEWLINE] = [
   "a quoted string or a template in the call form is decoded the way JavaScript decodes it",
   "a tagged template is taken as written, because sh passes its text to the shell without decoding it",
   "a string with an escape that JavaScript rejects is one unreadable command, and the other commands stay",
   "a carriage return or a carriage return with a line feed in a template is the line feed that JavaScript makes of it",
   "a legacy octal escape or an escaped 8 or 9 in a template is one unreadable command, because JavaScript rejects it there",
+  "an escape that Python reads another way than JavaScript is one unreadable command",
+  "a carriage return in a triple-quoted string is read as the line feed that Python makes of it",
 ].map((name) => killer(READER_TEST, name));
-const [HEX_ASKS, UNICODE_ASKS, CONTINUATION_ASKS, OCTAL_ASKS, CONTROL_ESCAPES, OTHER_ESCAPES, REJECTED_HELD, TAGGED_AS_WRITTEN, TEMPLATE_RULES] = [
+const [HEX_ASKS, UNICODE_ASKS, CONTINUATION_ASKS, OCTAL_ASKS, CONTROL_ESCAPES, OTHER_ESCAPES, REJECTED_HELD, TAGGED_AS_WRITTEN, TEMPLATE_RULES, PYTHON_ONLY_HELD, PYTHON_OCTAL_HELD, PYTHON_KEPT_HELD, PYTHON_CARRIAGE_RETURN] = [
   "a hex escape that spells a space or a letter of a push is decoded, so the push asks",
   "a unicode escape, short or braced, that spells a space or a letter of a push is decoded",
   "a line continuation inside a string or a template is removed in each of its five spellings",
   "a legacy octal escape that spells a space or a letter of a push is decoded",
   "the escapes b, f and v are decoded to the characters that JavaScript makes of them",
-  "any other escaped character stands for itself, so a push with such an escape asks and a harmless one is allowed",
+  "an escaped letter or digit, a quote or a backslash, and any escaped character in a template, stands for itself, so a push with such an escape asks and a harmless one is allowed",
   "an escape that JavaScript rejects makes the string unreadable, so it is held and never allowed",
   "a tagged template is read as written, because sh passes its text to the shell without decoding it",
   "an octal escape in a template is held, and a carriage return in a template is judged as the line feed that JavaScript makes of it",
+  "an escape that only Python decodes makes the string unreadable, so a Python cell cannot hide a push behind it",
+  "a three-digit octal escape that starts with 4 to 7 is held, because Python reads it as one character and JavaScript as two",
+  "an escaped character that Python keeps as written is held, because JavaScript drops its backslash and the shell then reads another text",
+  "a carriage return in a triple-quoted string is judged as the line feed that Python makes of it",
 ].map((name) => killer(ESCAPES_TEST, name));
 
 export const rows = [
@@ -134,5 +140,10 @@ export const rows = [
   { id: "m3127-an-escaped-8-or-9-is-decoded-in-a-template", mutant: "M3127", defect: "an escaped 8 or 9 is decoded in a template, where JavaScript rejects it, so a cell that cannot run is read as a command and not held as unreadable", killedBy: [TEMPLATE_RULES, READER_TEMPLATE_OCTAL], edits: [swap(OMP_READER, ' || (inTemplate && (other === "8" || other === "9"))', "")] },
   { id: "m3128-a-string-with-an-undecodable-escape-is-read-as-written", mutant: "M3128", defect: "an escape that cannot be decoded is skipped and the string is read as written, so a string that JavaScript rejects or that the reader cannot decode with certainty is judged as text it is not and is not held", killedBy: [REJECTED_HELD, READER_HOLDS], edits: [swap(OMP_READER, "if (decoded === null) return null;", "if (decoded === null) continue;")] },
   { id: "m3129-a-tagged-template-is-decoded-like-a-string", mutant: "M3129", defect: "a tagged template is decoded like a string, so an escaped quote or a doubled backslash that sh passes to the shell as written hides a second command from the reader", killedBy: [TAGGED_AS_WRITTEN, READER_TAGGED], edits: [swap(OMP_READER, "return tagged ? sourceText(literal) : (unescapeLiteral(literal) ?? UNREADABLE_EVAL_CALL);", "return unescapeLiteral(literal) ?? UNREADABLE_EVAL_CALL;")] },
-  { id: "m3130-a-carriage-return-in-a-template-is-not-a-line-feed", mutant: "M3130", defect: "a raw carriage return in a template is not read as the line feed that JavaScript makes of it, so a command after it is read as a part of the command before it and is not judged as a push", killedBy: [TEMPLATE_RULES, READER_TEMPLATE_NEWLINE], edits: [swap(OMP_READER, String.raw`body.replace(TEMPLATE_NEWLINE, "\n")`, "body")] },
+  { id: "m3130-a-carriage-return-in-a-template-is-not-a-line-feed", mutant: "M3130", defect: "a raw carriage return in a template is not read as the line feed that JavaScript makes of it, so a command after it is read as a part of the command before it and is not judged as a push", killedBy: [TEMPLATE_RULES, READER_TEMPLATE_NEWLINE], edits: [swap(OMP_READER, String.raw`body.replace(LINE_BREAK, "\n")`, "body")] },
+  { id: "m3466-the-python-only-escapes-are-decoded-like-javascript", mutant: "M3466", defect: "the escapes N, U and a of a string are read as the letters that JavaScript makes of them, so a Python cell that spells a space as a name escape or as an eight-digit escape passes sh a text that the reader judges as another text, and a push in it is not judged as a push", killedBy: [PYTHON_ONLY_HELD, READER_PYTHON], edits: [swap(OMP_READER, String.raw`Object.freeze(["N", "U", "a"])`, "Object.freeze([])")] },
+  { id: "m3467-a-long-octal-escape-is-decoded-like-javascript", mutant: "M3467", defect: "a three-digit octal escape that starts with 4 to 7 is read as the two-digit escape that JavaScript makes of it followed by a digit, so a Python cell, where the escape is one character, passes sh a text that the reader judges with a quote that the shell never sees, and a push after it is not judged as a push", killedBy: [PYTHON_OCTAL_HELD, READER_PYTHON], edits: [swap(OMP_READER, "    if (PYTHON_LONG_OCTAL.test(octal + nextCharacter)) return null;\n", "")] },
+  { id: "m3468-an-escaped-punctuation-mark-is-decoded-like-javascript", mutant: "M3468", defect: "an escaped character that Python keeps as written, a hash mark, a redirect sign or a space, is read without its backslash as JavaScript reads it, so a Python cell whose shell text has an escaped hash mark passes sh a push that the reader judges as a comment, and the push is not judged as a push", killedBy: [PYTHON_KEPT_HELD, READER_PYTHON], edits: [swap(OMP_READER, "  if (!inTemplate && KEPT_BY_PYTHON.test(other)) return null;\n", "")] },
+  { id: "m3469-an-escaped-character-in-a-template-is-held-like-in-a-string", mutant: "M3469", defect: "an escaped character that Python keeps as written is held in a template too, so a JavaScript cell that escapes a dollar sign or a backtick in a template, which only JavaScript has, is asked about as a command that Calmer cannot read", killedBy: [OTHER_ESCAPES, READER_DECODES, READER_PYTHON], edits: [swap(OMP_READER, "if (!inTemplate && KEPT_BY_PYTHON.test(other)) return null;", "if (KEPT_BY_PYTHON.test(other)) return null;")] },
+  { id: "m3470-a-carriage-return-in-a-triple-quoted-string-is-not-a-line-feed", mutant: "M3470", defect: "a raw carriage return in a triple-quoted string is not read as the line feed that Python makes of it, so a command after it is read as a part of the command before it and a push after it is not judged as a push", killedBy: [PYTHON_CARRIAGE_RETURN, READER_PYTHON_NEWLINE], edits: [swap(OMP_READER, String.raw`const sourceText = ({ body }) => body.replace(LINE_BREAK, "\n");`, String.raw`const sourceText = ({ quote, body }) => (quote === TEMPLATE_QUOTE ? body.replace(LINE_BREAK, "\n") : body);`)] },
 ];
