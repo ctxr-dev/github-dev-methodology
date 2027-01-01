@@ -19,7 +19,9 @@ function readToken(source, start, kind) {
     if (kind === "body") return null;
     throw new NamingError("unknown-name", `unknown name: ${name} (the names are ${NAMES_TEXT})`);
   }
-  return { node: { type: "token", name, transform: colon === -1 ? null : parseTransform(inner.slice(colon + 1)) }, end: close };
+  const transform = colon === -1 ? null : parseTransform(inner.slice(colon + 1));
+  if (kind === "branch" && transform?.kind === "hash") throw new NamingError("hash-on-branch", "the hash transform cannot be used in a branch pattern, because a branch name cannot hold #; use <key> for the digits");
+  return { node: { type: "token", name, transform }, end: close };
 }
 
 function apart(nodes, before) {

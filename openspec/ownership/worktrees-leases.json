@@ -26,12 +26,14 @@
     "tests/seams/compose-dispatcher.test.mjs",
     "tests/seams/compose-evidence.test.mjs",
     "tests/seams/work-key.test.mjs",
-    "tests/surfaces/lib/surface-table.mjs"
+    "tests/surfaces/lib/surface-table.mjs",
+    "tests/config/explain-move-guard.test.mjs"
   ],
   "wave": 2,
   "needs": [
     "rename-skeleton",
     "core-seams",
-    "secrets-core"
+    "secrets-core",
+    "config-registry"
   ]
 }

@@ -83,7 +83,7 @@ test("lower and hash change the text before any cut", () => {
   assert.equal(render("title", "<key:hash>", { key: "#42" }), "#42");
   assert.equal(render("title", "<key:hash>", ALL), "ABC-123");
   assert.equal(render("body", "Work item: <key:hash>", { key: "7" }), "Work item: #7");
-  assert.equal(render("branch", "<key:hash>-<title>", { key: "42", title: "fix" }), "42-fix");
+  assert.throws(() => render("branch", "<key:hash>-<title>", { key: "42", title: "fix" }), { code: "hash-on-branch" });
   assert.equal(render("branch", "<key:lower>", ALL), "abc-123");
 });
 

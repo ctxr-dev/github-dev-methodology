@@ -22,9 +22,9 @@ The branch name, the PR title and the PR description SHALL be rendered by one en
 
 ### Requirement: The engine knows six names and three transforms
 
-The token names SHALL be `key`, `type`, `scope`, `title`, `repo` and `user`, with no aliases. The transforms SHALL be `lower`, `hash` (a numeric key is shown as `#42`) and `max<N>` (the text is cut at a word end). An unknown name SHALL be an error outside the description.
+The token names SHALL be `key`, `type`, `scope`, `title`, `repo` and `user`, with no aliases. The transforms SHALL be `lower`, `hash` (a numeric key is shown as `#42`) and `max<N>` (the text is cut at a word end). An unknown name SHALL be an error outside the description. The `hash` transform SHALL be an error in a branch pattern, because a branch name cannot hold `#`.
 
-**Decisions**: D175
+**Decisions**: D175, D1343
 
 #### Scenario: A word end decides the cut
 - **GIVEN** the title `add the login page` and the transform `max10`
@@ -35,6 +35,11 @@ The token names SHALL be `key`, `type`, `scope`, `title`, `repo` and `user`, wit
 - **GIVEN** the branch pattern `<ticket>-<title>`
 - **WHEN** the engine checks it
 - **THEN** it reports the unknown name `ticket`
+
+#### Scenario: A hash transform in a branch pattern is an error
+- **GIVEN** the branch pattern `<type>/<key:hash>-<title>`
+- **WHEN** the engine renders or checks it
+- **THEN** it reports that the `hash` transform cannot be used in a branch pattern and renders no name
 
 ### Requirement: A missing value outside an optional group is an error
 
