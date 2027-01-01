@@ -465,3 +465,15 @@ The failing output and the command of a contribution SHALL hide whole a path tha
 - **GIVEN** the output `ACMECORP\LEDGERX\src\a.ts(3,4): error TS2304` and the line `cd C:\Users\JDOE~1\secretproj` with the home `C:\Users\jdoe`
 - **WHEN** `contribute start` builds the bundle
 - **THEN** they read `<path>(3,4): error TS2304` and `cd <path>`, and `ACMECORP\a.js`, a name with one backslash, is a stated limit
+
+### Requirement: A drive-relative path, a braced PowerShell variable path and an encoded path are hidden
+
+The failing output and the command of a contribution SHALL hide whole a path that starts with a drive letter and a colon and holds a slash or a backslash, whether or not one follows the colon, and a path that starts with `${env:NAME}`. A word that holds a percent-encoded slash or backslash, encoded once or more, SHALL be read with its printable ASCII escapes decoded, so its path is hidden like the plain path.
+
+**Decisions**: D1341
+
+#### Scenario: A drive-relative path, a braced variable and an encoded home are hidden
+
+- **GIVEN** the output `C:secretproj\a.js:3`, the line `cd ${env:USERPROFILE}\secretproj` and the text `cwd: %2FUsers%2Fpat` with the home `/Users/pat`
+- **WHEN** `contribute start` builds the bundle
+- **THEN** they read `<path>:3`, `cd <path>` and `cwd: ~`, and `a%20b`, a word with no encoded separator, stays as it is
