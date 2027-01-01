@@ -8,7 +8,7 @@ import { arithmeticSubstitutions } from "./scan.mjs";
 import { wordsOf } from "./segments.mjs";
 import { aliasValues, subscriptSubstitutions, trapActions, zshFlagEvaluates } from "./shell-hidden.mjs";
 import { tokenize } from "./tokenize.mjs";
-import { WRAPPERS, unwrapWords } from "./wrappers.mjs";
+import { WRAPPERS, canonicalWrapper, unwrapWords } from "./wrappers.mjs";
 import { assignedTexts, builtinActions, isStringBuiltin } from "./string-builtins.mjs";
 import { fileState, noteWrites, settleReads, watchRead } from "./written-files.mjs";
 
@@ -127,7 +127,8 @@ function visitEvalText(state, unit, name, words, stdin) {
   if (text !== "") visit(state, child(unit, "inner", "eval", text, { wrapper: { name, options: [] }, stdin }));
 }
 
-function visitWrapper(state, unit, segment, name, stdin) {
+function visitWrapper(state, unit, segment, program, stdin) {
+  const name = canonicalWrapper(program);
   if (name === "eval") {
     const operands = segment.words.slice(1);
     return visitEvalText(state, unit, name, operands[0]?.value === "--" ? operands.slice(1) : operands, stdin);
