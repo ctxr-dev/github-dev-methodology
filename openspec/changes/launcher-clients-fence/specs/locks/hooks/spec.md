@@ -113,6 +113,17 @@ The OMP extension SHALL block a call whose check has not answered when its watch
 - **WHEN** the OMP extension handles the call
 - **THEN** it returns a block with the too-slow reason and `state/hook-failed.omp` holds the time
 
+### Requirement: OMP: a check ends before the host deadline of a handler
+
+The OMP extension SHALL give a PreToolUse check a total budget of 35 s, below the 40 s deadline that the OMP host sets for a handler. A git read cut because that budget is spent SHALL block the call with the too-slow reason; a git read that waits for its own 30 s limit SHALL block it as broken.
+
+**Decisions**: D1348
+
+#### Scenario: Short reads are too slow and one long read is broken
+- **GIVEN** a git whose reads last 14 s each, and a git whose single read lasts 60 s
+- **WHEN** a `git push` is judged on OMP
+- **THEN** the first call is blocked as too slow before 37 s and the second is blocked as broken
+
 ### Requirement: Hook: deadline and size of a PreToolUse input
 
 Node SHALL anchor one deadline of about 40 s at the start of its process, as a backstop for the reads that wait, and set an input-size limit of about 24 MB that applies to PreToolUse only. Above the limit a write or send-class tool (every tool but `Read`, `Grep` and `Glob`, MCP tools included) gets `ask` with "too large to check", and Codex gets `deny`; the other tools pass. A late judgement gets `ask` with "too slow to check"; the answer is always node's own.
@@ -208,6 +219,17 @@ The hook SHALL create the provider only when a `scoped` decision asks for scope 
 - **GIVEN** a hook whose 40 s deadline is nearly spent and a scope read that takes longer than the time left minus 1 s
 - **WHEN** a `scoped` merge asks for the scope facts
 - **THEN** the read is dropped and the lock asks, and the same read finishes when time is left
+
+### Requirement: Hook: every git read of a judged call is under one budget
+
+The hook SHALL give every git read of a judged call, whatever rule or reader makes it, a limit that is the shorter of 30 s and the time left before its deadline. A read that is cut, or that has no time left, SHALL fail the call closed with the late answer of the hook even when a rule swallowed the error: Claude and Codex answer too slow, OMP blocks the call.
+
+**Decisions**: D1347
+
+#### Scenario: A hung push url read is cut
+- **GIVEN** a git that never answers the read of the push url of a remote
+- **WHEN** a `git push` is judged on Claude, Codex or OMP
+- **THEN** the read is cut at 30 s, Claude and Codex answer too slow, OMP blocks the call, and no git read of a judged call runs without a limit
 
 ### Requirement: Launcher contract: one table for the exit codes and tokens
 
